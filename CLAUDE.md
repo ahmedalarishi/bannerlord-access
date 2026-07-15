@@ -147,6 +147,7 @@ The load-bearing facts the architecture rests on, all confirmed from the real as
 - Input: static `TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey)` (edge) / `IsKeyDown`; `InputKey.Up/Down/Left/Right/Enter/NumpadEnter/Home/End` confirmed.
 - Manifest parser (`TaleWorlds.ModuleManager.ModuleInfo`): `ModuleType` enum is `Community|Official|OfficialOptional`, `ModuleCategory` is `Singleplayer|Multiplayer|MultiplayerOptional|Server`; `DependedModule` attributes `Id`/`DependentVersion`/`Optional`.
 - Launcher (decompiled `TaleWorlds.MountAndBlade.Launcher.Library`): passes `/singleplayer` + `_MODULES_*Id1*Id2*_MODULES_` straight to `Bannerlord.exe` — **the launcher UI can be bypassed entirely** (`tools/run-bannerlord.ps1`), which matters because the launcher itself is not screen-reader accessible.
+- **Steam Workshop modules are invisible to direct launches (2026-07-15).** Workshop discovery lives only in the launcher's Steam plugin (`TaleWorlds.MountAndBlade.Launcher.Steam` implements `IPlatformModuleExtension` via `SteamUGC.GetSubscribedItems`/`GetItemInstallInfo`); the game's own `ModuleHelper.GetPhysicalModules` scans just `<game>\Modules\`. Therefore `run-bannerlord.ps1` mirrors the Workshop Harmony into `Modules\Bannerlord.Harmony` (version-compared on every run, re-synced when the Workshop copy updates) — byte-identical to a manual Nexus install. Any future Workshop-sourced dependency needs the same treatment.
 
 ## Repository strategy — source lives outside the game install
 

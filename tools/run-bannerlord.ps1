@@ -22,19 +22,37 @@ if (-not (Test-Path (Join-Path $GameDir "Modules\BannerlordAccess\SubModule.xml"
     throw "BannerlordAccess is not deployed. Run tools\deploy.ps1 first."
 }
 
-# Harmony can live in Modules\ (manual install) or in the Steam Workshop content folder.
-$harmonyInModules = Test-Path (Join-Path $GameDir "Modules\Bannerlord.Harmony\SubModule.xml")
+# Workshop modules are discovered by the LAUNCHER via SteamUGC (IPlatformModuleExtension);
+# a direct Bannerlord.exe launch only scans <game>\Modules. So mirror Harmony from the
+# Workshop folder into Modules\ (identical to a manual install) and keep it in sync.
+function Get-ModuleVersion($manifestPath) {
+    try { ([xml](Get-Content $manifestPath)).Module.Version.value } catch { $null }
+}
+
+$harmonyDest = Join-Path $GameDir "Modules\Bannerlord.Harmony"
 $workshopRoot = Join-Path (Split-Path (Split-Path $GameDir -Parent) -Parent) "workshop\content\261550"
-$harmonyInWorkshop = $false
+$workshopHarmony = $null
 if (Test-Path $workshopRoot) {
-    $harmonyInWorkshop = @(Get-ChildItem $workshopRoot -Directory | Where-Object {
+    $workshopHarmony = Get-ChildItem $workshopRoot -Directory | Where-Object {
         $manifest = Join-Path $_.FullName "SubModule.xml"
         (Test-Path $manifest) -and (Select-String -Path $manifest -Pattern 'Id\s+value\s*=\s*"Bannerlord\.Harmony"' -Quiet)
-    }).Count -gt 0
+    } | Select-Object -First 1
 }
-if (-not ($harmonyInModules -or $harmonyInWorkshop)) {
-    Write-Warning "Bannerlord.Harmony was not found in Modules\ or the Steam Workshop folder."
-    Write-Warning "Subscribe to 'Harmony Updated' on the Workshop, let Steam download it, then rerun."
+
+if ($workshopHarmony) {
+    $sourceVersion = Get-ModuleVersion (Join-Path $workshopHarmony.FullName "SubModule.xml")
+    $destManifest = Join-Path $harmonyDest "SubModule.xml"
+    $destVersion = if (Test-Path $destManifest) { Get-ModuleVersion $destManifest } else { $null }
+    if ($sourceVersion -ne $destVersion) {
+        if (Test-Path $harmonyDest) { Remove-Item $harmonyDest -Recurse -Force }
+        Copy-Item $workshopHarmony.FullName $harmonyDest -Recurse -Force
+        Write-Host "Synced Bannerlord.Harmony $sourceVersion from the Workshop into Modules\."
+    }
+}
+
+if (-not (Test-Path (Join-Path $harmonyDest "SubModule.xml"))) {
+    Write-Warning "Bannerlord.Harmony was not found in Modules\ and could not be synced from the Workshop."
+    Write-Warning "Subscribe to 'Harmony Updated' (Workshop id 3740878109), let Steam download it, then rerun."
     Write-Warning "Launching anyway - the game will report the missing dependency if it is truly absent."
 }
 
