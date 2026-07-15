@@ -55,6 +55,33 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "ExplanationText" },
                     AttachHint = "Press Enter to accept, or Escape to cancel.",
                 });
+
+            // In-game pause menu (ESC in campaign/mission). Same list shape as the main menu;
+            // items have no hidden concept. Title is often empty and skipped automatically.
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.EscapeMenu.EscapeMenuVM",
+                new ScreenDescriptor("Pause menu")
+                {
+                    AnnounceProperties = new[] { "Title" },
+                    ListPropertyName = "MenuItems",
+                    ItemTextProperty = "ActionText",
+                    ItemDisabledProperty = "IsDisabled",
+                    ItemActivateMethod = "ExecuteAction",
+                });
+
+            // Standard inquiry dialogs (InformationManager.ShowInquiry et al.), movie
+            // 'SingleQueryPopup' and friends via GauntletQueryManager. Registered at the BASE
+            // type so Single/Text/MultiSelection queries all resolve through the base-type
+            // walk. Announce-only: the query manager's own tick maps Confirm->OK and
+            // Exit->Cancel on its focused layer, and CloseQuery calls ReleaseMovie (verified),
+            // which pops our context. Text-input and multi-selection contents are future work.
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.PopUpBaseVM",
+                new ScreenDescriptor("Dialog")
+                {
+                    AnnounceProperties = new[] { "TitleText", "PopUpLabel" },
+                    AttachHint = "Press Enter to confirm, or Escape to cancel.",
+                });
         }
     }
 }

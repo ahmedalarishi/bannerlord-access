@@ -211,10 +211,28 @@ Third test round: **no popups appeared** (log shows the game never even created 
 
 **Skipping the calibration popups costs nothing**: they are purely visual display tuning (brightness sliders + one exposure slider, Cancel/Accept). Our repair produces the same result as clicking Accept without touching the sliders (engine defaults + calibrated flag). The same values remain adjustable later under Options → Video — relevant for low-vision users once the Options screen narrates.
 
-## Next steps
+## Phase 2 registrations (2026-07-16, deployed, awaiting in-game exercise)
 
-1. Register the next descriptors — escape menu (`EscapeMenuVM`/`EscapeMenuItemVM`, same list shape) and the Exit-confirmation inquiry popup (find its VM via the log's "No descriptor" lines when pressing Exit). Options screen (`GameOptions.OptionsVM`, movie 'Options') is tabbed/composite — needs a closer decompile look before choosing its descriptor shape. Pause for review with the user here.
-2. Then the harder narration classes: value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat above), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, and the campaign map (character creation now confirmed reachable — `CharacterCreationCultureStageVM` et al.).
+- **Pause menu** (`EscapeMenu.EscapeMenuVM`, verified: `MenuItems : MBBindingList<EscapeMenuItemVM>`, items expose `ActionText`/`IsDisabled`/`ExecuteAction()`, no hidden concept, optional `Title`): registered as a list screen, ScreenName "Pause menu". Reachable only inside an active game session (ESC in campaign/mission) — full user test deferred until a game mode is enterable.
+- **Standard inquiry dialogs**: `InformationManager.ShowInquiry` → `GauntletQueryManager` (TaleWorlds.MountAndBlade.GauntletUI, decompiled) → movies `SingleQueryPopup`/`TextQueryPopup`/`MultiSelectionQueryPopup` with VMs in `TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries`, all deriving from **`PopUpBaseVM`** (`TitleText`, `PopUpLabel`, `ButtonOkLabel`/`ButtonCancelLabel`, `IsButtonOkShown/Enabled`, abstract `ExecuteAffirmativeAction`/`ExecuteNegativeAction`). Registered **once at the base type** — the registry's base-type walk covers all three subtypes (the mod-subclass scenario the resolver was designed for, now load-bearing in vanilla). Announce-only ("Dialog. <title>. <message>." + Enter/Escape hint): the query manager's own tick maps Confirm→OK (only when shown+enabled) and Exit→Cancel on its properly-focused layer, and `CloseQuery` calls `ReleaseMovie` (verified) so the context pops naturally. Deliberately NOT wiring our own Enter here — double-invoking an inquiry's affirmative callback on a cleared VM is a real risk, and unlike the notice, this layer manages focus correctly. If the in-game test shows native keys failing anyway (the notice precedent), wire `ActivateMethod` then.
+- Known gaps, deliberate: text-input inquiries (save name) announce but their text field isn't editable-by-speech yet; multi-selection inquiries announce but their element list isn't navigable yet. Both future work; the dialogs at least identify themselves and native buttons work.
+
+## Options screen design (proposal — review before implementing)
+
+Verified `OptionsVM` shape: `CategoryIndex` (active tab) + category VMs `GameplayOptions`/`AudioOptions`/`VideoOptions`/`PerformanceOptions` (all `GroupedOptionCategoryVM`), `GameKeyOptionGroups` (keybinds), `GamepadOptions`; Done/Cancel/Reset labels; tab-switch input keys; `BrightnessPopUp`/`ExposurePopUp` re-openable from here (so the skipped calibration remains user-adjustable).
+
+Proposed evolution (descriptor v3), in order:
+1. Verify `GroupedOptionCategoryVM` internals (expect groups → typed option items: boolean / string-selector / numeric-slider, each with name + description + value).
+2. **Typed value narration**: per-item value readers dispatched on item type ("Master Volume, slider, 80 percent", "Show Blood, on"). New descriptor concept: item value rules.
+3. **Adjustment**: Left/Right adjusts the focused option (toggle / next choice / step slider) via reflection into the item VM's own setters, announcing the new value — first consumer of the typed `PropertyChangedWithValue` subscription work.
+4. **Tab switching**: our own key (proposal: PageUp/PageDown) driving `CategoryIndex`, re-announcing the active tab and rebuilding the navigable list; Up/Down stay within-tab.
+5. Keybinds tab (`GameKeyOptionGroups`) is its own later milestone (key-capture narration).
+
+**Milestone decision pending (user choice)**: (A) implement Options as above next, or (B) go for the campaign character-creation chain (`CharacterCreationCultureStageVM` and stage siblings — the gateway to actually starting a playable game). Both need the same typed-value/adjustment mechanics; B delivers "can start playing" sooner, A delivers a complete self-contained proof of the grouped-value model (and audio settings have real accessibility value).
+
+## Later phases
+
+- Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.
 
 ## Steam-native launches (answered 2026-07-15, implementation pending)
 
