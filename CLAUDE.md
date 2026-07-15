@@ -187,13 +187,27 @@ Everything below is committed to the local git repo (`main`):
 5. **Deploy/run**: `tools/deploy.ps1` (build + copy DLL/pdb/manifest/Tolk into the game; the only writer into the Steam install), `tools/run-bannerlord.ps1` (direct `Bannerlord.exe /singleplayer _MODULES_*...*_MODULES_` launch bypassing the inaccessible launcher; checks Modules\ and the Workshop content folder for Harmony and warns rather than blocks).
 6. **Docs**: README (build/deploy/run/troubleshoot, expected first-run speech), this file updated.
 
+## First in-game test results (2026-07-15)
+
+**The pipeline works end to end**: "Bannerlord Access ready." spoke at the trailer, "Main menu" announced, Up/Down navigation with positions and ", disabled" suffixes all correct, Enter activated Options (log-confirmed: `OptionsVM` movie loaded — the silence was just "no descriptor yet").
+
+**What the test surfaced — the one-time IAP/War Sails notice** (fixed same session, commit `6dc7e8d`):
+- `GauntletFullScreenNoticeView.Initialize()` (called from `GauntletInitialScreen.OnInitialize`) shows `FullScreenNoticeVM` ("Notice" / War Sails expansion + ESRB in-game-purchases text, Confirm button) on a **GlobalLayer** (order 15010, focus-stealing per tick) until `BannerlordConfig.IAPNoticeConfirmed` is persisted true by `ExecuteCloseNotice()`. One-time per config, but it sat unreadable and un-dismissable over the menu (user had to Alt+F4; game's own Confirm hotkey empirically did not dismiss it across two sessions).
+- **GlobalLayer teardown never calls `ReleaseMovie`** (`RemoveGlobalLayer` + `OnFinalize` path) — the release postfix cannot free such a context. This confirmed the earlier caveat and drove a real design change:
+- **`NarrationCoordinator` now holds a context stack** (Gauntlet layers stack). Descriptors support a popup shape: `AnnounceProperties` (VM string properties read live and spoken after the screen name), `AttachHint`, VM-level `ActivateMethod` (Enter when no list), `PopContextOnActivate` (for layers that never fire ReleaseMovie). Closing/releasing the top context re-announces the screen underneath. Arrows on a list-less popup re-read it live. 73 tests green.
+- `FullScreenNoticeVM` registered: announces "Notice. \<content\>. Press Enter to confirm."; Enter runs `ExecuteCloseNotice` (idempotent even if the game's own hotkey also fires) and restores "Main menu".
+
 ## Next steps
 
-1. **User action:** subscribe to "Harmony Updated" on the Steam Workshop (<https://steamcommunity.com/sharedfiles/filedetails/?id=3740878109>), let Steam download it.
-2. **First in-game test** (user): `tools\run-bannerlord.ps1` → expect "Bannerlord Access ready." then "Main menu"; Down/Up speak options ("Campaign, 1 of N"), Enter activates. Check `Modules\BannerlordAccess\Logs\BannerlordAccess.log` afterwards either way — speech init, patching, and attach/detach are all recorded.
-3. Fix whatever the first test surfaces (likely candidates: `IsKeyPressed` repeat behavior, Enter double-activation, SAPI-vs-NVDA interrupt behavior, menu option count oddities from hidden items).
-4. Register the next descriptors (escape menu `EscapeMenuVM`/`EscapeMenuItemVM` is the natural second — same list shape) — this is where "new screen = registration, not code" proves out; pause for review with the user at that point.
-5. Then the harder narration classes: value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat above), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, and the campaign map.
+1. **Re-test** (user): `tools\run-bannerlord.ps1` → expect ready → "Main menu" → the Notice announcing itself; Enter dismisses it permanently (config-persisted) and re-announces "Main menu"; arrows then navigate normally.
+2. Register the next descriptors — escape menu (`EscapeMenuVM`/`EscapeMenuItemVM`, same list shape) and the Exit-confirmation inquiry popup (find its VM via the log's "No descriptor" lines when pressing Exit). Options screen (`GameOptions.OptionsVM`, movie 'Options') is tabbed/composite — needs a closer decompile look before choosing its descriptor shape. Pause for review with the user here.
+3. Then the harder narration classes: value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat above), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, and the campaign map.
+
+## Steam-native launches (answered 2026-07-15, implementation pending)
+
+Normal (sighted) users: yes — the mod lives in `Modules\`, shows up in the official launcher's Mods tab, and the launcher persists enablement in `Documents\Mount and Blade II Bannerlord\Configs\LauncherData.xml`. Enable once → every later Steam launch is just Play. No BLSE required.
+
+Blind users: the launcher itself is Gauntlet-rendered and invisible to screen readers — that's exactly why `run-bannerlord.ps1` exists. Two candidate paths to Steam-native parity, decision deferred: (a) `deploy.ps1` pre-seeds `LauncherData.xml` so the mod arrives pre-enabled and only the launcher's Play press remains; (b) a one-time Steam Launch Options line (`"<path>\Bannerlord.exe" /singleplayer _MODULES_*...*_MODULES_ # %command%`) making plain Steam Play bypass the launcher — needs one manual Steam-properties edit and a verification pass.
 
 ## Open items / unresolved
 
