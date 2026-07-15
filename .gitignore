@@ -1,0 +1,23 @@
+# Build output
+bin/
+obj/
+artifacts/
+
+# User/IDE state
+.vs/
+.vscode/
+*.user
+*.suo
+.idea/
+
+# Test results
+TestResults/
+*.trx
+
+# NuGet
+*.nupkg
+packages/
+
+# What Windows and a cloud folder leave behind
+desktop.ini
+Thumbs.db

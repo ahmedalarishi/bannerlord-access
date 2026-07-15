@@ -1,0 +1,10 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>10.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Pinned to the installed game build: Native v1.4.7, changeset 117484 (verified from Version.xml / package_info.txt). -->
+    <GameVersion>1.4.7.117484</GameVersion>
+  </PropertyGroup>
+</Project>

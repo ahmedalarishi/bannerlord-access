@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Bannerlord v1.4.7 hosts managed code on Mono (mono-2.0-sgen.dll in the client bin, no CoreCLR
+         markers) — .NET Framework API surface, so net472, the Bannerlord modding ecosystem standard. -->
+    <TargetFramework>net472</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>BannerlordAccess</RootNamespace>
+    <AssemblyName>BannerlordAccess</AssemblyName>
+    <Version>0.1.0</Version>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Build against BUTR metadata-only reference assemblies pinned to the installed game build,
+         never against DLLs inside the Steam folder — the repo must build on a machine without the game. -->
+    <PackageReference Include="Bannerlord.ReferenceAssemblies" Version="$(GameVersion)" PrivateAssets="all" />
+    <!-- Compile-time only: 0Harmony.dll is provided at runtime by the Bannerlord.Harmony module. -->
+    <PackageReference Include="Lib.Harmony" Version="2.3.6" ExcludeAssets="runtime" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

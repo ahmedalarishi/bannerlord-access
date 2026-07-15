@@ -1,0 +1,172 @@
+# Bannerlord Access — Project Instructions
+
+Working title: **Bannerlord Access**. A screen-reader accessibility mod for Mount & Blade II: Bannerlord (Windows/Steam first), aiming for full playability for blind and low-vision players.
+
+This file is the ground truth for the project: the user's own operating principles, everything verified from research so far, the architecture decisions made, and what's next. Read this in full before doing any work on the project — it exists specifically so context carries over between sessions and surfaces (Cowork, Claude Code, future contributors).
+
+## Who's building this and how they want to work
+
+The user wants Claude to operate with rigorous, modern engineering practice, not quick hacks. Stated principles, verbatim intent preserved:
+
+- **Red-green TDD.** Write a failing test first, then make it pass.
+- **Don't cheat, just fix.** No papering over a problem to make a test or symptom go away — find and fix the actual cause.
+- **Test before.** Prove behavior with a test before considering something done.
+- **Scan all, then judge.** Look at the whole picture (existing code, docs, prior art) before making a call, not just the nearest fragment.
+- **Fix the core, not the symptoms.** Root-cause fixes over local patches.
+- **Never assume — verify.** Don't guess API behavior, file locations, or product features; check the real source (decompiled game code, official docs, the actual install) before relying on it.
+- **DRY and SOLID.** Standard software engineering discipline applies throughout.
+
+The user has explicitly flagged that screen-reader-accessibility game modding is a niche with little pre-2026 prior art to lean on, so solutions here won't always be obvious by analogy to mainstream modding guides — extra diligence in verifying rather than assuming is warranted specifically for this project.
+
+Working style: the user will move through **task, context, reference, evaluation, and iteration** steps across the conversation. Treat each new message as potentially advancing that cycle, not as a one-off request.
+
+Communication preference: concise and direct, minimal unnecessary explanation.
+
+## What the goal actually is
+
+Full screen-reader accessibility for Mount & Blade II: Bannerlord, starting on Windows through Steam. The user wants the mod's architecture to be dynamic, easily adaptable, scalable, and maintainable — explicitly *not* a pile of per-screen special cases. This requirement drove the single biggest architectural decision in the project so far (see "The core architectural bet" below).
+
+## Research: what the two closest reference projects taught us
+
+Two existing accessibility mods for other games were studied in depth before any design work started, at the user's request, because one of them was cited by the user as direct inspiration.
+
+### Civ V Access (github.com/rashadnaqeeb/Civ-V-Access)
+
+Lua-based accessibility mod for Civilization V, injected into the game's engine via a custom Tolk proxy DLL. The user specifically asked us to look at how it handles supporting multiple game variants (vanilla, Vox Populi "VP", "LekMod"), because they wanted to avoid repeating that pattern.
+
+**Confirmed finding:** Civ V Access's own `CLAUDE.md` documents that each variant needs a **separately compiled, forked engine DLL** — different toolchains even (VC9 for vanilla/LekMod, clang for VP) — plus its own deploy script, re-sync script, and modpack-bake step. They mitigated duplication at the *logic* layer with an "EngineData seam": every engine-divergent read routes through one module (`CivVAccess_EngineData.lua`) as a named intent, gated by runtime capability probes (`Game.IsCustomModOption("BALANCE_VP")`, `forkPresent()`) rather than hardcoded per-variant branches. But they could not avoid duplicating the *binaries*, because Civ V's engine is native C++ and each variant really is a different compiled DLL.
+
+**Code-style rules worth adopting wholesale** (documented in their `CLAUDE.md` under "Project Rules" and "Code Style"):
+- All speech goes through one central announcement pipeline — never call the TTS output function directly from feature code.
+- All logging goes through one central log wrapper — never bare `print`/`Debug`.
+- All user-facing text goes through a central text/localization lookup — never call the raw localization API directly, and never inline inline string literals for anything that gets spoken.
+- **Never cache game state.** Always re-query the game live. For a blind player who trusts speech absolutely, stale data is worse than no data.
+- **No silent failures.** Every error-handling branch (`pcall`-equivalent, catch block) must log with enough context to locate the failure. A logged failure is actionable; a silent one is invisible.
+- Concise announcements: strip fluff, never strip information; put the distinguishing word first ("grass"/"desert", not "plot grass"/"plot desert"); no positional counts, no redundant "you are now in..." framing, no type suffixes when obvious; avoid em dash (screen readers announce it as "dash," breaking speech flow).
+
+### Terraria Access (github.com/ChipsAhoiMcCoy/TerrariaAccess)
+
+C#/.NET tModLoader mod — the closer analog to our own stack (same language, same "hook into someone else's game loop and narrate it" problem). Also Tolk-based.
+
+**Architecture** (from their own `Claude.md`): a **Services** layer (`ScreenReaderService`, `SpeechController`, `TolkSpeechProvider`, `SpatialAudioPanner` — no game-screen knowledge), a **Systems** layer (one narrator class per screen/feature, but built on shared `NarrationScheduler`, `TextSanitizer`, and a centralized `ReflectionCache` rather than reimplementing rate-limiting/formatting/reflection per narrator), and an **Abstractions/Adapters** layer specifically so game APIs can be swapped for test doubles (e.g. `ITerrariaLocalization`/`TerrariaLocalizationAdapter`). Large systems are split into partial classes by concern. They use a handler/registry pattern (`IMenuNarrationHandler` + `MenuNarrationHandlerRegistry`) for extensible menu-state handling, and a state-machine pattern for things like the mod-config narrator.
+
+**The background loader question the user raised, resolved:** the user asked whether it is avoidable that something runs in the background while navigating menus, with Terraria Access as the example and Civ V Access as the contrast. We checked Terraria Access's own bundled documentation and `Claude.md` directly rather than guessing. What they call "Virtual Controller Keyboard Controls" is **in-process C# code inside the mod itself** (`DpadVirtualizationSystem`, `VirtualStickService`, `VirtualTriggerService`) — there is no ViGEm/vJoy dependency, no separate `.exe` staying resident, documented anywhere in their install instructions or architecture notes. It exists because Terraria's assisted interactions (Smart Cursor, several menu flows) were originally built gamepad-only, so the mod has to simulate gamepad signals from keystrokes, in-process, to reach those code paths.
+
+**Why this shouldn't recur for us:** Bannerlord's menus were built keyboard/mouse-first, with controller support added later (the opposite history from Terraria). Combined with Gauntlet's MVVM layer (see below), we should not need any gamepad-emulation layer — in-process or external — to reach Bannerlord's own UI focus system. This needs confirming once we're actually inspecting decompiled ViewModel/Widget navigation code, per "never assume."
+
+### Tolk (github.com/dkager/tolk)
+
+Screen-reader abstraction library (NVDA, JAWS, Window-Eyes, SuperNova, System Access, ZoomText, SAPI fallback), used by both reference projects. A C# wrapper already exists, so unlike Civ V Access (which had to inject Tolk into a sandboxed Lua state via a custom C proxy DLL), a native .NET Bannerlord mod can call Tolk directly — no proxy layer needed.
+
+## The core architectural bet
+
+Bannerlord's Gauntlet UI framework is **MVVM**: every screen's `ViewModel` exposes `[DataSourceProperty]` members and fires `PropertyChanged`. Neither reference project had this — Terraria has no ViewModel layer and has to hook raw `Main.DrawMenu` calls; Civ V Access hooks raw `ContextPtr`/`Events` callbacks per screen. Because Bannerlord already has structured, semantic state-change events, we can build **one generic `ViewModelNarrationAdapter`** that subscribes to `PropertyChanged` and is driven by a declarative per-screen `ScreenDescriptor` (property → announcement template, ordering, verbosity rules), registered in a `ScreenDescriptorRegistry`. New screens become a small data-driven registration, not a new hand-written hook per screen.
+
+This is the direct answer to the user's requirement that everything be dynamic, the UI above all, and it's the single biggest lever the project has for avoiding Civ V Access's per-variant duplication problem — a bug in how, say, sliders announce gets fixed once, in the adapter, not once per screen.
+
+**The variant/mod-compatibility seam, adapted for our stack:** Bannerlord mods are managed .NET assemblies loaded and patched at runtime via Harmony, not separately compiled engine forks — there is no VC9-vs-clang toolchain split waiting for us. So we can adopt Civ V Access's "one named-intent seam, gated by runtime capability probes" idea via a single `IGameDataProvider` interface — the only place in the codebase that ever asks "is this total-conversion mod / DLC feature present" (via reflection/type checks) — **without** the binary-fork cost that made it only a partial win for them. One assembly, one build, runtime feature-detection.
+
+## Proposed project structure
+
+```
+BannerlordAccess/
+  SubModule.cs                     — entry point (MBSubModuleBase), wires services on load
+  SubModule.xml                    — module manifest; DependedModules: Bannerlord.Harmony, Bannerlord.UIExtenderEx
+
+  Services/                        — singletons, no game-screen knowledge
+    ScreenReaderService.cs         — central speech API; all narration goes through here, never Tolk directly
+    SpeechController.cs            — queuing, interrupt/priority rules
+    TolkSpeechProvider.cs          — thin wrapper around Tolk.dll
+    SpatialAudioService.cs         — optional stereo/pitch cues (battlefield awareness)
+    LogService.cs                  — central log wrapper; every catch logs through this, never bare Debug output
+
+  Narration/                       — the generic engine, not per-screen code
+    ViewModelNarrationAdapter.cs   — subscribes to any ViewModel's PropertyChanged, driven by a registered ScreenDescriptor
+    ScreenDescriptor.cs            — declarative: property -> announcement template, ordering, verbosity rules
+    ScreenDescriptorRegistry.cs    — ViewModel type -> ScreenDescriptor (new screens = new registration, not new hook)
+    NarrationScheduler.cs          — rate limiting, dedup, category priority
+    TextSanitizer.cs               — strips markup/formatting before speech
+
+  Hooks/                           — the only place Harmony patches live
+    CampaignEventHooks.cs          — thin CampaignBehaviorBase subclass(es), routes CampaignEvents.On* into Services
+    MissionEventHooks.cs           — thin MissionBehavior subclass(es) for battle-mode events
+    HarmonyPatches/                — narrowly scoped patches only where MVVM/event hooks don't reach
+
+  Abstractions/                    — interfaces over anything read from the game or a variant/mod
+    IGameDataProvider.cs           — the "seam": engine-divergent or mod-divergent reads go through here
+    Adapters/                      — concrete adapters; runtime capability probes live here, not scattered through narrators
+
+  Input/
+    HotkeyBindings.cs              — our keybinds, documented collisions with engine-bound keys
+
+  Config/
+    AccessConfig.cs                — settings, MCM-integrated if we take the MCM dependency
+
+  Localization/
+    en-US strings                  — all user-facing/mod-authored text via TextObject/GameTexts, no inline literals
+
+BannerlordAccess.Tests/            — offline, no game process required
+  ...                              — pure-logic tests: ScreenDescriptor resolution, TextSanitizer, NarrationScheduler rate-limiting, IGameDataProvider fakes
+```
+
+### Design rules mapped to the stated principles
+
+- **DRY/SOLID, fix the core not the symptom:** `ViewModelNarrationAdapter` + `ScreenDescriptorRegistry` is the one fix point, so that nothing is rewritten for each screen.
+- **The seam, not per-variant forks:** `IGameDataProvider` is the only place that ever asks "is this variant/mod present." Everywhere else calls the interface and doesn't know or care what's loaded.
+- **Never assume:** verify Bannerlord's actual lifecycle/event-timing traps (ViewModel lifecycle, `CampaignEvents` registration timing across new-game vs. loaded-save) against decompiled/official sources before relying on them — Civ V Access's documented gotchas (`Controls`-null-during-early-show, load-transition context kills) are the kind of trap to expect an equivalent of here, not assume away.
+- **No silent failures:** every Harmony patch and every event handler logs through `LogService` on failure.
+- **Red-green TDD:** the `Abstractions` layer exists specifically so `NarrationScheduler`, `ScreenDescriptor` resolution, `TextSanitizer`, and the seam's capability-detection logic are unit-testable without launching Bannerlord — write the failing test against the interface first. UI-hook wiring and Harmony patches themselves aren't unit-testable (same limitation both reference projects have) and stay manual-test territory against a real install.
+- **Scan all, then judge:** check Bannerlord's decompiled source / `docs.bannerlordmodding.com` / `moddocs.bannerlord.com` for the actual event surface before writing any hook, rather than guessing from the Civ V/Terraria analogies alone — those tell us *shape*, not Bannerlord's actual API names.
+
+## Toolchain
+
+- **Harmony** (via `Bannerlord.Harmony` module dependency) — method patching where MVVM/`CampaignEvents` don't give a hook.
+- **Bannerlord.UIExtenderEx** (BUTR) — safe UI extension/injection alongside other UI mods, including Harmony-injected `[DataSourceProperty]` mixins if extra bindable ViewModel state is needed for narration.
+- **BLSE (Bannerlord Software Extender)** — required only for Game Pass installs; optional for Steam/GOG/Epic. Not needed for v1 (Steam-only scope, see below).
+- **Tolk** (`Tolk.dll` + screen-reader-specific DLLs, e.g. `nvdaControllerClient64.dll`, `SAAPI64.dll`) — same library Terraria Access uses; C# wrapper already exists.
+- **Mod Configuration Menu (MCM)** — optional, for a settings UI users already know; still needs a narration adapter since MCM's own UI is Gauntlet-based.
+- **Bannerlord.ReferenceAssemblies (BUTR, NuGet)** — stripped metadata-only assemblies per module (`.SandBox`, `.StoryMode`, etc.), pinned by game version. Build against this NuGet package **instead of** pointing the `.csproj` at DLLs inside the Steam folder — the project then builds even on a machine without Bannerlord installed, reinforcing the "source doesn't depend on the game install surviving" rule below.
+
+## Verified against the actual installed game
+
+Checked directly against the installed game's folder rather than relying on secondhand docs:
+- Installed version: **Native `v1.4.7`**.
+- Client runs on **.NET 6 / CoreCLR**, under `bin\Win64_Shipping_Client` — confirms the Steam-only, no-BLSE-required scope is workable.
+- `Modules\Native\SubModule.xml` confirms the current manifest schema (`<Module>` root, `<Id>`, `<DependedModules>`, `<SubModules><SubModule><SubModuleClassType>...`) — our own `SubModule.xml`/`SubModule.cs` should be written against this real schema, not a guessed/older one.
+
+## Repository strategy — source lives outside the game install
+
+**This was an explicit, deliberate decision from the user, not a default.** Nothing that originates from scratch (C# source, tests, docs) lives inside the Bannerlord Steam install directory. Rationale: if the game ever gets corrupted or needs reinstalling, the project shouldn't need to be rewritten from scratch. A Steam verify/reinstall wipes the install directory; anything living there is disposable by definition, so the canonical copy must live elsewhere. This mirrors how both reference projects work (`deploy.ps1` in Civ V Access, `Tools/build.ps1` in Terraria Access copy build artifacts into the game's mod folder — the source never lives there).
+
+Concretely:
+1. **This folder** — `<the repository's folder>` — is the canonical project folder: git repo, source, tests, build scripts.
+2. The Bannerlord Steam install (the game's folder in a Steam library) is a **deploy target only** — it receives compiled build output (the mod DLL, `SubModule.xml`, assets) via a build/deploy script, and nothing else.
+3. GitHub is the durable backup/canonical history on top of this folder — protects against local disk loss too, not just game reinstalls.
+
+### GitHub status
+
+GitHub connectivity needs a path of its own.
+
+## Desktop app surfaces — Cowork vs. Code tab
+
+The user asked how to move this project from the Cowork "Projects" surface into the Code tab. Per official Anthropic docs, Cowork's "Projects" feature is explicitly Cowork-only for now: *"Projects are only available in Cowork, not in Claude Code. Support for Claude Code is planned for a future update."* However, a Cowork project lives locally on disk as a real folder — nothing is trapped. The practical path: open the Code tab in Claude Desktop, "Select folder," and point it at this same folder. This `CLAUDE.md` is written specifically so that a Code-tab session opened on this folder picks up full context immediately, without needing the Cowork-specific project wrapper (instructions/scheduled tasks/memory) that doesn't carry over.
+
+## Scope decisions locked in this session
+
+- **Platform:** Steam first. Other launchers (Epic, GOG, Game Pass) later — confirm before taking on BLSE as a dependency.
+- **First feature target:** main UI / navigation. Moving throughout the game with a screen reader is the foundational capability, and the user wants the dynamic-registration approach proven out on UI before anything else.
+- **Multiplayer:** out of scope for v1 unless the user says otherwise. Civ V Access's multiplayer story (hash-list exclusion via DLC packaging, sighted-partner profile) is a whole additional subsystem not worth taking on until singleplayer narration is solid.
+
+## Next steps (not yet done)
+
+1. Scaffold the actual repo into this folder: `SubModule.xml`/`SubModule.cs` (written against the verified v1.4.7 schema above), the folder tree above, a `.sln`/`.csproj` referencing `Bannerlord.ReferenceAssemblies` via NuGet (not local Steam-folder DLL paths), an offline test project, `.gitignore`, README, and `git init`.
+2. Stand up `ScreenReaderService` + `TolkSpeechProvider` in isolation first — red-green: write a test against an `IScreenReaderService` interface before the Tolk-backed implementation exists — and prove we can speak *anything* from inside a loaded mod before touching UI narration.
+3. Build `ViewModelNarrationAdapter` against one real screen as the walking skeleton (candidate: the campaign map's top bar or the escape menu — small, stable, well-documented).
+4. Only after the walking skeleton works, register more `ScreenDescriptor`s — this is the point where "dynamic, no rewrite per screen" either proves out or doesn't, worth pausing at for review before scaling out.
+5. Write the build/deploy script that copies compiled output from this folder into the game's `Modules/` directory — the only thing ever allowed to write into the Steam install.
+
+## Open items / unresolved
+
+- A background loader for Terraria Access: ruled out as an external driver or companion app, based on Terraria Access's own documentation.
+- GitHub needs authorization before it is usable.
+- First-screen target is "main UI/navigation" in general; narrowing to one specific screen for the walking skeleton (step 3 above) still needs a decision, likely made once we're looking at the actual decompiled ViewModel options together.
