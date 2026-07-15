@@ -205,12 +205,16 @@ Everything below is committed to the local git repo (`main`):
 
 **The Exposure popup explained**: first-run display calibration chain at the main menu, shown while `engine_config brightness_calibrated < 4`: `BrightnessOptionVM` ("BrightnessOption" movie, was loading invisibly under the notice), whose close (`OnCloseBrightness`) opens `ExposureOptionVM`. The user's single Enter on the notice did double duty — our `ExecuteCloseNotice` plus the game's own Confirm hotkey accepting the brightness popup (the click sound), which then spawned the exposure popup. Both VMs: `TitleText`/`ExplanationText`/`ExecuteConfirm`/`ExecuteCancel`; the initial screen's tick maps Enter/Escape to confirm/cancel natively, and **both close paths call `ReleaseMovie`** — so these are registered as **announce-only descriptors** (AnnounceProperties + hint, no ActivateMethod; the game handles the keys, the release pops our context). This is the third descriptor shape proven: list screen, self-managed popup (notice), announce-only popup (calibration).
 
+## Walking skeleton verified complete (2026-07-16)
+
+Third test round: **no popups appeared** (log shows the game never even created the notice/brightness movies — flags respected), menu narration and navigation clean, user exited normally. **Config persistence confirmed healthy again**: the game itself rewrote `BannerlordConfig.txt` at session exit (file length changed 1382→1381 — the game's own serializer, not our repair), `IAPNoticeConfirmed=True` and `brightness_calibrated = 4` both survived the game-managed rewrite. Note: the game appears to skip the exit write when nothing changed in-session (timestamps didn't budge after a later no-op session) — normal, not a regression.
+
+**Skipping the calibration popups costs nothing**: they are purely visual display tuning (brightness sliders + one exposure slider, Cancel/Accept). Our repair produces the same result as clicking Accept without touching the sliders (engine defaults + calibrated flag). The same values remain adjustable later under Options → Video — relevant for low-vision users once the Options screen narrates.
+
 ## Next steps
 
-1. **Re-test** (user): `tools\run-bannerlord.ps1` → expect ready → "Main menu" with **no notice and no exposure popup**, arrows immediately live. Then exit via the Exit game button (clean exit) so the config LastWriteTime check can confirm the game's writer is healthy again.
-2. If the calibration popups ever do reappear, they now announce themselves with an "Enter to accept, Escape to cancel" hint.
-3. Register the next descriptors — escape menu (`EscapeMenuVM`/`EscapeMenuItemVM`, same list shape) and the Exit-confirmation inquiry popup (find its VM via the log's "No descriptor" lines when pressing Exit). Options screen (`GameOptions.OptionsVM`, movie 'Options') is tabbed/composite — needs a closer decompile look before choosing its descriptor shape. Pause for review with the user here.
-4. Then the harder narration classes: value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat above), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, and the campaign map (character creation now confirmed reachable — `CharacterCreationCultureStageVM` et al.).
+1. Register the next descriptors — escape menu (`EscapeMenuVM`/`EscapeMenuItemVM`, same list shape) and the Exit-confirmation inquiry popup (find its VM via the log's "No descriptor" lines when pressing Exit). Options screen (`GameOptions.OptionsVM`, movie 'Options') is tabbed/composite — needs a closer decompile look before choosing its descriptor shape. Pause for review with the user here.
+2. Then the harder narration classes: value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat above), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, and the campaign map (character creation now confirmed reachable — `CharacterCreationCultureStageVM` et al.).
 
 ## Steam-native launches (answered 2026-07-15, implementation pending)
 
