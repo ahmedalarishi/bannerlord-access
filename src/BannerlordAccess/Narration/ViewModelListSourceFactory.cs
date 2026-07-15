@@ -63,53 +63,18 @@ namespace BannerlordAccess.Narration
                 count: () => Guard(log, "count", 0, () => ReadList()?.Count ?? 0),
                 textAt: index => Guard(log, "text", UnnamedItemText, () =>
                 {
-                    string? text = ReadItemProperty<string>(ItemAt(index), descriptor.ItemTextProperty, log);
+                    string? text = ReflectionAccess.ReadProperty<string>(ItemAt(index), descriptor.ItemTextProperty, log);
                     return string.IsNullOrEmpty(text) ? UnnamedItemText : text!;
                 }),
                 isDisabledAt: index => Guard(log, "disabled flag", false,
-                    () => ReadItemProperty<bool>(ItemAt(index), descriptor.ItemDisabledProperty, log)),
+                    () => ReflectionAccess.ReadProperty<bool>(ItemAt(index), descriptor.ItemDisabledProperty, log)),
                 isHiddenAt: index => Guard(log, "hidden flag", false,
-                    () => ReadItemProperty<bool>(ItemAt(index), descriptor.ItemHiddenProperty, log)),
+                    () => ReflectionAccess.ReadProperty<bool>(ItemAt(index), descriptor.ItemHiddenProperty, log)),
                 activateAt: index => Guard<object?>(log, "activation", null, () =>
                 {
-                    InvokeItemMethod(ItemAt(index), descriptor.ItemActivateMethod, log);
+                    ReflectionAccess.InvokeParameterlessMethod(ItemAt(index), descriptor.ItemActivateMethod, log);
                     return null;
                 }));
-        }
-
-        private static T ReadItemProperty<T>(object? item, string? propertyName, LogService log)
-        {
-            if (item == null || propertyName == null)
-            {
-                return default!;
-            }
-
-            PropertyInfo? property = item.GetType().GetProperty(propertyName, InstanceMembers);
-            if (property == null)
-            {
-                log.Warn($"Item type {item.GetType().FullName} has no property '{propertyName}'; using default.");
-                return default!;
-            }
-
-            object? value = property.GetValue(item);
-            return value is T typed ? typed : default!;
-        }
-
-        private static void InvokeItemMethod(object? item, string? methodName, LogService log)
-        {
-            if (item == null || methodName == null)
-            {
-                return;
-            }
-
-            MethodInfo? method = item.GetType().GetMethod(methodName, InstanceMembers, null, Type.EmptyTypes, null);
-            if (method == null)
-            {
-                log.Error($"Item type {item.GetType().FullName} has no parameterless method '{methodName}'.");
-                return;
-            }
-
-            method.Invoke(item, null);
         }
 
         /// <summary>Narration reads must never take the game down; failures are logged, defaults returned.</summary>

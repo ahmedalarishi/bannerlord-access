@@ -1,0 +1,191 @@
+using System.Linq;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// Popup-style screens (e.g. the one-time War Sails/IAP notice): no item list, body text
+    /// announced on attach, Enter invokes a VM-level method, and closing restores the screen
+    /// underneath — whose movie is never formally released (GlobalLayer teardown skips
+    /// ReleaseMovie), hence the context stack.
+    /// </summary>
+    public class NarrationCoordinatorPopupTests
+    {
+        private readonly FakeScreenReader _screenReader = new FakeScreenReader();
+        private readonly FakeLogSink _log = new FakeLogSink();
+        private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
+
+        private NarrationCoordinator CreateCoordinator()
+        {
+            return new NarrationCoordinator(_screenReader, _registry, new LogService(_log));
+        }
+
+        private void RegisterMenuAndNotice()
+        {
+            _registry.Register(typeof(FakeMenuViewModel).FullName!, new ScreenDescriptor("Main menu")
+            {
+                ListPropertyName = "MenuOptions",
+                ItemTextProperty = "NameText",
+                ItemDisabledProperty = "IsDisabled",
+                ItemHiddenProperty = "IsHidden",
+                ItemActivateMethod = "ExecuteAction",
+            });
+            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Notice")
+            {
+                AnnounceProperties = new[] { "NoticeContentText" },
+                AttachHint = "Press Enter to confirm.",
+                ActivateMethod = "ExecuteCloseNotice",
+                PopContextOnActivate = true,
+            });
+        }
+
+        private static FakeMenuViewModel Menu()
+        {
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption("Campaign"));
+            vm.MenuOptions.Add(new FakeMenuOption("Exit"));
+            return vm;
+        }
+
+        [Fact]
+        public void PopupAttach_AnnouncesScreenNameBodyAndHint()
+        {
+            RegisterMenuAndNotice();
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("FullScreenNotice", new FakeNoticeViewModel());
+
+            var last = _screenReader.Announced.Last();
+            Assert.Equal(
+                "Notice. We have released the War Sails Expansion Pack. Press Enter to confirm.",
+                last.Text);
+            Assert.Equal(AnnouncementPriority.High, last.Priority);
+        }
+
+        [Fact]
+        public void PopupOverMenu_TakesNavigationContext_ActivateClosesIt()
+        {
+            RegisterMenuAndNotice();
+            var coordinator = CreateCoordinator();
+            var notice = new FakeNoticeViewModel();
+            coordinator.OnMovieLoaded("InitialScreen", Menu());
+            coordinator.OnMovieLoaded("FullScreenNotice", notice);
+
+            coordinator.Activate();
+
+            Assert.Equal(1, notice.CloseCalls);
+        }
+
+        [Fact]
+        public void PopupActivate_PopsContext_AndReannouncesRestoredScreen()
+        {
+            RegisterMenuAndNotice();
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("InitialScreen", Menu());
+            coordinator.OnMovieLoaded("FullScreenNotice", new FakeNoticeViewModel());
+
+            coordinator.Activate();
+
+            Assert.Equal("Main menu", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void AfterPopupCloses_ArrowsDriveTheMenuAgain()
+        {
+            RegisterMenuAndNotice();
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("InitialScreen", Menu());
+            coordinator.OnMovieLoaded("FullScreenNotice", new FakeNoticeViewModel());
+            coordinator.Activate();
+
+            coordinator.MoveNext();
+
+            Assert.Equal("Campaign, 1 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void PopupWithoutList_MoveNext_RereadsTheNotice()
+        {
+            RegisterMenuAndNotice();
+            var coordinator = CreateCoordinator();
+            var notice = new FakeNoticeViewModel();
+            coordinator.OnMovieLoaded("FullScreenNotice", notice);
+
+            notice.NoticeContentText = "Updated content."; // live re-read, never cached
+            coordinator.MoveNext();
+
+            Assert.Equal(
+                "Notice. Updated content. Press Enter to confirm.",
+                _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ReleaseOfTopContext_RestoresPrevious_AndAnnouncesIt()
+        {
+            RegisterMenuAndNotice();
+            var coordinator = CreateCoordinator();
+            var notice = new FakeNoticeViewModel();
+            coordinator.OnMovieLoaded("InitialScreen", Menu());
+            coordinator.OnMovieLoaded("FullScreenNotice", notice);
+
+            coordinator.OnMovieReleased(notice);
+
+            Assert.Equal("Main menu", _screenReader.Announced.Last().Text);
+            coordinator.MoveNext();
+            Assert.Equal("Campaign, 1 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ReleaseOfBuriedContext_RemovesItSilently_KeepsTop()
+        {
+            RegisterMenuAndNotice();
+            var coordinator = CreateCoordinator();
+            var menu = Menu();
+            var notice = new FakeNoticeViewModel();
+            coordinator.OnMovieLoaded("InitialScreen", menu);
+            coordinator.OnMovieLoaded("FullScreenNotice", notice);
+            int announcedBefore = _screenReader.Announced.Count;
+
+            coordinator.OnMovieReleased(menu);
+
+            Assert.Equal(announcedBefore, _screenReader.Announced.Count);
+            coordinator.Activate();
+            Assert.Equal(1, notice.CloseCalls);
+            Assert.False(coordinator.HasActiveNavigation); // nothing left under the popup
+        }
+
+        [Fact]
+        public void ReloadingSameViewModel_ReplacesItsStackEntry_NotDuplicates()
+        {
+            RegisterMenuAndNotice();
+            var coordinator = CreateCoordinator();
+            var menu = Menu();
+            coordinator.OnMovieLoaded("InitialScreen", menu);
+            coordinator.OnMovieLoaded("InitialScreen", menu);
+
+            coordinator.MoveNext();
+            Assert.Equal("Campaign, 1 of 2", _screenReader.Announced.Last().Text);
+
+            // Releasing once must fully remove it — no ghost duplicate underneath.
+            coordinator.OnMovieReleased(menu);
+            Assert.False(coordinator.HasActiveNavigation);
+        }
+
+        [Fact]
+        public void MenuActivate_StillUsesItemAction_NotVmLevelActivate()
+        {
+            RegisterMenuAndNotice();
+            var coordinator = CreateCoordinator();
+            var menu = Menu();
+            coordinator.OnMovieLoaded("InitialScreen", menu);
+            coordinator.MoveNext();
+
+            coordinator.Activate();
+
+            Assert.Equal(1, menu.MenuOptions[0].Activations);
+        }
+    }
+}

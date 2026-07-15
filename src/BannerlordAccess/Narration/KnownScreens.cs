@@ -20,6 +20,20 @@ namespace BannerlordAccess.Narration
                     ItemHiddenProperty = "IsHidden",
                     ItemActivateMethod = "ExecuteAction",
                 });
+
+            // GauntletFullScreenNoticeView (a GlobalLayer over the main menu): the one-time
+            // War Sails / in-game-purchases notice, shown until confirmed once
+            // (BannerlordConfig.IAPNoticeConfirmed). Its layer tears down without ReleaseMovie,
+            // hence PopContextOnActivate. ExecuteCloseNotice persists the confirmation.
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.FullScreenNoticeVM",
+                new ScreenDescriptor("Notice")
+                {
+                    AnnounceProperties = new[] { "NoticeContentText" },
+                    AttachHint = "Press Enter to confirm.",
+                    ActivateMethod = "ExecuteCloseNotice",
+                    PopContextOnActivate = true,
+                });
         }
     }
 }
