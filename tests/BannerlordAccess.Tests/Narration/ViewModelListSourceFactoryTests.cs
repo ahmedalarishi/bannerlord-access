@@ -1,0 +1,124 @@
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    public class ViewModelListSourceFactoryTests
+    {
+        private readonly FakeLogSink _log = new FakeLogSink();
+
+        private LogService Log => new LogService(_log);
+
+        private static ScreenDescriptor MenuDescriptor()
+        {
+            return new ScreenDescriptor("Main menu")
+            {
+                ListPropertyName = "MenuOptions",
+                ItemTextProperty = "NameText",
+                ItemDisabledProperty = "IsDisabled",
+                ItemHiddenProperty = "IsHidden",
+                ItemActivateMethod = "ExecuteAction",
+            };
+        }
+
+        [Fact]
+        public void TryCreate_ReadsCountTextFlagsAndActivates_ThroughReflection()
+        {
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption("Campaign"));
+            vm.MenuOptions.Add(new FakeMenuOption("Multiplayer") { IsDisabled = true });
+            vm.MenuOptions.Add(new FakeMenuOption("Secret") { IsHidden = true });
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, MenuDescriptor(), Log);
+
+            Assert.NotNull(source);
+            Assert.Equal(3, source!.Count());
+            Assert.Equal("Campaign", source.TextAt(0));
+            Assert.False(source.IsDisabledAt(0));
+            Assert.True(source.IsDisabledAt(1));
+            Assert.True(source.IsHiddenAt(2));
+            source.ActivateAt(0);
+            Assert.Equal(1, vm.MenuOptions[0].Activations);
+        }
+
+        [Fact]
+        public void TryCreate_NoListProperty_InDescriptor_ReturnsNull()
+        {
+            var source = ViewModelListSourceFactory.TryCreate(
+                new FakeMenuViewModel(), new ScreenDescriptor("No list here"), Log);
+            Assert.Null(source);
+        }
+
+        [Fact]
+        public void TryCreate_ListPropertyMissingOnViewModel_ReturnsNullAndLogsError()
+        {
+            var descriptor = new ScreenDescriptor("Broken")
+            {
+                ListPropertyName = "DoesNotExist",
+                ItemTextProperty = "NameText",
+            };
+
+            var source = ViewModelListSourceFactory.TryCreate(new FakeMenuViewModel(), descriptor, Log);
+
+            Assert.Null(source);
+            Assert.Contains(_log.Entries, e => e.Level == BannerlordAccess.Abstractions.LogLevel.Error);
+        }
+
+        [Fact]
+        public void Count_ReQueriesLivePropertyEveryCall()
+        {
+            var vm = new FakeMenuViewModel();
+            var source = ViewModelListSourceFactory.TryCreate(vm, MenuDescriptor(), Log)!;
+            Assert.Equal(0, source.Count());
+            vm.MenuOptions.Add(new FakeMenuOption("Late arrival"));
+            Assert.Equal(1, source.Count());
+        }
+
+        [Fact]
+        public void TextAt_NullOrEmptyText_FallsBackToUnnamed()
+        {
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption(string.Empty));
+            var source = ViewModelListSourceFactory.TryCreate(vm, MenuDescriptor(), Log)!;
+            Assert.Equal("Unnamed", source.TextAt(0));
+        }
+
+        [Fact]
+        public void MissingOptionalProperties_DefaultToVisibleAndEnabled()
+        {
+            var descriptor = new ScreenDescriptor("Minimal")
+            {
+                ListPropertyName = "MenuOptions",
+                ItemTextProperty = "NameText",
+                // No disabled/hidden/activate configured.
+            };
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption("Campaign") { IsDisabled = true, IsHidden = true });
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
+
+            Assert.False(source.IsDisabledAt(0));
+            Assert.False(source.IsHiddenAt(0));
+        }
+
+        [Fact]
+        public void ConfiguredButAbsentItemProperty_DefaultsSafely_AndLogs()
+        {
+            var descriptor = new ScreenDescriptor("Typo screen")
+            {
+                ListPropertyName = "MenuOptions",
+                ItemTextProperty = "NameText",
+                ItemDisabledProperty = "NoSuchProperty",
+            };
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption("Campaign"));
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
+
+            Assert.False(source.IsDisabledAt(0));
+            Assert.Contains(_log.Entries, e => e.Level == BannerlordAccess.Abstractions.LogLevel.Warning);
+        }
+    }
+}
