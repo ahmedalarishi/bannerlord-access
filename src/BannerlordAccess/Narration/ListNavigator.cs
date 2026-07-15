@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Cursor over a live item list: skips hidden items, announces "text, position of total",
+    /// clamps at edges without wrapping (wrapping disorients when you cannot see the list).
+    /// Re-queries the source on every call; only the cursor position itself is state.
+    /// </summary>
+    public sealed class ListNavigator
+    {
+        private const string EmptyMenuAnnouncement = "Menu is empty";
+        private const string NothingFocusedAnnouncement = "Nothing focused";
+        private const string DisabledSuffix = ", disabled";
+
+        private readonly ListSource _source;
+
+        /// <summary>Absolute index into the underlying list; -1 before the first move.</summary>
+        private int _currentAbsoluteIndex = -1;
+
+        public ListNavigator(ListSource source)
+        {
+            _source = source;
+        }
+
+        public string MoveNext() => Move(+1);
+
+        public string MovePrevious() => Move(-1);
+
+        public string ReadCurrent()
+        {
+            List<int> visible = GetVisibleIndices();
+            if (visible.Count == 0)
+            {
+                return EmptyMenuAnnouncement;
+            }
+
+            int position = visible.IndexOf(_currentAbsoluteIndex);
+            if (position < 0)
+            {
+                return NothingFocusedAnnouncement;
+            }
+
+            return ComposeAnnouncement(visible, position);
+        }
+
+        public ActivationResult Activate()
+        {
+            List<int> visible = GetVisibleIndices();
+            int position = visible.IndexOf(_currentAbsoluteIndex);
+            if (position < 0)
+            {
+                return new ActivationResult(false, NothingFocusedAnnouncement);
+            }
+
+            string text = _source.TextAt(_currentAbsoluteIndex);
+            if (_source.IsDisabledAt(_currentAbsoluteIndex))
+            {
+                return new ActivationResult(false, text + DisabledSuffix);
+            }
+
+            _source.ActivateAt(_currentAbsoluteIndex);
+            return new ActivationResult(true, text);
+        }
+
+        private string Move(int direction)
+        {
+            List<int> visible = GetVisibleIndices();
+            if (visible.Count == 0)
+            {
+                return EmptyMenuAnnouncement;
+            }
+
+            int target;
+            if (_currentAbsoluteIndex < 0)
+            {
+                target = 0; // First interaction lands on the first visible item, in both directions.
+            }
+            else
+            {
+                int currentPosition = visible.IndexOf(_currentAbsoluteIndex);
+                if (currentPosition >= 0)
+                {
+                    target = Clamp(currentPosition + direction, 0, visible.Count - 1);
+                }
+                else
+                {
+                    // The focused item vanished (list shrank or item hid). Land on the item now
+                    // occupying the neighborhood rather than jumping to an edge.
+                    int itemsBeforeCurrent = CountVisibleBefore(visible, _currentAbsoluteIndex);
+                    int approximatePosition = direction > 0 ? itemsBeforeCurrent : itemsBeforeCurrent - 1;
+                    target = Clamp(approximatePosition, 0, visible.Count - 1);
+                }
+            }
+
+            _currentAbsoluteIndex = visible[target];
+            return ComposeAnnouncement(visible, target);
+        }
+
+        private string ComposeAnnouncement(List<int> visible, int position)
+        {
+            int absoluteIndex = visible[position];
+            string text = _source.TextAt(absoluteIndex);
+            string disabled = _source.IsDisabledAt(absoluteIndex) ? DisabledSuffix : string.Empty;
+            return $"{text}{disabled}, {position + 1} of {visible.Count}";
+        }
+
+        private List<int> GetVisibleIndices()
+        {
+            int count = _source.Count();
+            var visible = new List<int>(count);
+            for (int i = 0; i < count; i++)
+            {
+                if (!_source.IsHiddenAt(i))
+                {
+                    visible.Add(i);
+                }
+            }
+
+            return visible;
+        }
+
+        private static int CountVisibleBefore(List<int> visible, int absoluteIndex)
+        {
+            int count = 0;
+            for (int i = 0; i < visible.Count && visible[i] < absoluteIndex; i++)
+            {
+                count++;
+            }
+
+            return count;
+        }
+
+        private static int Clamp(int value, int min, int max)
+        {
+            return value < min ? min : (value > max ? max : value);
+        }
+    }
+}

@@ -1,0 +1,42 @@
+using System;
+using System.Collections.Generic;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Maps ViewModel types to their narration descriptors. Keys are type full names, not Type
+    /// references, so registrations never force-load game assemblies and tests use plain classes.
+    /// Resolution walks base types: a mod subclassing a vanilla ViewModel still narrates.
+    /// </summary>
+    public sealed class ScreenDescriptorRegistry
+    {
+        private readonly Dictionary<string, ScreenDescriptor> _descriptorsByTypeFullName =
+            new Dictionary<string, ScreenDescriptor>(StringComparer.Ordinal);
+
+        public void Register(string viewModelTypeFullName, ScreenDescriptor descriptor, bool overwrite = false)
+        {
+            if (!overwrite && _descriptorsByTypeFullName.ContainsKey(viewModelTypeFullName))
+            {
+                throw new InvalidOperationException(
+                    $"A descriptor is already registered for '{viewModelTypeFullName}'. " +
+                    "Pass overwrite: true to replace it deliberately.");
+            }
+
+            _descriptorsByTypeFullName[viewModelTypeFullName] = descriptor;
+        }
+
+        public ScreenDescriptor? Resolve(Type viewModelType)
+        {
+            for (Type? type = viewModelType; type != null; type = type.BaseType)
+            {
+                if (type.FullName != null
+                    && _descriptorsByTypeFullName.TryGetValue(type.FullName, out ScreenDescriptor descriptor))
+                {
+                    return descriptor;
+                }
+            }
+
+            return null;
+        }
+    }
+}

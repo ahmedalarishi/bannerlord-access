@@ -1,0 +1,167 @@
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Narration;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    public class ListNavigatorTests
+    {
+        private sealed class Item
+        {
+            public string Text = string.Empty;
+            public bool Disabled;
+            public bool Hidden;
+            public int Activations;
+        }
+
+        private static ListNavigator CreateNavigator(List<Item> items)
+        {
+            // The navigator re-queries live state on every call — it never caches items.
+            return new ListNavigator(new ListSource(
+                count: () => items.Count,
+                textAt: i => items[i].Text,
+                isDisabledAt: i => items[i].Disabled,
+                isHiddenAt: i => items[i].Hidden,
+                activateAt: i => items[i].Activations++));
+        }
+
+        private static List<Item> MainMenuItems()
+        {
+            return new List<Item>
+            {
+                new Item { Text = "Campaign" },
+                new Item { Text = "Custom Battle" },
+                new Item { Text = "Multiplayer", Disabled = true },
+                new Item { Text = "Hidden Entry", Hidden = true },
+                new Item { Text = "Options" },
+                new Item { Text = "Exit" },
+            };
+        }
+
+        [Fact]
+        public void MoveNext_FromStart_AnnouncesFirstVisibleItem_TextFirst()
+        {
+            var navigator = CreateNavigator(MainMenuItems());
+            var announcement = navigator.MoveNext();
+            // 5 visible items (one is hidden); distinguishing word first, position after.
+            Assert.Equal("Campaign, 1 of 5", announcement);
+        }
+
+        [Fact]
+        public void MoveNext_SkipsHiddenItems()
+        {
+            var navigator = CreateNavigator(MainMenuItems());
+            navigator.MoveNext(); // Campaign
+            navigator.MoveNext(); // Custom Battle
+            navigator.MoveNext(); // Multiplayer (disabled, still focusable)
+            var announcement = navigator.MoveNext(); // skips Hidden Entry -> Options
+            Assert.Equal("Options, 4 of 5", announcement);
+        }
+
+        [Fact]
+        public void DisabledItem_IsAnnouncedAsDisabled_ButStillFocusable()
+        {
+            var navigator = CreateNavigator(MainMenuItems());
+            navigator.MoveNext();
+            navigator.MoveNext();
+            var announcement = navigator.MoveNext();
+            Assert.Equal("Multiplayer, disabled, 3 of 5", announcement);
+        }
+
+        [Fact]
+        public void MoveNext_AtBottomEdge_StaysOnLastItem()
+        {
+            var navigator = CreateNavigator(MainMenuItems());
+            for (int i = 0; i < 5; i++)
+            {
+                navigator.MoveNext();
+            }
+            var announcement = navigator.MoveNext(); // already at Exit
+            Assert.Equal("Exit, 5 of 5", announcement);
+        }
+
+        [Fact]
+        public void MovePrevious_AtTopEdge_StaysOnFirstItem()
+        {
+            var navigator = CreateNavigator(MainMenuItems());
+            navigator.MoveNext();
+            var announcement = navigator.MovePrevious();
+            Assert.Equal("Campaign, 1 of 5", announcement);
+        }
+
+        [Fact]
+        public void MovePrevious_BeforeAnyMove_LandsOnFirstVisibleItem()
+        {
+            var navigator = CreateNavigator(MainMenuItems());
+            var announcement = navigator.MovePrevious();
+            Assert.Equal("Campaign, 1 of 5", announcement);
+        }
+
+        [Fact]
+        public void EmptyList_Move_AnnouncesEmptyMenu()
+        {
+            var navigator = CreateNavigator(new List<Item>());
+            Assert.Equal("Menu is empty", navigator.MoveNext());
+        }
+
+        [Fact]
+        public void Activate_OnEnabledItem_InvokesActionOnce()
+        {
+            var items = MainMenuItems();
+            var navigator = CreateNavigator(items);
+            navigator.MoveNext();
+            var result = navigator.Activate();
+            Assert.True(result.Activated);
+            Assert.Equal(1, items[0].Activations);
+        }
+
+        [Fact]
+        public void Activate_OnDisabledItem_DoesNotInvoke_AndReportsDisabled()
+        {
+            var items = MainMenuItems();
+            var navigator = CreateNavigator(items);
+            navigator.MoveNext();
+            navigator.MoveNext();
+            navigator.MoveNext(); // Multiplayer, disabled
+            var result = navigator.Activate();
+            Assert.False(result.Activated);
+            Assert.Equal("Multiplayer, disabled", result.Announcement);
+            Assert.Equal(0, items[2].Activations);
+        }
+
+        [Fact]
+        public void Activate_BeforeAnyMove_DoesNothing()
+        {
+            var items = MainMenuItems();
+            var navigator = CreateNavigator(items);
+            var result = navigator.Activate();
+            Assert.False(result.Activated);
+            Assert.Equal(0, items.Sum(i => i.Activations));
+        }
+
+        [Fact]
+        public void ListShrinksUnderneath_MoveClampsToLiveState_NeverCachesStale()
+        {
+            var items = MainMenuItems();
+            var navigator = CreateNavigator(items);
+            for (int i = 0; i < 5; i++)
+            {
+                navigator.MoveNext(); // land on Exit (last)
+            }
+            items.RemoveRange(2, 4); // list now: Campaign, Custom Battle
+            var announcement = navigator.MoveNext();
+            Assert.Equal("Custom Battle, 2 of 2", announcement);
+        }
+
+        [Fact]
+        public void ReadCurrent_RepeatsCurrentItemWithoutMoving()
+        {
+            var navigator = CreateNavigator(MainMenuItems());
+            navigator.MoveNext();
+            navigator.MoveNext();
+            Assert.Equal("Custom Battle, 2 of 5", navigator.ReadCurrent());
+            Assert.Equal("Custom Battle, 2 of 5", navigator.ReadCurrent());
+        }
+    }
+}

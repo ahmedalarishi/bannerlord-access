@@ -21,3 +21,6 @@ packages/
 # What Windows and a cloud folder leave behind
 desktop.ini
 Thumbs.db
+
+# Local Claude Code settings
+.claude/settings.local.json
