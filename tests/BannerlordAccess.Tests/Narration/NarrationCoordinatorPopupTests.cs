@@ -175,6 +175,32 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void AnnounceOnlyPopup_ActivateIsSafeNoOp_ContextStays()
+        {
+            // Brightness/exposure calibration popups: the game's own hotkeys handle
+            // Enter/Escape and ReleaseMovie pops the context — our Enter must do nothing.
+            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Calibration")
+            {
+                AnnounceProperties = new[] { "NoticeContentText" },
+                AttachHint = "Press Enter to accept, or Escape to cancel.",
+            });
+            var coordinator = CreateCoordinator();
+            var popup = new FakeNoticeViewModel();
+            coordinator.OnMovieLoaded("BrightnessOption", popup);
+            int announcedBefore = _screenReader.Announced.Count;
+
+            coordinator.Activate();
+
+            Assert.Equal(0, popup.CloseCalls);
+            Assert.Equal(announcedBefore, _screenReader.Announced.Count);
+            Assert.True(coordinator.HasActiveNavigation);
+
+            // The game's close path fires ReleaseMovie; that is what frees the context.
+            coordinator.OnMovieReleased(popup);
+            Assert.False(coordinator.HasActiveNavigation);
+        }
+
+        [Fact]
         public void MenuActivate_StillUsesItemAction_NotVmLevelActivate()
         {
             RegisterMenuAndNotice();

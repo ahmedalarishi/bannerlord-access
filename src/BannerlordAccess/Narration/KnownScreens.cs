@@ -34,6 +34,27 @@ namespace BannerlordAccess.Narration
                     ActivateMethod = "ExecuteCloseNotice",
                     PopContextOnActivate = true,
                 });
+
+            // First-run display calibration chain at the main menu, shown while
+            // engine_config brightness_calibrated < 4: brightness popup, then exposure popup
+            // (GauntletInitialScreen.OnCloseBrightness -> OpenExposureControl). Announce-only:
+            // the initial screen's own tick already maps Enter->ExecuteConfirm and
+            // Escape->ExecuteCancel for these, and both close paths call ReleaseMovie, which
+            // pops our context. Accepting persists brightness_calibrated = 4.
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.GameOptions.BrightnessOptionVM",
+                new ScreenDescriptor("Brightness calibration")
+                {
+                    AnnounceProperties = new[] { "ExplanationText" },
+                    AttachHint = "Press Enter to accept, or Escape to cancel.",
+                });
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.GameOptions.ExposureOptionVM",
+                new ScreenDescriptor("Exposure adjustment")
+                {
+                    AnnounceProperties = new[] { "ExplanationText" },
+                    AttachHint = "Press Enter to accept, or Escape to cancel.",
+                });
         }
     }
 }
