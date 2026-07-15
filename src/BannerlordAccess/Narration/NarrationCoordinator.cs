@@ -1,3 +1,4 @@
+using System;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -16,6 +17,9 @@ namespace BannerlordAccess.Narration
 
         private object? _activeViewModel;
         private ListNavigator? _navigator;
+        private Func<bool> _isNavigationAvailable = AlwaysAvailable;
+
+        private static bool AlwaysAvailable() => true;
 
         public NarrationCoordinator(
             IScreenReaderService screenReader,
@@ -29,7 +33,11 @@ namespace BannerlordAccess.Narration
 
         public bool HasActiveNavigation => _navigator != null;
 
-        public void OnMovieLoaded(string movieName, object? dataSource)
+        /// <param name="isNavigationAvailable">
+        /// Live gate polled before every navigation action — in game, the owning layer's
+        /// IsActive flag, so a covering screen silences us and popping it restores us.
+        /// </param>
+        public void OnMovieLoaded(string movieName, object? dataSource, Func<bool>? isNavigationAvailable = null)
         {
             if (dataSource == null)
             {
@@ -44,6 +52,7 @@ namespace BannerlordAccess.Narration
             }
 
             _activeViewModel = dataSource;
+            _isNavigationAvailable = isNavigationAvailable ?? AlwaysAvailable;
             ListSource? source = ViewModelListSourceFactory.TryCreate(dataSource, descriptor, _log);
             _navigator = source == null ? null : new ListNavigator(source);
 
@@ -58,12 +67,13 @@ namespace BannerlordAccess.Narration
                 _log.Info($"Screen narration detached ({dataSource.GetType().Name}).");
                 _activeViewModel = null;
                 _navigator = null;
+                _isNavigationAvailable = AlwaysAvailable;
             }
         }
 
         public void MoveNext()
         {
-            if (_navigator != null)
+            if (_navigator != null && _isNavigationAvailable())
             {
                 _screenReader.Announce(_navigator.MoveNext(), AnnouncementPriority.Interrupt);
             }
@@ -71,7 +81,7 @@ namespace BannerlordAccess.Narration
 
         public void MovePrevious()
         {
-            if (_navigator != null)
+            if (_navigator != null && _isNavigationAvailable())
             {
                 _screenReader.Announce(_navigator.MovePrevious(), AnnouncementPriority.Interrupt);
             }
@@ -79,7 +89,7 @@ namespace BannerlordAccess.Narration
 
         public void ReadCurrent()
         {
-            if (_navigator != null)
+            if (_navigator != null && _isNavigationAvailable())
             {
                 _screenReader.Announce(_navigator.ReadCurrent(), AnnouncementPriority.Interrupt);
             }
@@ -87,7 +97,7 @@ namespace BannerlordAccess.Narration
 
         public void Activate()
         {
-            if (_navigator == null)
+            if (_navigator == null || !_isNavigationAvailable())
             {
                 return;
             }

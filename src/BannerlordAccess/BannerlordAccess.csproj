@@ -15,8 +15,9 @@
     <!-- Build against BUTR metadata-only reference assemblies pinned to the installed game build,
          never against DLLs inside the Steam folder — the repo must build on a machine without the game. -->
     <PackageReference Include="Bannerlord.ReferenceAssemblies" Version="$(GameVersion)" PrivateAssets="all" />
-    <!-- Compile-time only: 0Harmony.dll is provided at runtime by the Bannerlord.Harmony module. -->
-    <PackageReference Include="Lib.Harmony" Version="2.3.6" ExcludeAssets="runtime" PrivateAssets="all" />
+    <!-- Compile-time only: 0Harmony.dll is provided at runtime by the Harmony module
+         (Workshop 'Harmony Updated' ships Harmony 2.4.2.0 — keep this pinned to match). -->
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" ExcludeAssets="runtime" PrivateAssets="all" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
 

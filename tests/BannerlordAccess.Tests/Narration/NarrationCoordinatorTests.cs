@@ -146,6 +146,29 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void NavigationGate_False_SuppressesNavigation_AndResumesWhenTrue()
+        {
+            // In game the gate is the owning layer's live IsActive flag: while another screen
+            // covers the menu, arrows must not click through it.
+            RegisterFakeMenu();
+            var coordinator = CreateCoordinator();
+            bool layerActive = true;
+            coordinator.OnMovieLoaded("InitialScreen", MenuWithOptions("Campaign", "Exit"), () => layerActive);
+
+            coordinator.MoveNext();
+            int announcedWhileActive = _screenReader.Announced.Count;
+
+            layerActive = false;
+            coordinator.MoveNext();
+            coordinator.Activate();
+            Assert.Equal(announcedWhileActive, _screenReader.Announced.Count);
+
+            layerActive = true;
+            coordinator.MoveNext();
+            Assert.True(_screenReader.Announced.Count > announcedWhileActive);
+        }
+
+        [Fact]
         public void SecondScreenLoaded_ReplacesNavigationContext()
         {
             RegisterFakeMenu();

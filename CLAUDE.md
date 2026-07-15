@@ -130,9 +130,23 @@ BannerlordAccess.Tests/            — offline, no game process required
 ## Verified against the actual installed game
 
 Checked directly against the installed game's folder rather than relying on secondhand docs:
-- Installed version: **Native `v1.4.7`**.
-- Client runs on **.NET 6 / CoreCLR**, under `bin\Win64_Shipping_Client` — confirms the Steam-only, no-BLSE-required scope is workable.
+- Installed version: **Native `v1.4.7`**, compile changeset **117484** (`Version.xml`, `package_info.txt`).
+- **Correction (2026-07-15): the game hosts managed code on Mono, not .NET 6/CoreCLR.** An earlier session recorded ".NET 6 / CoreCLR" here; direct inspection of `bin\Win64_Shipping_Client` shows `mono-2.0-sgen.dll`/`MonoPosixHelper.dll` and zero CoreCLR markers (no coreclr/hostfxr/runtimeconfig anywhere in the install). The mod therefore targets **net472** (.NET Framework API surface), the Bannerlord ecosystem standard. Steam-only, no-BLSE scope still holds.
 - `Modules\Native\SubModule.xml` confirms the current manifest schema (`<Module>` root, `<Id>`, `<DependedModules>`, `<SubModules><SubModule><SubModuleClassType>...`) — our own `SubModule.xml`/`SubModule.cs` should be written against this real schema, not a guessed/older one.
+
+### v1.4.7 API surface verified from decompiled binaries (2026-07-15, ilspycmd against the install)
+
+The load-bearing facts the architecture rests on, all confirmed from the real assemblies:
+- `TaleWorlds.Library.ViewModel : INotifyPropertyChanged` — but **TW property setters fire only the typed `OnPropertyChangedWithValue` overloads, never plain `PropertyChanged`**. Any future PropertyChanged-based adapter must subscribe to `PropertyChangedWithValue` + the typed bool/int/float/etc. variants too, or it will hear nothing.
+- `ViewModel.ExecuteCommand(string, object[])` and public `RefreshValues()` exist; `MBBindingList<T>` implements non-generic `IList` and `IMBBindingList` exposes `ListChanged` (future: narrate live list mutations).
+- **`GauntletLayer.LoadMovie(string movieName, ViewModel dataSource)`** (public, `TaleWorlds.Engine.GauntletUI`) is the universal screen→ViewModel bind point; `ReleaseMovie(GauntletMovieIdentifier)` the unbind. `GauntletMovieIdentifier.DataSource`/`MovieName` are public. Caveat: `GauntletLayer.OnFinalize`/`ClearContext` releases movies **without** calling `ReleaseMovie`, so a release postfix alone can leave a stale context — mitigated by gating navigation on the owning layer's public `ScreenLayer.IsActive`.
+- `GauntletInitialScreen.OnInitialize` does exactly `new InitialMenuVM(_state)` + `LoadMovie("InitialScreen", vm)`; menu options populate via `RefreshMenuOptions()` shortly after (live re-query makes the gap harmless).
+- `InitialMenuVM.MenuOptions : MBBindingList<InitialMenuOptionVM>`; option exposes `NameText`, `IsDisabled`, `IsHidden`, public `ExecuteAction()` — keyboard activation needs no input simulation at all.
+- `ScreenManager` (TaleWorlds.ScreenSystem) has **public static events** `OnPushScreen`/`OnPopScreen` — screen tracking without Harmony when needed.
+- `MBSubModuleBase` lifecycle: `OnSubModuleLoad` (wire + patch), `OnBeforeInitialModuleScreenSetAsRoot` (fires right before the initial menu — speech init point; fires again on every return to main menu), `OnApplicationTick(float)` (input polling), `OnSubModuleUnloaded`.
+- Input: static `TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey)` (edge) / `IsKeyDown`; `InputKey.Up/Down/Left/Right/Enter/NumpadEnter/Home/End` confirmed.
+- Manifest parser (`TaleWorlds.ModuleManager.ModuleInfo`): `ModuleType` enum is `Community|Official|OfficialOptional`, `ModuleCategory` is `Singleplayer|Multiplayer|MultiplayerOptional|Server`; `DependedModule` attributes `Id`/`DependentVersion`/`Optional`.
+- Launcher (decompiled `TaleWorlds.MountAndBlade.Launcher.Library`): passes `/singleplayer` + `_MODULES_*Id1*Id2*_MODULES_` straight to `Bannerlord.exe` — **the launcher UI can be bypassed entirely** (`tools/run-bannerlord.ps1`), which matters because the launcher itself is not screen-reader accessible.
 
 ## Repository strategy — source lives outside the game install
 
@@ -151,22 +165,39 @@ GitHub connectivity needs a path of its own.
 
 The user asked how to move this project from the Cowork "Projects" surface into the Code tab. Per official Anthropic docs, Cowork's "Projects" feature is explicitly Cowork-only for now: *"Projects are only available in Cowork, not in Claude Code. Support for Claude Code is planned for a future update."* However, a Cowork project lives locally on disk as a real folder — nothing is trapped. The practical path: open the Code tab in Claude Desktop, "Select folder," and point it at this same folder. This `CLAUDE.md` is written specifically so that a Code-tab session opened on this folder picks up full context immediately, without needing the Cowork-specific project wrapper (instructions/scheduled tasks/memory) that doesn't carry over.
 
-## Scope decisions locked in this session
+## Scope decisions locked in
 
 - **Platform:** Steam first. Other launchers (Epic, GOG, Game Pass) later — confirm before taking on BLSE as a dependency.
 - **First feature target:** main UI / navigation. Moving throughout the game with a screen reader is the foundational capability, and the user wants the dynamic-registration approach proven out on UI before anything else.
 - **Multiplayer:** out of scope for v1 unless the user says otherwise. Civ V Access's multiplayer story (hash-list exclusion via DLC packaging, sighted-partner profile) is a whole additional subsystem not worth taking on until singleplayer narration is solid.
+- **Screen readers (2026-07-15):** **NVDA**, plus **SAPI voice** as the no-reader fallback (`Tolk_TrySAPI(true)`). JAWS/SAPI need no client DLLs (COM); we ship `nvdaControllerClient64.dll` and `SAAPI64.dll`.
+- **Walking-skeleton screen (2026-07-15):** the **initial main menu** (`InitialMenuVM`) — the first thing a blind player hits at launch.
+- **Harmony (2026-07-15):** via Steam Workshop, specifically **"Harmony Updated [v1.4.6]"** (id `3740878109`, ships Harmony 2.4.2.0, rebuilt for the 1.4.x "War Sails" line). The original BUTR item (`2859188632`) only declares support through game v1.3.9 — do not point users at it for 1.4.x. Compile-time `Lib.Harmony` pinned to 2.4.2 to match.
+- **Tolk binaries (2026-07-15):** upstream `dkager/tolk` publishes **no release binaries**. Vendored the stock x64 builds (`libs/tolk/x64`, byte-identical set that Tolk-based games redistribute — sourced from a stock build of Tolk; a publisher-modified one was deliberately avoided). Export table verified against the full `Tolk_*` API. Licenses + provenance in `libs/tolk/`.
 
-## Next steps (not yet done)
+## State as of 2026-07-15 (walking skeleton deployed, awaiting first in-game test)
 
-1. Scaffold the actual repo into this folder: `SubModule.xml`/`SubModule.cs` (written against the verified v1.4.7 schema above), the folder tree above, a `.sln`/`.csproj` referencing `Bannerlord.ReferenceAssemblies` via NuGet (not local Steam-folder DLL paths), an offline test project, `.gitignore`, README, and `git init`.
-2. Stand up `ScreenReaderService` + `TolkSpeechProvider` in isolation first — red-green: write a test against an `IScreenReaderService` interface before the Tolk-backed implementation exists — and prove we can speak *anything* from inside a loaded mod before touching UI narration.
-3. Build `ViewModelNarrationAdapter` against one real screen as the walking skeleton (candidate: the campaign map's top bar or the escape menu — small, stable, well-documented).
-4. Only after the walking skeleton works, register more `ScreenDescriptor`s — this is the point where "dynamic, no rewrite per screen" either proves out or doesn't, worth pausing at for review before scaling out.
-5. Write the build/deploy script that copies compiled output from this folder into the game's `Modules/` directory — the only thing ever allowed to write into the Steam install.
+Everything below is committed to the local git repo (`main`):
+
+1. **Repo scaffolded**: `.sln`, `src/BannerlordAccess` (net472, `PlatformTarget x64`, `LangVersion 10`, nullable, warnings-as-errors), `tests/BannerlordAccess.Tests` (xunit, runs offline), `Directory.Build.props` pins `GameVersion 1.4.7.117484` for `Bannerlord.ReferenceAssemblies` (exact NuGet match for the installed changeset exists and restores).
+2. **Offline core, red-green TDD, 64 tests green**: `TextSanitizer` (tags, `{=id}` tokens, em/en dash→comma, whitespace), `NarrationScheduler` (500 ms dedup vs last utterance only — alternating items always re-announce; Interrupt bypasses; suppression doesn't extend the window), `SpeechController` (interrupt mapping, repeat-last, provider failure containment, init logging), `ScreenReaderService` facade (sanitize→dedup→speak, compares sanitized text), `ScreenDescriptor`/`ScreenDescriptorRegistry` (string type-name keys, base-type-walk resolution so mod subclasses still narrate, explicit-overwrite semantics), `ListNavigator` (hidden-skip, "text, N of M" with distinguishing word first, ", disabled" suffix, edge clamp without wrap, live re-query — the never-cache rule is load-bearing here), `ViewModelListSourceFactory` (reflection accessors, per-call list re-read, guarded reads that log and default rather than crash), `NarrationCoordinator` (movie bind/unbind → descriptor resolve → announce + own the navigation context; navigation gated on a live `Func<bool>`).
+3. **Speech layer**: `TolkSpeechProvider` with own P/Invoke binding (`TolkNative`), absolute-path `LoadLibraryW` preload of the three DLLs from the module bin (they are not on the default search path), SAPI fallback on, `HasSpeech` treated as init failure if false (honest failure per no-silent-failures).
+4. **Game-facing layer** (thin, manual-test territory): `SubModule` (wires services in `OnSubModuleLoad`, Harmony `PatchAll` id `dev.bannerlordaccess`, speech init + "Bannerlord Access ready." in `OnBeforeInitialModuleScreenSetAsRoot`, hotkey polling in `OnApplicationTick` with log-once guard), Harmony postfixes on `GauntletLayer.LoadMovie(string, ViewModel)` and `ReleaseMovie` (the whole per-screen story is one patch pair + registry entries), `NavigationHotkeys` (Up/Down/Enter/NumpadEnter), `KnownScreens` (single registration: `InitialMenuVM` → "Main menu"), `FileLogSink` → `Modules\BannerlordAccess\Logs\BannerlordAccess.log` (fresh per session, flush per line).
+5. **Deploy/run**: `tools/deploy.ps1` (build + copy DLL/pdb/manifest/Tolk into the game; the only writer into the Steam install), `tools/run-bannerlord.ps1` (direct `Bannerlord.exe /singleplayer _MODULES_*...*_MODULES_` launch bypassing the inaccessible launcher; checks Modules\ and the Workshop content folder for Harmony and warns rather than blocks).
+6. **Docs**: README (build/deploy/run/troubleshoot, expected first-run speech), this file updated.
+
+## Next steps
+
+1. **User action:** subscribe to "Harmony Updated" on the Steam Workshop (<https://steamcommunity.com/sharedfiles/filedetails/?id=3740878109>), let Steam download it.
+2. **First in-game test** (user): `tools\run-bannerlord.ps1` → expect "Bannerlord Access ready." then "Main menu"; Down/Up speak options ("Campaign, 1 of N"), Enter activates. Check `Modules\BannerlordAccess\Logs\BannerlordAccess.log` afterwards either way — speech init, patching, and attach/detach are all recorded.
+3. Fix whatever the first test surfaces (likely candidates: `IsKeyPressed` repeat behavior, Enter double-activation, SAPI-vs-NVDA interrupt behavior, menu option count oddities from hidden items).
+4. Register the next descriptors (escape menu `EscapeMenuVM`/`EscapeMenuItemVM` is the natural second — same list shape) — this is where "new screen = registration, not code" proves out; pause for review with the user at that point.
+5. Then the harder narration classes: value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat above), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, and the campaign map.
 
 ## Open items / unresolved
 
 - A background loader for Terraria Access: ruled out as an external driver or companion app, based on Terraria Access's own documentation.
-- GitHub needs authorization before it is usable.
-- First-screen target is "main UI/navigation" in general; narrowing to one specific screen for the walking skeleton (step 3 above) still needs a decision, likely made once we're looking at the actual decompiled ViewModel options together.
+- The local repo has no remote yet.
+- In-game smoke test not yet run (blocked on the Harmony Workshop subscription, a user action).
+- `FastMode` and `BirthAndDeath` official modules exist in this install (post-1.2 additions; `NavalDLC` referenced in 1.4.7 code). `run-bannerlord.ps1` includes `BirthAndDeath` but not `FastMode` — revisit if the vanilla default set turns out to differ.
+- Dev-environment note: decompilation used `ilspycmd` 9.1.0.7988 pinned globally (latest 10.x packages are broken — missing `DotnetToolSettings.xml`) with `DOTNET_ROLL_FORWARD=LatestMajor` where only the .NET 9 runtime is installed.

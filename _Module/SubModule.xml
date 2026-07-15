@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Module>
+	<Name value="Bannerlord Access"/>
+	<Id value="BannerlordAccess"/>
+	<Version value="v0.1.0"/>
+	<ModuleType value="Community"/>
+	<ModuleCategory value="Singleplayer"/>
+	<DependedModules>
+		<DependedModule Id="Bannerlord.Harmony" Optional="false"/>
+		<DependedModule Id="Native" Optional="false"/>
+	</DependedModules>
+	<ModulesToLoadAfterThis>
+	</ModulesToLoadAfterThis>
+	<IncompatibleModules>
+	</IncompatibleModules>
+	<SubModules>
+		<SubModule>
+			<Name value="BannerlordAccess"/>
+			<DLLName value="BannerlordAccess.dll"/>
+			<SubModuleClassType value="BannerlordAccess.SubModule"/>
+			<Tags>
+				<Tag key="DedicatedServerType" value="none"/>
+				<Tag key="IsNoRenderModeElement" value="false"/>
+			</Tags>
+		</SubModule>
+	</SubModules>
+</Module>
