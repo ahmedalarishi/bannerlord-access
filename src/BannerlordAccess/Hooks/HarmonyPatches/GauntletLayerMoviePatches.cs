@@ -1,10 +1,83 @@
 using System;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.Library;
 
 namespace BannerlordAccess.Hooks.HarmonyPatches
 {
+    /// <summary>
+    /// Routes a ViewModel's change events into the coordinator. TW setters fire only the
+    /// typed OnPropertyChangedWithValue overloads (verified) — the generic class-typed event
+    /// covers strings; plain PropertyChanged is subscribed as well for completeness.
+    /// Subscribed only for screens whose descriptor declares ReannounceOnPropertyChange.
+    /// </summary>
+    internal static class ViewModelChangeRouting
+    {
+        private sealed class Subscription
+        {
+            public PropertyChangedWithValueEventHandler? WithValueHandler;
+            public PropertyChangedEventHandler? PlainHandler;
+        }
+
+        private static readonly ConditionalWeakTable<ViewModel, Subscription> Subscriptions =
+            new ConditionalWeakTable<ViewModel, Subscription>();
+
+        internal static void SubscribeIfWanted(ViewModel dataSource)
+        {
+            if (SubModule.Coordinator?.WantsPropertyChanges(dataSource) != true)
+            {
+                return;
+            }
+
+            Subscription subscription = Subscriptions.GetOrCreateValue(dataSource);
+            if (subscription.WithValueHandler != null)
+            {
+                return; // already subscribed (movie reloaded on the same VM)
+            }
+
+            subscription.WithValueHandler = (sender, args) => Route(sender, args.PropertyName);
+            subscription.PlainHandler = (sender, args) => Route(sender, args?.PropertyName);
+            dataSource.PropertyChangedWithValue += subscription.WithValueHandler;
+            dataSource.PropertyChanged += subscription.PlainHandler;
+        }
+
+        internal static void Unsubscribe(ViewModel? dataSource)
+        {
+            if (dataSource == null || !Subscriptions.TryGetValue(dataSource, out Subscription subscription))
+            {
+                return;
+            }
+
+            if (subscription.WithValueHandler != null)
+            {
+                dataSource.PropertyChangedWithValue -= subscription.WithValueHandler;
+                subscription.WithValueHandler = null;
+            }
+
+            if (subscription.PlainHandler != null)
+            {
+                dataSource.PropertyChanged -= subscription.PlainHandler;
+                subscription.PlainHandler = null;
+            }
+
+            Subscriptions.Remove(dataSource);
+        }
+
+        private static void Route(object? sender, string? propertyName)
+        {
+            try
+            {
+                SubModule.Coordinator?.OnViewModelPropertyChanged(sender, propertyName);
+            }
+            catch (Exception exception)
+            {
+                SubModule.Log.Error("Property-change routing failed.", exception);
+            }
+        }
+    }
+
     /// <summary>
     /// The one universal ViewModel discovery point: every Gauntlet screen binds its ViewModel
     /// through GauntletLayer.LoadMovie(string, ViewModel) (verified in v1.4.7). One postfix
@@ -26,6 +99,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                     dataSource,
                     isNavigationAvailable: () => __instance.IsActive,
                     isAlive: () => __instance.UIContext != null);
+                ViewModelChangeRouting.SubscribeIfWanted(dataSource);
             }
             catch (Exception exception)
             {
@@ -41,6 +115,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         {
             try
             {
+                ViewModelChangeRouting.Unsubscribe(identifier?.DataSource);
                 SubModule.Coordinator?.OnMovieReleased(identifier?.DataSource);
             }
             catch (Exception exception)

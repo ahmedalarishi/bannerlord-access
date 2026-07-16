@@ -29,6 +29,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string DescriptionText { get; set; }
 
+        public string EffectText { get; set; } = string.Empty;
+
         public bool IsSelected { get; set; }
 
         public void ExecuteSelectCulture()

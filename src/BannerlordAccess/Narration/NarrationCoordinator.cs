@@ -146,6 +146,56 @@ namespace BannerlordAccess.Narration
 
         public void ReadCurrent() => MoveOrReread(navigator => navigator.ReadCurrent());
 
+        /// <summary>True when this ViewModel's screen wants live property-change events routed in.</summary>
+        public bool WantsPropertyChanges(object? dataSource)
+        {
+            if (dataSource == null)
+            {
+                return false;
+            }
+
+            ScreenDescriptor? descriptor = _registry.Resolve(dataSource.GetType());
+            return descriptor != null && descriptor.ReannounceOnPropertyChange.Count > 0;
+        }
+
+        /// <summary>
+        /// A property changed on a live ViewModel (routed from the typed
+        /// PropertyChangedWithValue events by the game-facing layer). If it belongs to the
+        /// top context and is declared in ReannounceOnPropertyChange, the screen re-announces
+        /// with live content; the dedup window absorbs multi-property refresh storms.
+        /// </summary>
+        public void OnViewModelPropertyChanged(object? viewModel, string? propertyName)
+        {
+            if (viewModel == null || propertyName == null)
+            {
+                return;
+            }
+
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null
+                || !ReferenceEquals(context.ViewModel, viewModel)
+                || !context.IsAvailable())
+            {
+                return; // Buried or unknown screens stay silent; the top context owns speech.
+            }
+
+            bool declared = false;
+            foreach (string declaredName in context.Descriptor.ReannounceOnPropertyChange)
+            {
+                if (string.Equals(declaredName, propertyName, StringComparison.Ordinal))
+                {
+                    declared = true;
+                    break;
+                }
+            }
+
+            if (declared)
+            {
+                _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
+            }
+        }
+
         /// <summary>
         /// A screen was popped. Screens closing without ReleaseMovie leave a dead top
         /// context; purge those and re-announce whatever screen is now in charge so the
@@ -223,20 +273,22 @@ namespace BannerlordAccess.Narration
             else if (context.Descriptor.AnnounceCurrentAfterActivate)
             {
                 // The item changed state in place — speak the new state, plus the item's
-                // configured detail text (e.g. a selected culture's description).
-                string announcement = context.Navigator.ReadCurrent();
-                if (context.Descriptor.ItemActivateAnnounceProperty != null && context.Source?.ItemAt != null)
+                // configured detail texts (e.g. a story choice's description and effects).
+                var parts = new List<string> { context.Navigator.ReadCurrent() };
+                if (context.Descriptor.ItemActivateAnnounceProperties.Count > 0 && context.Source?.ItemAt != null)
                 {
                     object? item = context.Source.ItemAt(context.Navigator.CurrentIndex);
-                    string? detail = ReflectionAccess.ReadProperty<string>(
-                        item, context.Descriptor.ItemActivateAnnounceProperty, _log);
-                    if (!string.IsNullOrEmpty(detail))
+                    foreach (string propertyName in context.Descriptor.ItemActivateAnnounceProperties)
                     {
-                        announcement = $"{announcement}. {detail}";
+                        string? detail = ReflectionAccess.ReadProperty<string>(item, propertyName, _log);
+                        if (!string.IsNullOrEmpty(detail))
+                        {
+                            parts.Add(detail!);
+                        }
                     }
                 }
 
-                _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.Interrupt);
             }
 
             // Otherwise stay silent on success: the incoming screen announces itself.

@@ -277,6 +277,17 @@ The real blocker was **another program holding the game's files** (the earlier t
 - **Campaign options stage**: VM carries no narratable data (only camera keys) — announce-only; investigate its actual option panel when it matters.
 - Escape menu inside character creation loads the standard `EscapeMenu` movie — the existing Pause menu registration covers it.
 
+## FIRST CAMPAIGN LAUNCHED (2026-07-16) + property-change narration built
+
+**User completed the entire character creation and started a campaign**: culture → (facegen, announce-only) → all story stages (options + descriptions read perfectly) → review (categorized correctly) → campaign. In-mission escape menu was readable; returning to main menu and exiting were clean. This was the project's founding goal — reached nine days after the first line of code. Findings fixed same session:
+
+1. **Story-stage questions weren't announced** — root cause: ONE `CharacterCreationNarrativeStageVM` hosts every story step, swapping `Title`/`Description`/`SelectionList` in place via `RefreshMenu()` (movie loads once; options kept working only because of live re-query). This was the third gap needing property events (embedded popups, toasts, in-place refreshes), so the mechanism was built properly:
+   - **`ReannounceOnPropertyChange` on ScreenDescriptor** + `NarrationCoordinator.OnViewModelPropertyChanged` (top-context-only, declared-properties-only, live re-compose; the 500 ms dedup absorbs multi-property refresh storms since the composed text is identical).
+   - **Game side**: `ViewModelChangeRouting` in the movie patches — subscribes `PropertyChangedWithValue` (a STRUCT event args — no null-conditional) + plain `PropertyChanged`, only when the descriptor declares interest (`Coordinator.WantsPropertyChanges`), tracked in a `ConditionalWeakTable`, unsubscribed on ReleaseMovie.
+   - Narrative stage declares `["Title", "Description"]` → each story step announces itself as it swaps in.
+2. **Choice skill effects weren't read** — `ItemActivateAnnounceProperty` generalized to **`ItemActivateAnnounceProperties` array**; narrative choices now announce description + `PositiveEffectText` + `NegativeEffectText` on selection.
+3. Explained, no code: review's "type your name" was our attach announcement (NameTextQuestion + default culture-name) being interrupted by the user's next keypress; **tutorial mission has no save option by game design** (saving unlocks on the campaign map); the "achievements disabled due to unofficial modules" toast is the GameNotification host (loads once at boot, content swaps via properties — future registration now that the mechanism exists, but toasts are transient and low-priority).
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.

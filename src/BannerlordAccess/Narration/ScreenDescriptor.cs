@@ -45,10 +45,17 @@ namespace BannerlordAccess.Narration
         public string? ItemSelectedProperty { get; set; }
 
         /// <summary>
-        /// String property on a list item announced after activating it — e.g. a culture's
-        /// description once it is selected.
+        /// String properties on a list item announced (in order) after activating it — e.g.
+        /// a story choice's description followed by its skill effects. Empty values skipped.
         /// </summary>
-        public string? ItemActivateAnnounceProperty { get; set; }
+        public IReadOnlyList<string> ItemActivateAnnounceProperties { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// Property names that, when changed on the live ViewModel, re-announce the screen —
+        /// for screens that swap content in place on one ViewModel (the narrative stage hosts
+        /// every story step via RefreshMenu). Dedup absorbs multi-property refresh storms.
+        /// </summary>
+        public IReadOnlyList<string> ReannounceOnPropertyChange { get; set; } = Array.Empty<string>();
 
         /// <summary>
         /// Leave Enter entirely to the game on this screen (it already maps Confirm to

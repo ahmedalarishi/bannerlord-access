@@ -108,7 +108,7 @@ namespace BannerlordAccess.Narration
                     ItemTextProperty = "NameText",
                     ItemSelectedProperty = "IsSelected",
                     ItemActivateMethod = "ExecuteSelectCulture",
-                    ItemActivateAnnounceProperty = "DescriptionText",
+                    ItemActivateAnnounceProperties = new[] { "DescriptionText" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                 });
@@ -116,17 +116,22 @@ namespace BannerlordAccess.Narration
             // Narrative/background stages of character creation — same interaction pattern
             // as the culture stage (verified: SelectionList/ActionText/IsSelected/
             // DescriptionText/ExecuteSelect; the stage views map Enter/Escape natively).
+            // ONE ViewModel hosts every story step, swapping Title/Description/SelectionList
+            // in place via RefreshMenu — the property-change subscription re-announces each
+            // step ("Early Childhood...", "Adolescence...") as it swaps in. Selecting a
+            // choice reads its story text and its skill effects.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationNarrativeStageVM",
                 new ScreenDescriptor("Character creation")
                 {
                     AnnounceProperties = new[] { "Title", "Description" },
                     AttachHint = "Up and down browse, Space selects, Enter continues, Escape goes back.",
+                    ReannounceOnPropertyChange = new[] { "Title", "Description" },
                     ListPropertyName = "SelectionList",
                     ItemTextProperty = "ActionText",
                     ItemSelectedProperty = "IsSelected",
                     ItemActivateMethod = "ExecuteSelect",
-                    ItemActivateAnnounceProperty = "DescriptionText",
+                    ItemActivateAnnounceProperties = new[] { "DescriptionText", "PositiveEffectText", "NegativeEffectText" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                 });
@@ -166,7 +171,7 @@ namespace BannerlordAccess.Narration
                     ListPropertyName = "ReviewList",
                     ItemTextProperty = "Title",
                     ItemTextSecondaryProperty = "Text",
-                    ItemActivateAnnounceProperty = "Description",
+                    ItemActivateAnnounceProperties = new[] { "Description" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                 });

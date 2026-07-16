@@ -30,7 +30,7 @@ namespace BannerlordAccess.Tests.Narration
                 ItemTextProperty = "NameText",
                 ItemSelectedProperty = "IsSelected",
                 ItemActivateMethod = "ExecuteSelectCulture",
-                ItemActivateAnnounceProperty = "DescriptionText",
+                ItemActivateAnnounceProperties = new[] { "DescriptionText" },
                 AnnounceCurrentAfterActivate = true,
                 SuppressEnterActivation = true,
             });
