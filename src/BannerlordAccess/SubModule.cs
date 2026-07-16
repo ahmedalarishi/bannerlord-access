@@ -28,9 +28,11 @@ namespace BannerlordAccess
         private SpeechController? _speechController;
         private ScreenReaderService? _screenReader;
         private NavigationHotkeys? _hotkeys;
+        private MapStatusHotkeys? _mapStatusHotkeys;
         private bool _speechInitialized;
         private bool _tickFailureLogged;
         private bool _screenPopPending;
+        private bool _mapArrivalPending;
 
         protected override void OnSubModuleLoad()
         {
@@ -52,12 +54,15 @@ namespace BannerlordAccess
                 _screenReader = new ScreenReaderService(_speechController, scheduler, Log);
                 Coordinator = new NarrationCoordinator(_screenReader, registry, Log);
                 _hotkeys = new NavigationHotkeys(Coordinator);
+                _mapStatusHotkeys = new MapStatusHotkeys(
+                    new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader);
 
                 new Harmony(HarmonyId).PatchAll(typeof(SubModule).Assembly);
                 // Screens that close without ReleaseMovie (Options) leave a dead context;
                 // the pop event triggers a purge + restore announcement one tick later,
                 // after the popped screen's layers have actually been finalized.
                 ScreenManager.OnPopScreen += OnScreenPopped;
+                ScreenManager.OnPushScreen += OnScreenPushed;
                 Log.Info("Services wired and Harmony patches applied.");
             }
             catch (Exception exception)
@@ -92,6 +97,14 @@ namespace BannerlordAccess
             _screenPopPending = true; // handled next tick, after the screen's layers finalize
         }
 
+        private void OnScreenPushed(ScreenBase pushedScreen)
+        {
+            if (pushedScreen?.GetType().FullName == MapStatusHotkeys.MapScreenTypeFullName)
+            {
+                _mapArrivalPending = true; // announced next tick, once the screen settles
+            }
+        }
+
         protected override void OnApplicationTick(float dt)
         {
             base.OnApplicationTick(dt);
@@ -103,7 +116,16 @@ namespace BannerlordAccess
                     Coordinator?.OnScreenPopped();
                 }
 
+                if (_mapArrivalPending)
+                {
+                    _mapArrivalPending = false;
+                    _screenReader?.Announce(
+                        "Campaign map. F6 date, F7 gold and party, F8 location, F9 character.",
+                        AnnouncementPriority.High);
+                }
+
                 _hotkeys?.Tick();
+                _mapStatusHotkeys?.Tick();
             }
             catch (Exception exception)
             {
@@ -120,6 +142,7 @@ namespace BannerlordAccess
             try
             {
                 ScreenManager.OnPopScreen -= OnScreenPopped;
+                ScreenManager.OnPushScreen -= OnScreenPushed;
                 Coordinator = null;
                 _speechProvider?.Dispose();
                 Log.Info("Bannerlord Access unloaded.");

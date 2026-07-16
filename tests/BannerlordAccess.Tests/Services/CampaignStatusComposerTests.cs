@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using BannerlordAccess.Services;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Services
+{
+    public class CampaignStatusComposerTests
+    {
+        [Fact]
+        public void DateTime_ComposesDaySeasonYearAndState()
+        {
+            Assert.Equal(
+                "Day 12 of Summer, year 1084. Paused.",
+                CampaignStatusComposer.ComposeDateTime(12, "Summer", 1084, "Paused"));
+        }
+
+        [Fact]
+        public void DateTime_WithoutState_OmitsIt()
+        {
+            Assert.Equal(
+                "Day 3 of Spring, year 1084.",
+                CampaignStatusComposer.ComposeDateTime(3, "Spring", 1084, null));
+        }
+
+        [Fact]
+        public void Resources_WithWounded_ReportsThem()
+        {
+            Assert.Equal(
+                "Gold 1200. Influence 15. Party 34 of 40, 2 wounded.",
+                CampaignStatusComposer.ComposeResources(1200, 15, 32, 34, 40));
+        }
+
+        [Fact]
+        public void Resources_AllHealthy_OmitsWounded()
+        {
+            Assert.Equal(
+                "Gold 50. Influence 0. Party 5 of 20.",
+                CampaignStatusComposer.ComposeResources(50, 0, 5, 5, 20));
+        }
+
+        [Fact]
+        public void Location_Settlement_Traveling_Holding()
+        {
+            Assert.Equal("At Pravend.", CampaignStatusComposer.ComposeLocation("Pravend", isMoving: false));
+            Assert.Equal("Traveling.", CampaignStatusComposer.ComposeLocation(null, isMoving: true));
+            Assert.Equal("Holding position.", CampaignStatusComposer.ComposeLocation(string.Empty, isMoving: false));
+        }
+
+        [Fact]
+        public void CharacterStats_ComposesAttributesAndTopSkills()
+        {
+            var attributes = new List<KeyValuePair<string, int>>
+            {
+                new KeyValuePair<string, int>("Vigor", 4),
+                new KeyValuePair<string, int>("Social", 2),
+            };
+            var skills = new List<KeyValuePair<string, int>>
+            {
+                new KeyValuePair<string, int>("Riding", 75),
+                new KeyValuePair<string, int>("Polearm", 60),
+            };
+
+            Assert.Equal(
+                "Aldric, level 5. Attributes: Vigor 4, Social 2. Top skills: Riding 75, Polearm 60.",
+                CampaignStatusComposer.ComposeCharacterStats("Aldric", 5, attributes, skills));
+        }
+
+        [Fact]
+        public void CharacterStats_EmptyLists_StayMinimal()
+        {
+            Assert.Equal(
+                "Aldric, level 1.",
+                CampaignStatusComposer.ComposeCharacterStats(
+                    "Aldric", 1,
+                    new List<KeyValuePair<string, int>>(),
+                    new List<KeyValuePair<string, int>>()));
+        }
+    }
+}
