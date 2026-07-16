@@ -105,7 +105,7 @@ namespace BannerlordAccess.Tests.Narration
                 ItemTextProperty = "NameText",
                 ItemSelectedProperty = "IsSelected",
                 ItemActivateMethod = "ExecuteSelectCulture",
-                ItemActivateAnnounceProperties = new[] { "DescriptionText", "EffectText" },
+                ItemDetailProperties = new[] { "DescriptionText", "EffectText" },
                 AnnounceCurrentAfterActivate = true,
             });
             var stage = new FakeCultureStage();

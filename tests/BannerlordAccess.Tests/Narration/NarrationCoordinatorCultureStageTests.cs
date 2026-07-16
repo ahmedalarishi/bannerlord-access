@@ -30,7 +30,7 @@ namespace BannerlordAccess.Tests.Narration
                 ItemTextProperty = "NameText",
                 ItemSelectedProperty = "IsSelected",
                 ItemActivateMethod = "ExecuteSelectCulture",
-                ItemActivateAnnounceProperties = new[] { "DescriptionText" },
+                ItemDetailProperties = new[] { "DescriptionText" },
                 AnnounceCurrentAfterActivate = true,
                 SuppressEnterActivation = true,
             });
@@ -58,8 +58,10 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void SelectedItem_AnnouncesSelectedSuffix()
+        public void BrowsingOntoSelectedItem_ReadsItsDetails_MatchingThePersistentOnScreenText()
         {
+            // User-requested consistency: a selected option keeps its description visible on
+            // screen, so browsing back onto it re-reads that description too.
             RegisterCultureStage();
             var stage = Stage();
             stage.Cultures[0].IsSelected = true;
@@ -68,7 +70,24 @@ namespace BannerlordAccess.Tests.Narration
 
             coordinator.MoveNext();
 
-            Assert.Equal("Vlandia, selected, 1 of 2", _screenReader.Announced.Last().Text);
+            Assert.Equal(
+                "Vlandia, selected, 1 of 2. Vlandians field heavy cavalry.",
+                _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void BrowsingOntoUnselectedItem_StaysConcise()
+        {
+            RegisterCultureStage();
+            var stage = Stage();
+            stage.Cultures[0].IsSelected = true;
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("CharacterCreationCultureStage", stage);
+            coordinator.MoveNext();
+
+            coordinator.MoveNext(); // Sturgia, not selected
+
+            Assert.Equal("Sturgia, 2 of 2", _screenReader.Announced.Last().Text);
         }
 
         [Fact]

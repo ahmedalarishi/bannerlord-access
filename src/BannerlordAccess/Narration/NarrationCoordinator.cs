@@ -272,22 +272,10 @@ namespace BannerlordAccess.Narration
             }
             else if (context.Descriptor.AnnounceCurrentAfterActivate)
             {
-                // The item changed state in place — speak the new state, plus the item's
-                // configured detail texts (e.g. a story choice's description and effects).
-                var parts = new List<string> { context.Navigator.ReadCurrent() };
-                if (context.Descriptor.ItemActivateAnnounceProperties.Count > 0 && context.Source?.ItemAt != null)
-                {
-                    object? item = context.Source.ItemAt(context.Navigator.CurrentIndex);
-                    foreach (string propertyName in context.Descriptor.ItemActivateAnnounceProperties)
-                    {
-                        string? detail = ReflectionAccess.ReadProperty<string>(item, propertyName, _log);
-                        if (!string.IsNullOrEmpty(detail))
-                        {
-                            parts.Add(detail!);
-                        }
-                    }
-                }
-
+                // The item changed state in place — speak the new state (selected-item
+                // details included), plus any activate-only detail texts.
+                var parts = new List<string> { ComposeCurrentItemAnnouncement(context, context.Navigator.ReadCurrent()) };
+                AppendItemProperties(parts, context, context.Descriptor.ItemActivateAnnounceProperties);
                 _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.Interrupt);
             }
 
@@ -374,9 +362,54 @@ namespace BannerlordAccess.Narration
             }
 
             string announcement = context.Navigator != null
-                ? navigatorAction(context.Navigator)
+                ? ComposeCurrentItemAnnouncement(context, navigatorAction(context.Navigator))
                 : ComposeParts(BuildAttachParts(context)); // list-less popup/tab: arrows re-read it, live
             _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// Appends the focused item's detail properties when it is the current selection —
+        /// the spoken equivalent of detail text that stays visible for a selected option.
+        /// </summary>
+        private string ComposeCurrentItemAnnouncement(NarrationContext context, string baseText)
+        {
+            if (context.Descriptor.ItemDetailProperties.Count == 0
+                || context.Descriptor.ItemSelectedProperty == null
+                || context.Source?.ItemAt == null
+                || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0)
+            {
+                return baseText;
+            }
+
+            object? item = context.Source.ItemAt(context.Navigator.CurrentIndex);
+            if (item == null
+                || !ReflectionAccess.ReadProperty<bool>(item, context.Descriptor.ItemSelectedProperty, _log))
+            {
+                return baseText;
+            }
+
+            var parts = new List<string> { baseText };
+            AppendItemProperties(parts, context, context.Descriptor.ItemDetailProperties);
+            return ComposeParts(parts);
+        }
+
+        private void AppendItemProperties(List<string> parts, NarrationContext context, IReadOnlyList<string> propertyNames)
+        {
+            if (propertyNames.Count == 0 || context.Source?.ItemAt == null || context.Navigator == null)
+            {
+                return;
+            }
+
+            object? item = context.Source.ItemAt(context.Navigator.CurrentIndex);
+            foreach (string propertyName in propertyNames)
+            {
+                string? detail = ReflectionAccess.ReadProperty<string>(item, propertyName, _log);
+                if (!string.IsNullOrEmpty(detail))
+                {
+                    parts.Add(detail!);
+                }
+            }
         }
 
         private void AnnounceRestoredTop()

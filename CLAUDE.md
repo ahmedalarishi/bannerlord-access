@@ -288,6 +288,13 @@ The real blocker was **another program holding the game's files** (the earlier t
 2. **Choice skill effects weren't read** — `ItemActivateAnnounceProperty` generalized to **`ItemActivateAnnounceProperties` array**; narrative choices now announce description + `PositiveEffectText` + `NegativeEffectText` on selection.
 3. Explained, no code: review's "type your name" was our attach announcement (NameTextQuestion + default culture-name) being interrupted by the user's next keypress; **tutorial mission has no save option by game design** (saving unlocks on the campaign map); the "achievements disabled due to unofficial modules" toast is the GameNotification host (loads once at boot, content swaps via properties — future registration now that the mechanism exists, but toasts are transient and low-priority).
 
+## User verification round 2 (2026-07-16) — story questions + effects confirmed; polish shipped
+
+User confirmed: story-step questions now announce (property-change narration working in the field) and choice effects read ("10 Skill Levels and 1 Focus Point to Riding and Polearm..."). Two follow-ups from that round:
+
+- **Selected-option details on browse (user's design suggestion, shipped, 120 tests)**: a selected option keeps its description visible on screen, so browsing back onto it now re-reads its details too — new `ItemDetailProperties` on ScreenDescriptor (read whenever the focused item is announced while selected; requires `ItemSelectedProperty`). Culture + narrative stages migrated from `ItemActivateAnnounceProperties` (which remains for activate-only details, e.g. the review stage's Space-to-read-description).
+- **Cumulative attribute totals (Vigor/Control/Cunning/... values in the side panel) DEFERRED with a plan**: the `CharacterCreationGainedPropertiesVM` tree exposes attribute NAMES and increased-flags but **no numeric totals** — the values seen on the screen come from game state, not the UI VMs. Proper fix = the first real `IGameDataProvider` use: a "read character stats" hotkey querying `Hero.MainHero` attributes/skills directly — design it alongside the campaign-map milestone (same mechanism serves both). Also note: each choice's own gains ARE already read via `PositiveEffectText`.
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.

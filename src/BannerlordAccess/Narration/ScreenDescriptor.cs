@@ -46,9 +46,16 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// String properties on a list item announced (in order) after activating it — e.g.
-        /// a story choice's description followed by its skill effects. Empty values skipped.
+        /// a review row's full description on Space. Empty values skipped.
         /// </summary>
         public IReadOnlyList<string> ItemActivateAnnounceProperties { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// String properties read whenever the focused item is announced while it IS the
+        /// current selection (browse or right after selecting) — mirrors detail text that
+        /// stays visible on screen for the selected option. Requires ItemSelectedProperty.
+        /// </summary>
+        public IReadOnlyList<string> ItemDetailProperties { get; set; } = Array.Empty<string>();
 
         /// <summary>
         /// Property names that, when changed on the live ViewModel, re-announce the screen —

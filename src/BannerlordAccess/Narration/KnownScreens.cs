@@ -108,7 +108,7 @@ namespace BannerlordAccess.Narration
                     ItemTextProperty = "NameText",
                     ItemSelectedProperty = "IsSelected",
                     ItemActivateMethod = "ExecuteSelectCulture",
-                    ItemActivateAnnounceProperties = new[] { "DescriptionText" },
+                    ItemDetailProperties = new[] { "DescriptionText" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                 });
@@ -131,7 +131,7 @@ namespace BannerlordAccess.Narration
                     ItemTextProperty = "ActionText",
                     ItemSelectedProperty = "IsSelected",
                     ItemActivateMethod = "ExecuteSelect",
-                    ItemActivateAnnounceProperties = new[] { "DescriptionText", "PositiveEffectText", "NegativeEffectText" },
+                    ItemDetailProperties = new[] { "DescriptionText", "PositiveEffectText", "NegativeEffectText" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                 });
