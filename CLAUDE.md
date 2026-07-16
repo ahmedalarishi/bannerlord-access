@@ -303,6 +303,20 @@ The `IGameDataProvider` seam materialized as **`ICampaignStatusProvider`** + `Ca
 
 **Next map work**: movement design — command-based travel (settlement list + the game's own SetMoveGoToSettlement-style API) instead of cursor simulation; map notification narration (the MapNotificationTypes VM inventory is catalogued); nearest-settlement in ReadLocation; panels (inventory/party/clan...) as tabbed/list registrations.
 
+## Map test round + conversations & game menus shipped (2026-07-16, 128 tests, deployed)
+
+**User-verified on the map**: arrival announcement + all four status keys (F6-F9) work on the actual campaign map; escape-menu save worked (game sound); "Continue" loads the latest save from the main menu. **F6-F9 deliberately don't work inside missions** (the training field is a mission screen; F1-F8 are battle-order keys there — enabling mission-safe status keys is future work with the mission milestone).
+
+**Log-driven findings → registrations shipped same session**:
+- **Conversations** (`Conversation.MissionConversationVM`, movie 'SPConversation'): announces speaker (`CurrentCharacterNameLbl`) + line (`DialogText`); `ReannounceOnPropertyChange=["DialogText"]` re-reads each line as the dialog advances; `AnswerList` browsable (`ItemText`, `IsEnabled` for persuasion-locks, `ExecuteAction`); Enter native (game's continue), Space selects.
+- **Game menus** (`GameMenu.GameMenuVM`, movie 'GameMenu') — the settlement/encounter text-menu backbone: `TitleText` + `ContextText` announced, re-announced on in-place menu swaps; `ItemList` items (text property literally named `Item`, verified) browsable with Space activation, Enter native.
+- **New generic mechanic**: `ItemEnabledProperty` (positive-sense enabled flag → ", disabled" when false) — conversation answers and menu options use `IsEnabled`, not `IsDisabled`.
+- **Note 10 resolved**: escape menu's "Campaign options" DID open (log: `CampaignOptionsVM`, movie 'CampaignOptions') — just unregistered. Registration deferred with SaveLoad.
+
+**User keybind convention adopted**: future added keys prefer modifier combos (Ctrl/Alt/Shift + letter) over burning free bare keys; bare F6-F9 stay as-is for now.
+
+**Known next registrations (named in log, deferred)**: `SaveLoadVM` (movie 'SaveLoadScreen'; grouped saves — SavedGameGroupVM/SavedGameVM; needed to load non-latest saves), `CampaignOptionsVM`, map bar VMs, `TutorialVM`/`TrainingFieldObjectivesVM` (tutorial objective narration), map notifications, nameplates. **Movement design remains the big next conversation.**
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.

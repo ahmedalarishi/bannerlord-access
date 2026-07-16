@@ -105,6 +105,26 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void ItemEnabledProperty_PositiveSense_MapsFalseToDisabled()
+        {
+            // Conversation answers and game-menu options carry IsEnabled (positive), not IsDisabled.
+            var descriptor = new ScreenDescriptor("Menu")
+            {
+                ListPropertyName = "MenuOptions",
+                ItemTextProperty = "NameText",
+                ItemEnabledProperty = "IsEnabled",
+            };
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption("Trade"));
+            vm.MenuOptions.Add(new FakeMenuOption("Persuade") { IsEnabled = false });
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
+
+            Assert.False(source.IsDisabledAt(0));
+            Assert.True(source.IsDisabledAt(1));
+        }
+
+        [Fact]
         public void MissingOptionalProperties_DefaultToVisibleAndEnabled()
         {
             var descriptor = new ScreenDescriptor("Minimal")

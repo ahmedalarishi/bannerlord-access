@@ -29,6 +29,12 @@ namespace BannerlordAccess.Narration
         /// <summary>Optional bool property marking an item disabled, e.g. "IsDisabled".</summary>
         public string? ItemDisabledProperty { get; set; }
 
+        /// <summary>
+        /// Optional bool property with POSITIVE sense (item is disabled when it is false),
+        /// e.g. "IsEnabled" on conversation answers and game-menu options.
+        /// </summary>
+        public string? ItemEnabledProperty { get; set; }
+
         /// <summary>Optional bool property marking an item hidden (skipped in navigation), e.g. "IsHidden".</summary>
         public string? ItemHiddenProperty { get; set; }
 

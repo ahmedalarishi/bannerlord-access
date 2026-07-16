@@ -21,6 +21,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool IsDisabled { get; set; }
 
+        public bool IsEnabled { get; set; } = true;
+
         public bool IsHidden { get; set; }
 
         public int Activations { get; private set; }

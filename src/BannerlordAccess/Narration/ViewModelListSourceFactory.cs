@@ -84,8 +84,18 @@ namespace BannerlordAccess.Narration
 
                     return composed;
                 }),
-                isDisabledAt: index => Guard(log, "disabled flag", false,
-                    () => ReflectionAccess.ReadProperty<bool>(ItemAt(index), descriptor.ItemDisabledProperty, log)),
+                isDisabledAt: index => Guard(log, "disabled flag", false, () =>
+                {
+                    object? item = ItemAt(index);
+                    if (descriptor.ItemDisabledProperty != null
+                        && ReflectionAccess.ReadProperty<bool>(item, descriptor.ItemDisabledProperty, log))
+                    {
+                        return true;
+                    }
+
+                    return descriptor.ItemEnabledProperty != null
+                        && !ReflectionAccess.ReadProperty<bool>(item, descriptor.ItemEnabledProperty, log);
+                }),
                 isHiddenAt: index => Guard(log, "hidden flag", false,
                     () => ReflectionAccess.ReadProperty<bool>(ItemAt(index), descriptor.ItemHiddenProperty, log)),
                 activateAt: index => Guard<object?>(log, "activation", null, () =>

@@ -185,6 +185,44 @@ namespace BannerlordAccess.Narration
                     AttachHint = "Not narrated yet; defaults are used. Enter continues, Escape goes back.",
                 });
 
+            // NPC conversations (movie 'SPConversation', in missions and on the map).
+            // DialogText/CurrentCharacterNameLbl swap in place as the dialog advances —
+            // the property-change subscription re-reads each line. Answers are browsable;
+            // persuasion-locked answers carry IsEnabled=false. Enter stays native (the
+            // game's own continue/select), Space selects a focused answer.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Conversation.MissionConversationVM",
+                new ScreenDescriptor("Conversation")
+                {
+                    AnnounceProperties = new[] { "CurrentCharacterNameLbl", "DialogText" },
+                    ReannounceOnPropertyChange = new[] { "DialogText" },
+                    AttachHint = "Up and down browse answers, Space selects, Enter continues.",
+                    ListPropertyName = "AnswerList",
+                    ItemTextProperty = "ItemText",
+                    ItemEnabledProperty = "IsEnabled",
+                    ItemActivateMethod = "ExecuteAction",
+                    SuppressEnterActivation = true,
+                });
+
+            // Settlement/encounter text menus (movie 'GameMenu') — the campaign's main
+            // interaction surface (villages, towns, encounters, waiting). One VM swaps
+            // TitleText/ContextText/ItemList in place as menus change; the display text
+            // property on items is literally named "Item" (verified). Enter stays native,
+            // Space activates the focused option.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM",
+                new ScreenDescriptor("Menu")
+                {
+                    AnnounceProperties = new[] { "TitleText", "ContextText" },
+                    ReannounceOnPropertyChange = new[] { "ContextText" },
+                    AttachHint = "Up and down browse options, Space selects.",
+                    ListPropertyName = "ItemList",
+                    ItemTextProperty = "Item",
+                    ItemEnabledProperty = "IsEnabled",
+                    ItemActivateMethod = "ExecuteAction",
+                    SuppressEnterActivation = true,
+                });
+
             // Standard inquiry dialogs (InformationManager.ShowInquiry et al.), movie
             // 'SingleQueryPopup' and friends via GauntletQueryManager. Registered at the BASE
             // type so Single/Text/MultiSelection queries all resolve through the base-type
