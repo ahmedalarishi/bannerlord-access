@@ -55,5 +55,33 @@ namespace BannerlordAccess.Narration
         /// popups), so no release event would ever free the context.
         /// </summary>
         public bool PopContextOnActivate { get; set; }
+
+        /// <summary>
+        /// Re-announce the focused item (with its new value) after a successful item
+        /// activation — for settings screens where Enter changes state in place instead of
+        /// opening a new screen.
+        /// </summary>
+        public bool AnnounceCurrentAfterActivate { get; set; }
+
+        /// <summary>Present when the screen is a tabbed options host (e.g. OptionsVM).</summary>
+        public TabbedOptionsDescriptor? TabbedOptions { get; set; }
+    }
+
+    /// <summary>
+    /// How to drive a tabbed options host. Defaults match the game's OptionsVM API
+    /// (verified v1.4.7: SelectNextCategory/SelectPreviousCategory/GetActiveCategory).
+    /// The active category is narrated via OptionCategorySourceFactory when it has the
+    /// grouped shape; otherwise it announces as not yet narrated.
+    /// </summary>
+    public sealed class TabbedOptionsDescriptor
+    {
+        public string ActiveCategoryMethod { get; set; } = "GetActiveCategory";
+
+        public string NextTabMethod { get; set; } = "SelectNextCategory";
+
+        public string PreviousTabMethod { get; set; } = "SelectPreviousCategory";
+
+        /// <summary>Property on the category ViewModel holding its display name.</summary>
+        public string CategoryNameProperty { get; set; } = "Name";
     }
 }

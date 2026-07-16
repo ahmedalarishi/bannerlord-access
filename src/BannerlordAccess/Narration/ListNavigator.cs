@@ -24,6 +24,9 @@ namespace BannerlordAccess.Narration
             _source = source;
         }
 
+        /// <summary>Absolute index of the focused item; -1 when nothing is focused yet.</summary>
+        public int CurrentIndex => _currentAbsoluteIndex;
+
         public string MoveNext() => Move(+1);
 
         public string MovePrevious() => Move(-1);

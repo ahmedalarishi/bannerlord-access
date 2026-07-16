@@ -11,17 +11,17 @@ namespace BannerlordAccess.Narration
     /// announces screens, and owns a stack of navigation contexts. A stack because Gauntlet
     /// layers stack (popup over menu), and because some layers (GlobalLayer popups) tear down
     /// without ever firing ReleaseMovie — those pop their context on activation instead.
+    /// Tabbed options hosts rebuild their navigable list per tab switch.
     /// Works on plain objects so the whole flow is testable without the game.
     /// </summary>
     public sealed class NarrationCoordinator
     {
         private sealed class NarrationContext
         {
-            public NarrationContext(object viewModel, ScreenDescriptor descriptor, ListNavigator? navigator, Func<bool> isAvailable)
+            public NarrationContext(object viewModel, ScreenDescriptor descriptor, Func<bool> isAvailable)
             {
                 ViewModel = viewModel;
                 Descriptor = descriptor;
-                Navigator = navigator;
                 IsAvailable = isAvailable;
             }
 
@@ -29,9 +29,16 @@ namespace BannerlordAccess.Narration
 
             public ScreenDescriptor Descriptor { get; }
 
-            public ListNavigator? Navigator { get; }
-
             public Func<bool> IsAvailable { get; }
+
+            /// <summary>Rebuilt on tab switches for tabbed hosts; fixed otherwise.</summary>
+            public ListNavigator? Navigator { get; set; }
+
+            /// <summary>(index, direction) → new value text; present only for adjustable option lists.</summary>
+            public Func<int, int, string?>? AdjustAt { get; set; }
+
+            /// <summary>Extra announce parts describing the active tab, refreshed on switches.</summary>
+            public List<string> TabParts { get; } = new List<string>();
         }
 
         private readonly IScreenReaderService _screenReader;
@@ -74,16 +81,20 @@ namespace BannerlordAccess.Narration
             }
 
             _contexts.RemoveAll(c => ReferenceEquals(c.ViewModel, dataSource)); // reload replaces, never duplicates
-            ListSource? source = ViewModelListSourceFactory.TryCreate(dataSource, descriptor, _log);
-            var context = new NarrationContext(
-                dataSource,
-                descriptor,
-                source == null ? null : new ListNavigator(source),
-                isNavigationAvailable ?? AlwaysAvailable);
-            _contexts.Add(context);
+            var context = new NarrationContext(dataSource, descriptor, isNavigationAvailable ?? AlwaysAvailable);
+            if (descriptor.TabbedOptions != null)
+            {
+                RefreshTabView(context);
+            }
+            else
+            {
+                ListSource? source = ViewModelListSourceFactory.TryCreate(dataSource, descriptor, _log);
+                context.Navigator = source == null ? null : new ListNavigator(source);
+            }
 
+            _contexts.Add(context);
             _log.Info($"Screen narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
-            _screenReader.Announce(ComposeAttachAnnouncement(context), AnnouncementPriority.High);
+            _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
         }
 
         public void OnMovieReleased(object? dataSource)
@@ -113,23 +124,22 @@ namespace BannerlordAccess.Narration
 
         public void ReadCurrent() => MoveOrReread(navigator => navigator.ReadCurrent());
 
+        /// <summary>
+        /// Enter. On tabbed options hosts this does nothing: the screen's own tick already
+        /// maps Enter to save-and-close and Escape to discard-and-close, and double-acting
+        /// would toggle an item in the same instant the screen closes.
+        /// </summary>
         public void Activate()
         {
             NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable())
+            if (context == null || !context.IsAvailable() || context.Descriptor.TabbedOptions != null)
             {
                 return;
             }
 
             if (context.Navigator != null)
             {
-                ActivationResult result = context.Navigator.Activate();
-                if (!result.Activated)
-                {
-                    _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
-                }
-
-                // On success the incoming screen announces itself; echoing the click adds noise.
+                ActivateItemOn(context);
                 return;
             }
 
@@ -148,6 +158,103 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>
+        /// Space: activate the focused list item on any screen — the only activation path on
+        /// tabbed screens (where Enter belongs to the game), a secondary one elsewhere.
+        /// </summary>
+        public void ActivateCurrentItem()
+        {
+            NarrationContext? context = Top;
+            if (context == null || !context.IsAvailable() || context.Navigator == null)
+            {
+                return;
+            }
+
+            ActivateItemOn(context);
+        }
+
+        private void ActivateItemOn(NarrationContext context)
+        {
+            ActivationResult result = context.Navigator!.Activate();
+            if (!result.Activated)
+            {
+                _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
+            }
+            else if (context.Descriptor.AnnounceCurrentAfterActivate)
+            {
+                // Settings-style screens: the item changed state in place — speak the new state.
+                _screenReader.Announce(context.Navigator.ReadCurrent(), AnnouncementPriority.Interrupt);
+            }
+
+            // Otherwise stay silent on success: the incoming screen announces itself.
+        }
+
+        /// <summary>Left/Right: adjust the focused option's value and announce the new value.</summary>
+        public void AdjustCurrent(int direction)
+        {
+            NarrationContext? context = Top;
+            if (context == null || !context.IsAvailable()
+                || context.AdjustAt == null || context.Navigator == null || context.Navigator.CurrentIndex < 0)
+            {
+                return;
+            }
+
+            string? newValueText = context.AdjustAt(context.Navigator.CurrentIndex, direction);
+            if (newValueText != null)
+            {
+                _screenReader.Announce(newValueText, AnnouncementPriority.Interrupt);
+            }
+        }
+
+        public void NextTab() => SwitchTab(tabs => tabs.NextTabMethod);
+
+        public void PreviousTab() => SwitchTab(tabs => tabs.PreviousTabMethod);
+
+        private void SwitchTab(Func<TabbedOptionsDescriptor, string> methodSelector)
+        {
+            NarrationContext? context = Top;
+            TabbedOptionsDescriptor? tabs = context?.Descriptor.TabbedOptions;
+            if (context == null || tabs == null || !context.IsAvailable())
+            {
+                return;
+            }
+
+            ReflectionAccess.InvokeParameterlessMethod(context.ViewModel, methodSelector(tabs), _log);
+            RefreshTabView(context);
+            _screenReader.Announce(ComposeParts(context.TabParts), AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>Reads the host's active category and rebuilds navigator/adjuster/announcement parts.</summary>
+        private void RefreshTabView(NarrationContext context)
+        {
+            TabbedOptionsDescriptor tabs = context.Descriptor.TabbedOptions!;
+            object? activeCategory = ReflectionAccess.InvokeParameterlessFunction(
+                context.ViewModel, tabs.ActiveCategoryMethod, _log);
+            string tabName = activeCategory == null
+                ? "Unknown"
+                : ReflectionAccess.ReadProperty<string>(activeCategory, tabs.CategoryNameProperty, _log) ?? "Unnamed";
+
+            OptionListSource? source = activeCategory == null
+                ? null
+                : OptionCategorySourceFactory.TryCreate(activeCategory, _log);
+
+            context.TabParts.Clear();
+            context.TabParts.Add($"{tabName} tab");
+            if (source == null)
+            {
+                context.TabParts.Add("Not narrated yet");
+                context.Navigator = null;
+                context.AdjustAt = null;
+                _log.Info($"Tab '{tabName}' has no narratable option shape.");
+            }
+            else
+            {
+                context.Navigator = new ListNavigator(source.List);
+                context.AdjustAt = source.AdjustAt;
+                _log.Info($"Tab '{tabName}' attached with adjustable option list.");
+            }
+        }
+
         private void MoveOrReread(Func<ListNavigator, string> navigatorAction)
         {
             NarrationContext? context = Top;
@@ -158,21 +265,21 @@ namespace BannerlordAccess.Narration
 
             string announcement = context.Navigator != null
                 ? navigatorAction(context.Navigator)
-                : ComposeAttachAnnouncement(context); // list-less popup: arrows re-read it, live
+                : ComposeParts(BuildAttachParts(context)); // list-less popup/tab: arrows re-read it, live
             _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
         }
 
         private void AnnounceRestoredTop()
         {
             NarrationContext? restored = Top;
-            if (restored != null)
+            if (restored != null && restored.IsAvailable())
             {
                 _screenReader.Announce(restored.Descriptor.ScreenName, AnnouncementPriority.High);
             }
         }
 
-        /// <summary>Screen name, body properties (read live), then the usage hint, as one utterance.</summary>
-        private string ComposeAttachAnnouncement(NarrationContext context)
+        /// <summary>Screen name, body properties (read live), tab state, then the usage hint.</summary>
+        private List<string> BuildAttachParts(NarrationContext context)
         {
             var parts = new List<string> { context.Descriptor.ScreenName };
             foreach (string propertyName in context.Descriptor.AnnounceProperties)
@@ -184,11 +291,18 @@ namespace BannerlordAccess.Narration
                 }
             }
 
+            parts.AddRange(context.TabParts);
             if (context.Descriptor.AttachHint != null)
             {
                 parts.Add(context.Descriptor.AttachHint);
             }
 
+            return parts;
+        }
+
+        /// <summary>Joins parts with ". ", trimming trailing periods off all but the last part.</summary>
+        private static string ComposeParts(IReadOnlyList<string> parts)
+        {
             var builder = new StringBuilder();
             for (int i = 0; i < parts.Count; i++)
             {

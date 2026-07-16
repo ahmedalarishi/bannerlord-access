@@ -1,0 +1,124 @@
+using System;
+using System.Collections;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Typed reading, adjusting, and activating of the game's option item ViewModels.
+    /// Dispatches on the short type name (verified against decompiled v1.4.7:
+    /// BooleanOptionDataVM, NumericOptionDataVM, StringOptionDataVM, ActionOptionDataVM)
+    /// and reaches members via reflection, so tests use identically-named fakes.
+    /// Setting an option VM's value property commits the change through the game's own path.
+    /// </summary>
+    public static class OptionItemReader
+    {
+        private const string BooleanTypeName = "BooleanOptionDataVM";
+        private const string NumericTypeName = "NumericOptionDataVM";
+        private const string SelectorTypeName = "StringOptionDataVM";
+        private const string ActionTypeName = "ActionOptionDataVM";
+
+        public static string DescribeType(object item, LogService log)
+        {
+            switch (item.GetType().Name)
+            {
+                case BooleanTypeName: return "toggle";
+                case NumericTypeName: return "slider";
+                case SelectorTypeName: return "selector";
+                case ActionTypeName: return "button";
+                default: return string.Empty;
+            }
+        }
+
+        public static string DescribeValue(object item, LogService log)
+        {
+            switch (item.GetType().Name)
+            {
+                case BooleanTypeName:
+                    return ReflectionAccess.ReadProperty<bool>(item, "OptionValueAsBoolean", log) ? "on" : "off";
+                case NumericTypeName:
+                    return ReflectionAccess.ReadProperty<string>(item, "OptionValueAsString", log) ?? string.Empty;
+                case SelectorTypeName:
+                    return DescribeSelector(item, log);
+                case ActionTypeName:
+                    return ReflectionAccess.ReadProperty<string>(item, "ActionName", log) ?? string.Empty;
+                default:
+                    return string.Empty;
+            }
+        }
+
+        /// <summary>Adjusts the item one step; returns the new value text to announce, or null when not adjustable.</summary>
+        public static string? Adjust(object item, int direction, LogService log)
+        {
+            switch (item.GetType().Name)
+            {
+                case BooleanTypeName:
+                {
+                    bool newValue = !ReflectionAccess.ReadProperty<bool>(item, "OptionValueAsBoolean", log);
+                    ReflectionAccess.WriteProperty(item, "OptionValueAsBoolean", newValue, log);
+                    return newValue ? "on" : "off";
+                }
+
+                case NumericTypeName:
+                {
+                    float value = ReflectionAccess.ReadProperty<float>(item, "OptionValue", log);
+                    float min = ReflectionAccess.ReadProperty<float>(item, "Min", log);
+                    float max = ReflectionAccess.ReadProperty<float>(item, "Max", log);
+                    bool isDiscrete = ReflectionAccess.ReadProperty<bool>(item, "IsDiscrete", log);
+                    float step = isDiscrete
+                        ? Math.Max(ReflectionAccess.ReadProperty<int>(item, "DiscreteIncrementInterval", log), 1)
+                        : (max - min) / 10f;
+                    float target = value + direction * step;
+                    if (isDiscrete)
+                    {
+                        target = (float)Math.Round(target);
+                    }
+
+                    target = Math.Max(min, Math.Min(max, target));
+                    ReflectionAccess.WriteProperty(item, "OptionValue", target, log);
+                    return DescribeValue(item, log);
+                }
+
+                case SelectorTypeName:
+                {
+                    object? selector = ReflectionAccess.ReadProperty<object>(item, "Selector", log);
+                    string method = direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem";
+                    ReflectionAccess.InvokeParameterlessMethod(selector, method, log);
+                    return DescribeValue(item, log);
+                }
+
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>Enter on an option: toggles booleans, runs action buttons. False when the type has no activation.</summary>
+        public static bool Activate(object item, LogService log)
+        {
+            switch (item.GetType().Name)
+            {
+                case BooleanTypeName:
+                    return Adjust(item, +1, log) != null;
+                case ActionTypeName:
+                    return ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAction", log);
+                default:
+                    return false;
+            }
+        }
+
+        private static string DescribeSelector(object item, LogService log)
+        {
+            object? selector = ReflectionAccess.ReadProperty<object>(item, "Selector", log);
+            if (selector == null)
+            {
+                return string.Empty;
+            }
+
+            object? selectedItem = ReflectionAccess.ReadProperty<object>(selector, "SelectedItem", log);
+            string text = ReflectionAccess.ReadProperty<string>(selectedItem, "StringItem", log) ?? string.Empty;
+            int index = ReflectionAccess.ReadProperty<int>(selector, "SelectedIndex", log);
+            int count = (ReflectionAccess.ReadProperty<object>(selector, "ItemList", log) as IList)?.Count ?? 0;
+            return count > 0 ? $"{text}, {index + 1} of {count}" : text;
+        }
+    }
+}

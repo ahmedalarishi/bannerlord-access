@@ -69,6 +69,22 @@ namespace BannerlordAccess.Narration
                     ItemActivateMethod = "ExecuteAction",
                 });
 
+            // Options screen (movie 'Options'). Tabbed host: Tab/Shift+Tab drive the game's
+            // own SelectNext/PreviousCategory (availability + wrap handled by the game);
+            // grouped categories (Gameplay/Audio/Video/Performance) narrate as adjustable
+            // option lists; GameKeys/Gamepad tabs announce as not narrated yet. Enter and
+            // Escape stay native — the screen's tick maps them to save-and-close and
+            // discard-and-close (verified) — so item activation lives on Space.
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.GameOptions.OptionsVM",
+                new ScreenDescriptor("Options")
+                {
+                    AttachHint = "Tab switches categories. Up and down move, left and right adjust, "
+                        + "Space presses buttons. Enter saves and closes, Escape discards changes.",
+                    AnnounceCurrentAfterActivate = true,
+                    TabbedOptions = new TabbedOptionsDescriptor(),
+                });
+
             // Standard inquiry dialogs (InformationManager.ShowInquiry et al.), movie
             // 'SingleQueryPopup' and friends via GauntletQueryManager. Registered at the BASE
             // type so Single/Text/MultiSelection queries all resolve through the base-type

@@ -217,18 +217,24 @@ Third test round: **no popups appeared** (log shows the game never even created 
 - **Standard inquiry dialogs**: `InformationManager.ShowInquiry` → `GauntletQueryManager` (TaleWorlds.MountAndBlade.GauntletUI, decompiled) → movies `SingleQueryPopup`/`TextQueryPopup`/`MultiSelectionQueryPopup` with VMs in `TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries`, all deriving from **`PopUpBaseVM`** (`TitleText`, `PopUpLabel`, `ButtonOkLabel`/`ButtonCancelLabel`, `IsButtonOkShown/Enabled`, abstract `ExecuteAffirmativeAction`/`ExecuteNegativeAction`). Registered **once at the base type** — the registry's base-type walk covers all three subtypes (the mod-subclass scenario the resolver was designed for, now load-bearing in vanilla). Announce-only ("Dialog. <title>. <message>." + Enter/Escape hint): the query manager's own tick maps Confirm→OK (only when shown+enabled) and Exit→Cancel on its properly-focused layer, and `CloseQuery` calls `ReleaseMovie` (verified) so the context pops naturally. Deliberately NOT wiring our own Enter here — double-invoking an inquiry's affirmative callback on a cleared VM is a real risk, and unlike the notice, this layer manages focus correctly. If the in-game test shows native keys failing anyway (the notice precedent), wire `ActivateMethod` then.
 - Known gaps, deliberate: text-input inquiries (save name) announce but their text field isn't editable-by-speech yet; multi-selection inquiries announce but their element list isn't navigable yet. Both future work; the dialogs at least identify themselves and native buttons work.
 
-## Options screen design (proposal — review before implementing)
+## Options screen implemented (2026-07-16, milestone A — user's choice; deployed, 104 tests green)
 
-Verified `OptionsVM` shape: `CategoryIndex` (active tab) + category VMs `GameplayOptions`/`AudioOptions`/`VideoOptions`/`PerformanceOptions` (all `GroupedOptionCategoryVM`), `GameKeyOptionGroups` (keybinds), `GamepadOptions`; Done/Cancel/Reset labels; tab-switch input keys; `BrightnessPopUp`/`ExposurePopUp` re-openable from here (so the skipped calibration remains user-adjustable).
+User decisions: milestone **A (Options)** first; tab switching on **Tab / Shift+Tab** (user's explicit keybind choice, mirroring Civ V Access for cross-mod consistency — replaced the PageUp/PageDown proposal).
 
-Proposed evolution (descriptor v3), in order:
-1. Verify `GroupedOptionCategoryVM` internals (expect groups → typed option items: boolean / string-selector / numeric-slider, each with name + description + value).
-2. **Typed value narration**: per-item value readers dispatched on item type ("Master Volume, slider, 80 percent", "Show Blood, on"). New descriptor concept: item value rules.
-3. **Adjustment**: Left/Right adjusts the focused option (toggle / next choice / step slider) via reflection into the item VM's own setters, announcing the new value — first consumer of the typed `PropertyChangedWithValue` subscription work.
-4. **Tab switching**: our own key (proposal: PageUp/PageDown) driving `CategoryIndex`, re-announcing the active tab and rebuilding the navigable list; Up/Down stay within-tab.
-5. Keybinds tab (`GameKeyOptionGroups`) is its own later milestone (key-capture narration).
+**Everything verified from decompiled v1.4.7 before coding**: `GroupedOptionCategoryVM` (`Name`, `BaseOptions`, `Groups[].{Name, Options}`), item VMs (`BooleanOptionDataVM.OptionValueAsBoolean` — setters auto-commit through the game's own path; `NumericOptionDataVM.OptionValue/Min/Max/IsDiscrete/DiscreteIncrementInterval/OptionValueAsString` — the game's own display string, includes cases like AutoSave "Disabled"; `StringOptionDataVM.Selector` → `SelectorVM<SelectorItemVM>` with `ExecuteSelectNext/PreviousItem` + `SelectorItemVM.StringItem`; `ActionOptionDataVM.ActionName` + private `ExecuteAction`), `OptionsVM` tab API (`GetActiveCategory()`, `SelectNextCategory()`, `SelectPreviousCategory()`, category order Video/Performance/Audio/Gameplay/GameKeys/Gamepad).
 
-**Milestone decision pending (user choice)**: (A) implement Options as above next, or (B) go for the campaign character-creation chain (`CharacterCreationCultureStageVM` and stage siblings — the gateway to actually starting a playable game). Both need the same typed-value/adjustment mechanics; B delivers "can start playing" sooner, A delivers a complete self-contained proof of the grouped-value model (and audio settings have real accessibility value).
+**Shipped** (all offline-tested):
+- `OptionItemReader`: type-name-dispatched read/adjust/activate ("toggle on/off", "slider" + game's value string, "selector" + "choice, i of n", "button"); adjustments write the VMs' own committing setters; selectors driven by the game's next/prev methods.
+- `OptionCategorySourceFactory`: live flatten of BaseOptions + groups (never cached), group name announced on each group's first item, `IsEnabled=false` → ", disabled".
+- `TabbedOptionsDescriptor` (defaults = OptionsVM's verified API, overridable per screen) + coordinator tab mechanics: Tab/Shift+Tab invoke the game's own category methods (availability + wrap = game logic), rebuild the navigable list, announce "{Category} tab"; GameKeys/Gamepad tabs announce "Not narrated yet".
+- `AdjustCurrent` (Left/Right) announces the new value; Space (`ActivateCurrentItem`) toggles/presses the focused item and re-reads its line.
+- **Enter/Escape are deliberately native on tabbed screens**: `GauntletOptionsScreen`'s own tick maps Confirm→`ExecuteDone` (save+close) and Exit→`ExecuteCancel` (discard+close) — verified from decompile — so our Enter would have double-acted (toggle + close in one press). That collision is why item activation lives on Space there; coordinator suppresses Enter for tabbed contexts. Space also works as secondary activation on ordinary menus.
+
+**Options keymap**: Up/Down move (group announced at boundaries), Left/Right adjust, Space toggles/presses, Tab/Shift+Tab categories, Enter saves and closes, Escape discards and closes.
+
+**Known gaps (deliberate)**: GameKeys/Gamepad tabs not narrated yet (key-capture milestone); the game's own Q/E tab keys bypass our rebuild (our context re-syncs on the next Tab press — proper fix is the `CategoryIndex` `PropertyChangedWithValue` subscription, part of the value-events work); Brightness/Exposure popups re-opened from the Video tab are already-registered announce-only popups.
+
+**Next**: user in-game test of Options, then milestone B (campaign character creation — the gateway to actually playing).
 
 ## Later phases
 

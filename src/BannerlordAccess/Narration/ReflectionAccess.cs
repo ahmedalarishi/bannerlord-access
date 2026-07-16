@@ -32,6 +32,73 @@ namespace BannerlordAccess.Narration
             return value is T typed ? typed : default!;
         }
 
+        /// <summary>Writes a property value; logs and returns false when absent, read-only, or throwing.</summary>
+        internal static bool WriteProperty(object? target, string? propertyName, object? value, LogService log)
+        {
+            if (target == null || propertyName == null)
+            {
+                return false;
+            }
+
+            PropertyInfo? property = target.GetType().GetProperty(propertyName, InstanceMembers);
+            if (property == null || property.GetSetMethod(nonPublic: true) == null)
+            {
+                log.Warn($"Type {target.GetType().FullName} has no writable property '{propertyName}'.");
+                return false;
+            }
+
+            try
+            {
+                property.SetValue(target, value);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                log.Error($"Writing '{propertyName}' on {target.GetType().Name} failed.", exception);
+                return false;
+            }
+        }
+
+        /// <summary>Invokes a parameterless method and returns its result; null when absent or throwing.</summary>
+        internal static object? InvokeParameterlessFunction(object? target, string? methodName, LogService log)
+        {
+            if (target == null || methodName == null)
+            {
+                return null;
+            }
+
+            MethodInfo? method = target.GetType().GetMethod(methodName, InstanceMembers, null, Type.EmptyTypes, null);
+            if (method == null)
+            {
+                log.Error($"Type {target.GetType().FullName} has no parameterless method '{methodName}'.");
+                return null;
+            }
+
+            try
+            {
+                return method.Invoke(target, null);
+            }
+            catch (Exception exception)
+            {
+                log.Error($"Invoking '{methodName}' on {target.GetType().Name} failed.", exception);
+                return null;
+            }
+        }
+
+        /// <summary>Narration reads must never take the game down; failures are logged, defaults returned.</summary>
+        internal static T Guard<T>(LogService log, string what, T fallback, Func<T> read)
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception exception)
+            {
+                log.Error($"Live {what} read failed during narration.", exception);
+                return fallback;
+            }
+        }
+
         /// <summary>Invokes a parameterless method; logs an error and returns false when absent or throwing.</summary>
         internal static bool InvokeParameterlessMethod(object? target, string? methodName, LogService log)
         {
