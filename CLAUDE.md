@@ -158,9 +158,9 @@ Concretely:
 2. The Bannerlord Steam install (the game's folder in a Steam library) is a **deploy target only** — it receives compiled build output (the mod DLL, `SubModule.xml`, assets) via a build/deploy script, and nothing else.
 3. GitHub is the durable backup/canonical history on top of this folder — protects against local disk loss too, not just game reinstalls.
 
-### GitHub status (updated 2026-07-16)
+### GitHub status: RESOLVED (2026-07-16)
 
-The local repo has no remote yet. Paths to the durable-backup goal: (a) user publishes with a desktop client, (b) the `gh` CLI, (c) user creates the repo on github.com and Claude wires the remote + pushes. Decision pending.
+**The repo lives at <https://github.com/ahmedalarishi/bannerlord-access> (private), `origin` wired, full history pushed.** Path taken (user's choice): the `gh` CLI. **Push to origin at every meaningful checkpoint from now on** (durable-backup rationale: survive disk loss, not just game reinstalls).
 
 ## Desktop app surfaces — Cowork vs. Code tab
 
