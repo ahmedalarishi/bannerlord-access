@@ -259,6 +259,16 @@ The real blocker was **another program holding the game's files** (the earlier t
 
 **Benchmark button** (Performance tab): launches a small benchmark mission scene — missions are unnarrated until the mission milestone; expected silence, not a bug.
 
+## Milestone B started: culture stage shipped (2026-07-16, deployed; 113 tests green)
+
+**Appearance scoping answered first** (user question): face-gen sliders have real localized names (`FaceGenPropertyVM.Name`) + values; hairstyle/beard grids have NO names in game data (`FacegenListItemVM` = ImagePath/Index/IsSelected only → honest "style N of M"); hair/skin/tattoo colors have no names BUT the VM exposes the actual palettes as `List<uint>` ARGB (+ `SelectorVM` selectors) → **planned color classifier**: RGB → spoken name ("black", "blonde", "auburn"...), works live across cultures/mods. Face-gen gets two passes: defaults-first (reach a playable campaign), then the full appearance pass with the classifier.
+
+**Culture stage (verified from decompile, then registered)**: `CharacterCreationCultureStageVM` (`Cultures : MBBindingList<CharacterCreationCultureVM>`, `OnNextStage/OnPreviousStage`, base `Title/Description/CurrentStageIndex/TotalStageCount/CanAdvance`), item VM `NameText/IsSelected/DescriptionText/ExecuteSelectCulture()`. **The stage view's own tick maps Enter→OnNextStage (gated on CanAdvance) and Escape→OnPreviousStage** — so the established keymap carries over: arrows browse, **Space selects** (announces the line plus the culture's description), Enter continues, Escape goes back.
+
+**New generic descriptor mechanics** (all stages/screens can use them): `ItemSelectedProperty` (", selected" suffix, read live), `ItemActivateAnnounceProperty` (item detail text spoken after activation), `SuppressEnterActivation` (generalizes the tabbed-options Enter suppression), `ListSource.ItemAt` (item-level reads). `ComposeParts` no longer adds a period after parts ending in ':', '?', etc. (game strings end in colons).
+
+**Remaining stages, in order**: narrative/background stages (`CharacterCreationOptionVM` lists — likely same pattern), options stage, clan naming (text input — review stage is the read-back safety net until property-events land), review stage, face-gen (defaults pass, then appearance pass with color classifier).
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.

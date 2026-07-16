@@ -41,6 +41,9 @@ namespace BannerlordAccess.Narration
             /// <summary>Rebuilt on tab switches for tabbed hosts; fixed otherwise.</summary>
             public ListNavigator? Navigator { get; set; }
 
+            /// <summary>The source behind Navigator, for item-level reads (activation announcements).</summary>
+            public ListSource? Source { get; set; }
+
             /// <summary>(index, direction) → new value text; present only for adjustable option lists.</summary>
             public Func<int, int, string?>? AdjustAt { get; set; }
 
@@ -106,6 +109,7 @@ namespace BannerlordAccess.Narration
             else
             {
                 ListSource? source = ViewModelListSourceFactory.TryCreate(dataSource, descriptor, _log);
+                context.Source = source;
                 context.Navigator = source == null ? null : new ListNavigator(source);
             }
 
@@ -166,7 +170,8 @@ namespace BannerlordAccess.Narration
         {
             PurgeDeadContexts();
             NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable() || context.Descriptor.TabbedOptions != null)
+            if (context == null || !context.IsAvailable()
+                || context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation)
             {
                 return;
             }
@@ -217,8 +222,21 @@ namespace BannerlordAccess.Narration
             }
             else if (context.Descriptor.AnnounceCurrentAfterActivate)
             {
-                // Settings-style screens: the item changed state in place — speak the new state.
-                _screenReader.Announce(context.Navigator.ReadCurrent(), AnnouncementPriority.Interrupt);
+                // The item changed state in place — speak the new state, plus the item's
+                // configured detail text (e.g. a selected culture's description).
+                string announcement = context.Navigator.ReadCurrent();
+                if (context.Descriptor.ItemActivateAnnounceProperty != null && context.Source?.ItemAt != null)
+                {
+                    object? item = context.Source.ItemAt(context.Navigator.CurrentIndex);
+                    string? detail = ReflectionAccess.ReadProperty<string>(
+                        item, context.Descriptor.ItemActivateAnnounceProperty, _log);
+                    if (!string.IsNullOrEmpty(detail))
+                    {
+                        announcement = $"{announcement}. {detail}";
+                    }
+                }
+
+                _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
             }
 
             // Otherwise stay silent on success: the incoming screen announces itself.
@@ -281,12 +299,14 @@ namespace BannerlordAccess.Narration
             {
                 context.TabParts.Add("Not narrated yet");
                 context.Navigator = null;
+                context.Source = null;
                 context.AdjustAt = null;
                 _log.Info($"Tab '{tabName}' has no narratable option shape.");
             }
             else
             {
                 context.Navigator = new ListNavigator(source.List);
+                context.Source = source.List;
                 context.AdjustAt = source.AdjustAt;
                 _log.Info($"Tab '{tabName}' attached with adjustable option list.");
             }
@@ -354,16 +374,22 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>Joins parts with ". ", trimming trailing periods off all but the last part.</summary>
+        /// <summary>
+        /// Joins parts with ". ", trimming trailing periods off all but the last part, and
+        /// adding no period after parts that already end in other terminal punctuation
+        /// (game strings often end in ':' or '?').
+        /// </summary>
         private static string ComposeParts(IReadOnlyList<string> parts)
         {
             var builder = new StringBuilder();
             for (int i = 0; i < parts.Count; i++)
             {
                 string part = i < parts.Count - 1 ? parts[i].TrimEnd('.', ' ') : parts[i];
-                if (i > 0)
+                if (builder.Length > 0)
                 {
-                    builder.Append(". ");
+                    char last = builder[builder.Length - 1];
+                    bool alreadyTerminated = last == ':' || last == ';' || last == ',' || last == '!' || last == '?';
+                    builder.Append(alreadyTerminated ? " " : ". ");
                 }
 
                 builder.Append(part);

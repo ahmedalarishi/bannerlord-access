@@ -35,6 +35,21 @@ namespace BannerlordAccess.Narration
         /// <summary>Parameterless method on a list item that activates it, e.g. "ExecuteAction".</summary>
         public string? ItemActivateMethod { get; set; }
 
+        /// <summary>Optional bool property marking an item as the current selection, spoken as ", selected".</summary>
+        public string? ItemSelectedProperty { get; set; }
+
+        /// <summary>
+        /// String property on a list item announced after activating it — e.g. a culture's
+        /// description once it is selected.
+        /// </summary>
+        public string? ItemActivateAnnounceProperty { get; set; }
+
+        /// <summary>
+        /// Leave Enter entirely to the game on this screen (it already maps Confirm to
+        /// something like stage-advance); item activation then lives on Space only.
+        /// </summary>
+        public bool SuppressEnterActivation { get; set; }
+
         /// <summary>
         /// String properties on the ViewModel itself, spoken (in order) right after the screen
         /// name when the screen attaches — the body of a popup/notice. Read live on every use.

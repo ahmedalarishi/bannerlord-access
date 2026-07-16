@@ -85,6 +85,34 @@ namespace BannerlordAccess.Narration
                     TabbedOptions = new TabbedOptionsDescriptor(),
                 });
 
+            // Campaign character creation, culture stage (movie 'CharacterCreationCultureStage').
+            // The stage view's own tick maps Enter->OnNextStage (gated on CanAdvance) and
+            // Escape->OnPreviousStage (verified) — so Enter/Escape stay native and selection
+            // lives on Space, consistent with the Options keymap. Selecting announces the
+            // culture's description.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationCultureStageVM",
+                new ScreenDescriptor("Character creation")
+                {
+                    AnnounceProperties = new[] { "Title", "Description" },
+                    DynamicAttachHint = (viewModel, log) =>
+                    {
+                        int index = ReflectionAccess.ReadProperty<int>(viewModel, "CurrentStageIndex", log);
+                        int total = ReflectionAccess.ReadProperty<int>(viewModel, "TotalStageCount", log);
+                        string position = total > 0 && index >= 0 && index < total
+                            ? $"Stage {index + 1} of {total}. "
+                            : string.Empty;
+                        return position + "Up and down browse, Space selects, Enter continues, Escape goes back.";
+                    },
+                    ListPropertyName = "Cultures",
+                    ItemTextProperty = "NameText",
+                    ItemSelectedProperty = "IsSelected",
+                    ItemActivateMethod = "ExecuteSelectCulture",
+                    ItemActivateAnnounceProperty = "DescriptionText",
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
+                });
+
             // Standard inquiry dialogs (InformationManager.ShowInquiry et al.), movie
             // 'SingleQueryPopup' and friends via GauntletQueryManager. Registered at the BASE
             // type so Single/Text/MultiSelection queries all resolve through the base-type

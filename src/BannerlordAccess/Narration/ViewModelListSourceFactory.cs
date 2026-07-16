@@ -63,8 +63,16 @@ namespace BannerlordAccess.Narration
                 count: () => Guard(log, "count", 0, () => ReadList()?.Count ?? 0),
                 textAt: index => Guard(log, "text", UnnamedItemText, () =>
                 {
-                    string? text = ReflectionAccess.ReadProperty<string>(ItemAt(index), descriptor.ItemTextProperty, log);
-                    return string.IsNullOrEmpty(text) ? UnnamedItemText : text!;
+                    object? item = ItemAt(index);
+                    string? text = ReflectionAccess.ReadProperty<string>(item, descriptor.ItemTextProperty, log);
+                    string composed = string.IsNullOrEmpty(text) ? UnnamedItemText : text!;
+                    if (descriptor.ItemSelectedProperty != null
+                        && ReflectionAccess.ReadProperty<bool>(item, descriptor.ItemSelectedProperty, log))
+                    {
+                        composed += ", selected";
+                    }
+
+                    return composed;
                 }),
                 isDisabledAt: index => Guard(log, "disabled flag", false,
                     () => ReflectionAccess.ReadProperty<bool>(ItemAt(index), descriptor.ItemDisabledProperty, log)),
@@ -74,7 +82,8 @@ namespace BannerlordAccess.Narration
                 {
                     ReflectionAccess.InvokeParameterlessMethod(ItemAt(index), descriptor.ItemActivateMethod, log);
                     return null;
-                }));
+                }),
+                itemAt: index => Guard<object?>(log, "item access", null, () => ItemAt(index)));
         }
 
         /// <summary>Narration reads must never take the game down; failures are logged, defaults returned.</summary>

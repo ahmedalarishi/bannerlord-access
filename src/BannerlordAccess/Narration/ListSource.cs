@@ -13,13 +13,15 @@ namespace BannerlordAccess.Narration
             Func<int, string> textAt,
             Func<int, bool> isDisabledAt,
             Func<int, bool> isHiddenAt,
-            Action<int> activateAt)
+            Action<int> activateAt,
+            Func<int, object?>? itemAt = null)
         {
             Count = count;
             TextAt = textAt;
             IsDisabledAt = isDisabledAt;
             IsHiddenAt = isHiddenAt;
             ActivateAt = activateAt;
+            ItemAt = itemAt;
         }
 
         public Func<int> Count { get; }
@@ -31,5 +33,8 @@ namespace BannerlordAccess.Narration
         public Func<int, bool> IsHiddenAt { get; }
 
         public Action<int> ActivateAt { get; }
+
+        /// <summary>Live access to the underlying item object, for item-level announcements.</summary>
+        public Func<int, object?>? ItemAt { get; }
     }
 }
