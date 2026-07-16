@@ -158,9 +158,9 @@ Concretely:
 2. The Bannerlord Steam install (the game's folder in a Steam library) is a **deploy target only** — it receives compiled build output (the mod DLL, `SubModule.xml`, assets) via a build/deploy script, and nothing else.
 3. GitHub is the durable backup/canonical history on top of this folder — protects against local disk loss too, not just game reinstalls.
 
-### GitHub status
+### GitHub status (updated 2026-07-16)
 
-GitHub connectivity needs a path of its own.
+The local repo has no remote yet. Paths to the durable-backup goal: (a) user publishes with a desktop client, (b) the `gh` CLI, (c) user creates the repo on github.com and Claude wires the remote + pushes. Decision pending.
 
 ## Desktop app surfaces — Cowork vs. Code tab
 
@@ -250,6 +250,14 @@ The real blocker was **another program holding the game's files** (the earlier t
 - **`ScreenManager.OnPopScreen`** (public static event) → SubModule sets a flag → **next tick** (after the popped screen's layers actually finalize) the coordinator purges and **re-announces the restored screen** — closing Options now immediately says "Main menu" instead of silence.
 
 **Dialog hints are now live-computed** (`DynamicAttachHint` on ScreenDescriptor): the inquiry registration reads `IsButtonOkShown`/`IsButtonCancelShown` + button labels, so a confirm-only dialog (the restart notice) says "Press Enter for Ok." and never promises a dead Escape — user-reported paper cut, fixed.
+
+## Options close fix verified + embedded-popup gap identified (2026-07-16, session 6)
+
+**User-confirmed**: entering/leaving Options (with or without changes) restores a spoken, navigable main menu — the dead-context deadlock is gone. User also praised that *unplanned* dialogs (config error, restart confirm) were readable — the PopUpBaseVM base-type registration doing exactly what the dynamic architecture promised.
+
+**Known gap, deliberately deferred to the property-events milestone**: the exposure/brightness popups opened from Options → Video are **embedded widgets inside the "Options" movie** (bound to `OptionsVM.ExposurePopUp`/`BrightnessPopUp` — verified in OptionsVM), not separate LoadMovie calls — so the universal hook never sees them and they open silently (seen on the screen, no speech). NOT related to the startup auto-accept repair (that only set the calibrated flag). Their `Visible` property fires `OnPropertyChangedWithValue(bool)` — the typed-events subscription work is the proper fix; no hack now. Interim behavior: while visible, the game's own Enter=accept / Escape=cancel work natively (options tick prioritizes visible popups — decompile-verified).
+
+**Benchmark button** (Performance tab): launches a small benchmark mission scene — missions are unnarrated until the mission milestone; expected silence, not a bug.
 
 ## Later phases
 
