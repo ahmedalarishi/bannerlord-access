@@ -18,11 +18,12 @@ namespace BannerlordAccess.Narration
     {
         private sealed class NarrationContext
         {
-            public NarrationContext(object viewModel, ScreenDescriptor descriptor, Func<bool> isAvailable)
+            public NarrationContext(object viewModel, ScreenDescriptor descriptor, Func<bool> isAvailable, Func<bool> isAlive)
             {
                 ViewModel = viewModel;
                 Descriptor = descriptor;
                 IsAvailable = isAvailable;
+                IsAlive = isAlive;
             }
 
             public object ViewModel { get; }
@@ -30,6 +31,12 @@ namespace BannerlordAccess.Narration
             public ScreenDescriptor Descriptor { get; }
 
             public Func<bool> IsAvailable { get; }
+
+            /// <summary>
+            /// False once the owning layer was finalized. Screens that tear down without
+            /// ReleaseMovie (Options, GlobalLayers) are detected and purged through this.
+            /// </summary>
+            public Func<bool> IsAlive { get; }
 
             /// <summary>Rebuilt on tab switches for tabbed hosts; fixed otherwise.</summary>
             public ListNavigator? Navigator { get; set; }
@@ -66,8 +73,17 @@ namespace BannerlordAccess.Narration
         /// Live gate polled before every navigation action — in game, the owning layer's
         /// IsActive flag, so a covering screen silences us and popping it restores us.
         /// </param>
-        public void OnMovieLoaded(string movieName, object? dataSource, Func<bool>? isNavigationAvailable = null)
+        /// <param name="isAlive">
+        /// Live probe for whether the owning layer still exists — in game, its UIContext
+        /// staying non-null. A context whose layer died without ReleaseMovie gets purged.
+        /// </param>
+        public void OnMovieLoaded(
+            string movieName,
+            object? dataSource,
+            Func<bool>? isNavigationAvailable = null,
+            Func<bool>? isAlive = null)
         {
+            PurgeDeadContexts();
             if (dataSource == null)
             {
                 return;
@@ -81,7 +97,8 @@ namespace BannerlordAccess.Narration
             }
 
             _contexts.RemoveAll(c => ReferenceEquals(c.ViewModel, dataSource)); // reload replaces, never duplicates
-            var context = new NarrationContext(dataSource, descriptor, isNavigationAvailable ?? AlwaysAvailable);
+            var context = new NarrationContext(
+                dataSource, descriptor, isNavigationAvailable ?? AlwaysAvailable, isAlive ?? AlwaysAvailable);
             if (descriptor.TabbedOptions != null)
             {
                 RefreshTabView(context);
@@ -99,6 +116,7 @@ namespace BannerlordAccess.Narration
 
         public void OnMovieReleased(object? dataSource)
         {
+            PurgeDeadContexts();
             if (dataSource == null)
             {
                 return;
@@ -125,12 +143,28 @@ namespace BannerlordAccess.Narration
         public void ReadCurrent() => MoveOrReread(navigator => navigator.ReadCurrent());
 
         /// <summary>
+        /// A screen was popped. Screens closing without ReleaseMovie leave a dead top
+        /// context; purge those and re-announce whatever screen is now in charge so the
+        /// user immediately knows where they are.
+        /// </summary>
+        public void OnScreenPopped()
+        {
+            NarrationContext? topBefore = Top;
+            PurgeDeadContexts();
+            if (Top != null && !ReferenceEquals(Top, topBefore))
+            {
+                AnnounceRestoredTop();
+            }
+        }
+
+        /// <summary>
         /// Enter. On tabbed options hosts this does nothing: the screen's own tick already
         /// maps Enter to save-and-close and Escape to discard-and-close, and double-acting
         /// would toggle an item in the same instant the screen closes.
         /// </summary>
         public void Activate()
         {
+            PurgeDeadContexts();
             NarrationContext? context = Top;
             if (context == null || !context.IsAvailable() || context.Descriptor.TabbedOptions != null)
             {
@@ -164,6 +198,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public void ActivateCurrentItem()
         {
+            PurgeDeadContexts();
             NarrationContext? context = Top;
             if (context == null || !context.IsAvailable() || context.Navigator == null)
             {
@@ -192,6 +227,7 @@ namespace BannerlordAccess.Narration
         /// <summary>Left/Right: adjust the focused option's value and announce the new value.</summary>
         public void AdjustCurrent(int direction)
         {
+            PurgeDeadContexts();
             NarrationContext? context = Top;
             if (context == null || !context.IsAvailable()
                 || context.AdjustAt == null || context.Navigator == null || context.Navigator.CurrentIndex < 0)
@@ -212,6 +248,7 @@ namespace BannerlordAccess.Narration
 
         private void SwitchTab(Func<TabbedOptionsDescriptor, string> methodSelector)
         {
+            PurgeDeadContexts();
             NarrationContext? context = Top;
             TabbedOptionsDescriptor? tabs = context?.Descriptor.TabbedOptions;
             if (context == null || tabs == null || !context.IsAvailable())
@@ -257,6 +294,7 @@ namespace BannerlordAccess.Narration
 
         private void MoveOrReread(Func<ListNavigator, string> navigatorAction)
         {
+            PurgeDeadContexts();
             NarrationContext? context = Top;
             if (context == null || !context.IsAvailable())
             {
@@ -292,12 +330,28 @@ namespace BannerlordAccess.Narration
             }
 
             parts.AddRange(context.TabParts);
-            if (context.Descriptor.AttachHint != null)
+            string? hint = context.Descriptor.DynamicAttachHint != null
+                ? ReflectionAccess.Guard<string?>(_log, "dynamic hint", null,
+                    () => context.Descriptor.DynamicAttachHint(context.ViewModel, _log))
+                : context.Descriptor.AttachHint;
+            if (!string.IsNullOrEmpty(hint))
             {
-                parts.Add(context.Descriptor.AttachHint);
+                parts.Add(hint!);
             }
 
             return parts;
+        }
+
+        private void PurgeDeadContexts()
+        {
+            for (int i = _contexts.Count - 1; i >= 0; i--)
+            {
+                if (!ReflectionAccess.Guard(_log, "context liveness probe", true, _contexts[i].IsAlive))
+                {
+                    _log.Info($"Context purged (owning layer finalized without release): '{_contexts[i].Descriptor.ScreenName}'.");
+                    _contexts.RemoveAt(i);
+                }
+            }
         }
 
         /// <summary>Joins parts with ". ", trimming trailing periods off all but the last part.</summary>

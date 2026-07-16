@@ -17,9 +17,15 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         {
             try
             {
-                // The layer's live IsActive flag gates navigation: a covering screen silences
-                // arrows; popping it restores them. Queried at input time, never cached.
-                SubModule.Coordinator?.OnMovieLoaded(movieName, dataSource, () => __instance.IsActive);
+                // IsActive gates navigation while another screen covers this one; UIContext
+                // goes null when the layer is finalized (including teardown paths that never
+                // call ReleaseMovie — Options, GlobalLayers), which marks the context dead.
+                // Both are queried live at input time, never cached.
+                SubModule.Coordinator?.OnMovieLoaded(
+                    movieName,
+                    dataSource,
+                    isNavigationAvailable: () => __instance.IsActive,
+                    isAlive: () => __instance.UIContext != null);
             }
             catch (Exception exception)
             {

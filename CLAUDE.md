@@ -236,6 +236,21 @@ User decisions: milestone **A (Options)** first; tab switching on **Tab / Shift+
 
 **Next**: user in-game test of Options, then milestone B (campaign character creation — the gateway to actually playing).
 
+## Config-persistence root cause CORRECTED: another program can hold a file (2026-07-16)
+
+The real blocker was **another program holding the game's files** (the earlier theory is withdrawn). Smoking gun: the process held was **`Watchdog.exe`**, trying to modify `engine_config.txt`. Verified: `Watchdog.exe` is the game's own crash-watchdog (`bin\Win64_Shipping_Client\Watchdog\`, Authenticode signer "CN=TaleWorlds Entertainment") and is evidently the process flushing engine configs. A program that holds a write until it is decided on explains the intermittent write failures across sessions, and the in-game "Dialog. Error. Cannot create config data." (our dialog narration working, ironically) was the block manifesting. **Config saves verified working since** (two changed settings both persisted across sessions). Reminder for milestone B: campaign saves live under the same folder — if save writes ever fail silently, check first whether another program holds the files.
+
+## Options in-game test results (2026-07-16) + the dead-context deadlock fix
+
+**Verified working by the user**: Tab/Shift+Tab category switching; typed value narration and adjustment; the "requires restart" confirm dialog announced via the PopUpBaseVM registration; the video-settings "keep changes?" confirm flow.
+
+**Bug found (user hit Alt+F4 three times): closing Options deadlocked narration.** The Options screen tears down its layer **without calling ReleaseMovie** (same class of teardown as the GlobalLayer notice), so the Options narration context died on top of the stack and gated all input while the live main menu sat underneath. Pre-registration this never showed (no context was pushed for Options). Fix, all offline-tested (109 green):
+- Contexts carry an **IsAlive probe**: the owning `GauntletLayer.UIContext` is nulled by `ClearContext` on finalize (decompile-verified) — `() => layer.UIContext != null`.
+- **Dead contexts are purged** at the head of every coordinator action (lazy, cheap, no per-frame cost).
+- **`ScreenManager.OnPopScreen`** (public static event) → SubModule sets a flag → **next tick** (after the popped screen's layers actually finalize) the coordinator purges and **re-announces the restored screen** — closing Options now immediately says "Main menu" instead of silence.
+
+**Dialog hints are now live-computed** (`DynamicAttachHint` on ScreenDescriptor): the inquiry registration reads `IsButtonOkShown`/`IsButtonCancelShown` + button labels, so a confirm-only dialog (the restart notice) says "Press Enter for Ok." and never promises a dead Escape — user-reported paper cut, fixed.
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.

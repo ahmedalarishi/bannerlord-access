@@ -96,7 +96,28 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Dialog")
                 {
                     AnnounceProperties = new[] { "TitleText", "PopUpLabel" },
-                    AttachHint = "Press Enter to confirm, or Escape to cancel.",
+                    // The hint reflects the dialog's actual buttons: confirm-only dialogs
+                    // (e.g. "requires restart") must not promise an Escape that does nothing.
+                    DynamicAttachHint = (viewModel, log) =>
+                    {
+                        bool okShown = ReflectionAccess.ReadProperty<bool>(viewModel, "IsButtonOkShown", log);
+                        bool cancelShown = ReflectionAccess.ReadProperty<bool>(viewModel, "IsButtonCancelShown", log);
+                        string? okLabel = ReflectionAccess.ReadProperty<string>(viewModel, "ButtonOkLabel", log);
+                        string? cancelLabel = ReflectionAccess.ReadProperty<string>(viewModel, "ButtonCancelLabel", log);
+                        string ok = string.IsNullOrEmpty(okLabel) ? "confirm" : okLabel!;
+                        string cancel = string.IsNullOrEmpty(cancelLabel) ? "cancel" : cancelLabel!;
+                        if (okShown && cancelShown)
+                        {
+                            return $"Press Enter for {ok}, or Escape for {cancel}.";
+                        }
+
+                        if (okShown)
+                        {
+                            return $"Press Enter for {ok}.";
+                        }
+
+                        return cancelShown ? $"Press Escape for {cancel}." : null;
+                    },
                 });
         }
     }

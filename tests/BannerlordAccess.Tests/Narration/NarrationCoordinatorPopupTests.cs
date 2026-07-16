@@ -201,6 +201,90 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void DeadContext_IsPurgedOnNextAction_AndActionDrivesRestoredContext()
+        {
+            // The Options screen (and others) tear down their layer without firing
+            // ReleaseMovie; the dead context must not gate the live screen underneath.
+            RegisterMenuAndNotice();
+            _registry.Register(typeof(object).FullName!, new ScreenDescriptor("Options stub"), overwrite: false);
+            var coordinator = CreateCoordinator();
+            bool optionsAlive = true;
+            coordinator.OnMovieLoaded("InitialScreen", Menu());
+            coordinator.OnMovieLoaded("Options", new object(), isNavigationAvailable: () => optionsAlive, isAlive: () => optionsAlive);
+
+            optionsAlive = false; // screen finalized without ReleaseMovie
+            coordinator.MoveNext();
+
+            Assert.Equal("Campaign, 1 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void OnScreenPopped_PurgesDeadTop_AndAnnouncesRestoredScreen()
+        {
+            RegisterMenuAndNotice();
+            _registry.Register(typeof(object).FullName!, new ScreenDescriptor("Options stub"), overwrite: false);
+            var coordinator = CreateCoordinator();
+            bool optionsAlive = true;
+            coordinator.OnMovieLoaded("InitialScreen", Menu());
+            coordinator.OnMovieLoaded("Options", new object(), isNavigationAvailable: () => optionsAlive, isAlive: () => optionsAlive);
+
+            optionsAlive = false;
+            coordinator.OnScreenPopped();
+
+            Assert.Equal("Main menu", _screenReader.Announced.Last().Text);
+            coordinator.MoveNext();
+            Assert.Equal("Campaign, 1 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void OnScreenPopped_WithLiveTop_AnnouncesNothing()
+        {
+            RegisterMenuAndNotice();
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("InitialScreen", Menu());
+            int before = _screenReader.Announced.Count;
+
+            coordinator.OnScreenPopped();
+
+            Assert.Equal(before, _screenReader.Announced.Count);
+        }
+
+        [Fact]
+        public void DynamicAttachHint_ReadsLiveState_AndOverridesStaticHint()
+        {
+            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Dialog")
+            {
+                AnnounceProperties = new[] { "NoticeContentText" },
+                AttachHint = "Static hint that must not be used.",
+                DynamicAttachHint = (vm, log) => "Press Enter for Yes, or Escape for No.",
+            });
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("SingleQueryPopup", new FakeNoticeViewModel());
+
+            Assert.Equal(
+                "Dialog. We have released the War Sails Expansion Pack. Press Enter for Yes, or Escape for No.",
+                _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void DynamicAttachHint_ReturningNull_OmitsTheHint()
+        {
+            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Dialog")
+            {
+                AnnounceProperties = new[] { "NoticeContentText" },
+                DynamicAttachHint = (vm, log) => null,
+            });
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("SingleQueryPopup", new FakeNoticeViewModel());
+
+            Assert.Equal(
+                "Dialog. We have released the War Sails Expansion Pack.",
+                _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
         public void MenuActivate_StillUsesItemAction_NotVmLevelActivate()
         {
             RegisterMenuAndNotice();

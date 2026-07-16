@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
 {
@@ -42,6 +43,13 @@ namespace BannerlordAccess.Narration
 
         /// <summary>Fixed usage hint spoken last on attach, e.g. "Press Enter to confirm."</summary>
         public string? AttachHint { get; set; }
+
+        /// <summary>
+        /// Live hint computed from the ViewModel at announce time (e.g. a dialog's actual
+        /// button labels and visibility). Takes precedence over AttachHint; return null to
+        /// omit the hint entirely.
+        /// </summary>
+        public Func<object, LogService, string?>? DynamicAttachHint { get; set; }
 
         /// <summary>
         /// Parameterless method on the ViewModel itself, invoked by Enter when the screen has

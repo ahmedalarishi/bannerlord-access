@@ -6,6 +6,7 @@ using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using HarmonyLib;
 using TaleWorlds.MountAndBlade;
+using TaleWorlds.ScreenSystem;
 
 namespace BannerlordAccess
 {
@@ -29,6 +30,7 @@ namespace BannerlordAccess
         private NavigationHotkeys? _hotkeys;
         private bool _speechInitialized;
         private bool _tickFailureLogged;
+        private bool _screenPopPending;
 
         protected override void OnSubModuleLoad()
         {
@@ -52,6 +54,10 @@ namespace BannerlordAccess
                 _hotkeys = new NavigationHotkeys(Coordinator);
 
                 new Harmony(HarmonyId).PatchAll(typeof(SubModule).Assembly);
+                // Screens that close without ReleaseMovie (Options) leave a dead context;
+                // the pop event triggers a purge + restore announcement one tick later,
+                // after the popped screen's layers have actually been finalized.
+                ScreenManager.OnPopScreen += OnScreenPopped;
                 Log.Info("Services wired and Harmony patches applied.");
             }
             catch (Exception exception)
@@ -81,11 +87,22 @@ namespace BannerlordAccess
             }
         }
 
+        private void OnScreenPopped(ScreenBase poppedScreen)
+        {
+            _screenPopPending = true; // handled next tick, after the screen's layers finalize
+        }
+
         protected override void OnApplicationTick(float dt)
         {
             base.OnApplicationTick(dt);
             try
             {
+                if (_screenPopPending)
+                {
+                    _screenPopPending = false;
+                    Coordinator?.OnScreenPopped();
+                }
+
                 _hotkeys?.Tick();
             }
             catch (Exception exception)
@@ -102,6 +119,7 @@ namespace BannerlordAccess
         {
             try
             {
+                ScreenManager.OnPopScreen -= OnScreenPopped;
                 Coordinator = null;
                 _speechProvider?.Dispose();
                 Log.Info("Bannerlord Access unloaded.");
