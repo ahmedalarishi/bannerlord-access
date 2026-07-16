@@ -267,7 +267,15 @@ The real blocker was **another program holding the game's files** (the earlier t
 
 **New generic descriptor mechanics** (all stages/screens can use them): `ItemSelectedProperty` (", selected" suffix, read live), `ItemActivateAnnounceProperty` (item detail text spoken after activation), `SuppressEnterActivation` (generalizes the tabbed-options Enter suppression), `ListSource.ItemAt` (item-level reads). `ComposeParts` no longer adds a period after parts ending in ':', '?', etc. (game strings end in colons).
 
-**Remaining stages, in order**: narrative/background stages (`CharacterCreationOptionVM` lists — likely same pattern), options stage, clan naming (text input — review stage is the read-back safety net until property-events land), review stage, face-gen (defaults pass, then appearance pass with color classifier).
+**Culture stage user-verified in game**: announcement, six cultures, Space descriptions, Enter/Escape stage flow, all correct.
+
+**All remaining stages registered same day (114 tests, deployed)**:
+- **Narrative stages**: literally the culture pattern with different property names (`SelectionList`/`ActionText`/`IsSelected`/`DescriptionText`/`ExecuteSelect`) — pure registration.
+- **Face-gen (`FaceGenVM`)**: announce-only v1 ("not narrated yet, current settings used, Enter continues"). The dedicated appearance pass adds: gender/voice (identity — prioritize), named sliders, style grids as N-of-M, the ARGB→name color classifier. Note: the face-gen view wraps a shared view; its movie/key wiring differs from the stage views — verify when building the appearance pass.
+- **Clan naming**: announce-props include live `ClanName` — arrows re-read the stage, so the typed name is hearable today (list-less contexts re-compose live on Up/Down; the never-cache rule again).
+- **Review stage**: `ReviewList` rows as "label: value" via new `ItemTextSecondaryProperty` ("Culture: Vlandia"); Space reads row `Description`. `Name` + `NameTextQuestion` announced live.
+- **Campaign options stage**: VM carries no narratable data (only camera keys) — announce-only; investigate its actual option panel when it matters.
+- Escape menu inside character creation loads the standard `EscapeMenu` movie — the existing Pause menu registration covers it.
 
 ## Later phases
 

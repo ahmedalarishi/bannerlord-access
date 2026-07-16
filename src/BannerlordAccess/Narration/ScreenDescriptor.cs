@@ -35,6 +35,12 @@ namespace BannerlordAccess.Narration
         /// <summary>Parameterless method on a list item that activates it, e.g. "ExecuteAction".</summary>
         public string? ItemActivateMethod { get; set; }
 
+        /// <summary>
+        /// Optional second string property composed as "text: secondary" — e.g. a review
+        /// row's label and its chosen value. Skipped when empty.
+        /// </summary>
+        public string? ItemTextSecondaryProperty { get; set; }
+
         /// <summary>Optional bool property marking an item as the current selection, spoken as ", selected".</summary>
         public string? ItemSelectedProperty { get; set; }
 

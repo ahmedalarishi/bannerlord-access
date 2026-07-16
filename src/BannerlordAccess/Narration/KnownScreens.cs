@@ -113,6 +113,73 @@ namespace BannerlordAccess.Narration
                     SuppressEnterActivation = true,
                 });
 
+            // Narrative/background stages of character creation — same interaction pattern
+            // as the culture stage (verified: SelectionList/ActionText/IsSelected/
+            // DescriptionText/ExecuteSelect; the stage views map Enter/Escape natively).
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationNarrativeStageVM",
+                new ScreenDescriptor("Character creation")
+                {
+                    AnnounceProperties = new[] { "Title", "Description" },
+                    AttachHint = "Up and down browse, Space selects, Enter continues, Escape goes back.",
+                    ListPropertyName = "SelectionList",
+                    ItemTextProperty = "ActionText",
+                    ItemSelectedProperty = "IsSelected",
+                    ItemActivateMethod = "ExecuteSelect",
+                    ItemActivateAnnounceProperty = "DescriptionText",
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
+                });
+
+            // Face/appearance stage (FaceGenVM). Announce-only for now: sliders, style grids,
+            // and the color classifier are the dedicated appearance pass. Enter/Escape are
+            // the game's own stage advance/back (user-verified: Escape returns to culture).
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.FaceGenerator.FaceGenVM",
+                new ScreenDescriptor("Appearance")
+                {
+                    AttachHint = "Gender, voice, and appearance customization. Not narrated yet; "
+                        + "current settings are used as-is. Enter continues, Escape goes back.",
+                });
+
+            // Clan naming stage: the game's text field receives typing natively. ClanName is
+            // read live, so pressing Up or Down re-reads the stage including the typed name.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationClanNamingStageVM",
+                new ScreenDescriptor("Clan naming")
+                {
+                    AnnounceProperties = new[] { "Title", "Description", "ClanName" },
+                    AttachHint = "Type the clan name. Press Up or Down to hear the current name. "
+                        + "Enter continues, Escape goes back.",
+                });
+
+            // Review stage: browse everything chosen so far as "label: value" rows; Space
+            // reads a row's full description. Name is announced live (randomize button and
+            // typing both change it).
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationReviewStageVM",
+                new ScreenDescriptor("Review")
+                {
+                    AnnounceProperties = new[] { "NameTextQuestion", "Name" },
+                    AttachHint = "Up and down browse your choices, Space reads details. "
+                        + "Enter starts the campaign, Escape goes back.",
+                    ListPropertyName = "ReviewList",
+                    ItemTextProperty = "Title",
+                    ItemTextSecondaryProperty = "Text",
+                    ItemActivateAnnounceProperty = "Description",
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
+                });
+
+            // Campaign options stage: carries no narratable list data on the VM itself yet.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.OptionsStage.CharacterCreationOptionsStageVM",
+                new ScreenDescriptor("Campaign options")
+                {
+                    AnnounceProperties = new[] { "Title", "Description" },
+                    AttachHint = "Not narrated yet; defaults are used. Enter continues, Escape goes back.",
+                });
+
             // Standard inquiry dialogs (InformationManager.ShowInquiry et al.), movie
             // 'SingleQueryPopup' and friends via GauntletQueryManager. Registered at the BASE
             // type so Single/Text/MultiSelection queries all resolve through the base-type

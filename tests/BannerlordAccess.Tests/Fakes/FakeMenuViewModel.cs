@@ -17,6 +17,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string NameText { get; set; }
 
+        public string SecondaryText { get; set; } = string.Empty;
+
         public bool IsDisabled { get; set; }
 
         public bool IsHidden { get; set; }

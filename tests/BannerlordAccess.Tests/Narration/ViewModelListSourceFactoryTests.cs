@@ -86,6 +86,25 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void SecondaryTextProperty_ComposesTitleColonValue()
+        {
+            var descriptor = new ScreenDescriptor("Review")
+            {
+                ListPropertyName = "MenuOptions",
+                ItemTextProperty = "NameText",
+                ItemTextSecondaryProperty = "SecondaryText",
+            };
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption("Culture") { SecondaryText = "Vlandia" });
+            vm.MenuOptions.Add(new FakeMenuOption("Age") { SecondaryText = string.Empty });
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
+
+            Assert.Equal("Culture: Vlandia", source.TextAt(0));
+            Assert.Equal("Age", source.TextAt(1)); // empty secondary adds nothing
+        }
+
+        [Fact]
         public void MissingOptionalProperties_DefaultToVisibleAndEnabled()
         {
             var descriptor = new ScreenDescriptor("Minimal")
