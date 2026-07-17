@@ -124,6 +124,30 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(source.IsDisabledAt(1));
         }
 
+        private sealed class NestedHost
+        {
+            public FakeMenuViewModel Controller { get; } = new FakeMenuViewModel();
+        }
+
+        [Fact]
+        public void ListPropertyName_SupportsDottedPaths_ForNestedLists()
+        {
+            // CampaignOptionsVM keeps its list on OptionsController.Options.
+            var descriptor = new ScreenDescriptor("Campaign options")
+            {
+                ListPropertyName = "Controller.MenuOptions",
+                ItemTextProperty = "NameText",
+            };
+            var host = new NestedHost();
+            host.Controller.MenuOptions.Add(new FakeMenuOption("Difficulty"));
+
+            var source = ViewModelListSourceFactory.TryCreate(host, descriptor, Log);
+
+            Assert.NotNull(source);
+            Assert.Equal(1, source!.Count());
+            Assert.Equal("Difficulty", source.TextAt(0));
+        }
+
         [Fact]
         public void MissingOptionalProperties_DefaultToVisibleAndEnabled()
         {

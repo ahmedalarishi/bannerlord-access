@@ -1,18 +1,22 @@
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
+using TaleWorlds.Core;
 using TaleWorlds.InputSystem;
 using TaleWorlds.ScreenSystem;
 
 namespace BannerlordAccess.Input
 {
     /// <summary>
-    /// On-demand campaign status keys, active only while the campaign map screen is on top.
-    /// F6 date/time, F7 gold and party, F8 location, F9 character stats. F5 is bound by the
-    /// map (verified from MapHotKeyCategory); F6-F9 are free there.
+    /// On-demand campaign status keys, active on the campaign map and during character
+    /// creation (the hero exists there, so cumulative attributes are readable while
+    /// making story choices). F6 date/time, F7 gold and party, F8 location, F9 character
+    /// stats. F5 is bound by the map (verified from MapHotKeyCategory); F6-F9 are free.
+    /// Not active in missions: F-keys carry battle orders there.
     /// </summary>
     public sealed class MapStatusHotkeys
     {
         internal const string MapScreenTypeFullName = "SandBox.View.Map.MapScreen";
+        internal const string CharacterCreationStateName = "CharacterCreationState";
 
         private readonly ICampaignStatusProvider _status;
         private readonly IScreenReaderService _screenReader;
@@ -25,7 +29,10 @@ namespace BannerlordAccess.Input
 
         public void Tick()
         {
-            if (ScreenManager.TopScreen?.GetType().FullName != MapScreenTypeFullName)
+            bool onMap = ScreenManager.TopScreen?.GetType().FullName == MapScreenTypeFullName;
+            bool inCharacterCreation =
+                GameStateManager.Current?.ActiveState?.GetType().Name == CharacterCreationStateName;
+            if (!onMap && !inCharacterCreation)
             {
                 return;
             }

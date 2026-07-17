@@ -317,6 +317,18 @@ The `IGameDataProvider` seam materialized as **`ICampaignStatusProvider`** + `Ca
 
 **Known next registrations (named in log, deferred)**: `SaveLoadVM` (movie 'SaveLoadScreen'; grouped saves — SavedGameGroupVM/SavedGameVM; needed to load non-latest saves), `CampaignOptionsVM`, map bar VMs, `TutorialVM`/`TrainingFieldObjectivesVM` (tutorial objective narration), map notifications, nameplates. **Movement design remains the big next conversation.**
 
+## Conversation UX round + campaign options + creation stats (2026-07-17, 132 tests, deployed)
+
+User feedback round on conversations (brother dialog + story choices confirmed working in the field):
+- **Choice-count-aware hint**: conversation attach hint now reads "Press Enter to continue." when `AnswerList` is empty, full browse hint otherwise (DynamicAttachHint reading the live list).
+- **Empty-answer lines**: arrows re-read the dialog (speaker + line + hint) instead of "Menu is empty".
+- **Up past the top re-reads the screen context** (user-suggested review gesture, generic): conversation question, menu title/description — hint excluded there.
+- **Property-change re-announcements no longer repeat the attach hint** — the duplication the user perceived was two real DialogText changes (reply, then the game's hub-loop repeating the hub prompt — normal Bannerlord dialog structure) made heavy by the hint repeating each time.
+- **`CampaignOptionsVM` registered** (the mystery of it not opening: it opened silently every time — log-proven). New generic mechanic: **dotted `ListPropertyName` paths** ("OptionsController.Options") for nested lists. Items read as "Name: ValueAsString", read-only v1.
+- **F6–F9 status keys now also work during character creation** (`GameStateManager.Current.ActiveState` name check) — F9 reads cumulative attributes/skills while making story choices, answering the earlier attribute-totals gap.
+
+**Next major block (user priority): tutorial/training-field accessibility** — register `StoryMode.ViewModelCollection.Missions.TrainingFieldObjectivesVM` (movie 'TrainingFieldObjectives'; objective texts) and `SandBox.ViewModelCollection.Tutorial.TutorialVM` (movie 'TutorialScreen'; the hint panels on the screen — content swaps via properties, so ReannounceOnPropertyChange applies). Mouse-instruction hints get read verbatim first; keyboard translations documented per hint as discovered. Mission-safe status keys + the 3D-navigation design (spatial audio / waypoint announcements) are the deep parts of the mission milestone. Map movement design (settlement-list travel via the game's own SetMoveGoToSettlement-style API) remains the other big design conversation.
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.

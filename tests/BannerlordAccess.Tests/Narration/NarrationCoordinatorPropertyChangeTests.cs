@@ -51,6 +51,69 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void PropertyChangeReannounce_OmitsTheAttachHint()
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Conversation")
+            {
+                AnnounceProperties = new[] { "Title", "Description" },
+                AttachHint = "Space selects, Enter continues.",
+                ReannounceOnPropertyChange = new[] { "Description" },
+            });
+            var stage = new FakeCultureStage { Title = "Nogand", Description = "First line." };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", stage);
+            Assert.EndsWith("Space selects, Enter continues.", _screenReader.Announced.Last().Text);
+
+            stage.Description = "Second line.";
+            coordinator.OnViewModelPropertyChanged(stage, "Description");
+
+            Assert.Equal("Conversation. Nogand. Second line.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void EmptyAnswerList_ArrowsRereadTheDialog()
+        {
+            // First tutorial line has no choices: arrows must re-read the dialog, not say
+            // "Menu is empty".
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Conversation")
+            {
+                AnnounceProperties = new[] { "Title", "Description" },
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+            });
+            var stage = new FakeCultureStage { Title = "Nogand", Description = "We must ride." };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", stage);
+
+            coordinator.MoveNext();
+
+            Assert.Equal("Conversation. Nogand. We must ride.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void MovePrevious_AtFirstItem_RereadsScreenContext()
+        {
+            // User suggestion: pressing Up past the top re-reads the question/dialog text.
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Conversation")
+            {
+                AnnounceProperties = new[] { "Title", "Description" },
+                AttachHint = "Hint that must not repeat.",
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+            });
+            var stage = new FakeCultureStage { Title = "Nogand", Description = "Choose wisely." };
+            stage.Cultures.Add(new FakeCulture("Yes", string.Empty));
+            stage.Cultures.Add(new FakeCulture("No", string.Empty));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", stage);
+            coordinator.MoveNext(); // on "Yes", the first item
+
+            coordinator.MovePrevious();
+
+            Assert.Equal("Conversation. Nogand. Choose wisely.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
         public void UndeclaredPropertyChange_AnnouncesNothing()
         {
             RegisterNarrativeLikeStage();

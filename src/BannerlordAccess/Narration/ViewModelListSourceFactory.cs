@@ -25,18 +25,27 @@ namespace BannerlordAccess.Narration
                 return null; // Screen narrates without list navigation.
             }
 
-            PropertyInfo? listProperty = viewModel.GetType().GetProperty(descriptor.ListPropertyName, InstanceMembers);
-            if (listProperty == null)
+            // Dotted paths reach nested lists (e.g. CampaignOptionsVM's "OptionsController.Options").
+            string[] listPath = descriptor.ListPropertyName.Split('.');
+            if (viewModel.GetType().GetProperty(listPath[0], InstanceMembers) == null)
             {
                 log.Error(
                     $"Descriptor '{descriptor.ScreenName}' names list property '{descriptor.ListPropertyName}' " +
-                    $"but {viewModel.GetType().FullName} has no such property.");
+                    $"but {viewModel.GetType().FullName} has no property '{listPath[0]}'.");
                 return null;
             }
 
             IList? ReadList()
             {
-                object? value = listProperty.GetValue(viewModel);
+                object? current = viewModel;
+                for (int i = 0; i < listPath.Length - 1 && current != null; i++)
+                {
+                    current = ReflectionAccess.ReadProperty<object>(current, listPath[i], log);
+                }
+
+                object? value = current == null
+                    ? null
+                    : ReflectionAccess.ReadProperty<object>(current, listPath[listPath.Length - 1], log);
                 if (value == null)
                 {
                     return null;

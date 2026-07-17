@@ -27,6 +27,16 @@ namespace BannerlordAccess.Narration
         /// <summary>Absolute index of the focused item; -1 when nothing is focused yet.</summary>
         public int CurrentIndex => _currentAbsoluteIndex;
 
+        /// <summary>True when the focused item is the first visible item (computed live).</summary>
+        public bool IsAtStart
+        {
+            get
+            {
+                List<int> visible = GetVisibleIndices();
+                return visible.Count > 0 && visible.IndexOf(_currentAbsoluteIndex) == 0;
+            }
+        }
+
         public string MoveNext() => Move(+1);
 
         public string MovePrevious() => Move(-1);

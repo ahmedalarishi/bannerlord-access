@@ -196,11 +196,34 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "CurrentCharacterNameLbl", "DialogText" },
                     ReannounceOnPropertyChange = new[] { "DialogText" },
-                    AttachHint = "Up and down browse answers, Space selects, Enter continues.",
+                    // Lines without choices just continue on Enter; the hint reflects that.
+                    DynamicAttachHint = (viewModel, log) =>
+                    {
+                        var answers = ReflectionAccess.ReadProperty<object>(viewModel, "AnswerList", log)
+                            as System.Collections.IList;
+                        return answers == null || answers.Count == 0
+                            ? "Press Enter to continue."
+                            : "Up and down browse answers, Space selects, Enter continues.";
+                    },
                     ListPropertyName = "AnswerList",
                     ItemTextProperty = "ItemText",
                     ItemEnabledProperty = "IsEnabled",
                     ItemActivateMethod = "ExecuteAction",
+                    SuppressEnterActivation = true,
+                });
+
+            // Campaign options (escape menu -> Campaign options; movie 'CampaignOptions').
+            // The list lives on a nested controller — dotted path. Values are read-only for
+            // now (difficulty selectors etc. announce as "Name: value"); adjustment later.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CampaignOptionsVM",
+                new ScreenDescriptor("Campaign options")
+                {
+                    AttachHint = "Up and down browse. Values are read-only for now. Escape closes.",
+                    ListPropertyName = "OptionsController.Options",
+                    ItemTextProperty = "Name",
+                    ItemTextSecondaryProperty = "ValueAsString",
+                    ItemDisabledProperty = "IsDisabled",
                     SuppressEnterActivation = true,
                 });
 

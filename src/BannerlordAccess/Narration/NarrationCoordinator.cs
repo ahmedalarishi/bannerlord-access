@@ -142,7 +142,26 @@ namespace BannerlordAccess.Narration
 
         public void MoveNext() => MoveOrReread(navigator => navigator.MoveNext());
 
-        public void MovePrevious() => MoveOrReread(navigator => navigator.MovePrevious());
+        public void MovePrevious()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null || !context.IsAvailable())
+            {
+                return;
+            }
+
+            // Up past the top re-reads the screen context (a conversation's speaker and
+            // line, a menu's title and description) — user-requested review gesture.
+            if (context.Navigator != null && context.Navigator.IsAtStart)
+            {
+                _screenReader.Announce(
+                    ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            AnnounceMoveResult(context, navigator => navigator.MovePrevious());
+        }
 
         public void ReadCurrent() => MoveOrReread(navigator => navigator.ReadCurrent());
 
@@ -192,7 +211,9 @@ namespace BannerlordAccess.Narration
 
             if (declared)
             {
-                _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
+                // Live content re-read; the usage hint spoke at attach and would be noise here.
+                _screenReader.Announce(
+                    ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.High);
             }
         }
 
@@ -361,9 +382,20 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            string announcement = context.Navigator != null
-                ? ComposeCurrentItemAnnouncement(context, navigatorAction(context.Navigator))
-                : ComposeParts(BuildAttachParts(context)); // list-less popup/tab: arrows re-read it, live
+            AnnounceMoveResult(context, navigatorAction);
+        }
+
+        private void AnnounceMoveResult(NarrationContext context, Func<ListNavigator, string> navigatorAction)
+        {
+            // A list-less screen, or one whose list is currently empty (a conversation line
+            // with no choices), re-reads its live content instead of saying "Menu is empty".
+            // The hint stays included here: arrows are a deliberate review gesture and the
+            // hint says how to proceed.
+            bool listUsable = context.Navigator != null
+                && ReflectionAccess.Guard(_log, "list emptiness check", 0, () => context.Source?.Count() ?? 0) > 0;
+            string announcement = listUsable
+                ? ComposeCurrentItemAnnouncement(context, navigatorAction(context.Navigator!))
+                : ComposeParts(BuildAttachParts(context));
             _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
         }
 
@@ -422,7 +454,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Screen name, body properties (read live), tab state, then the usage hint.</summary>
-        private List<string> BuildAttachParts(NarrationContext context)
+        private List<string> BuildAttachParts(NarrationContext context, bool includeHint = true)
         {
             var parts = new List<string> { context.Descriptor.ScreenName };
             foreach (string propertyName in context.Descriptor.AnnounceProperties)
@@ -435,13 +467,16 @@ namespace BannerlordAccess.Narration
             }
 
             parts.AddRange(context.TabParts);
-            string? hint = context.Descriptor.DynamicAttachHint != null
-                ? ReflectionAccess.Guard<string?>(_log, "dynamic hint", null,
-                    () => context.Descriptor.DynamicAttachHint(context.ViewModel, _log))
-                : context.Descriptor.AttachHint;
-            if (!string.IsNullOrEmpty(hint))
+            if (includeHint)
             {
-                parts.Add(hint!);
+                string? hint = context.Descriptor.DynamicAttachHint != null
+                    ? ReflectionAccess.Guard<string?>(_log, "dynamic hint", null,
+                        () => context.Descriptor.DynamicAttachHint(context.ViewModel, _log))
+                    : context.Descriptor.AttachHint;
+                if (!string.IsNullOrEmpty(hint))
+                {
+                    parts.Add(hint!);
+                }
             }
 
             return parts;
