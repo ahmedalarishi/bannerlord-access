@@ -45,13 +45,16 @@ namespace BannerlordAccess.Abstractions
     /// <summary>Live player pose: position plus the ground-plane facing direction.</summary>
     public readonly struct NavPlayerState
     {
-        public NavPlayerState(float x, float y, float z, float facingX, float facingY)
+        private readonly float _eyeZ;
+
+        public NavPlayerState(float x, float y, float z, float facingX, float facingY, float eyeZ = float.NaN)
         {
             X = x;
             Y = y;
             Z = z;
             FacingX = facingX;
             FacingY = facingY;
+            _eyeZ = eyeZ;
         }
 
         public float X { get; }
@@ -63,6 +66,9 @@ namespace BannerlordAccess.Abstractions
         public float FacingX { get; }
 
         public float FacingY { get; }
+
+        /// <summary>Eye height in world space; falls back to Z when the game side didn't supply it.</summary>
+        public float EyeZ => float.IsNaN(_eyeZ) ? Z : _eyeZ;
     }
 
     /// <summary>

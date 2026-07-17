@@ -25,7 +25,8 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly FakeLogSink _logSink = new FakeLogSink();
         private readonly FakeTargetSource _source = new FakeTargetSource();
-        private readonly List<(float X, float Y)> _appliedFacings = new List<(float, float)>();
+        private readonly List<(float X, float Y, float Pitch)> _appliedFacings =
+            new List<(float, float, float)>();
         private NavPlayerState? _player = new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f);
 
         private MissionNavigator CreateNavigator(params IMissionNavTargetSource[] extraSources)
@@ -37,7 +38,7 @@ namespace BannerlordAccess.Tests.Narration
                 () => _player,
                 sources,
                 new LogService(_logSink),
-                (x, y) => _appliedFacings.Add((x, y)));
+                (x, y, pitch) => _appliedFacings.Add((x, y, pitch)));
         }
 
         private void AddThreeTargets()
@@ -217,6 +218,7 @@ namespace BannerlordAccess.Tests.Narration
             var applied = Assert.Single(_appliedFacings);
             Assert.Equal(1f, applied.X, 3);
             Assert.Equal(0f, applied.Y, 3);
+            Assert.Equal(0f, applied.Pitch, 3); // same height, no eye offset given
             Assert.Equal("Facing Melee training, 30 meters.", _reader.Announced.Last().Text);
         }
 
@@ -230,6 +232,31 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(0f, applied.X, 3);
             Assert.Equal(1f, applied.Y, 3);
             Assert.Equal("Facing Bow training, 10 meters.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void TurnAssistPitchesDownToAnItemBelowEyeLevel()
+        {
+            // Item on the ground 10 m ahead; the player's eyes are 1.7 m up.
+            _player = new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f, eyeZ: 1.7f);
+            _source.Targets.Add(new NavTarget("sword", "Practice sword", 0f, 10f, 0f, NavTargetCategories.Items));
+
+            CreateNavigator().TurnToTarget();
+
+            var applied = Assert.Single(_appliedFacings);
+            Assert.Equal((float)System.Math.Atan2(-1.7, 10.0), applied.Pitch, 3);
+        }
+
+        [Fact]
+        public void TurnAssistPitchesUpToAnElevatedTarget()
+        {
+            _player = new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f, eyeZ: 1.7f);
+            _source.Targets.Add(new NavTarget("rampart", "Rampart", 0f, 10f, 5f));
+
+            CreateNavigator().TurnToTarget();
+
+            var applied = Assert.Single(_appliedFacings);
+            Assert.Equal((float)System.Math.Atan2(3.3, 10.0), applied.Pitch, 3);
         }
 
         [Fact]

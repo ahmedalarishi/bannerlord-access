@@ -22,7 +22,7 @@ namespace BannerlordAccess.Narration
         private readonly Func<NavPlayerState?> _player;
         private readonly IReadOnlyList<IMissionNavTargetSource> _sources;
         private readonly LogService _log;
-        private readonly Action<float, float> _applyFacing;
+        private readonly Action<float, float, float> _applyFacing;
 
         private string? _currentId;
         private string? _currentCategory;
@@ -33,7 +33,7 @@ namespace BannerlordAccess.Narration
             Func<NavPlayerState?> player,
             IReadOnlyList<IMissionNavTargetSource> sources,
             LogService log,
-            Action<float, float> applyFacing)
+            Action<float, float, float> applyFacing)
         {
             _screenReader = screenReader;
             _player = player;
@@ -93,7 +93,10 @@ namespace BannerlordAccess.Narration
             float length = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
             if (length > 0.001f)
             {
-                _applyFacing(dx / length, dy / length);
+                // Pitch from the eyes to the target, so aiming at items on the ground or
+                // elevated marks lands close enough for the game's focus raycast.
+                float pitch = (float)Math.Atan2(target.Z - player.EyeZ, length);
+                _applyFacing(dx / length, dy / length, pitch);
             }
 
             float distance = Distance(player, target);

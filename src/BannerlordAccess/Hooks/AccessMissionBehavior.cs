@@ -405,10 +405,11 @@ namespace BannerlordAccess.Hooks
 
             Vec3 position = agent.Position;
             Vec3 look = agent.LookDirection;
-            return new NavPlayerState(position.x, position.y, position.z, look.x, look.y);
+            Vec3 eye = agent.GetEyeGlobalPosition();
+            return new NavPlayerState(position.x, position.y, position.z, look.x, look.y, eye.z);
         }
 
-        private void ApplyFacing(float x, float y)
+        private void ApplyFacing(float x, float y, float pitchRadians)
         {
             try
             {
@@ -416,10 +417,12 @@ namespace BannerlordAccess.Hooks
                 // look input overwrites LookDirection every frame, while MissionScreen
                 // rebuilds its camera from CameraBearing each tick and mouse input is
                 // additive into it (decompile-verified). Steer the camera, converting
-                // direction to bearing exactly the way the game itself does.
+                // direction to bearing exactly the way the game itself does, and pitch
+                // it at the target so the focus raycast lands (items, elevated marks).
                 if (ScreenManager.TopScreen is MissionScreen missionScreen)
                 {
                     missionScreen.CameraBearing = new Vec3(x, y, 0f).RotationZ;
+                    SetElevation(missionScreen, MathClamp(pitchRadians, MinElevationRadians, MaxElevationRadians));
                 }
                 else
                 {
