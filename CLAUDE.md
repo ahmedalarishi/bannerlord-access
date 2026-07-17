@@ -337,7 +337,7 @@ User field-diagnosis (via mouse comparison) confirmed by decompile: **`Conversat
 
 ## Overlay narration: tutorial hints + training objectives (2026-07-17, 141 tests, deployed)
 
-**New architectural concept: overlay descriptors** (`IsOverlay` + `OverlayComposer` on ScreenDescriptor). Overlays (tutorial hints, objectives, future toasts) float over gameplay: they never enter the context stack (navigation undisturbed), stay silent on attach, and announce at **Normal priority** (never interrupting navigation speech) when a declared property changes, speaking whatever their composer builds from live state (null/empty → silent). Tracked in a separate coordinator list with the same IsAlive purge + release handling.
+**New architectural concept: overlay descriptors** (`IsOverlay` + `OverlayComposer` + `OverlayAttachComposer` on ScreenDescriptor). Overlays (tutorial hints, objectives, future toasts) float over gameplay: they never enter the context stack (navigation undisturbed), **announce their initial state on attach when they arrive with content** (`OverlayAttachComposer`, falling back to `OverlayComposer`; boot-time empty hosts stay silent — 2026-07-17 refinement for the objectives panel's static leave-instruction), and announce at **Normal priority** (never interrupting navigation speech) when a declared property changes, speaking whatever their composer builds from live state (null/empty → silent). Tracked in a separate coordinator list with the same IsAlive purge + release handling.
 
 Registered:
 - **`TrainingFieldObjectivesVM`** (StoryMode): "Objective. \<CurrentObjectiveExplanationText\>" on each instruction swap — the training field's sword/bow/spear/riding instructions narrate as the player progresses.
