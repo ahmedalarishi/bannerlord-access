@@ -123,6 +123,18 @@ namespace BannerlordAccess.Narration
 
         /// <summary>Present when the screen is a tabbed options host (e.g. OptionsVM).</summary>
         public TabbedOptionsDescriptor? TabbedOptions { get; set; }
+
+        /// <summary>
+        /// Overlays (tutorial hints, objectives, toasts) float over gameplay: they never own
+        /// the navigation stack and only speak when a declared property changes.
+        /// </summary>
+        public bool IsOverlay { get; set; }
+
+        /// <summary>
+        /// Builds the overlay's announcement from live ViewModel state on each declared
+        /// property change; return null or empty to stay silent.
+        /// </summary>
+        public Func<object, LogService, string?>? OverlayComposer { get; set; }
     }
 
     /// <summary>

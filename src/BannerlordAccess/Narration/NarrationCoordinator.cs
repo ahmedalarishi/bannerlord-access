@@ -51,12 +51,31 @@ namespace BannerlordAccess.Narration
             public List<string> TabParts { get; } = new List<string>();
         }
 
+        private sealed class OverlayEntry
+        {
+            public OverlayEntry(object viewModel, ScreenDescriptor descriptor, Func<bool> isAlive)
+            {
+                ViewModel = viewModel;
+                Descriptor = descriptor;
+                IsAlive = isAlive;
+            }
+
+            public object ViewModel { get; }
+
+            public ScreenDescriptor Descriptor { get; }
+
+            public Func<bool> IsAlive { get; }
+        }
+
         private readonly IScreenReaderService _screenReader;
         private readonly ScreenDescriptorRegistry _registry;
         private readonly LogService _log;
 
         /// <summary>Bottom-to-top; the last entry is the screen the user is interacting with.</summary>
         private readonly List<NarrationContext> _contexts = new List<NarrationContext>();
+
+        /// <summary>Live overlays (hints, objectives) — announce-on-change, never navigable.</summary>
+        private readonly List<OverlayEntry> _overlays = new List<OverlayEntry>();
 
         public NarrationCoordinator(
             IScreenReaderService screenReader,
@@ -99,6 +118,14 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            if (descriptor.IsOverlay)
+            {
+                _overlays.RemoveAll(o => ReferenceEquals(o.ViewModel, dataSource));
+                _overlays.Add(new OverlayEntry(dataSource, descriptor, isAlive ?? AlwaysAvailable));
+                _log.Info($"Overlay narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}').");
+                return; // Overlays never own the stack and stay silent until content changes.
+            }
+
             _contexts.RemoveAll(c => ReferenceEquals(c.ViewModel, dataSource)); // reload replaces, never duplicates
             var context = new NarrationContext(
                 dataSource, descriptor, isNavigationAvailable ?? AlwaysAvailable, isAlive ?? AlwaysAvailable);
@@ -123,6 +150,12 @@ namespace BannerlordAccess.Narration
             PurgeDeadContexts();
             if (dataSource == null)
             {
+                return;
+            }
+
+            if (_overlays.RemoveAll(o => ReferenceEquals(o.ViewModel, dataSource)) > 0)
+            {
+                _log.Info($"Overlay narration detached ({dataSource.GetType().Name}).");
                 return;
             }
 
@@ -191,6 +224,21 @@ namespace BannerlordAccess.Narration
             }
 
             PurgeDeadContexts();
+            foreach (OverlayEntry overlay in _overlays)
+            {
+                if (!ReferenceEquals(overlay.ViewModel, viewModel))
+                {
+                    continue;
+                }
+
+                if (IsDeclaredChange(overlay.Descriptor, propertyName))
+                {
+                    AnnounceOverlay(overlay);
+                }
+
+                return;
+            }
+
             NarrationContext? context = Top;
             if (context == null
                 || !ReferenceEquals(context.ViewModel, viewModel)
@@ -199,21 +247,37 @@ namespace BannerlordAccess.Narration
                 return; // Buried or unknown screens stay silent; the top context owns speech.
             }
 
-            bool declared = false;
-            foreach (string declaredName in context.Descriptor.ReannounceOnPropertyChange)
-            {
-                if (string.Equals(declaredName, propertyName, StringComparison.Ordinal))
-                {
-                    declared = true;
-                    break;
-                }
-            }
-
-            if (declared)
+            if (IsDeclaredChange(context.Descriptor, propertyName))
             {
                 // Live content re-read; the usage hint spoke at attach and would be noise here.
                 _screenReader.Announce(
                     ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.High);
+            }
+        }
+
+        private static bool IsDeclaredChange(ScreenDescriptor descriptor, string propertyName)
+        {
+            foreach (string declaredName in descriptor.ReannounceOnPropertyChange)
+            {
+                if (string.Equals(declaredName, propertyName, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void AnnounceOverlay(OverlayEntry overlay)
+        {
+            string? text = overlay.Descriptor.OverlayComposer != null
+                ? ReflectionAccess.Guard<string?>(_log, "overlay composition", null,
+                    () => overlay.Descriptor.OverlayComposer(overlay.ViewModel, _log))
+                : null;
+            if (!string.IsNullOrEmpty(text))
+            {
+                // Normal priority: overlays inform without cutting off active navigation speech.
+                _screenReader.Announce(text!, AnnouncementPriority.Normal);
             }
         }
 
@@ -521,6 +585,15 @@ namespace BannerlordAccess.Narration
                 {
                     _log.Info($"Context purged (owning layer finalized without release): '{_contexts[i].Descriptor.ScreenName}'.");
                     _contexts.RemoveAt(i);
+                }
+            }
+
+            for (int i = _overlays.Count - 1; i >= 0; i--)
+            {
+                if (!ReflectionAccess.Guard(_log, "overlay liveness probe", true, _overlays[i].IsAlive))
+                {
+                    _log.Info($"Overlay purged (owning layer finalized without release): '{_overlays[i].Descriptor.ScreenName}'.");
+                    _overlays.RemoveAt(i);
                 }
             }
         }

@@ -7,6 +7,53 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static class KnownScreens
     {
+        private static readonly string[] TutorialSlotProperties =
+        {
+            "CenterItem", "LeftItem", "RightItem", "TopItem", "BottomItem",
+            "LeftBottomItem", "LeftTopItem", "RightBottomItem", "RightTopItem",
+        };
+
+        /// <summary>Reads the first enabled tutorial slot's title, description, and step count.</summary>
+        private static string? ComposeTutorialHint(object viewModel, Services.LogService log)
+        {
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsVisible", log))
+            {
+                return null;
+            }
+
+            foreach (string slot in TutorialSlotProperties)
+            {
+                object? item = ReflectionAccess.ReadProperty<object>(viewModel, slot, log);
+                if (item == null || !ReflectionAccess.ReadProperty<bool>(item, "IsEnabled", log))
+                {
+                    continue;
+                }
+
+                string? title = ReflectionAccess.ReadProperty<string>(item, "TitleText", log);
+                string? description = ReflectionAccess.ReadProperty<string>(item, "DescriptionText", log);
+                string? step = ReflectionAccess.ReadProperty<string>(item, "StepCountText", log);
+                var parts = new System.Collections.Generic.List<string> { "Hint" };
+                if (!string.IsNullOrEmpty(title))
+                {
+                    parts.Add(title!);
+                }
+
+                if (!string.IsNullOrEmpty(description))
+                {
+                    parts.Add(description!);
+                }
+
+                if (!string.IsNullOrEmpty(step))
+                {
+                    parts.Add(step!);
+                }
+
+                return parts.Count > 1 ? string.Join(". ", parts) : null;
+            }
+
+            return null;
+        }
+
         public static void RegisterAll(ScreenDescriptorRegistry registry)
         {
             // GauntletInitialScreen.OnInitialize: LoadMovie("InitialScreen", new InitialMenuVM(...))
@@ -248,6 +295,39 @@ namespace BannerlordAccess.Narration
                     ItemEnabledProperty = "IsEnabled",
                     ItemActivateMethod = "ExecuteAction",
                     SuppressEnterActivation = true,
+                });
+
+            // Training field objectives (StoryMode tutorial): overlay — each new instruction
+            // announces itself as CurrentObjectiveExplanationText swaps.
+            registry.Register(
+                "StoryMode.ViewModelCollection.Missions.TrainingFieldObjectivesVM",
+                new ScreenDescriptor("Objective")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[] { "CurrentObjectiveExplanationText" },
+                    OverlayComposer = (viewModel, log) =>
+                    {
+                        string? text = ReflectionAccess.ReadProperty<string>(
+                            viewModel, "CurrentObjectiveExplanationText", log);
+                        return string.IsNullOrEmpty(text) ? null : $"Objective. {text}";
+                    },
+                });
+
+            // Tutorial hint panels (SandBox): a host VM with nine positional TutorialItemVM
+            // slots; the active hint announces when a slot or visibility changes. Hints are
+            // read verbatim (including mouse-phrased ones) so the player knows what the game
+            // expects; keyboard translations get documented as discovered.
+            registry.Register(
+                "SandBox.ViewModelCollection.Tutorial.TutorialVM",
+                new ScreenDescriptor("Hint")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[]
+                    {
+                        "IsVisible", "CenterItem", "LeftItem", "RightItem", "TopItem", "BottomItem",
+                        "LeftBottomItem", "LeftTopItem", "RightBottomItem", "RightTopItem",
+                    },
+                    OverlayComposer = ComposeTutorialHint,
                 });
 
             // Standard inquiry dialogs (InformationManager.ShowInquiry et al.), movie

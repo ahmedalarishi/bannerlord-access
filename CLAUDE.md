@@ -335,6 +335,16 @@ User field-diagnosis (via mouse comparison) confirmed by decompile: **`Conversat
 
 **F9-during-creation verified truthful-but-static**: `CharacterCreationManager.ApplyFinalEffects()` applies all story-choice gains **only at creation finalize** (decompile-verified, line ~309) — during creation the hero's attributes genuinely stay at base values, so no code change; per-choice effect texts + the review stage + F9 on the map after creation cover the need. The UI's side panel shows highlight pips (no numeric totals in its VMs), which is what was seen there.
 
+## Overlay narration: tutorial hints + training objectives (2026-07-17, 141 tests, deployed)
+
+**New architectural concept: overlay descriptors** (`IsOverlay` + `OverlayComposer` on ScreenDescriptor). Overlays (tutorial hints, objectives, future toasts) float over gameplay: they never enter the context stack (navigation undisturbed), stay silent on attach, and announce at **Normal priority** (never interrupting navigation speech) when a declared property changes, speaking whatever their composer builds from live state (null/empty → silent). Tracked in a separate coordinator list with the same IsAlive purge + release handling.
+
+Registered:
+- **`TrainingFieldObjectivesVM`** (StoryMode): "Objective. \<CurrentObjectiveExplanationText\>" on each instruction swap — the training field's sword/bow/spear/riding instructions narrate as the player progresses.
+- **`TutorialVM`** (SandBox): host with nine positional `TutorialItemVM` slots (Center/Left/Right/Top/Bottom/corners; items carry `TitleText`/`DescriptionText`/`StepCountText`/`IsEnabled`); composer announces the first enabled slot as "Hint. \<title\>. \<description\>. \<step\>" on slot/visibility changes. Mouse-phrased hints read verbatim (player knows what the game expects); keyboard translations documented as discovered.
+
+**Mission milestone remaining (the deep parts)**: mission-safe status keys (modifier combos per user convention), 3D navigation on the training field (direction/distance to objectives — needs agent position + objective positions from mission behaviors via the game-data seam), combat narration. Map movement design (settlement-list travel) still queued.
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.
