@@ -37,37 +37,72 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 return; // already subscribed (movie reloaded on the same VM)
             }
 
-            subscription.WithValueHandler = (sender, args) => Route(sender, args.PropertyName);
-            subscription.PlainHandler = (sender, args) => Route(sender, args?.PropertyName);
+            var childProperties = SubModule.Coordinator?.GetChildSubscriptionProperties(dataSource);
+            subscription.WithValueHandler = (sender, args) =>
+            {
+                OnHostChanged(dataSource, childProperties, args.PropertyName);
+            };
+            subscription.PlainHandler = (sender, args) =>
+            {
+                OnHostChanged(dataSource, childProperties, args?.PropertyName);
+            };
             dataSource.PropertyChangedWithValue += subscription.WithValueHandler;
             dataSource.PropertyChanged += subscription.PlainHandler;
 
-            // Children created once and mutated in place (the tutorial host's hint slots)
-            // fire events only on themselves — route those to the host so its descriptor
-            // decides. Child events deliberately report the HOST as the sender.
-            var childProperties = SubModule.Coordinator?.GetChildSubscriptionProperties(dataSource);
-            if (childProperties == null)
+            // Children mutated in place fire events only on themselves — route those to the
+            // host so its descriptor decides. Subscribe the children that already exist;
+            // OnHostChanged picks up ones assigned later.
+            if (childProperties != null)
+            {
+                foreach (string childProperty in childProperties)
+                {
+                    SubscribeChild(dataSource, childProperty);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Host event: if it names a child-holder slot, the (possibly brand-new) child gets
+        /// subscribed before routing — hint items are often created per hint and would
+        /// otherwise mutate unheard.
+        /// </summary>
+        private static void OnHostChanged(
+            ViewModel host, System.Collections.Generic.IReadOnlyList<string>? childProperties, string? propertyName)
+        {
+            if (propertyName != null && childProperties != null)
+            {
+                for (int i = 0; i < childProperties.Count; i++)
+                {
+                    if (string.Equals(childProperties[i], propertyName, StringComparison.Ordinal))
+                    {
+                        SubscribeChild(host, propertyName);
+                        break;
+                    }
+                }
+            }
+
+            Route(host, propertyName);
+        }
+
+        private static void SubscribeChild(ViewModel host, string childProperty)
+        {
+            if (!(Narration.ReflectionAccess.ReadProperty<object>(host, childProperty, SubModule.Log)
+                is ViewModel child))
             {
                 return;
             }
 
-            foreach (string childProperty in childProperties)
+            Subscription childSubscription = Subscriptions.GetOrCreateValue(child);
+            if (childSubscription.WithValueHandler != null)
             {
-                if (Narration.ReflectionAccess.ReadProperty<object>(dataSource, childProperty, SubModule.Log)
-                    is ViewModel child)
-                {
-                    Subscription childSubscription = Subscriptions.GetOrCreateValue(child);
-                    if (childSubscription.WithValueHandler != null)
-                    {
-                        continue;
-                    }
-
-                    childSubscription.WithValueHandler = (sender, args) => Route(dataSource, args.PropertyName);
-                    childSubscription.PlainHandler = (sender, args) => Route(dataSource, args?.PropertyName);
-                    child.PropertyChangedWithValue += childSubscription.WithValueHandler;
-                    child.PropertyChanged += childSubscription.PlainHandler;
-                }
+                return;
             }
+
+            childSubscription.WithValueHandler = (sender, args) => Route(host, args.PropertyName);
+            childSubscription.PlainHandler = (sender, args) => Route(host, args?.PropertyName);
+            child.PropertyChangedWithValue += childSubscription.WithValueHandler;
+            child.PropertyChanged += childSubscription.PlainHandler;
+            SubModule.Log.Debug($"Child change events subscribed: {host.GetType().Name}.{childProperty} ({child.GetType().Name}).");
         }
 
         internal static void Unsubscribe(ViewModel? dataSource)

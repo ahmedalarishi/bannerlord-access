@@ -249,7 +249,7 @@ namespace BannerlordAccess.Narration
 
                 if (IsDeclaredChange(overlay.Descriptor, propertyName))
                 {
-                    AnnounceOverlay(overlay);
+                    AnnounceOverlay(overlay, propertyName);
                 }
 
                 return;
@@ -284,7 +284,7 @@ namespace BannerlordAccess.Narration
             return false;
         }
 
-        private void AnnounceOverlay(OverlayEntry overlay)
+        private void AnnounceOverlay(OverlayEntry overlay, string changedProperty)
         {
             string? text = overlay.Descriptor.OverlayComposer != null
                 ? ReflectionAccess.Guard<string?>(_log, "overlay composition", null,
@@ -294,6 +294,10 @@ namespace BannerlordAccess.Narration
             {
                 // Normal priority: overlays inform without cutting off active navigation speech.
                 _screenReader.Announce(text!, AnnouncementPriority.Normal);
+            }
+            else
+            {
+                _log.Debug($"Overlay '{overlay.Descriptor.ScreenName}' stayed silent on '{changedProperty}' (composer returned empty).");
             }
         }
 
