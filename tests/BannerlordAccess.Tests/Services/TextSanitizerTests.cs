@@ -31,6 +31,31 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void Sanitize_KeyIconTags_SpeakTheKeyName()
+        {
+            // Tutorial hints and menus embed keycap icons; sighted players see a "W" picture.
+            Assert.Equal(
+                "Forwards with W",
+                TextSanitizer.Sanitize("Forwards with <img src=\"General\\Keys\\W\" extend=\"2\">"));
+        }
+
+        [Fact]
+        public void Sanitize_KeyIconTags_SplitCamelCaseNames()
+        {
+            Assert.Equal(
+                "pan with Left Mouse Button",
+                TextSanitizer.Sanitize("pan with <img src=\"General\\Keys\\LeftMouseButton\"/>"));
+        }
+
+        [Fact]
+        public void Sanitize_KeyIconTags_UppercaseSingleLetters()
+        {
+            Assert.Equal(
+                "Left with A",
+                TextSanitizer.Sanitize("Left with <img src=\"General/Keys/a\">"));
+        }
+
+        [Fact]
         public void Sanitize_StripsUnresolvedLocalizationTokens()
         {
             // A TextObject that failed to resolve leaves its localization id in the raw string.

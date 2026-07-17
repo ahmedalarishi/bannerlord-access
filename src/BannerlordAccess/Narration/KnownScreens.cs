@@ -1,3 +1,5 @@
+using System;
+
 namespace BannerlordAccess.Narration
 {
     /// <summary>
@@ -32,6 +34,10 @@ namespace BannerlordAccess.Narration
                 string? title = ReflectionAccess.ReadProperty<string>(item, "TitleText", log);
                 string? description = ReflectionAccess.ReadProperty<string>(item, "DescriptionText", log);
                 string? step = ReflectionAccess.ReadProperty<string>(item, "StepCountText", log);
+                if (string.Equals(step, "DISABLED", StringComparison.Ordinal))
+                {
+                    step = null; // The game's own placeholder for single-step hints (never rendered).
+                }
                 var parts = new System.Collections.Generic.List<string> { "Hint" };
                 if (!string.IsNullOrEmpty(title))
                 {
