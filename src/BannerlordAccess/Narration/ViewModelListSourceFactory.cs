@@ -109,7 +109,18 @@ namespace BannerlordAccess.Narration
                     () => ReflectionAccess.ReadProperty<bool>(ItemAt(index), descriptor.ItemHiddenProperty, log)),
                 activateAt: index => Guard<object?>(log, "activation", null, () =>
                 {
-                    ReflectionAccess.InvokeParameterlessMethod(ItemAt(index), descriptor.ItemActivateMethod, log);
+                    object? item = ItemAt(index);
+                    if (descriptor.ItemActivateToggleProperty != null)
+                    {
+                        bool current = ReflectionAccess.ReadProperty<bool>(
+                            item, descriptor.ItemActivateToggleProperty, log);
+                        ReflectionAccess.WriteProperty(item, descriptor.ItemActivateToggleProperty, !current, log);
+                    }
+                    else
+                    {
+                        ReflectionAccess.InvokeParameterlessMethod(item, descriptor.ItemActivateMethod, log);
+                    }
+
                     return null;
                 }),
                 itemAt: index => Guard<object?>(log, "item access", null, () => ItemAt(index)));

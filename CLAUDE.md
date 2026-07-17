@@ -345,6 +345,13 @@ Registered:
 
 **Mission milestone remaining (the deep parts)**: mission-safe status keys (modifier combos per user convention), 3D navigation on the training field (direction/distance to objectives — needs agent position + objective positions from mission behaviors via the game-data seam), combat narration. Map movement design (settlement-list travel) still queued.
 
+## Tutorial silence root-caused + multi-selection dialogs navigable (2026-07-17, 142 tests, deployed)
+
+- **Why the map tutorial panel stayed silent**: `TutorialVM`'s nine slot items are created once and mutated in place — their change events fire on the CHILD items, not the host we subscribed. Fix: **`ChildViewModelProperties` on ScreenDescriptor** — the routing layer also subscribes those child VMs and reports their events as the host's (`ViewModelChangeRouting`), so the host descriptor's declared list + composer decide. Tutorial registration now declares the child text/enabled properties too.
+- **Multi-selection dialogs are now fully usable** (first real case: the pause menu's exit warning with "Save and Exit" / "Exit to Main Menu"): registered at the derived `MultiSelectionQueryPopUpVM` (beats the PopUpBaseVM base registration per resolver design). Elements browse with arrows (`Text`/`IsEnabled`/`IsFilteredOut` respected), **Space toggles selection via the `IsSelected` setter** (no execute method exists — the setter fires the game's own callback; new generic `ItemActivateToggleProperty` mechanic), Enter confirms natively.
+- **Training field status (user round)**: first objective announced ✓; progressing requires physically walking to a weapon rack — the 3D-navigation frontier, as expected. The `ObjectiveItems` list (per-discipline training progress) is a future composer refinement.
+- **Missions vs map, architecture answer (user question)**: fundamentally different engines — campaign map = `MapScreen` (party simulation, GameMenus, time control; our status keys + menu narration live here) vs missions = `MissionScreen`/`Mission`/`Agent` (real-time 3D scenes with their own HUD VMs and hotkey categories; F1-F8 are battle orders). The mod already splits on screen type; mission narration is its own toolkit (MissionBehavior hooks per the original architecture) — position/direction/interaction narration is designed there, not shared with the map.
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.

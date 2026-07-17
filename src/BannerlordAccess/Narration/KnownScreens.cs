@@ -322,12 +322,37 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Hint")
                 {
                     IsOverlay = true,
+                    // The nine slot items are created once and mutated in place, so their own
+                    // change events are subscribed too (routed as the host's).
+                    ChildViewModelProperties = TutorialSlotProperties,
                     ReannounceOnPropertyChange = new[]
                     {
                         "IsVisible", "CenterItem", "LeftItem", "RightItem", "TopItem", "BottomItem",
                         "LeftBottomItem", "LeftTopItem", "RightBottomItem", "RightTopItem",
+                        "IsEnabled", "TitleText", "DescriptionText", "StepCountText",
                     },
                     OverlayComposer = ComposeTutorialHint,
+                });
+
+            // Multi-selection dialogs ("Save and Exit / Exit to Main Menu" and friends):
+            // registered at the derived type, so it wins over the PopUpBaseVM base
+            // registration. Elements toggle via the IsSelected setter (no execute method —
+            // the setter fires the game's own selection callback); Enter confirms natively.
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.MultiSelectionQueryPopUpVM",
+                new ScreenDescriptor("Dialog")
+                {
+                    AnnounceProperties = new[] { "TitleText", "PopUpLabel" },
+                    AttachHint = "Up and down browse choices, Space toggles selection, "
+                        + "Enter confirms, Escape cancels.",
+                    ListPropertyName = "InquiryElements",
+                    ItemTextProperty = "Text",
+                    ItemSelectedProperty = "IsSelected",
+                    ItemEnabledProperty = "IsEnabled",
+                    ItemHiddenProperty = "IsFilteredOut",
+                    ItemActivateToggleProperty = "IsSelected",
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
                 });
 
             // Standard inquiry dialogs (InformationManager.ShowInquiry et al.), movie

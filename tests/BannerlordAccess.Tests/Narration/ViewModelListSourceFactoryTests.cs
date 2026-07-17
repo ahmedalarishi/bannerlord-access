@@ -149,6 +149,27 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void ItemActivateToggleProperty_FlipsTheBool()
+        {
+            // Multi-selection dialog elements have no execute method; selection is the
+            // IsSelected setter (which fires the game's own callback).
+            var descriptor = new ScreenDescriptor("Dialog")
+            {
+                ListPropertyName = "MenuOptions",
+                ItemTextProperty = "NameText",
+                ItemActivateToggleProperty = "IsDisabled",
+            };
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption("Save and exit"));
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
+            source.ActivateAt(0);
+            Assert.True(vm.MenuOptions[0].IsDisabled);
+            source.ActivateAt(0);
+            Assert.False(vm.MenuOptions[0].IsDisabled);
+        }
+
+        [Fact]
         public void MissingOptionalProperties_DefaultToVisibleAndEnabled()
         {
             var descriptor = new ScreenDescriptor("Minimal")

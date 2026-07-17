@@ -211,6 +211,22 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// Properties holding child ViewModels whose change events should route to this
+        /// ViewModel as well (children created once and mutated in place fire no events on
+        /// their host).
+        /// </summary>
+        public IReadOnlyList<string> GetChildSubscriptionProperties(object? dataSource)
+        {
+            if (dataSource == null)
+            {
+                return Array.Empty<string>();
+            }
+
+            ScreenDescriptor? descriptor = _registry.Resolve(dataSource.GetType());
+            return descriptor?.ChildViewModelProperties ?? (IReadOnlyList<string>)Array.Empty<string>();
+        }
+
+        /// <summary>
         /// A property changed on a live ViewModel (routed from the typed
         /// PropertyChangedWithValue events by the game-facing layer). If it belongs to the
         /// top context and is declared in ReannounceOnPropertyChange, the screen re-announces

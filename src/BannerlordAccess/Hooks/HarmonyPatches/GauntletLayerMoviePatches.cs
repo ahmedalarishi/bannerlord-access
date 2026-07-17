@@ -41,6 +41,33 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             subscription.PlainHandler = (sender, args) => Route(sender, args?.PropertyName);
             dataSource.PropertyChangedWithValue += subscription.WithValueHandler;
             dataSource.PropertyChanged += subscription.PlainHandler;
+
+            // Children created once and mutated in place (the tutorial host's hint slots)
+            // fire events only on themselves — route those to the host so its descriptor
+            // decides. Child events deliberately report the HOST as the sender.
+            var childProperties = SubModule.Coordinator?.GetChildSubscriptionProperties(dataSource);
+            if (childProperties == null)
+            {
+                return;
+            }
+
+            foreach (string childProperty in childProperties)
+            {
+                if (Narration.ReflectionAccess.ReadProperty<object>(dataSource, childProperty, SubModule.Log)
+                    is ViewModel child)
+                {
+                    Subscription childSubscription = Subscriptions.GetOrCreateValue(child);
+                    if (childSubscription.WithValueHandler != null)
+                    {
+                        continue;
+                    }
+
+                    childSubscription.WithValueHandler = (sender, args) => Route(dataSource, args.PropertyName);
+                    childSubscription.PlainHandler = (sender, args) => Route(dataSource, args?.PropertyName);
+                    child.PropertyChangedWithValue += childSubscription.WithValueHandler;
+                    child.PropertyChanged += childSubscription.PlainHandler;
+                }
+            }
         }
 
         internal static void Unsubscribe(ViewModel? dataSource)

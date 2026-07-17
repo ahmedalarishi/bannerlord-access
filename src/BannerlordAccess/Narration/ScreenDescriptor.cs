@@ -42,6 +42,19 @@ namespace BannerlordAccess.Narration
         public string? ItemActivateMethod { get; set; }
 
         /// <summary>
+        /// Bool property on a list item that activation flips (items whose selection is a
+        /// property setter rather than a method, e.g. dialog selection elements).
+        /// </summary>
+        public string? ItemActivateToggleProperty { get; set; }
+
+        /// <summary>
+        /// Properties on the ViewModel holding child ViewModels whose own change events
+        /// should also route here (e.g. the tutorial host's nine hint slots, which are
+        /// created once and mutated in place).
+        /// </summary>
+        public IReadOnlyList<string> ChildViewModelProperties { get; set; } = Array.Empty<string>();
+
+        /// <summary>
         /// Optional second string property composed as "text: secondary" — e.g. a review
         /// row's label and its chosen value. Skipped when empty.
         /// </summary>
