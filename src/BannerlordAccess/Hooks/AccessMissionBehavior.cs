@@ -7,6 +7,8 @@ using BannerlordAccess.Services;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
+using TaleWorlds.MountAndBlade.View.Screens;
+using TaleWorlds.ScreenSystem;
 
 namespace BannerlordAccess.Hooks
 {
@@ -96,7 +98,7 @@ namespace BannerlordAccess.Hooks
                 }
 
                 // The game's own "you are looking at an interactable" moment.
-                string? text = focusableObject.GetDescriptionText(default)?.ToString();
+                string? text = DescribeFocusable(focusableObject);
                 if (!string.IsNullOrWhiteSpace(text))
                 {
                     _screenReader.Announce(text!, AnnouncementPriority.Normal);
@@ -184,6 +186,34 @@ namespace BannerlordAccess.Hooks
             }
         }
 
+        private static string? DescribeFocusable(IFocusable focusable)
+        {
+            string? text = focusable.GetDescriptionText(default)?.ToString();
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                return text;
+            }
+
+            // Weapon and item pickups return null from GetDescriptionText
+            // (decompile-verified); the item name lives on the spawned weapon.
+            if (focusable is SpawnedItemEntity spawnedItem)
+            {
+                string? itemName = spawnedItem.WeaponCopy.Item?.Name?.ToString();
+                if (!string.IsNullOrWhiteSpace(itemName))
+                {
+                    return itemName;
+                }
+            }
+
+            if (focusable is UsableMissionObject usable)
+            {
+                string? description = usable.DescriptionMessage?.ToString();
+                return string.IsNullOrWhiteSpace(description) ? usable.ActionMessage?.ToString() : description;
+            }
+
+            return null;
+        }
+
         private static NavPlayerState? ReadPlayerState()
         {
             Agent? agent = Agent.Main;
@@ -201,21 +231,19 @@ namespace BannerlordAccess.Hooks
         {
             try
             {
-                Agent? agent = Agent.Main;
-                if (agent == null || !agent.IsActive())
+                // The camera drives the player's facing, not Agent.LookDirection — the
+                // look input overwrites LookDirection every frame, while MissionScreen
+                // rebuilds its camera from CameraBearing each tick and mouse input is
+                // additive into it (decompile-verified). Steer the camera, converting
+                // direction to bearing exactly the way the game itself does.
+                if (ScreenManager.TopScreen is MissionScreen missionScreen)
                 {
-                    return;
+                    missionScreen.CameraBearing = new Vec3(x, y, 0f).RotationZ;
                 }
-
-                // Keep the current vertical component; only rotate on the ground plane.
-                float z = agent.LookDirection.z;
-                float length = (float)Math.Sqrt((double)x * x + (double)y * y + (double)z * z);
-                if (length < 0.001f)
+                else
                 {
-                    return;
+                    _log.Warn("Turn assist: top screen is not a MissionScreen; facing unchanged.");
                 }
-
-                agent.LookDirection = new Vec3(x / length, y / length, z / length);
             }
             catch (Exception exception)
             {

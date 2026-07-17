@@ -19,6 +19,11 @@ namespace BannerlordAccess.Abstractions.Adapters
     {
         private const string ShootingPositionTag = "bow_training_shooting_position";
 
+        // Idle practice targets are parked at 1,000,000 hit points and hidden; starting a
+        // training session drops the active ones to their real MaxHitPoint. Anything below
+        // this sentinel and not yet destroyed is a live target.
+        private const float InactiveHitPointSentinel = 999999f;
+
         private readonly LogService _log;
 
         public TrainingFieldNavTargetSource(LogService log)
@@ -40,6 +45,7 @@ namespace BannerlordAccess.Abstractions.Adapters
 
             var areas = new List<(TutorialArea Area, GameEntity Entity)>();
             var iconEntities = new Dictionary<TrainingIcon, GameEntity>();
+            var destructibles = new List<(DestructableComponent Component, GameEntity Entity)>();
             GameEntity? shootingPosition = null;
             foreach (GameEntity entity in entities)
             {
@@ -53,6 +59,12 @@ namespace BannerlordAccess.Abstractions.Adapters
                 if (icon != null && !iconEntities.ContainsKey(icon))
                 {
                     iconEntities.Add(icon, entity);
+                }
+
+                DestructableComponent? destructible = entity.GetFirstScriptOfType<DestructableComponent>();
+                if (destructible != null)
+                {
+                    destructibles.Add((destructible, entity));
                 }
 
                 if (shootingPosition == null && entity.HasTag(ShootingPositionTag))
@@ -96,7 +108,54 @@ namespace BannerlordAccess.Abstractions.Adapters
                         "Shooting position",
                         shootingOrigin.x, shootingOrigin.y, shootingOrigin.z));
                 }
+
+                CollectLiveTargets(area, destructibles, into);
             }
+        }
+
+        /// <summary>
+        /// The active training session's practice targets (archery butts, dummies): the
+        /// entities this area tagged as sub-training gear that are currently destructible
+        /// and not yet broken. Lets the player aim by bearing: turn until "straight ahead".
+        /// </summary>
+        private static void CollectLiveTargets(
+            TutorialArea area,
+            List<(DestructableComponent Component, GameEntity Entity)> destructibles,
+            List<NavTarget> into)
+        {
+            List<string> subTrainingTags = area.GetSubTrainingTags();
+            foreach ((DestructableComponent component, GameEntity entity) in destructibles)
+            {
+                if (component.IsDestroyed || component.HitPoint >= InactiveHitPointSentinel)
+                {
+                    continue;
+                }
+
+                if (!HasAnyTag(entity, subTrainingTags))
+                {
+                    continue;
+                }
+
+                var origin = entity.GetGlobalFrame().origin;
+                into.Add(new NavTarget(
+                    $"break:{origin.x:F0}:{origin.y:F0}:{origin.z:F0}",
+                    "Target",
+                    origin.x, origin.y, origin.z));
+            }
+        }
+
+        private static bool HasAnyTag(GameEntity entity, List<string> tags)
+        {
+            string[] entityTags = entity.Tags;
+            foreach (string tag in entityTags)
+            {
+                if (tags.Contains(tag))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private string AreaName(TutorialArea.TrainingType type)
