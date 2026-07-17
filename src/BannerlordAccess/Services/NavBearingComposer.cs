@@ -1,0 +1,101 @@
+using System;
+using System.Text;
+
+namespace BannerlordAccess.Services
+{
+    /// <summary>
+    /// Pure formatting of 3D navigation announcements: direction word plus exact degrees
+    /// ("slightly right, 12 degrees"), distance in whole meters, elevation only when it
+    /// matters. The degree-band thresholds are the user's chosen style; a future config
+    /// pass may make them customizable.
+    /// </summary>
+    public static class NavBearingComposer
+    {
+        private const int StraightAheadMaxDegrees = 2;
+        private const int SlightMaxDegrees = 30;
+        private const int SideMaxDegrees = 120;
+        private const int BehindSideMaxDegrees = 165;
+        private const float ElevationThresholdMeters = 3f;
+
+        /// <summary>
+        /// Signed angle from the facing direction to the target direction on the ground
+        /// plane (X east, Y north). Positive = target is to the player's right.
+        /// Result is normalized to (-180, 180].
+        /// </summary>
+        public static double SignedAngleDegrees(float facingX, float facingY, float toX, float toY)
+        {
+            double cross = (double)facingX * toY - (double)facingY * toX;
+            double dot = (double)facingX * toX + (double)facingY * toY;
+            double angle = -(Math.Atan2(cross, dot) * 180.0 / Math.PI);
+            return angle <= -180.0 ? angle + 360.0 : angle;
+        }
+
+        public static string DescribeDirection(int signedDegrees)
+        {
+            int magnitude = Math.Abs(signedDegrees);
+            if (magnitude <= StraightAheadMaxDegrees)
+            {
+                return "straight ahead";
+            }
+
+            string side = signedDegrees > 0 ? "right" : "left";
+            if (magnitude <= SlightMaxDegrees)
+            {
+                return $"slightly {side}, {magnitude} degrees";
+            }
+
+            if (magnitude <= SideMaxDegrees)
+            {
+                return $"{side}, {magnitude} degrees";
+            }
+
+            if (magnitude <= BehindSideMaxDegrees)
+            {
+                return $"behind you to the {side}, {magnitude} degrees";
+            }
+
+            return $"behind you, {magnitude} degrees";
+        }
+
+        public static string DescribeDistance(float meters)
+        {
+            int whole = Math.Max(1, (int)Math.Round(meters, MidpointRounding.AwayFromZero));
+            return whole == 1 ? "1 meter" : $"{whole} meters";
+        }
+
+        public static string ComposeTarget(
+            string name,
+            float playerX, float playerY, float playerZ,
+            float facingX, float facingY,
+            float targetX, float targetY, float targetZ,
+            int position, int total)
+        {
+            float dx = targetX - playerX;
+            float dy = targetY - playerY;
+            float dz = targetZ - playerZ;
+            int signedDegrees = (int)Math.Round(
+                SignedAngleDegrees(facingX, facingY, dx, dy), MidpointRounding.AwayFromZero);
+            float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy + (double)dz * dz);
+
+            var builder = new StringBuilder();
+            builder.Append(name)
+                .Append(", ")
+                .Append(DescribeDirection(signedDegrees))
+                .Append(", ")
+                .Append(DescribeDistance(distance));
+            if (dz > ElevationThresholdMeters)
+            {
+                builder.Append(", above you");
+            }
+            else if (dz < -ElevationThresholdMeters)
+            {
+                builder.Append(", below you");
+            }
+
+            builder.Append(", ").Append(position).Append(" of ").Append(total).Append('.');
+            return builder.ToString();
+        }
+
+        public static string ComposeArrival(string name) => $"Reached {name}.";
+    }
+}

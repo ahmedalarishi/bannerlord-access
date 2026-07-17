@@ -92,6 +92,26 @@ namespace BannerlordAccess
             }
         }
 
+        public override void OnMissionBehaviorInitialize(Mission mission)
+        {
+            base.OnMissionBehaviorInitialize(mission);
+            try
+            {
+                if (_screenReader == null)
+                {
+                    return;
+                }
+
+                mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
+                    _screenReader, Log, () => Coordinator?.HasActiveNavigation == true));
+                Log.Info("Mission behavior attached.");
+            }
+            catch (Exception exception)
+            {
+                Log.Error("OnMissionBehaviorInitialize failed.", exception);
+            }
+        }
+
         private void OnScreenPopped(ScreenBase poppedScreen)
         {
             _screenPopPending = true; // handled next tick, after the screen's layers finalize

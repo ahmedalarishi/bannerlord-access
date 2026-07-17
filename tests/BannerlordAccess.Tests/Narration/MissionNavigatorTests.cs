@@ -1,0 +1,257 @@
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    public class MissionNavigatorTests
+    {
+        private sealed class FakeTargetSource : IMissionNavTargetSource
+        {
+            public readonly List<NavTarget> Targets = new List<NavTarget>();
+
+            public void Collect(List<NavTarget> into) => into.AddRange(Targets);
+        }
+
+        private sealed class ThrowingTargetSource : IMissionNavTargetSource
+        {
+            public void Collect(List<NavTarget> into) => throw new System.InvalidOperationException("boom");
+        }
+
+        private readonly FakeScreenReader _reader = new FakeScreenReader();
+        private readonly FakeLogSink _logSink = new FakeLogSink();
+        private readonly FakeTargetSource _source = new FakeTargetSource();
+        private readonly List<(float X, float Y)> _appliedFacings = new List<(float, float)>();
+        private NavPlayerState? _player = new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f);
+
+        private MissionNavigator CreateNavigator(params IMissionNavTargetSource[] extraSources)
+        {
+            var sources = new List<IMissionNavTargetSource> { _source };
+            sources.AddRange(extraSources);
+            return new MissionNavigator(
+                _reader,
+                () => _player,
+                sources,
+                new LogService(_logSink),
+                (x, y) => _appliedFacings.Add((x, y)));
+        }
+
+        private void AddThreeTargets()
+        {
+            // Player at origin facing north: far (50m north), near (10m north), mid (30m east).
+            _source.Targets.Add(new NavTarget("far", "Mounted training", 0f, 50f, 0f));
+            _source.Targets.Add(new NavTarget("near", "Bow training", 0f, 10f, 0f));
+            _source.Targets.Add(new NavTarget("mid", "Melee training", 30f, 0f, 0f));
+        }
+
+        [Fact]
+        public void FirstCycleSelectsNearestTarget()
+        {
+            AddThreeTargets();
+            CreateNavigator().CycleNext();
+
+            var announcement = Assert.Single(_reader.Announced);
+            Assert.Equal("Bow training, straight ahead, 10 meters, 1 of 3.", announcement.Text);
+            Assert.Equal(AnnouncementPriority.Interrupt, announcement.Priority);
+        }
+
+        [Fact]
+        public void CycleNextWalksNearestFirstOrderAndWraps()
+        {
+            AddThreeTargets();
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            navigator.CycleNext();
+            navigator.CycleNext();
+            navigator.CycleNext(); // wraps back to the nearest
+
+            Assert.Equal(4, _reader.Announced.Count);
+            Assert.StartsWith("Bow training", _reader.Announced[0].Text);
+            Assert.StartsWith("Melee training", _reader.Announced[1].Text);
+            Assert.Equal("Melee training, right, 90 degrees, 30 meters, 2 of 3.", _reader.Announced[1].Text);
+            Assert.StartsWith("Mounted training", _reader.Announced[2].Text);
+            Assert.StartsWith("Bow training", _reader.Announced[3].Text);
+        }
+
+        [Fact]
+        public void CyclePreviousFromFreshStateSelectsNearestThenWrapsBackward()
+        {
+            AddThreeTargets();
+            var navigator = CreateNavigator();
+            navigator.CyclePrevious();
+            navigator.CyclePrevious(); // wraps to the farthest
+
+            Assert.StartsWith("Bow training", _reader.Announced[0].Text);
+            Assert.StartsWith("Mounted training", _reader.Announced[1].Text);
+            Assert.EndsWith("3 of 3.", _reader.Announced[1].Text);
+        }
+
+        [Fact]
+        public void AnnounceCurrentReReadsLiveData()
+        {
+            AddThreeTargets();
+            var navigator = CreateNavigator();
+            navigator.CycleNext(); // selects "near" at 10m
+
+            _source.Targets.RemoveAll(t => t.Id == "near");
+            _source.Targets.Add(new NavTarget("near", "Bow training", 0f, 20f, 0f));
+            navigator.AnnounceCurrent();
+
+            Assert.Equal("Bow training, straight ahead, 20 meters, 1 of 3.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void SelectionSurvivesReorderingByIdentity()
+        {
+            AddThreeTargets();
+            var navigator = CreateNavigator();
+            navigator.CycleNext(); // selects "near"
+
+            // Player moves far north-east; "near" is now the farthest target.
+            _player = new NavPlayerState(40f, 40f, 0f, 0f, 1f);
+            navigator.AnnounceCurrent();
+
+            string text = _reader.Announced.Last().Text;
+            Assert.StartsWith("Bow training", text);
+            Assert.EndsWith("3 of 3.", text);
+        }
+
+        [Fact]
+        public void VanishedSelectionFallsBackToNearest()
+        {
+            AddThreeTargets();
+            var navigator = CreateNavigator();
+            navigator.CycleNext(); // selects "near"
+
+            _source.Targets.RemoveAll(t => t.Id == "near");
+            navigator.AnnounceCurrent();
+
+            string text = _reader.Announced.Last().Text;
+            Assert.StartsWith("Melee training", text);
+            Assert.EndsWith("1 of 2.", text);
+        }
+
+        [Fact]
+        public void NoTargetsAnnouncedHonestly()
+        {
+            CreateNavigator().CycleNext();
+            Assert.Equal("No navigation targets.", Assert.Single(_reader.Announced).Text);
+        }
+
+        [Fact]
+        public void MissingPlayerStateAnnouncedHonestly()
+        {
+            AddThreeTargets();
+            _player = null;
+            CreateNavigator().CycleNext();
+            Assert.Equal("Navigation unavailable.", Assert.Single(_reader.Announced).Text);
+        }
+
+        [Fact]
+        public void ThrowingSourceIsContainedAndLogged()
+        {
+            AddThreeTargets();
+            CreateNavigator(new ThrowingTargetSource()).CycleNext();
+
+            Assert.StartsWith("Bow training", Assert.Single(_reader.Announced).Text);
+            Assert.Contains(_logSink.Entries, e => e.Level == LogLevel.Error);
+        }
+
+        [Fact]
+        public void ArrivalAnnouncedOnceWithinRadius()
+        {
+            AddThreeTargets();
+            var navigator = CreateNavigator();
+            navigator.CycleNext(); // selects "near" at (0, 10)
+
+            _player = new NavPlayerState(0f, 9f, 0f, 0f, 1f); // 1m away
+            navigator.Tick();
+            navigator.Tick();
+
+            var arrivals = _reader.Announced.Where(a => a.Text == "Reached Bow training.").ToList();
+            var arrival = Assert.Single(arrivals);
+            Assert.Equal(AnnouncementPriority.Normal, arrival.Priority);
+        }
+
+        [Fact]
+        public void ArrivalRearmsAfterLeavingHysteresisRadius()
+        {
+            AddThreeTargets();
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+
+            _player = new NavPlayerState(0f, 9f, 0f, 0f, 1f);
+            navigator.Tick(); // reached
+            _player = new NavPlayerState(0f, 3f, 0f, 0f, 1f); // 7m away, beyond hysteresis
+            navigator.Tick();
+            _player = new NavPlayerState(0f, 9.5f, 0f, 0f, 1f);
+            navigator.Tick(); // reached again
+
+            Assert.Equal(2, _reader.Announced.Count(a => a.Text == "Reached Bow training."));
+        }
+
+        [Fact]
+        public void NoArrivalWithoutSelection()
+        {
+            AddThreeTargets();
+            var navigator = CreateNavigator();
+            _player = new NavPlayerState(0f, 9.5f, 0f, 0f, 1f);
+            navigator.Tick();
+            Assert.Empty(_reader.Announced);
+        }
+
+        [Fact]
+        public void TurnAssistFacesSelectedTargetAndAnnounces()
+        {
+            AddThreeTargets();
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            navigator.CycleNext(); // selects "mid" at (30, 0): due east
+
+            navigator.TurnToTarget();
+
+            var applied = Assert.Single(_appliedFacings);
+            Assert.Equal(1f, applied.X, 3);
+            Assert.Equal(0f, applied.Y, 3);
+            Assert.Equal("Facing Melee training, 30 meters.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void TurnAssistWithoutSelectionPicksNearest()
+        {
+            AddThreeTargets();
+            CreateNavigator().TurnToTarget();
+
+            var applied = Assert.Single(_appliedFacings);
+            Assert.Equal(0f, applied.X, 3);
+            Assert.Equal(1f, applied.Y, 3);
+            Assert.Equal("Facing Bow training, 10 meters.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void TurnAssistWithNoTargetsAnnouncesHonestly()
+        {
+            CreateNavigator().TurnToTarget();
+            Assert.Equal("No navigation targets.", Assert.Single(_reader.Announced).Text);
+            Assert.Empty(_appliedFacings);
+        }
+
+        [Fact]
+        public void HasTargetsProbesLiveSourcesSilently()
+        {
+            var navigator = CreateNavigator();
+            Assert.False(navigator.HasTargets);
+
+            AddThreeTargets();
+            Assert.True(navigator.HasTargets);
+
+            _player = null;
+            Assert.False(navigator.HasTargets);
+            Assert.Empty(_reader.Announced); // probing never speaks
+        }
+    }
+}

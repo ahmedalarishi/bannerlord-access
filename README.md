@@ -9,8 +9,22 @@ in [CLAUDE.md](CLAUDE.md). Read that first.
 
 ## Status
 
-Walking skeleton deployed: the initial main menu announces itself and is fully navigable by
-keyboard (Up/Down to move, Enter to activate). Awaiting first in-game verification.
+Field-verified: main menu, Options (tabbed, typed values), all standard dialogs, full campaign
+character creation, campaign map status keys, conversations, settlement/encounter menus, pause
+menu, tutorial/objective overlays. Newly deployed: mission 3D navigation (training field) with
+degree-based bearings, arrival detection, focused-interactable narration, and an experimental
+turn-assist.
+
+## Keymap
+
+| Context | Keys |
+|---|---|
+| Menus and lists | Up/Down browse (Up past the top re-reads the screen), Enter activate, Space secondary activate |
+| Options | Tab/Shift+Tab categories, Left/Right adjust, Space toggle/press, Enter save, Escape discard |
+| Conversations | Up/Down browse answers, digits 1-9 choose, Enter/Space continue (game's own) |
+| Campaign map & character creation | F6 date/time, F7 gold/party, F8 location, F9 character stats |
+| Missions (3D navigation) | `]` next target, `[` previous target, M repeat bearing, N face target (experimental) |
+| Overlays | Ctrl+O re-read objectives and hints (note: in missions the bare O also triggers the game's Cheer) |
 
 ## Requirements
 
@@ -23,7 +37,7 @@ keyboard (Up/Down to move, Enter to activate). Awaiting first in-game verificati
 ## Build and test (no game needed)
 
 ```powershell
-dotnet test          # 64 offline unit tests
+dotnet test          # offline unit tests, no game process required
 ```
 
 ## Deploy to the game
