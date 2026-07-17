@@ -46,13 +46,7 @@ namespace BannerlordAccess.Hooks
         public override void OnBehaviorInitialize()
         {
             base.OnBehaviorInitialize();
-            _navigator = new MissionNavigator(
-                _screenReader,
-                ReadPlayerState,
-                new IMissionNavTargetSource[] { new TrainingFieldNavTargetSource(_log) },
-                _log,
-                ApplyFacing);
-            _log.Info("Mission navigator ready.");
+            EnsureNavigator(lateInitialization: false);
         }
 
         public override void OnMissionTick(float dt)
@@ -60,22 +54,25 @@ namespace BannerlordAccess.Hooks
             base.OnMissionTick(dt);
             try
             {
-                if (_navigator == null || Agent.Main == null || !Agent.Main.IsActive())
+                // OnBehaviorInitialize is skipped for behaviors added outside the
+                // expected phase; recover visibly rather than staying silent.
+                MissionNavigator navigator = _navigator ?? EnsureNavigator(lateInitialization: true);
+                if (Agent.Main == null || !Agent.Main.IsActive())
                 {
                     return;
                 }
 
-                AnnounceKeyHintOnce(dt);
+                AnnounceKeyHintOnce(dt, navigator);
                 if (!_narrationContextActive())
                 {
-                    PollNavigationKeys();
+                    PollNavigationKeys(navigator);
                 }
 
                 _arrivalTimer += dt;
                 if (_arrivalTimer >= ArrivalCheckIntervalSeconds)
                 {
                     _arrivalTimer = 0f;
-                    _navigator.Tick();
+                    navigator.Tick();
                 }
             }
             catch (Exception exception)
@@ -115,27 +112,53 @@ namespace BannerlordAccess.Hooks
             }
         }
 
-        private void PollNavigationKeys()
+        private MissionNavigator EnsureNavigator(bool lateInitialization)
+        {
+            if (_navigator != null)
+            {
+                return _navigator;
+            }
+
+            _navigator = new MissionNavigator(
+                _screenReader,
+                ReadPlayerState,
+                new IMissionNavTargetSource[] { new TrainingFieldNavTargetSource(_log) },
+                _log,
+                ApplyFacing);
+            if (lateInitialization)
+            {
+                _log.Warn("Mission navigator initialized late: OnBehaviorInitialize was skipped "
+                    + "(behavior added outside the init phase).");
+            }
+            else
+            {
+                _log.Info("Mission navigator ready.");
+            }
+
+            return _navigator;
+        }
+
+        private static void PollNavigationKeys(MissionNavigator navigator)
         {
             if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.CloseBraces))
             {
-                _navigator!.CycleNext();
+                navigator.CycleNext();
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.OpenBraces))
             {
-                _navigator!.CyclePrevious();
+                navigator.CyclePrevious();
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M))
             {
-                _navigator!.AnnounceCurrent();
+                navigator.AnnounceCurrent();
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.N))
             {
-                _navigator!.TurnToTarget();
+                navigator.TurnToTarget();
             }
         }
 
-        private void AnnounceKeyHintOnce(float dt)
+        private void AnnounceKeyHintOnce(float dt, MissionNavigator navigator)
         {
             if (_hintDone)
             {
@@ -151,7 +174,7 @@ namespace BannerlordAccess.Hooks
                 return;
             }
 
-            if (_navigator!.HasTargets)
+            if (navigator.HasTargets)
             {
                 _hintDone = true;
                 _screenReader.Announce(

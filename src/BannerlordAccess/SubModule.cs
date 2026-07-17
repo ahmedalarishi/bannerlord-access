@@ -92,9 +92,13 @@ namespace BannerlordAccess
             }
         }
 
-        public override void OnMissionBehaviorInitialize(Mission mission)
+        // Must be the Before variant: Mission.AfterStart runs the OnBehaviorInitialize loop
+        // between the two submodule hooks, and AddMissionBehavior itself only calls
+        // OnCreated — a behavior added in OnMissionBehaviorInitialize never gets
+        // OnBehaviorInitialize (verified from the decompiled v1.4.7 Mission.AfterStart).
+        public override void OnBeforeMissionBehaviorInitialize(Mission mission)
         {
-            base.OnMissionBehaviorInitialize(mission);
+            base.OnBeforeMissionBehaviorInitialize(mission);
             try
             {
                 if (_screenReader == null)
@@ -108,7 +112,7 @@ namespace BannerlordAccess
             }
             catch (Exception exception)
             {
-                Log.Error("OnMissionBehaviorInitialize failed.", exception);
+                Log.Error("OnBeforeMissionBehaviorInitialize failed.", exception);
             }
         }
 
