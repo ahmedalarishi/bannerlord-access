@@ -15,10 +15,79 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     /// </summary>
     internal static class ViewModelChangeRouting
     {
+        /// <summary>
+        /// Attaches to EVERY typed change event a ViewModel exposes. TW setters fire only
+        /// the variant matching the property's type (bool properties fire ONLY
+        /// PropertyChangedWithBoolValue, etc. — the verified-API caveat), so all of them
+        /// must be covered or bool/number changes go unheard.
+        /// </summary>
         private sealed class Subscription
         {
-            public PropertyChangedWithValueEventHandler? WithValueHandler;
-            public PropertyChangedEventHandler? PlainHandler;
+            private PropertyChangedWithValueEventHandler? _withValue;
+            private PropertyChangedWithBoolValueEventHandler? _withBool;
+            private PropertyChangedWithIntValueEventHandler? _withInt;
+            private PropertyChangedWithFloatValueEventHandler? _withFloat;
+            private PropertyChangedWithUIntValueEventHandler? _withUInt;
+            private PropertyChangedWithDoubleValueEventHandler? _withDouble;
+            private PropertyChangedWithColorValueEventHandler? _withColor;
+            private PropertyChangedWithVec2ValueEventHandler? _withVec2;
+            private PropertyChangedEventHandler? _plain;
+
+            public bool IsAttached => _withValue != null;
+
+            public void Attach(ViewModel viewModel, Action<string?> route)
+            {
+                if (IsAttached)
+                {
+                    return;
+                }
+
+                _withValue = (s, e) => route(e.PropertyName);
+                _withBool = (s, e) => route(e.PropertyName);
+                _withInt = (s, e) => route(e.PropertyName);
+                _withFloat = (s, e) => route(e.PropertyName);
+                _withUInt = (s, e) => route(e.PropertyName);
+                _withDouble = (s, e) => route(e.PropertyName);
+                _withColor = (s, e) => route(e.PropertyName);
+                _withVec2 = (s, e) => route(e.PropertyName);
+                _plain = (s, e) => route(e?.PropertyName);
+                viewModel.PropertyChangedWithValue += _withValue;
+                viewModel.PropertyChangedWithBoolValue += _withBool;
+                viewModel.PropertyChangedWithIntValue += _withInt;
+                viewModel.PropertyChangedWithFloatValue += _withFloat;
+                viewModel.PropertyChangedWithUIntValue += _withUInt;
+                viewModel.PropertyChangedWithDoubleValue += _withDouble;
+                viewModel.PropertyChangedWithColorValue += _withColor;
+                viewModel.PropertyChangedWithVec2Value += _withVec2;
+                viewModel.PropertyChanged += _plain;
+            }
+
+            public void Detach(ViewModel viewModel)
+            {
+                if (!IsAttached)
+                {
+                    return;
+                }
+
+                viewModel.PropertyChangedWithValue -= _withValue;
+                viewModel.PropertyChangedWithBoolValue -= _withBool;
+                viewModel.PropertyChangedWithIntValue -= _withInt;
+                viewModel.PropertyChangedWithFloatValue -= _withFloat;
+                viewModel.PropertyChangedWithUIntValue -= _withUInt;
+                viewModel.PropertyChangedWithDoubleValue -= _withDouble;
+                viewModel.PropertyChangedWithColorValue -= _withColor;
+                viewModel.PropertyChangedWithVec2Value -= _withVec2;
+                viewModel.PropertyChanged -= _plain;
+                _withValue = null;
+                _withBool = null;
+                _withInt = null;
+                _withFloat = null;
+                _withUInt = null;
+                _withDouble = null;
+                _withColor = null;
+                _withVec2 = null;
+                _plain = null;
+            }
         }
 
         private static readonly ConditionalWeakTable<ViewModel, Subscription> Subscriptions =
@@ -32,22 +101,13 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             }
 
             Subscription subscription = Subscriptions.GetOrCreateValue(dataSource);
-            if (subscription.WithValueHandler != null)
+            if (subscription.IsAttached)
             {
                 return; // already subscribed (movie reloaded on the same VM)
             }
 
             var childProperties = SubModule.Coordinator?.GetChildSubscriptionProperties(dataSource);
-            subscription.WithValueHandler = (sender, args) =>
-            {
-                OnHostChanged(dataSource, childProperties, args.PropertyName);
-            };
-            subscription.PlainHandler = (sender, args) =>
-            {
-                OnHostChanged(dataSource, childProperties, args?.PropertyName);
-            };
-            dataSource.PropertyChangedWithValue += subscription.WithValueHandler;
-            dataSource.PropertyChanged += subscription.PlainHandler;
+            subscription.Attach(dataSource, propertyName => OnHostChanged(dataSource, childProperties, propertyName));
 
             // Children mutated in place fire events only on themselves — route those to the
             // host so its descriptor decides. Subscribe the children that already exist;
@@ -93,15 +153,12 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             }
 
             Subscription childSubscription = Subscriptions.GetOrCreateValue(child);
-            if (childSubscription.WithValueHandler != null)
+            if (childSubscription.IsAttached)
             {
                 return;
             }
 
-            childSubscription.WithValueHandler = (sender, args) => Route(host, args.PropertyName);
-            childSubscription.PlainHandler = (sender, args) => Route(host, args?.PropertyName);
-            child.PropertyChangedWithValue += childSubscription.WithValueHandler;
-            child.PropertyChanged += childSubscription.PlainHandler;
+            childSubscription.Attach(child, propertyName => Route(host, propertyName));
             SubModule.Log.Debug($"Child change events subscribed: {host.GetType().Name}.{childProperty} ({child.GetType().Name}).");
         }
 
@@ -112,18 +169,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 return;
             }
 
-            if (subscription.WithValueHandler != null)
-            {
-                dataSource.PropertyChangedWithValue -= subscription.WithValueHandler;
-                subscription.WithValueHandler = null;
-            }
-
-            if (subscription.PlainHandler != null)
-            {
-                dataSource.PropertyChanged -= subscription.PlainHandler;
-                subscription.PlainHandler = null;
-            }
-
+            subscription.Detach(dataSource);
             Subscriptions.Remove(dataSource);
         }
 

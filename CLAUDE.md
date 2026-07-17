@@ -352,6 +352,10 @@ Registered:
 - **Training field status (user round)**: first objective announced ✓; progressing requires physically walking to a weapon rack — the 3D-navigation frontier, as expected. The `ObjectiveItems` list (per-discipline training progress) is a future composer refinement.
 - **Missions vs map, architecture answer (user question)**: fundamentally different engines — campaign map = `MapScreen` (party simulation, GameMenus, time control; our status keys + menu narration live here) vs missions = `MissionScreen`/`Mission`/`Agent` (real-time 3D scenes with their own HUD VMs and hotkey categories; F1-F8 are battle orders). The mod already splits on screen type; mission narration is its own toolkit (MissionBehavior hooks per the original architecture) — position/direction/interaction narration is designed there, not shared with the map.
 
+## The typed-events caveat bit us exactly as documented (2026-07-17, fixed, 142 tests, deployed)
+
+Tutorial hints stayed silent through two fix rounds; the diagnostic logging pinned it: string events (TitleText/DescriptionText) arrived, **bool events (IsEnabled/IsVisible) never did** — because `ViewModelChangeRouting` subscribed only the generic class-typed `PropertyChangedWithValue` + plain `PropertyChanged`, and TW bool setters fire ONLY `PropertyChangedWithBoolValue` (the exact caveat recorded in this file's verified-API section since day one). `TutorialItemVM.Init` sets `IsEnabled = true` (decompile-verified) — that gate event was in the unsubscribed channel, so the composer always saw disabled items. Fix: the routing now attaches **all nine event variants** (generic, plain, bool, int, float, uint, double, color, Vec2) via a `Subscription.Attach/Detach` encapsulation. The composer-silence + child-subscription Debug diagnostics stay in as permanent visibility.
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.
