@@ -362,6 +362,21 @@ Tutorial hints stayed silent through two fix rounds; the diagnostic logging pinn
 - Keycap-icon speech (`General\Keys\X` img tags → spoken key names, camel-case split) + the StepCountText "DISABLED" sentinel filter + overlay attach announcements all user-verified this round.
 - **Current keymap summary**: arrows move/browse (Up past top re-reads context), Space activates (suppressed where the game owns it), digits choose conversation answers, Enter/Escape native per screen, Tab/Shift+Tab option categories, F6-F9 status (map + character creation), Ctrl+O objectives.
 
+## CURRENT STATE (2026-07-17) — read this first in a new session
+
+**Everything below this section is history/detail; this is the live snapshot.**
+
+**Works, user-verified in the field**: main menu; Options (tabs, typed values, adjustment); all dialogs (single/text/multi-selection incl. Space-toggled choice lists); full character creation (culture/story stages with effects, live clan-name readback, review rows, announce-only facegen); campaign map (arrival + F6-F9 status keys incl. F9 hero stats, also active in creation); conversations (speaker + line, re-read on advance, digit answer selection — Space/Enter are the game's continue, verified collision); settlement/encounter GameMenus; pause menu everywhere; overlays (training objectives + tutorial hints with spoken key names, attach-state announcements, Ctrl+O on-demand review). 149 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint.
+
+**Deploy loop**: `tools\deploy.ps1` (build + copy into the game), `tools\run-bannerlord.ps1` (launcher-bypassing start, auto-syncs Workshop Harmony into Modules\). Logs: `Modules\BannerlordAccess\Logs\BannerlordAccess.log` — every unregistered screen, attach/detach, purge, and overlay silence is recorded; read it after every user test round.
+
+**The method that works (keep it)**: decompile-verify every VM/property/key before coding (ilspycmd 9.1.0.7988 + `DOTNET_ROLL_FORWARD=LatestMajor`); red-green TDD for every generic mechanic; screens ship as data-only registrations in `KnownScreens.cs`; user tests in-game and reports numbered notes; fix root causes (the typed-events caveat, the Space-continue collision, and the config-save saga are the cautionary tales — all documented below).
+
+**Next candidates, user-priority order**:
+1. **Mission/training-field 3D navigation design** (the standing frontier): direction + distance from the player agent to objective markers via the game-data seam (`Agent.Position`, mission behaviors); the design conversation hasn't happened yet.
+2. **Map travel design**: settlement-list + command-based travel (the game's own SetMoveGoToSettlement-style API) instead of cursor simulation.
+3. Smaller registrations queued: `SaveLoadVM` (load non-latest saves), map-bar VMs, toasts (`GameNotificationVM` — overlay mechanism ready), mission-safe status keys (modifier combos), the appearance pass (gender/voice/sliders/color classifier — palettes exposed as ARGB uint lists).
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.
