@@ -311,6 +311,26 @@ namespace BannerlordAccess.Narration
                 {
                     IsOverlay = true,
                     ReannounceOnPropertyChange = new[] { "CurrentObjectiveExplanationText" },
+                    // Attach: the panel's static context (the hold-Tab-to-leave instruction)
+                    // plus the first objective. Changes: just the new objective.
+                    OverlayAttachComposer = (viewModel, log) =>
+                    {
+                        string? leave = ReflectionAccess.ReadProperty<string>(viewModel, "LeaveAnyTimeText", log);
+                        string? objective = ReflectionAccess.ReadProperty<string>(
+                            viewModel, "CurrentObjectiveExplanationText", log);
+                        var parts = new System.Collections.Generic.List<string> { "Training field" };
+                        if (!string.IsNullOrEmpty(leave))
+                        {
+                            parts.Add(leave!);
+                        }
+
+                        if (!string.IsNullOrEmpty(objective))
+                        {
+                            parts.Add($"Objective. {objective}");
+                        }
+
+                        return parts.Count > 1 ? string.Join(". ", parts) : null;
+                    },
                     OverlayComposer = (viewModel, log) =>
                     {
                         string? text = ReflectionAccess.ReadProperty<string>(

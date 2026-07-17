@@ -121,9 +121,13 @@ namespace BannerlordAccess.Narration
             if (descriptor.IsOverlay)
             {
                 _overlays.RemoveAll(o => ReferenceEquals(o.ViewModel, dataSource));
-                _overlays.Add(new OverlayEntry(dataSource, descriptor, isAlive ?? AlwaysAvailable));
+                var entry = new OverlayEntry(dataSource, descriptor, isAlive ?? AlwaysAvailable);
+                _overlays.Add(entry);
                 _log.Info($"Overlay narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}').");
-                return; // Overlays never own the stack and stay silent until content changes.
+                // Describe the initial state when the panel arrives with content (empty
+                // composers keep boot-time hosts silent).
+                AnnounceOverlay(entry, "attach", entry.Descriptor.OverlayAttachComposer);
+                return; // Overlays never own the stack; afterwards they speak only on changes.
             }
 
             _contexts.RemoveAll(c => ReferenceEquals(c.ViewModel, dataSource)); // reload replaces, never duplicates
@@ -284,11 +288,13 @@ namespace BannerlordAccess.Narration
             return false;
         }
 
-        private void AnnounceOverlay(OverlayEntry overlay, string changedProperty)
+        private void AnnounceOverlay(
+            OverlayEntry overlay, string changedProperty, Func<object, LogService, string?>? preferredComposer = null)
         {
-            string? text = overlay.Descriptor.OverlayComposer != null
+            Func<object, LogService, string?>? composer = preferredComposer ?? overlay.Descriptor.OverlayComposer;
+            string? text = composer != null
                 ? ReflectionAccess.Guard<string?>(_log, "overlay composition", null,
-                    () => overlay.Descriptor.OverlayComposer(overlay.ViewModel, _log))
+                    () => composer(overlay.ViewModel, _log))
                 : null;
             if (!string.IsNullOrEmpty(text))
             {

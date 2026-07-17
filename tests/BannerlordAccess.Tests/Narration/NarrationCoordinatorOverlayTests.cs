@@ -36,15 +36,57 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void OverlayLoad_TakesNoContext_AnnouncesNothing()
+        public void OverlayLoad_TakesNoContext_ButAnnouncesInitialContent()
         {
+            // The training objectives panel arrives with content already set (the leave
+            // instruction, the first objective) — attach must describe that initial state.
             RegisterObjectiveOverlay();
             var coordinator = CreateCoordinator();
 
-            coordinator.OnMovieLoaded("TrainingFieldObjectives", new FakeNoticeViewModel());
+            coordinator.OnMovieLoaded(
+                "TrainingFieldObjectives",
+                new FakeNoticeViewModel { NoticeContentText = "Choose a weapon." });
 
             Assert.False(coordinator.HasActiveNavigation);
+            Assert.Equal("Objective. Choose a weapon.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void OverlayLoad_WithEmptyContent_StaysSilent()
+        {
+            // The tutorial hint host loads at boot with nothing to show.
+            RegisterObjectiveOverlay();
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded(
+                "TrainingFieldObjectives",
+                new FakeNoticeViewModel { NoticeContentText = string.Empty });
+
             Assert.Empty(_screenReader.Announced);
+        }
+
+        [Fact]
+        public void OverlayAttachComposer_TakesPrecedenceAtAttach_ChangesUseTheRegularComposer()
+        {
+            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Objective")
+            {
+                IsOverlay = true,
+                ReannounceOnPropertyChange = new[] { "NoticeContentText" },
+                OverlayAttachComposer = (vm, log) =>
+                    $"Training field. Hold Tab to leave. {(vm as FakeNoticeViewModel)?.NoticeContentText}",
+                OverlayComposer = (vm, log) => $"Objective. {(vm as FakeNoticeViewModel)?.NoticeContentText}",
+            });
+            var overlay = new FakeNoticeViewModel { NoticeContentText = "Choose a weapon." };
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("TrainingFieldObjectives", overlay);
+            Assert.Equal(
+                "Training field. Hold Tab to leave. Choose a weapon.",
+                _screenReader.Announced.Last().Text);
+
+            overlay.NoticeContentText = "Go to the archery range.";
+            coordinator.OnViewModelPropertyChanged(overlay, "NoticeContentText");
+            Assert.Equal("Objective. Go to the archery range.", _screenReader.Announced.Last().Text);
         }
 
         [Fact]
@@ -103,10 +145,11 @@ namespace BannerlordAccess.Tests.Narration
             var coordinator = CreateCoordinator();
             coordinator.OnMovieLoaded("TrainingFieldObjectives", overlay);
             coordinator.OnMovieReleased(overlay);
+            int afterRelease = _screenReader.Announced.Count;
 
             coordinator.OnViewModelPropertyChanged(overlay, "NoticeContentText");
 
-            Assert.Empty(_screenReader.Announced);
+            Assert.Equal(afterRelease, _screenReader.Announced.Count);
         }
 
         [Fact]
@@ -116,10 +159,11 @@ namespace BannerlordAccess.Tests.Narration
             var overlay = new FakeNoticeViewModel { NoticeContentText = "Text." };
             var coordinator = CreateCoordinator();
             coordinator.OnMovieLoaded("TrainingFieldObjectives", overlay);
+            int afterAttach = _screenReader.Announced.Count;
 
             coordinator.OnViewModelPropertyChanged(overlay, "SomethingElse");
 
-            Assert.Empty(_screenReader.Announced);
+            Assert.Equal(afterAttach, _screenReader.Announced.Count);
         }
     }
 }

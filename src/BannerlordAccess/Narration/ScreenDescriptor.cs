@@ -148,6 +148,13 @@ namespace BannerlordAccess.Narration
         /// property change; return null or empty to stay silent.
         /// </summary>
         public Func<object, LogService, string?>? OverlayComposer { get; set; }
+
+        /// <summary>
+        /// Builds the overlay's announcement at attach time — for panels that arrive with
+        /// static context text worth hearing once (the training field's leave instruction).
+        /// Falls back to OverlayComposer when null.
+        /// </summary>
+        public Func<object, LogService, string?>? OverlayAttachComposer { get; set; }
     }
 
     /// <summary>
