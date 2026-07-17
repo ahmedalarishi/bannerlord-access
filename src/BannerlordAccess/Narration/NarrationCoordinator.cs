@@ -308,6 +308,36 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// On-demand review of every live overlay's full state (objectives, hints) — bound
+        /// to a hotkey. Speaks "No objectives." when nothing composes, so the key always
+        /// gives feedback.
+        /// </summary>
+        public void AnnounceOverlays()
+        {
+            PurgeDeadContexts();
+            bool announcedAny = false;
+            foreach (OverlayEntry overlay in _overlays)
+            {
+                Func<object, LogService, string?>? composer =
+                    overlay.Descriptor.OverlayAttachComposer ?? overlay.Descriptor.OverlayComposer;
+                string? text = composer == null
+                    ? null
+                    : ReflectionAccess.Guard<string?>(_log, "overlay review composition", null,
+                        () => composer(overlay.ViewModel, _log));
+                if (!string.IsNullOrEmpty(text))
+                {
+                    _screenReader.Announce(text!, AnnouncementPriority.Interrupt);
+                    announcedAny = true;
+                }
+            }
+
+            if (!announcedAny)
+            {
+                _screenReader.Announce("No objectives.", AnnouncementPriority.Interrupt);
+            }
+        }
+
+        /// <summary>
         /// A screen was popped. Screens closing without ReleaseMovie leave a dead top
         /// context; purge those and re-announce whatever screen is now in charge so the
         /// user immediately knows where they are.

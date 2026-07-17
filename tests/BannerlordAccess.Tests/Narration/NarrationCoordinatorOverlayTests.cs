@@ -153,6 +153,39 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void AnnounceOverlays_ReadsLiveOverlayState_OnDemand()
+        {
+            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Objective")
+            {
+                IsOverlay = true,
+                ReannounceOnPropertyChange = new[] { "NoticeContentText" },
+                OverlayAttachComposer = (vm, log) =>
+                    $"Training field. Hold Tab to leave. {(vm as FakeNoticeViewModel)?.NoticeContentText}",
+                OverlayComposer = (vm, log) => $"Objective. {(vm as FakeNoticeViewModel)?.NoticeContentText}",
+            });
+            var overlay = new FakeNoticeViewModel { NoticeContentText = "Choose a weapon." };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("TrainingFieldObjectives", overlay);
+            overlay.NoticeContentText = "Go to the archery range."; // read live, never cached
+
+            coordinator.AnnounceOverlays();
+
+            var last = _screenReader.Announced.Last();
+            Assert.Equal("Training field. Hold Tab to leave. Go to the archery range.", last.Text);
+            Assert.Equal(AnnouncementPriority.Interrupt, last.Priority);
+        }
+
+        [Fact]
+        public void AnnounceOverlays_WithNothingToReport_SaysSo()
+        {
+            var coordinator = CreateCoordinator();
+
+            coordinator.AnnounceOverlays();
+
+            Assert.Equal("No objectives.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
         public void UndeclaredOverlayProperty_StaysSilent()
         {
             RegisterObjectiveOverlay();

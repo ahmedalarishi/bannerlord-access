@@ -356,6 +356,12 @@ Registered:
 
 Tutorial hints stayed silent through two fix rounds; the diagnostic logging pinned it: string events (TitleText/DescriptionText) arrived, **bool events (IsEnabled/IsVisible) never did** — because `ViewModelChangeRouting` subscribed only the generic class-typed `PropertyChangedWithValue` + plain `PropertyChanged`, and TW bool setters fire ONLY `PropertyChangedWithBoolValue` (the exact caveat recorded in this file's verified-API section since day one). `TutorialItemVM.Init` sets `IsEnabled = true` (decompile-verified) — that gate event was in the unsubscribed channel, so the composer always saw disabled items. Fix: the routing now attaches **all nine event variants** (generic, plain, bool, int, float, uint, double, color, Vec2) via a `Subscription.Attach/Detach` encapsulation. The composer-silence + child-subscription Debug diagnostics stay in as permanent visibility.
 
+## Ctrl+O objective review + hint key names (2026-07-17, 149 tests, deployed)
+
+- **Ctrl+O** (user request; first modifier-combo key per the convention): re-announces every live overlay's full state on demand — the training field speaks its leave instruction + current objective; "No objectives." when nothing composes. Works everywhere including missions (checked before the context gate in NavigationHotkeys).
+- Keycap-icon speech (`General\Keys\X` img tags → spoken key names, camel-case split) + the StepCountText "DISABLED" sentinel filter + overlay attach announcements all user-verified this round.
+- **Current keymap summary**: arrows move/browse (Up past top re-reads context), Space activates (suppressed where the game owns it), digits choose conversation answers, Enter/Escape native per screen, Tab/Shift+Tab option categories, F6-F9 status (map + character creation), Ctrl+O objectives.
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.

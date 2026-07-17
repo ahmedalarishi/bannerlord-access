@@ -21,6 +21,17 @@ namespace BannerlordAccess.Input
 
         public void Tick()
         {
+            // Ctrl+O: review objectives/hints on demand — works everywhere, including
+            // missions where no navigation context exists (modifier combo per keybind
+            // convention; O is unbound with Ctrl held in the game's key categories).
+            bool ctrlHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftControl)
+                            || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightControl);
+            if (ctrlHeld && TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.O))
+            {
+                _coordinator.AnnounceOverlays();
+                return;
+            }
+
             if (!_coordinator.HasActiveNavigation)
             {
                 return;
