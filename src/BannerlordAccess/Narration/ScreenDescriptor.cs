@@ -77,6 +77,15 @@ namespace BannerlordAccess.Narration
         public bool SuppressEnterActivation { get; set; }
 
         /// <summary>
+        /// Leave bare Space to the game too (conversations bind it as a continue key —
+        /// activating on it would skip the NPC's voiced reply).
+        /// </summary>
+        public bool SuppressBareSpaceActivation { get; set; }
+
+        /// <summary>Number keys 1-9 activate the Nth visible item (conversation answers).</summary>
+        public bool DigitItemActivation { get; set; }
+
+        /// <summary>
         /// String properties on the ViewModel itself, spoken (in order) right after the screen
         /// name when the screen attaches — the body of a popup/notice. Read live on every use.
         /// </summary>

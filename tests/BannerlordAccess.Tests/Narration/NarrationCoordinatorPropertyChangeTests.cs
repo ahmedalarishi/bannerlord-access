@@ -114,6 +114,72 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void DigitActivation_ChoosesTheNthVisibleAnswer()
+        {
+            // Conversations: Space/Enter are the game's continue keys (they would skip the
+            // NPC's voiced reply), so answers are chosen by number.
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Conversation")
+            {
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ItemActivateMethod = "ExecuteSelectCulture",
+                DigitItemActivation = true,
+                SuppressBareSpaceActivation = true,
+            });
+            var stage = new FakeCultureStage();
+            stage.Cultures.Add(new FakeCulture("First answer", string.Empty));
+            stage.Cultures.Add(new FakeCulture("Second answer", string.Empty));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", stage);
+
+            coordinator.ActivateItemAtPosition(2);
+
+            Assert.True(stage.Cultures[1].IsSelected);
+            Assert.False(stage.Cultures[0].IsSelected);
+        }
+
+        [Fact]
+        public void DigitActivation_OutOfRange_DoesNothing()
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Conversation")
+            {
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ItemActivateMethod = "ExecuteSelectCulture",
+                DigitItemActivation = true,
+            });
+            var stage = new FakeCultureStage();
+            stage.Cultures.Add(new FakeCulture("Only answer", string.Empty));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", stage);
+            int before = _screenReader.Announced.Count;
+
+            coordinator.ActivateItemAtPosition(5);
+
+            Assert.False(stage.Cultures[0].IsSelected);
+            Assert.Equal(before, _screenReader.Announced.Count);
+        }
+
+        [Fact]
+        public void DigitActivation_IgnoredWhenDescriptorDoesNotOptIn()
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Plain menu")
+            {
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ItemActivateMethod = "ExecuteSelectCulture",
+            });
+            var stage = new FakeCultureStage();
+            stage.Cultures.Add(new FakeCulture("Item", string.Empty));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("Menu", stage);
+
+            coordinator.ActivateItemAtPosition(1);
+
+            Assert.False(stage.Cultures[0].IsSelected);
+        }
+
+        [Fact]
         public void UndeclaredPropertyChange_AnnouncesNothing()
         {
             RegisterNarrativeLikeStage();

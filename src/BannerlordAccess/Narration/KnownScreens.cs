@@ -196,20 +196,24 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "CurrentCharacterNameLbl", "DialogText" },
                     ReannounceOnPropertyChange = new[] { "DialogText" },
-                    // Lines without choices just continue on Enter; the hint reflects that.
+                    // Lines without choices just continue; Space AND Enter are both the
+                    // game's continue keys (verified: ConversationHotKeyCategory), so answers
+                    // are chosen by number — activating on Space would skip the voiced reply.
                     DynamicAttachHint = (viewModel, log) =>
                     {
                         var answers = ReflectionAccess.ReadProperty<object>(viewModel, "AnswerList", log)
                             as System.Collections.IList;
                         return answers == null || answers.Count == 0
                             ? "Press Enter to continue."
-                            : "Up and down browse answers, Space selects, Enter continues.";
+                            : "Up and down browse answers, press the answer's number to choose it.";
                     },
                     ListPropertyName = "AnswerList",
                     ItemTextProperty = "ItemText",
                     ItemEnabledProperty = "IsEnabled",
                     ItemActivateMethod = "ExecuteAction",
                     SuppressEnterActivation = true,
+                    SuppressBareSpaceActivation = true,
+                    DigitItemActivation = true,
                 });
 
             // Campaign options (escape menu -> Campaign options; movie 'CampaignOptions').

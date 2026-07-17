@@ -57,13 +57,41 @@ namespace BannerlordAccess.Input
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Space))
             {
-                _coordinator.ActivateCurrentItem();
+                // Conversations reserve Space as the game's continue key.
+                if (!_coordinator.BareSpaceActivationSuppressed)
+                {
+                    _coordinator.ActivateCurrentItem();
+                }
+            }
+            else if (TryGetPressedDigit(out int digit))
+            {
+                _coordinator.ActivateItemAtPosition(digit);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Enter)
                      || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.NumpadEnter))
             {
                 _coordinator.Activate();
             }
+        }
+
+        private static bool TryGetPressedDigit(out int digit)
+        {
+            InputKey[] digitKeys =
+            {
+                InputKey.D1, InputKey.D2, InputKey.D3, InputKey.D4, InputKey.D5,
+                InputKey.D6, InputKey.D7, InputKey.D8, InputKey.D9,
+            };
+            for (int i = 0; i < digitKeys.Length; i++)
+            {
+                if (TaleWorlds.InputSystem.Input.IsKeyPressed(digitKeys[i]))
+                {
+                    digit = i + 1;
+                    return true;
+                }
+            }
+
+            digit = 0;
+            return false;
         }
     }
 }

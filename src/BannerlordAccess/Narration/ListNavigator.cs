@@ -41,6 +41,19 @@ namespace BannerlordAccess.Narration
 
         public string MovePrevious() => Move(-1);
 
+        /// <summary>Focus the item at a zero-based visible position without announcing.</summary>
+        public bool TryFocusVisiblePosition(int visiblePosition)
+        {
+            List<int> visible = GetVisibleIndices();
+            if (visiblePosition < 0 || visiblePosition >= visible.Count)
+            {
+                return false;
+            }
+
+            _currentAbsoluteIndex = visible[visiblePosition];
+            return true;
+        }
+
         public string ReadCurrent()
         {
             List<int> visible = GetVisibleIndices();

@@ -329,6 +329,12 @@ User feedback round on conversations (brother dialog + story choices confirmed w
 
 **Next major block (user priority): tutorial/training-field accessibility** — register `StoryMode.ViewModelCollection.Missions.TrainingFieldObjectivesVM` (movie 'TrainingFieldObjectives'; objective texts) and `SandBox.ViewModelCollection.Tutorial.TutorialVM` (movie 'TutorialScreen'; the hint panels on the screen — content swaps via properties, so ReannounceOnPropertyChange applies). Mouse-instruction hints get read verbatim first; keyboard translations documented per hint as discovered. Mission-safe status keys + the 3D-navigation design (spatial audio / waypoint announcements) are the deep parts of the mission milestone. Map movement design (settlement-list travel via the game's own SetMoveGoToSettlement-style API) remains the other big design conversation.
 
+## Conversation Space-skip root cause + digit selection (2026-07-17, 135 tests, deployed)
+
+User field-diagnosis (via mouse comparison) confirmed by decompile: **`ConversationHotKeyCategory` binds ContinueKey = Space AND Enter AND NumpadEnter** — our Space-selects collided, choosing the answer and instantly continuing past the NPC's voiced reply in one press. Modifier combos can't fix it (TW hotkeys fire on the base key regardless of modifiers). Fix shipped: **conversation answers are chosen by number keys 1-9** (unbound in conversations — verified), bare Space/Enter stay the game's continue. New generic descriptor mechanics: `SuppressBareSpaceActivation`, `DigitItemActivation` + `NarrationCoordinator.ActivateItemAtPosition(oneBased)` + `ListNavigator.TryFocusVisiblePosition`. Conversation hint now says "press the answer's number to choose it."
+
+**F9-during-creation verified truthful-but-static**: `CharacterCreationManager.ApplyFinalEffects()` applies all story-choice gains **only at creation finalize** (decompile-verified, line ~309) — during creation the hero's attributes genuinely stay at base values, so no code change; per-choice effect texts + the review stage + F9 on the map after creation cover the need. The UI's side panel shows highlight pips (no numeric totals in its VMs), which is what was seen there.
+
 ## Later phases
 
 - Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.

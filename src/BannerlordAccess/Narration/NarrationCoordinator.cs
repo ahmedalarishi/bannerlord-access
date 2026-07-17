@@ -284,6 +284,37 @@ namespace BannerlordAccess.Narration
             ActivateItemOn(context);
         }
 
+        /// <summary>True while the top screen reserves bare Space for the game (conversations).</summary>
+        public bool BareSpaceActivationSuppressed
+        {
+            get
+            {
+                PurgeDeadContexts();
+                return Top?.Descriptor.SuppressBareSpaceActivation == true;
+            }
+        }
+
+        /// <summary>
+        /// Number key: activate the item at a one-based visible position — how conversation
+        /// answers are chosen, since Space and Enter are the game's continue keys there.
+        /// Only descriptors that opt in respond.
+        /// </summary>
+        public void ActivateItemAtPosition(int oneBasedPosition)
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null || !context.IsAvailable() || context.Navigator == null
+                || !context.Descriptor.DigitItemActivation)
+            {
+                return;
+            }
+
+            if (context.Navigator.TryFocusVisiblePosition(oneBasedPosition - 1))
+            {
+                ActivateItemOn(context);
+            }
+        }
+
         private void ActivateItemOn(NarrationContext context)
         {
             ActivationResult result = context.Navigator!.Activate();
