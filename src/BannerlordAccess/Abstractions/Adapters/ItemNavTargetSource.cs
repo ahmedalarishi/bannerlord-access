@@ -1,0 +1,73 @@
+using System.Collections.Generic;
+using BannerlordAccess.Services;
+using TaleWorlds.Engine;
+using TaleWorlds.Library;
+using TaleWorlds.MountAndBlade;
+
+namespace BannerlordAccess.Abstractions.Adapters
+{
+    /// <summary>
+    /// Pickable items lying in the world (weapon racks, dropped weapons) as "Items"
+    /// navigation targets, named by their actual item ("Hunting Bow"). Radius-limited so
+    /// battlefields don't flood the list. Re-scans live per query.
+    /// </summary>
+    public sealed class ItemNavTargetSource : IMissionNavTargetSource
+    {
+        private const float MaxDistanceMeters = 50f;
+
+        private readonly LogService _log;
+
+        public ItemNavTargetSource(LogService log)
+        {
+            _log = log;
+        }
+
+        public void Collect(List<NavTarget> into)
+        {
+            Mission? mission = Mission.Current;
+            Agent? player = Agent.Main;
+            if (mission?.Scene == null || player == null)
+            {
+                return;
+            }
+
+            Vec3 playerPosition = player.Position;
+            var entities = new List<GameEntity>();
+            mission.Scene.GetEntities(ref entities);
+            foreach (GameEntity entity in entities)
+            {
+                SpawnedItemEntity? item = entity.GetFirstScriptOfType<SpawnedItemEntity>();
+                if (item == null)
+                {
+                    continue;
+                }
+
+                string? name = item.WeaponCopy.Item?.Name?.ToString();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+
+                var origin = entity.GetGlobalFrame().origin;
+                if (!WithinRange(playerPosition, origin))
+                {
+                    continue;
+                }
+
+                into.Add(new NavTarget(
+                    $"item:{origin.x:F0}:{origin.y:F0}:{origin.z:F0}:{name}",
+                    name!,
+                    origin.x, origin.y, origin.z,
+                    NavTargetCategories.Items));
+            }
+        }
+
+        private static bool WithinRange(Vec3 player, Vec3 target)
+        {
+            double dx = target.x - player.x;
+            double dy = target.y - player.y;
+            double dz = target.z - player.z;
+            return dx * dx + dy * dy + dz * dz <= MaxDistanceMeters * MaxDistanceMeters;
+        }
+    }
+}

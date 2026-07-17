@@ -2,19 +2,30 @@ using System.Collections.Generic;
 
 namespace BannerlordAccess.Abstractions
 {
+    /// <summary>Category names for grouped target browsing (Shift+brackets switch groups).</summary>
+    public static class NavTargetCategories
+    {
+        public const string PointsOfInterest = "Points of interest";
+        public const string Items = "Items";
+        public const string Characters = "Characters";
+    }
+
     /// <summary>
     /// A navigable point of interest in the current mission, re-read live on every query —
     /// positions are never cached across announcements.
     /// </summary>
     public sealed class NavTarget
     {
-        public NavTarget(string id, string name, float x, float y, float z)
+        public NavTarget(
+            string id, string name, float x, float y, float z,
+            string category = NavTargetCategories.PointsOfInterest)
         {
             Id = id;
             Name = name;
             X = x;
             Y = y;
             Z = z;
+            Category = category;
         }
 
         /// <summary>Stable identity across re-queries (selection survives list reordering).</summary>
@@ -27,6 +38,8 @@ namespace BannerlordAccess.Abstractions
         public float Y { get; }
 
         public float Z { get; }
+
+        public string Category { get; }
     }
 
     /// <summary>Live player pose: position plus the ground-plane facing direction.</summary>

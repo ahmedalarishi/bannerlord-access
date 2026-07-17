@@ -240,6 +240,82 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(_appliedFacings);
         }
 
+        private void AddTwoItems()
+        {
+            _source.Targets.Add(new NavTarget("sword", "Practice sword", 0f, 5f, 0f, NavTargetCategories.Items));
+            _source.Targets.Add(new NavTarget("bow1", "Hunting bow", 0f, 6f, 0f, NavTargetCategories.Items));
+        }
+
+        [Fact]
+        public void CategoryCycleWalksFirstAppearanceOrderAndAnnouncesCounts()
+        {
+            AddThreeTargets();
+            AddTwoItems();
+            var navigator = CreateNavigator();
+
+            navigator.CycleCategoryNext();
+            Assert.Equal("Items: 2 targets.", _reader.Announced.Last().Text);
+            Assert.Equal(AnnouncementPriority.Interrupt, _reader.Announced.Last().Priority);
+
+            navigator.CycleCategoryNext(); // wraps back to the first category
+            Assert.Equal("Points of interest: 3 targets.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void CategoryCyclePreviousWrapsBackward()
+        {
+            AddThreeTargets();
+            AddTwoItems();
+            var navigator = CreateNavigator();
+
+            navigator.CycleCategoryPrevious(); // from the implicit first category, backward wraps
+            Assert.Equal("Items: 2 targets.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void TargetCyclingStaysInsideTheActiveCategory()
+        {
+            AddThreeTargets();
+            _source.Targets.Add(new NavTarget("sword", "Practice sword", 0f, 5f, 0f, NavTargetCategories.Items));
+            var navigator = CreateNavigator();
+
+            navigator.CycleCategoryNext(); // Items
+            navigator.CycleNext();
+            Assert.Equal("Practice sword, straight ahead, 5 meters, 1 of 1.", _reader.Announced.Last().Text);
+
+            navigator.CycleNext(); // wraps within the single-item category
+            Assert.Equal("Practice sword, straight ahead, 5 meters, 1 of 1.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void SwitchingCategoryResetsSelectionToNearest()
+        {
+            AddThreeTargets();
+            AddTwoItems();
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            navigator.CycleNext(); // second point of interest selected
+
+            navigator.CycleCategoryNext(); // Items
+            navigator.CycleNext();
+            Assert.Equal("Practice sword, straight ahead, 5 meters, 1 of 2.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void SingularTargetCountReadsNaturally()
+        {
+            _source.Targets.Add(new NavTarget("sword", "Practice sword", 0f, 5f, 0f, NavTargetCategories.Items));
+            CreateNavigator().CycleCategoryNext();
+            Assert.Equal("Items: 1 target.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void CategoryCycleWithNoTargetsAnnouncesHonestly()
+        {
+            CreateNavigator().CycleCategoryNext();
+            Assert.Equal("No navigation targets.", Assert.Single(_reader.Announced).Text);
+        }
+
         [Fact]
         public void HasTargetsProbesLiveSourcesSilently()
         {

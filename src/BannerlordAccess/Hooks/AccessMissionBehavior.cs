@@ -23,6 +23,17 @@ namespace BannerlordAccess.Hooks
     {
         private const float ArrivalCheckIntervalSeconds = 0.5f;
         private const float HintWindowSeconds = 5f;
+        private const float TurnStepRadians = 0.2617994f;  // 15 degrees per press
+        private const float TiltStepRadians = 0.0872665f;  // 5 degrees per press
+
+        // The game's own camera pitch limits (decompile: MissionScreen clamps to these).
+        private const float MinElevationRadians = -1.3659099f;
+        private const float MaxElevationRadians = 1.1219974f;
+
+        // CameraElevation's setter is private (CameraBearing's is public);
+        // reach it via reflection, with an honest failure log if it ever vanishes.
+        private static readonly System.Reflection.MethodInfo? ElevationSetter =
+            typeof(MissionScreen).GetProperty(nameof(MissionScreen.CameraElevation))?.SetMethod;
 
         private readonly IScreenReaderService _screenReader;
         private readonly LogService _log;
@@ -34,6 +45,9 @@ namespace BannerlordAccess.Hooks
         private bool _hintDone;
         private bool _tickFailureLogged;
         private bool _focusFailureLogged;
+        private bool _pickupFailureLogged;
+        private bool _cameraFailureLogged;
+        private bool _itemEventsSubscribed;
 
         public AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, Func<bool> narrationContextActive)
@@ -124,9 +138,21 @@ namespace BannerlordAccess.Hooks
             _navigator = new MissionNavigator(
                 _screenReader,
                 ReadPlayerState,
-                new IMissionNavTargetSource[] { new TrainingFieldNavTargetSource(_log) },
+                new IMissionNavTargetSource[]
+                {
+                    new TrainingFieldNavTargetSource(_log),
+                    new ItemNavTargetSource(_log),
+                    new CharacterNavTargetSource(_log),
+                },
                 _log,
                 ApplyFacing);
+            if (Mission != null && !_itemEventsSubscribed)
+            {
+                _itemEventsSubscribed = true;
+                Mission.OnItemPickUp += HandleItemPickUp;
+                Mission.OnItemDrop += HandleItemDrop;
+            }
+
             if (lateInitialization)
             {
                 _log.Warn("Mission navigator initialized late: OnBehaviorInitialize was skipped "
@@ -140,15 +166,80 @@ namespace BannerlordAccess.Hooks
             return _navigator;
         }
 
-        private static void PollNavigationKeys(MissionNavigator navigator)
+        public override void OnRemoveBehavior()
         {
+            if (_itemEventsSubscribed && Mission != null)
+            {
+                _itemEventsSubscribed = false;
+                Mission.OnItemPickUp -= HandleItemPickUp;
+                Mission.OnItemDrop -= HandleItemDrop;
+            }
+
+            base.OnRemoveBehavior();
+        }
+
+        private void HandleItemPickUp(Agent agent, SpawnedItemEntity item)
+        {
+            AnnounceItemEvent(agent, item, "Picked up");
+        }
+
+        private void HandleItemDrop(Agent agent, SpawnedItemEntity item)
+        {
+            AnnounceItemEvent(agent, item, "Dropped");
+        }
+
+        private void AnnounceItemEvent(Agent agent, SpawnedItemEntity? item, string verb)
+        {
+            try
+            {
+                if (agent != Agent.Main)
+                {
+                    return;
+                }
+
+                string? name = item?.WeaponCopy.Item?.Name?.ToString();
+                _screenReader.Announce(
+                    $"{verb} {(string.IsNullOrWhiteSpace(name) ? "item" : name)}.",
+                    AnnouncementPriority.Normal);
+            }
+            catch (Exception exception)
+            {
+                if (!_pickupFailureLogged)
+                {
+                    _pickupFailureLogged = true;
+                    _log.Error("Item event narration failed (further failures suppressed).", exception);
+                }
+            }
+        }
+
+        private void PollNavigationKeys(MissionNavigator navigator)
+        {
+            bool shiftHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift)
+                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightShift);
+            bool controlHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftControl)
+                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightControl);
+
             if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.CloseBraces))
             {
-                navigator.CycleNext();
+                if (shiftHeld)
+                {
+                    navigator.CycleCategoryNext();
+                }
+                else
+                {
+                    navigator.CycleNext();
+                }
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.OpenBraces))
             {
-                navigator.CyclePrevious();
+                if (shiftHeld)
+                {
+                    navigator.CycleCategoryPrevious();
+                }
+                else
+                {
+                    navigator.CyclePrevious();
+                }
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M))
             {
@@ -158,6 +249,96 @@ namespace BannerlordAccess.Hooks
             {
                 navigator.TurnToTarget();
             }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Left))
+            {
+                AdjustCamera(controlHeld, bearingDelta: -TurnStepRadians, tiltDelta: 0f);
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Right))
+            {
+                AdjustCamera(controlHeld, bearingDelta: TurnStepRadians, tiltDelta: 0f);
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Up))
+            {
+                AdjustCamera(controlHeld, bearingDelta: 0f, tiltDelta: TiltStepRadians);
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Down))
+            {
+                AdjustCamera(controlHeld, bearingDelta: 0f, tiltDelta: -TiltStepRadians);
+            }
+        }
+
+        /// <summary>
+        /// Keyboard look: arrows turn the camera in fixed steps (the player's facing and
+        /// movement follow the camera); Ctrl+any arrow levels the view. Vertical changes
+        /// announce the pitch so archery arcs are dialable by ear.
+        /// </summary>
+        private void AdjustCamera(bool snapLevel, float bearingDelta, float tiltDelta)
+        {
+            try
+            {
+                if (!(ScreenManager.TopScreen is MissionScreen missionScreen))
+                {
+                    return;
+                }
+
+                if (snapLevel)
+                {
+                    SetElevation(missionScreen, 0f);
+                    _screenReader.Announce("View leveled.", AnnouncementPriority.Interrupt);
+                    return;
+                }
+
+                if (bearingDelta != 0f)
+                {
+                    missionScreen.CameraBearing += bearingDelta;
+                    return;
+                }
+
+                float target = MathClamp(
+                    missionScreen.CameraElevation + tiltDelta, MinElevationRadians, MaxElevationRadians);
+                SetElevation(missionScreen, target);
+                _screenReader.Announce(DescribePitch(missionScreen.CameraElevation), AnnouncementPriority.Interrupt);
+            }
+            catch (Exception exception)
+            {
+                if (!_cameraFailureLogged)
+                {
+                    _cameraFailureLogged = true;
+                    _log.Error("Camera look control failed (further failures suppressed).", exception);
+                }
+            }
+        }
+
+        private void SetElevation(MissionScreen missionScreen, float value)
+        {
+            if (ElevationSetter == null)
+            {
+                if (!_cameraFailureLogged)
+                {
+                    _cameraFailureLogged = true;
+                    _log.Error("CameraElevation setter not found; vertical look control unavailable.");
+                }
+
+                return;
+            }
+
+            ElevationSetter.Invoke(missionScreen, new object[] { value });
+        }
+
+        private static string DescribePitch(float elevationRadians)
+        {
+            int degrees = (int)Math.Round(Math.Abs(elevationRadians) * 180.0 / Math.PI);
+            if (degrees < 3)
+            {
+                return "Level.";
+            }
+
+            return elevationRadians > 0f ? $"Up {degrees} degrees." : $"Down {degrees} degrees.";
+        }
+
+        private static float MathClamp(float value, float min, float max)
+        {
+            return value < min ? min : (value > max ? max : value);
         }
 
         private void AnnounceKeyHintOnce(float dt, MissionNavigator navigator)
@@ -180,8 +361,8 @@ namespace BannerlordAccess.Hooks
             {
                 _hintDone = true;
                 _screenReader.Announce(
-                    "Navigation available. Right bracket, next target. Left bracket, previous. "
-                    + "M, repeat bearing. N, face target.",
+                    "Navigation available. Brackets cycle targets. Shift brackets, categories. "
+                    + "M repeats bearing. N faces target. Arrows turn the view.",
                     AnnouncementPriority.High);
             }
         }

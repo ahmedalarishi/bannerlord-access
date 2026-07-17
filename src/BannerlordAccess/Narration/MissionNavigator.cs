@@ -25,6 +25,7 @@ namespace BannerlordAccess.Narration
         private readonly Action<float, float> _applyFacing;
 
         private string? _currentId;
+        private string? _currentCategory;
         private bool _arrivalAnnounced;
 
         public MissionNavigator(
@@ -54,6 +55,10 @@ namespace BannerlordAccess.Narration
         public void CycleNext() => Cycle(+1);
 
         public void CyclePrevious() => Cycle(-1);
+
+        public void CycleCategoryNext() => CycleCategory(+1);
+
+        public void CycleCategoryPrevious() => CycleCategory(-1);
 
         /// <summary>Re-announce the selected target from live state (repeat-bearing key).</summary>
         public void AnnounceCurrent()
@@ -168,6 +173,38 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        private void CycleCategory(int step)
+        {
+            NavPlayerState? playerState = ReadPlayerSafely();
+            if (playerState == null)
+            {
+                _screenReader.Announce("Navigation unavailable.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            List<NavTarget> all = QueryTargets(playerState.Value);
+            if (all.Count == 0)
+            {
+                _screenReader.Announce("No navigation targets.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            List<string> categories = CategoriesInFirstAppearanceOrder(all);
+            int index = _currentCategory == null ? 0 : Math.Max(0, categories.IndexOf(_currentCategory));
+            _currentCategory = categories[Modulo(index + step, categories.Count)];
+
+            // Selection belongs to the previous category; the next cycle starts at the nearest.
+            NavTarget? selected = all.FirstOrDefault(t => t.Id == _currentId);
+            if (selected == null || selected.Category != _currentCategory)
+            {
+                _currentId = null;
+            }
+
+            int count = all.Count(t => t.Category == _currentCategory);
+            string noun = count == 1 ? "target" : "targets";
+            _screenReader.Announce($"{_currentCategory}: {count} {noun}.", AnnouncementPriority.Interrupt);
+        }
+
         private bool TryGetContext(out NavPlayerState player, out List<NavTarget> targets)
         {
             targets = new List<NavTarget>();
@@ -180,14 +217,47 @@ namespace BannerlordAccess.Narration
             }
 
             player = playerState.Value;
-            targets = QueryTargets(player);
-            if (targets.Count == 0)
+            List<NavTarget> all = QueryTargets(player);
+            if (all.Count == 0)
             {
                 _screenReader.Announce("No navigation targets.", AnnouncementPriority.Interrupt);
                 return false;
             }
 
+            List<string> categories = CategoriesInFirstAppearanceOrder(all);
+            if (_currentCategory == null || !categories.Contains(_currentCategory))
+            {
+                _currentCategory = categories[0];
+            }
+
+            string category = _currentCategory;
+            targets = all.Where(t => t.Category == category).ToList();
             return true;
+        }
+
+        /// <summary>
+        /// Stable category order regardless of player movement (the target list itself is
+        /// distance-sorted): known categories by rank, anything else alphabetical after.
+        /// </summary>
+        private static List<string> CategoriesInFirstAppearanceOrder(List<NavTarget> targets)
+        {
+            return targets
+                .Select(t => t.Category)
+                .Distinct()
+                .OrderBy(CategoryRank)
+                .ThenBy(c => c, StringComparer.Ordinal)
+                .ToList();
+        }
+
+        private static int CategoryRank(string category)
+        {
+            switch (category)
+            {
+                case NavTargetCategories.PointsOfInterest: return 0;
+                case NavTargetCategories.Items: return 1;
+                case NavTargetCategories.Characters: return 2;
+                default: return 3;
+            }
         }
 
         private NavPlayerState? ReadPlayerSafely()
