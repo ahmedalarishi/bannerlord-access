@@ -93,5 +93,42 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal("Reached Bow training.", NavBearingComposer.ComposeArrival("Bow training"));
         }
+
+        [Fact]
+        public void AimHintTellsHowFarToTiltTowardTheTarget()
+        {
+            // Ground target 10 m ahead, eyes at 1.7 m, currently aiming level:
+            // the line to the target is ~9.6 degrees below the aim.
+            string composed = NavBearingComposer.ComposeTarget(
+                "Target", 0f, 0f, 0f, 0f, 1f, 0f, 10f, 0f, 1, 1,
+                eyeZ: 1.7f, aimPitchRadians: 0f);
+            Assert.Equal("Target, straight ahead, 10 meters, aim 10 degrees down, 1 of 1.", composed);
+        }
+
+        [Fact]
+        public void AimHintSaysUpWhenTargetIsAboveTheAim()
+        {
+            // Aiming 5 degrees below level at a level target line.
+            string composed = NavBearingComposer.ComposeTarget(
+                "Target", 0f, 0f, 0f, 0f, 1f, 0f, 20f, 1.7f, 1, 1,
+                eyeZ: 1.7f, aimPitchRadians: -0.0872665f);
+            Assert.Equal("Target, straight ahead, 20 meters, aim 5 degrees up, 1 of 1.", composed);
+        }
+
+        [Fact]
+        public void AimHintOmittedWhenOnTargetOrUnknown()
+        {
+            // Aim matches the target line exactly.
+            float pitchToTarget = (float)System.Math.Atan2(-1.7, 10.0);
+            string onTarget = NavBearingComposer.ComposeTarget(
+                "Target", 0f, 0f, 0f, 0f, 1f, 0f, 10f, 0f, 1, 1,
+                eyeZ: 1.7f, aimPitchRadians: pitchToTarget);
+            Assert.Equal("Target, straight ahead, 10 meters, 1 of 1.", onTarget);
+
+            // No aim supplied: hint absent.
+            string unknown = NavBearingComposer.ComposeTarget(
+                "Target", 0f, 0f, 0f, 0f, 1f, 0f, 10f, 0f, 1, 1, eyeZ: 1.7f);
+            Assert.Equal("Target, straight ahead, 10 meters, 1 of 1.", unknown);
+        }
     }
 }

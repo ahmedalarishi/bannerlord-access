@@ -47,7 +47,9 @@ namespace BannerlordAccess.Abstractions
     {
         private readonly float _eyeZ;
 
-        public NavPlayerState(float x, float y, float z, float facingX, float facingY, float eyeZ = float.NaN)
+        public NavPlayerState(
+            float x, float y, float z, float facingX, float facingY,
+            float eyeZ = float.NaN, float aimPitch = float.NaN)
         {
             X = x;
             Y = y;
@@ -55,7 +57,11 @@ namespace BannerlordAccess.Abstractions
             FacingX = facingX;
             FacingY = facingY;
             _eyeZ = eyeZ;
+            AimPitch = aimPitch;
         }
+
+        /// <summary>Current vertical aim in radians (positive = up); NaN when unknown.</summary>
+        public float AimPitch { get; }
 
         public float X { get; }
 

@@ -163,7 +163,8 @@ namespace BannerlordAccess.Narration
                     player.X, player.Y, player.Z,
                     player.FacingX, player.FacingY,
                     target.X, target.Y, target.Z,
-                    index + 1, targets.Count),
+                    index + 1, targets.Count,
+                    player.EyeZ, player.AimPitch),
                 AnnouncementPriority.Interrupt);
         }
 

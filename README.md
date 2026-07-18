@@ -23,7 +23,8 @@ turn-assist.
 | Options | Tab/Shift+Tab categories, Left/Right adjust, Space toggle/press, Enter save, Escape discard |
 | Conversations | Up/Down browse answers, digits 1-9 choose, Enter/Space continue (game's own) |
 | Campaign map & character creation | F6 date/time, F7 gold/party, F8 location, F9 character stats |
-| Missions (3D navigation) | `]`/`[` cycle targets, Shift+`]`/`[` switch categories, M repeat bearing, N face target, arrows turn the view (Ctrl+arrow levels it) |
+| Missions (3D navigation) | `]`/`[` cycle targets, Shift+`]`/`[` switch categories, M repeat bearing (with "aim N degrees up/down"), N face target, arrows turn the view (Shift+arrow fine steps, Ctrl+arrow levels it) |
+| Missions (combat) | J left swing, L right swing, I overhead, K thrust (hold to draw ranged, release to fire), H hold to block |
 | Overlays | Ctrl+O re-read objectives and hints (note: in missions the bare O also triggers the game's Cheer) |
 
 ## Requirements

@@ -23,8 +23,10 @@ namespace BannerlordAccess.Hooks
     {
         private const float ArrivalCheckIntervalSeconds = 0.5f;
         private const float HintWindowSeconds = 5f;
-        private const float TurnStepRadians = 0.2617994f;  // 15 degrees per press
-        private const float TiltStepRadians = 0.0872665f;  // 5 degrees per press
+        private const float TurnStepRadians = 0.2617994f;      // 15 degrees per press
+        private const float TiltStepRadians = 0.0872665f;      // 5 degrees per press
+        private const float FineTurnStepRadians = 0.0872665f;  // Shift: 5 degrees
+        private const float FineTiltStepRadians = 0.0174533f;  // Shift: 1 degree
 
         // The game's own camera pitch limits (decompile: MissionScreen clamps to these).
         private const float MinElevationRadians = -1.3659099f;
@@ -48,6 +50,7 @@ namespace BannerlordAccess.Hooks
         private bool _pickupFailureLogged;
         private bool _cameraFailureLogged;
         private bool _itemEventsSubscribed;
+        private Agent? _wieldSubscribedAgent;
 
         public AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, Func<bool> narrationContextActive)
@@ -175,7 +178,60 @@ namespace BannerlordAccess.Hooks
                 Mission.OnItemDrop -= HandleItemDrop;
             }
 
+            UnsubscribeWieldChanges();
             base.OnRemoveBehavior();
+        }
+
+        public override void OnAgentControllerSetToPlayer(Agent agent)
+        {
+            base.OnAgentControllerSetToPlayer(agent);
+            try
+            {
+                UnsubscribeWieldChanges();
+                if (agent != null)
+                {
+                    _wieldSubscribedAgent = agent;
+                    agent.OnMainAgentWieldedItemChange += HandleWieldChange;
+                }
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Wield-change subscription failed.", exception);
+            }
+        }
+
+        private void UnsubscribeWieldChanges()
+        {
+            if (_wieldSubscribedAgent != null)
+            {
+                _wieldSubscribedAgent.OnMainAgentWieldedItemChange -= HandleWieldChange;
+                _wieldSubscribedAgent = null;
+            }
+        }
+
+        private void HandleWieldChange()
+        {
+            try
+            {
+                Agent? agent = Agent.Main;
+                if (agent == null || !agent.IsActive())
+                {
+                    return;
+                }
+
+                string? name = agent.WieldedWeapon.Item?.Name?.ToString();
+                _screenReader.Announce(
+                    string.IsNullOrWhiteSpace(name) ? "Hands empty." : $"Wielding {name}.",
+                    AnnouncementPriority.Normal);
+            }
+            catch (Exception exception)
+            {
+                if (!_pickupFailureLogged)
+                {
+                    _pickupFailureLogged = true;
+                    _log.Error("Wield narration failed (further failures suppressed).", exception);
+                }
+            }
         }
 
         private void HandleItemPickUp(Agent agent, SpawnedItemEntity item)
@@ -251,21 +307,26 @@ namespace BannerlordAccess.Hooks
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Left))
             {
-                AdjustCamera(controlHeld, bearingDelta: -TurnStepRadians, tiltDelta: 0f);
+                AdjustCamera(controlHeld, bearingDelta: -HorizontalStep(shiftHeld), tiltDelta: 0f);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Right))
             {
-                AdjustCamera(controlHeld, bearingDelta: TurnStepRadians, tiltDelta: 0f);
+                AdjustCamera(controlHeld, bearingDelta: HorizontalStep(shiftHeld), tiltDelta: 0f);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Up))
             {
-                AdjustCamera(controlHeld, bearingDelta: 0f, tiltDelta: TiltStepRadians);
+                AdjustCamera(controlHeld, bearingDelta: 0f, tiltDelta: VerticalStep(shiftHeld));
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Down))
             {
-                AdjustCamera(controlHeld, bearingDelta: 0f, tiltDelta: -TiltStepRadians);
+                AdjustCamera(controlHeld, bearingDelta: 0f, tiltDelta: -VerticalStep(shiftHeld));
             }
         }
+
+        // Shift+arrow = fine steps for dialing in ranged arcs.
+        private static float HorizontalStep(bool fine) => fine ? FineTurnStepRadians : TurnStepRadians;
+
+        private static float VerticalStep(bool fine) => fine ? FineTiltStepRadians : TiltStepRadians;
 
         /// <summary>
         /// Keyboard look: arrows turn the camera in fixed steps (the player's facing and
@@ -328,12 +389,13 @@ namespace BannerlordAccess.Hooks
         private static string DescribePitch(float elevationRadians)
         {
             int degrees = (int)Math.Round(Math.Abs(elevationRadians) * 180.0 / Math.PI);
-            if (degrees < 3)
+            if (degrees == 0)
             {
                 return "Level.";
             }
 
-            return elevationRadians > 0f ? $"Up {degrees} degrees." : $"Down {degrees} degrees.";
+            string unit = degrees == 1 ? "degree" : "degrees";
+            return elevationRadians > 0f ? $"Up {degrees} {unit}." : $"Down {degrees} {unit}.";
         }
 
         private static float MathClamp(float value, float min, float max)
@@ -406,7 +468,10 @@ namespace BannerlordAccess.Hooks
             Vec3 position = agent.Position;
             Vec3 look = agent.LookDirection;
             Vec3 eye = agent.GetEyeGlobalPosition();
-            return new NavPlayerState(position.x, position.y, position.z, look.x, look.y, eye.z);
+            // LookDirection is unit-length; its z is the sine of the aim pitch.
+            float clampedZ = MathClamp(look.z, -1f, 1f);
+            float aimPitch = (float)Math.Asin(clampedZ);
+            return new NavPlayerState(position.x, position.y, position.z, look.x, look.y, eye.z, aimPitch);
         }
 
         private void ApplyFacing(float x, float y, float pitchRadians)

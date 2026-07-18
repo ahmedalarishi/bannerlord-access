@@ -68,7 +68,8 @@ namespace BannerlordAccess.Services
             float playerX, float playerY, float playerZ,
             float facingX, float facingY,
             float targetX, float targetY, float targetZ,
-            int position, int total)
+            int position, int total,
+            float eyeZ = float.NaN, float aimPitchRadians = float.NaN)
         {
             float dx = targetX - playerX;
             float dy = targetY - playerY;
@@ -92,8 +93,38 @@ namespace BannerlordAccess.Services
                 builder.Append(", below you");
             }
 
+            AppendAimHint(builder, playerZ, targetZ, dx, dy, eyeZ, aimPitchRadians);
             builder.Append(", ").Append(position).Append(" of ").Append(total).Append('.');
             return builder.ToString();
+        }
+
+        /// <summary>
+        /// How far to tilt to put the aim on the line to the target ("aim 4 degrees up") —
+        /// the ranged-aiming readout. Spoken only when the current aim pitch is known and
+        /// off the target line by 2 degrees or more.
+        /// </summary>
+        private static void AppendAimHint(
+            StringBuilder builder, float playerZ, float targetZ,
+            float dx, float dy, float eyeZ, float aimPitchRadians)
+        {
+            if (float.IsNaN(aimPitchRadians))
+            {
+                return;
+            }
+
+            float referenceEyeZ = float.IsNaN(eyeZ) ? playerZ : eyeZ;
+            double horizontal = Math.Sqrt((double)dx * dx + (double)dy * dy);
+            double targetPitch = Math.Atan2(targetZ - referenceEyeZ, horizontal);
+            int diffDegrees = (int)Math.Round(
+                (targetPitch - aimPitchRadians) * 180.0 / Math.PI, MidpointRounding.AwayFromZero);
+            if (Math.Abs(diffDegrees) < 2)
+            {
+                return;
+            }
+
+            builder.Append(", aim ")
+                .Append(Math.Abs(diffDegrees))
+                .Append(diffDegrees > 0 ? " degrees up" : " degrees down");
         }
 
         public static string ComposeArrival(string name) => $"Reached {name}.";

@@ -396,6 +396,15 @@ User-confirmed: camera turn-assist (N) works; practice targets appear at the sho
 
 User-confirmed working: categories, arrow look + Ctrl-level, pickup announcements, focus item names — and the field insight that **item interaction requires precise aim** (they tilted down until the item name announced, then F). Their 5.1 note (N sets direction but not elevation) is fixed: **`TurnToTarget` now also computes pitch** — `atan2(targetZ − eyeZ, horizontalDistance)` from **`Agent.GetEyeGlobalPosition()`** (public; MissionScreen itself uses it for camera follow) — and the applier sets `CameraElevation` (clamped to game limits) alongside `CameraBearing`. Pressing N on an Items-category target now aims the camera at it precisely enough for the focus raycast → name announces → F picks it up: the user's manual workaround, automated. Pitch sign convention (positive = up) was field-confirmed via the arrow keys. `NavPlayerState` gained optional `EyeZ` (NaN → falls back to Z); facing applier signature is now (dirX, dirY, pitchRadians).
 
+## Combat keys + ranged aim readout shipped (2026-07-17, 204 tests, deployed; awaiting field test)
+
+User green-lit the combat design after field round 5 (N+pitch confirmed working for items; the physical mouse likely jostles aim during fire, which keyboard fire removes).
+
+- **`CombatInputPatches`** — the mod's second Harmony patch (justified: the input path has no event/MVVM surface): postfix on `MissionMainAgentController.OnPreMissionTick` ORs flags into `Agent.Main.MovementFlags` AFTER the controller's per-tick clear+rebuild. **J/L/I/K = AttackLeft/AttackRight/AttackUp(overhead)/AttackDown(thrust), H = `GetDefendMovementFlag()`** (the game's current/auto block direction — pairs with the native auto-block option). Hold = keep attacking / keep drawing ranged; release = fire. Gated on live agent + no narration context; log-once guard.
+- **Ranged aim readout (user's request)**: `ComposeTarget` gained optional `eyeZ`/`aimPitchRadians` — appends **"aim N degrees up/down"** (the tilt needed to put the aim on the target line) when the aim is known and ≥2° off. `NavPlayerState.AimPitch` = asin(LookDirection.z), supplied by the behavior. Cycling/M announcements now teach arrow-drop compensation per distance (at 30 m, 2 degrees up).
+- **Shift+arrows = fine look steps** (5° horizontal, 1° vertical; bare arrows stay 15°/5°); pitch readout now exact ("Up 1 degree." instead of "Level." under 3°).
+- **Wield announcements**: `Agent.OnMainAgentWieldedItemChange` (public delegate field, subscribed via `OnAgentControllerSetToPlayer`, unsubscribed on remove) → "Wielding Hunting Bow." / "Hands empty." — answers whether the weapon switched, for scroll/Numpad switching too.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**
