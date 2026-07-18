@@ -62,6 +62,8 @@ namespace BannerlordAccess.Hooks
         private bool _cameraFailureLogged;
         private bool _itemEventsSubscribed;
         private Agent? _wieldSubscribedAgent;
+        private IFocusable? _focusedObject;
+        private bool _stanceAnnouncePending;
         private readonly BannerlordAccess.Input.HoldRepeatTracker _leftArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
         private readonly BannerlordAccess.Input.HoldRepeatTracker _rightArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
         private readonly BannerlordAccess.Input.HoldRepeatTracker _upArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
@@ -98,6 +100,7 @@ namespace BannerlordAccess.Hooks
                 }
 
                 AnnounceKeyHintOnce(dt, navigator);
+                AnnouncePendingStance();
                 if (!_narrationContextActive())
                 {
                     PollNavigationKeys(navigator, dt);
@@ -129,6 +132,8 @@ namespace BannerlordAccess.Hooks
                 {
                     return;
                 }
+
+                _focusedObject = focusableObject;
 
                 // The game's own "you are looking at an interactable" moment.
                 string? text = DescribeFocusable(focusableObject);
@@ -183,6 +188,15 @@ namespace BannerlordAccess.Hooks
             }
 
             return _navigator;
+        }
+
+        public override void OnFocusLost(Agent agent, IFocusable focusableObject)
+        {
+            base.OnFocusLost(agent, focusableObject);
+            if (agent == Agent.Main && ReferenceEquals(_focusedObject, focusableObject))
+            {
+                _focusedObject = null;
+            }
         }
 
         public override void OnRemoveBehavior()
@@ -327,11 +341,16 @@ namespace BannerlordAccess.Hooks
             {
                 PickUpNearestItem();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Y))
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Q))
             {
                 AnnounceEquipment();
             }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.B))
+            {
+                WieldNextWeapon();
+            }
 
+            AnnounceSilentGameKeys();
             HandleLookKeys(dt, shiftHeld, controlHeld);
         }
 
@@ -526,7 +545,102 @@ namespace BannerlordAccess.Hooks
             }
         }
 
-        /// <summary>On-demand readout of what's in hand (Y): weapon, stack count, offhand.</summary>
+        /// <summary>
+        /// Draw the next carried weapon (B) — the game's own scroll-wheel cycle. Needed
+        /// because Numpad 1-4 belong to NVDA's review commands on a screen-reader setup.
+        /// The wield-change event announces the result.
+        /// </summary>
+        private void WieldNextWeapon()
+        {
+            try
+            {
+                Agent? agent = Agent.Main;
+                if (agent == null || !agent.IsActive())
+                {
+                    return;
+                }
+
+                bool anyWeaponCarried = false;
+                for (EquipmentIndex slot = EquipmentIndex.WeaponItemBeginSlot; slot <= EquipmentIndex.Weapon3; slot++)
+                {
+                    if (!agent.Equipment[slot].IsEmpty)
+                    {
+                        anyWeaponCarried = true;
+                        break;
+                    }
+                }
+
+                if (!anyWeaponCarried)
+                {
+                    _screenReader.Announce("No weapons carried.", AnnouncementPriority.Interrupt);
+                    return;
+                }
+
+                agent.WieldNextWeapon(Agent.HandIndex.MainHand);
+            }
+            catch (Exception exception)
+            {
+                if (!_pickupFailureLogged)
+                {
+                    _pickupFailureLogged = true;
+                    _log.Error("Wield key failed (further failures suppressed).", exception);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Feedback for native keys that otherwise fail silently: F with nothing focused,
+        /// X or G with empty hands, and stance/camera toggles (state read next tick,
+        /// after the game's controller has applied the change).
+        /// </summary>
+        private void AnnounceSilentGameKeys()
+        {
+            if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F))
+            {
+                if (_focusedObject == null)
+                {
+                    _screenReader.Announce("Nothing to interact.", AnnouncementPriority.Normal);
+                }
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.G))
+            {
+                if (Agent.Main != null && Agent.Main.WieldedWeapon.IsEmpty)
+                {
+                    _screenReader.Announce("Hands empty.", AnnouncementPriority.Normal);
+                }
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Z)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.CapsLock))
+            {
+                _stanceAnnouncePending = true; // state settles after the controller's tick
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.R))
+            {
+                _screenReader.Announce("Camera switched.", AnnouncementPriority.Normal);
+            }
+        }
+
+        private void AnnouncePendingStance()
+        {
+            if (!_stanceAnnouncePending)
+            {
+                return;
+            }
+
+            _stanceAnnouncePending = false;
+            Agent? agent = Agent.Main;
+            if (agent == null || !agent.IsActive())
+            {
+                return;
+            }
+
+            string stance = agent.CrouchMode ? "Crouching" : "Standing";
+            string pace = agent.WalkMode ? "walking" : "running";
+            _screenReader.Announce($"{stance}, {pace}.", AnnouncementPriority.Normal);
+        }
+
+        /// <summary>On-demand readout of what's in hand (Q): weapon, stack count, offhand.</summary>
         private void AnnounceEquipment()
         {
             try
@@ -617,7 +731,7 @@ namespace BannerlordAccess.Hooks
                 _screenReader.Announce(
                     "Navigation available. Brackets cycle targets. Shift brackets, categories. "
                     + "M repeats bearing. N faces target. Arrows turn the view. "
-                    + "P picks up. Y reads equipment.",
+                    + "P picks up. B wields next weapon. Q reads equipment.",
                     AnnouncementPriority.High);
             }
         }

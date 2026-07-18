@@ -24,7 +24,7 @@ turn-assist.
 | Conversations | Up/Down browse answers, digits 1-9 choose, Enter/Space continue (game's own) |
 | Campaign map & character creation | F6 date/time, F7 gold/party, F8 location, F9 character stats |
 | Missions (3D navigation) | `]`/`[` cycle targets, Shift+`]`/`[` switch categories, M repeat bearing (with "aim N degrees up/down"), N face target, arrows turn the view (hold to keep turning, Shift = fine, Ctrl+arrow levels it) |
-| Missions (items) | P pick up the nearest item in reach, Y read wielded weapon and offhand |
+| Missions (items) | P pick up the nearest item in reach, B wield next carried weapon, Q read wielded weapon and offhand (avoid T and Y — they open the game's chat box; Escape closes it) |
 | Missions (combat) | J left swing, L right swing, I overhead, K thrust — tap to swing, hold winds up and release strikes; ranged: hold draws, release fires. H hold to block |
 | Overlays | Ctrl+O re-read objectives and hints (note: in missions the bare O also triggers the game's Cheer) |
 

@@ -415,6 +415,15 @@ User green-lit the combat design after field round 5 (N+pitch confirmed working 
 - **Item/wield events now Debug-logged** — the user's question whether the melee weapon was actually picked up is answerable from the log next round.
 - **Melee hold semantics explained (not a bug)**: holding an attack key = the game's windup-hold (release strikes); tap = immediate swing. Matches native mouse behavior; auto-repeat pulsing deliberately not added unless requested.
 
+## Field round 7: the sheathed-weapon mystery + the Y-chat trap (2026-07-18, 209 tests, deployed)
+
+The new item-event Debug logging paid off immediately — the session log answered directly whether the user's pickups worked: P pickups DID work; the weapon wielded for a split second, then went to the **sheath** ("Wield change: hands empty" right after pickup). Y's "Hands empty" was truthful. Two root causes, two corrections:
+
+- **KEY-INVENTORY CORRECTION: T and Y are BOUND — `ChatLogHotKeyCategory` (T = all chat, Y = team chat) — and the SP chat input box captures the whole keyboard** (the character does not move after Y; Escape closes it). The earlier free-key scan missed this category. Free letters are now: J K L I P N M (ours), H (block), **B Q** (ours now), C (photo-mode caveat, still free).
+- **B = wield next weapon** — `Agent.WieldNextWeapon(HandIndex.MainHand)` (public, the scroll-wheel cycle; default WithAnimation); "No weapons carried." when slots 0-3 empty (verified `Equipment[EquipmentIndex]` indexer). Needed because **Numpad 1-4 belong to NVDA's review commands** on a screen-reader setup — the game never saw the numpad presses (finding 3.1 explained). **Q = equipment readout** (was Y, moved off the chat key).
+- **Silent-key feedback (user request: all buttons announced)**: F with nothing focused → "Nothing to interact." (focus tracked via OnFocusGained/OnFocusLost); X/G with empty hands → "Hands empty."; Z/CapsLock → stance announced next tick from `Agent.CrouchMode`/`WalkMode` (public getters, state settles after the controller's tick) → "Crouching, walking."; R → "Camera switched."
+- **Melee objective not advancing, explained**: sub-trainings start at the rack's `TrainingIcon` (a UsableMachine with a pickup-animation standing point) — navigate to the "…training" POI target and press **F** on it; P-grabbing the display weapons directly never activates the session. The bow section worked because the user F-selected the rack there.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**
