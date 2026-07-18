@@ -4,6 +4,8 @@ using BannerlordAccess.Abstractions;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
+using TaleWorlds.Core;
+using TaleWorlds.Engine;
 using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -28,6 +30,15 @@ namespace BannerlordAccess.Hooks
         private const float FineTurnStepRadians = 0.0872665f;  // Shift: 5 degrees
         private const float FineTiltStepRadians = 0.0174533f;  // Shift: 1 degree
 
+        // Holding an arrow keeps turning after the initial step (user request round 6).
+        private const float HoldDelaySeconds = 0.35f;
+        private const float TurnRatePerSecond = 1.0471976f;      // 60 deg/s held
+        private const float TiltRatePerSecond = 0.3490659f;      // 20 deg/s held
+        private const float FineTurnRatePerSecond = 0.3490659f;  // Shift held: 20 deg/s
+        private const float FineTiltRatePerSecond = 0.0872665f;  // Shift held: 5 deg/s
+
+        private const float PickupReachMeters = 3f;
+
         // The game's own camera pitch limits (decompile: MissionScreen clamps to these).
         private const float MinElevationRadians = -1.3659099f;
         private const float MaxElevationRadians = 1.1219974f;
@@ -51,6 +62,11 @@ namespace BannerlordAccess.Hooks
         private bool _cameraFailureLogged;
         private bool _itemEventsSubscribed;
         private Agent? _wieldSubscribedAgent;
+        private readonly BannerlordAccess.Input.HoldRepeatTracker _leftArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
+        private readonly BannerlordAccess.Input.HoldRepeatTracker _rightArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
+        private readonly BannerlordAccess.Input.HoldRepeatTracker _upArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
+        private readonly BannerlordAccess.Input.HoldRepeatTracker _downArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
+        private bool _verticalHoldActive;
 
         public AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, Func<bool> narrationContextActive)
@@ -84,7 +100,7 @@ namespace BannerlordAccess.Hooks
                 AnnounceKeyHintOnce(dt, navigator);
                 if (!_narrationContextActive())
                 {
-                    PollNavigationKeys(navigator);
+                    PollNavigationKeys(navigator, dt);
                 }
 
                 _arrivalTimer += dt;
@@ -220,6 +236,7 @@ namespace BannerlordAccess.Hooks
                 }
 
                 string? name = agent.WieldedWeapon.Item?.Name?.ToString();
+                _log.Debug($"Wield change: {(string.IsNullOrWhiteSpace(name) ? "hands empty" : name)}.");
                 _screenReader.Announce(
                     string.IsNullOrWhiteSpace(name) ? "Hands empty." : $"Wielding {name}.",
                     AnnouncementPriority.Normal);
@@ -254,6 +271,7 @@ namespace BannerlordAccess.Hooks
                 }
 
                 string? name = item?.WeaponCopy.Item?.Name?.ToString();
+                _log.Debug($"Item event: {verb} {(string.IsNullOrWhiteSpace(name) ? "unnamed item" : name)}.");
                 _screenReader.Announce(
                     $"{verb} {(string.IsNullOrWhiteSpace(name) ? "item" : name)}.",
                     AnnouncementPriority.Normal);
@@ -268,7 +286,7 @@ namespace BannerlordAccess.Hooks
             }
         }
 
-        private void PollNavigationKeys(MissionNavigator navigator)
+        private void PollNavigationKeys(MissionNavigator navigator, float dt)
         {
             bool shiftHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift)
                 || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightShift);
@@ -305,35 +323,90 @@ namespace BannerlordAccess.Hooks
             {
                 navigator.TurnToTarget();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Left))
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P))
             {
-                AdjustCamera(controlHeld, bearingDelta: -HorizontalStep(shiftHeld), tiltDelta: 0f);
+                PickUpNearestItem();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Right))
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Y))
             {
-                AdjustCamera(controlHeld, bearingDelta: HorizontalStep(shiftHeld), tiltDelta: 0f);
+                AnnounceEquipment();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Up))
+
+            HandleLookKeys(dt, shiftHeld, controlHeld);
+        }
+
+        /// <summary>
+        /// Keyboard look: an arrow press turns one fixed step; holding it keeps turning at
+        /// a steady rate (Shift = fine steps and rate); Ctrl+arrow levels the view. Pitch
+        /// is announced on vertical presses and once more when a vertical hold ends.
+        /// </summary>
+        private void HandleLookKeys(float dt, bool shiftHeld, bool controlHeld)
+        {
+            var left = _leftArrow.Update(TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Left), dt);
+            var right = _rightArrow.Update(TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Right), dt);
+            var up = _upArrow.Update(TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Up), dt);
+            var down = _downArrow.Update(TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Down), dt);
+
+            if (controlHeld)
             {
-                AdjustCamera(controlHeld, bearingDelta: 0f, tiltDelta: VerticalStep(shiftHeld));
+                if (left.PressedEdge || right.PressedEdge || up.PressedEdge || down.PressedEdge)
+                {
+                    LevelView();
+                }
+
+                return;
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Down))
+
+            float turnStep = shiftHeld ? FineTurnStepRadians : TurnStepRadians;
+            float tiltStep = shiftHeld ? FineTiltStepRadians : TiltStepRadians;
+            float turnRate = shiftHeld ? FineTurnRatePerSecond : TurnRatePerSecond;
+            float tiltRate = shiftHeld ? FineTiltRatePerSecond : TiltRatePerSecond;
+
+            float bearingDelta = 0f;
+            if (right.PressedEdge)
             {
-                AdjustCamera(controlHeld, bearingDelta: 0f, tiltDelta: -VerticalStep(shiftHeld));
+                bearingDelta += turnStep;
+            }
+
+            if (left.PressedEdge)
+            {
+                bearingDelta -= turnStep;
+            }
+
+            bearingDelta += (right.ContinuousSeconds - left.ContinuousSeconds) * turnRate;
+
+            float tiltDelta = 0f;
+            if (up.PressedEdge)
+            {
+                tiltDelta += tiltStep;
+            }
+
+            if (down.PressedEdge)
+            {
+                tiltDelta -= tiltStep;
+            }
+
+            tiltDelta += (up.ContinuousSeconds - down.ContinuousSeconds) * tiltRate;
+
+            if (up.ContinuousSeconds > 0f || down.ContinuousSeconds > 0f)
+            {
+                _verticalHoldActive = true;
+            }
+
+            bool announcePitch = up.PressedEdge || down.PressedEdge;
+            if ((up.Released || down.Released) && _verticalHoldActive)
+            {
+                _verticalHoldActive = false;
+                announcePitch = true; // final pitch after a continuous hold
+            }
+
+            if (bearingDelta != 0f || tiltDelta != 0f || announcePitch)
+            {
+                ApplyLook(bearingDelta, tiltDelta, announcePitch);
             }
         }
 
-        // Shift+arrow = fine steps for dialing in ranged arcs.
-        private static float HorizontalStep(bool fine) => fine ? FineTurnStepRadians : TurnStepRadians;
-
-        private static float VerticalStep(bool fine) => fine ? FineTiltStepRadians : TiltStepRadians;
-
-        /// <summary>
-        /// Keyboard look: arrows turn the camera in fixed steps (the player's facing and
-        /// movement follow the camera); Ctrl+any arrow levels the view. Vertical changes
-        /// announce the pitch so archery arcs are dialable by ear.
-        /// </summary>
-        private void AdjustCamera(bool snapLevel, float bearingDelta, float tiltDelta)
+        private void ApplyLook(float bearingDelta, float tiltDelta, bool announcePitch)
         {
             try
             {
@@ -342,23 +415,23 @@ namespace BannerlordAccess.Hooks
                     return;
                 }
 
-                if (snapLevel)
-                {
-                    SetElevation(missionScreen, 0f);
-                    _screenReader.Announce("View leveled.", AnnouncementPriority.Interrupt);
-                    return;
-                }
-
                 if (bearingDelta != 0f)
                 {
                     missionScreen.CameraBearing += bearingDelta;
-                    return;
                 }
 
-                float target = MathClamp(
-                    missionScreen.CameraElevation + tiltDelta, MinElevationRadians, MaxElevationRadians);
-                SetElevation(missionScreen, target);
-                _screenReader.Announce(DescribePitch(missionScreen.CameraElevation), AnnouncementPriority.Interrupt);
+                if (tiltDelta != 0f)
+                {
+                    float target = MathClamp(
+                        missionScreen.CameraElevation + tiltDelta, MinElevationRadians, MaxElevationRadians);
+                    SetElevation(missionScreen, target);
+                }
+
+                if (announcePitch)
+                {
+                    _screenReader.Announce(
+                        DescribePitch(missionScreen.CameraElevation), AnnouncementPriority.Interrupt);
+                }
             }
             catch (Exception exception)
             {
@@ -366,6 +439,125 @@ namespace BannerlordAccess.Hooks
                 {
                     _cameraFailureLogged = true;
                     _log.Error("Camera look control failed (further failures suppressed).", exception);
+                }
+            }
+        }
+
+        private void LevelView()
+        {
+            try
+            {
+                if (!(ScreenManager.TopScreen is MissionScreen missionScreen))
+                {
+                    return;
+                }
+
+                SetElevation(missionScreen, 0f);
+                _screenReader.Announce("View leveled.", AnnouncementPriority.Interrupt);
+            }
+            catch (Exception exception)
+            {
+                if (!_cameraFailureLogged)
+                {
+                    _cameraFailureLogged = true;
+                    _log.Error("Camera look control failed (further failures suppressed).", exception);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The game's own equip path (the tutorial's EquipWeaponsToPlayer uses the same
+        /// call): pick up the nearest ground item within reach. Success announces itself
+        /// through the Mission.OnItemPickUp event.
+        /// </summary>
+        private void PickUpNearestItem()
+        {
+            try
+            {
+                Agent? agent = Agent.Main;
+                if (agent == null || !agent.IsActive() || Mission?.Scene == null)
+                {
+                    return;
+                }
+
+                Vec3 playerPosition = agent.Position;
+                var entities = new List<GameEntity>();
+                Mission.Scene.GetEntities(ref entities);
+                SpawnedItemEntity? nearest = null;
+                double nearestSquared = PickupReachMeters * PickupReachMeters;
+                foreach (GameEntity entity in entities)
+                {
+                    SpawnedItemEntity? item = entity.GetFirstScriptOfType<SpawnedItemEntity>();
+                    if (item == null)
+                    {
+                        continue;
+                    }
+
+                    var origin = entity.GetGlobalFrame().origin;
+                    double dx = origin.x - playerPosition.x;
+                    double dy = origin.y - playerPosition.y;
+                    double dz = origin.z - playerPosition.z;
+                    double distanceSquared = dx * dx + dy * dy + dz * dz;
+                    if (distanceSquared <= nearestSquared)
+                    {
+                        nearestSquared = distanceSquared;
+                        nearest = item;
+                    }
+                }
+
+                if (nearest == null)
+                {
+                    _screenReader.Announce("Nothing in reach.", AnnouncementPriority.Interrupt);
+                    return;
+                }
+
+                _log.Debug($"Pickup key: taking {nearest.WeaponCopy.Item?.Name?.ToString() ?? "unnamed item"}.");
+                agent.OnItemPickup(nearest, EquipmentIndex.None, out _);
+            }
+            catch (Exception exception)
+            {
+                if (!_pickupFailureLogged)
+                {
+                    _pickupFailureLogged = true;
+                    _log.Error("Pickup key failed (further failures suppressed).", exception);
+                }
+
+                _screenReader.Announce("Pickup failed.", AnnouncementPriority.Interrupt);
+            }
+        }
+
+        /// <summary>On-demand readout of what's in hand (Y): weapon, stack count, offhand.</summary>
+        private void AnnounceEquipment()
+        {
+            try
+            {
+                Agent? agent = Agent.Main;
+                if (agent == null || !agent.IsActive())
+                {
+                    return;
+                }
+
+                MissionWeapon main = agent.WieldedWeapon;
+                MissionWeapon offhand = agent.WieldedOffhandWeapon;
+                string mainText = main.IsEmpty
+                    ? "Hands empty"
+                    : $"Wielding {main.Item?.Name?.ToString() ?? "weapon"}";
+                if (!main.IsEmpty && main.Amount > 1)
+                {
+                    mainText += $", {main.Amount} remaining";
+                }
+
+                string offhandText = offhand.IsEmpty
+                    ? string.Empty
+                    : $" Offhand: {offhand.Item?.Name?.ToString() ?? "item"}.";
+                _screenReader.Announce($"{mainText}.{offhandText}", AnnouncementPriority.Interrupt);
+            }
+            catch (Exception exception)
+            {
+                if (!_pickupFailureLogged)
+                {
+                    _pickupFailureLogged = true;
+                    _log.Error("Equipment readout failed (further failures suppressed).", exception);
                 }
             }
         }
@@ -424,7 +616,8 @@ namespace BannerlordAccess.Hooks
                 _hintDone = true;
                 _screenReader.Announce(
                     "Navigation available. Brackets cycle targets. Shift brackets, categories. "
-                    + "M repeats bearing. N faces target. Arrows turn the view.",
+                    + "M repeats bearing. N faces target. Arrows turn the view. "
+                    + "P picks up. Y reads equipment.",
                     AnnouncementPriority.High);
             }
         }

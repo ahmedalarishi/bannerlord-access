@@ -405,6 +405,16 @@ User green-lit the combat design after field round 5 (N+pitch confirmed working 
 - **Shift+arrows = fine look steps** (5° horizontal, 1° vertical; bare arrows stay 15°/5°); pitch readout now exact ("Up 1 degree." instead of "Level." under 3°).
 - **Wield announcements**: `Agent.OnMainAgentWieldedItemChange` (public delegate field, subscribed via `OnAgentControllerSetToPlayer`, unsubscribed on remove) → "Wielding Hunting Bow." / "Hands empty." — answers whether the weapon switched, for scroll/Numpad switching too.
 
+## Field round 6: bow training COMPLETED; reach-pickup, equipment readout, hold-to-turn (2026-07-17, 209 tests, deployed)
+
+**Milestone: the user finished the entire bow target section** (trial-and-error arc learning — the "aim N degrees up/down" readout plus 1-2 degrees extra for ballistic drop), plus partial crossbow. Round 6 findings → shipped:
+
+- **P = pick up nearest item within 3 m** — uses the game's own equip path `Agent.OnItemPickup(SpawnedItemEntity, EquipmentIndex.None, out _)` (the very call TutorialArea.EquipWeaponsToPlayer makes); success announces via the existing pickup event; "Nothing in reach." otherwise. Answers the friction of aiming precisely at items wholesale.
+- **Y = equipment readout on demand**: `Agent.WieldedWeapon` / `WieldedOffhandWeapon` (both public MissionWeapon) → "Wielding X, N remaining. Offhand: Y." (`Amount : short` spoken when >1 — thrown stacks/loaded bolts).
+- **Hold-to-turn (user request)**: new pure `HoldRepeatTracker` (TDD): press = one step, holding past 0.35 s = continuous rate (60°/s turn, 20°/s tilt; Shift = 20°/s / 5°/s fine), release after a hold announces final pitch once. Ctrl+arrow still levels.
+- **Item/wield events now Debug-logged** — the user's question whether the melee weapon was actually picked up is answerable from the log next round.
+- **Melee hold semantics explained (not a bug)**: holding an attack key = the game's windup-hold (release strikes); tap = immediate swing. Matches native mouse behavior; auto-repeat pulsing deliberately not added unless requested.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**
