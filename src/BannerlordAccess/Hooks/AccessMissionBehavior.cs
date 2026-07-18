@@ -602,12 +602,18 @@ namespace BannerlordAccess.Hooks
                     _screenReader.Announce("Nothing to interact.", AnnouncementPriority.Normal);
                 }
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.G))
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X))
             {
                 if (Agent.Main != null && Agent.Main.WieldedWeapon.IsEmpty)
                 {
-                    _screenReader.Announce("Hands empty.", AnnouncementPriority.Normal);
+                    _screenReader.Announce("No weapon in hand.", AnnouncementPriority.Normal);
+                }
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.G))
+            {
+                if (Agent.Main != null && Agent.Main.WieldedWeapon.IsEmpty)
+                {
+                    _screenReader.Announce("Nothing to drop.", AnnouncementPriority.Normal);
                 }
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Z)
@@ -619,6 +625,24 @@ namespace BannerlordAccess.Hooks
             {
                 _screenReader.Announce("Camera switched.", AnnouncementPriority.Normal);
             }
+            else if (AnyOrderKeyPressed())
+            {
+                // The battle-order system is its own future milestone; label it honestly.
+                _screenReader.Announce("Battle orders, not narrated yet.", AnnouncementPriority.Normal);
+            }
+        }
+
+        private static bool AnyOrderKeyPressed()
+        {
+            return TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F1)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F2)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F3)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F4)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F5)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F6)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F7)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F8)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F9);
         }
 
         private void AnnouncePendingStance()
@@ -640,7 +664,11 @@ namespace BannerlordAccess.Hooks
             _screenReader.Announce($"{stance}, {pace}.", AnnouncementPriority.Normal);
         }
 
-        /// <summary>On-demand readout of what's in hand (Q): weapon, stack count, offhand.</summary>
+        /// <summary>
+        /// On-demand readout of hands AND carried slots (Q). Sheathed weapons are invisible
+        /// to a blind player otherwise — and the training field actively confiscates
+        /// weapons outside rack trainings, so "Carrying nothing" is real information.
+        /// </summary>
         private void AnnounceEquipment()
         {
             try
@@ -653,6 +681,29 @@ namespace BannerlordAccess.Hooks
 
                 MissionWeapon main = agent.WieldedWeapon;
                 MissionWeapon offhand = agent.WieldedOffhandWeapon;
+                var carried = new List<string>();
+                for (EquipmentIndex slot = EquipmentIndex.WeaponItemBeginSlot; slot <= EquipmentIndex.Weapon3; slot++)
+                {
+                    string? slotName = agent.Equipment[slot].IsEmpty
+                        ? null
+                        : agent.Equipment[slot].Item?.Name?.ToString();
+                    if (!string.IsNullOrWhiteSpace(slotName))
+                    {
+                        carried.Add(slotName!);
+                    }
+                }
+
+                // Wielded items also occupy slots; list them once, under "wielding".
+                if (!main.IsEmpty)
+                {
+                    carried.Remove(main.Item?.Name?.ToString() ?? string.Empty);
+                }
+
+                if (!offhand.IsEmpty)
+                {
+                    carried.Remove(offhand.Item?.Name?.ToString() ?? string.Empty);
+                }
+
                 string mainText = main.IsEmpty
                     ? "Hands empty"
                     : $"Wielding {main.Item?.Name?.ToString() ?? "weapon"}";
@@ -664,7 +715,10 @@ namespace BannerlordAccess.Hooks
                 string offhandText = offhand.IsEmpty
                     ? string.Empty
                     : $" Offhand: {offhand.Item?.Name?.ToString() ?? "item"}.";
-                _screenReader.Announce($"{mainText}.{offhandText}", AnnouncementPriority.Interrupt);
+                string carriedText = carried.Count > 0
+                    ? $" Carrying: {string.Join(", ", carried)}."
+                    : (main.IsEmpty && offhand.IsEmpty ? " Carrying nothing." : string.Empty);
+                _screenReader.Announce($"{mainText}.{offhandText}{carriedText}", AnnouncementPriority.Interrupt);
             }
             catch (Exception exception)
             {

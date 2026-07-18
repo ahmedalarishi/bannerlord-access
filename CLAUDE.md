@@ -424,6 +424,15 @@ The new item-event Debug logging paid off immediately — the session log answer
 - **Silent-key feedback (user request: all buttons announced)**: F with nothing focused → "Nothing to interact." (focus tracked via OnFocusGained/OnFocusLost); X/G with empty hands → "Hands empty."; Z/CapsLock → stance announced next tick from `Agent.CrouchMode`/`WalkMode` (public getters, state settles after the controller's tick) → "Crouching, walking."; R → "Camera switched."
 - **Melee objective not advancing, explained**: sub-trainings start at the rack's `TrainingIcon` (a UsableMachine with a pickup-animation standing point) — navigate to the "…training" POI target and press **F** on it; P-grabbing the display weapons directly never activates the session. The bow section worked because the user F-selected the rack there.
 
+## Field round 8: the training field CONFISCATES weapons — Q/B were always right (2026-07-18, 209 tests, deployed)
+
+**Decompile-proven root cause of the entire "hands empty" saga**: `TrainingFieldMissionController.CheckMainAgentEquipment()` → **`if (_trainingSubTypeIndex == -1) RemoveAllWeaponsFromMainAgent();`** — while no rack training is active, the field strips every weapon, every check. The log showed each P-pickup succeeding then "hands empty" 2 ms later. On this mission the ONLY way to stay armed is **F on a rack's TrainingIcon** (activates the session; the game then equips and protects the allowed set). P/B/Q behave normally in ordinary missions. Shipped this round:
+
+- **Per-key empty-hand wordings** (user 1.1): G → "Nothing to drop.", X → "No weapon in hand." (was a shared "Hands empty.").
+- **Q now reads hands AND carried slots**: "Wielding X, N remaining. Offhand: Y. Carrying: Z." / "Hands empty. Carrying nothing." — sheathed state is never invisible again (and the field's confiscation is audible truth).
+- **F1–F9 labeled** (user 3): "Battle orders, not narrated yet." — the honest placeholder until the order-system milestone.
+- Remaining unlabeled mission keys, deliberate: Space/E (physical, audible in-game), Tab (scoreboard hold — future registration), U (EquipmentSwitch — function unverified), digits 0–8 (order groups, only meaningful inside the order UI).
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**
