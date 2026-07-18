@@ -1,0 +1,144 @@
+# Bannerlord Access: Player Guide
+
+A screen-reader accessibility mod for Mount and Blade II: Bannerlord on Windows (Steam). It speaks through NVDA, JAWS, and other screen readers via Tolk, with a Windows SAPI voice as the fallback when no screen reader is running.
+
+This guide covers everything the mod can do today and how to play with it. The project is in active development: the main menu, options, character creation, campaign map basics, conversations, settlement menus, and the tutorial training field (including archery and melee training) are playable now. Battles, map travel, and town exploration are in progress.
+
+## Setup
+
+Requirements:
+
+- Mount and Blade II: Bannerlord v1.4.7 on Steam
+- The "Harmony Updated" mod from the Steam Workshop (item 3740878109). The original Harmony item only supports game versions up to 1.3.9, so use the updated one.
+- NVDA running, or nothing: the mod falls back to a SAPI voice automatically.
+
+Installing from this repository:
+
+1. Build and deploy: `powershell -ExecutionPolicy Bypass -File tools\deploy.ps1`
+2. Launch: `powershell -ExecutionPolicy Bypass -File tools\run-bannerlord.ps1`
+
+The run script starts the game directly with the mod enabled, completely bypassing the game's own launcher, which is not screen reader accessible.
+
+At startup you should hear "Bannerlord Access ready." followed by "Main menu" once the menu appears. If you hear nothing, see Troubleshooting at the end.
+
+## Recommended game setting for combat
+
+Set the game's block assist before fighting anything:
+
+1. From the main menu or the pause menu, open Options.
+2. Press Tab until you hear "Gameplay tab".
+3. Press Down until you hear "Control Block Direction".
+4. Press Right until you hear "Auto (Only in SP), 3 of 3".
+5. Press Enter to save and close.
+
+With this set, holding the block key automatically blocks in the direction of the incoming attack. It is an official single player assist and the mod's block key is built around it.
+
+## Menus and screens
+
+- Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used.
+- Pressing Up past the top item re-reads the screen title and context.
+- Enter: activate the focused item.
+- Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes).
+- Escape: the game's own back or cancel.
+
+Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gameplay and so on). Left and Right adjust the focused setting and speak the new value. Space toggles or presses the focused item. Enter saves and closes, Escape discards and closes.
+
+Dialogs and popups read themselves out loud, including their buttons. A hint tells you which keys work, for example "Press Enter for Ok."
+
+Conversations: the speaker and their line are read automatically, and re-read as the dialog advances. Browse answers with Up and Down, then press the answer's number (1 through 9) to choose it. Enter or Space is the game's own "continue" when there is nothing to choose.
+
+## Campaign map
+
+On the map, these status keys are always available:
+
+- F6: date, time, and whether time is paused.
+- F7: gold, influence, party size and wounded.
+- F8: current location.
+- F9: your character's level, attributes, and top skills. Also works during character creation.
+- Ctrl plus O: re-read current objectives and tutorial hints anywhere.
+
+Map movement by keyboard is a planned feature and not built yet. Settlement and encounter menus that open on the map are fully readable and navigable.
+
+## Missions: moving through the 3D world
+
+Missions are real-time 3D scenes: the training field, battles, towns. The mod gives you target-based navigation.
+
+When a mission offers navigation targets you hear "Navigation available" with a key summary. The keys:
+
+- Right bracket: select the next target, nearest first. Each announcement gives the name, direction, distance, and your position in the list, for example "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4."
+- Left bracket: previous target.
+- Shift plus right or left bracket: switch target category. Categories are Points of interest (training areas, racks, practice targets), Items (weapons lying in the world, by name), and Characters (people nearby, by name).
+- M: repeat the bearing to your selected target from where you stand now. If your aim is off the target's line vertically, M also says how far to tilt, for example "aim 3 degrees up".
+- N: turn your character to face the selected target, both direction and elevation. After N, walking forward with W takes you straight to it.
+- Arrival is announced automatically when you reach a target.
+
+Directions are relative to where you face: "straight ahead", "slightly left, 10 degrees", "right, 90 degrees", "behind you". Distances are in meters. Targets above or below you are called out.
+
+## Missions: looking around
+
+- Arrow keys: turn the view in steps, 15 degrees horizontally and 5 vertically. Hold an arrow to keep turning smoothly.
+- Shift plus arrows: fine steps, 5 degrees horizontally and 1 vertically, for precise aiming.
+- Ctrl plus any arrow: level the view and announce "View leveled."
+- Vertical changes announce your pitch, for example "Up 10 degrees." That number is how you aim ranged shots at distance.
+
+Your character moves with W A S D relative to where the camera faces, so turning the view is turning yourself.
+
+## Missions: items and equipment
+
+- When you look straight at an item or an interactable object, its name is announced. F is the game's own interact key.
+- P: pick up the nearest item within reach, about 3 meters. No aiming needed.
+- B: wield the next weapon you are carrying. Use this after picking things up, because picked weapons go to your back or belt, not your hands.
+- Q: read your hands and inventory, for example "Wielding Practice Sword. Offhand: Board Shield. Carrying: Wooden Sword."
+- Picking up, dropping, and every weapon switch announce themselves.
+- G drops the wielded weapon. X switches a weapon's mode when it has one.
+- Z toggles crouch and CapsLock toggles walking; both announce your stance. R switches the camera and announces it.
+
+## Missions: combat
+
+Melee attacks in Bannerlord have four directions. The mod maps them to four keys:
+
+- J: swing left.
+- L: swing right.
+- I: overhead strike.
+- K: thrust.
+
+Tap a key for an immediate swing. Holding a key winds the attack up and releasing it strikes, which lets you time hits.
+
+Ranged weapons use the same keys: hold any attack key to draw or aim, release to fire. Your aim is wherever the camera points, so the flow is: select a target with the brackets, press N to face it, adjust with Shift plus Up for distance arc, hold an attack key, release. The M key's "aim N degrees up or down" readout tells you where your aim sits relative to the target. Expect to aim a degree or two above the line at longer distances; arrows fly in an arc.
+
+- H: hold to block. With the recommended Auto block setting, the direction matches the incoming attack automatically. The block only raises against a real attack, so H can feel idle when nothing is incoming; that is the game's behavior.
+
+## The training field (tutorial)
+
+The tutorial's training field has one important rule built into the game: while no training session is active, the field confiscates every weapon you hold, instantly. Do not try to arm yourself by picking up the display weapons.
+
+The correct flow for any training:
+
+1. Cycle targets to the training you want, for example "Melee Training", and walk to it (or press N then hold W).
+2. Inside the area, cycle targets again: the individual rack stations appear.
+3. Stand at a rack and press F when you hear its name. That starts the session and the game hands you the right weapons.
+4. Press B if you need to draw the weapon, then follow the objectives (Ctrl plus O re-reads them).
+
+For archery: after selecting the bow training, navigate to "Shooting position". Standing there activates the targets, which appear as "Target" entries in your target list. Cycle to one, press N, arc your aim up a degree or two with Shift plus Up, hold an attack key to draw, release to shoot. Hits and broken targets are audible in game.
+
+For melee defense objectives like "defend from the left": make sure the Auto block setting is on, then hold H while the trainer attacks.
+
+## Keys to avoid in missions
+
+- T and Y open the game's chat box, which captures the whole keyboard. If your character stops responding, press Escape to close the chat.
+- O makes your character cheer. Ctrl plus O still reads objectives, but in missions the cheer fires too.
+- The numeric keypad belongs to NVDA's review commands while NVDA runs, so the game's Numpad 1 to 4 weapon keys will not work; use B instead.
+- F1 through F9 are the game's battle order keys. Orders are not narrated yet; the mod says so if you press them.
+
+## Troubleshooting
+
+Everything the mod does is logged to `Modules\BannerlordAccess\Logs\BannerlordAccess.log` inside the game folder, one fresh file per session. Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
+
+## What is not done yet
+
+- Map travel by keyboard (settlement list based travel is designed, not built).
+- Battle orders, formations, and the scoreboard.
+- Loading a save other than the most recent one (Continue works; the save and load screens are not narrated yet).
+- Character appearance customization (announced but skipped with sensible defaults).
+- Toast notifications on the campaign map.
+- Audio beacons for moving enemies in combat, planned as a spatial audio feature.

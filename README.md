@@ -15,18 +15,11 @@ menu, tutorial/objective overlays. Newly deployed: mission 3D navigation (traini
 degree-based bearings, arrival detection, focused-interactable narration, and an experimental
 turn-assist.
 
-## Keymap
+## Playing
 
-| Context | Keys |
-|---|---|
-| Menus and lists | Up/Down browse (Up past the top re-reads the screen), Enter activate, Space secondary activate |
-| Options | Tab/Shift+Tab categories, Left/Right adjust, Space toggle/press, Enter save, Escape discard |
-| Conversations | Up/Down browse answers, digits 1-9 choose, Enter/Space continue (game's own) |
-| Campaign map & character creation | F6 date/time, F7 gold/party, F8 location, F9 character stats |
-| Missions (3D navigation) | `]`/`[` cycle targets, Shift+`]`/`[` switch categories, M repeat bearing (with "aim N degrees up/down"), N face target, arrows turn the view (hold to keep turning, Shift = fine, Ctrl+arrow levels it) |
-| Missions (items) | P pick up the nearest item in reach, B wield next carried weapon, Q read wielded weapon and offhand (avoid T and Y — they open the game's chat box; Escape closes it) |
-| Missions (combat) | J left swing, L right swing, I overhead, K thrust — tap to swing, hold winds up and release strikes; ranged: hold draws, release fires. H hold to block |
-| Overlays | Ctrl+O re-read objectives and hints (note: in missions the bare O also triggers the game's Cheer) |
+**The complete player guide — every key, the combat system, the training field walkthrough,
+and known limitations — lives in [PLAYING.md](PLAYING.md).** That file is the canonical
+keymap reference, written to be read with a screen reader.
 
 ## Requirements
 

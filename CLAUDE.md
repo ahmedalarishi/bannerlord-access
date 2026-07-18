@@ -441,6 +441,12 @@ User completed one- and two-handed rack trainings (the F-on-rack-icon flow click
 
 Deploy note: the game was running during deploy (Tolk DLLs + mod DLL locked) — a background watcher redeploys automatically when the game exits.
 
+## Field round 10: MELEE TRAINING COMPLETED; player guide written (2026-07-18)
+
+**User completed the one-handed and two-handed melee tutorials** — the full loop (rack selection, wielding, directional attacks, auto-block defense) works. Advanced melee (moving opponents) needs more than speech; **user's design idea recorded as a future milestone: audio beacons on enemies when they attack** — fits the original architecture's `SpatialAudioService` concept (stereo pan + pitch cues; Tolk speech is mono, so this needs an audio backend — design when tackled, much later per user).
+
+**`PLAYING.md` created (user request): the canonical player-facing guide** — setup, recommended Auto-block setting, all keys, combat system, the training-field walkthrough (including the confiscation rule and the archery arc technique), keys-to-avoid (T/Y chat, O cheer, NVDA-owned numpad), troubleshooting, known gaps. Written screen-reader-first (heading navigation, no em dashes — they announce as "dash"). README's keymap table replaced with a pointer to PLAYING.md (single source of truth). **Keep PLAYING.md updated whenever keys or behaviors change** — it is the mod's user manual for an eventual release.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**
