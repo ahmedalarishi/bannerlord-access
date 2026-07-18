@@ -1,0 +1,71 @@
+using System.Collections.Generic;
+
+namespace BannerlordAccess.Abstractions
+{
+    /// <summary>Category names for map destination browsing, in fixed announcement rank.</summary>
+    public static class MapDestinationCategories
+    {
+        public const string Towns = "Towns";
+        public const string Castles = "Castles";
+        public const string Villages = "Villages";
+    }
+
+    /// <summary>A travel destination on the campaign map, re-read live per query.</summary>
+    public sealed class MapDestination
+    {
+        public MapDestination(string id, string name, float x, float y, string category)
+        {
+            Id = id;
+            Name = name;
+            X = x;
+            Y = y;
+            Category = category;
+        }
+
+        public string Id { get; }
+
+        public string Name { get; }
+
+        public float X { get; }
+
+        public float Y { get; }
+
+        public string Category { get; }
+    }
+
+    /// <summary>Live main-party state on the campaign map.</summary>
+    public readonly struct MapPartyState
+    {
+        public MapPartyState(float x, float y, float speedPerHour, bool isTimePaused)
+        {
+            X = x;
+            Y = y;
+            SpeedPerHour = speedPerHour;
+            IsTimePaused = isTimePaused;
+        }
+
+        public float X { get; }
+
+        public float Y { get; }
+
+        public float SpeedPerHour { get; }
+
+        public bool IsTimePaused { get; }
+    }
+
+    /// <summary>
+    /// The seam to the campaign for keyboard travel: destination catalog, the game's own
+    /// go-to-settlement command, and stopping. Every read re-queries live state.
+    /// </summary>
+    public interface IMapTravelProvider
+    {
+        MapPartyState? ReadParty();
+
+        void CollectDestinations(List<MapDestination> into);
+
+        /// <summary>Issue the game's own travel command; false when the game refuses.</summary>
+        bool TryTravelTo(string destinationId);
+
+        void Stop();
+    }
+}

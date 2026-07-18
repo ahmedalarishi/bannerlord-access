@@ -1,0 +1,262 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Keyboard travel on the campaign map, mirroring the proven mission pattern:
+    /// brackets cycle destinations nearest-first within a category, Shift+brackets switch
+    /// categories (fixed rank: Towns, Castles, Villages), M re-reads the selection live,
+    /// G issues the game's own travel command, Shift+G stops the party. Selection is
+    /// tracked by settlement identity; every announcement re-queries live state.
+    /// </summary>
+    public sealed class MapTravelNavigator
+    {
+        private readonly IScreenReaderService _screenReader;
+        private readonly IMapTravelProvider _provider;
+        private readonly LogService _log;
+
+        private string? _currentId;
+        private string? _currentCategory;
+
+        public MapTravelNavigator(
+            IScreenReaderService screenReader, IMapTravelProvider provider, LogService log)
+        {
+            _screenReader = screenReader;
+            _provider = provider;
+            _log = log;
+        }
+
+        public void CycleNext() => Cycle(+1);
+
+        public void CyclePrevious() => Cycle(-1);
+
+        public void CycleCategoryNext() => CycleCategory(+1);
+
+        public void CycleCategoryPrevious() => CycleCategory(-1);
+
+        public void AnnounceCurrent()
+        {
+            if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations))
+            {
+                return;
+            }
+
+            int index = IndexOfCurrent(destinations);
+            Announce(destinations, index < 0 ? 0 : index, party);
+        }
+
+        public void TravelToSelected()
+        {
+            if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations))
+            {
+                return;
+            }
+
+            int index = IndexOfCurrent(destinations);
+            if (index < 0)
+            {
+                _screenReader.Announce("No destination selected.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            MapDestination destination = destinations[index];
+            bool accepted;
+            try
+            {
+                accepted = _provider.TryTravelTo(destination.Id);
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Travel command failed.", exception);
+                accepted = false;
+            }
+
+            if (!accepted)
+            {
+                _screenReader.Announce("Cannot travel there.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            float dx = destination.X - party.X;
+            float dy = destination.Y - party.Y;
+            float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
+            string? eta = MapTravelComposer.DescribeEta(distance, party.SpeedPerHour);
+            _screenReader.Announce(
+                MapTravelComposer.ComposeTravelStarted(destination.Name, eta, party.IsTimePaused),
+                AnnouncementPriority.Interrupt);
+        }
+
+        public void StopParty()
+        {
+            try
+            {
+                _provider.Stop();
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Stop command failed.", exception);
+                return;
+            }
+
+            _screenReader.Announce("Holding position.", AnnouncementPriority.Interrupt);
+        }
+
+        private void Cycle(int step)
+        {
+            if (!TryGetContext(out MapPartyState party, out List<MapDestination> destinations))
+            {
+                return;
+            }
+
+            int index = IndexOfCurrent(destinations);
+            int next = index < 0 ? 0 : Modulo(index + step, destinations.Count);
+            Announce(destinations, next, party);
+        }
+
+        private void CycleCategory(int step)
+        {
+            MapPartyState? partyState = ReadPartySafely();
+            if (partyState == null)
+            {
+                _screenReader.Announce("Travel unavailable.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            List<MapDestination> all = QueryDestinations(partyState.Value);
+            if (all.Count == 0)
+            {
+                _screenReader.Announce("No destinations.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            List<string> categories = CategoriesInRankOrder(all);
+            int index = _currentCategory == null ? 0 : Math.Max(0, categories.IndexOf(_currentCategory));
+            _currentCategory = categories[Modulo(index + step, categories.Count)];
+
+            MapDestination? selected = all.FirstOrDefault(d => d.Id == _currentId);
+            if (selected == null || selected.Category != _currentCategory)
+            {
+                _currentId = null;
+            }
+
+            int count = all.Count(d => d.Category == _currentCategory);
+            string noun = count == 1 ? "destination" : "destinations";
+            _screenReader.Announce($"{_currentCategory}: {count} {noun}.", AnnouncementPriority.Interrupt);
+        }
+
+        private void Announce(List<MapDestination> destinations, int index, MapPartyState party)
+        {
+            MapDestination destination = destinations[index];
+            _currentId = destination.Id;
+            _screenReader.Announce(
+                MapTravelComposer.ComposeDestination(
+                    destination.Name,
+                    destination.X - party.X,
+                    destination.Y - party.Y,
+                    party.SpeedPerHour,
+                    index + 1,
+                    destinations.Count),
+                AnnouncementPriority.Interrupt);
+        }
+
+        private bool TryGetContext(out MapPartyState party, out List<MapDestination> destinations)
+        {
+            destinations = new List<MapDestination>();
+            MapPartyState? partyState = ReadPartySafely();
+            if (partyState == null)
+            {
+                party = default;
+                _screenReader.Announce("Travel unavailable.", AnnouncementPriority.Interrupt);
+                return false;
+            }
+
+            party = partyState.Value;
+            List<MapDestination> all = QueryDestinations(party);
+            if (all.Count == 0)
+            {
+                _screenReader.Announce("No destinations.", AnnouncementPriority.Interrupt);
+                return false;
+            }
+
+            List<string> categories = CategoriesInRankOrder(all);
+            if (_currentCategory == null || !categories.Contains(_currentCategory))
+            {
+                _currentCategory = categories[0];
+            }
+
+            string category = _currentCategory;
+            destinations = all.Where(d => d.Category == category).ToList();
+            return true;
+        }
+
+        private MapPartyState? ReadPartySafely()
+        {
+            try
+            {
+                return _provider.ReadParty();
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Reading map party state failed.", exception);
+                return null;
+            }
+        }
+
+        private List<MapDestination> QueryDestinations(MapPartyState party)
+        {
+            var collected = new List<MapDestination>();
+            try
+            {
+                _provider.CollectDestinations(collected);
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Collecting map destinations failed.", exception);
+            }
+
+            return collected
+                .OrderBy(d => DistanceSquared(party, d))
+                .ThenBy(d => d.Id, StringComparer.Ordinal)
+                .ToList();
+        }
+
+        private int IndexOfCurrent(List<MapDestination> destinations)
+        {
+            return _currentId == null ? -1 : destinations.FindIndex(d => d.Id == _currentId);
+        }
+
+        private static List<string> CategoriesInRankOrder(List<MapDestination> destinations)
+        {
+            return destinations
+                .Select(d => d.Category)
+                .Distinct()
+                .OrderBy(CategoryRank)
+                .ThenBy(c => c, StringComparer.Ordinal)
+                .ToList();
+        }
+
+        private static int CategoryRank(string category)
+        {
+            switch (category)
+            {
+                case MapDestinationCategories.Towns: return 0;
+                case MapDestinationCategories.Castles: return 1;
+                case MapDestinationCategories.Villages: return 2;
+                default: return 3;
+            }
+        }
+
+        private static double DistanceSquared(MapPartyState party, MapDestination destination)
+        {
+            double dx = destination.X - party.X;
+            double dy = destination.Y - party.Y;
+            return dx * dx + dy * dy;
+        }
+
+        private static int Modulo(int value, int count) => ((value % count) + count) % count;
+    }
+}

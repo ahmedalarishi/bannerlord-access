@@ -29,6 +29,7 @@ namespace BannerlordAccess
         private ScreenReaderService? _screenReader;
         private NavigationHotkeys? _hotkeys;
         private MapStatusHotkeys? _mapStatusHotkeys;
+        private MapTravelHotkeys? _mapTravelHotkeys;
         private bool _speechInitialized;
         private bool _tickFailureLogged;
         private bool _screenPopPending;
@@ -56,6 +57,10 @@ namespace BannerlordAccess
                 _hotkeys = new NavigationHotkeys(Coordinator);
                 _mapStatusHotkeys = new MapStatusHotkeys(
                     new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader);
+                _mapTravelHotkeys = new MapTravelHotkeys(
+                    new MapTravelNavigator(
+                        _screenReader, new Abstractions.Adapters.MapTravelAdapter(Log), Log),
+                    () => Coordinator?.HasActiveNavigation == true);
 
                 new Harmony(HarmonyId).PatchAll(typeof(SubModule).Assembly);
                 // Screens that close without ReleaseMovie (Options) leave a dead context;
@@ -144,12 +149,14 @@ namespace BannerlordAccess
                 {
                     _mapArrivalPending = false;
                     _screenReader?.Announce(
-                        "Campaign map. F6 date, F7 gold and party, F8 location, F9 character.",
+                        "Campaign map. F6 date, F7 gold and party, F8 location, F9 character. "
+                        + "Brackets choose destinations, G travels.",
                         AnnouncementPriority.High);
                 }
 
                 _hotkeys?.Tick();
                 _mapStatusHotkeys?.Tick();
+                _mapTravelHotkeys?.Tick();
             }
             catch (Exception exception)
             {

@@ -57,7 +57,15 @@ On the map, these status keys are always available:
 - F9: your character's level, attributes, and top skills. Also works during character creation.
 - Ctrl plus O: re-read current objectives and tutorial hints anywhere.
 
-Map movement by keyboard is a planned feature and not built yet. Settlement and encounter menus that open on the map are fully readable and navigable.
+Travel by keyboard:
+
+- Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, for example "Poros, southeast, about 2 hours away, 3 of 12."
+- Shift plus a bracket: switch destination category. Categories are Towns, Castles, and Villages.
+- M: repeat the selected destination from your current position.
+- G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused (press Space to let time flow; 1, 2, 3 set the time speed).
+- Shift plus G: stop the party and hold position.
+
+Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
 
 ## Missions: moving through the 3D world
 
@@ -127,7 +135,7 @@ For melee defense objectives like "defend from the left": make sure the Auto blo
 
 - T and Y open the game's chat box, which captures the whole keyboard. If your character stops responding, press Escape to close the chat.
 - O makes your character cheer. Ctrl plus O still reads objectives, but in missions the cheer fires too.
-- The numeric keypad belongs to NVDA's review commands while NVDA runs, so the game's Numpad 1 to 4 weapon keys will not work; use B instead.
+- With NumLock off, NVDA uses the numeric keypad for its review commands and the game's Numpad 1 to 4 weapon keys will not respond. With NumLock on they work normally. B cycles weapons either way.
 - F1 through F9 are the game's battle order keys. Orders are not narrated yet; the mod says so if you press them.
 
 ## Troubleshooting
@@ -136,7 +144,7 @@ Everything the mod does is logged to `Modules\BannerlordAccess\Logs\BannerlordAc
 
 ## What is not done yet
 
-- Map travel by keyboard (settlement list based travel is designed, not built).
+- The map's side panels: inventory and trade, party management, clan, kingdom, quests, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them.
 - Battle orders, formations, and the scoreboard.
 - Loading a save other than the most recent one (Continue works; the save and load screens are not narrated yet).
 - Character appearance customization (announced but skipped with sensible defaults).

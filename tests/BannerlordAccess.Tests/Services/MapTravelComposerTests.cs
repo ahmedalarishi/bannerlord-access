@@ -1,0 +1,70 @@
+using BannerlordAccess.Services;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Services
+{
+    public class MapTravelComposerTests
+    {
+        // Campaign map plane: X east, Y north. Compass is absolute (map north), 8 ways.
+        [Theory]
+        [InlineData(0f, 1f, "north")]
+        [InlineData(1f, 1f, "northeast")]
+        [InlineData(1f, 0f, "east")]
+        [InlineData(1f, -1f, "southeast")]
+        [InlineData(0f, -1f, "south")]
+        [InlineData(-1f, -1f, "southwest")]
+        [InlineData(-1f, 0f, "west")]
+        [InlineData(-1f, 1f, "northwest")]
+        public void CompassCoversEightDirections(float dx, float dy, string expected)
+        {
+            Assert.Equal(expected, MapTravelComposer.CompassWord(dx, dy));
+        }
+
+        [Theory]
+        [InlineData(10f, 20f, "less than an hour away")]
+        [InlineData(100f, 20f, "about 5 hours away")]
+        [InlineData(20f, 20f, "about 1 hour away")]
+        [InlineData(2400f, 20f, "about 5 days away")]
+        public void EtaSpeaksHoursThenDays(float distance, float speed, string expected)
+        {
+            Assert.Equal(expected, MapTravelComposer.DescribeEta(distance, speed));
+        }
+
+        [Fact]
+        public void EtaUnknownWhenSpeedIsZero()
+        {
+            Assert.Null(MapTravelComposer.DescribeEta(100f, 0f));
+        }
+
+        [Fact]
+        public void ComposeDestinationJoinsNameCompassEtaPosition()
+        {
+            // 10 east, 10 south of the party; distance ~14.14, speed 7.071 -> ~2 hours.
+            string composed = MapTravelComposer.ComposeDestination(
+                "Poros", dx: 10f, dy: -10f, speedPerHour: 7.071f, position: 3, total: 12);
+            Assert.Equal("Poros, southeast, about 2 hours away, 3 of 12.", composed);
+        }
+
+        [Fact]
+        public void ComposeDestinationOmitsEtaWhenUnknown()
+        {
+            string composed = MapTravelComposer.ComposeDestination(
+                "Poros", dx: 10f, dy: -10f, speedPerHour: 0f, position: 3, total: 12);
+            Assert.Equal("Poros, southeast, 3 of 12.", composed);
+        }
+
+        [Fact]
+        public void TravelStartedMentionsPauseOnlyWhenPaused()
+        {
+            Assert.Equal(
+                "Traveling to Poros, about 2 hours away. Time is paused, press Space to start.",
+                MapTravelComposer.ComposeTravelStarted("Poros", "about 2 hours away", timePaused: true));
+            Assert.Equal(
+                "Traveling to Poros, about 2 hours away.",
+                MapTravelComposer.ComposeTravelStarted("Poros", "about 2 hours away", timePaused: false));
+            Assert.Equal(
+                "Traveling to Poros.",
+                MapTravelComposer.ComposeTravelStarted("Poros", null, timePaused: false));
+        }
+    }
+}

@@ -1,0 +1,69 @@
+using System;
+
+namespace BannerlordAccess.Services
+{
+    /// <summary>
+    /// Pure formatting for campaign-map travel: absolute 8-way compass (map north is +Y),
+    /// travel time from live party speed instead of raw map units, and the travel-started
+    /// announcement with a pause hint when time is stopped.
+    /// </summary>
+    public static class MapTravelComposer
+    {
+        private static readonly string[] CompassWords =
+        {
+            "north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest",
+        };
+
+        public static string CompassWord(float dx, float dy)
+        {
+            // atan2(east, north): 0 = north, 90 = east; 45-degree sectors centered on each word.
+            double degrees = Math.Atan2(dx, dy) * 180.0 / Math.PI;
+            if (degrees < 0)
+            {
+                degrees += 360.0;
+            }
+
+            int sector = (int)Math.Round(degrees / 45.0) % 8;
+            return CompassWords[sector];
+        }
+
+        public static string? DescribeEta(float distance, float speedPerHour)
+        {
+            if (speedPerHour <= 0f)
+            {
+                return null;
+            }
+
+            double hours = distance / speedPerHour;
+            if (hours < 1.0)
+            {
+                return "less than an hour away";
+            }
+
+            if (hours < 48.0)
+            {
+                int wholeHours = (int)Math.Round(hours, MidpointRounding.AwayFromZero);
+                return wholeHours == 1 ? "about 1 hour away" : $"about {wholeHours} hours away";
+            }
+
+            int days = (int)Math.Round(hours / 24.0, MidpointRounding.AwayFromZero);
+            return $"about {days} days away";
+        }
+
+        public static string ComposeDestination(
+            string name, float dx, float dy, float speedPerHour, int position, int total)
+        {
+            float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
+            string? eta = DescribeEta(distance, speedPerHour);
+            string etaPart = eta == null ? string.Empty : $", {eta}";
+            return $"{name}, {CompassWord(dx, dy)}{etaPart}, {position} of {total}.";
+        }
+
+        public static string ComposeTravelStarted(string name, string? eta, bool timePaused)
+        {
+            string etaPart = eta == null ? string.Empty : $", {eta}";
+            string pausePart = timePaused ? " Time is paused, press Space to start." : string.Empty;
+            return $"Traveling to {name}{etaPart}.{pausePart}";
+        }
+    }
+}
