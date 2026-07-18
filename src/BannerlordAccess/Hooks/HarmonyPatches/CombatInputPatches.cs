@@ -61,7 +61,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
 
                 if (TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.H))
                 {
-                    flags |= agent.GetDefendMovementFlag();
+                    flags |= ComputeDefendFlag(agent);
                 }
 
                 if (flags != Agent.MovementControlFlag.None)
@@ -76,6 +76,46 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                     _failureLogged = true; // runs every frame; log once
                     SubModule.Log.Error("Combat key injection failed (further failures suppressed).", exception);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Exact mirror of the controller's own defend branch: with the game's
+        /// "Control Block Direction" option set to Auto (config value 2), the auto-block
+        /// model picks the direction matching the incoming attack (and, like the game,
+        /// no direction means no block); any other setting uses the agent's current
+        /// defend direction. Numeric mapping is verbatim from the decompiled controller.
+        /// </summary>
+        private static Agent.MovementControlFlag ComputeDefendFlag(Agent agent)
+        {
+            try
+            {
+                if (ManagedOptions.GetConfig((ManagedOptions.ManagedOptionsType)2) == 2f
+                    && MissionGameModels.Current?.AutoBlockModel != null
+                    && Mission.Current != null)
+                {
+                    var blockDirection = MissionGameModels.Current.AutoBlockModel.GetBlockDirection(Mission.Current);
+                    switch ((int)blockDirection)
+                    {
+                        case 2: return Agent.MovementControlFlag.DefendRight;
+                        case 3: return Agent.MovementControlFlag.DefendLeft;
+                        case 0: return Agent.MovementControlFlag.DefendUp;
+                        case 1: return Agent.MovementControlFlag.DefendDown;
+                        default: return Agent.MovementControlFlag.None;
+                    }
+                }
+
+                return agent.GetDefendMovementFlag();
+            }
+            catch (Exception exception)
+            {
+                if (!_failureLogged)
+                {
+                    _failureLogged = true; // runs every frame; log once
+                    SubModule.Log.Error("Auto-block computation failed (further failures suppressed).", exception);
+                }
+
+                return Agent.MovementControlFlag.None;
             }
         }
     }

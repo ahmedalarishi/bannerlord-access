@@ -433,6 +433,14 @@ The new item-event Debug logging paid off immediately — the session log answer
 - **F1–F9 labeled** (user 3): "Battle orders, not narrated yet." — the honest placeholder until the order-system milestone.
 - Remaining unlabeled mission keys, deliberate: Space/E (physical, audible in-game), Tab (scoreboard hold — future registration), U (EquipmentSwitch — function unverified), digits 0–8 (order groups, only meaningful inside the order UI).
 
+## Field round 9: melee training progressing; H upgraded to TRUE auto-block (2026-07-18, 209 tests; deploy pending game close)
+
+User completed one- and two-handed rack trainings (the F-on-rack-icon flow clicked) and reached the trainer's "defend from the left" objective — which exposed that our H key only mirrored the controller's MANUAL defend path (`GetDefendMovementFlag`), while the auto-matching lives in a separate branch keyed to the real defend button. Fixed: `ComputeDefendFlag` now mirrors the controller's auto branch verbatim — when **"Control Block Direction" = Auto (config value 2)** and `MissionGameModels.Current.AutoBlockModel` exists, `GetBlockDirection(Mission)` picks the direction (UsageDirection 2→DefendRight 0x800, 3→DefendLeft 0x400, 0→DefendUp 0x1000, 1→DefendDown 0x2000; no direction = no block, like the game); other settings fall back to `GetDefendMovementFlag`. **`ManagedOptions` lives in TaleWorlds.MountAndBlade (NOT Core/Engine.Options)** — enum nested `ManagedOptions.ManagedOptionsType`.
+
+**Settings decoded for the user**: "Attack Direction Control: By Look Direction" governs mouse attacks only (irrelevant — J/L/I/K set direction explicitly); "Control Block Direction: Auto (Only in SP)" (3 of 3) = the official SP assist our H now leverages — **recommended setting for blind play**; the defense objectives = hold block while the trainer's announced-direction attack lands (directional blocking, not a parry system).
+
+Deploy note: the game was running during deploy (Tolk DLLs + mod DLL locked) — a background watcher redeploys automatically when the game exits.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**
