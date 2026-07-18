@@ -23,8 +23,26 @@ namespace BannerlordAccess.Services
             try
             {
                 Directory.CreateDirectory(logDirectory);
+                string logPath = Path.Combine(logDirectory, "BannerlordAccess.log");
+                try
+                {
+                    // Keep exactly one previous session's log: field findings often span
+                    // two sessions, and the fresh-file-per-session policy was eating the
+                    // first one.
+                    if (File.Exists(logPath))
+                    {
+                        string previousPath = Path.Combine(logDirectory, "BannerlordAccess.prev.log");
+                        File.Delete(previousPath);
+                        File.Move(logPath, previousPath);
+                    }
+                }
+                catch
+                {
+                    // Rotation is best effort; a locked previous log must not block logging.
+                }
+
                 var stream = new FileStream(
-                    Path.Combine(logDirectory, "BannerlordAccess.log"),
+                    logPath,
                     FileMode.Create,
                     FileAccess.Write,
                     FileShare.Read);

@@ -16,6 +16,22 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>Reads the first enabled tutorial slot's title, description, and step count.</summary>
+        private static string? ComposeSceneNotification(object viewModel, Services.LogService log)
+        {
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsShown", log))
+            {
+                return null;
+            }
+
+            string? title = ReflectionAccess.ReadProperty<string>(viewModel, "TitleText", log);
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                return null;
+            }
+
+            return $"Notice. {title}. Press Enter to continue.";
+        }
+
         private static string? ComposeTutorialHint(object viewModel, Services.LogService log)
         {
             if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsVisible", log))
@@ -358,6 +374,22 @@ namespace BannerlordAccess.Narration
                         "IsEnabled", "TitleText", "DescriptionText", "StepCountText",
                     },
                     OverlayComposer = ComposeTutorialHint,
+                });
+
+            // Full-screen story notifications ("You found the artifact... Click to
+            // continue"): the host loads once at boot and swaps content in place;
+            // IsShown gates visibility, and the game wants a mouse click to proceed —
+            // the modal-overlay mechanic routes Enter to the VM's own affirmative
+            // process instead. Movie 'SceneNotification'.
+            registry.Register(
+                "TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM",
+                new ScreenDescriptor("Notice")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[] { "IsShown", "TitleText", "IsReady" },
+                    OverlayModalProperty = "IsShown",
+                    OverlayActivateMethod = "ExecuteAffirmativeProcess",
+                    OverlayComposer = ComposeSceneNotification,
                 });
 
             // Multi-selection dialogs ("Save and Exit / Exit to Main Menu" and friends):

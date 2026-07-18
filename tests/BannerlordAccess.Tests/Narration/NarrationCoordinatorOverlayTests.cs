@@ -198,5 +198,69 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(afterAttach, _screenReader.Announced.Count);
         }
+
+        private sealed class FakeModalOverlayViewModel
+        {
+            public bool IsShown { get; set; }
+
+            public string TitleText { get; set; } = string.Empty;
+
+            public int AffirmativeCalls { get; private set; }
+
+            public void ExecuteAffirmativeProcess() => AffirmativeCalls++;
+        }
+
+        private void RegisterModalOverlay()
+        {
+            _registry.Register(
+                typeof(FakeModalOverlayViewModel).FullName!,
+                new ScreenDescriptor("Story")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[] { "IsShown", "TitleText" },
+                    OverlayModalProperty = "IsShown",
+                    OverlayActivateMethod = "ExecuteAffirmativeProcess",
+                    OverlayComposer = (vm, log) =>
+                    {
+                        var modal = (FakeModalOverlayViewModel)vm;
+                        return modal.IsShown ? $"Story. {modal.TitleText}" : null;
+                    },
+                });
+        }
+
+        [Fact]
+        public void ModalOverlay_EnterDismissesWhileShown()
+        {
+            RegisterModalOverlay();
+            var modal = new FakeModalOverlayViewModel { IsShown = true, TitleText = "You found the artifact." };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SceneNotification", modal);
+
+            Assert.True(coordinator.TryActivateModalOverlay());
+            Assert.Equal(1, modal.AffirmativeCalls);
+        }
+
+        [Fact]
+        public void ModalOverlay_IgnoredWhileHidden()
+        {
+            RegisterModalOverlay();
+            var modal = new FakeModalOverlayViewModel { IsShown = false };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SceneNotification", modal);
+
+            Assert.False(coordinator.TryActivateModalOverlay());
+            Assert.Equal(0, modal.AffirmativeCalls);
+        }
+
+        [Fact]
+        public void NonModalOverlays_NeverActivate()
+        {
+            RegisterObjectiveOverlay();
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded(
+                "TrainingFieldObjectives", new FakeNoticeViewModel { NoticeContentText = "Objective." });
+
+            Assert.False(coordinator.TryActivateModalOverlay());
+        }
     }
 }

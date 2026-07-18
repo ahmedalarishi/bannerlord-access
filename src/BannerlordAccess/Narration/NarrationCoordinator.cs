@@ -89,6 +89,38 @@ namespace BannerlordAccess.Narration
 
         public bool HasActiveNavigation => _contexts.Count > 0;
 
+        /// <summary>
+        /// Enter pressed with no navigable context: a modal overlay (a full-screen story
+        /// notification demanding a click) that declares a modal flag and a dismiss method
+        /// gets activated. Returns true when one was.
+        /// </summary>
+        public bool TryActivateModalOverlay()
+        {
+            PurgeDeadContexts();
+            foreach (OverlayEntry overlay in _overlays)
+            {
+                ScreenDescriptor descriptor = overlay.Descriptor;
+                if (descriptor.OverlayModalProperty == null || descriptor.OverlayActivateMethod == null)
+                {
+                    continue;
+                }
+
+                if (!ReflectionAccess.ReadProperty<bool>(overlay.ViewModel, descriptor.OverlayModalProperty, _log))
+                {
+                    continue;
+                }
+
+                if (ReflectionAccess.InvokeParameterlessMethod(
+                        overlay.ViewModel, descriptor.OverlayActivateMethod, _log))
+                {
+                    _log.Info($"Modal overlay '{descriptor.ScreenName}' dismissed via Enter.");
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private NarrationContext? Top => _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
 
         /// <param name="isNavigationAvailable">

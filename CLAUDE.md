@@ -457,6 +457,14 @@ The standing design conversation, resolved and built. **Keyboard travel on the c
 
 **The map panels plan (the many menus the user named — next rounds, priority = tutorial quest chain)**: 1. **Inventory/trade** (`SPInventoryVM` — needed to buy grain), 2. **Recruitment** (recruit troops popup), 3. **Party screen**, 4. **SaveLoadVM** (load non-latest saves), then clan/kingdom/quests/character sheet/encyclopedia. Each is a Gauntlet screen → descriptor registrations; expect tabbed/list shapes similar to Options.
 
+## Field round 11: story screens speak, town doors navigable, log rotation (2026-07-18, 238 tests, deployed)
+
+Round findings: travel + unpause worked in the field (split-brother route); the artifact notification dialog read perfectly; but the **"Click to continue" full-screen story screen was silent and blocked time control** (user had to mouse-click), and **town location scenes offered no navigation targets**. Also: the non-split route's "Interactions are limited during tutorial phase" menu line is the game's own quest gating read correctly (not a bug); the family-name dialog is the known text-input gap (typed with no echo — future work). Shipped:
+
+- **`SceneNotificationVM` registered** (movie 'SceneNotification', loads once at boot, content swaps via `ActiveData`; `IsShown` gates visibility; `ExecuteAffirmativeProcess/ExecuteNegativeProcess/ExecuteClose` public — decompile-verified). New **generic modal-overlay mechanic**: `OverlayModalProperty` + `OverlayActivateMethod` on ScreenDescriptor + `NarrationCoordinator.TryActivateModalOverlay()`; NavigationHotkeys routes **Enter with no active context** to it. The story screen now announces "Notice. <title>. Press Enter to continue." on show and Enter dismisses it — no mouse.
+- **`PassageNavTargetSource`**: settlement-scene doors ("Door to the tavern", gates) as POI targets — `SandBox.Objects.Usables.Passage : UsableMachine` matched by TYPE NAME on the core base (zero SandBox references), name via `GetDescriptionText` (forwards the standing point's `DescriptionMessage`, decompile-verified). Characters were already sourced; if the user still reports empty towns, read the (now-rotated) log.
+- **Log rotation**: `FileLogSink` keeps `BannerlordAccess.prev.log` — field findings span two sessions and the fresh-per-session policy was destroying the first session's evidence.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

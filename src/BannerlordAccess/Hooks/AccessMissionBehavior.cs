@@ -165,6 +165,7 @@ namespace BannerlordAccess.Hooks
                 new IMissionNavTargetSource[]
                 {
                     new TrainingFieldNavTargetSource(_log),
+                    new PassageNavTargetSource(_log),
                     new ItemNavTargetSource(_log),
                     new CharacterNavTargetSource(_log),
                 },

@@ -155,6 +155,16 @@ namespace BannerlordAccess.Narration
         /// Falls back to OverlayComposer when null.
         /// </summary>
         public Func<object, LogService, string?>? OverlayAttachComposer { get; set; }
+
+        /// <summary>
+        /// A boolean property that marks this overlay as currently modal (a full-screen
+        /// story notification demanding a click). While true, Enter with no navigable
+        /// context invokes OverlayActivateMethod. Read live per press.
+        /// </summary>
+        public string? OverlayModalProperty { get; set; }
+
+        /// <summary>The parameterless dismiss method Enter invokes while the overlay is modal.</summary>
+        public string? OverlayActivateMethod { get; set; }
     }
 
     /// <summary>
