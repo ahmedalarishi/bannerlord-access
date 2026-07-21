@@ -388,7 +388,11 @@ namespace BannerlordAccess.Narration
                     IsOverlay = true,
                     ReannounceOnPropertyChange = new[] { "IsShown", "TitleText", "IsReady" },
                     OverlayModalProperty = "IsShown",
-                    OverlayActivateMethod = "ExecuteAffirmativeProcess",
+                    // ExecuteClose is the method that actually closes (decompile: it calls
+                    // _closeNotification; ExecuteAffirmativeProcess only fires the positive
+                    // callback and leaves the screen up — field-proven by three Enter
+                    // presses doing nothing visible).
+                    OverlayActivateMethod = "ExecuteClose",
                     OverlayComposer = ComposeSceneNotification,
                 });
 

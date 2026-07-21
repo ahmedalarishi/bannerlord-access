@@ -33,7 +33,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
 
                 // Menus, dialogs, and conversations own the keyboard while a narration
                 // context is up; combat keys stay quiet there.
-                if (SubModule.Coordinator?.HasActiveNavigation == true)
+                if (SubModule.Coordinator?.HasFocusedNavigation == true)
                 {
                     return;
                 }

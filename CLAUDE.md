@@ -465,6 +465,13 @@ Round findings: travel + unpause worked in the field (split-brother route); the 
 - **`PassageNavTargetSource`**: settlement-scene doors ("Door to the tavern", gates) as POI targets — `SandBox.Objects.Usables.Passage : UsableMachine` matched by TYPE NAME on the core base (zero SandBox references), name via `GetDescriptionText` (forwards the standing point's `DescriptionMessage`, decompile-verified). Characters were already sourced; if the user still reports empty towns, read the (now-rotated) log.
 - **Log rotation**: `FileLogSink` keeps `BannerlordAccess.prev.log` — field findings span two sessions and the fresh-per-session policy was destroying the first session's evidence.
 
+## Field round 12: the buried-menu gate + the wrong dismisser (2026-07-18, 239 tests, deployed)
+
+Round 11 retest: story screen ANNOUNCED but Enter didn't dismiss; towns still targetless. Both root-caused from the (now-rotated) log:
+
+- **Enter fired — three "Modal overlay dismissed via Enter" log lines — but the screen stayed**: decompile shows `SceneNotificationVM.ExecuteAffirmativeProcess` only fires the positive callback and **never calls `_closeNotification`**; **`ExecuteClose` is the real closer** (it runs `_closeNotification()` + `OnCloseAction`). Registration switched to `ExecuteClose`. If a future button'd scene notification needs affirmative semantics on Enter, revisit (the affirmative path relies on a view trigger we can't reach).
+- **Towns: the town `GameMenu` context stays ALIVE at depth 1 underneath location scenes** (log: Menu attached → two missions attach → pause menu stacks at depth 2 → Menu purged only afterwards). `HasActiveNavigation` (count > 0) therefore gated ALL mission keys silent in towns — the sources were never even queried. Fix: **`NarrationCoordinator.HasFocusedNavigation`** — true only when a context's `IsAvailable` layer gate passes (the same `ScreenLayer.IsActive` probe navigation itself uses). Mission behavior, combat patch, and map-travel hotkeys now gate on the focused probe; regular navigation still refuses buried contexts on its own. Also: NavigationHotkeys checks the modal overlay FIRST on Enter (a showing story screen beats any stack state), and the behavior logs a Debug line when the hint window expires with zero targets (with gate state) so an empty town next round is diagnosable at a glance.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

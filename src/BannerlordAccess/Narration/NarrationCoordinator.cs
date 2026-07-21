@@ -90,6 +90,28 @@ namespace BannerlordAccess.Narration
         public bool HasActiveNavigation => _contexts.Count > 0;
 
         /// <summary>
+        /// True when some context's owning layer is actually receiving input. Alive-but-buried
+        /// contexts (a town menu underneath a location scene) don't count — mission and map
+        /// keys stay live over those while regular navigation still refuses them.
+        /// </summary>
+        public bool HasFocusedNavigation
+        {
+            get
+            {
+                PurgeDeadContexts();
+                foreach (NarrationContext context in _contexts)
+                {
+                    if (context.IsAvailable())
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Enter pressed with no navigable context: a modal overlay (a full-screen story
         /// notification demanding a click) that declares a modal flag and a dismiss method
         /// gets activated. Returns true when one was.

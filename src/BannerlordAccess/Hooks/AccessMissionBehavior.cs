@@ -777,6 +777,8 @@ namespace BannerlordAccess.Hooks
             if (_hintElapsed > HintWindowSeconds)
             {
                 _hintDone = true;
+                _log.Debug("Nav probe: no targets found within the hint window "
+                    + $"(context gate {(_narrationContextActive() ? "closed" : "open")}).");
                 return;
             }
 

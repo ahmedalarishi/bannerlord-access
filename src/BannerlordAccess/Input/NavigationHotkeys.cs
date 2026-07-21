@@ -32,16 +32,18 @@ namespace BannerlordAccess.Input
                 return;
             }
 
+            // Full-screen story notifications are modal and sit above everything, but never
+            // own a context (their host loads once at boot) — a showing one gets Enter
+            // first, regardless of what else is on the stack (the game wants a mouse click).
+            if ((TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Enter)
+                    || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.NumpadEnter))
+                && _coordinator.TryActivateModalOverlay())
+            {
+                return;
+            }
+
             if (!_coordinator.HasActiveNavigation)
             {
-                // Full-screen story notifications are modal but never own a context;
-                // Enter dismisses them (the game itself wants a mouse click).
-                if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Enter)
-                    || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.NumpadEnter))
-                {
-                    _coordinator.TryActivateModalOverlay();
-                }
-
                 return;
             }
 

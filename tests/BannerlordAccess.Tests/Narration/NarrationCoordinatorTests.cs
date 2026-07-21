@@ -40,6 +40,26 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void FocusedNavigationTracksTheLayerGate()
+        {
+            // A town menu stays alive underneath a location scene: the context exists,
+            // but its layer no longer receives input. Mission keys gate on the focused
+            // probe, so they must come back to life while the buried context lingers.
+            RegisterFakeMenu();
+            var coordinator = CreateCoordinator();
+            bool layerActive = true;
+            coordinator.OnMovieLoaded(
+                "InitialScreen", MenuWithOptions("Campaign"), isNavigationAvailable: () => layerActive);
+
+            Assert.True(coordinator.HasActiveNavigation);
+            Assert.True(coordinator.HasFocusedNavigation);
+
+            layerActive = false;
+            Assert.True(coordinator.HasActiveNavigation);
+            Assert.False(coordinator.HasFocusedNavigation);
+        }
+
+        [Fact]
         public void OnMovieLoaded_RegisteredViewModel_AnnouncesScreenName()
         {
             RegisterFakeMenu();

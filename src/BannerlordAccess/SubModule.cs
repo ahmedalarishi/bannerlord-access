@@ -60,7 +60,7 @@ namespace BannerlordAccess
                 _mapTravelHotkeys = new MapTravelHotkeys(
                     new MapTravelNavigator(
                         _screenReader, new Abstractions.Adapters.MapTravelAdapter(Log), Log),
-                    () => Coordinator?.HasActiveNavigation == true);
+                    () => Coordinator?.HasFocusedNavigation == true);
 
                 new Harmony(HarmonyId).PatchAll(typeof(SubModule).Assembly);
                 // Screens that close without ReleaseMovie (Options) leave a dead context;
@@ -112,7 +112,7 @@ namespace BannerlordAccess
                 }
 
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
-                    _screenReader, Log, () => Coordinator?.HasActiveNavigation == true));
+                    _screenReader, Log, () => Coordinator?.HasFocusedNavigation == true));
                 Log.Info("Mission behavior attached.");
             }
             catch (Exception exception)
