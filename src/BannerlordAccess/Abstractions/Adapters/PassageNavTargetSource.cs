@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
+using TaleWorlds.CampaignSystem.Settlements.Locations;
 using TaleWorlds.Engine;
 using TaleWorlds.MountAndBlade;
 
@@ -41,17 +43,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     continue;
                 }
 
-                string? name;
-                try
-                {
-                    name = machine.GetDescriptionText(default)?.ToString();
-                }
-                catch (System.Exception exception)
-                {
-                    _log.Error("Reading passage name failed.", exception);
-                    continue;
-                }
-
+                string? name = DescribePassage(machine);
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     continue;
@@ -63,6 +55,40 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name!,
                     origin.x, origin.y, origin.z,
                     NavTargetCategories.PointsOfInterest));
+            }
+        }
+
+        /// <summary>
+        /// Prefer the destination label the sighted player's door prompt shows
+        /// (ToLocation.DoorName, e.g. "To the tavern" — decompile-verified from
+        /// PassageUsePoint); the standing point's own description is just the generic
+        /// "Door". ToLocation is read by reflection because the passage classes live in
+        /// SandBox, while the Location type itself is CampaignSystem and typed directly.
+        /// </summary>
+        private string? DescribePassage(UsableMachine machine)
+        {
+            try
+            {
+                object? standingPoint = machine.PilotStandingPoint;
+                if (standingPoint != null && standingPoint.GetType().Name == "PassageUsePoint")
+                {
+                    object? toLocation = ReflectionAccess.ReadProperty<object>(standingPoint, "ToLocation", _log);
+                    if (toLocation is Location location)
+                    {
+                        string? doorName = location.DoorName?.ToString();
+                        if (!string.IsNullOrWhiteSpace(doorName))
+                        {
+                            return doorName;
+                        }
+                    }
+                }
+
+                return machine.GetDescriptionText(default)?.ToString();
+            }
+            catch (System.Exception exception)
+            {
+                _log.Error("Reading passage name failed.", exception);
+                return null;
             }
         }
     }
