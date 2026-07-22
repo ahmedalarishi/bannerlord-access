@@ -193,7 +193,26 @@ namespace BannerlordAccess.Narration
             }
             else
             {
-                ListSource? source = ViewModelListSourceFactory.TryCreate(dataSource, descriptor, _log);
+                // Custom sources cover shapes the reflection factory can't (nested lists
+                // like recruitment's notables-with-troops); the factory handles the rest.
+                ListSource? source;
+                if (descriptor.CustomListSource != null)
+                {
+                    try
+                    {
+                        source = descriptor.CustomListSource(dataSource, _log);
+                    }
+                    catch (Exception exception)
+                    {
+                        _log.Error($"Custom list source for '{descriptor.ScreenName}' failed.", exception);
+                        source = null;
+                    }
+                }
+                else
+                {
+                    source = ViewModelListSourceFactory.TryCreate(dataSource, descriptor, _log);
+                }
+
                 context.Source = source;
                 context.Navigator = source == null ? null : new ListNavigator(source);
             }

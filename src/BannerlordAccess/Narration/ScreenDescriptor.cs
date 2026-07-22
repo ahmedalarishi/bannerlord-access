@@ -67,6 +67,14 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public (string Label, string Property, bool SkipWhenZero)[]? ItemTextExtraParts { get; set; }
 
+        /// <summary>
+        /// Builds the navigable list for shapes the reflection factory can't express
+        /// (nested lists such as recruitment's notables-with-troops). When set, it replaces
+        /// the ListPropertyName-driven factory entirely; the source must re-query the
+        /// ViewModel live on every call, per the never-cache rule.
+        /// </summary>
+        public Func<object, LogService, ListSource?>? CustomListSource { get; set; }
+
         /// <summary>Optional bool property marking an item as the current selection, spoken as ", selected".</summary>
         public string? ItemSelectedProperty { get; set; }
 

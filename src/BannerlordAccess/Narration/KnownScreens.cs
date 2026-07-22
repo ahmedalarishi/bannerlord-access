@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace BannerlordAccess.Narration
 {
@@ -16,6 +17,134 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>Reads the first enabled tutorial slot's title, description, and step count.</summary>
+        /// <summary>
+        /// Flattens the recruitment popup's nested shape (VolunteerList: one entry per
+        /// notable, each with a Troops list) into a single browsable list. Everything is
+        /// re-read live per call; empty slots are skipped; the first troop of each notable
+        /// is prefixed with the notable's name.
+        /// </summary>
+        private static ListSource? CreateRecruitmentSource(object viewModel, Services.LogService log)
+        {
+            List<(object Troop, string OwnerTitle, bool OwnerFirst)> Flatten()
+            {
+                var flat = new List<(object, string, bool)>();
+                var owners = ReflectionAccess.ReadProperty<object>(viewModel, "VolunteerList", log)
+                    as System.Collections.IList;
+                if (owners == null)
+                {
+                    return flat;
+                }
+
+                foreach (object? owner in owners)
+                {
+                    if (owner == null)
+                    {
+                        continue;
+                    }
+
+                    string ownerTitle =
+                        ReflectionAccess.ReadProperty<object>(owner, "Owner", log) is object ownerVm
+                            ? ReflectionAccess.ReadProperty<string>(ownerVm, "TitleText", log) ?? string.Empty
+                            : string.Empty;
+                    var troops = ReflectionAccess.ReadProperty<object>(owner, "Troops", log)
+                        as System.Collections.IList;
+                    if (troops == null)
+                    {
+                        continue;
+                    }
+
+                    bool first = true;
+                    foreach (object? troop in troops)
+                    {
+                        if (troop == null
+                            || ReflectionAccess.ReadProperty<bool>(troop, "IsTroopEmpty", log))
+                        {
+                            continue;
+                        }
+
+                        flat.Add((troop, ownerTitle, first));
+                        first = false;
+                    }
+                }
+
+                return flat;
+            }
+
+            string TextFor((object Troop, string OwnerTitle, bool OwnerFirst) entry)
+            {
+                string name = ReflectionAccess.ReadProperty<string>(entry.Troop, "NameText", log) ?? "Volunteer";
+                string level = ReflectionAccess.ReadProperty<string>(entry.Troop, "Level", log) ?? string.Empty;
+                int cost = ReflectionAccess.ReadProperty<int>(entry.Troop, "Cost", log);
+                bool inCart = ReflectionAccess.ReadProperty<bool>(entry.Troop, "IsInCart", log);
+                bool enoughRelation =
+                    ReflectionAccess.ReadProperty<bool>(entry.Troop, "PlayerHasEnoughRelation", log);
+
+                string text = name;
+                if (!string.IsNullOrEmpty(level))
+                {
+                    text += $", level {level}";
+                }
+
+                text += $", cost {cost}";
+                if (inCart)
+                {
+                    text += ", in cart";
+                }
+
+                if (!enoughRelation)
+                {
+                    text += ", needs more relation";
+                }
+
+                if (entry.OwnerFirst && !string.IsNullOrEmpty(entry.OwnerTitle))
+                {
+                    text = $"From {entry.OwnerTitle}: {text}";
+                }
+
+                return text;
+            }
+
+            return new ListSource(
+                count: () => Flatten().Count,
+                textAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? TextFor(flat[index]) : "Unnamed item";
+                },
+                isDisabledAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return false;
+                    }
+
+                    // A troop already in the cart stays actionable (Space removes it).
+                    return !ReflectionAccess.ReadProperty<bool>(flat[index].Troop, "CanBeRecruited", log)
+                        && !ReflectionAccess.ReadProperty<bool>(flat[index].Troop, "IsInCart", log);
+                },
+                isHiddenAt: _ => false,
+                activateAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return;
+                    }
+
+                    object troop = flat[index].Troop;
+                    string method = ReflectionAccess.ReadProperty<bool>(troop, "IsInCart", log)
+                        ? "ExecuteRemoveFromCart"
+                        : "ExecuteRecruit";
+                    ReflectionAccess.InvokeParameterlessMethod(troop, method, log);
+                },
+                itemAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? flat[index].Troop : null;
+                });
+        }
+
         private static string? ComposeSceneNotification(object viewModel, Services.LogService log)
         {
             if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsShown", log))
@@ -311,6 +440,26 @@ namespace BannerlordAccess.Narration
                     },
                     ItemActivateMethod = "ExecuteBuySingle",
                     SuppressEnterActivation = true, // the game's own Confirm completes the trade
+                });
+
+            // Recruitment popup (movie 'RecruitmentPopup'): notables each offer volunteer
+            // slots — flattened into one browsable list via a custom source ("From <notable>:
+            // Imperial Recruit, level 6, cost 50"). Space toggles a troop in and out of the
+            // cart (the troop VM's own ExecuteRecruit/ExecuteRemoveFromCart); Enter and
+            // Escape are native (the view maps Confirm->ExecuteDone, Exit->ForceQuit —
+            // decompile-verified).
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Recruitment.RecruitmentVM",
+                new ScreenDescriptor("Recruitment")
+                {
+                    DynamicAttachHint = (viewModel, log) =>
+                    {
+                        int wealth = ReflectionAccess.ReadProperty<int>(viewModel, "TotalWealth", log);
+                        return $"Your gold: {wealth}. Up and down browse volunteers. "
+                            + "Space recruits or removes one. Enter confirms, Escape cancels.";
+                    },
+                    SuppressEnterActivation = true,
+                    CustomListSource = CreateRecruitmentSource,
                 });
 
             // Campaign options (escape menu -> Campaign options; movie 'CampaignOptions').

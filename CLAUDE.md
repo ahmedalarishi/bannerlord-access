@@ -496,6 +496,12 @@ Time-state fix user-confirmed ("works perfectly"). **User directive on keys**: t
 
 **`SPInventoryVM` registered (movie 'Inventory'), v1 = buying** (the tutorial's buy-grain gateway): left list = other side (merchant/loot/stash), `ItemDescription` + new generic **`ItemTextExtraParts`** mechanic — labeled live value parts `("cost", ItemCost)`, `("stock", ItemCount)`, `("in cart", TransactionCount, skipWhenZero)` → "Grain, cost 12, stock 40[, in cart 1]". Space stages one purchase (`ExecuteBuySingle`); Enter suppressed (the game's native Confirm completes the transaction, `ExecuteCompleteTranstactions`); DynamicAttachHint reads live `RightInventoryOwnerGold` ("Your gold: N"). All members decompile-verified (`SPItemVM : ItemVM` — name/cost live on the base). **Next iterations**: side switch (sell), category filters (`ExecuteFilter*` exist), per-item detail (Space? conflicts with buy — design), then Party/SaveLoad/quests/encyclopedia registrations.
 
+## Field round 16: recruitment popup registered + the quest-order revelation (2026-07-22, 253 tests; deploy pending game close)
+
+The user hit the tutorial's recruit-and-buy step: the recruitment button opened a SILENT screen (log: `RecruitmentVM`, movie 'RecruitmentPopup') while the tutorial hint overlay narrated — and "Buy products" sat disabled. **Decompile of `TutorialPhaseCampaignBehavior.buy_products_village_menu_option_condition` settles the order: the option is enabled only when NOT both tutorial quests are active — RECRUIT FIRST, then buying unlocks.** Not a bug; game design read correctly.
+
+**`RecruitmentVM` registered** via a new generic mechanic: **`ScreenDescriptor.CustomListSource`** (`Func<object, LogService, ListSource?>`) — replaces the reflection factory for shapes it can't express (nested lists). The recruitment source flattens `VolunteerList` (one entry per notable) × `Troops` (skipping `IsTroopEmpty`) into "From <notable.TitleText>: <NameText>, level <Level>, cost <Cost>[, in cart][, needs more relation]"; **Space toggles cart** (troop's own `ExecuteRecruit`/`ExecuteRemoveFromCart`; in-cart troops stay actionable while `CanBeRecruited` false marks others ", disabled"); Enter/Escape native (view maps Confirm→`ExecuteDone`, Exit→`ForceQuit` — decompile-verified); DynamicAttachHint reads live `TotalWealth`. Also logged for later: `SettlementMenuOverlayVM` (movie 'SettlementOverlay') unregistered.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**
