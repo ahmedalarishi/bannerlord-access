@@ -60,6 +60,13 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public string? ItemTextSecondaryProperty { get; set; }
 
+        /// <summary>
+        /// Labeled value parts appended to every item line, read live: ("cost", "ItemCost",
+        /// skipWhenZero). A part whose value reads empty is skipped; skipWhenZero also
+        /// drops "0" values (pending-transaction counts and similar).
+        /// </summary>
+        public (string Label, string Property, bool SkipWhenZero)[]? ItemTextExtraParts { get; set; }
+
         /// <summary>Optional bool property marking an item as the current selection, spoken as ", selected".</summary>
         public string? ItemSelectedProperty { get; set; }
 

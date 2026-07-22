@@ -285,6 +285,34 @@ namespace BannerlordAccess.Narration
                     DigitItemActivation = true,
                 });
 
+            // Inventory / trade (movie 'Inventory'): v1 covers BUYING — the left list is
+            // the other side (merchant, loot, town stash). Space stages one purchase via
+            // the item's own ExecuteBuySingle (the transaction completes on the game's
+            // native Done); the re-read line then includes "in cart N" as feedback.
+            // Selling/side-switching and category filters come after field feedback.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM",
+                new ScreenDescriptor("Trade")
+                {
+                    AnnounceProperties = new[] { "LeftInventoryOwnerName" },
+                    DynamicAttachHint = (viewModel, log) =>
+                    {
+                        int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
+                        return $"Your gold: {gold}. Up and down browse their goods. "
+                            + "Space buys one. Enter confirms the trade, Escape cancels.";
+                    },
+                    ListPropertyName = "LeftItemListVM",
+                    ItemTextProperty = "ItemDescription",
+                    ItemTextExtraParts = new[]
+                    {
+                        ("cost", "ItemCost", false),
+                        ("stock", "ItemCount", false),
+                        ("in cart", "TransactionCount", true),
+                    },
+                    ItemActivateMethod = "ExecuteBuySingle",
+                    SuppressEnterActivation = true, // the game's own Confirm completes the trade
+                });
+
             // Campaign options (escape menu -> Campaign options; movie 'CampaignOptions').
             // The list lives on a nested controller — dotted path. Values are read-only for
             // now (difficulty selectors etc. announce as "Name: value"); adjustment later.

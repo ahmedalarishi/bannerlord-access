@@ -142,9 +142,20 @@ For melee defense objectives like "defend from the left": make sure the Auto blo
 
 Everything the mod does is logged to `Modules\BannerlordAccess\Logs\BannerlordAccess.log` inside the game folder, one fresh file per session. Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
 
+## Trading (first version)
+
+In a trade screen (town marketplace, loot, stash) the merchant's goods read as a list:
+"Grain, cost 12, stock 40". Up and Down browse, Space stages one purchase (the line then
+adds "in cart 1"), Enter completes the whole trade with the game's own confirmation,
+Escape cancels. The opening announcement tells you the merchant's name and your gold.
+Selling from your own side and category filters are planned next.
+
+The game's own panel keys on the campaign map: I inventory, C character, P party,
+L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.
+
 ## What is not done yet
 
-- The map's side panels: inventory and trade, party management, clan, kingdom, quests, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them.
+- The map's other side panels: party management, clan, kingdom, quests, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them. Selling and filters in the trade screen.
 - Battle orders, formations, and the scoreboard.
 - Loading a save other than the most recent one (Continue works; the save and load screens are not narrated yet).
 - Character appearance customization (announced but skipped with sensible defaults).

@@ -43,6 +43,53 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, vm.MenuOptions[0].Activations);
         }
 
+        private sealed class FakeTradeItem
+        {
+            public string ItemDescription { get; set; } = string.Empty;
+
+            public int ItemCost { get; set; }
+
+            public int ItemCount { get; set; }
+
+            public int TransactionCount { get; set; }
+        }
+
+        private sealed class FakeTradeViewModel
+        {
+            public System.Collections.Generic.List<FakeTradeItem> Items { get; } =
+                new System.Collections.Generic.List<FakeTradeItem>();
+        }
+
+        [Fact]
+        public void ExtraParts_ComposeLabeledValues_AndSkipZerosWhenAsked()
+        {
+            // The trade line: "Grain, cost 12, stock 40" while browsing; the pending
+            // transaction count appears only once something is in the cart.
+            var vm = new FakeTradeViewModel();
+            vm.Items.Add(new FakeTradeItem
+            {
+                ItemDescription = "Grain", ItemCost = 12, ItemCount = 40, TransactionCount = 0,
+            });
+            var descriptor = new ScreenDescriptor("Trade")
+            {
+                ListPropertyName = "Items",
+                ItemTextProperty = "ItemDescription",
+                ItemTextExtraParts = new[]
+                {
+                    ("cost", "ItemCost", false),
+                    ("stock", "ItemCount", false),
+                    ("in cart", "TransactionCount", true),
+                },
+            };
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log);
+
+            Assert.Equal("Grain, cost 12, stock 40", source!.TextAt(0));
+
+            vm.Items[0].TransactionCount = 2;
+            Assert.Equal("Grain, cost 12, stock 40, in cart 2", source.TextAt(0));
+        }
+
         [Fact]
         public void TryCreate_NoListProperty_InDescriptor_ReturnsNull()
         {

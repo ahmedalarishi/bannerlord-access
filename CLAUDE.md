@@ -490,6 +490,12 @@ Horses moved while every announcement insisted "Paused" — the user's report wa
 - **Pure, tested mode mapping** (`CampaignStatusComposer.DescribeTimeMode`/`IsPausedMode`): only `Stop` and `FastForwardStop` are Paused; `*FastForward*` → Fast forward; else Playing. All seven decompile-verified enum names covered by tests. Both adapters (F6 + map travel) now use it.
 - **Space feedback moved behind the context gate** (user 3: escape menu Space said "Paused") — a focused menu owns the keyboard; Space there is not a time command.
 
+## Panels milestone opened: trade screen v1 (2026-07-22, 253 tests, deployed; awaiting field test)
+
+Time-state fix user-confirmed ("works perfectly"). **User directive on keys**: their playthrough found the game's own campaign-panel keys colliding with our mission-cluster letters — decompile-verified the full map: `GenericCampaignPanelsGameKeyCategory` = **B banner, C character, I inventory, N encyclopedia, K kingdom, L clan, J quests, P party, V facegen, U fleet** (campaign map context; our identical letters are mission-gated so they coexist by design). **Per the user: leave our key assignments as-is (pending), build the panel screens first, and only rearrange keys once real conflicts are field-proven — tutorial and main game appear to differ.**
+
+**`SPInventoryVM` registered (movie 'Inventory'), v1 = buying** (the tutorial's buy-grain gateway): left list = other side (merchant/loot/stash), `ItemDescription` + new generic **`ItemTextExtraParts`** mechanic — labeled live value parts `("cost", ItemCost)`, `("stock", ItemCount)`, `("in cart", TransactionCount, skipWhenZero)` → "Grain, cost 12, stock 40[, in cart 1]". Space stages one purchase (`ExecuteBuySingle`); Enter suppressed (the game's native Confirm completes the transaction, `ExecuteCompleteTranstactions`); DynamicAttachHint reads live `RightInventoryOwnerGold` ("Your gold: N"). All members decompile-verified (`SPItemVM : ItemVM` — name/cost live on the base). **Next iterations**: side switch (sell), category filters (`ExecuteFilter*` exist), per-item detail (Space? conflicts with buy — design), then Party/SaveLoad/quests/encyclopedia registrations.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

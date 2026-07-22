@@ -75,6 +75,20 @@ namespace BannerlordAccess.Narration
                     object? item = ItemAt(index);
                     string? text = ReflectionAccess.ReadProperty<string>(item, descriptor.ItemTextProperty, log);
                     string composed = string.IsNullOrEmpty(text) ? UnnamedItemText : text!;
+                    if (descriptor.ItemTextExtraParts != null)
+                    {
+                        foreach ((string label, string property, bool skipWhenZero) in descriptor.ItemTextExtraParts)
+                        {
+                            string? value = ReflectionAccess.ReadProperty<object>(item, property, log)?.ToString();
+                            if (string.IsNullOrEmpty(value) || (skipWhenZero && value == "0"))
+                            {
+                                continue;
+                            }
+
+                            composed += string.IsNullOrEmpty(label) ? $", {value}" : $", {label} {value}";
+                        }
+                    }
+
                     if (descriptor.ItemTextSecondaryProperty != null)
                     {
                         string? secondary = ReflectionAccess.ReadProperty<string>(
