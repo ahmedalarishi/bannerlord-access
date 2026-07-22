@@ -90,13 +90,9 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         private static string? DescribeTimeControl(CampaignTimeControlMode mode)
         {
-            string name = mode.ToString();
-            if (name.IndexOf("Stop", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return "Paused";
-            }
-
-            return name.IndexOf("FastForward", StringComparison.OrdinalIgnoreCase) >= 0 ? "Fast forward" : "Playing";
+            // Exact-name mapping: "StoppablePlay" is normal play and contains "Stop" —
+            // the old substring check announced "Paused" during normal play.
+            return CampaignStatusComposer.DescribeTimeMode(mode.ToString());
         }
 
         private bool Guarded(string what, Func<bool> read)

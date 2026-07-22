@@ -31,6 +31,13 @@ namespace BannerlordAccess.Input
                 return;
             }
 
+            if (_narrationContextActive())
+            {
+                // A focused menu owns the keyboard; Space there is not a time command.
+                _timeAnnouncePending = false;
+                return;
+            }
+
             // The game's own time keys: announce the RESULTING state one tick later —
             // including the honest "locked" reason when the game refuses the change
             // (TimeControlMode's setter is gated by TimeControlModeLock).
@@ -46,11 +53,6 @@ namespace BannerlordAccess.Input
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.D3))
             {
                 _timeAnnouncePending = true;
-            }
-
-            if (_narrationContextActive())
-            {
-                return;
             }
 
             bool shiftHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift)

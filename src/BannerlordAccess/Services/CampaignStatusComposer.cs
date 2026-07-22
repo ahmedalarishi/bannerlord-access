@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -10,6 +11,29 @@ namespace BannerlordAccess.Services
     /// </summary>
     public static class CampaignStatusComposer
     {
+        /// <summary>
+        /// Maps a CampaignTimeControlMode NAME to a spoken word. Exact names matter:
+        /// "StoppablePlay" is the normal PLAY mode and contains the word "Stop" — a
+        /// substring check reported "Paused" during normal play (field-found bug).
+        /// Only "Stop" and "FastForwardStop" are actually paused.
+        /// </summary>
+        public static string DescribeTimeMode(string modeName)
+        {
+            if (IsPausedMode(modeName))
+            {
+                return "Paused";
+            }
+
+            return modeName.IndexOf("FastForward", StringComparison.Ordinal) >= 0
+                ? "Fast forward"
+                : "Playing";
+        }
+
+        public static bool IsPausedMode(string modeName)
+        {
+            return modeName == "Stop" || modeName == "FastForwardStop";
+        }
+
         public static string ComposeDateTime(int dayOfSeason, string season, int year, string? timeState)
         {
             string composed = $"Day {dayOfSeason} of {season}, year {year}.";

@@ -483,6 +483,13 @@ User suspected Space wasn't unpausing (a click was needed before travel worked; 
 - **Space/1/2/3 on the map announce the RESULTING state one tick later**: "Paused." / "Time flowing." / **"Time is locked by the game."** (`MapTravelHotkeys` pending-tick pattern; `MapTravelNavigator.AnnounceTimeState`; `MapPartyState.IsTimeLocked` from the adapter).
 - **Travel-start hint is lock-aware**: "Time is locked by the game." replaces the now-dishonest "press Space to start" when locked.
 
+## Field round 15: the "StoppablePlay" substring trap — everything said Paused (2026-07-22, 252 tests, deployed)
+
+Horses moved while every announcement insisted "Paused" — the user's report was right. Root cause: **`CampaignTimeControlMode`'s NORMAL play mode is named `StoppablePlay`, and fast-forward is `StoppableFastForward` — both CONTAIN "Stop"**, so the substring paused-check reported Paused during normal play (this, not the lock, was also behind F6's eternal "Paused" — round 14's lock story was real but secondary). Log also showed every G press succeeded ("Travel command issued" ×10) — the game accepted them all; the lying announcements made travel feel refused. Fixes:
+
+- **Pure, tested mode mapping** (`CampaignStatusComposer.DescribeTimeMode`/`IsPausedMode`): only `Stop` and `FastForwardStop` are Paused; `*FastForward*` → Fast forward; else Playing. All seven decompile-verified enum names covered by tests. Both adapters (F6 + map travel) now use it.
+- **Space feedback moved behind the context gate** (user 3: escape menu Space said "Paused") — a focused menu owns the keyboard; Space there is not a time command.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

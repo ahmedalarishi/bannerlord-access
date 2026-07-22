@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using BannerlordAccess.Services;
 using Xunit;
+// The seven CampaignTimeControlMode names are decompile-verified; "StoppablePlay" is the
+// NORMAL play mode and contains the word "Stop" — the trap that made everything announce
+// "Paused" until this mapping existed.
 
 namespace BannerlordAccess.Tests.Services
 {
@@ -74,6 +77,29 @@ namespace BannerlordAccess.Tests.Services
                     "Aldric", 1,
                     new List<KeyValuePair<string, int>>(),
                     new List<KeyValuePair<string, int>>()));
+        }
+
+        [Theory]
+        [InlineData("Stop", "Paused")]
+        [InlineData("FastForwardStop", "Paused")]
+        [InlineData("UnstoppablePlay", "Playing")]
+        [InlineData("StoppablePlay", "Playing")] // contains "Stop" — the substring trap
+        [InlineData("UnstoppableFastForward", "Fast forward")]
+        [InlineData("StoppableFastForward", "Fast forward")]
+        [InlineData("UnstoppableFastForwardForPartyWaitTime", "Fast forward")]
+        public void TimeModeWordsMatchTheRealEnumNames(string modeName, string expected)
+        {
+            Assert.Equal(expected, CampaignStatusComposer.DescribeTimeMode(modeName));
+        }
+
+        [Theory]
+        [InlineData("Stop", true)]
+        [InlineData("FastForwardStop", true)]
+        [InlineData("StoppablePlay", false)]
+        [InlineData("StoppableFastForward", false)]
+        public void PausedPredicateMatchesOnlyTrueStops(string modeName, bool expected)
+        {
+            Assert.Equal(expected, CampaignStatusComposer.IsPausedMode(modeName));
         }
     }
 }
