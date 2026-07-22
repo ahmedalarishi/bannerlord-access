@@ -66,5 +66,17 @@ namespace BannerlordAccess.Tests.Services
                 "Traveling to Poros.",
                 MapTravelComposer.ComposeTravelStarted("Poros", null, timePaused: false));
         }
+
+        [Fact]
+        public void TravelStartedWarnsWhenTimeIsLocked()
+        {
+            // The game's TimeControlMode setter refuses changes while TimeControlModeLock
+            // is up (story screens, forced encounters) — telling the player to press Space
+            // would be a lie then.
+            Assert.Equal(
+                "Traveling to Poros, about 2 hours away. Time is locked by the game.",
+                MapTravelComposer.ComposeTravelStarted(
+                    "Poros", "about 2 hours away", timePaused: true, timeLocked: true));
+        }
     }
 }

@@ -476,6 +476,13 @@ Round 11 retest: story screen ANNOUNCED but Enter didn't dismiss; towns still ta
 
 User confirmed: Enter now dismisses story screens; town/tavern targets and categories navigable (the focused-gate fix held). Their ask — doors should say where they lead — landed as: `PassageUsePoint` sets DescriptionMessage to the generic "Door" (`str_ui_door`), but the sighted player's prompt shows **`ToLocation.DoorName`** ("To the tavern" style) — decompile-verified. `PassageNavTargetSource.DescribePassage` now reads `machine.PilotStandingPoint` (public on core UsableMachine) → type-name check "PassageUsePoint" → reflection `ToLocation` → typed **`TaleWorlds.CampaignSystem.Settlements.Locations.Location.DoorName`** (Location is CampaignSystem — direct cast, only the SandBox passage classes stay reflection/name-matched). DoorName used alone as the target name (distinguishing word first); generic description is the fallback. The user also asked about the Enter-dismiss methodology — answer recorded: generic declarative mechanism (modal property + dismiss method per registration), deliberately NOT a heuristic method scan (guessed invokes could ACT wrongly, e.g. decline a proposal).
 
+## Field round 14: the time-lock mystery made audible (2026-07-18, 241 tests, deployed)
+
+User suspected Space wasn't unpausing (a click was needed before travel worked; F6 kept saying Paused). Root cause, decompile-verified: **`Campaign.TimeControlMode`'s setter is gated — `if (!TimeControlModeLock && ...)` — so while `TimeControlModeLock` (public getter) is up, the game silently swallows Space.** Story screens/forced moments hold that lock; in pre-fix sessions the INVISIBLE SceneNotification held it, and the user's mouse click was dismissing it — the ritual should be gone now that Enter dismisses story screens. Made the whole thing audible (our polling can never eat keys — passive `IsKeyPressed` — so silence always means the game refused):
+
+- **Space/1/2/3 on the map announce the RESULTING state one tick later**: "Paused." / "Time flowing." / **"Time is locked by the game."** (`MapTravelHotkeys` pending-tick pattern; `MapTravelNavigator.AnnounceTimeState`; `MapPartyState.IsTimeLocked` from the adapter).
+- **Travel-start hint is lock-aware**: "Time is locked by the game." replaces the now-dishonest "press Space to start" when locked.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

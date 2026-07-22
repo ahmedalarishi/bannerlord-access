@@ -86,8 +86,28 @@ namespace BannerlordAccess.Narration
             float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
             string? eta = MapTravelComposer.DescribeEta(distance, party.SpeedPerHour);
             _screenReader.Announce(
-                MapTravelComposer.ComposeTravelStarted(destination.Name, eta, party.IsTimePaused),
+                MapTravelComposer.ComposeTravelStarted(
+                    destination.Name, eta, party.IsTimePaused, party.IsTimeLocked),
                 AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// Feedback for the game's own time keys (Space, 1-3): the resulting state, read
+        /// a tick after the press — and the honest reason when the game refuses changes.
+        /// </summary>
+        public void AnnounceTimeState()
+        {
+            MapPartyState? partyState = ReadPartySafely();
+            if (partyState == null)
+            {
+                return;
+            }
+
+            MapPartyState party = partyState.Value;
+            string text = party.IsTimeLocked
+                ? "Time is locked by the game."
+                : (party.IsTimePaused ? "Paused." : "Time flowing.");
+            _screenReader.Announce(text, AnnouncementPriority.Interrupt);
         }
 
         public void StopParty()

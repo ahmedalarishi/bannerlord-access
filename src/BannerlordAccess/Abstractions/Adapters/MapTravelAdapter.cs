@@ -36,7 +36,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                 MobileParty party = MobileParty.MainParty;
                 bool paused = Campaign.Current.TimeControlMode.ToString()
                     .IndexOf("Stop", StringComparison.OrdinalIgnoreCase) >= 0;
-                return new MapPartyState(party.Position.X, party.Position.Y, party.Speed, paused);
+                bool locked = Campaign.Current.TimeControlModeLock;
+                return new MapPartyState(party.Position.X, party.Position.Y, party.Speed, paused, locked);
             }
             catch (Exception exception)
             {

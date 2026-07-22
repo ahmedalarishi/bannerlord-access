@@ -166,6 +166,24 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void TimeStateAnnouncesPausedFlowingAndLocked()
+        {
+            var navigator = CreateNavigator();
+
+            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: true);
+            navigator.AnnounceTimeState();
+            Assert.Equal("Paused.", _reader.Announced.Last().Text);
+
+            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: false);
+            navigator.AnnounceTimeState();
+            Assert.Equal("Time flowing.", _reader.Announced.Last().Text);
+
+            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: true, isTimeLocked: true);
+            navigator.AnnounceTimeState();
+            Assert.Equal("Time is locked by the game.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
         public void ProviderFailureIsContainedAndLogged()
         {
             _provider.ThrowOnCollect = true;

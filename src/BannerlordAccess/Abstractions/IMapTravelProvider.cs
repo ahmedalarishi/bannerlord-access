@@ -36,12 +36,14 @@ namespace BannerlordAccess.Abstractions
     /// <summary>Live main-party state on the campaign map.</summary>
     public readonly struct MapPartyState
     {
-        public MapPartyState(float x, float y, float speedPerHour, bool isTimePaused)
+        public MapPartyState(
+            float x, float y, float speedPerHour, bool isTimePaused, bool isTimeLocked = false)
         {
             X = x;
             Y = y;
             SpeedPerHour = speedPerHour;
             IsTimePaused = isTimePaused;
+            IsTimeLocked = isTimeLocked;
         }
 
         public float X { get; }
@@ -51,6 +53,9 @@ namespace BannerlordAccess.Abstractions
         public float SpeedPerHour { get; }
 
         public bool IsTimePaused { get; }
+
+        /// <summary>The game refuses time-mode changes while this is up (story moments).</summary>
+        public bool IsTimeLocked { get; }
     }
 
     /// <summary>

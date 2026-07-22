@@ -59,10 +59,20 @@ namespace BannerlordAccess.Services
             return $"{name}, {CompassWord(dx, dy)}{etaPart}, {position} of {total}.";
         }
 
-        public static string ComposeTravelStarted(string name, string? eta, bool timePaused)
+        public static string ComposeTravelStarted(
+            string name, string? eta, bool timePaused, bool timeLocked = false)
         {
             string etaPart = eta == null ? string.Empty : $", {eta}";
-            string pausePart = timePaused ? " Time is paused, press Space to start." : string.Empty;
+            string pausePart = string.Empty;
+            if (timeLocked)
+            {
+                pausePart = " Time is locked by the game.";
+            }
+            else if (timePaused)
+            {
+                pausePart = " Time is paused, press Space to start.";
+            }
+
             return $"Traveling to {name}{etaPart}.{pausePart}";
         }
     }

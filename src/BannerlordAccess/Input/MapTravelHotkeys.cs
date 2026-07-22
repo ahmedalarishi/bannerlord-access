@@ -15,6 +15,7 @@ namespace BannerlordAccess.Input
     {
         private readonly MapTravelNavigator _navigator;
         private readonly Func<bool> _narrationContextActive;
+        private bool _timeAnnouncePending;
 
         public MapTravelHotkeys(MapTravelNavigator navigator, Func<bool> narrationContextActive)
         {
@@ -26,7 +27,25 @@ namespace BannerlordAccess.Input
         {
             if (ScreenManager.TopScreen?.GetType().FullName != MapStatusHotkeys.MapScreenTypeFullName)
             {
+                _timeAnnouncePending = false;
                 return;
+            }
+
+            // The game's own time keys: announce the RESULTING state one tick later —
+            // including the honest "locked" reason when the game refuses the change
+            // (TimeControlMode's setter is gated by TimeControlModeLock).
+            if (_timeAnnouncePending)
+            {
+                _timeAnnouncePending = false;
+                _navigator.AnnounceTimeState();
+            }
+
+            if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Space)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.D1)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.D2)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.D3))
+            {
+                _timeAnnouncePending = true;
             }
 
             if (_narrationContextActive())
