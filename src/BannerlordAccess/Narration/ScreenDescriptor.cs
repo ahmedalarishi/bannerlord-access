@@ -180,6 +180,13 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The parameterless dismiss method Enter invokes while the overlay is modal.</summary>
         public string? OverlayActivateMethod { get; set; }
+
+        /// <summary>
+        /// A side panel that coexists with a primary surface (the settlement menu's
+        /// people panel): it attaches BELOW the current top context without announcing,
+        /// so the primary keeps the arrows; Tab cycles focus onto it.
+        /// </summary>
+        public bool IsAuxiliary { get; set; }
     }
 
     /// <summary>

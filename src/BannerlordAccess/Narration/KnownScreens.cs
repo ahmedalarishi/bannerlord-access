@@ -23,6 +23,83 @@ namespace BannerlordAccess.Narration
         /// re-read live per call; empty slots are skipped; the first troop of each notable
         /// is prefixed with the notable's name.
         /// </summary>
+        /// <summary>
+        /// The settlement menu's people panel: notables and parties at this location. Space
+        /// on a person opens their portrait context menu and invokes its first action —
+        /// Conversation (decompile-verified population order) — so Space means "talk".
+        /// </summary>
+        private static ListSource? CreateSettlementPeopleSource(object viewModel, Services.LogService log)
+        {
+            List<object> People()
+            {
+                var people = new List<object>();
+                if (ReflectionAccess.ReadProperty<object>(viewModel, "CharacterList", log)
+                    is System.Collections.IList characters)
+                {
+                    foreach (object? person in characters)
+                    {
+                        if (person != null)
+                        {
+                            people.Add(person);
+                        }
+                    }
+                }
+
+                return people;
+            }
+
+            string TextFor(object person)
+            {
+                string name = ReflectionAccess.ReadProperty<string>(person, "NameText", log) ?? "Someone";
+                string description = ReflectionAccess.ReadProperty<string>(person, "DescriptionText", log)
+                    ?? string.Empty;
+                return string.IsNullOrWhiteSpace(description) ? name : $"{name}, {description}";
+            }
+
+            return new ListSource(
+                count: () => People().Count,
+                textAt: index =>
+                {
+                    var people = People();
+                    return index >= 0 && index < people.Count ? TextFor(people[index]) : "Unnamed item";
+                },
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index =>
+                {
+                    var people = People();
+                    if (index < 0 || index >= people.Count)
+                    {
+                        return;
+                    }
+
+                    object person = people[index];
+                    ReflectionAccess.InvokeParameterlessMethod(person, "ExecuteSetAsContextMenuItem", log);
+                    if (!(ReflectionAccess.ReadProperty<object>(viewModel, "ContextList", log)
+                        is System.Collections.IList actions) || actions.Count == 0 || actions[0] == null)
+                    {
+                        log.Info("People panel: no context actions for the focused person.");
+                        return;
+                    }
+
+                    object talk = actions[0]!;
+                    string actionText = ReflectionAccess.ReadProperty<string>(talk, "ActionText", log) ?? "action";
+                    if (!ReflectionAccess.ReadProperty<bool>(talk, "IsEnabled", log))
+                    {
+                        log.Info($"People panel: '{actionText}' is disabled for this person.");
+                        return;
+                    }
+
+                    ReflectionAccess.InvokeParameterlessMethod(talk, "ExecuteAction", log);
+                    log.Debug($"People panel: invoked '{actionText}'.");
+                },
+                itemAt: index =>
+                {
+                    var people = People();
+                    return index >= 0 && index < people.Count ? people[index] : null;
+                });
+        }
+
         private static ListSource? CreateRecruitmentSource(object viewModel, Services.LogService log)
         {
             List<(object Troop, string OwnerTitle, bool OwnerFirst)> Flatten()
@@ -82,7 +159,8 @@ namespace BannerlordAccess.Narration
                 string text = name;
                 if (!string.IsNullOrEmpty(level))
                 {
-                    text += $", level {level}";
+                    // The game's Level string is already formatted ("Level: 21").
+                    text += $", {level}";
                 }
 
                 text += $", cost {cost}";
@@ -137,6 +215,11 @@ namespace BannerlordAccess.Narration
                         ? "ExecuteRemoveFromCart"
                         : "ExecuteRecruit";
                     ReflectionAccess.InvokeParameterlessMethod(troop, method, log);
+                    // Field diagnostic (a report: nothing says whether a recruit is selected):
+                    // record whether the cart flag actually flipped.
+                    bool inCartNow = ReflectionAccess.ReadProperty<bool>(troop, "IsInCart", log);
+                    string troopName = ReflectionAccess.ReadProperty<string>(troop, "NameText", log) ?? "troop";
+                    log.Debug($"Recruit toggle: {method} on {troopName}; IsInCart now {inCartNow}.");
                 },
                 itemAt: index =>
                 {
@@ -428,15 +511,18 @@ namespace BannerlordAccess.Narration
                     {
                         int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
                         return $"Your gold: {gold}. Up and down browse their goods. "
-                            + "Space buys one. Enter confirms the trade, Escape cancels.";
+                            + "Space buys one at once. Enter or Escape closes the trade.";
                     },
                     ListPropertyName = "LeftItemListVM",
                     ItemTextProperty = "ItemDescription",
+                    // TransactionCount is the transfer-amount spinner (defaults to the whole
+                    // stack), NOT a pending cart — field round 17 heard "in cart 22" on an
+                    // untouched 22-stack. Purchases are immediate per Space; the stock
+                    // number dropping on the re-read is the feedback.
                     ItemTextExtraParts = new[]
                     {
                         ("cost", "ItemCost", false),
                         ("stock", "ItemCount", false),
-                        ("in cart", "TransactionCount", true),
                     },
                     ItemActivateMethod = "ExecuteBuySingle",
                     SuppressEnterActivation = true, // the game's own Confirm completes the trade
@@ -475,6 +561,20 @@ namespace BannerlordAccess.Narration
                     ItemTextSecondaryProperty = "ValueAsString",
                     ItemDisabledProperty = "IsDisabled",
                     SuppressEnterActivation = true,
+                });
+
+            // The settlement menu's people panel (movie 'SettlementOverlay'): the
+            // notables and parties at this location — the tutorial's "click the
+            // headman's portrait" surface, and the only talk path while scene entry is
+            // locked. Auxiliary: the menu keeps the arrows; Tab switches focus to the
+            // panel; Space talks to the focused person.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.SettlementMenuOverlayVM",
+                new ScreenDescriptor("People here")
+                {
+                    IsAuxiliary = true,
+                    AttachHint = "Space talks to the focused person. Tab returns to the menu.",
+                    CustomListSource = CreateSettlementPeopleSource,
                 });
 
             // Settlement/encounter text menus (movie 'GameMenu') — the campaign's main

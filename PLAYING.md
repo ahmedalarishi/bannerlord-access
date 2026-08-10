@@ -145,10 +145,15 @@ Everything the mod does is logged to `Modules\BannerlordAccess\Logs\BannerlordAc
 ## Trading (first version)
 
 In a trade screen (town marketplace, loot, stash) the merchant's goods read as a list:
-"Grain, cost 12, stock 40". Up and Down browse, Space stages one purchase (the line then
-adds "in cart 1"), Enter completes the whole trade with the game's own confirmation,
-Escape cancels. The opening announcement tells you the merchant's name and your gold.
+"Grain, cost 12, stock 40". Up and Down browse, Space buys one at once (purchases are
+immediate; the stock number dropping on the re-read is your receipt), Enter or Escape
+closes the trade. The opening announcement tells you the merchant's name and your gold.
 Selling from your own side and category filters are planned next.
+
+In settlement menus, the people at the location (the headman, merchants, notables) live
+in a side panel: press Tab to move between the menu and "People here", browse with the
+arrows, and press Space on a person to talk to them. This is how you reach the headman
+during the tutorial, since entering the village on foot is locked at that point.
 
 The game's own panel keys on the campaign map: I inventory, C character, P party,
 L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.

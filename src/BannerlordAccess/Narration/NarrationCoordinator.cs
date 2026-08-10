@@ -143,7 +143,25 @@ namespace BannerlordAccess.Narration
             return false;
         }
 
-        private NarrationContext? Top => _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
+        /// <summary>
+        /// Cycled by Tab when stacked contexts coexist (settlement menu + people panel);
+        /// any stack mutation resets focus to the true top.
+        /// </summary>
+        private int _focusOffset;
+
+        private NarrationContext? Top
+        {
+            get
+            {
+                if (_contexts.Count == 0)
+                {
+                    return null;
+                }
+
+                int offset = ((_focusOffset % _contexts.Count) + _contexts.Count) % _contexts.Count;
+                return _contexts[_contexts.Count - 1 - offset];
+            }
+        }
 
         /// <param name="isNavigationAvailable">
         /// Live gate polled before every navigation action — in game, the owning layer's
@@ -217,6 +235,17 @@ namespace BannerlordAccess.Narration
                 context.Navigator = source == null ? null : new ListNavigator(source);
             }
 
+            _focusOffset = 0;
+            if (descriptor.IsAuxiliary && _contexts.Count > 0)
+            {
+                // Side panels attach BELOW the primary surface and stay quiet: the menu
+                // keeps the arrows, Tab reaches the panel.
+                _contexts.Insert(_contexts.Count - 1, context);
+                _log.Info($"Auxiliary narration attached below top: '{descriptor.ScreenName}' "
+                    + $"({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
+                return;
+            }
+
             _contexts.Add(context);
             _log.Info($"Screen narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
             _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
@@ -242,6 +271,8 @@ namespace BannerlordAccess.Narration
             {
                 return;
             }
+
+            _focusOffset = 0;
 
             _log.Info($"Screen narration detached ({dataSource.GetType().Name}, depth {_contexts.Count}).");
             if (top != null && ReferenceEquals(top.ViewModel, dataSource))
@@ -456,6 +487,7 @@ namespace BannerlordAccess.Narration
             if (invoked && context.Descriptor.PopContextOnActivate)
             {
                 _contexts.Remove(context);
+                _focusOffset = 0;
                 _log.Info($"Context popped after activation ('{context.Descriptor.ScreenName}', depth {_contexts.Count}).");
                 AnnounceRestoredTop();
             }
@@ -545,23 +577,57 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        public void NextTab() => SwitchTab(tabs => tabs.NextTabMethod);
+        public void NextTab() => SwitchTab(tabs => tabs.NextTabMethod, +1);
 
-        public void PreviousTab() => SwitchTab(tabs => tabs.PreviousTabMethod);
+        public void PreviousTab() => SwitchTab(tabs => tabs.PreviousTabMethod, -1);
 
-        private void SwitchTab(Func<TabbedOptionsDescriptor, string> methodSelector)
+        private void SwitchTab(Func<TabbedOptionsDescriptor, string> methodSelector, int focusDirection)
         {
             PurgeDeadContexts();
             NarrationContext? context = Top;
             TabbedOptionsDescriptor? tabs = context?.Descriptor.TabbedOptions;
-            if (context == null || tabs == null || !context.IsAvailable())
+            if (context == null || !context.IsAvailable())
             {
+                return;
+            }
+
+            if (tabs == null)
+            {
+                // No tab host focused: Tab cycles focus across stacked contexts instead
+                // (settlement menu and its people panel coexist on the same screen).
+                CycleContextFocus(focusDirection);
                 return;
             }
 
             ReflectionAccess.InvokeParameterlessMethod(context.ViewModel, methodSelector(tabs), _log);
             RefreshTabView(context);
             _screenReader.Announce(ComposeParts(context.TabParts), AnnouncementPriority.Interrupt);
+        }
+
+        private void CycleContextFocus(int direction)
+        {
+            if (_contexts.Count < 2)
+            {
+                return;
+            }
+
+            for (int step = 1; step <= _contexts.Count; step++)
+            {
+                int candidate = (((_focusOffset + (direction * step)) % _contexts.Count) + _contexts.Count)
+                    % _contexts.Count;
+                NarrationContext context = _contexts[_contexts.Count - 1 - candidate];
+                if (context.IsAvailable())
+                {
+                    _focusOffset = candidate;
+                    // Auxiliary panels attach silently, so their hint speaks here instead.
+                    string announcement =
+                        context.Descriptor.IsAuxiliary && !string.IsNullOrEmpty(context.Descriptor.AttachHint)
+                            ? $"{context.Descriptor.ScreenName}. {context.Descriptor.AttachHint}"
+                            : $"{context.Descriptor.ScreenName}.";
+                    _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+                    return;
+                }
+            }
         }
 
         /// <summary>Reads the host's active category and rebuilds navigator/adjuster/announcement parts.</summary>
@@ -714,6 +780,7 @@ namespace BannerlordAccess.Narration
                 {
                     _log.Info($"Context purged (owning layer finalized without release): '{_contexts[i].Descriptor.ScreenName}'.");
                     _contexts.RemoveAt(i);
+                    _focusOffset = 0;
                 }
             }
 

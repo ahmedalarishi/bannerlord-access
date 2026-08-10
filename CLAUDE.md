@@ -502,6 +502,15 @@ The user hit the tutorial's recruit-and-buy step: the recruitment button opened 
 
 **`RecruitmentVM` registered** via a new generic mechanic: **`ScreenDescriptor.CustomListSource`** (`Func<object, LogService, ListSource?>`) — replaces the reflection factory for shapes it can't express (nested lists). The recruitment source flattens `VolunteerList` (one entry per notable) × `Troops` (skipping `IsTroopEmpty`) into "From <notable.TitleText>: <NameText>, level <Level>, cost <Cost>[, in cart][, needs more relation]"; **Space toggles cart** (troop's own `ExecuteRecruit`/`ExecuteRemoveFromCart`; in-cart troops stay actionable while `CanBeRecruited` false marks others ", disabled"); Enter/Escape native (view maps Confirm→`ExecuteDone`, Exit→`ForceQuit` — decompile-verified); DynamicAttachHint reads live `TotalWealth`. Also logged for later: `SettlementMenuOverlayVM` (movie 'SettlementOverlay') unregistered.
 
+## Field round 17: people panel + focus cycling; trade cart myth corrected (2026-07-22, 256 tests, deployed)
+
+User field notes on the recruit/trade round, all root-caused:
+
+- **"level Level: 21" duplication**: `RecruitVolunteerTroopVM.Level` is a pre-formatted display string — our "level " prefix removed.
+- **Trade "in cart 22" mirrored stock**: `SPItemVM.TransactionCount` is the transfer-amount SPINNER (defaults to the full stack), NOT a pending cart — and purchases via `ExecuteBuySingle` are IMMEDIATE (the transaction log's Reset exists for undo, Done just closes). Part removed; hint now says "Space buys one at once. Enter or Escape closes." Stock dropping on the re-read is the receipt.
+- **Recruit cart-state doubt (user 1.2)**: composition already appends ", in cart" from live `IsInCart`; a Debug log now records each toggle (`Recruit toggle: <method> on <name>; IsInCart now <bool>`) so the next session's log settles whether the flag flips.
+- **NEW GENERIC MECHANIC — auxiliary contexts + Tab focus cycling**: `ScreenDescriptor.IsAuxiliary` attaches a context BELOW the current top, silently (the primary keeps the arrows); `NarrationCoordinator._focusOffset` + `CycleContextFocus` make **Tab cycle focus across stacked available contexts** (falls back from the tabbed-options path when the focused context has no tabs; any stack mutation resets focus to top). On focusing an auxiliary panel its AttachHint speaks (quiet attach). First user: **`SettlementMenuOverlayVM` ("People here", movie 'SettlementOverlay')** — CharacterList browse ("NameText, DescriptionText"), **Space talks**: `ExecuteSetAsContextMenuItem` (public on GameMenuPartyItemVM) populates the overlay's public `ContextList`; index 0 is the Conversation action (decompile-verified population order, `StringItemWithEnabledAndHintVM.ExecuteAction`) — invoked when enabled, logged when not. This is the tutorial's "click the headman's portrait" path — village scene entry is locked (`LockTutorialVillageEnter`), so the panel is the only talk route.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

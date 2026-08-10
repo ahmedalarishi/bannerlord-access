@@ -1,3 +1,4 @@
+using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -37,6 +38,81 @@ namespace BannerlordAccess.Tests.Narration
             }
 
             return vm;
+        }
+
+        private sealed class FakePeopleViewModel
+        {
+            public System.Collections.Generic.List<FakeMenuOption> People { get; } =
+                new System.Collections.Generic.List<FakeMenuOption>();
+        }
+
+        private void RegisterAuxiliaryPeoplePanel()
+        {
+            _registry.Register(typeof(FakePeopleViewModel).FullName!, new ScreenDescriptor("People here")
+            {
+                IsAuxiliary = true,
+                ListPropertyName = "People",
+                ItemTextProperty = "NameText",
+            });
+        }
+
+        [Fact]
+        public void AuxiliaryContextAttachesQuietlyBelowThePrimary()
+        {
+            RegisterFakeMenu();
+            RegisterAuxiliaryPeoplePanel();
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", MenuWithOptions("Buy products"));
+            int announcementsAfterMenu = _screenReader.Announced.Count;
+
+            var people = new FakePeopleViewModel();
+            people.People.Add(new FakeMenuOption("Headman Varros"));
+            coordinator.OnMovieLoaded("SettlementOverlay", people);
+
+            // No announcement, and the arrows still browse the menu.
+            Assert.Equal(announcementsAfterMenu, _screenReader.Announced.Count);
+            coordinator.MoveNext();
+            Assert.Contains("Buy products", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void TabCyclesFocusAcrossStackedContextsAndBack()
+        {
+            RegisterFakeMenu();
+            RegisterAuxiliaryPeoplePanel();
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", MenuWithOptions("Buy products"));
+            var people = new FakePeopleViewModel();
+            people.People.Add(new FakeMenuOption("Headman Varros"));
+            coordinator.OnMovieLoaded("SettlementOverlay", people);
+
+            coordinator.NextTab();
+            Assert.StartsWith("People here.", _screenReader.Announced.Last().Text);
+            coordinator.MoveNext();
+            Assert.Contains("Headman Varros", _screenReader.Announced.Last().Text);
+
+            coordinator.NextTab();
+            Assert.Equal("Main menu.", _screenReader.Announced.Last().Text);
+            coordinator.MoveNext();
+            Assert.Contains("Buy products", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void NewContextLoadResetsFocusToTop()
+        {
+            RegisterFakeMenu();
+            RegisterAuxiliaryPeoplePanel();
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", MenuWithOptions("Buy products"));
+            var people = new FakePeopleViewModel();
+            people.People.Add(new FakeMenuOption("Headman Varros"));
+            coordinator.OnMovieLoaded("SettlementOverlay", people);
+            coordinator.NextTab(); // focus on the people panel
+
+            coordinator.OnMovieLoaded("InitialScreen", MenuWithOptions("Fresh top"));
+
+            coordinator.MoveNext();
+            Assert.Contains("Fresh top", _screenReader.Announced.Last().Text);
         }
 
         [Fact]
