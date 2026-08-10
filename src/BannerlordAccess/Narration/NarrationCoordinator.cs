@@ -111,6 +111,21 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>Is an overlay with this screen name currently live? (e.g. "Orders".)</summary>
+        public bool HasLiveOverlayNamed(string screenName)
+        {
+            PurgeDeadContexts();
+            foreach (OverlayEntry overlay in _overlays)
+            {
+                if (overlay.Descriptor.ScreenName == screenName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>
         /// Enter pressed with no navigable context: a modal overlay (a full-screen story
         /// notification demanding a click) that declares a modal flag and a dismiss method

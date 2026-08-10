@@ -131,6 +131,22 @@ For archery: after selecting the bow training, navigate to "Shooting position". 
 
 For melee defense objectives like "defend from the left": make sure the Auto block setting is on, then hold H while the trainer attacks.
 
+## Battles: commanding your troops
+
+When a battle starts with troops under your command, the order system announces itself:
+"Battle orders. F1 Movement, F2 Facing..." listing each order group with its key.
+Everything runs on the game's own keys; the mod narrates what happens:
+
+- Digits 0 to 8 select formations. Every selection change announces who you are
+  commanding, for example "Commanding: Infantry 24, Ranged 12."
+- F1 to F8 open an order group. Opening one reads its orders with their keys, for
+  example "Movement. F1 Charge, F2 Advance, F3 Fall back."
+- Pressing an order's key executes it and announces "Ordered: Charge."
+- F9 goes back a level. Ctrl plus O re-reads the order groups at any time.
+
+In missions without an order interface (the training field, town visits), the function
+keys announce "No battle orders here."
+
 ## Keys to avoid in missions
 
 - T and Y open the game's chat box, which captures the whole keyboard. If your character stops responding, press Escape to close the chat.

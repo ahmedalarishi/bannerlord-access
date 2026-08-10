@@ -520,6 +520,17 @@ People panel + trade numbers user-confirmed. Four items:
 - **Parties category on map travel (user 3 — the raider hunt)**: visible mobile parties (`Campaign.Current.MobileParties`, `IsVisible` = the game's own spotting state, so no fog-of-war leak) join as category "Parties" (rank 4); ids "party:StringId"; G engages via the verbatim party-click mirror: same-sea check + `NavigationHelper.CanPlayerNavigateToPosition(out NavigationType)` + `SetMoveEngageParty` (decompile: MobilePartyVisual.OnMapClick). Chasing raiders = Shift+brackets to Parties, brackets to the raider, G.
 - **Mission keys (user 4): M = face target (was N), Period = repeat bearing (was M), N freed to the game** (encyclopedia in settlement scenes). The wider J/L/I/K/P panel-key overlap in settlement scenes stays PENDING per the user's earlier directive.
 
+## BATTLE ORDERS NARRATED (2026-08-11, 257 tests, deployed; awaiting field test)
+
+User's ask after the raider hunt worked. The whole system rides on the game's own keys plus **two public STATIC events and one instance event** (all decompile-verified):
+
+- **`OrderItemVM.OnExecuteOrder`** (static `Action<OrderItemVM>`) → "Ordered: {Name}." on every executed order.
+- **`OrderSetVM.OnSelectionStateChanged`** (static, (set, isSelected)) → opening a set reads its orders with computed keys "F{i+1} {Name}" (single-order sets skip — they execute directly). `OrderSetVM : OrderItemBaseVM` so sets have `Name`/`IsSelected`; items too (`OrderItemBaseVM.Name/IsActive/IsSelected`).
+- **`OrderController.OnSelectedFormationsChanged`** (instance, on `Mission.PlayerTeam.PlayerOrderController` — lazily subscribed in the behavior tick since the team forms after init) → next-tick readout "Commanding: {FormationIndex spelled} {CountOfUnits}, ..." / "No formation selected." (`SelectedFormations : MBReadOnlyList<Formation>`, `Formation.FormationIndex/CountOfUnits` public).
+- **`MissionOrderVM` registered as overlay** (BOTH movies 'OrderBar' and 'OrderRadial' bind it — same registration; overlay list dedups by VM instance): attach + Ctrl+O compose "Battle orders. F1 {set}, ... F9 goes back. Digits select formations." from live `OrderSets`.
+- All subscriptions unsubscribed in `OnRemoveBehavior` (static handlers would leak across missions). The old F1-F9 placeholder now only speaks ("No battle orders here.") when no 'Orders' overlay is live (`NarrationCoordinator.HasLiveOverlayNamed`).
+- Battle-adjacent screens logged and QUEUED: `SPScoreboardVM` (movie 'SPScoreboard'), `SPOrderOfBattleVM` ('OrderOfBattle' deployment), `MissionSpectatorControlVM` ('SpectatorControl').
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

@@ -10,6 +10,7 @@ using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.MountAndBlade.View.Screens;
+using TaleWorlds.MountAndBlade.ViewModelCollection.Order;
 using TaleWorlds.ScreenSystem;
 
 namespace BannerlordAccess.Hooks
@@ -64,6 +65,9 @@ namespace BannerlordAccess.Hooks
         private Agent? _wieldSubscribedAgent;
         private IFocusable? _focusedObject;
         private bool _stanceAnnouncePending;
+        private bool _orderEventsSubscribed;
+        private OrderController? _subscribedOrderController;
+        private bool _formationAnnouncePending;
         private readonly BannerlordAccess.Input.HoldRepeatTracker _leftArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
         private readonly BannerlordAccess.Input.HoldRepeatTracker _rightArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
         private readonly BannerlordAccess.Input.HoldRepeatTracker _upArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
@@ -101,6 +105,8 @@ namespace BannerlordAccess.Hooks
 
                 AnnounceKeyHintOnce(dt, navigator);
                 AnnouncePendingStance();
+                EnsureOrderControllerSubscription();
+                AnnouncePendingFormations();
                 if (!_narrationContextActive())
                 {
                     PollNavigationKeys(navigator, dt);
@@ -178,6 +184,16 @@ namespace BannerlordAccess.Hooks
                 Mission.OnItemDrop += HandleItemDrop;
             }
 
+            if (!_orderEventsSubscribed)
+            {
+                // Static events on the order VMs: every order execution and every order-set
+                // opening in this mission narrates itself. Unsubscribed on removal — a
+                // leaked static handler would outlive the mission.
+                _orderEventsSubscribed = true;
+                OrderItemVM.OnExecuteOrder += HandleOrderExecuted;
+                OrderSetVM.OnSelectionStateChanged += HandleOrderSetSelection;
+            }
+
             if (lateInitialization)
             {
                 _log.Warn("Mission navigator initialized late: OnBehaviorInitialize was skipped "
@@ -209,8 +225,145 @@ namespace BannerlordAccess.Hooks
                 Mission.OnItemDrop -= HandleItemDrop;
             }
 
+            if (_orderEventsSubscribed)
+            {
+                _orderEventsSubscribed = false;
+                OrderItemVM.OnExecuteOrder -= HandleOrderExecuted;
+                OrderSetVM.OnSelectionStateChanged -= HandleOrderSetSelection;
+            }
+
+            if (_subscribedOrderController != null)
+            {
+                _subscribedOrderController.OnSelectedFormationsChanged -= HandleFormationsChanged;
+                _subscribedOrderController = null;
+            }
+
             UnsubscribeWieldChanges();
             base.OnRemoveBehavior();
+        }
+
+        private void HandleOrderExecuted(OrderItemVM order)
+        {
+            try
+            {
+                string? name = order?.Name;
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    _log.Debug($"Order executed: {name}.");
+                    _screenReader.Announce($"Ordered: {name}.", AnnouncementPriority.Interrupt);
+                }
+            }
+            catch (Exception exception)
+            {
+                if (!_tickFailureLogged)
+                {
+                    _tickFailureLogged = true;
+                    _log.Error("Order narration failed (further failures suppressed).", exception);
+                }
+            }
+        }
+
+        private void HandleOrderSetSelection(OrderSetVM orderSet, bool isSelected)
+        {
+            try
+            {
+                if (!isSelected || orderSet == null || orderSet.HasSingleOrder)
+                {
+                    return; // single-order sets execute directly and announce via OnExecuteOrder
+                }
+
+                var parts = new List<string>();
+                for (int i = 0; i < orderSet.Orders.Count; i++)
+                {
+                    OrderItemVM? order = orderSet.Orders[i];
+                    string? name = order?.Name;
+                    if (!string.IsNullOrWhiteSpace(name))
+                    {
+                        parts.Add($"F{i + 1} {name}");
+                    }
+                }
+
+                if (parts.Count > 0)
+                {
+                    _screenReader.Announce(
+                        $"{orderSet.Name}. {string.Join(", ", parts)}.", AnnouncementPriority.Interrupt);
+                }
+            }
+            catch (Exception exception)
+            {
+                if (!_tickFailureLogged)
+                {
+                    _tickFailureLogged = true;
+                    _log.Error("Order set narration failed (further failures suppressed).", exception);
+                }
+            }
+        }
+
+        private void HandleFormationsChanged()
+        {
+            _formationAnnouncePending = true; // read the selection next tick, after it settles
+        }
+
+        private void EnsureOrderControllerSubscription()
+        {
+            if (_subscribedOrderController != null)
+            {
+                return;
+            }
+
+            OrderController? controller = Mission?.PlayerTeam?.PlayerOrderController;
+            if (controller != null)
+            {
+                _subscribedOrderController = controller;
+                controller.OnSelectedFormationsChanged += HandleFormationsChanged;
+                _log.Debug("Player order controller subscribed for formation narration.");
+            }
+        }
+
+        private void AnnouncePendingFormations()
+        {
+            if (!_formationAnnouncePending)
+            {
+                return;
+            }
+
+            _formationAnnouncePending = false;
+            OrderController? controller = _subscribedOrderController;
+            if (controller == null)
+            {
+                return;
+            }
+
+            var parts = new List<string>();
+            foreach (Formation? formation in controller.SelectedFormations)
+            {
+                if (formation == null)
+                {
+                    continue;
+                }
+
+                parts.Add($"{SpellCamelCase(formation.FormationIndex.ToString())} {formation.CountOfUnits}");
+            }
+
+            _screenReader.Announce(
+                parts.Count == 0 ? "No formation selected." : $"Commanding: {string.Join(", ", parts)}.",
+                AnnouncementPriority.Interrupt);
+        }
+
+        private static string SpellCamelCase(string name)
+        {
+            var builder = new System.Text.StringBuilder(name.Length + 4);
+            for (int i = 0; i < name.Length; i++)
+            {
+                if (i > 0 && char.IsUpper(name[i]))
+                {
+                    builder.Append(' ');
+                }
+
+                builder.Append(name[i]);
+            }
+
+            return builder.ToString();
         }
 
         public override void OnAgentControllerSetToPlayer(Agent agent)
@@ -629,10 +782,12 @@ namespace BannerlordAccess.Hooks
             {
                 _screenReader.Announce("Camera switched.", AnnouncementPriority.Normal);
             }
-            else if (AnyOrderKeyPressed())
+            else if (AnyOrderKeyPressed()
+                && SubModule.Coordinator?.HasLiveOverlayNamed("Orders") != true)
             {
-                // The battle-order system is its own future milestone; label it honestly.
-                _screenReader.Announce("Battle orders, not narrated yet.", AnnouncementPriority.Normal);
+                // No order UI in this mission (training field, town walks): label the
+                // dead keys honestly. In battles the order system narrates itself.
+                _screenReader.Announce("No battle orders here.", AnnouncementPriority.Normal);
             }
         }
 

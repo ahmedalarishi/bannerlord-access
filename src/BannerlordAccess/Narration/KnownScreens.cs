@@ -24,6 +24,42 @@ namespace BannerlordAccess.Narration
         /// is prefixed with the notable's name.
         /// </summary>
         /// <summary>
+        /// The battle order bar's set list with their function keys, read live: "Battle
+        /// orders. F1 Movement, F2 Facing, ... F9 goes back." Spoken once when the order
+        /// UI arrives and again on Ctrl+O review; opening a set and executing orders
+        /// announce through the order system's own static events (see the mission
+        /// behavior), not through this composer.
+        /// </summary>
+        private static string? ComposeOrderSets(object viewModel, Services.LogService log)
+        {
+            if (!(ReflectionAccess.ReadProperty<object>(viewModel, "OrderSets", log)
+                is System.Collections.IList sets) || sets.Count == 0)
+            {
+                return null;
+            }
+
+            var parts = new List<string>();
+            for (int i = 0; i < sets.Count; i++)
+            {
+                object? set = sets[i];
+                if (set == null)
+                {
+                    continue;
+                }
+
+                string? name = ReflectionAccess.ReadProperty<string>(set, "Name", log);
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    parts.Add($"F{i + 1} {name}");
+                }
+            }
+
+            return parts.Count == 0
+                ? null
+                : $"Battle orders. {string.Join(", ", parts)}. F9 goes back. Digits select formations.";
+        }
+
+        /// <summary>
         /// The settlement menu's people panel: notables and parties at this location. Space
         /// on a person opens their portrait context menu and invokes its first action —
         /// Conversation (decompile-verified population order) — so Space means "talk".
@@ -564,6 +600,19 @@ namespace BannerlordAccess.Narration
                     ItemTextSecondaryProperty = "ValueAsString",
                     ItemDisabledProperty = "IsDisabled",
                     SuppressEnterActivation = true,
+                });
+
+            // The battle order UI (movies 'OrderBar'/'OrderRadial', both binding
+            // MissionOrderVM): an overlay — battles must keep WASD and the game's own
+            // F-keys untouched. The attach announcement lists the order sets with their
+            // keys; set openings and order executions narrate via the order system's
+            // static events (subscribed in AccessMissionBehavior).
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderVM",
+                new ScreenDescriptor("Orders")
+                {
+                    IsOverlay = true,
+                    OverlayComposer = ComposeOrderSets,
                 });
 
             // The settlement menu's people panel (movie 'SettlementOverlay'): the
