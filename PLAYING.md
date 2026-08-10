@@ -60,7 +60,7 @@ On the map, these status keys are always available:
 Travel by keyboard:
 
 - Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, for example "Poros, southeast, about 2 hours away, 3 of 12."
-- Shift plus a bracket: switch destination category. Categories are Towns, Castles, and Villages.
+- Shift plus a bracket: switch destination category. Categories are Towns, Castles, Villages, and Parties. Parties are the mobile groups your party can currently see on the map (raiders, lords, caravans); traveling to one chases and engages it, which is how you hunt the tutorial's raider bands.
 - M: repeat the selected destination from your current position.
 - G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused (press Space to let time flow; 1, 2, 3 set the time speed).
 - Shift plus G: stop the party and hold position.
@@ -76,8 +76,8 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 - Right bracket: select the next target, nearest first. Each announcement gives the name, direction, distance, and your position in the list, for example "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4."
 - Left bracket: previous target.
 - Shift plus right or left bracket: switch target category. Categories are Points of interest (training areas, racks, practice targets), Items (weapons lying in the world, by name), and Characters (people nearby, by name).
-- M: repeat the bearing to your selected target from where you stand now. If your aim is off the target's line vertically, M also says how far to tilt, for example "aim 3 degrees up".
-- N: turn your character to face the selected target, both direction and elevation. After N, walking forward with W takes you straight to it.
+- M: turn your character to face the selected target, both direction and elevation. After M, walking forward with W takes you straight to it. (N belongs to the game: it opens the encyclopedia in settlement scenes.)
+- Period: repeat the bearing to your selected target from where you stand now, without turning. If your aim is off the target's line vertically, it also says how far to tilt, for example "aim 3 degrees up".
 - Arrival is announced automatically when you reach a target.
 
 Directions are relative to where you face: "straight ahead", "slightly left, 10 degrees", "right, 90 degrees", "behind you". Distances are in meters. Targets above or below you are called out.
@@ -145,10 +145,11 @@ Everything the mod does is logged to `Modules\BannerlordAccess\Logs\BannerlordAc
 ## Trading (first version)
 
 In a trade screen (town marketplace, loot, stash) the merchant's goods read as a list:
-"Grain, cost 12, stock 40". Up and Down browse, Space buys one at once (purchases are
-immediate; the stock number dropping on the re-read is your receipt), Enter or Escape
-closes the trade. The opening announcement tells you the merchant's name and your gold.
-Selling from your own side and category filters are planned next.
+"Grain, cost 12, stock 40". Up and Down browse, Space buys one at once (the stock number
+dropping on the re-read is your receipt). Important: Enter completes the trade and keeps
+your purchases; Escape cancels and reverts them. The opening announcement tells you the
+merchant's name and your gold. Selling from your own side and category filters are
+planned next.
 
 In settlement menus, the people at the location (the headman, merchants, notables) live
 in a side panel: press Tab to move between the menu and "People here", browse with the

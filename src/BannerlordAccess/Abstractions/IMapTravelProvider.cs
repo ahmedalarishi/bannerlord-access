@@ -8,6 +8,9 @@ namespace BannerlordAccess.Abstractions
         public const string Towns = "Towns";
         public const string Castles = "Castles";
         public const string Villages = "Villages";
+
+        /// <summary>Visible mobile parties (raiders, lords, caravans); traveling engages them.</summary>
+        public const string Parties = "Parties";
     }
 
     /// <summary>A travel destination on the campaign map, re-read live per query.</summary>

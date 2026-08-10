@@ -615,8 +615,17 @@ namespace BannerlordAccess.Narration
             {
                 int candidate = (((_focusOffset + (direction * step)) % _contexts.Count) + _contexts.Count)
                     % _contexts.Count;
+                if (candidate == _focusOffset)
+                {
+                    continue; // full circle: nothing else focusable, stay put silently
+                }
+
                 NarrationContext context = _contexts[_contexts.Count - 1 - candidate];
-                if (context.IsAvailable())
+                // Skip panels with nothing to browse (the people panel after everyone
+                // leaves) — focusing them would strand the user on an empty list.
+                bool hasItems = context.Source != null
+                    && ReflectionAccess.Guard(_log, "focus item count", 0, () => context.Source.Count()) > 0;
+                if (context.IsAvailable() && hasItems)
                 {
                     _focusOffset = candidate;
                     // Auxiliary panels attach silently, so their hint speaks here instead.

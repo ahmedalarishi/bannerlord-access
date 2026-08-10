@@ -510,8 +510,11 @@ namespace BannerlordAccess.Narration
                     DynamicAttachHint = (viewModel, log) =>
                     {
                         int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
+                        // Enter and Escape are NOT equivalent (decompile-verified):
+                        // Confirm runs ExecuteCompleteTranstactions (keeps purchases),
+                        // Exit runs ExecuteResetAndCompleteTranstactions (reverts them).
                         return $"Your gold: {gold}. Up and down browse their goods. "
-                            + "Space buys one at once. Enter or Escape closes the trade.";
+                            + "Space buys one at once. Enter completes the trade, Escape cancels it.";
                     },
                     ListPropertyName = "LeftItemListVM",
                     ItemTextProperty = "ItemDescription",

@@ -332,11 +332,14 @@ namespace BannerlordAccess.Hooks
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M))
             {
-                navigator.AnnounceCurrent();
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.N))
-            {
+                // User request (round 18): the frequent action lives on M — face the
+                // target. N is freed back to the game (it opens the encyclopedia in
+                // settlement scenes). Bearing-without-turning moved to Period.
                 navigator.TurnToTarget();
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period))
+            {
+                navigator.AnnounceCurrent();
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P))
             {
@@ -787,7 +790,7 @@ namespace BannerlordAccess.Hooks
                 _hintDone = true;
                 _screenReader.Announce(
                     "Navigation available. Brackets cycle targets. Shift brackets, categories. "
-                    + "M repeats bearing. N faces target. Arrows turn the view. "
+                    + "M faces the target. Period repeats the bearing. Arrows turn the view. "
                     + "P picks up. B wields next weapon. Q reads equipment.",
                     AnnouncementPriority.High);
             }

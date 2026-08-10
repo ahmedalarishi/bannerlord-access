@@ -266,7 +266,8 @@ namespace BannerlordAccess.Narration
                 case MapDestinationCategories.Towns: return 0;
                 case MapDestinationCategories.Castles: return 1;
                 case MapDestinationCategories.Villages: return 2;
-                default: return 3;
+                case MapDestinationCategories.Parties: return 3;
+                default: return 4;
             }
         }
 

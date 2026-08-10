@@ -45,6 +45,8 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
         }
 
+        private const string PartyIdPrefix = "party:";
+
         public void CollectDestinations(List<MapDestination> into)
         {
             if (Campaign.Current == null)
@@ -74,6 +76,28 @@ namespace BannerlordAccess.Abstractions.Adapters
                 var gate = settlement.GatePosition;
                 into.Add(new MapDestination(settlement.StringId, name!, gate.X, gate.Y, category));
             }
+
+            // Visible mobile parties (raiders, lords, caravans): IsVisible is the game's
+            // own spotting state, so this offers exactly what a sighted player sees.
+            foreach (MobileParty party in Campaign.Current.MobileParties)
+            {
+                if (party == null || party == MobileParty.MainParty || !party.IsActive || !party.IsVisible)
+                {
+                    continue;
+                }
+
+                string? name = party.Name?.ToString();
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+
+                into.Add(new MapDestination(
+                    PartyIdPrefix + party.StringId,
+                    name!,
+                    party.Position.X, party.Position.Y,
+                    MapDestinationCategories.Parties));
+            }
         }
 
         public bool TryTravelTo(string destinationId)
@@ -81,6 +105,11 @@ namespace BannerlordAccess.Abstractions.Adapters
             if (Campaign.Current == null || MobileParty.MainParty == null)
             {
                 return false;
+            }
+
+            if (destinationId.StartsWith(PartyIdPrefix, StringComparison.Ordinal))
+            {
+                return TryEngageParty(destinationId.Substring(PartyIdPrefix.Length));
             }
 
             Settlement? destination = Settlement.Find(destinationId);
@@ -102,6 +131,41 @@ namespace BannerlordAccess.Abstractions.Adapters
 
             MobileParty.MainParty.SetMoveGoToSettlement(destination, navigationType, isTargetingPort);
             _log.Info($"Travel command issued: {destination.Name} ({navigationType}).");
+            return true;
+        }
+
+        /// <summary>
+        /// Mirror of the game's own party click (MobilePartyVisual.OnMapClick,
+        /// decompile-verified): same-sea check, CanPlayerNavigateToPosition for the
+        /// navigation type, then SetMoveEngageParty.
+        /// </summary>
+        private bool TryEngageParty(string partyId)
+        {
+            MobileParty? target = null;
+            foreach (MobileParty party in Campaign.Current.MobileParties)
+            {
+                if (party != null && party.StringId == partyId)
+                {
+                    target = party;
+                    break;
+                }
+            }
+
+            if (target == null || !target.IsActive)
+            {
+                _log.Warn($"Engage target '{partyId}' no longer resolves to a party.");
+                return false;
+            }
+
+            if (target.IsCurrentlyAtSea != MobileParty.MainParty.IsCurrentlyAtSea
+                || !NavigationHelper.CanPlayerNavigateToPosition(
+                    target.Position, out MobileParty.NavigationType navigationType))
+            {
+                return false;
+            }
+
+            MobileParty.MainParty.SetMoveEngageParty(target, navigationType);
+            _log.Info($"Engage command issued: {target.Name} ({navigationType}).");
             return true;
         }
 

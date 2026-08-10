@@ -98,6 +98,25 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void TabSkipsAuxiliaryPanelsWithNothingToBrowse()
+        {
+            // After everyone leaves the settlement, the people panel is empty — Tab
+            // must not strand the user on it.
+            RegisterFakeMenu();
+            RegisterAuxiliaryPeoplePanel();
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", MenuWithOptions("Leave"));
+            coordinator.OnMovieLoaded("SettlementOverlay", new FakePeopleViewModel());
+            int announcements = _screenReader.Announced.Count;
+
+            coordinator.NextTab();
+
+            Assert.Equal(announcements, _screenReader.Announced.Count); // silent no-op
+            coordinator.MoveNext();
+            Assert.Contains("Leave", _screenReader.Announced.Last().Text); // menu keeps focus
+        }
+
+        [Fact]
         public void NewContextLoadResetsFocusToTop()
         {
             RegisterFakeMenu();
