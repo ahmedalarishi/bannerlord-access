@@ -64,6 +64,16 @@ namespace BannerlordAccess.Narration
             }
 
             MapDestination destination = destinations[index];
+            if (party.IsMovementForced)
+            {
+                // Post-battle escape or army movement: the game overrides move commands
+                // every tick — claiming "Traveling to X" would be a lie.
+                _screenReader.Announce(
+                    "Your party is not under your control right now. Try again when it moves freely.",
+                    AnnouncementPriority.Interrupt);
+                return;
+            }
+
             bool accepted;
             try
             {
@@ -104,9 +114,20 @@ namespace BannerlordAccess.Narration
             }
 
             MapPartyState party = partyState.Value;
-            string text = party.IsTimeLocked
-                ? "Time is locked by the game."
-                : (party.IsTimePaused ? "Paused." : "Time flowing.");
+            string text;
+            if (party.IsTimeLocked)
+            {
+                text = "Time is locked by the game.";
+            }
+            else if (party.IsMovementForced)
+            {
+                text = "Time flowing. It cannot be paused right now.";
+            }
+            else
+            {
+                text = party.IsTimePaused ? "Paused." : "Time flowing.";
+            }
+
             _screenReader.Announce(text, AnnouncementPriority.Interrupt);
         }
 

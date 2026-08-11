@@ -34,6 +34,16 @@ namespace BannerlordAccess.Services
             return modeName == "Stop" || modeName == "FastForwardStop";
         }
 
+        /// <summary>
+        /// The Unstoppable modes mean the game is driving the party (post-battle escape,
+        /// army movement): time cannot be paused and player move commands are overridden
+        /// every tick — field-diagnosed from the frozen-party logs.
+        /// </summary>
+        public static bool IsForcedTimeMode(string modeName)
+        {
+            return modeName.StartsWith("Unstoppable", StringComparison.Ordinal);
+        }
+
         public static string ComposeDateTime(int dayOfSeason, string season, int year, string? timeState)
         {
             string composed = $"Day {dayOfSeason} of {season}, year {year}.";

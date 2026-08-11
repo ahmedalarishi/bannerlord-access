@@ -101,5 +101,18 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal(expected, CampaignStatusComposer.IsPausedMode(modeName));
         }
+
+        [Theory]
+        [InlineData("UnstoppablePlay", true)]
+        [InlineData("UnstoppableFastForward", true)]
+        [InlineData("UnstoppableFastForwardForPartyWaitTime", true)]
+        [InlineData("StoppablePlay", false)]
+        [InlineData("Stop", false)]
+        public void ForcedPredicateMatchesUnstoppableModes(string modeName, bool expected)
+        {
+            // The Unstoppable modes are the game driving the party (post-battle escape,
+            // army movement): time cannot be paused and move commands are overridden.
+            Assert.Equal(expected, CampaignStatusComposer.IsForcedTimeMode(modeName));
+        }
     }
 }

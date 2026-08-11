@@ -166,6 +166,35 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void TravelDuringForcedMovementTellsTheTruth()
+        {
+            // Post-battle escape: the game accepts move commands and overrides them every
+            // tick. Claiming "Traveling to X" would be a lie.
+            AddTowns();
+            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: false, isTimeLocked: false,
+                isMovementForced: true);
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+
+            navigator.TravelToSelected();
+
+            Assert.Equal(
+                "Your party is not under your control right now. Try again when it moves freely.",
+                _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void TimeStateDuringForcedMovementSaysCannotPause()
+        {
+            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: false, isTimeLocked: false,
+                isMovementForced: true);
+            CreateNavigator().AnnounceTimeState();
+
+            Assert.Equal(
+                "Time flowing. It cannot be paused right now.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
         public void TimeStateAnnouncesPausedFlowingAndLocked()
         {
             var navigator = CreateNavigator();

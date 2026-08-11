@@ -40,14 +40,22 @@ namespace BannerlordAccess.Abstractions
     public readonly struct MapPartyState
     {
         public MapPartyState(
-            float x, float y, float speedPerHour, bool isTimePaused, bool isTimeLocked = false)
+            float x, float y, float speedPerHour, bool isTimePaused, bool isTimeLocked = false,
+            bool isMovementForced = false)
         {
             X = x;
             Y = y;
             SpeedPerHour = speedPerHour;
             IsTimePaused = isTimePaused;
             IsTimeLocked = isTimeLocked;
+            IsMovementForced = isMovementForced;
         }
+
+        /// <summary>
+        /// The game is driving the party (post-battle escape, army movement): move
+        /// commands get overridden every tick and time cannot be paused.
+        /// </summary>
+        public bool IsMovementForced { get; }
 
         public float X { get; }
 

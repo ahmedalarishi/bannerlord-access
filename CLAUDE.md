@@ -548,6 +548,14 @@ Scoreboard + death narration user-confirmed. Round findings and the two reported
 - **Bug 2 (G refuses after map movement): the logs PROVE every G was accepted** ("Engage/Travel command issued" ×8 in the reported window) — the game took the command and the party still didn't move. Commands now log campaign state (`mode=`, `lock=`, **`mapEvent=`** via `MobileParty.MainParty.MapEvent != null`) and refusal branches log too. Prime suspect: a lingering map event pinning the party post-battle. Next session's log settles it.
 - **Bug 1 (Continue Campaign restarts menu music briefly)**: we touch no audio anywhere; most likely the game's own load flow re-initializing the menu. Low priority; watch the (now-logged) screen timeline during Continue for confirmation.
 
+## Field round 22: BOTH BUGS SOLVED from the logs (2026-08-11, 264 tests, deployed)
+
+The new diagnostics paid for themselves in one round:
+
+- **Bug 2 (frozen G) root-caused — the post-battle FORCED MARCH**: the log showed engage commands accepted at `mode=UnstoppablePlay, lock=False, mapEvent=False` while the party's bearing to the target flipped (northeast→northwest) and the ETA GREW (1h→2h within 200 ms) — the game was driving the party away (post-battle escape); move commands are accepted then overridden every tick. Reload = no escape state = works, matching the user's repro exactly. Fix: `CampaignStatusComposer.IsForcedTimeMode` (Unstoppable* modes = the game is driving), `MapPartyState.IsMovementForced`, and G during it announces **"Your party is not under your control right now. Try again when it moves freely."** instead of the "Traveling to" lie; Space feedback says "Time flowing. It cannot be paused right now."
+- **Bug 1 (Continue music) exonerated**: the logged timeline shows one Continue activation → menu purged → campaign map, with nothing from us in between and no screen re-attach. The brief menu-music restart is the game's own front-end player during its load sequence. Vanilla; parked.
+- Party screen user-confirmed on the map AND in the post-battle prisoners flow ("Your troops: Polmarc, 1, 1 of 3" visible in the spoken-line log — the new logging also proved itself).
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**
