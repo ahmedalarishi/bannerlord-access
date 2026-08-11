@@ -582,6 +582,14 @@ Save/load user-confirmed. The rescued-merchant dialog on the WORLD MAP was silen
 - **MapConversationVM registered** mirroring the scene-conversation shape through dotted paths: announce speaker+line, `ChildViewModelProperties=["DialogController"]` routes the inner VM's DialogText changes, answers list via "DialogController.AnswerList", digits choose, Enter/Space native continue. Registration itself also fixes the travel-keys-live-over-dialog issue (context gates HasFocusedNavigation).
 - Also logged and queued: `QuestsVM` (movie 'QuestsScreen') — the user opened the quest journal; next panel registration.
 
+## UI click sounds: mechanism explained, SHIPPED and user-confirmed (2026-08-11)
+
+User diagnostic: mouse clicks play the game's button sounds; our invocations often don't. Mechanism (decompile-verified): sounds live in the widget layer (pointer-event audio) and the view layer (`UISoundsHelper.PlayUISound` calls around actions, e.g. inventory Escape plays "event:/ui/default", settlement click plays "event:/ui/campaign/click_settlement") — our reflection path enters at the ViewModel, below both. Native-key flows we defer to (Enter/Escape/Delete) DO sound via the view's hotkey handler; game-side effects (coins, equip) sound from below the VM. **Shipped (user-confirmed: it works well and makes the game feel more responsive)**: coordinator takes an optional activation-sound callback (tests stay game-free); SubModule passes `TaleWorlds.MountAndBlade.View.UISoundsHelper` (static, in the already-referenced View assembly, catalogs DefaultSounds/PanelSounds) "event:/ui/default" played on every SUCCESSFUL activation (Space/digits/our Enter paths); refused activations stay silent; native-key flows untouched (they already sound). Layer choice recorded: widget invocation = fragile per-screen trees (absent for virtualized rows); view layer lacks per-item granularity; VM + the view layer's own sound call is the stable pair.
+
+## Quest journal registered (2026-08-11, 268 tests, deployed; awaiting field test)
+
+`QuestsVM` (movie 'QuestsScreen', J on the map) — the drill design's second user: quests flattened (Active then Old with section labels; line = Name, RemainingDaysTextCombined, main quest/tracked/completed flags) → Right → the quest's `Stages` log entries ("{DateText}. {DescriptionText}") → Left back. `ItemFocusMethod=ExecuteSelection` syncs the game's detail panel; **Space = `ExecuteToggleQuestTrack`** with `AnnounceCurrentAfterActivate` re-reading the tracked state; Enter suppressed (native Done). All members decompile-verified.
+
 ## CURRENT STATE (2026-08-11) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 268 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
@@ -593,7 +601,7 @@ Save/load user-confirmed. The rescued-merchant dialog on the WORLD MAP was silen
 **The method that works (keep it)**: decompile-verify every VM/property/key before coding (ilspycmd 9.1.0.7988 + `DOTNET_ROLL_FORWARD=LatestMajor`; scratchpad decompiles are wiped between sessions — re-decompile as needed); red-green TDD for every generic mechanic; screens ship as data-only registrations in `KnownScreens.cs` (CustomListSource for nested shapes, dotted property paths supported everywhere); user tests in-game and reports numbered notes; fix root causes. Cautionary tales, all documented below: the typed-events caveat, the Space-continue collision, the mission-behavior init phase, ExecuteAffirmativeProcess-vs-ExecuteClose, the StoppablePlay substring trap, the buried-menu gate, T/Y chat keys, the arrow-steering flag, the config-save saga.
 
 **Next candidates, user-priority order**:
-1. **Quest journal** (`QuestsVM`, movie 'QuestsScreen' — logged, queued; user's explicit next ask).
+1. **Quest journal field test** (`QuestsVM` registered and deployed — J on the map, Right drills into logs, Space toggles tracking).
 2. Remaining map panels: clan (L), kingdom (K), character sheet (C), encyclopedia (N) — grouped shapes should reuse the Left/Right drill + auxiliary/tab mechanics.
 3. Trade iterations: selling (side switch), category filters, loot-context wording.
 4. Battles: `SPOrderOfBattleVM` (deployment), `MissionSpectatorControlVM`; nav targets for battles (enemies/allies as Characters exist — formations/POIs richer).
@@ -616,11 +624,3 @@ Blind users: the launcher itself is Gauntlet-rendered and invisible to screen re
 - In-game smoke test not yet run (blocked on the Harmony Workshop subscription, a user action).
 - `FastMode` and `BirthAndDeath` official modules exist in this install (post-1.2 additions; `NavalDLC` referenced in 1.4.7 code). `run-bannerlord.ps1` includes `BirthAndDeath` but not `FastMode` — revisit if the vanilla default set turns out to differ.
 - Dev-environment note: decompilation used `ilspycmd` 9.1.0.7988 pinned globally (latest 10.x packages are broken — missing `DotnetToolSettings.xml`) with `DOTNET_ROLL_FORWARD=LatestMajor` where only the .NET 9 runtime is installed.
-
-## UI click sounds: explained, solution designed, not yet built (2026-08-11)
-
-User diagnostic: mouse clicks play the game's button sounds; our invocations often don't. Mechanism (decompile-verified): sounds live in the widget layer (pointer-event audio) and the view layer (`UISoundsHelper.PlayUISound` calls around actions, e.g. inventory Escape plays "event:/ui/default", settlement click plays "event:/ui/campaign/click_settlement") — our reflection path enters at the ViewModel, below both. Native-key flows we defer to (Enter/Escape/Delete) DO sound via the view's hotkey handler; game-side effects (coins, equip) sound from below the VM. **Designed solution, awaiting user go**: `TaleWorlds.MountAndBlade.View.UISoundsHelper` (static, in the already-referenced View assembly, catalogs DefaultSounds/PanelSounds) called from the coordinator's activation path — start with default click on Space/digit activations, field-tune doubles, consider a toggle.
-
-## Quest journal registered (2026-08-11, 268 tests, deployed; awaiting field test)
-
-`QuestsVM` (movie 'QuestsScreen', J on the map) — the drill design's second user: quests flattened (Active then Old with section labels; line = Name, RemainingDaysTextCombined, main quest/tracked/completed flags) → Right → the quest's `Stages` log entries ("{DateText}. {DescriptionText}") → Left back. `ItemFocusMethod=ExecuteSelection` syncs the game's detail panel; **Space = `ExecuteToggleQuestTrack`** with `AnnounceCurrentAfterActivate` re-reading the tracked state; Enter suppressed (native Done). All members decompile-verified.
