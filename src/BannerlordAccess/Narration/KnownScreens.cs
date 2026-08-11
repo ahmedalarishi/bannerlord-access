@@ -795,6 +795,40 @@ namespace BannerlordAccess.Narration
             // the property-change subscription re-reads each line. Answers are browsable;
             // persuasion-locked answers carry IsEnabled=false. Enter stays native (the
             // game's own continue/select), Space selects a focused answer.
+            // Conversations ON THE CAMPAIGN MAP (movie 'MapConversation'): rescued
+            // prisoners, emissaries, on-map encounters. The host wraps the very same
+            // MissionConversationVM as scene conversations (DialogController), so this
+            // mirrors that registration through dotted paths; DialogText changes fire on
+            // the inner VM and route via the child subscription. Registering it also
+            // gates the map travel keys while the dialog is up.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Map.MapConversation.MapConversationVM",
+                new ScreenDescriptor("Conversation")
+                {
+                    AnnounceProperties = new[]
+                    {
+                        "DialogController.CurrentCharacterNameLbl", "DialogController.DialogText",
+                    },
+                    ChildViewModelProperties = new[] { "DialogController" },
+                    ReannounceOnPropertyChange = new[] { "DialogText" },
+                    DynamicAttachHint = (viewModel, log) =>
+                    {
+                        var answers = ReflectionAccess.ReadProperty<object>(
+                                viewModel, "DialogController.AnswerList", log)
+                            as System.Collections.IList;
+                        return answers == null || answers.Count == 0
+                            ? "Press Enter to continue."
+                            : "Up and down browse answers, press the answer's number to choose it.";
+                    },
+                    ListPropertyName = "DialogController.AnswerList",
+                    ItemTextProperty = "ItemText",
+                    ItemEnabledProperty = "IsEnabled",
+                    ItemActivateMethod = "ExecuteAction",
+                    SuppressEnterActivation = true,
+                    SuppressBareSpaceActivation = true,
+                    DigitItemActivation = true,
+                });
+
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Conversation.MissionConversationVM",
                 new ScreenDescriptor("Conversation")

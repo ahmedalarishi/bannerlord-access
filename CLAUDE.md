@@ -574,6 +574,14 @@ The user's requested divergence AND their proposed design philosophy, shipped to
 - **`SaveLoadVM` registered** (SandBox.ViewModelCollection.SaveLoad, movie 'SaveLoadScreen'; used by main-menu Saved Games AND in-game Save/Save As/Load — `IsSaving` distinguishes, hint adapts): campaigns level ("{CharacterNameText}, N saves" from the group's first save; empty groups skipped) → Right → saves level ("{NameText}, level {LevelText}, {GameTimeText}, saved {RealTimeText1 RealTimeText2}[, corrupted]"). **Browsing invokes `ExecuteSelection`** so the game's native keys act on the focused save: Enter = load/overwrite (decompile: view maps Confirm; `ExecuteSaveLoad` self-guards corrupted and shows its own inquiries), **Delete = the game's own delete** (view maps it; confirm inquiry narrated). Space = `ExecuteSaveLoad` direct. Enter suppressed on our side.
 - The user's broader idea recorded: Left/Right as the general sub-menu/tree navigation philosophy for future grouped screens (encyclopedia, clan…).
 
+## Field round 24: map conversations narrated (2026-08-11, 267 tests, deployed)
+
+Save/load user-confirmed. The rescued-merchant dialog on the WORLD MAP was silent with travel keys still live — the log named it: **`MapConversationVM` (movie 'MapConversation', TaleWorlds.CampaignSystem.ViewModelCollection.Map.MapConversation)**, a host that **wraps the very same `MissionConversationVM`** we already narrate (public `DialogController` property). Fixes:
+
+- **`ReflectionAccess.ReadProperty` gained universal dotted-path support** ("DialogController.DialogText" walks nested VMs; null mid-chain = silent default, missing property = warning) — AnnounceProperties/extra-parts/hints all benefit.
+- **MapConversationVM registered** mirroring the scene-conversation shape through dotted paths: announce speaker+line, `ChildViewModelProperties=["DialogController"]` routes the inner VM's DialogText changes, answers list via "DialogController.AnswerList", digits choose, Enter/Space native continue. Registration itself also fixes the travel-keys-live-over-dialog issue (context gates HasFocusedNavigation).
+- Also logged and queued: `QuestsVM` (movie 'QuestsScreen') — the user opened the quest journal; next panel registration.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

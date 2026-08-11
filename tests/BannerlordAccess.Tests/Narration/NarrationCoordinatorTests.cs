@@ -207,6 +207,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Aldric, 2 saves, 1 of 2", _screenReader.Announced.Last().Text);
         }
 
+        private sealed class FakeInnerDialog
+        {
+            public string Speaker { get; set; } = string.Empty;
+
+            public string DialogText { get; set; } = string.Empty;
+        }
+
+        private sealed class FakeMapDialogHost
+        {
+            public FakeInnerDialog DialogController { get; } = new FakeInnerDialog();
+        }
+
+        [Fact]
+        public void DottedAnnouncePropertiesReadNestedViewModels()
+        {
+            // Map conversations wrap the scene conversation VM one level down;
+            // announce properties walk the dotted path live, including re-announces.
+            _registry.Register(typeof(FakeMapDialogHost).FullName!, new ScreenDescriptor("Conversation")
+            {
+                AnnounceProperties = new[] { "DialogController.Speaker", "DialogController.DialogText" },
+                ReannounceOnPropertyChange = new[] { "DialogText" },
+            });
+            var host = new FakeMapDialogHost();
+            host.DialogController.Speaker = "Merchant";
+            host.DialogController.DialogText = "Thank you for rescuing me.";
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("MapConversation", host);
+            Assert.Contains("Merchant", _screenReader.Announced.Last().Text);
+            Assert.Contains("Thank you for rescuing me", _screenReader.Announced.Last().Text);
+
+            host.DialogController.DialogText = "Will you take me home?";
+            coordinator.OnViewModelPropertyChanged(host, "DialogText");
+            Assert.Contains("Will you take me home", _screenReader.Announced.Last().Text);
+        }
+
         private sealed class FakeSelectableItem
         {
             public string NameText { get; set; } = string.Empty;

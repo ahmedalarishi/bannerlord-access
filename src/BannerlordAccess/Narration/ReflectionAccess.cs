@@ -13,12 +13,32 @@ namespace BannerlordAccess.Narration
         private const BindingFlags InstanceMembers =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-        /// <summary>Reads a property, warning and returning default when it is absent.</summary>
+        /// <summary>
+        /// Reads a property, warning and returning default when it is absent. Dotted paths
+        /// walk nested ViewModels ("DialogController.DialogText"); a null value anywhere
+        /// along the chain returns default silently (an absent inner VM is a legitimate
+        /// state, a missing property name is a bug worth a warning).
+        /// </summary>
         internal static T ReadProperty<T>(object? target, string? propertyName, LogService log)
         {
             if (target == null || propertyName == null)
             {
                 return default!;
+            }
+
+            int lastDot = propertyName.LastIndexOf('.');
+            if (lastDot >= 0)
+            {
+                foreach (string segment in propertyName.Substring(0, lastDot).Split('.'))
+                {
+                    target = ReadProperty<object>(target, segment, log);
+                    if (target == null)
+                    {
+                        return default!;
+                    }
+                }
+
+                propertyName = propertyName.Substring(lastDot + 1);
             }
 
             PropertyInfo? property = target.GetType().GetProperty(propertyName, InstanceMembers);
