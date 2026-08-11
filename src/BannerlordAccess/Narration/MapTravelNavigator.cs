@@ -200,7 +200,8 @@ namespace BannerlordAccess.Narration
                     destination.Y - party.Y,
                     party.SpeedPerHour,
                     index + 1,
-                    destinations.Count),
+                    destinations.Count,
+                    destination.Detail),
                 AnnouncementPriority.Interrupt);
         }
 
@@ -288,7 +289,9 @@ namespace BannerlordAccess.Narration
                 case MapDestinationCategories.Castles: return 1;
                 case MapDestinationCategories.Villages: return 2;
                 case MapDestinationCategories.Parties: return 3;
-                default: return 4;
+                case MapDestinationCategories.Hideouts: return 4;
+                case MapDestinationCategories.QuestTargets: return 5;
+                default: return 6;
             }
         }
 

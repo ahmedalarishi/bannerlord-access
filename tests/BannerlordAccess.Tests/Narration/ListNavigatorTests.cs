@@ -13,6 +13,7 @@ namespace BannerlordAccess.Tests.Narration
             public bool Disabled;
             public bool Hidden;
             public int Activations;
+            public string? DisabledReason;
         }
 
         private static ListNavigator CreateNavigator(List<Item> items)
@@ -138,6 +139,69 @@ namespace BannerlordAccess.Tests.Narration
             var result = navigator.Activate();
             Assert.False(result.Activated);
             Assert.Equal(0, items.Sum(i => i.Activations));
+        }
+
+        private static ListNavigator CreateNavigatorWithReasons(List<Item> items)
+        {
+            return new ListNavigator(new ListSource(
+                count: () => items.Count,
+                textAt: i => items[i].Text,
+                isDisabledAt: i => items[i].Disabled,
+                isHiddenAt: i => items[i].Hidden,
+                activateAt: i => items[i].Activations++,
+                disabledReasonAt: i => items[i].DisabledReason));
+        }
+
+        [Fact]
+        public void DisabledItem_WithAReason_SpeaksTheReason()
+        {
+            // A blind player cannot hover for the tooltip: "disabled" alone strands them
+            // ("Attack, disabled" — but why?). The reason rides along, trailing period
+            // trimmed so the position readout still flows.
+            var items = new List<Item>
+            {
+                new Item
+                {
+                    Text = "Attack", Disabled = true,
+                    DisabledReason = "You are not strong enough to attack.",
+                },
+                new Item { Text = "Leave" },
+            };
+            var navigator = CreateNavigatorWithReasons(items);
+
+            var announcement = navigator.MoveNext();
+
+            Assert.Equal("Attack, disabled: You are not strong enough to attack, 1 of 2", announcement);
+        }
+
+        [Fact]
+        public void ActivatingADisabledItem_AlsoSpeaksTheReason()
+        {
+            var items = new List<Item>
+            {
+                new Item
+                {
+                    Text = "Attack", Disabled = true,
+                    DisabledReason = "You are not strong enough to attack.",
+                },
+            };
+            var navigator = CreateNavigatorWithReasons(items);
+            navigator.MoveNext();
+
+            var result = navigator.Activate();
+
+            Assert.False(result.Activated);
+            Assert.Equal("Attack, disabled: You are not strong enough to attack", result.Announcement);
+            Assert.Equal(0, items[0].Activations);
+        }
+
+        [Fact]
+        public void DisabledItem_WithoutAReason_KeepsThePlainSuffix()
+        {
+            var items = new List<Item> { new Item { Text = "Attack", Disabled = true } };
+            var navigator = CreateNavigatorWithReasons(items);
+
+            Assert.Equal("Attack, disabled, 1 of 1", navigator.MoveNext());
         }
 
         [Fact]

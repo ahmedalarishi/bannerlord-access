@@ -5,6 +5,7 @@ using Helpers;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
+using TaleWorlds.Library;
 
 namespace BannerlordAccess.Abstractions.Adapters
 {
@@ -48,6 +49,8 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         private const string PartyIdPrefix = "party:";
+        private const string QuestIdPrefix = "quest:";
+        private const string HeroIdPrefix = "hero:";
 
         public void CollectDestinations(List<MapDestination> into)
         {
@@ -100,6 +103,125 @@ namespace BannerlordAccess.Abstractions.Adapters
                     party.Position.X, party.Position.Y,
                     MapDestinationCategories.Parties));
             }
+
+            // Guarded separately: a quest-system hiccup must not take the towns with it.
+            try
+            {
+                CollectQuestTargets(into);
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Collecting quest targets failed.", exception);
+            }
+        }
+
+        /// <summary>
+        /// Tracked quest objectives from the game's own QuestManager.TrackedObjects
+        /// (public, verified v1.4.7) — the keyboard equivalent of the quest markers a
+        /// sighted player sees on the map. The quest journal's tracking toggle (Space)
+        /// drives QuestBase.IsTrackEnabled, so untracked quests drop out here too.
+        /// </summary>
+        private void CollectQuestTargets(List<MapDestination> into)
+        {
+            var trackedObjects = Campaign.Current?.QuestManager?.TrackedObjects;
+            if (trackedObjects == null)
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<ITrackableCampaignObject, List<QuestBase>> pair in trackedObjects)
+            {
+                ITrackableCampaignObject target = pair.Key;
+                if (target == null)
+                {
+                    continue;
+                }
+
+                QuestBase? quest = FirstTrackedQuest(pair.Value);
+                if (quest == null)
+                {
+                    continue;
+                }
+
+                string? name;
+                string? innerId;
+                float x, y;
+                if (target is Settlement settlement)
+                {
+                    innerId = settlement.StringId;
+                    var gate = settlement.GatePosition;
+                    x = gate.X;
+                    y = gate.Y;
+                    name = settlement.Name?.ToString();
+                }
+                else if (target is MobileParty party)
+                {
+                    if (party == MobileParty.MainParty || !party.IsActive)
+                    {
+                        continue;
+                    }
+
+                    innerId = PartyIdPrefix + party.StringId;
+                    x = party.Position.X;
+                    y = party.Position.Y;
+                    name = party.Name?.ToString();
+                }
+                else if (target is Hero hero)
+                {
+                    if (hero.PartyBelongedTo == MobileParty.MainParty)
+                    {
+                        continue; // the quest giver traveling with you is not a destination
+                    }
+
+                    innerId = HeroIdPrefix + hero.StringId;
+                    // ITrackableBase positions are world Vec3s whose x/y are the campaign
+                    // plane (verified: Settlement.GetPosition returns Position.AsVec3()).
+                    Vec3 position = target.GetPosition();
+                    x = position.x;
+                    y = position.y;
+                    name = hero.Name?.ToString();
+                }
+                else
+                {
+                    _log.Debug($"Quest target type not yet travelable: {target.GetType().FullName}.");
+                    continue;
+                }
+
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name = target.GetName()?.ToString();
+                }
+
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+
+                into.Add(new MapDestination(
+                    QuestIdPrefix + innerId,
+                    name!,
+                    x, y,
+                    MapDestinationCategories.QuestTargets,
+                    quest.Title?.ToString()));
+            }
+        }
+
+        private static QuestBase? FirstTrackedQuest(List<QuestBase>? quests)
+        {
+            if (quests == null)
+            {
+                return null;
+            }
+
+            foreach (QuestBase quest in quests)
+            {
+                if (quest != null && quest.IsTrackEnabled)
+                {
+                    return quest;
+                }
+            }
+
+            return null;
         }
 
         public bool TryTravelTo(string destinationId)
@@ -107,6 +229,17 @@ namespace BannerlordAccess.Abstractions.Adapters
             if (Campaign.Current == null || MobileParty.MainParty == null)
             {
                 return false;
+            }
+
+            // Quest-target ids wrap the underlying object's id; strip and dispatch —
+            // settlements travel, parties engage, heroes resolve to wherever they are now.
+            if (destinationId.StartsWith(QuestIdPrefix, StringComparison.Ordinal))
+            {
+                destinationId = destinationId.Substring(QuestIdPrefix.Length);
+                if (destinationId.StartsWith(HeroIdPrefix, StringComparison.Ordinal))
+                {
+                    return TryTravelToHero(destinationId.Substring(HeroIdPrefix.Length));
+                }
             }
 
             if (destinationId.StartsWith(PartyIdPrefix, StringComparison.Ordinal))
@@ -197,6 +330,43 @@ namespace BannerlordAccess.Abstractions.Adapters
             return true;
         }
 
+        /// <summary>
+        /// A hero target is wherever the hero is NOW (re-resolved at travel time, never
+        /// cached): their settlement travels there, their party engages it.
+        /// </summary>
+        private bool TryTravelToHero(string heroId)
+        {
+            Hero? target = null;
+            foreach (Hero hero in Hero.AllAliveHeroes)
+            {
+                if (hero != null && hero.StringId == heroId)
+                {
+                    target = hero;
+                    break;
+                }
+            }
+
+            if (target == null)
+            {
+                _log.Warn($"Travel target hero '{heroId}' no longer resolves.");
+                return false;
+            }
+
+            if (target.CurrentSettlement != null)
+            {
+                return TryTravelTo(target.CurrentSettlement.StringId);
+            }
+
+            MobileParty? party = target.PartyBelongedTo;
+            if (party != null && party != MobileParty.MainParty)
+            {
+                return TryEngageParty(party.StringId);
+            }
+
+            _log.Info($"Hero '{target.Name}' is neither in a settlement nor a party; cannot travel.");
+            return false;
+        }
+
         public void Stop()
         {
             if (MobileParty.MainParty == null)
@@ -221,7 +391,24 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return MapDestinationCategories.Castles;
             }
 
-            return settlement.IsVillage ? MapDestinationCategories.Villages : null;
+            if (settlement.IsVillage)
+            {
+                return MapDestinationCategories.Villages;
+            }
+
+            if (settlement.IsHideout)
+            {
+                // The game's own reveal state (IsSpotted + IsVisible): unspotted hideouts
+                // exist all over the map, and offering them would leak what a sighted
+                // player cannot see. Sighted players hunt the spotted ones by hovering
+                // rocks near a text label — this category is that hunt, solved.
+                Hideout? hideout = settlement.Hideout;
+                return hideout != null && hideout.IsSpotted && settlement.IsVisible
+                    ? MapDestinationCategories.Hideouts
+                    : null;
+            }
+
+            return null;
         }
     }
 }

@@ -35,7 +35,7 @@ With this set, holding the block key automatically blocks in the direction of th
 
 ## Menus and screens
 
-- Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used.
+- Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
 - Pressing Up past the top item re-reads the screen title and context.
 - Enter: activate the focused item.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes).
@@ -46,6 +46,10 @@ Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gamep
 Dialogs and popups read themselves out loud, including their buttons. A hint tells you which keys work, for example "Press Enter for Ok."
 
 Conversations: the speaker and their line are read automatically, and re-read as the dialog advances. Browse answers with Up and Down, then press the answer's number (1 through 9) to choose it. Enter or Space is the game's own "continue" when there is nothing to choose.
+
+## Typing text
+
+Text dialogs (your family name after the hideout, save names) echo your typing: each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters, digits, and punctuation speak by name. If the game rejects the current text, the reason is spoken once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
 
 ## Campaign map
 
@@ -67,7 +71,10 @@ arrow takes it back to manual driving.
 Travel by keyboard:
 
 - Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, for example "Poros, southeast, about 2 hours away, 3 of 12."
-- Shift plus a bracket: switch destination category. Categories are Towns, Castles, Villages, and Parties. Parties are the mobile groups your party can currently see on the map (raiders, lords, caravans); traveling to one chases and engages it, which is how you hunt the tutorial's raider bands.
+- Shift plus a bracket: switch destination category. Categories are Towns, Castles, Villages, Parties, Hideouts, and Quest targets.
+  - Parties are the mobile groups your party can currently see on the map (raiders, lords, caravans); traveling to one chases and engages it, which is how you hunt the tutorial's raider bands.
+  - Hideouts are bandit hideouts the game has revealed to you. On screen a hideout is an unmarked cluster of rocks near a floating label that even sighted players struggle to find by hovering; here it is just a destination.
+  - Quest targets are every objective your active quests are pointing at (settlements, people, parties), each read with its quest's name, for example "Radagos' Hideout, northeast, about 2 hours away, for Find the Hideout of Radagos' Gang". Toggling a quest's tracking with Space in the quest journal adds or removes its targets here. Tip: from Towns, Shift plus Left bracket reaches Quest targets in one press.
 - M: repeat the selected destination from your current position.
 - G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused (press Space to let time flow; 1, 2, 3 set the time speed). After some battles the game briefly force-marches your party away; G then says "Your party is not under your control right now" until the escape ends, usually after an in-game hour or two.
 - Shift plus G: stop the party and hold position.
@@ -209,6 +216,16 @@ ones, each with its name, time remaining, and whether it is the main quest, trac
 completed. Right opens the focused quest's log entries (the story so far, with dates),
 Left comes back. Space toggles tracking on a quest. Escape closes.
 
+## Finishing the tutorial: Radagos' hideout
+
+After defeating the raider parties and rescuing the traveller, the story reveals Radagos' hideout on the map. Switch the travel category to Hideouts (or Quest targets) with Shift plus a bracket, select "Radagos' Hideout" with the brackets, and press G.
+
+Before attacking, make sure your party has at least four members; F7 reads your party size. With fewer, the Attack option is disabled and says why. Recruit in the village if needed.
+
+At the hideout, the arrival menu offers Attack and Leave. Attack starts a normal mission: use the mission navigation and combat keys, with your brother and troops fighting beside you. The assault ends in a conversation with Radagos himself. Choose by number: duel him one on one, or send your men in together. Losing here is safe by design; the story rescues you, heals everyone, and lets you attack again once you are ready.
+
+After the victory conversations, a chest menu continues the story, your brother asks you to choose a family name (a text dialog with typing echoed), and then the banner editor opens. It is a visual design screen, so just press Enter to accept the default banner and continue. The campaign proper begins there.
+
 ## The party screen
 
 The party screen (P on the map, and automatically after battles for prisoners and
@@ -230,7 +247,7 @@ effects like coins and equipping.
 - The map's other side panels: clan, kingdom, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them.
 - Selling and category filters in the trade screen.
 - The deployment screen before larger battles, and spectator controls after falling.
-- Typing into text fields (save names, the family name) works but does not echo characters yet.
+- The banner editor announces itself but its design controls are not narrated; Enter accepts the default banner.
 - Character appearance customization (announced but skipped with sensible defaults).
 - Toast notifications on the campaign map.
 - Audio beacons for moving enemies in combat, planned as a spatial audio feature.

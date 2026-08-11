@@ -15,7 +15,8 @@ namespace BannerlordAccess.Narration
             Func<int, bool> isHiddenAt,
             Action<int> activateAt,
             Func<int, object?>? itemAt = null,
-            Func<int, int, string?>? adjustAt = null)
+            Func<int, int, string?>? adjustAt = null,
+            Func<int, string?>? disabledReasonAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -24,6 +25,7 @@ namespace BannerlordAccess.Narration
             ActivateAt = activateAt;
             ItemAt = itemAt;
             AdjustAt = adjustAt;
+            DisabledReasonAt = disabledReasonAt;
         }
 
         public Func<int> Count { get; }
@@ -45,5 +47,11 @@ namespace BannerlordAccess.Narration
         /// out of grouped lists (save groups → saves).
         /// </summary>
         public Func<int, int, string?>? AdjustAt { get; }
+
+        /// <summary>
+        /// WHY an item is disabled (the tooltip a sighted player would hover for), read
+        /// only for disabled items; null or empty keeps the plain ", disabled" suffix.
+        /// </summary>
+        public Func<int, string?>? DisabledReasonAt { get; }
     }
 }

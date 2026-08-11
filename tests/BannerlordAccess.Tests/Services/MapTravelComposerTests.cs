@@ -54,6 +54,27 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void ComposeDestinationIncludesQuestDetailWhenPresent()
+        {
+            // Quest targets carry their quest's title so a bare hero name still tells
+            // the player why the entry exists.
+            string composed = MapTravelComposer.ComposeDestination(
+                "Radagos' Hideout", dx: 10f, dy: -10f, speedPerHour: 7.071f, position: 1, total: 2,
+                detail: "Find the Hideout of Radagos' Gang");
+            Assert.Equal(
+                "Radagos' Hideout, southeast, about 2 hours away, for Find the Hideout of Radagos' Gang, 1 of 2.",
+                composed);
+        }
+
+        [Fact]
+        public void ComposeDestinationOmitsDetailWhenAbsent()
+        {
+            string composed = MapTravelComposer.ComposeDestination(
+                "Poros", dx: 10f, dy: -10f, speedPerHour: 7.071f, position: 3, total: 12, detail: null);
+            Assert.Equal("Poros, southeast, about 2 hours away, 3 of 12.", composed);
+        }
+
+        [Fact]
         public void TravelStartedMentionsPauseOnlyWhenPaused()
         {
             Assert.Equal(

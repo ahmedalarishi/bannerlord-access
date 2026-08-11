@@ -137,7 +137,13 @@ namespace BannerlordAccess.Narration
 
                     return null;
                 }),
-                itemAt: index => Guard<object?>(log, "item access", null, () => ItemAt(index)));
+                itemAt: index => Guard<object?>(log, "item access", null, () => ItemAt(index)),
+                adjustAt: null,
+                disabledReasonAt: descriptor.ItemDisabledDetailProperty == null
+                    ? null
+                    : index => Guard<string?>(log, "disabled reason", null, () =>
+                        ReflectionAccess.ReadPropertyAsText(
+                            ItemAt(index), descriptor.ItemDisabledDetailProperty, log)));
         }
 
         /// <summary>Narration reads must never take the game down; failures are logged, defaults returned.</summary>

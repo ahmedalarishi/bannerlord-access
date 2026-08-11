@@ -216,6 +216,81 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(vm.MenuOptions[0].IsDisabled);
         }
 
+        private sealed class FakeText
+        {
+            private readonly string _value;
+
+            public FakeText(string value)
+            {
+                _value = value;
+            }
+
+            public override string ToString() => _value;
+        }
+
+        private sealed class FakeHint
+        {
+            // A public FIELD holding a TextObject-like value, exactly the game's
+            // HintViewModel.HintText shape.
+            public object HintText = new FakeText(string.Empty);
+        }
+
+        private sealed class FakeGameMenuOption
+        {
+            public string Item { get; set; } = string.Empty;
+
+            public bool IsEnabled { get; set; } = true;
+
+            public FakeHint ItemHint { get; } = new FakeHint();
+        }
+
+        private sealed class FakeGameMenu
+        {
+            public System.Collections.Generic.List<FakeGameMenuOption> ItemList { get; } =
+                new System.Collections.Generic.List<FakeGameMenuOption>();
+        }
+
+        [Fact]
+        public void ItemDisabledDetailProperty_ReadsTheReasonThroughAFieldPath()
+        {
+            // The game refreshes GameMenuItemVM.ItemHint.HintText with the live tooltip
+            // (including the disabled reason) — HintText is a field, not a property.
+            var vm = new FakeGameMenu();
+            vm.ItemList.Add(new FakeGameMenuOption { Item = "Attack", IsEnabled = false });
+            vm.ItemList[0].ItemHint.HintText = new FakeText("You are not strong enough to attack.");
+            var descriptor = new ScreenDescriptor("Menu")
+            {
+                ListPropertyName = "ItemList",
+                ItemTextProperty = "Item",
+                ItemEnabledProperty = "IsEnabled",
+                ItemDisabledDetailProperty = "ItemHint.HintText",
+            };
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
+
+            Assert.True(source.IsDisabledAt(0));
+            Assert.NotNull(source.DisabledReasonAt);
+            Assert.Equal("You are not strong enough to attack.", source.DisabledReasonAt!(0));
+        }
+
+        [Fact]
+        public void ItemDisabledDetailProperty_EmptyHint_YieldsNoReason()
+        {
+            var vm = new FakeGameMenu();
+            vm.ItemList.Add(new FakeGameMenuOption { Item = "Leave", IsEnabled = false });
+            var descriptor = new ScreenDescriptor("Menu")
+            {
+                ListPropertyName = "ItemList",
+                ItemTextProperty = "Item",
+                ItemEnabledProperty = "IsEnabled",
+                ItemDisabledDetailProperty = "ItemHint.HintText",
+            };
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
+
+            Assert.Null(source.DisabledReasonAt!(0));
+        }
+
         [Fact]
         public void MissingOptionalProperties_DefaultToVisibleAndEnabled()
         {

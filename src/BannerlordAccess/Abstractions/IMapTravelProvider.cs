@@ -11,18 +11,25 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>Visible mobile parties (raiders, lords, caravans); traveling engages them.</summary>
         public const string Parties = "Parties";
+
+        /// <summary>Spotted hideouts only — the game's own reveal state, no fog-of-war leak.</summary>
+        public const string Hideouts = "Hideouts";
+
+        /// <summary>Tracked quest objectives (settlements, parties, quest givers), named per quest.</summary>
+        public const string QuestTargets = "Quest targets";
     }
 
     /// <summary>A travel destination on the campaign map, re-read live per query.</summary>
     public sealed class MapDestination
     {
-        public MapDestination(string id, string name, float x, float y, string category)
+        public MapDestination(string id, string name, float x, float y, string category, string? detail = null)
         {
             Id = id;
             Name = name;
             X = x;
             Y = y;
             Category = category;
+            Detail = detail;
         }
 
         public string Id { get; }
@@ -34,6 +41,9 @@ namespace BannerlordAccess.Abstractions
         public float Y { get; }
 
         public string Category { get; }
+
+        /// <summary>Extra context spoken after the bearing — a quest target's quest title.</summary>
+        public string? Detail { get; }
     }
 
     /// <summary>Live main-party state on the campaign map.</summary>

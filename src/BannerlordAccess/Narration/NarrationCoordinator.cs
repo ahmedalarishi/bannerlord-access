@@ -49,6 +49,12 @@ namespace BannerlordAccess.Narration
 
             /// <summary>Extra announce parts describing the active tab, refreshed on switches.</summary>
             public List<string> TabParts { get; } = new List<string>();
+
+            /// <summary>Last seen text of the echo property — the diff base for typed-input echo.</summary>
+            public string? LastEchoText { get; set; }
+
+            /// <summary>Last seen validation reason, so it speaks once instead of per keystroke.</summary>
+            public string? LastEchoReason { get; set; }
         }
 
         private sealed class OverlayEntry
@@ -224,6 +230,16 @@ namespace BannerlordAccess.Narration
             _contexts.RemoveAll(c => ReferenceEquals(c.ViewModel, dataSource)); // reload replaces, never duplicates
             var context = new NarrationContext(
                 dataSource, descriptor, isNavigationAvailable ?? AlwaysAvailable, isAlive ?? AlwaysAvailable);
+            if (descriptor.TextEchoProperty != null)
+            {
+                // Seed the diff base so the pre-filled default text is not replayed as typing.
+                context.LastEchoText = ReflectionAccess.ReadProperty<string>(
+                    dataSource, descriptor.TextEchoProperty, _log);
+                context.LastEchoReason = descriptor.TextEchoValidationProperty == null
+                    ? null
+                    : ReflectionAccess.ReadPropertyAsText(
+                        dataSource, descriptor.TextEchoValidationProperty, _log);
+            }
             if (descriptor.TabbedOptions != null)
             {
                 RefreshTabView(context);
@@ -338,7 +354,8 @@ namespace BannerlordAccess.Narration
             }
 
             ScreenDescriptor? descriptor = _registry.Resolve(dataSource.GetType());
-            return descriptor != null && descriptor.ReannounceOnPropertyChange.Count > 0;
+            return descriptor != null
+                && (descriptor.ReannounceOnPropertyChange.Count > 0 || descriptor.TextEchoProperty != null);
         }
 
         /// <summary>
@@ -394,12 +411,63 @@ namespace BannerlordAccess.Narration
                 return; // Buried or unknown screens stay silent; the top context owns speech.
             }
 
+            if (context.Descriptor.TextEchoProperty != null
+                && string.Equals(context.Descriptor.TextEchoProperty, propertyName, StringComparison.Ordinal))
+            {
+                AnnounceTextEcho(context);
+                return;
+            }
+
             if (IsDeclaredChange(context.Descriptor, propertyName))
             {
                 // Live content re-read; the usage hint spoke at attach and would be noise here.
                 _screenReader.Announce(
                     ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.High);
             }
+        }
+
+        /// <summary>
+        /// The echo property changed on the focused text field: speak the diff (the typed
+        /// or deleted characters) at Interrupt priority — fast typing preempts itself and
+        /// repeated characters bypass the dedup window. The validator's failure reason
+        /// rides along the first time it appears.
+        /// </summary>
+        private void AnnounceTextEcho(NarrationContext context)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            string? newText = ReflectionAccess.ReadProperty<string>(
+                context.ViewModel, descriptor.TextEchoProperty, _log);
+            bool obfuscated = descriptor.TextEchoObfuscatedProperty != null
+                && ReflectionAccess.ReadProperty<bool>(
+                    context.ViewModel, descriptor.TextEchoObfuscatedProperty, _log);
+            string? echo = TextEchoComposer.ComposeChange(context.LastEchoText, newText, obfuscated);
+            context.LastEchoText = newText;
+
+            string? reasonNow = descriptor.TextEchoValidationProperty == null
+                ? null
+                : ReflectionAccess.ReadPropertyAsText(
+                    context.ViewModel, descriptor.TextEchoValidationProperty, _log);
+            string? reasonAnnouncement = TextEchoComposer.ComposeValidationChange(
+                context.LastEchoReason, reasonNow);
+            context.LastEchoReason = reasonNow;
+
+            if (echo == null && reasonAnnouncement == null)
+            {
+                return;
+            }
+
+            var parts = new List<string>();
+            if (echo != null)
+            {
+                parts.Add(echo);
+            }
+
+            if (reasonAnnouncement != null)
+            {
+                parts.Add(reasonAnnouncement);
+            }
+
+            _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.Interrupt);
         }
 
         private static bool IsDeclaredChange(ScreenDescriptor descriptor, string propertyName)

@@ -702,6 +702,32 @@ namespace BannerlordAccess.Narration
                 });
         }
 
+        /// <summary>
+        /// The hint reflects the dialog's actual buttons: confirm-only dialogs (e.g.
+        /// "requires restart") must not promise an Escape that does nothing. Shared by the
+        /// inquiry base registration and the text-input registration.
+        /// </summary>
+        private static string? BuildPopUpButtonsHint(object viewModel, Services.LogService log)
+        {
+            bool okShown = ReflectionAccess.ReadProperty<bool>(viewModel, "IsButtonOkShown", log);
+            bool cancelShown = ReflectionAccess.ReadProperty<bool>(viewModel, "IsButtonCancelShown", log);
+            string? okLabel = ReflectionAccess.ReadProperty<string>(viewModel, "ButtonOkLabel", log);
+            string? cancelLabel = ReflectionAccess.ReadProperty<string>(viewModel, "ButtonCancelLabel", log);
+            string ok = string.IsNullOrEmpty(okLabel) ? "confirm" : okLabel!;
+            string cancel = string.IsNullOrEmpty(cancelLabel) ? "cancel" : cancelLabel!;
+            if (okShown && cancelShown)
+            {
+                return $"Press Enter for {ok}, or Escape for {cancel}.";
+            }
+
+            if (okShown)
+            {
+                return $"Press Enter for {ok}.";
+            }
+
+            return cancelShown ? $"Press Escape for {cancel}." : null;
+        }
+
         private static string? ComposeSceneNotification(object viewModel, Services.LogService log)
         {
             if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsShown", log))
@@ -1186,6 +1212,10 @@ namespace BannerlordAccess.Narration
                     ListPropertyName = "ItemList",
                     ItemTextProperty = "Item",
                     ItemEnabledProperty = "IsEnabled",
+                    // The game refreshes ItemHint.HintText with the live tooltip — the
+                    // WHY behind a disabled option ("You are not strong enough to
+                    // attack..."), which a blind player cannot hover for.
+                    ItemDisabledDetailProperty = "ItemHint.HintText",
                     ItemActivateMethod = "ExecuteAction",
                     SuppressEnterActivation = true,
                 });
@@ -1288,39 +1318,55 @@ namespace BannerlordAccess.Narration
                     SuppressEnterActivation = true,
                 });
 
+            // Text-input inquiries (family name after the hideout, save names): registered
+            // at the derived type, so it wins over the PopUpBaseVM base registration.
+            // The game's field receives typing natively and rewrites InputText per
+            // keystroke (verified: the setter fires the string-typed change event and
+            // runs the validator) — the echo mechanics speak each keystroke, deletions,
+            // and the validator's reason when the name is not allowed. Enter/Escape stay
+            // native (the query manager maps Confirm/Exit; Confirm only while the input
+            // is valid). Obfuscated fields are never echoed.
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.TextQueryPopUpVM",
+                new ScreenDescriptor("Dialog")
+                {
+                    AnnounceProperties = new[] { "TitleText", "PopUpLabel", "InputText" },
+                    TextEchoProperty = "InputText",
+                    TextEchoObfuscatedProperty = "IsInputObfuscated",
+                    TextEchoValidationProperty = "DoneButtonDisabledReasonHint.HintText",
+                    DynamicAttachHint = (viewModel, log) =>
+                    {
+                        const string typing = "Type to edit; typing is echoed. Up arrow re-reads the text.";
+                        string? buttons = BuildPopUpButtonsHint(viewModel, log);
+                        return buttons == null ? typing : $"{typing} {buttons}";
+                    },
+                });
+
+            // The banner editor (movie 'BannerEditor'): pushed after naming the clan in
+            // the tutorial's post-hideout flow, and openable from clan management later.
+            // Announce-only: the view maps Confirm->ExecuteDone and Exit->ExecuteCancel
+            // (decompile-verified), so Enter accepts the default banner and moves on.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.BannerEditorVM",
+                new ScreenDescriptor("Banner editor")
+                {
+                    AnnounceProperties = new[] { "Title", "Description" },
+                    AttachHint = "Visual banner design, not narrated yet. "
+                        + "Press Enter to accept the banner and continue, Escape to cancel.",
+                });
+
             // Standard inquiry dialogs (InformationManager.ShowInquiry et al.), movie
             // 'SingleQueryPopup' and friends via GauntletQueryManager. Registered at the BASE
             // type so Single/Text/MultiSelection queries all resolve through the base-type
             // walk. Announce-only: the query manager's own tick maps Confirm->OK and
             // Exit->Cancel on its focused layer, and CloseQuery calls ReleaseMovie (verified),
-            // which pops our context. Text-input and multi-selection contents are future work.
+            // which pops our context.
             registry.Register(
                 "TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.PopUpBaseVM",
                 new ScreenDescriptor("Dialog")
                 {
                     AnnounceProperties = new[] { "TitleText", "PopUpLabel" },
-                    // The hint reflects the dialog's actual buttons: confirm-only dialogs
-                    // (e.g. "requires restart") must not promise an Escape that does nothing.
-                    DynamicAttachHint = (viewModel, log) =>
-                    {
-                        bool okShown = ReflectionAccess.ReadProperty<bool>(viewModel, "IsButtonOkShown", log);
-                        bool cancelShown = ReflectionAccess.ReadProperty<bool>(viewModel, "IsButtonCancelShown", log);
-                        string? okLabel = ReflectionAccess.ReadProperty<string>(viewModel, "ButtonOkLabel", log);
-                        string? cancelLabel = ReflectionAccess.ReadProperty<string>(viewModel, "ButtonCancelLabel", log);
-                        string ok = string.IsNullOrEmpty(okLabel) ? "confirm" : okLabel!;
-                        string cancel = string.IsNullOrEmpty(cancelLabel) ? "cancel" : cancelLabel!;
-                        if (okShown && cancelShown)
-                        {
-                            return $"Press Enter for {ok}, or Escape for {cancel}.";
-                        }
-
-                        if (okShown)
-                        {
-                            return $"Press Enter for {ok}.";
-                        }
-
-                        return cancelShown ? $"Press Escape for {cancel}." : null;
-                    },
+                    DynamicAttachHint = BuildPopUpButtonsHint,
                 });
         }
     }

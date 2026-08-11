@@ -83,7 +83,7 @@ namespace BannerlordAccess.Narration
             string text = _source.TextAt(_currentAbsoluteIndex);
             if (_source.IsDisabledAt(_currentAbsoluteIndex))
             {
-                return new ActivationResult(false, text + DisabledSuffix);
+                return new ActivationResult(false, text + DescribeDisabled(_currentAbsoluteIndex));
             }
 
             _source.ActivateAt(_currentAbsoluteIndex);
@@ -128,8 +128,22 @@ namespace BannerlordAccess.Narration
         {
             int absoluteIndex = visible[position];
             string text = _source.TextAt(absoluteIndex);
-            string disabled = _source.IsDisabledAt(absoluteIndex) ? DisabledSuffix : string.Empty;
+            string disabled = _source.IsDisabledAt(absoluteIndex)
+                ? DescribeDisabled(absoluteIndex)
+                : string.Empty;
             return $"{text}{disabled}, {position + 1} of {visible.Count}";
+        }
+
+        /// <summary>
+        /// ", disabled" — with the reason when the source knows it (a blind player cannot
+        /// hover for the tooltip). Trailing period trimmed so the position readout flows.
+        /// </summary>
+        private string DescribeDisabled(int absoluteIndex)
+        {
+            string? reason = _source.DisabledReasonAt?.Invoke(absoluteIndex);
+            return string.IsNullOrEmpty(reason)
+                ? DisabledSuffix
+                : $"{DisabledSuffix}: {reason!.TrimEnd('.', ' ')}";
         }
 
         private List<int> GetVisibleIndices()

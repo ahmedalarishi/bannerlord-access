@@ -41,15 +41,38 @@ namespace BannerlordAccess.Narration
                 propertyName = propertyName.Substring(lastDot + 1);
             }
 
+            object? value;
             PropertyInfo? property = target.GetType().GetProperty(propertyName, InstanceMembers);
-            if (property == null)
+            if (property != null)
             {
-                log.Warn($"Type {target.GetType().FullName} has no property '{propertyName}'; using default.");
-                return default!;
+                value = property.GetValue(target);
+            }
+            else
+            {
+                // The game exposes some narration-relevant members as public fields
+                // (HintViewModel.HintText) — fall back before declaring a miss.
+                FieldInfo? field = target.GetType().GetField(propertyName, InstanceMembers);
+                if (field == null)
+                {
+                    log.Warn($"Type {target.GetType().FullName} has no property or field '{propertyName}'; using default.");
+                    return default!;
+                }
+
+                value = field.GetValue(target);
             }
 
-            object? value = property.GetValue(target);
             return value is T typed ? typed : default!;
+        }
+
+        /// <summary>
+        /// Reads a property or field and speaks its ToString — for values that are
+        /// TextObjects rather than strings (hints, tooltips). Null or empty becomes null.
+        /// </summary>
+        internal static string? ReadPropertyAsText(object? target, string? propertyName, LogService log)
+        {
+            object? value = ReadProperty<object>(target, propertyName, log);
+            string? text = value?.ToString();
+            return string.IsNullOrEmpty(text) ? null : text;
         }
 
         /// <summary>Writes a property value; logs and returns false when absent, read-only, or throwing.</summary>

@@ -51,12 +51,16 @@ namespace BannerlordAccess.Services
         }
 
         public static string ComposeDestination(
-            string name, float dx, float dy, float speedPerHour, int position, int total)
+            string name, float dx, float dy, float speedPerHour, int position, int total,
+            string? detail = null)
         {
             float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
             string? eta = DescribeEta(distance, speedPerHour);
             string etaPart = eta == null ? string.Empty : $", {eta}";
-            return $"{name}, {CompassWord(dx, dy)}{etaPart}, {position} of {total}.";
+            // Quest targets carry their quest's title: a bare hero name alone would not
+            // say why the entry exists.
+            string detailPart = string.IsNullOrEmpty(detail) ? string.Empty : $", for {detail}";
+            return $"{name}, {CompassWord(dx, dy)}{etaPart}{detailPart}, {position} of {total}.";
         }
 
         public static string ComposeTravelStarted(

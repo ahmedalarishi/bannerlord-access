@@ -38,6 +38,14 @@ namespace BannerlordAccess.Narration
         /// <summary>Optional bool property marking an item hidden (skipped in navigation), e.g. "IsHidden".</summary>
         public string? ItemHiddenProperty { get; set; }
 
+        /// <summary>
+        /// Optional property (dotted paths and public fields supported) holding WHY an
+        /// item is disabled — the tooltip a sighted player would hover for. Spoken as
+        /// ", disabled: reason" when the item is disabled and the value is non-empty
+        /// (e.g. GameMenuItemVM's "ItemHint.HintText").
+        /// </summary>
+        public string? ItemDisabledDetailProperty { get; set; }
+
         /// <summary>Parameterless method on a list item that activates it, e.g. "ExecuteAction".</summary>
         public string? ItemActivateMethod { get; set; }
 
@@ -118,6 +126,27 @@ namespace BannerlordAccess.Narration
         /// name when the screen attaches — the body of a popup/notice. Read live on every use.
         /// </summary>
         public IReadOnlyList<string> AnnounceProperties { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// String property whose changes echo as typed input (the game's text fields
+        /// rewrite it per keystroke): single characters speak by name, deletions say
+        /// "deleted", at Interrupt priority so fast typing preempts itself. Seeded at
+        /// attach so a pre-filled default is not replayed as if typed.
+        /// </summary>
+        public string? TextEchoProperty { get; set; }
+
+        /// <summary>
+        /// Bool property marking the field as masked input (read live per change);
+        /// while true, nothing is ever echoed.
+        /// </summary>
+        public string? TextEchoObfuscatedProperty { get; set; }
+
+        /// <summary>
+        /// Property holding the input validator's failure reason (dotted paths and
+        /// public fields supported); spoken once when it appears or changes, appended
+        /// after the echo.
+        /// </summary>
+        public string? TextEchoValidationProperty { get; set; }
 
         /// <summary>Fixed usage hint spoken last on attach, e.g. "Press Enter to confirm."</summary>
         public string? AttachHint { get; set; }

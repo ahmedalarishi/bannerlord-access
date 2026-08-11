@@ -95,6 +95,41 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void NewCategoriesRankAfterParties_HideoutsThenQuestTargets()
+        {
+            AddTowns();
+            _provider.Destinations.Add(new MapDestination("p1", "Raiders", 1f, 1f, MapDestinationCategories.Parties));
+            _provider.Destinations.Add(new MapDestination(
+                "h1", "Radagos' Hideout", 2f, 2f, MapDestinationCategories.Hideouts));
+            _provider.Destinations.Add(new MapDestination(
+                "quest:h1", "Radagos' Hideout", 2f, 2f, MapDestinationCategories.QuestTargets,
+                "Find the Hideout of Radagos' Gang"));
+            var navigator = CreateNavigator();
+
+            navigator.CycleCategoryNext();
+            Assert.Equal("Parties: 1 destination.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryNext();
+            Assert.Equal("Hideouts: 1 destination.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryNext();
+            Assert.Equal("Quest targets: 1 destination.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryNext(); // wraps back to Towns
+            Assert.Equal("Towns: 2 destinations.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void QuestTargetAnnouncementIncludesTheQuestName()
+        {
+            _provider.Destinations.Add(new MapDestination(
+                "quest:hideout_1", "Radagos' Hideout", 0f, 20f, MapDestinationCategories.QuestTargets,
+                "Find the Hideout of Radagos' Gang"));
+            CreateNavigator().CycleNext();
+
+            Assert.Equal(
+                "Radagos' Hideout, north, about 2 hours away, for Find the Hideout of Radagos' Gang, 1 of 1.",
+                _reader.Announced.Last().Text);
+        }
+
+        [Fact]
         public void AnnounceCurrentReReadsLiveState()
         {
             AddTowns();
