@@ -100,6 +100,7 @@ namespace BannerlordAccess.Hooks
                 MissionNavigator navigator = _navigator ?? EnsureNavigator(lateInitialization: true);
                 if (Agent.Main == null || !Agent.Main.IsActive())
                 {
+                    AnnounceDeadKeyPresses();
                     return;
                 }
 
@@ -207,6 +208,40 @@ namespace BannerlordAccess.Hooks
             return _navigator;
         }
 
+        public override void OnAgentRemoved(
+            Agent affectedAgent, Agent affectorAgent, AgentState agentState, KillingBlow blow)
+        {
+            base.OnAgentRemoved(affectedAgent, affectorAgent, agentState, blow);
+            try
+            {
+                bool isPlayer = affectedAgent != null
+                    && (affectedAgent.IsMainAgent || ReferenceEquals(affectedAgent, _wieldSubscribedAgent));
+                if (!isPlayer)
+                {
+                    return;
+                }
+
+                string what = agentState == AgentState.Unconscious
+                    ? "You are knocked unconscious."
+                    : "You are struck down.";
+                string by = affectorAgent != null
+                    && !ReferenceEquals(affectorAgent, affectedAgent)
+                    && !string.IsNullOrWhiteSpace(affectorAgent.Name)
+                        ? $" By {affectorAgent.Name}."
+                        : string.Empty;
+                _log.Debug($"Player agent removed: state {agentState}.");
+                _screenReader.Announce(what + by, AnnouncementPriority.Interrupt);
+            }
+            catch (Exception exception)
+            {
+                if (!_tickFailureLogged)
+                {
+                    _tickFailureLogged = true;
+                    _log.Error("Death narration failed (further failures suppressed).", exception);
+                }
+            }
+        }
+
         public override void OnFocusLost(Agent agent, IFocusable focusableObject)
         {
             base.OnFocusLost(agent, focusableObject);
@@ -240,6 +275,35 @@ namespace BannerlordAccess.Hooks
 
             UnsubscribeWieldChanges();
             base.OnRemoveBehavior();
+        }
+
+        /// <summary>
+        /// Feedback when the player, having fallen, still presses action keys. Formation
+        /// orders and the arrows keep working (the game allows commanding after death);
+        /// only the personal-action keys answer this way. Gated on having HAD a live
+        /// agent, so mission loading never claims the player is down.
+        /// </summary>
+        private void AnnounceDeadKeyPresses()
+        {
+            if (_wieldSubscribedAgent == null || _narrationContextActive())
+            {
+                return;
+            }
+
+            bool actionKeyPressed = TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.CloseBraces)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.OpenBraces)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.B)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Q)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.G)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X);
+            if (actionKeyPressed)
+            {
+                _screenReader.Announce("You are down. The battle continues.", AnnouncementPriority.Normal);
+            }
         }
 
         private void HandleOrderExecuted(OrderItemVM order)

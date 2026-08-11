@@ -531,6 +531,14 @@ User's ask after the raider hunt worked. The whole system rides on the game's ow
 - All subscriptions unsubscribed in `OnRemoveBehavior` (static handlers would leak across missions). The old F1-F9 placeholder now only speaks ("No battle orders here.") when no 'Orders' overlay is live (`NarrationCoordinator.HasLiveOverlayNamed`).
 - Battle-adjacent screens logged and QUEUED: `SPScoreboardVM` (movie 'SPScoreboard'), `SPOrderOfBattleVM` ('OrderOfBattle' deployment), `MissionSpectatorControlVM` ('SpectatorControl').
 
+## Field round 20: scoreboard, death narration, dead-action feedback (2026-08-11, 257 tests, deployed; awaiting field test)
+
+Battle orders user-verified ("works magnificently"). This round, their three asks:
+
+- **`SPScoreboardVM` registered as overlay** (movie 'SPScoreboard', loads at battle start): composer speaks only when `ShowScoreboard` (Tab hold → live snapshot) or `IsOver` ("Battle over. {BattleResult}" + both sides). Sides labeled via `IsPlayerSide`; numbers from `Side.Score` (`SPScoreboardStatsVM.Remaining/Dead/Wounded` — decompile-verified). ReannounceOnPropertyChange: IsOver/ShowScoreboard/BattleResult.
+- **Death narration**: `MissionBehavior.OnAgentRemoved` — player detected via `Agent.IsMainAgent` (`=> this == Main`) OR reference-equality with our tracked agent (belt-and-braces if Main nulls first). "You are struck down."/"You are knocked unconscious." + " By {affector.Name}." when known.
+- **Dead-action feedback**: the OnMissionTick dead/absent-agent early-return now announces "You are down. The battle continues." on our personal-action key edges (brackets/M/Period/P/B/Q/F/G/X) — gated on having HAD an agent (`_wieldSubscribedAgent != null`) so mission loading stays silent, and on no narration context. Orders (F1-F9, digits) and arrows deliberately keep working — the game allows commanding after death.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

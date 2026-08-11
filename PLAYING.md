@@ -147,6 +147,13 @@ Everything runs on the game's own keys; the mod narrates what happens:
 In missions without an order interface (the training field, town visits), the function
 keys announce "No battle orders here."
 
+Holding Tab reads the scoreboard: your side and the enemy side with remaining, dead,
+and wounded counts. When the battle ends, the result announces itself the same way.
+
+If you fall in battle, the mod announces it, including who struck you down. Your
+formation orders keep working while your troops fight on; personal action keys answer
+"You are down. The battle continues."
+
 ## Keys to avoid in missions
 
 - T and Y open the game's chat box, which captures the whole keyboard. If your character stops responding, press Escape to close the chat.

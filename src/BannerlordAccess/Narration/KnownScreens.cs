@@ -24,6 +24,60 @@ namespace BannerlordAccess.Narration
         /// is prefixed with the notable's name.
         /// </summary>
         /// <summary>
+        /// The battle scoreboard: silent until the player holds Tab (live snapshot) or the
+        /// battle ends (result plus both sides' numbers). Sides are labeled by
+        /// IsPlayerSide, and the numbers come from each side's Score stats VM
+        /// (Remaining/Dead/Wounded, decompile-verified).
+        /// </summary>
+        private static string? ComposeScoreboard(object viewModel, Services.LogService log)
+        {
+            bool isOver = ReflectionAccess.ReadProperty<bool>(viewModel, "IsOver", log);
+            bool shown = ReflectionAccess.ReadProperty<bool>(viewModel, "ShowScoreboard", log);
+            if (!isOver && !shown)
+            {
+                return null;
+            }
+
+            var parts = new List<string>();
+            if (isOver)
+            {
+                string? result = ReflectionAccess.ReadProperty<string>(viewModel, "BattleResult", log);
+                if (!string.IsNullOrWhiteSpace(result))
+                {
+                    parts.Add($"Battle over. {result}");
+                }
+            }
+
+            AppendScoreboardSide(parts, viewModel, "Defenders", log);
+            AppendScoreboardSide(parts, viewModel, "Attackers", log);
+            return parts.Count == 0 ? null : string.Join(". ", parts) + ".";
+        }
+
+        private static void AppendScoreboardSide(
+            List<string> parts, object viewModel, string sideProperty, Services.LogService log)
+        {
+            object? side = ReflectionAccess.ReadProperty<object>(viewModel, sideProperty, log);
+            if (side == null)
+            {
+                return;
+            }
+
+            object? score = ReflectionAccess.ReadProperty<object>(side, "Score", log);
+            if (score == null)
+            {
+                return;
+            }
+
+            string label = ReflectionAccess.ReadProperty<bool>(side, "IsPlayerSide", log)
+                ? "Your side"
+                : "Enemy side";
+            int remaining = ReflectionAccess.ReadProperty<int>(score, "Remaining", log);
+            int dead = ReflectionAccess.ReadProperty<int>(score, "Dead", log);
+            int wounded = ReflectionAccess.ReadProperty<int>(score, "Wounded", log);
+            parts.Add($"{label}: {remaining} remaining, {dead} dead, {wounded} wounded");
+        }
+
+        /// <summary>
         /// The battle order bar's set list with their function keys, read live: "Battle
         /// orders. F1 Movement, F2 Facing, ... F9 goes back." Spoken once when the order
         /// UI arrives and again on Ctrl+O review; opening a set and executing orders
@@ -600,6 +654,19 @@ namespace BannerlordAccess.Narration
                     ItemTextSecondaryProperty = "ValueAsString",
                     ItemDisabledProperty = "IsDisabled",
                     SuppressEnterActivation = true,
+                });
+
+            // The battle scoreboard (movie 'SPScoreboard'): loads at battle start, shows
+            // on Tab hold and at battle end. Overlay — announces the live snapshot when
+            // shown and the result with both sides' numbers when the battle is over
+            // (also on Ctrl+O review while visible).
+            registry.Register(
+                "SandBox.ViewModelCollection.SPScoreboardVM",
+                new ScreenDescriptor("Scoreboard")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[] { "IsOver", "ShowScoreboard", "BattleResult" },
+                    OverlayComposer = ComposeScoreboard,
                 });
 
             // The battle order UI (movies 'OrderBar'/'OrderRadial', both binding
