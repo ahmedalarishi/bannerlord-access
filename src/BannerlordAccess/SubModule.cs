@@ -53,7 +53,7 @@ namespace BannerlordAccess
                 _speechController = new SpeechController(_speechProvider, Log);
                 var scheduler = new NarrationScheduler(new SystemClock(), TimeSpan.FromMilliseconds(500));
                 _screenReader = new ScreenReaderService(_speechController, scheduler, Log);
-                Coordinator = new NarrationCoordinator(_screenReader, registry, Log);
+                Coordinator = new NarrationCoordinator(_screenReader, registry, Log, PlayActivationClick);
                 _hotkeys = new NavigationHotkeys(Coordinator);
                 _mapStatusHotkeys = new MapStatusHotkeys(
                     new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader);
@@ -118,6 +118,23 @@ namespace BannerlordAccess
             catch (Exception exception)
             {
                 Log.Error("OnBeforeMissionBehaviorInitialize failed.", exception);
+            }
+        }
+
+        /// <summary>
+        /// The mouse path plays button audio at the widget layer our ViewModel invocations
+        /// bypass; this is the same call the game's own views make around their actions
+        /// (experimental — remove or make configurable if doubles annoy in the field).
+        /// </summary>
+        private static void PlayActivationClick()
+        {
+            try
+            {
+                TaleWorlds.MountAndBlade.View.UISoundsHelper.PlayUISound("event:/ui/default");
+            }
+            catch
+            {
+                // Sound is garnish; a missing audio backend must never break activation.
             }
         }
 

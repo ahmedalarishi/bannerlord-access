@@ -220,6 +220,26 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void ActivationSoundPlaysOnSuccessOnly()
+        {
+            RegisterFakeMenu();
+            int clicks = 0;
+            var coordinator = new NarrationCoordinator(
+                _screenReader, _registry, new LogService(new FakeLogSink()), () => clicks++);
+            var vm = MenuWithOptions("Campaign", "Multiplayer");
+            vm.MenuOptions[1].IsDisabled = true;
+            coordinator.OnMovieLoaded("InitialScreen", vm);
+
+            coordinator.MoveNext();
+            coordinator.Activate(); // enabled item: click
+            Assert.Equal(1, clicks);
+
+            coordinator.MoveNext();
+            coordinator.Activate(); // disabled item: refused, no click
+            Assert.Equal(1, clicks);
+        }
+
+        [Fact]
         public void DottedAnnouncePropertiesReadNestedViewModels()
         {
             // Map conversations wrap the scene conversation VM one level down;

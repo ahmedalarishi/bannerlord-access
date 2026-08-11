@@ -77,14 +77,18 @@ namespace BannerlordAccess.Narration
         /// <summary>Live overlays (hints, objectives) — announce-on-change, never navigable.</summary>
         private readonly List<OverlayEntry> _overlays = new List<OverlayEntry>();
 
+        private readonly Action? _playActivationSound;
+
         public NarrationCoordinator(
             IScreenReaderService screenReader,
             ScreenDescriptorRegistry registry,
-            LogService log)
+            LogService log,
+            Action? playActivationSound = null)
         {
             _screenReader = screenReader;
             _registry = registry;
             _log = log;
+            _playActivationSound = playActivationSound;
         }
 
         public bool HasActiveNavigation => _contexts.Count > 0;
@@ -503,6 +507,11 @@ namespace BannerlordAccess.Narration
 
             bool invoked = ReflectionAccess.InvokeParameterlessMethod(
                 context.ViewModel, context.Descriptor.ActivateMethod, _log);
+            if (invoked)
+            {
+                _playActivationSound?.Invoke();
+            }
+
             if (invoked && context.Descriptor.PopContextOnActivate)
             {
                 _contexts.Remove(context);
@@ -562,6 +571,13 @@ namespace BannerlordAccess.Narration
         private void ActivateItemOn(NarrationContext context)
         {
             ActivationResult result = context.Navigator!.Activate();
+            if (result.Activated)
+            {
+                // The mouse path plays button audio at the widget layer we bypass;
+                // this is the same call the game's views make (experimental).
+                _playActivationSound?.Invoke();
+            }
+
             if (!result.Activated)
             {
                 _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
