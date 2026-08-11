@@ -182,9 +182,18 @@ during the tutorial, since entering the village on foot is locked at that point.
 The game's own panel keys on the campaign map: I inventory, C character, P party,
 L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.
 
+## The party screen
+
+The party screen (P on the map, and automatically after battles for prisoners and
+rescued troops) reads all four rosters as one list: their troops, their prisoners, your
+troops, your prisoners, each section announced as you reach it. Space moves one member
+of the focused stack to the other side. Enter confirms and closes, Escape cancels. The
+"leave them behind?" confirmation reads itself. Note: the loot screen after battles is
+the same screen as trading and reads the same way.
+
 ## What is not done yet
 
-- The map's other side panels: party management, clan, kingdom, quests, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them. Selling and filters in the trade screen.
+- The map's other side panels: clan, kingdom, quests, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them. Selling and filters in the trade screen.
 - Battle orders, formations, and the scoreboard.
 - Loading a save other than the most recent one (Continue works; the save and load screens are not narrated yet).
 - Character appearance customization (announced but skipped with sensible defaults).

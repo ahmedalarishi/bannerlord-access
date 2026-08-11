@@ -23,6 +23,86 @@ namespace BannerlordAccess.Narration
         /// re-read live per call; empty slots are skipped; the first troop of each notable
         /// is prefixed with the notable's name.
         /// </summary>
+        private static readonly (string Label, string Property)[] PartyRosters =
+        {
+            ("Their troops", "OtherPartyTroops"),
+            ("Their prisoners", "OtherPartyPrisoners"),
+            ("Your troops", "MainPartyTroops"),
+            ("Your prisoners", "MainPartyPrisoners"),
+        };
+
+        /// <summary>
+        /// The party screen's four rosters flattened into one browsable list, each section
+        /// announced on its first entry. Space moves one member of the focused stack to
+        /// the other side via the row's own ExecuteTransferSingle — the post-battle
+        /// "take prisoners and rescued troops" flow.
+        /// </summary>
+        private static ListSource? CreatePartyRosterSource(object viewModel, Services.LogService log)
+        {
+            List<(object Row, string Section, bool SectionFirst)> Flatten()
+            {
+                var flat = new List<(object, string, bool)>();
+                foreach ((string label, string property) in PartyRosters)
+                {
+                    if (!(ReflectionAccess.ReadProperty<object>(viewModel, property, log)
+                        is System.Collections.IList rows))
+                    {
+                        continue;
+                    }
+
+                    bool first = true;
+                    foreach (object? row in rows)
+                    {
+                        if (row == null)
+                        {
+                            continue;
+                        }
+
+                        flat.Add((row, label, first));
+                        first = false;
+                    }
+                }
+
+                return flat;
+            }
+
+            string TextFor((object Row, string Section, bool SectionFirst) entry)
+            {
+                string name = ReflectionAccess.ReadProperty<string>(entry.Row, "Name", log) ?? "Troop";
+                int number = ReflectionAccess.ReadProperty<int>(entry.Row, "Number", log);
+                string text = number > 0 ? $"{name}, {number}" : name;
+                return entry.SectionFirst ? $"{entry.Section}: {text}" : text;
+            }
+
+            return new ListSource(
+                count: () => Flatten().Count,
+                textAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? TextFor(flat[index]) : "Unnamed item";
+                },
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return;
+                    }
+
+                    object row = flat[index].Row;
+                    string name = ReflectionAccess.ReadProperty<string>(row, "Name", log) ?? "troop";
+                    ReflectionAccess.InvokeParameterlessMethod(row, "ExecuteTransferSingle", log);
+                    log.Debug($"Party transfer: one {name} ({flat[index].Section}).");
+                },
+                itemAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? flat[index].Row : null;
+                });
+        }
+
         /// <summary>
         /// The battle scoreboard: silent until the player holds Tab (live snapshot) or the
         /// battle ends (result plus both sides' numbers). Sides are labeled by
@@ -653,6 +733,21 @@ namespace BannerlordAccess.Narration
                     ItemTextProperty = "Name",
                     ItemTextSecondaryProperty = "ValueAsString",
                     ItemDisabledProperty = "IsDisabled",
+                    SuppressEnterActivation = true,
+                });
+
+            // The party screen (movie 'PartyScreen'): troop and prisoner management,
+            // including the post-battle "take prisoners and rescued troops" flow. All
+            // four rosters browse as one list with section labels; Space moves one of
+            // the focused stack across. Enter (Done) and Escape (Cancel) stay native —
+            // the leave-behind confirmation dialog already narrates.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyVM",
+                new ScreenDescriptor("Party")
+                {
+                    AttachHint = "Up and down browse all rosters. Space moves one to the other side. "
+                        + "Enter confirms, Escape cancels.",
+                    CustomListSource = CreatePartyRosterSource,
                     SuppressEnterActivation = true,
                 });
 

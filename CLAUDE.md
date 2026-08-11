@@ -539,6 +539,15 @@ Battle orders user-verified ("works magnificently"). This round, their three ask
 - **Death narration**: `MissionBehavior.OnAgentRemoved` — player detected via `Agent.IsMainAgent` (`=> this == Main`) OR reference-equality with our tracked agent (belt-and-braces if Main nulls first). "You are struck down."/"You are knocked unconscious." + " By {affector.Name}." when known.
 - **Dead-action feedback**: the OnMissionTick dead/absent-agent early-return now announces "You are down. The battle continues." on our personal-action key edges (brackets/M/Period/P/B/Q/F/G/X) — gated on having HAD an agent (`_wieldSubscribedAgent != null`) so mission loading stays silent, and on no narration context. Orders (F1-F9, digits) and arrows deliberately keep working — the game allows commanding after death.
 
+## Field round 21: party screen, announce logging, travel diagnostics (2026-08-11, 257 tests, deployed)
+
+Scoreboard + death narration user-confirmed. Round findings and the two reported bugs:
+
+- **`PartyVM` registered (movie 'PartyScreen')** — the post-battle prisoners/rescue flow (user 3): four rosters (`OtherPartyTroops/OtherPartyPrisoners/MainPartyTroops/MainPartyPrisoners`, items `PartyCharacterVM.Name/Number`) flattened with section labels ("Their prisoners: ..."), **Space = `ExecuteTransferSingle`** (one across, decompile-verified), Enter/Escape native, the leave-behind inquiry already narrated. Loot screen (user 4) confirmed = SPInventoryVM (same registration; "Trade" wording noted as polish).
+- **Every spoken line now Debug-logged** (`ScreenReaderService`: "Spoke [priority]: text") — field reports of what was (or wasn't) said become evidence; with log rotation this covers two sessions.
+- **Bug 2 (G refuses after map movement): the logs PROVE every G was accepted** ("Engage/Travel command issued" ×8 in the reported window) — the game took the command and the party still didn't move. Commands now log campaign state (`mode=`, `lock=`, **`mapEvent=`** via `MobileParty.MainParty.MapEvent != null`) and refusal branches log too. Prime suspect: a lingering map event pinning the party post-battle. Next session's log settles it.
+- **Bug 1 (Continue Campaign restarts menu music briefly)**: we touch no audio anywhere; most likely the game's own load flow re-initializing the menu. Low priority; watch the (now-logged) screen timeline during Continue for confirmation.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

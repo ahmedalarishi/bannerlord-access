@@ -36,6 +36,9 @@ namespace BannerlordAccess.Services
                     return;
                 }
 
+                // Every spoken line goes to the log: field reports of "it said X" (or
+                // said nothing) become checkable evidence instead of recollection.
+                _log.Debug($"Spoke [{priority}]: {sanitized}");
                 _controller.Speak(sanitized, priority);
             }
             catch (Exception exception)

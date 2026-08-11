@@ -126,12 +126,30 @@ namespace BannerlordAccess.Abstractions.Adapters
                 out bool isTargetingPort);
             if (!canNavigate)
             {
+                _log.Info($"Travel refused by the navigation check: {destination.Name} ({DescribeCommandState()}).");
                 return false;
             }
 
             MobileParty.MainParty.SetMoveGoToSettlement(destination, navigationType, isTargetingPort);
-            _log.Info($"Travel command issued: {destination.Name} ({navigationType}).");
+            _log.Info($"Travel command issued: {destination.Name} ({navigationType}; {DescribeCommandState()}).");
             return true;
+        }
+
+        /// <summary>
+        /// Campaign state that decides whether an accepted move command actually moves the
+        /// party — logged with every command so "G did nothing" reports are diagnosable.
+        /// </summary>
+        private static string DescribeCommandState()
+        {
+            Campaign? campaign = Campaign.Current;
+            MobileParty? party = MobileParty.MainParty;
+            if (campaign == null || party == null)
+            {
+                return "no campaign";
+            }
+
+            return $"mode={campaign.TimeControlMode}, lock={campaign.TimeControlModeLock}, "
+                + $"mapEvent={party.MapEvent != null}";
         }
 
         /// <summary>
@@ -161,11 +179,12 @@ namespace BannerlordAccess.Abstractions.Adapters
                 || !NavigationHelper.CanPlayerNavigateToPosition(
                     target.Position, out MobileParty.NavigationType navigationType))
             {
+                _log.Info($"Engage refused by the navigation check: {target.Name} ({DescribeCommandState()}).");
                 return false;
             }
 
             MobileParty.MainParty.SetMoveEngageParty(target, navigationType);
-            _log.Info($"Engage command issued: {target.Name} ({navigationType}).");
+            _log.Info($"Engage command issued: {target.Name} ({navigationType}; {DescribeCommandState()}).");
             return true;
         }
 
