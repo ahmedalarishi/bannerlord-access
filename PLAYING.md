@@ -117,18 +117,23 @@ Your character moves with W A S D relative to where the camera faces, so turning
 
 ## Missions: combat
 
-Melee attacks in Bannerlord have four directions. The mod maps them to four keys:
+Melee attacks in Bannerlord have four directions. The mod maps them to two equivalent key sets, use whichever hand position you prefer:
 
-- J: swing left.
-- L: swing right.
-- I: overhead strike.
-- K: thrust.
+- Swing left: J, or Numpad 7.
+- Swing right: L, or Numpad 9.
+- Overhead strike: I, or Numpad 8.
+- Thrust: K, or Numpad 5.
+- Block: H, or Numpad 0 (hold).
 
-Tap a key for an immediate swing. Holding a key winds the attack up and releasing it strikes, which lets you time hits.
+On the numpad the shape matches the directions: 7 and 9 swing to the sides of the overhead 8, the thrust 5 sits below center, and the block 0 is under your thumb. The numpad needs NumLock ON; with NumLock off, NVDA takes those keys for its own review commands and the game never sees them.
 
-Ranged weapons use the same keys: hold any attack key to draw or aim, release to fire. Your aim is wherever the camera points, so the flow is: select a target with the brackets, press N to face it, adjust with Shift plus Up for distance arc, hold an attack key, release. The M key's "aim N degrees up or down" readout tells you where your aim sits relative to the target. Expect to aim a degree or two above the line at longer distances; arrows fly in an arc.
+Two numpad keys belong to the game and are useful as they are: Numpad 1 to 4 switch directly to weapon slots 1 to 4 (each switch announces the weapon), and NumpadPlus and NumpadMinus zoom the camera.
 
-- H: hold to block. With the recommended Auto block setting, the direction matches the incoming attack automatically. The block only raises against a real attack, so H can feel idle when nothing is incoming; that is the game's behavior.
+Tap an attack key for an immediate swing. Holding a key winds the attack up and releasing it strikes, which lets you time hits.
+
+Ranged weapons use the same keys: hold any attack key to draw or aim, release to fire. Your aim is wherever the camera points, so the flow is: select a target with the brackets, press M to face it, adjust with Shift plus Up for distance arc, hold an attack key, release. The Period key's "aim N degrees up or down" readout tells you where your aim sits relative to the target. Expect to aim a degree or two above the line at longer distances; arrows fly in an arc.
+
+Blocking: hold H or Numpad 0. With the recommended Auto block setting, the direction matches the incoming attack automatically. The block only raises against a real attack, so the key can feel idle when nothing is incoming; that is the game's behavior.
 
 ## The training field (tutorial)
 
@@ -141,7 +146,7 @@ The correct flow for any training:
 3. Stand at a rack and press F when you hear its name. That starts the session and the game hands you the right weapons.
 4. Press B if you need to draw the weapon, then follow the objectives (Ctrl plus O re-reads them).
 
-For archery: after selecting the bow training, navigate to "Shooting position". Standing there activates the targets, which appear as "Target" entries in your target list. Cycle to one, press N, arc your aim up a degree or two with Shift plus Up, hold an attack key to draw, release to shoot. Hits and broken targets are audible in game.
+For archery: after selecting the bow training, navigate to "Shooting position". Standing there activates the targets, which appear as "Target" entries in your target list. Cycle to one, press M, arc your aim up a degree or two with Shift plus Up, hold an attack key to draw, release to shoot. Hits and broken targets are audible in game.
 
 For melee defense objectives like "defend from the left": make sure the Auto block setting is on, then hold H while the trainer attacks.
 
@@ -172,8 +177,8 @@ formation orders keep working while your troops fight on; personal action keys a
 
 - T and Y open the game's chat box, which captures the whole keyboard. If your character stops responding, press Escape to close the chat.
 - O makes your character cheer. Ctrl plus O still reads objectives, but in missions the cheer fires too.
-- With NumLock off, NVDA uses the numeric keypad for its review commands and the game's Numpad 1 to 4 weapon keys will not respond. With NumLock on they work normally. B cycles weapons either way.
-- F1 through F9 are the game's battle order keys. Orders are not narrated yet; the mod says so if you press them.
+- With NumLock off, NVDA uses the numeric keypad for its review commands and none of the numpad keys reach the game: not the mod's Numpad 7/8/9/5 attacks and Numpad 0 block, and not the game's Numpad 1 to 4 weapon keys. Turn NumLock on to fight from the numpad; B cycles weapons either way.
+- F1 through F9 are the game's battle order keys, fully narrated in battles (see Battles: commanding your troops). In missions without an order interface the mod answers "No battle orders here."
 
 ## Troubleshooting
 
