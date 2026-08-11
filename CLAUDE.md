@@ -556,6 +556,16 @@ The new diagnostics paid for themselves in one round:
 - **Bug 1 (Continue music) exonerated, then CLOSED with the mechanism (retest + decompile)**: `MBMusicManager` has only Campaign/Battle modes (`ActivateCampaignMode`/`ActivateBattleMode`/`DeactivateCurrentMode`) — **menu music is the native default whenever no mode is active**. Continue → `CleanAndPushState(GameLoadingState)` → no active music mode during the load → the engine's default (menu track) plays until the campaign activates its mode. Structural vanilla behavior, same for mouse users; not fixable from our side without altering game behavior. CLOSED.
 - Party screen user-confirmed on the map AND in the post-battle prisoners flow ("Your troops: Polmarc, 1, 1 of 3" visible in the spoken-line log — the new logging also proved itself).
 
+## Field round 23: THE USER WAS RIGHT — arrows steer the party; the stuck flag found (2026-08-11, 264 tests, deployed)
+
+The user re-reproduced the frozen G on a FRESH load with no battle — killing the forced-march theory as the primary cause and vindicating their original observation that an arrow press breaks G. Root cause, decompile-verbatim:
+
+- **Arrow keys on the campaign map are `PartyMoveUp/Down/Left/Right` — DIRECT PARTY STEERING** (camera pan is WASD; my earlier map-key summary had this wrong). Steering sets **`MobileParty.ForceAiNoPathMode = true`** and issues `SetMoveGoToPoint(position + step)` per tick.
+- **On release, `MapCameraView` re-issues `SetMoveGoToPoint(current position)` EVERY TICK while the flag stays up — and never clears the flag.** Any travel/engage command gets accepted and stomped one tick later ("go to where you already are"), forever. The game's own MOUSE click handler clears the flag (`MapScreen`: `ForceAiNoPathMode = false`) — which is why sighted players never see the bug.
+- **Fix**: the adapter now clears `ForceAiNoPathMode = false` before `SetMoveGoToSettlement`/`SetMoveEngageParty`/`SetMoveModeHold`, mirroring the click handler. One line, game's own idiom.
+- **Silver lining documented in PLAYING.md**: arrow-steering is a real accessibility asset — direct party driving that pairs with the compass bearings. G and arrows now hand control back and forth cleanly.
+- Round-22's forced-march narration stays (truthful for genuine Unstoppable states — escape/army); the UnstoppablePlay seen in the freeze logs likely came from hostiles closing in, a separate phenomenon.
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

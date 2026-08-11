@@ -132,6 +132,12 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return false;
             }
 
+            // The arrow keys steer the party directly (PartyMove* bindings) and leave
+            // ForceAiNoPathMode set; while it is up, the map view re-issues "go to
+            // current position" every tick, silently stomping any travel command. The
+            // game's own click handler clears it (MapScreen, decompile-verified) — so
+            // must we. This was the "G refuses after pressing arrows" field bug.
+            MobileParty.MainParty.ForceAiNoPathMode = false;
             MobileParty.MainParty.SetMoveGoToSettlement(destination, navigationType, isTargetingPort);
             _log.Info($"Travel command issued: {destination.Name} ({navigationType}; {DescribeCommandState()}).");
             return true;
@@ -185,6 +191,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return false;
             }
 
+            MobileParty.MainParty.ForceAiNoPathMode = false; // clear arrow-steering, as the click does
             MobileParty.MainParty.SetMoveEngageParty(target, navigationType);
             _log.Info($"Engage command issued: {target.Name} ({navigationType}; {DescribeCommandState()}).");
             return true;
@@ -197,6 +204,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return;
             }
 
+            MobileParty.MainParty.ForceAiNoPathMode = false; // clear arrow-steering, as the click does
             MobileParty.MainParty.SetMoveModeHold();
             _log.Info("Party set to hold.");
         }

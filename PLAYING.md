@@ -57,6 +57,13 @@ On the map, these status keys are always available:
 - F9: your character's level, attributes, and top skills. Also works during character creation.
 - Ctrl plus O: re-read current objectives and tutorial hints anywhere.
 
+A discovery worth knowing: on the campaign map, the arrow keys are the game's own
+direct party steering. Holding an arrow drives your party in that direction (relative to
+the camera) and time runs while you steer. It is a genuine way to move around, and it
+pairs well with the bracket keys' compass bearings. Steering and destination travel
+override each other: pressing G hands control back to a destination, and touching an
+arrow takes it back to manual driving.
+
 Travel by keyboard:
 
 - Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, for example "Poros, southeast, about 2 hours away, 3 of 12."
