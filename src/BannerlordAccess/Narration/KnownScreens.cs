@@ -728,6 +728,88 @@ namespace BannerlordAccess.Narration
             return cancelShown ? $"Press Escape for {cancel}." : null;
         }
 
+        /// <summary>
+        /// The clan screen's four tabs flattened into one browsable list (the party-roster
+        /// pattern): each section holds one of the tab lists, labeled on its first entry,
+        /// with per-section detail properties appended when non-empty. Read live per call.
+        /// </summary>
+        private static readonly (string Label, string ListPath, string[] ExtraProps)[] ClanSections =
+        {
+            ("Family", "ClanMembers.Family", new[] { "LocationText", "CurrentActionText" }),
+            ("Companions", "ClanMembers.Companions", new[] { "LocationText", "CurrentActionText" }),
+            ("Parties", "ClanParties.Parties", new[] { "PartySizeText", "PartyLocationText", "InArmyText" }),
+            ("Caravans", "ClanParties.Caravans", new[] { "PartySizeText", "PartyLocationText" }),
+            ("Garrisons", "ClanParties.Garrisons", new[] { "PartySizeText", "PartyLocationText" }),
+            ("Fiefs", "ClanFiefs.Settlements", new string[0]),
+            ("Castles", "ClanFiefs.Castles", new string[0]),
+            ("Workshops", "ClanIncome.Incomes", new[] { "Location", "IncomeValueText" }),
+            ("Supporters", "ClanIncome.SupporterGroups", new[] { "TotalInfluence" }),
+            ("Alleys", "ClanIncome.Alleys", new[] { "Location", "IncomeValueText" }),
+        };
+
+        private static ListSource? CreateClanSource(object viewModel, Services.LogService log)
+        {
+            List<(object Item, string Section, string[] ExtraProps, bool First)> Flatten()
+            {
+                var flat = new List<(object, string, string[], bool)>();
+                foreach ((string label, string listPath, string[] extraProps) in ClanSections)
+                {
+                    if (!(ReflectionAccess.ReadProperty<object>(viewModel, listPath, log)
+                        is System.Collections.IList items))
+                    {
+                        continue;
+                    }
+
+                    bool first = true;
+                    foreach (object? item in items)
+                    {
+                        if (item == null)
+                        {
+                            continue;
+                        }
+
+                        flat.Add((item, label, extraProps, first));
+                        first = false;
+                    }
+                }
+
+                return flat;
+            }
+
+            string TextFor((object Item, string Section, string[] ExtraProps, bool First) entry)
+            {
+                string name = ReflectionAccess.ReadProperty<string>(entry.Item, "Name", log) ?? "Entry";
+                var parts = new List<string> { name };
+                foreach (string property in entry.ExtraProps)
+                {
+                    string? value = ReflectionAccess.ReadProperty<string>(entry.Item, property, log);
+                    if (!string.IsNullOrWhiteSpace(value))
+                    {
+                        parts.Add(value!);
+                    }
+                }
+
+                string text = string.Join(", ", parts);
+                return entry.First ? $"{entry.Section}: {text}" : text;
+            }
+
+            return new ListSource(
+                count: () => Flatten().Count,
+                textAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? TextFor(flat[index]) : "Unnamed item";
+                },
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: _ => { }, // read-only v1; member/party actions come with field feedback
+                itemAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? flat[index].Item : null;
+                });
+        }
+
         private static string? ComposeSceneNotification(object viewModel, Services.LogService log)
         {
             if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsShown", log))
@@ -1115,6 +1197,94 @@ namespace BannerlordAccess.Narration
                     ItemFocusMethod = "ExecuteSelection",
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
+                });
+
+            // The clan screen (movie 'ClanScreen', L on the map): all four tabs flattened
+            // into one list with section labels — Family, Companions, Parties, Caravans,
+            // Garrisons, Fiefs, Castles, Workshops, Supporters, Alleys — read live, so the
+            // game's own tab keys need no mirroring. Read-only v1. Enter stays native
+            // (Confirm closes the screen, decompile-verified), Escape closes too.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.ClanManagementVM",
+                new ScreenDescriptor("Clan")
+                {
+                    AnnounceProperties = new[] { "Name", "CurrentRenownText", "CurrentGoldText" },
+                    AttachHint = "Up and down browse the clan's members, parties, fiefs, and income. "
+                        + "Read-only for now. Enter or Escape closes.",
+                    CustomListSource = CreateClanSource,
+                    SuppressEnterActivation = true,
+                });
+
+            // The encyclopedia (N on the map and in settlement scenes). Every page swap is
+            // a real LoadMovie/ReleaseMovie pair on its own ViewModel (decompile-verified:
+            // EncyclopediaData), so each page is an ordinary context swap. No native
+            // Confirm mapping exists here, so Enter activates links directly.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.EncyclopediaHomeVM",
+                new ScreenDescriptor("Encyclopedia")
+                {
+                    AnnounceProperties = new[] { "HomeTitleText" },
+                    AttachHint = "Up and down browse categories, Enter opens one. Escape closes.",
+                    ListPropertyName = "Lists",
+                    ItemTextProperty = "Name",
+                    ItemActivateMethod = "Execute",
+                });
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.List.EncyclopediaListVM",
+                new ScreenDescriptor("Encyclopedia list")
+                {
+                    AttachHint = "Up and down browse entries, Enter opens one. Escape closes.",
+                    ListPropertyName = "Items",
+                    ItemTextProperty = "Name",
+                    // The sort column's value for this entry (relation, age, strength...).
+                    ItemTextExtraParts = new[] { (string.Empty, "ComparedValue", false) },
+                    ItemActivateMethod = "Execute",
+                });
+
+            // Encyclopedia detail pages: article text reads on arrival, arrows re-read it.
+            // Sub-lists (family members, clan rosters, troop trees) are future work.
+            const string PageHint = "Arrows re-read this page. Page links are not narrated yet. Escape closes.";
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaConceptPageVM",
+                new ScreenDescriptor("Encyclopedia article")
+                {
+                    AnnounceProperties = new[] { "TitleText", "DescriptionText" },
+                    AttachHint = PageHint,
+                });
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaHeroPageVM",
+                new ScreenDescriptor("Encyclopedia, hero")
+                {
+                    AnnounceProperties = new[] { "NameText", "InformationText", "LastSeenText" },
+                    AttachHint = PageHint,
+                });
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaClanPageVM",
+                new ScreenDescriptor("Encyclopedia, clan")
+                {
+                    AnnounceProperties = new[] { "NameText", "DescriptorText", "InformationText" },
+                    AttachHint = PageHint,
+                });
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaFactionPageVM",
+                new ScreenDescriptor("Encyclopedia, kingdom")
+                {
+                    AnnounceProperties = new[] { "NameText", "DescriptorText", "InformationText" },
+                    AttachHint = PageHint,
+                });
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaSettlementPageVM",
+                new ScreenDescriptor("Encyclopedia, settlement")
+                {
+                    AnnounceProperties = new[] { "NameText", "CultureText", "OwnerText", "InformationText" },
+                    AttachHint = PageHint,
+                });
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaUnitPageVM",
+                new ScreenDescriptor("Encyclopedia, troop")
+                {
+                    AnnounceProperties = new[] { "NameText", "DescriptionText" },
+                    AttachHint = PageHint,
                 });
 
             // The save/load screen (movie 'SaveLoadScreen'; main menu Saved Games, and

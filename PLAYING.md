@@ -231,6 +231,33 @@ At the hideout, the arrival menu offers Attack and Leave. Attack starts a normal
 
 After the victory conversations, a chest menu continues the story, your brother asks you to choose a family name (a text dialog with typing echoed), and then the banner editor opens. It is a visual design screen, so just press Enter to accept the default banner and continue. The campaign proper begins there.
 
+## The clan screen
+
+Press L on the campaign map. The screen announces your clan's name, renown, and gold,
+then everything browses as one list with section labels: Family, Companions, Parties,
+Caravans, Garrisons, Fiefs, Castles, Workshops, Supporters, and Alleys. Each entry
+reads its name plus its details, for example a family member's location and current
+activity, or a party's size and whereabouts. Empty sections are skipped. Everything is
+read-only for now (roles, party management, and governor assignment come later). Enter
+or Escape closes the screen.
+
+## The encyclopedia
+
+Press N on the campaign map (it also opens in settlement scenes). The encyclopedia
+works like pages:
+
+- The home page lists the categories (Heroes, Clans, Kingdoms, Settlements, Troops,
+  Concepts). Up and Down browse, Enter opens one.
+- A category page lists its entries, each with the value of the current sort column,
+  for example a hero's relation to you. Enter opens the entry's page.
+- An entry's page reads its article: name, description, and key facts. Pressing any
+  arrow re-reads the page.
+- Escape closes the encyclopedia.
+
+Not narrated yet inside the encyclopedia: the search box, filters and sorting, and the
+links and sub-lists on entry pages (a hero's family, a clan's members). Opening
+categories and reading articles works today.
+
 ## The party screen
 
 The party screen (P on the map, and automatically after battles for prisoners and
@@ -249,7 +276,8 @@ effects like coins and equipping.
 
 ## What is not done yet
 
-- The map's other side panels: clan, kingdom, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them.
+- The kingdom (K) and character sheet (C) panels. They open but are not narrated yet; Escape closes them.
+- The encyclopedia's search box, filters, and the sub-lists on entry pages; the clan screen's actions (roles, party management, governors).
 - Selling and category filters in the trade screen.
 - The deployment screen before larger battles, and spectator controls after falling.
 - The banner editor announces itself but its design controls are not narrated; Enter accepts the default banner.
