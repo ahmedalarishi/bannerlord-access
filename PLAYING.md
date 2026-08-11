@@ -2,7 +2,7 @@
 
 A screen-reader accessibility mod for Mount and Blade II: Bannerlord on Windows (Steam). It speaks through NVDA, JAWS, and other screen readers via Tolk, with a Windows SAPI voice as the fallback when no screen reader is running.
 
-This guide covers everything the mod can do today and how to play with it. The project is in active development: the main menu, options, character creation, campaign map basics, conversations, settlement menus, and the tutorial training field (including archery and melee training) are playable now. Battles, map travel, and town exploration are in progress.
+This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation, the campaign map with keyboard travel and direct party steering, conversations everywhere, settlement menus with the people panel, trading and recruitment, the party and save screens, town walking with named doors and people, the full training field, field battles with troop orders, personal melee and ranged combat, and the battle scoreboard. The remaining gaps are listed at the end of this guide.
 
 ## Setup
 
@@ -211,11 +211,19 @@ of the focused stack to the other side. Enter confirms and closes, Escape cancel
 "leave them behind?" confirmation reads itself. Note: the loot screen after battles is
 the same screen as trading and reads the same way.
 
+## Feedback sounds
+
+Successful activations through the mod play the game's own button click, so a press is
+always audible even before speech confirms it. Actions the game handles natively (Enter
+to complete a trade, Delete on a save) already carry their own sounds, as do world
+effects like coins and equipping.
+
 ## What is not done yet
 
-- The map's other side panels: clan, kingdom, quests, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them. Selling and filters in the trade screen.
-- Battle orders, formations, and the scoreboard.
-- Loading a save other than the most recent one (Continue works; the save and load screens are not narrated yet).
+- The map's other side panels: quests, clan, kingdom, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them.
+- Selling and category filters in the trade screen.
+- The deployment screen before larger battles, and spectator controls after falling.
+- Typing into text fields (save names, the family name) works but does not echo characters yet.
 - Character appearance customization (announced but skipped with sensible defaults).
 - Toast notifications on the campaign map.
 - Audio beacons for moving enemies in combat, planned as a spatial audio feature.
