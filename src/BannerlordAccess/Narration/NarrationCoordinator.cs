@@ -248,6 +248,10 @@ namespace BannerlordAccess.Narration
 
                 context.Source = source;
                 context.Navigator = source == null ? null : new ListNavigator(source);
+                if (source?.AdjustAt != null)
+                {
+                    context.AdjustAt = source.AdjustAt; // custom Left/Right semantics (drilling)
+                }
             }
 
             _focusOffset = 0;
@@ -580,7 +584,13 @@ namespace BannerlordAccess.Narration
             PurgeDeadContexts();
             NarrationContext? context = Top;
             if (context == null || !context.IsAvailable()
-                || context.AdjustAt == null || context.Navigator == null || context.Navigator.CurrentIndex < 0)
+                || context.AdjustAt == null || context.Navigator == null)
+            {
+                return;
+            }
+
+            // Drilling out of a group needs no focused item; value adjustment does.
+            if (context.Navigator.CurrentIndex < 0 && !context.Descriptor.AdjustRebuildsList)
             {
                 return;
             }
@@ -588,6 +598,12 @@ namespace BannerlordAccess.Narration
             string? newValueText = context.AdjustAt(context.Navigator.CurrentIndex, direction);
             if (newValueText != null)
             {
+                if (context.Descriptor.AdjustRebuildsList && context.Source != null)
+                {
+                    // The list now shows a different level; browsing restarts fresh.
+                    context.Navigator = new ListNavigator(context.Source);
+                }
+
                 _screenReader.Announce(newValueText, AnnouncementPriority.Interrupt);
             }
         }
@@ -707,10 +723,41 @@ namespace BannerlordAccess.Narration
             // hint says how to proceed.
             bool listUsable = context.Navigator != null
                 && ReflectionAccess.Guard(_log, "list emptiness check", 0, () => context.Source?.Count() ?? 0) > 0;
-            string announcement = listUsable
-                ? ComposeCurrentItemAnnouncement(context, navigatorAction(context.Navigator!))
-                : ComposeParts(BuildAttachParts(context));
+            string announcement;
+            if (listUsable)
+            {
+                string moveText = navigatorAction(context.Navigator!);
+                InvokeItemFocusMethod(context);
+                announcement = ComposeCurrentItemAnnouncement(context, moveText);
+            }
+            else
+            {
+                announcement = ComposeParts(BuildAttachParts(context));
+            }
+
             _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// Descriptors can bind a per-item method to focus (a save's ExecuteSelection), so
+        /// the game's own selection follows our browsing and its native keys act on the
+        /// focused row. Items without the method are skipped quietly (group headers).
+        /// </summary>
+        private void InvokeItemFocusMethod(NarrationContext context)
+        {
+            string? method = context.Descriptor.ItemFocusMethod;
+            if (method == null || context.Source?.ItemAt == null || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0)
+            {
+                return;
+            }
+
+            object? item = ReflectionAccess.Guard<object?>(
+                _log, "focus item read", null, () => context.Source.ItemAt(context.Navigator.CurrentIndex));
+            if (item != null)
+            {
+                ReflectionAccess.TryInvokeParameterlessMethod(item, method, _log);
+            }
         }
 
         /// <summary>

@@ -134,6 +134,117 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("Fresh top", _screenReader.Announced.Last().Text);
         }
 
+        private sealed class FakeSaveCampaigns
+        {
+            public readonly System.Collections.Generic.List<(string Name, string[] Saves)> Groups =
+                new System.Collections.Generic.List<(string, string[])>();
+        }
+
+        private void RegisterDrillableSaves()
+        {
+            _registry.Register(typeof(FakeSaveCampaigns).FullName!, new ScreenDescriptor("Saved games")
+            {
+                AdjustRebuildsList = true,
+                CustomListSource = (vm, log) =>
+                {
+                    var campaigns = (FakeSaveCampaigns)vm;
+                    int currentGroup = -1; // -1 = group level
+                    return new ListSource(
+                        count: () => currentGroup < 0
+                            ? campaigns.Groups.Count
+                            : campaigns.Groups[currentGroup].Saves.Length,
+                        textAt: i => currentGroup < 0
+                            ? $"{campaigns.Groups[i].Name}, {campaigns.Groups[i].Saves.Length} saves"
+                            : campaigns.Groups[currentGroup].Saves[i],
+                        isDisabledAt: _ => false,
+                        isHiddenAt: _ => false,
+                        activateAt: _ => { },
+                        itemAt: _ => null,
+                        adjustAt: (index, direction) =>
+                        {
+                            if (direction > 0 && currentGroup < 0 && index >= 0
+                                && index < campaigns.Groups.Count)
+                            {
+                                currentGroup = index;
+                                return $"{campaigns.Groups[index].Name}. Browse saves, Left goes back.";
+                            }
+
+                            if (direction < 0 && currentGroup >= 0)
+                            {
+                                currentGroup = -1;
+                                return $"Save groups. {campaigns.Groups.Count} campaigns.";
+                            }
+
+                            return null;
+                        });
+                },
+            });
+        }
+
+        [Fact]
+        public void RightDrillsIntoAGroupAndLeftComesBack()
+        {
+            RegisterDrillableSaves();
+            var vm = new FakeSaveCampaigns();
+            vm.Groups.Add(("Aldric", new[] { "Autosave, day 12", "Manual save, day 9" }));
+            vm.Groups.Add(("Sarra", new[] { "Autosave, day 3" }));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SaveLoadScreen", vm);
+
+            coordinator.MoveNext();
+            Assert.Equal("Aldric, 2 saves, 1 of 2", _screenReader.Announced.Last().Text);
+
+            coordinator.AdjustCurrent(+1);
+            Assert.Equal("Aldric. Browse saves, Left goes back.", _screenReader.Announced.Last().Text);
+            coordinator.MoveNext();
+            Assert.Equal("Autosave, day 12, 1 of 2", _screenReader.Announced.Last().Text);
+            coordinator.MoveNext();
+            Assert.Equal("Manual save, day 9, 2 of 2", _screenReader.Announced.Last().Text);
+
+            coordinator.AdjustCurrent(-1);
+            Assert.Equal("Save groups. 2 campaigns.", _screenReader.Announced.Last().Text);
+            coordinator.MoveNext();
+            Assert.Equal("Aldric, 2 saves, 1 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        private sealed class FakeSelectableItem
+        {
+            public string NameText { get; set; } = string.Empty;
+
+            public int Selections { get; private set; }
+
+            public void ExecuteSelection() => Selections++;
+        }
+
+        private sealed class FakeSelectableListViewModel
+        {
+            public System.Collections.Generic.List<FakeSelectableItem> Items { get; } =
+                new System.Collections.Generic.List<FakeSelectableItem>();
+        }
+
+        [Fact]
+        public void FocusMethodFollowsTheArrows()
+        {
+            _registry.Register(
+                typeof(FakeSelectableListViewModel).FullName!,
+                new ScreenDescriptor("Selectable")
+                {
+                    ListPropertyName = "Items",
+                    ItemTextProperty = "NameText",
+                    ItemFocusMethod = "ExecuteSelection",
+                });
+            var vm = new FakeSelectableListViewModel();
+            vm.Items.Add(new FakeSelectableItem { NameText = "First" });
+            vm.Items.Add(new FakeSelectableItem { NameText = "Second" });
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("Whatever", vm);
+
+            coordinator.MoveNext();
+            Assert.Equal(1, vm.Items[0].Selections);
+            coordinator.MoveNext();
+            Assert.Equal(1, vm.Items[1].Selections);
+        }
+
         [Fact]
         public void FocusedNavigationTracksTheLayerGate()
         {

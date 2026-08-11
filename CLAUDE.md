@@ -566,6 +566,14 @@ The user re-reproduced the frozen G on a FRESH load with no battle — killing t
 - **Silver lining documented in PLAYING.md**: arrow-steering is a real accessibility asset — direct party driving that pairs with the compass bearings. G and arrows now hand control back and forth cleanly.
 - Round-22's forced-march narration stays (truthful for genuine Unstoppable states — escape/army); the UnstoppablePlay seen in the freeze logs likely came from hostiles closing in, a separate phenomenon.
 
+## Save/load screen + the Left/Right drill design (2026-08-11, 266 tests, deployed; awaiting field test)
+
+The user's requested divergence AND their proposed design philosophy, shipped together:
+
+- **NEW GENERIC MECHANICS**: `ListSource.AdjustAt` (custom sources own Left/Right; the coordinator wires it into the context) + `ScreenDescriptor.AdjustRebuildsList` (a non-null adjust result rebuilds the navigator — the list now shows a different LEVEL, browsing restarts) + `ScreenDescriptor.ItemFocusMethod` (a per-item method invoked on focus via tolerant `TryInvokeParameterlessMethod` — quietly skipped for items lacking it). Together: **Right drills into a group, Left comes back, and focus drives the game's own selection.**
+- **`SaveLoadVM` registered** (SandBox.ViewModelCollection.SaveLoad, movie 'SaveLoadScreen'; used by main-menu Saved Games AND in-game Save/Save As/Load — `IsSaving` distinguishes, hint adapts): campaigns level ("{CharacterNameText}, N saves" from the group's first save; empty groups skipped) → Right → saves level ("{NameText}, level {LevelText}, {GameTimeText}, saved {RealTimeText1 RealTimeText2}[, corrupted]"). **Browsing invokes `ExecuteSelection`** so the game's native keys act on the focused save: Enter = load/overwrite (decompile: view maps Confirm; `ExecuteSaveLoad` self-guards corrupted and shows its own inquiries), **Delete = the game's own delete** (view maps it; confirm inquiry narrated). Space = `ExecuteSaveLoad` direct. Enter suppressed on our side.
+- The user's broader idea recorded: Left/Right as the general sub-menu/tree navigation philosophy for future grouped screens (encyclopedia, clan…).
+
 ## CURRENT STATE (2026-07-17) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot.**

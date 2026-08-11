@@ -23,6 +23,160 @@ namespace BannerlordAccess.Narration
         /// re-read live per call; empty slots are skipped; the first troop of each notable
         /// is prefixed with the notable's name.
         /// </summary>
+        /// <summary>
+        /// The save/load screen's two levels: campaigns (save groups) and their saves.
+        /// The pilot of the Left/Right drill design: Right opens the focused campaign,
+        /// Left returns to the campaign list. Browsing a save invokes its
+        /// ExecuteSelection (via ItemFocusMethod), so the game's own Enter (load or
+        /// overwrite) and Delete keys act on the focused save.
+        /// </summary>
+        private static ListSource? CreateSaveLoadSource(object viewModel, Services.LogService log)
+        {
+            object? currentGroup = null;
+
+            List<object> SavesOf(object group)
+            {
+                var saves = new List<object>();
+                if (ReflectionAccess.ReadProperty<object>(group, "SavedGamesList", log)
+                    is System.Collections.IList list)
+                {
+                    foreach (object? save in list)
+                    {
+                        if (save != null)
+                        {
+                            saves.Add(save);
+                        }
+                    }
+                }
+
+                return saves;
+            }
+
+            List<object> Groups()
+            {
+                var groups = new List<object>();
+                if (ReflectionAccess.ReadProperty<object>(viewModel, "SaveGroups", log)
+                    is System.Collections.IList list)
+                {
+                    foreach (object? group in list)
+                    {
+                        if (group != null && SavesOf(group).Count > 0)
+                        {
+                            groups.Add(group);
+                        }
+                    }
+                }
+
+                return groups;
+            }
+
+            List<object> Items() => currentGroup == null ? Groups() : SavesOf(currentGroup);
+
+            string GroupText(object group)
+            {
+                List<object> saves = SavesOf(group);
+                string? name = saves.Count > 0
+                    ? ReflectionAccess.ReadProperty<string>(saves[0], "CharacterNameText", log)
+                    : null;
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name = ReflectionAccess.ReadProperty<string>(group, "IdentifierID", log) ?? "Campaign";
+                }
+
+                string noun = saves.Count == 1 ? "save" : "saves";
+                return $"{name}, {saves.Count} {noun}";
+            }
+
+            string SaveText(object save)
+            {
+                var parts = new List<string>();
+                string? name = ReflectionAccess.ReadProperty<string>(save, "NameText", log);
+                parts.Add(string.IsNullOrWhiteSpace(name) ? "Save" : name!);
+                string? level = ReflectionAccess.ReadProperty<string>(save, "LevelText", log);
+                if (!string.IsNullOrWhiteSpace(level))
+                {
+                    parts.Add($"level {level}");
+                }
+
+                string? gameTime = ReflectionAccess.ReadProperty<string>(save, "GameTimeText", log);
+                if (!string.IsNullOrWhiteSpace(gameTime))
+                {
+                    parts.Add(gameTime!);
+                }
+
+                string real = $"{ReflectionAccess.ReadProperty<string>(save, "RealTimeText1", log)} "
+                    + $"{ReflectionAccess.ReadProperty<string>(save, "RealTimeText2", log)}";
+                if (!string.IsNullOrWhiteSpace(real.Trim()))
+                {
+                    parts.Add($"saved {real.Trim()}");
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(save, "IsCorrupted", log))
+                {
+                    parts.Add("corrupted");
+                }
+
+                return string.Join(", ", parts);
+            }
+
+            return new ListSource(
+                count: () => Items().Count,
+                textAt: index =>
+                {
+                    var items = Items();
+                    if (index < 0 || index >= items.Count)
+                    {
+                        return "Unnamed item";
+                    }
+
+                    return currentGroup == null ? GroupText(items[index]) : SaveText(items[index]);
+                },
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index =>
+                {
+                    // Space: at save level, the row's own load/overwrite flow (it shows the
+                    // game's confirmation inquiries itself). At group level, a no-op —
+                    // Right is the drill key.
+                    if (currentGroup == null)
+                    {
+                        return;
+                    }
+
+                    var items = Items();
+                    if (index >= 0 && index < items.Count)
+                    {
+                        ReflectionAccess.InvokeParameterlessMethod(items[index], "ExecuteSaveLoad", log);
+                    }
+                },
+                itemAt: index =>
+                {
+                    var items = Items();
+                    return index >= 0 && index < items.Count ? items[index] : null;
+                },
+                adjustAt: (index, direction) =>
+                {
+                    if (direction > 0 && currentGroup == null)
+                    {
+                        var groups = Groups();
+                        if (index >= 0 && index < groups.Count)
+                        {
+                            currentGroup = groups[index];
+                            return $"{GroupText(currentGroup)}. Up and down browse saves, Left goes back.";
+                        }
+                    }
+                    else if (direction < 0 && currentGroup != null)
+                    {
+                        currentGroup = null;
+                        int count = Groups().Count;
+                        string noun = count == 1 ? "campaign" : "campaigns";
+                        return $"Campaigns. {count} {noun}.";
+                    }
+
+                    return null;
+                });
+        }
+
         private static readonly (string Label, string Property)[] PartyRosters =
         {
             ("Their troops", "OtherPartyTroops"),
@@ -734,6 +888,31 @@ namespace BannerlordAccess.Narration
                     ItemTextSecondaryProperty = "ValueAsString",
                     ItemDisabledProperty = "IsDisabled",
                     SuppressEnterActivation = true,
+                });
+
+            // The save/load screen (movie 'SaveLoadScreen'; main menu Saved Games, and
+            // in-game Save/Save As/Load). Campaigns drill open with Right (the tree
+            // design's pilot); browsing a save selects it in the game, so the native
+            // Enter (load, or overwrite when saving) and Delete keys act on it — both
+            // flows confirm through already-narrated inquiries.
+            registry.Register(
+                "SandBox.ViewModelCollection.SaveLoad.SaveLoadVM",
+                new ScreenDescriptor("Saved games")
+                {
+                    AnnounceProperties = new[] { "TitleText" },
+                    DynamicAttachHint = (viewModel, log) =>
+                    {
+                        bool saving = ReflectionAccess.ReadProperty<bool>(viewModel, "IsSaving", log);
+                        string enterAction = saving
+                            ? "Enter overwrites the selected save"
+                            : "Enter loads the selected save";
+                        return "Right arrow opens a campaign's saves. "
+                            + $"{enterAction}. Delete removes it. Escape closes.";
+                    },
+                    CustomListSource = CreateSaveLoadSource,
+                    AdjustRebuildsList = true,
+                    ItemFocusMethod = "ExecuteSelection",
+                    SuppressEnterActivation = true, // the game's own Confirm acts on the selection
                 });
 
             // The party screen (movie 'PartyScreen'): troop and prisoner management,

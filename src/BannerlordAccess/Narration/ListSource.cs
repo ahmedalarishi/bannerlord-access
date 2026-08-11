@@ -14,7 +14,8 @@ namespace BannerlordAccess.Narration
             Func<int, bool> isDisabledAt,
             Func<int, bool> isHiddenAt,
             Action<int> activateAt,
-            Func<int, object?>? itemAt = null)
+            Func<int, object?>? itemAt = null,
+            Func<int, int, string?>? adjustAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -22,6 +23,7 @@ namespace BannerlordAccess.Narration
             IsHiddenAt = isHiddenAt;
             ActivateAt = activateAt;
             ItemAt = itemAt;
+            AdjustAt = adjustAt;
         }
 
         public Func<int> Count { get; }
@@ -36,5 +38,12 @@ namespace BannerlordAccess.Narration
 
         /// <summary>Live access to the underlying item object, for item-level announcements.</summary>
         public Func<int, object?>? ItemAt { get; }
+
+        /// <summary>
+        /// (index, direction) → announcement, or null when nothing happened. Custom sources
+        /// use this for Left/Right semantics beyond value adjustment — drilling into and
+        /// out of grouped lists (save groups → saves).
+        /// </summary>
+        public Func<int, int, string?>? AdjustAt { get; }
     }
 }

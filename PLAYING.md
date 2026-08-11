@@ -189,6 +189,19 @@ during the tutorial, since entering the village on foot is locked at that point.
 The game's own panel keys on the campaign map: I inventory, C character, P party,
 L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.
 
+## Saved games
+
+The save and load screen (Saved Games in the main menu; Save, Save As, and Load in the
+pause menu) groups saves by campaign. Up and Down browse the campaigns; press Right on
+a campaign to open its saves, and Left to come back up. Each save reads its name,
+level, in-game date, and when it was really saved. Browsing a save selects it, so the
+game's own keys work directly: Enter loads it (or overwrites it when saving), Delete
+removes it, Escape closes the screen. Both load and delete ask their own spoken
+confirmation first.
+
+This screen debuts a general pattern: in grouped lists, Right goes deeper and Left
+comes back up.
+
 ## The party screen
 
 The party screen (P on the map, and automatically after battles for prisoners and

@@ -187,6 +187,20 @@ namespace BannerlordAccess.Narration
         /// so the primary keeps the arrows; Tab cycles focus onto it.
         /// </summary>
         public bool IsAuxiliary { get; set; }
+
+        /// <summary>
+        /// Left/Right change what the list SHOWS (drilling between grouped levels) rather
+        /// than adjusting a value: after a non-null adjust result the navigator is rebuilt
+        /// so browsing restarts in the new level.
+        /// </summary>
+        public bool AdjustRebuildsList { get; set; }
+
+        /// <summary>
+        /// A parameterless method invoked on the item each time focus lands on it (a
+        /// save's ExecuteSelection, so the game's own Enter/Delete act on the focused
+        /// row). Quietly skipped for items without the method (group headers).
+        /// </summary>
+        public string? ItemFocusMethod { get; set; }
     }
 
     /// <summary>

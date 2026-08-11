@@ -100,6 +100,36 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Invokes a parameterless method; logs an error and returns false when absent or throwing.</summary>
+        /// <summary>
+        /// Like InvokeParameterlessMethod, but a missing method is a quiet no-op — for
+        /// per-item hooks over mixed lists where only some item types have the method
+        /// (a save's ExecuteSelection; group headers have none).
+        /// </summary>
+        internal static bool TryInvokeParameterlessMethod(object? target, string? methodName, LogService log)
+        {
+            if (target == null || methodName == null)
+            {
+                return false;
+            }
+
+            MethodInfo? method = target.GetType().GetMethod(methodName, InstanceMembers, null, Type.EmptyTypes, null);
+            if (method == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                method.Invoke(target, null);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                log.Error($"Invoking '{methodName}' on {target.GetType().Name} failed.", exception);
+                return false;
+            }
+        }
+
         internal static bool InvokeParameterlessMethod(object? target, string? methodName, LogService log)
         {
             if (target == null || methodName == null)
