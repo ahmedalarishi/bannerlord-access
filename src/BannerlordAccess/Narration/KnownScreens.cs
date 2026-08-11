@@ -24,6 +24,156 @@ namespace BannerlordAccess.Narration
         /// is prefixed with the notable's name.
         /// </summary>
         /// <summary>
+        /// The quest journal's two levels: quests (active, then old, with section labels)
+        /// and a quest's log entries (stages). Right drills into the log, Left returns;
+        /// browsing selects the quest in the game; Space toggles tracking.
+        /// </summary>
+        private static ListSource? CreateQuestsSource(object viewModel, Services.LogService log)
+        {
+            object? currentQuest = null;
+
+            List<object> ListOf(object host, string property)
+            {
+                var items = new List<object>();
+                if (ReflectionAccess.ReadProperty<object>(host, property, log)
+                    is System.Collections.IList list)
+                {
+                    foreach (object? item in list)
+                    {
+                        if (item != null)
+                        {
+                            items.Add(item);
+                        }
+                    }
+                }
+
+                return items;
+            }
+
+            List<(object Quest, string Section, bool First)> QuestsFlat()
+            {
+                var flat = new List<(object, string, bool)>();
+                bool first = true;
+                foreach (object quest in ListOf(viewModel, "ActiveQuestsList"))
+                {
+                    flat.Add((quest, "Active quests", first));
+                    first = false;
+                }
+
+                first = true;
+                foreach (object quest in ListOf(viewModel, "OldQuestsList"))
+                {
+                    flat.Add((quest, "Old quests", first));
+                    first = false;
+                }
+
+                return flat;
+            }
+
+            string QuestText((object Quest, string Section, bool First) entry)
+            {
+                var parts = new List<string>();
+                parts.Add(ReflectionAccess.ReadProperty<string>(entry.Quest, "Name", log) ?? "Quest");
+                string? remaining =
+                    ReflectionAccess.ReadProperty<string>(entry.Quest, "RemainingDaysTextCombined", log);
+                if (!string.IsNullOrWhiteSpace(remaining))
+                {
+                    parts.Add(remaining!);
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(entry.Quest, "IsMainQuest", log))
+                {
+                    parts.Add("main quest");
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(entry.Quest, "IsTracked", log))
+                {
+                    parts.Add("tracked");
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(entry.Quest, "IsCompleted", log))
+                {
+                    parts.Add("completed");
+                }
+
+                string text = string.Join(", ", parts);
+                return entry.First ? $"{entry.Section}: {text}" : text;
+            }
+
+            string StageText(object stage)
+            {
+                string? date = ReflectionAccess.ReadProperty<string>(stage, "DateText", log);
+                string? description = ReflectionAccess.ReadProperty<string>(stage, "DescriptionText", log);
+                string text = string.IsNullOrWhiteSpace(description) ? "Log entry" : description!;
+                return string.IsNullOrWhiteSpace(date) ? text : $"{date}. {text}";
+            }
+
+            return new ListSource(
+                count: () => currentQuest == null ? QuestsFlat().Count : ListOf(currentQuest, "Stages").Count,
+                textAt: index =>
+                {
+                    if (currentQuest == null)
+                    {
+                        var quests = QuestsFlat();
+                        return index >= 0 && index < quests.Count ? QuestText(quests[index]) : "Unnamed item";
+                    }
+
+                    var stages = ListOf(currentQuest, "Stages");
+                    return index >= 0 && index < stages.Count ? StageText(stages[index]) : "Unnamed item";
+                },
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index =>
+                {
+                    if (currentQuest != null)
+                    {
+                        return; // log entries have no action
+                    }
+
+                    var quests = QuestsFlat();
+                    if (index >= 0 && index < quests.Count)
+                    {
+                        ReflectionAccess.InvokeParameterlessMethod(
+                            quests[index].Quest, "ExecuteToggleQuestTrack", log);
+                    }
+                },
+                itemAt: index =>
+                {
+                    if (currentQuest == null)
+                    {
+                        var quests = QuestsFlat();
+                        return index >= 0 && index < quests.Count ? quests[index].Quest : null;
+                    }
+
+                    var stages = ListOf(currentQuest, "Stages");
+                    return index >= 0 && index < stages.Count ? stages[index] : null;
+                },
+                adjustAt: (index, direction) =>
+                {
+                    if (direction > 0 && currentQuest == null)
+                    {
+                        var quests = QuestsFlat();
+                        if (index >= 0 && index < quests.Count)
+                        {
+                            currentQuest = quests[index].Quest;
+                            int entries = ListOf(currentQuest, "Stages").Count;
+                            string name = ReflectionAccess.ReadProperty<string>(currentQuest, "Name", log)
+                                ?? "Quest";
+                            string noun = entries == 1 ? "log entry" : "log entries";
+                            return $"{name}. {entries} {noun}. Left goes back.";
+                        }
+                    }
+                    else if (direction < 0 && currentQuest != null)
+                    {
+                        currentQuest = null;
+                        return $"Quests. {QuestsFlat().Count} total.";
+                    }
+
+                    return null;
+                });
+        }
+
+        /// <summary>
         /// The save/load screen's two levels: campaigns (save groups) and their saves.
         /// The pilot of the Left/Right drill design: Right opens the focused campaign,
         /// Left returns to the campaign list. Browsing a save invokes its
@@ -921,6 +1071,23 @@ namespace BannerlordAccess.Narration
                     ItemTextProperty = "Name",
                     ItemTextSecondaryProperty = "ValueAsString",
                     ItemDisabledProperty = "IsDisabled",
+                    SuppressEnterActivation = true,
+                });
+
+            // The quest journal (movie 'QuestsScreen', J on the map): active and old
+            // quests with time remaining and tracking state; Right opens a quest's log
+            // entries, Left returns. Space toggles tracking on the focused quest;
+            // browsing selects it in the game's own detail panel.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Quests.QuestsVM",
+                new ScreenDescriptor("Quests")
+                {
+                    AttachHint = "Up and down browse quests. Right opens a quest's log, Left goes back. "
+                        + "Space toggles tracking. Escape closes.",
+                    CustomListSource = CreateQuestsSource,
+                    AdjustRebuildsList = true,
+                    ItemFocusMethod = "ExecuteSelection",
+                    AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                 });
 

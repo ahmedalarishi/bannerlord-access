@@ -202,6 +202,13 @@ confirmation first.
 This screen debuts a general pattern: in grouped lists, Right goes deeper and Left
 comes back up.
 
+## The quest journal
+
+Press J on the campaign map to open your quests. Active quests read first, then old
+ones, each with its name, time remaining, and whether it is the main quest, tracked, or
+completed. Right opens the focused quest's log entries (the story so far, with dates),
+Left comes back. Space toggles tracking on a quest. Escape closes.
+
 ## The party screen
 
 The party screen (P on the map, and automatically after battles for prisoners and
@@ -220,7 +227,7 @@ effects like coins and equipping.
 
 ## What is not done yet
 
-- The map's other side panels: quests, clan, kingdom, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them.
+- The map's other side panels: clan, kingdom, character sheet, encyclopedia. They open but are not narrated yet; Escape closes them.
 - Selling and category filters in the trade screen.
 - The deployment screen before larger battles, and spectator controls after falling.
 - Typing into text fields (save names, the family name) works but does not echo characters yet.
