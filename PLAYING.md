@@ -8,7 +8,7 @@ This guide covers everything the mod can do today and how to play with it. The p
 
 Requirements:
 
-- Mount and Blade II: Bannerlord v1.4.7 on Steam
+- Mount and Blade II: Bannerlord v1.4.7 or v1.4.8 on Steam
 - The "Harmony Updated" mod from the Steam Workshop (item 3740878109). The original Harmony item only supports game versions up to 1.3.9, so use the updated one.
 - NVDA running, or nothing: the mod falls back to a SAPI voice automatically.
 
@@ -234,8 +234,10 @@ After the victory conversations, a chest menu continues the story, your brother 
 
 ## The clan screen
 
-Press L on the campaign map. The screen announces your clan's name, renown, and gold,
-then everything browses as one list with section labels: Family, Companions, Parties,
+Press L on the campaign map. The screen announces your clan's name, then everything
+browses as one list. It starts with the summary rows: your leader, clan tier, renown,
+gold, income, expenses, daily change, and expected gold. After them come the section
+lists: Family, Companions, Parties,
 Caravans, Garrisons, Fiefs, Castles, Workshops, Supporters, and Alleys. Each entry
 reads its name plus its details, for example a family member's location, current
 activity, and relation to you, or a party's size and whereabouts. Empty sections are

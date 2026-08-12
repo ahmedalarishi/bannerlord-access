@@ -671,6 +671,18 @@ New generic mechanics (5 tests):
 - **`ActivateAnnounceScreenProperties`**: host-level properties announced after item activation (the popup's ActionResult after Space on a card: "Aldric, selected, 1 of 2. Aldric will lead the garrison.").
 - Clan sections now carry per-section Space actions with visible/enabled gates (quiet no-op + Debug log when gated off); member lines gained RelationToMainHeroText/GovernorOfText.
 
+## Round 34: GAME UPDATED TO v1.4.8 — verified; clan labels bug + summary rows (2026-08-12, 349 tests, deployed)
+
+**The game updated to v1.4.8, compile changeset 119303** (from 1.4.7.117484). Verification verdict:
+- **The mod runs healthy on 1.4.8**: the user's post-update session log has ZERO warnings/errors — menus, dialogs, pause menu, quests, clan screen all attached and spoke; every reflection path resolved (a renamed property would have logged "has no property or field").
+- **No 1.4.8 `Bannerlord.ReferenceAssemblies` package exists yet** (nuget checked; 1.4.7.117484 is still the latest) — the compile pin stays at 1.4.7 with runtime compatibility field-proven. **OPEN ITEM: bump `Directory.Build.props` GameVersion to 1.4.8.119303 when BUTR publishes it and recompile — warnings-as-errors will surface any breaking API change instantly.**
+- **Round-33 clan action surface re-verified against the 1.4.8 binaries**: ExecuteTalk/ChangeLeader/SendMembers/ManageWorkshop/ManageAlley + gates + CardSelectionPopupVM (Title/ActionResult/IsVisible/IsDoneEnabled/ExecuteSelect/Done/Cancel) all present unchanged.
+
+**The clan screen showing only 2 entries (user report) — three findings**:
+1. **The player is EXCLUDED from the Family list by design** (`RefreshMembersList` skips `Hero.MainHero` — the player is the separate Leader card, `ClanManagementVM.Leader : HeroVM`). Fixed: a "Leader: {name}" row now heads the clan list.
+2. **The `*Text` clan host properties are LABELS, not values** (`CurrentRenownText` = "Clan Tier", `CurrentGoldText` = "Current Gold" — GameTexts labels; the NUMBERS are the int properties CurrentTier/CurrentRenown/CurrentGold/TotalIncome/TotalExpenses/DailyChange/ExpectedGold). The round-27 announce had been speaking bare labels (same class as the deceased-label bug). Fixed: announce = Name only; **summary rows** ("{game label}: {int value}") for tier, renown, gold, income, expenses, daily change, expected gold open the list.
+3. **The main party missing from Parties is a live-state puzzle**: 1.4.8's `RefreshPartiesList` clearly `Insert(0, ...Main...)`s the main party when its WarPartyComponent is in `_faction.WarPartyComponents` — yet the user's session listed only the brother's party. **Diagnostic added: the clan source logs every list's raw count at screen-open ("Clan lists at open: Family=1, Parties=1, ...") — the next session's log attributes the gap to game state vs our reads.**
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**

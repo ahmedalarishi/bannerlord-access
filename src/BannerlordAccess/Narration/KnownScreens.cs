@@ -767,11 +767,53 @@ namespace BannerlordAccess.Narration
                 "ExecuteManageAlley", null, null),
         };
 
+        /// <summary>
+        /// Header rows read from the host VM: the leader card and the finance summary the
+        /// game shows outside the tab lists. The *Text properties are the game's own
+        /// LOCALIZED LABELS ("Clan Tier", "Total Income" — verified v1.4.8); the numbers
+        /// live in the int properties beside them.
+        /// </summary>
+        private static readonly (string LabelProperty, string Fallback, string ValueProperty)[] ClanSummaryRows =
+        {
+            ("CurrentRenownText", "Clan tier", "CurrentTier"),
+            ("", "Renown", "CurrentRenown"),
+            ("CurrentGoldText", "Gold", "CurrentGold"),
+            ("TotalIncomeText", "Income", "TotalIncome"),
+            ("TotalExpensesText", "Expenses", "TotalExpenses"),
+            ("DailyChangeText", "Daily change", "DailyChange"),
+            ("ExpectedGoldText", "Expected gold", "ExpectedGold"),
+        };
+
         private static ListSource? CreateClanSource(object viewModel, Services.LogService log)
         {
-            List<(object Item, int Section, bool First)> Flatten()
+            List<(string? FixedText, object? Item, int Section, bool First)> Flatten()
             {
-                var flat = new List<(object, int, bool)>();
+                var flat = new List<(string?, object?, int, bool)>();
+
+                // The game excludes the player from the Family list and shows them as a
+                // separate leader card (decompile-verified: RefreshMembersList skips
+                // Hero.MainHero) — so the leader gets a row of their own here.
+                object? leader = ReflectionAccess.ReadProperty<object>(viewModel, "Leader", log);
+                string? leaderName = ReflectionAccess.ReadProperty<string>(leader, "NameText", log);
+                if (!string.IsNullOrWhiteSpace(leaderName))
+                {
+                    flat.Add(($"Leader: {leaderName}", null, -1, false));
+                }
+
+                foreach ((string labelProperty, string fallback, string valueProperty) in ClanSummaryRows)
+                {
+                    string? label = labelProperty.Length == 0
+                        ? null
+                        : ReflectionAccess.ReadProperty<string>(viewModel, labelProperty, log);
+                    if (string.IsNullOrWhiteSpace(label))
+                    {
+                        label = fallback;
+                    }
+
+                    int value = ReflectionAccess.ReadProperty<int>(viewModel, valueProperty, log);
+                    flat.Add(($"{label}: {value}", null, -1, false));
+                }
+
                 for (int sectionIndex = 0; sectionIndex < ClanSections.Length; sectionIndex++)
                 {
                     if (!(ReflectionAccess.ReadProperty<object>(
@@ -789,7 +831,7 @@ namespace BannerlordAccess.Narration
                             continue;
                         }
 
-                        flat.Add((item, sectionIndex, first));
+                        flat.Add((null, item, sectionIndex, first));
                         first = false;
                     }
                 }
@@ -797,8 +839,13 @@ namespace BannerlordAccess.Narration
                 return flat;
             }
 
-            string TextFor((object Item, int Section, bool First) entry)
+            string TextFor((string? FixedText, object? Item, int Section, bool First) entry)
             {
+                if (entry.FixedText != null || entry.Item == null)
+                {
+                    return entry.FixedText ?? "Entry";
+                }
+
                 var section = ClanSections[entry.Section];
                 string name = ReflectionAccess.ReadProperty<string>(entry.Item, "Name", log) ?? "Entry";
                 var parts = new List<string> { name };
@@ -814,6 +861,19 @@ namespace BannerlordAccess.Narration
                 string text = string.Join(", ", parts);
                 return entry.First ? $"{section.Label}: {text}" : text;
             }
+
+            // One-time diagnostic per screen-open: the raw count of every clan list, so a
+            // missing entry (the main party after the 1.4.8 update) is attributable to
+            // game state versus our reads from the session log alone.
+            var counts = new List<string>();
+            foreach (var section in ClanSections)
+            {
+                int count = ReflectionAccess.ReadProperty<object>(viewModel, section.ListPath, log)
+                    is System.Collections.IList list ? list.Count : -1;
+                counts.Add($"{section.Label}={count}");
+            }
+
+            log.Debug($"Clan lists at open: {string.Join(", ", counts)}.");
 
             return new ListSource(
                 count: () => Flatten().Count,
@@ -832,7 +892,12 @@ namespace BannerlordAccess.Narration
                         return;
                     }
 
-                    (object item, int sectionIndex, _) = flat[index];
+                    (string? fixedText, object? item, int sectionIndex, _) = flat[index];
+                    if (fixedText != null || item == null)
+                    {
+                        return; // summary rows carry no action
+                    }
+
                     var section = ClanSections[sectionIndex];
                     if (section.ActivateMethod == null)
                     {
@@ -1515,7 +1580,10 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.ClanManagementVM",
                 new ScreenDescriptor("Clan")
                 {
-                    AnnounceProperties = new[] { "Name", "CurrentRenownText", "CurrentGoldText" },
+                    // Name only: CurrentRenownText/CurrentGoldText are bare LABELS
+                    // ("Clan Tier", "Current Gold" — the deceased-label lesson); the
+                    // numbers read as summary rows at the top of the list instead.
+                    AnnounceProperties = new[] { "Name" },
                     AttachHint = "Up and down browse the clan's members, parties, fiefs, and income. "
                         + "Space acts on the focused entry where an action exists: talk to a member, "
                         + "change a party's leader, send members to a fief, manage a workshop. "
