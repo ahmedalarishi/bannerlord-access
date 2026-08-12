@@ -47,6 +47,36 @@ namespace BannerlordAccess.Input
                 return;
             }
 
+            // Encyclopedia search: Slash opens a session on any encyclopedia page (bare
+            // key, verified unbound in every context). While open, typed characters
+            // edit the game's own query; Slash again cancels; arrows, Enter, Home and
+            // End fall through and operate on the results list.
+            if (_coordinator.IsSearchOpen)
+            {
+                if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash))
+                {
+                    _coordinator.CloseSearch();
+                    return;
+                }
+
+                if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.BackSpace))
+                {
+                    _coordinator.RemoveLastSearchCharacter();
+                    return;
+                }
+
+                if (TryGetTypedCharacter(out char typed))
+                {
+                    _coordinator.AppendSearchCharacter(typed);
+                    return;
+                }
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash)
+                && _coordinator.TryOpenCompanionSearch("EncyclopediaBar", KnownScreens.EncyclopediaSearch))
+            {
+                return;
+            }
+
             if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Down))
             {
                 _coordinator.MoveNext();
@@ -103,6 +133,36 @@ namespace BannerlordAccess.Input
             {
                 _coordinator.Activate();
             }
+        }
+
+        private static readonly (InputKey Key, char Character)[] TypableKeys =
+        {
+            (InputKey.A, 'a'), (InputKey.B, 'b'), (InputKey.C, 'c'), (InputKey.D, 'd'),
+            (InputKey.E, 'e'), (InputKey.F, 'f'), (InputKey.G, 'g'), (InputKey.H, 'h'),
+            (InputKey.I, 'i'), (InputKey.J, 'j'), (InputKey.K, 'k'), (InputKey.L, 'l'),
+            (InputKey.M, 'm'), (InputKey.N, 'n'), (InputKey.O, 'o'), (InputKey.P, 'p'),
+            (InputKey.Q, 'q'), (InputKey.R, 'r'), (InputKey.S, 's'), (InputKey.T, 't'),
+            (InputKey.U, 'u'), (InputKey.V, 'v'), (InputKey.W, 'w'), (InputKey.X, 'x'),
+            (InputKey.Y, 'y'), (InputKey.Z, 'z'),
+            (InputKey.D0, '0'), (InputKey.D1, '1'), (InputKey.D2, '2'), (InputKey.D3, '3'),
+            (InputKey.D4, '4'), (InputKey.D5, '5'), (InputKey.D6, '6'), (InputKey.D7, '7'),
+            (InputKey.D8, '8'), (InputKey.D9, '9'),
+            (InputKey.Space, ' '), (InputKey.Apostrophe, '\''), (InputKey.Minus, '-'),
+        };
+
+        private static bool TryGetTypedCharacter(out char character)
+        {
+            foreach ((InputKey key, char mapped) in TypableKeys)
+            {
+                if (TaleWorlds.InputSystem.Input.IsKeyPressed(key))
+                {
+                    character = mapped;
+                    return true;
+                }
+            }
+
+            character = default;
+            return false;
         }
 
         private static bool TryGetPressedDigit(out int digit)

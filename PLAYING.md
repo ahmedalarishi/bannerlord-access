@@ -262,6 +262,11 @@ works like pages:
   its fiefs and onward.
 - Left goes back one page, like a browser's back button. Up past the top re-reads
   the article text.
+- Slash opens search from any encyclopedia page. Type at least three letters (letters,
+  digits, space, apostrophe, and hyphen; typing is echoed, Backspace deletes); then Up
+  and Down browse the matches, each read with what it is ("Caladog, Hero"), and Enter
+  or Right opens the match's page. Slash again cancels the search and returns to the
+  page you were on.
 - Escape closes the encyclopedia.
 
 The encyclopedia only tells you what your character actually knows. A hero you have
@@ -271,8 +276,8 @@ them; skills stay hidden entirely. The same applies to settlements you know litt
 about: their numbers read as "unknown" until you learn them. A dead hero's page
 announces their death notice.
 
-Not narrated yet inside the encyclopedia: the search box, filters and sorting, hero
-skill and trait icons, and troop upgrade trees.
+Not narrated yet inside the encyclopedia: filters and sorting, hero skill and trait
+icons, and troop upgrade trees.
 
 ## The party screen
 
@@ -293,7 +298,7 @@ effects like coins and equipping.
 ## What is not done yet
 
 - The kingdom (K) and character sheet (C) panels. They open but are not narrated yet; Escape closes them.
-- The encyclopedia's search box, filters, and the sub-lists on entry pages; the clan screen's actions (roles, party management, governors).
+- The encyclopedia's filters and sorting; the clan screen's actions (roles, party management, governors).
 - Selling and category filters in the trade screen.
 - The deployment screen before larger battles, and spectator controls after falling.
 - The banner editor announces itself but its design controls are not narrated; Enter accepts the default banner.

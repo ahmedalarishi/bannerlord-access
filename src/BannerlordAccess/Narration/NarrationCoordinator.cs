@@ -55,6 +55,9 @@ namespace BannerlordAccess.Narration
 
             /// <summary>Last seen validation reason, so it speaks once instead of per keystroke.</summary>
             public string? LastEchoReason { get; set; }
+
+            /// <summary>A synthetic search session (typed characters edit the query).</summary>
+            public bool IsSearch { get; set; }
         }
 
         private sealed class OverlayEntry
@@ -253,19 +256,17 @@ namespace BannerlordAccess.Narration
                 return; // Overlays never own the stack; afterwards they speak only on changes.
             }
 
+            // A page opened while a search session was up (a chosen result, or any other
+            // navigation) — the session is over; the incoming page owns the keys.
+            if (_contexts.RemoveAll(c => c.IsSearch) > 0)
+            {
+                _log.Info("Search session ended by a page change.");
+            }
+
             _contexts.RemoveAll(c => ReferenceEquals(c.ViewModel, dataSource)); // reload replaces, never duplicates
             var context = new NarrationContext(
                 dataSource, descriptor, isNavigationAvailable ?? AlwaysAvailable, isAlive ?? AlwaysAvailable);
-            if (descriptor.TextEchoProperty != null)
-            {
-                // Seed the diff base so the pre-filled default text is not replayed as typing.
-                context.LastEchoText = ReflectionAccess.ReadProperty<string>(
-                    dataSource, descriptor.TextEchoProperty, _log);
-                context.LastEchoReason = descriptor.TextEchoValidationProperty == null
-                    ? null
-                    : ReflectionAccess.ReadPropertyAsText(
-                        dataSource, descriptor.TextEchoValidationProperty, _log);
-            }
+            SeedTextEchoState(context);
             if (descriptor.TabbedOptions != null)
             {
                 RefreshTabView(context);
@@ -514,6 +515,23 @@ namespace BannerlordAccess.Narration
                 _screenReader.Announce(
                     ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.High);
             }
+        }
+
+        /// <summary>Seed the echo diff base so pre-filled default text is not replayed as typing.</summary>
+        private void SeedTextEchoState(NarrationContext context)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            if (descriptor.TextEchoProperty == null)
+            {
+                return;
+            }
+
+            context.LastEchoText = ReflectionAccess.ReadProperty<string>(
+                context.ViewModel, descriptor.TextEchoProperty, _log);
+            context.LastEchoReason = descriptor.TextEchoValidationProperty == null
+                ? null
+                : ReflectionAccess.ReadPropertyAsText(
+                    context.ViewModel, descriptor.TextEchoValidationProperty, _log);
         }
 
         /// <summary>
@@ -906,6 +924,109 @@ namespace BannerlordAccess.Narration
                 disabledReasonAt: index => index < prefix ? null : inner?.DisabledReasonAt?.Invoke(index - prefix));
         }
 
+        /// <summary>Top context is a live search session (typed characters edit the query).</summary>
+        public bool IsSearchOpen
+        {
+            get
+            {
+                PurgeDeadContexts();
+                return Top?.IsSearch == true;
+            }
+        }
+
+        /// <summary>
+        /// Opens a search session over a named companion — the encyclopedia's navigator,
+        /// whose SearchText SETTER performs the whole search (decompile-verified), so no
+        /// widget focus is needed. Allowed only while the focused screen declares that
+        /// companion as its back target (an encyclopedia page); the query starts cleared.
+        /// </summary>
+        public bool TryOpenCompanionSearch(string companionName, ScreenDescriptor searchDescriptor)
+        {
+            PurgeDeadContexts();
+            NarrationContext? top = Top;
+            if (top == null || top.IsSearch || !top.IsAvailable()
+                || !string.Equals(top.Descriptor.BackCompanionName, companionName, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            if (!_companions.TryGetValue(companionName, out CompanionEntry companion)
+                || !ReflectionAccess.Guard(_log, "companion liveness probe", false, companion.IsAlive))
+            {
+                return false;
+            }
+
+            if (searchDescriptor.TextEchoProperty != null)
+            {
+                // A fresh session must not resume last time's query.
+                ReflectionAccess.WriteProperty(
+                    companion.ViewModel, searchDescriptor.TextEchoProperty, string.Empty, _log);
+            }
+
+            var context = new NarrationContext(
+                companion.ViewModel, searchDescriptor, companion.IsAlive, companion.IsAlive)
+            {
+                IsSearch = true,
+            };
+            ListSource? source = ViewModelListSourceFactory.TryCreate(
+                companion.ViewModel, searchDescriptor, _log);
+            context.Source = source;
+            context.Navigator = source == null ? null : new ListNavigator(source);
+            SeedTextEchoState(context);
+            _contexts.Add(context);
+            _focusOffset = 0;
+            _log.Info($"Search session opened over companion '{companionName}'.");
+            _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
+            return true;
+        }
+
+        /// <summary>Ends the search session (the toggle key) and re-announces the page below.</summary>
+        public void CloseSearch()
+        {
+            PurgeDeadContexts();
+            if (_contexts.RemoveAll(c => c.IsSearch) > 0)
+            {
+                _focusOffset = 0;
+                _log.Info("Search session closed.");
+                AnnounceRestoredTop();
+            }
+        }
+
+        public void AppendSearchCharacter(char character) => EditSearchQuery(old => old + character);
+
+        public void RemoveLastSearchCharacter() =>
+            EditSearchQuery(old => old.Length == 0 ? old : old.Substring(0, old.Length - 1));
+
+        /// <summary>
+        /// Edits the live query through the game's own property (whose setter re-runs the
+        /// search) and echoes the change like a text field.
+        /// </summary>
+        private void EditSearchQuery(Func<string, string> edit)
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null || !context.IsSearch || context.Descriptor.TextEchoProperty == null)
+            {
+                return;
+            }
+
+            string oldText = ReflectionAccess.ReadProperty<string>(
+                context.ViewModel, context.Descriptor.TextEchoProperty, _log) ?? string.Empty;
+            string newText = edit(oldText);
+            if (string.Equals(oldText, newText, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            ReflectionAccess.WriteProperty(context.ViewModel, context.Descriptor.TextEchoProperty, newText, _log);
+            context.LastEchoText = newText;
+            string? echo = TextEchoComposer.ComposeChange(oldText, newText, isObfuscated: false);
+            if (echo != null)
+            {
+                _screenReader.Announce(echo, AnnouncementPriority.Interrupt);
+            }
+        }
+
         public void NextTab() => SwitchTab(tabs => tabs.NextTabMethod, +1);
 
         public void PreviousTab() => SwitchTab(tabs => tabs.PreviousTabMethod, -1);
@@ -1120,7 +1241,21 @@ namespace BannerlordAccess.Narration
             var parts = new List<string> { context.Descriptor.ScreenName };
             foreach (string propertyName in context.Descriptor.AnnounceProperties)
             {
-                string? value = ReflectionAccess.ReadProperty<string>(context.ViewModel, propertyName, _log);
+                string name = propertyName;
+                int gateSplit = name.IndexOf('?');
+                if (gateSplit > 0)
+                {
+                    // "IsDead?DeceasedText": the game keeps such labels permanently set
+                    // and hides them visually via the bool — speak only while it's true.
+                    string gateProperty = name.Substring(0, gateSplit);
+                    name = name.Substring(gateSplit + 1);
+                    if (!ReflectionAccess.ReadProperty<bool>(context.ViewModel, gateProperty, _log))
+                    {
+                        continue;
+                    }
+                }
+
+                string? value = ReflectionAccess.ReadProperty<string>(context.ViewModel, name, _log);
                 if (!string.IsNullOrEmpty(value))
                 {
                     parts.Add(value!);

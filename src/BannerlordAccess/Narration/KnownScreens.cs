@@ -972,6 +972,27 @@ namespace BannerlordAccess.Narration
             ("Forward", "EncyclopediaBar", "ExecuteForward", "IsForwardEnabled"),
         };
 
+        /// <summary>
+        /// The encyclopedia search session (Slash on any encyclopedia page): a synthetic
+        /// context over the navigator companion. Typed characters write the game's own
+        /// SearchText — whose SETTER performs the search (decompile-verified), so the
+        /// mouse-only search widget is never needed. Results carry their page type and
+        /// open via their own Execute (GoToLink), which ends the session.
+        /// </summary>
+        public static readonly ScreenDescriptor EncyclopediaSearch = new ScreenDescriptor("Search")
+        {
+            AnnounceProperties = new[] { "SearchText" },
+            AttachHint = "Type to search; results appear from three letters. "
+                + "Up and down browse results, Enter opens one. Press Slash again to cancel.",
+            ListPropertyName = "SearchResults",
+            ItemTextProperty = "OrgNameText",
+            ItemTextExtraParts = new[] { (string.Empty, "PageType", false) },
+            ItemActivateMethod = "Execute",
+            RightActivatesItem = true,
+            TextEchoProperty = "SearchText",
+            SuppressBareSpaceActivation = true, // Space is a typed character here
+        };
+
         private static readonly (string, string, string, bool)[] EncyclopediaHeroSections =
         {
             ("Stats", "Stats", "pair", false),
@@ -1454,7 +1475,7 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "HomeTitleText" },
                     AttachHint = "Up and down browse categories, Enter or Right opens one. "
-                        + "Left goes back a page, Escape closes.",
+                        + "Left goes back a page, Slash searches, Escape closes.",
                     ListPropertyName = "Lists",
                     ItemTextProperty = "Name",
                     ItemActivateMethod = "Execute",
@@ -1464,7 +1485,7 @@ namespace BannerlordAccess.Narration
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia list")
                 {
                     AttachHint = "Up and down browse entries, Enter or Right opens one. "
-                        + "Left goes back a page, Escape closes.",
+                        + "Left goes back a page, Slash searches, Escape closes.",
                     ListPropertyName = "Items",
                     ItemTextProperty = "Name",
                     // The sort column's value for this entry (relation, age, strength...).
@@ -1478,7 +1499,7 @@ namespace BannerlordAccess.Narration
             // for page links), then the page's own linked entities and info rows with
             // section labels. Enter or Right opens the focused entity's page.
             const string PageHint = "Up and down browse this page, Enter or Right opens an entry, "
-                + "Left goes back. Up past the top re-reads the article. Escape closes.";
+                + "Left goes back, Slash searches. Up past the top re-reads the article. Escape closes.";
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaConceptPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia article")
@@ -1492,12 +1513,13 @@ namespace BannerlordAccess.Narration
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, hero")
                 {
                     // InfoHiddenReasonText carries "you haven't met this hero" (verified:
-                    // IsHeroInformationHidden); DeceasedText the death notice. Both read
-                    // empty and skip when they don't apply. For unmet heroes the game
-                    // masks stat values with its "???" indicator (spoken as "unknown").
+                    // IsHeroInformationHidden) and reads empty otherwise. DeceasedText is a
+                    // PERMANENT label ("Deceased") whose visibility is the separate IsDead
+                    // bool — hence the gate (field round 32: every hero sounded dead). For
+                    // unmet heroes the game masks stat values with "???" (spoken "unknown").
                     AnnounceProperties = new[]
                     {
-                        "NameText", "InfoHiddenReasonText", "DeceasedText", "InformationText", "LastSeenText",
+                        "NameText", "InfoHiddenReasonText", "IsDead?DeceasedText", "InformationText", "LastSeenText",
                     },
                     AttachHint = PageHint,
                     CompanionListEntries = EncyclopediaForwardEntry,

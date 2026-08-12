@@ -1,0 +1,229 @@
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// Encyclopedia search without the mouse-only search widget: the navigator VM's
+    /// SearchText SETTER runs the whole search (decompile-verified), so a search
+    /// session is a synthetic context over the companion — typed characters append to
+    /// the property (echoed like a text field), results browse as a normal list, a
+    /// chosen result opens its page (which ends the session), and toggling closes it.
+    /// </summary>
+    public class NarrationCoordinatorSearchTests
+    {
+        private sealed class FakeResult
+        {
+            public FakeResult(string name, string pageType)
+            {
+                OrgNameText = name;
+                PageType = pageType;
+            }
+
+            public string OrgNameText { get; }
+
+            // A public FIELD, like the game's EncyclopediaSearchResultVM.PageType.
+            public string PageType;
+
+            public int Opened { get; private set; }
+
+            public void Execute() => Opened++;
+        }
+
+        private sealed class FakeSearchBar
+        {
+            private string _searchText = string.Empty;
+
+            public List<string> Catalog { get; } = new List<string> { "Sea Raider", "Seonon", "Caladog" };
+
+            public List<FakeResult> SearchResults { get; } = new List<FakeResult>();
+
+            public string SearchText
+            {
+                get => _searchText;
+                set
+                {
+                    // The game's setter lowercases and refreshes the results itself.
+                    _searchText = (value ?? string.Empty).ToLowerInvariant();
+                    SearchResults.Clear();
+                    if (_searchText.Length < 3)
+                    {
+                        return;
+                    }
+
+                    foreach (string name in Catalog)
+                    {
+                        if (name.ToLowerInvariant().Contains(_searchText))
+                        {
+                            SearchResults.Add(new FakeResult(name, "Hero"));
+                        }
+                    }
+                }
+            }
+        }
+
+        private sealed class FakeArticlePage
+        {
+            public string TitleText { get; set; } = "Battania";
+        }
+
+        private readonly FakeScreenReader _screenReader = new FakeScreenReader();
+        private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
+
+        private static ScreenDescriptor SearchDescriptor()
+        {
+            return new ScreenDescriptor("Search")
+            {
+                AnnounceProperties = new[] { "SearchText" },
+                AttachHint = "Type to search.",
+                ListPropertyName = "SearchResults",
+                ItemTextProperty = "OrgNameText",
+                ItemTextExtraParts = new[] { (string.Empty, "PageType", false) },
+                ItemActivateMethod = "Execute",
+                TextEchoProperty = "SearchText",
+            };
+        }
+
+        private NarrationCoordinator CreateCoordinator()
+        {
+            _registry.Register(typeof(FakeSearchBar).FullName!, new ScreenDescriptor("Encyclopedia bar")
+            {
+                CompanionName = "EncyclopediaBar",
+            });
+            _registry.Register(typeof(FakeArticlePage).FullName!, new ScreenDescriptor("Encyclopedia article")
+            {
+                AnnounceProperties = new[] { "TitleText" },
+                BackCompanionName = "EncyclopediaBar",
+                BackMethod = "ExecuteBack",
+            });
+            return new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+        }
+
+        private (NarrationCoordinator Coordinator, FakeSearchBar Bar) OpenEncyclopedia()
+        {
+            var coordinator = CreateCoordinator();
+            var bar = new FakeSearchBar();
+            coordinator.OnMovieLoaded("EncyclopediaBar", bar);
+            coordinator.OnMovieLoaded("EncyclopediaFactionPage", new FakeArticlePage());
+            return (coordinator, bar);
+        }
+
+        [Fact]
+        public void Search_OpensOnlyOverAnEncyclopediaPage()
+        {
+            var (coordinator, _) = OpenEncyclopedia();
+
+            Assert.True(coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor()));
+            Assert.True(coordinator.IsSearchOpen);
+            Assert.StartsWith("Search.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void Search_RefusesWhenTheTopScreenIsNotAnEncyclopediaPage()
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Plain menu")
+            {
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+            });
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("EncyclopediaBar", new FakeSearchBar());
+            coordinator.OnMovieLoaded("Menu", new FakeCultureStage());
+
+            Assert.False(coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor()));
+            Assert.False(coordinator.IsSearchOpen);
+        }
+
+        [Fact]
+        public void Typing_WritesTheGameProperty_AndEchoesTheCharacter()
+        {
+            var (coordinator, bar) = OpenEncyclopedia();
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+
+            coordinator.AppendSearchCharacter('s');
+            coordinator.AppendSearchCharacter('e');
+            coordinator.AppendSearchCharacter('a');
+
+            Assert.Equal("sea", bar.SearchText);
+            Assert.Single(bar.SearchResults); // the fake's own setter ran the search
+            var lastEcho = _screenReader.Announced.Last();
+            Assert.Equal("a", lastEcho.Text);
+            Assert.Equal(AnnouncementPriority.Interrupt, lastEcho.Priority);
+        }
+
+        [Fact]
+        public void OpeningSearch_ClearsAStaleQueryFromLastTime()
+        {
+            var (coordinator, bar) = OpenEncyclopedia();
+            bar.SearchText = "old query";
+
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+
+            Assert.Equal(string.Empty, bar.SearchText);
+        }
+
+        [Fact]
+        public void Backspace_RemovesTheLastCharacter_AndAnnouncesTheDeletion()
+        {
+            var (coordinator, bar) = OpenEncyclopedia();
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+            coordinator.AppendSearchCharacter('s');
+            coordinator.AppendSearchCharacter('e');
+            coordinator.AppendSearchCharacter('a');
+
+            coordinator.RemoveLastSearchCharacter();
+
+            Assert.Equal("se", bar.SearchText);
+            Assert.Equal("a deleted.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void Results_BrowseAsAList_WithTheirPageType()
+        {
+            var (coordinator, _) = OpenEncyclopedia();
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+            coordinator.AppendSearchCharacter('s');
+            coordinator.AppendSearchCharacter('e');
+            coordinator.AppendSearchCharacter('o');
+
+            coordinator.MoveNext();
+
+            Assert.Equal("Seonon, Hero, 1 of 1", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ChoosingAResult_OpensIt_AndThePageSwapEndsTheSearch()
+        {
+            var (coordinator, bar) = OpenEncyclopedia();
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+            coordinator.AppendSearchCharacter('s');
+            coordinator.AppendSearchCharacter('e');
+            coordinator.AppendSearchCharacter('o');
+            coordinator.MoveNext();
+
+            coordinator.Activate();
+            Assert.Equal(1, bar.SearchResults[0].Opened);
+
+            // The chosen page loads; the search session is over and the page owns the keys.
+            coordinator.OnMovieLoaded("EncyclopediaHeroPage", new FakeArticlePage { TitleText = "Seonon" });
+            Assert.False(coordinator.IsSearchOpen);
+            Assert.StartsWith("Encyclopedia article. Seonon", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ClosingSearch_RestoresTheUnderlyingPage()
+        {
+            var (coordinator, _) = OpenEncyclopedia();
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+
+            coordinator.CloseSearch();
+
+            Assert.False(coordinator.IsSearchOpen);
+            Assert.Equal("Encyclopedia article", _screenReader.Announced.Last().Text);
+        }
+    }
+}

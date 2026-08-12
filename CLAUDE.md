@@ -652,6 +652,16 @@ Rounds 29-30 user-confirmed ("all work perfectly"). The text "you didn't meet th
 - **Settlement pages have the same concept but NO reason property** (`IsSettlementInformationHidden`'s reason is a local; stats masked with the same indicator) — nothing to announce there beyond the masked values. Clan/kingdom pages: no hidden concept (verified).
 - **The mask is `???`** (`str_missing_info_indicator`, Native module_strings) — silent at many screen reader verbosity settings. Encyclopedia pair/stat rows now speak all-question-mark values as **"unknown"** (local to the encyclopedia source, information-preserving).
 
+## Round 32: the deceased-label bug + ENCYCLOPEDIA SEARCH (2026-08-12, 344 tests, deployed)
+
+Round-31 banner/unknown user-confirmed. Their report 1.1 was right — a real bug of ours: **`DeceasedText` is a PERMANENT label** (`str_encyclopedia_deceased`, set for every hero) whose visibility is the separate `IsDead` bool — we announced it unconditionally, so every hero sounded dead. Fix = new generic **gated announce syntax**: `AnnounceProperties` entries may be `"GateBool?Property"` (`"IsDead?DeceasedText"`), spoken only while the gate reads true (BuildAttachParts parses; 2 tests).
+
+**Search shipped (the user's named objective), no widget needed**: decompile revealed **`EncyclopediaNavigatorVM.SearchText`'s SETTER runs the whole search itself** (`RefreshSearch` — lowercases, min 3 chars via `MinCharAmountToShowResults`, fills `SearchResults`); `EncyclopediaSearchResultVM` = `OrgNameText` (clean name; `NameText` carries `<a>` match markup), public FIELD `PageType`, `Execute()` → `GoToLink`. So search is a **synthetic context over the companion**:
+
+- **Slash opens search on any encyclopedia page** (gate: top context's `BackCompanionName` == "EncyclopediaBar"; Slash verified unbound everywhere). Opening clears last time's query. `KnownScreens.EncyclopediaSearch` (public static descriptor): announce SearchText, results list = SearchResults ("OrgNameText, PageType"), Enter/Right opens, TextEchoProperty=SearchText, bare-Space suppressed (Space types).
+- **Typing is captured by NavigationHotkeys** (letters a-z, digits, space, apostrophe, hyphen; Backspace deletes; passive polling — the game's own keys are masked by the encyclopedia's focus layer) → `Coordinator.AppendSearchCharacter`/`RemoveLastSearchCharacter` → `EditSearchQuery` writes the property (the game searches) + echoes via TextEchoComposer at Interrupt.
+- **Session lifecycle**: `TryOpenCompanionSearch`/`IsSearchOpen`/`CloseSearch` (Slash toggles); **any page load auto-ends the session** (choosing a result → GoToLink → movie swap → the new page announces); context liveness rides the companion's IsAlive (encyclopedia close purges it). 8 tests.
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**

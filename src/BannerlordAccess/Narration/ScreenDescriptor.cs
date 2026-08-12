@@ -124,6 +124,9 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// String properties on the ViewModel itself, spoken (in order) right after the screen
         /// name when the screen attaches — the body of a popup/notice. Read live on every use.
+        /// An entry may be gated by a bool: "IsDead?DeceasedText" speaks DeceasedText only
+        /// while IsDead reads true — for labels the game keeps permanently set and merely
+        /// hides visually.
         /// </summary>
         public IReadOnlyList<string> AnnounceProperties { get; set; } = Array.Empty<string>();
 
