@@ -1118,6 +1118,29 @@ namespace BannerlordAccess.Narration
 
             if (tabs == null)
             {
+                // Non-Options tabbed screens (the appearance screen) declare the game's
+                // own tab methods directly; the live source shows the new tab's rows.
+                if (context.Descriptor.TabNextMethod != null && context.Descriptor.TabPreviousMethod != null)
+                {
+                    string method = focusDirection > 0
+                        ? context.Descriptor.TabNextMethod
+                        : context.Descriptor.TabPreviousMethod;
+                    if (ReflectionAccess.InvokeParameterlessMethod(context.ViewModel, method, _log))
+                    {
+                        _playActivationSound?.Invoke();
+                        string? announcement = context.Descriptor.TabAnnounce == null
+                            ? null
+                            : ReflectionAccess.Guard<string?>(_log, "tab announce", null,
+                                () => context.Descriptor.TabAnnounce(context.ViewModel, _log));
+                        if (!string.IsNullOrEmpty(announcement))
+                        {
+                            _screenReader.Announce(announcement!, AnnouncementPriority.Interrupt);
+                        }
+                    }
+
+                    return;
+                }
+
                 // No tab host focused: Tab cycles focus across stacked contexts instead
                 // (settlement menu and its people panel coexist on the same screen).
                 CycleContextFocus(focusDirection);

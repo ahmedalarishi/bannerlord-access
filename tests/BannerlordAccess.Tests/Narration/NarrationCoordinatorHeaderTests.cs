@@ -129,6 +129,39 @@ namespace BannerlordAccess.Tests.Narration
             Assert.StartsWith("Notice. The realm is at peace.", _screenReader.Announced.Last().Text);
         }
 
+        private sealed class FakeTabbedAppearance
+        {
+            public int Tab { get; private set; }
+
+            public void SelectNextTab() => Tab = (Tab + 1) % 7;
+
+            public void SelectPreviousTab() => Tab = (Tab + 6) % 7;
+        }
+
+        [Fact]
+        public void TabKeys_DriveTheDeclaredTabMethods_AndAnnounceTheComposer()
+        {
+            // The appearance screen's tabs are not an Options-style category host; the
+            // descriptor declares the game's own tab methods plus a live announcer.
+            _registry.Register(typeof(FakeTabbedAppearance).FullName!, new ScreenDescriptor("Appearance")
+            {
+                TabNextMethod = "SelectNextTab",
+                TabPreviousMethod = "SelectPreviousTab",
+                TabAnnounce = (vm, log) => $"Tab {((FakeTabbedAppearance)vm).Tab + 1} of 7",
+            });
+            var screen = new FakeTabbedAppearance();
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("FaceGen", screen);
+
+            coordinator.NextTab();
+            Assert.Equal(1, screen.Tab);
+            Assert.Equal("Tab 2 of 7", _screenReader.Announced.Last().Text);
+
+            coordinator.PreviousTab();
+            Assert.Equal(0, screen.Tab);
+            Assert.Equal("Tab 1 of 7", _screenReader.Announced.Last().Text);
+        }
+
         [Fact]
         public void TabFocusSwitch_ResetsThePanelToItsHeader()
         {

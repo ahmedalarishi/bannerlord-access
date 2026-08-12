@@ -204,6 +204,21 @@ namespace BannerlordAccess.Narration
         public TabbedOptionsDescriptor? TabbedOptions { get; set; }
 
         /// <summary>
+        /// For tabbed screens that are NOT an Options-style category host (the appearance
+        /// screen): the parameterless methods Tab and Shift+Tab invoke on the ViewModel
+        /// (the game's own SelectNextTab/SelectPreviousTab), with TabAnnounce composing
+        /// the live "which tab am I on" line afterwards. The screen's list source is
+        /// expected to re-read the active tab's rows on its own (live re-query).
+        /// </summary>
+        public string? TabNextMethod { get; set; }
+
+        /// <summary>See TabNextMethod.</summary>
+        public string? TabPreviousMethod { get; set; }
+
+        /// <summary>Live announcer for the active tab after a switch ("Hair, 6 of 7").</summary>
+        public Func<object, LogService, string?>? TabAnnounce { get; set; }
+
+        /// <summary>
         /// Overlays (tutorial hints, objectives, toasts) float over gameplay: they never own
         /// the navigation stack and only speak when a declared property changes.
         /// </summary>

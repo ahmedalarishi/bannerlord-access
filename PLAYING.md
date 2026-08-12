@@ -232,6 +232,35 @@ At the hideout, the arrival menu offers Attack and Leave. Attack starts a normal
 
 After the victory conversations, a chest menu continues the story, your brother asks you to choose a family name (a text dialog with typing echoed), and then the banner editor opens. It is a visual design screen, so just press Enter to accept the default banner and continue. The campaign proper begins there.
 
+## The appearance screen
+
+Press V on the campaign map, or reach the appearance stage of character creation —
+both are the same screen with the same keys.
+
+The first row is the category row: it reads where you are, for example "Body, 1 of 7",
+and Left and Right on it switch between Body, Face, Eyes, Nose, Mouth, Hair, and
+Tattoo. Tab and Shift plus Tab switch categories from anywhere.
+
+Below it, the active category's rows:
+
+- Gender (on Body): Left or Right toggles male and female where the game allows it.
+- Colors (skin, hair, tattoo): Left and Right move through the palette, and every
+  color is named from its actual value: "Hair color: auburn, 5 of 20", black, brown,
+  blonde, gray, red, and so on. Works with any culture's palette.
+- Sliders: each reads its own name and value both ways, "Nose width: 40 percent,
+  medium". Left and Right adjust; changes apply immediately.
+- Pickers (voice, teeth, eyebrows): "option 2 of 5" with Left and Right; on the voice
+  row, Space plays the current voice sample.
+- Styles (hair, beard, tattoo): the game gives them no names, so they read as honest
+  positions, "Hair style: 3 of 12"; Left and Right try the previous or next style.
+- Flip hair: a toggle.
+
+At the end of every category: Undo, Redo, Randomize this category, Randomize
+everything, Reset this category, Reset everything — Space presses them.
+
+Enter confirms and closes (or continues to the next stage during character creation);
+Escape cancels (or goes back a stage).
+
 ## The clan screen
 
 Press L on the campaign map. The screen announces your clan's name, then everything
@@ -319,6 +348,5 @@ effects like coins and equipping.
 - Selling and category filters in the trade screen.
 - The deployment screen before larger battles, and spectator controls after falling.
 - The banner editor announces itself but its design controls are not narrated; Enter accepts the default banner.
-- Character appearance customization (announced but skipped with sensible defaults).
 - Toast notifications on the campaign map.
 - Audio beacons for moving enemies in combat, planned as a spatial audio feature.
