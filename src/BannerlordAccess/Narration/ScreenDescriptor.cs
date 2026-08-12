@@ -93,6 +93,25 @@ namespace BannerlordAccess.Narration
         public IReadOnlyList<string> ItemActivateAnnounceProperties { get; set; } = Array.Empty<string>();
 
         /// <summary>
+        /// String properties on the ViewModel ITSELF announced after a successful item
+        /// activation — the card popup's live ActionResult (what the current selection
+        /// will do). Host-level counterpart of ItemActivateAnnounceProperties.
+        /// </summary>
+        public IReadOnlyList<string> ActivateAnnounceScreenProperties { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// After a successful item activation, if this property on the ViewModel holds a
+        /// popup whose IsVisible reads true, a synthetic context opens over it — embedded
+        /// popups (the clan screen's card selection) never load a movie of their own, so
+        /// the universal hook cannot see them. The context lives on a visibility probe
+        /// and pops the moment the game hides the popup (native Done or Escape).
+        /// </summary>
+        public string? ActivationPopupProperty { get; set; }
+
+        /// <summary>How the activation popup narrates once open.</summary>
+        public ScreenDescriptor? ActivationPopupDescriptor { get; set; }
+
+        /// <summary>
         /// String properties read whenever the focused item is announced while it IS the
         /// current selection (browse or right after selecting) — mirrors detail text that
         /// stays visible on screen for the selected option. Requires ItemSelectedProperty.

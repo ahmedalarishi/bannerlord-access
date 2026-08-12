@@ -731,30 +731,51 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The clan screen's four tabs flattened into one browsable list (the party-roster
         /// pattern): each section holds one of the tab lists, labeled on its first entry,
-        /// with per-section detail properties appended when non-empty. Read live per call.
+        /// with per-section detail properties appended when non-empty and a per-section
+        /// Space action (gated on the item's own visible/enabled flags; a failing gate is
+        /// a quiet no-op). Actions that open the embedded card popup are handled by the
+        /// descriptor's ActivationPopup mechanics. Read live per call.
         /// </summary>
-        private static readonly (string Label, string ListPath, string[] ExtraProps)[] ClanSections =
+        private static readonly
+            (string Label, string ListPath, string[] ExtraProps,
+             string? ActivateMethod, string? VisibleGate, string? EnabledGate)[] ClanSections =
         {
-            ("Family", "ClanMembers.Family", new[] { "LocationText", "CurrentActionText" }),
-            ("Companions", "ClanMembers.Companions", new[] { "LocationText", "CurrentActionText" }),
-            ("Parties", "ClanParties.Parties", new[] { "PartySizeText", "PartyLocationText", "InArmyText" }),
-            ("Caravans", "ClanParties.Caravans", new[] { "PartySizeText", "PartyLocationText" }),
-            ("Garrisons", "ClanParties.Garrisons", new[] { "PartySizeText", "PartyLocationText" }),
-            ("Fiefs", "ClanFiefs.Settlements", new string[0]),
-            ("Castles", "ClanFiefs.Castles", new string[0]),
-            ("Workshops", "ClanIncome.Incomes", new[] { "Location", "IncomeValueText" }),
-            ("Supporters", "ClanIncome.SupporterGroups", new[] { "TotalInfluence" }),
-            ("Alleys", "ClanIncome.Alleys", new[] { "Location", "IncomeValueText" }),
+            ("Family", "ClanMembers.Family",
+                new[] { "LocationText", "CurrentActionText", "RelationToMainHeroText", "GovernorOfText" },
+                "ExecuteTalk", "IsTalkVisible", "IsTalkEnabled"),
+            ("Companions", "ClanMembers.Companions",
+                new[] { "LocationText", "CurrentActionText", "RelationToMainHeroText", "GovernorOfText" },
+                "ExecuteTalk", "IsTalkVisible", "IsTalkEnabled"),
+            ("Parties", "ClanParties.Parties",
+                new[] { "PartySizeText", "PartyLocationText", "InArmyText" },
+                "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled"),
+            ("Caravans", "ClanParties.Caravans",
+                new[] { "PartySizeText", "PartyLocationText" },
+                "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled"),
+            ("Garrisons", "ClanParties.Garrisons",
+                new[] { "PartySizeText", "PartyLocationText" },
+                "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled"),
+            ("Fiefs", "ClanFiefs.Settlements", new string[0],
+                "ExecuteSendMembers", null, "IsSendMembersEnabled"),
+            ("Castles", "ClanFiefs.Castles", new string[0],
+                "ExecuteSendMembers", null, "IsSendMembersEnabled"),
+            ("Workshops", "ClanIncome.Incomes", new[] { "Location", "IncomeValueText" },
+                "ExecuteManageWorkshop", null, null),
+            ("Supporters", "ClanIncome.SupporterGroups", new[] { "TotalInfluence" },
+                null, null, null),
+            ("Alleys", "ClanIncome.Alleys", new[] { "Location", "IncomeValueText" },
+                "ExecuteManageAlley", null, null),
         };
 
         private static ListSource? CreateClanSource(object viewModel, Services.LogService log)
         {
-            List<(object Item, string Section, string[] ExtraProps, bool First)> Flatten()
+            List<(object Item, int Section, bool First)> Flatten()
             {
-                var flat = new List<(object, string, string[], bool)>();
-                foreach ((string label, string listPath, string[] extraProps) in ClanSections)
+                var flat = new List<(object, int, bool)>();
+                for (int sectionIndex = 0; sectionIndex < ClanSections.Length; sectionIndex++)
                 {
-                    if (!(ReflectionAccess.ReadProperty<object>(viewModel, listPath, log)
+                    if (!(ReflectionAccess.ReadProperty<object>(
+                            viewModel, ClanSections[sectionIndex].ListPath, log)
                         is System.Collections.IList items))
                     {
                         continue;
@@ -768,7 +789,7 @@ namespace BannerlordAccess.Narration
                             continue;
                         }
 
-                        flat.Add((item, label, extraProps, first));
+                        flat.Add((item, sectionIndex, first));
                         first = false;
                     }
                 }
@@ -776,11 +797,12 @@ namespace BannerlordAccess.Narration
                 return flat;
             }
 
-            string TextFor((object Item, string Section, string[] ExtraProps, bool First) entry)
+            string TextFor((object Item, int Section, bool First) entry)
             {
+                var section = ClanSections[entry.Section];
                 string name = ReflectionAccess.ReadProperty<string>(entry.Item, "Name", log) ?? "Entry";
                 var parts = new List<string> { name };
-                foreach (string property in entry.ExtraProps)
+                foreach (string property in section.ExtraProps)
                 {
                     string? value = ReflectionAccess.ReadProperty<string>(entry.Item, property, log);
                     if (!string.IsNullOrWhiteSpace(value))
@@ -790,7 +812,7 @@ namespace BannerlordAccess.Narration
                 }
 
                 string text = string.Join(", ", parts);
-                return entry.First ? $"{entry.Section}: {text}" : text;
+                return entry.First ? $"{section.Label}: {text}" : text;
             }
 
             return new ListSource(
@@ -802,13 +824,64 @@ namespace BannerlordAccess.Narration
                 },
                 isDisabledAt: _ => false,
                 isHiddenAt: _ => false,
-                activateAt: _ => { }, // read-only v1; member/party actions come with field feedback
+                activateAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return;
+                    }
+
+                    (object item, int sectionIndex, _) = flat[index];
+                    var section = ClanSections[sectionIndex];
+                    if (section.ActivateMethod == null)
+                    {
+                        return;
+                    }
+
+                    if (section.VisibleGate != null
+                        && !ReflectionAccess.ReadProperty<bool>(item, section.VisibleGate, log))
+                    {
+                        log.Debug($"Clan action '{section.ActivateMethod}' not offered here.");
+                        return;
+                    }
+
+                    if (section.EnabledGate != null
+                        && !ReflectionAccess.ReadProperty<bool>(item, section.EnabledGate, log))
+                    {
+                        log.Debug($"Clan action '{section.ActivateMethod}' currently disabled.");
+                        return;
+                    }
+
+                    ReflectionAccess.InvokeParameterlessMethod(item, section.ActivateMethod, log);
+                },
                 itemAt: index =>
                 {
                     var flat = Flatten();
                     return index >= 0 && index < flat.Count ? flat[index].Item : null;
                 });
         }
+
+        /// <summary>
+        /// The clan screen's embedded card selection (new party leader, members to send,
+        /// workshop and alley management): Space selects a card, the popup's live
+        /// ActionResult describes what the selection will do, and the clan screen's own
+        /// Confirm/Exit are the popup's Done and Cancel while it is visible
+        /// (decompile-verified in GauntletClanScreen).
+        /// </summary>
+        private static readonly ScreenDescriptor ClanCardSelection = new ScreenDescriptor("Selection")
+        {
+            AnnounceProperties = new[] { "Title" },
+            AttachHint = "Up and down browse choices, Space selects, Enter confirms, Escape cancels.",
+            ListPropertyName = "Items",
+            ItemTextProperty = "Title",
+            ItemDisabledProperty = "IsDisabled",
+            ItemSelectedProperty = "IsSelected",
+            ItemActivateMethod = "ExecuteSelect",
+            AnnounceCurrentAfterActivate = true,
+            ActivateAnnounceScreenProperties = new[] { "ActionResult" },
+            SuppressEnterActivation = true,
+        };
 
         /// <summary>
         /// Flattens an encyclopedia article's sections into one browsable list. Shapes:
@@ -1433,17 +1506,24 @@ namespace BannerlordAccess.Narration
             // The clan screen (movie 'ClanScreen', L on the map): all four tabs flattened
             // into one list with section labels — Family, Companions, Parties, Caravans,
             // Garrisons, Fiefs, Castles, Workshops, Supporters, Alleys — read live, so the
-            // game's own tab keys need no mirroring. Read-only v1. Enter stays native
-            // (Confirm closes the screen, decompile-verified), Escape closes too.
+            // game's own tab keys need no mirroring. Space acts on the focused entry
+            // (talk to a member, change a party's leader, send members to a fief, manage
+            // a workshop or alley); actions that open the embedded card selection push
+            // its context automatically. Enter stays native (Confirm closes the screen —
+            // or confirms the popup while it is up), Escape closes too.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.ClanManagementVM",
                 new ScreenDescriptor("Clan")
                 {
                     AnnounceProperties = new[] { "Name", "CurrentRenownText", "CurrentGoldText" },
                     AttachHint = "Up and down browse the clan's members, parties, fiefs, and income. "
-                        + "Read-only for now. Enter or Escape closes.",
+                        + "Space acts on the focused entry where an action exists: talk to a member, "
+                        + "change a party's leader, send members to a fief, manage a workshop. "
+                        + "Enter or Escape closes.",
                     CustomListSource = CreateClanSource,
                     SuppressEnterActivation = true,
+                    ActivationPopupProperty = "CardSelectionPopup",
+                    ActivationPopupDescriptor = ClanCardSelection,
                 });
 
             // The encyclopedia (N on the map and in settlement scenes). Every page swap is

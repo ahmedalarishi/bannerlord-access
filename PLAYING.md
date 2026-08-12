@@ -237,10 +237,23 @@ After the victory conversations, a chest menu continues the story, your brother 
 Press L on the campaign map. The screen announces your clan's name, renown, and gold,
 then everything browses as one list with section labels: Family, Companions, Parties,
 Caravans, Garrisons, Fiefs, Castles, Workshops, Supporters, and Alleys. Each entry
-reads its name plus its details, for example a family member's location and current
-activity, or a party's size and whereabouts. Empty sections are skipped. Everything is
-read-only for now (roles, party management, and governor assignment come later). Enter
-or Escape closes the screen.
+reads its name plus its details, for example a family member's location, current
+activity, and relation to you, or a party's size and whereabouts. Empty sections are
+skipped.
+
+Space acts on the focused entry where the game offers an action:
+
+- On a family member or companion: talk to them (when they are with you or nearby).
+- On a party, caravan, or garrison: change its leader.
+- On a fief: send clan members there.
+- On a workshop or alley: manage it.
+
+Actions that need a choice open the game's selection popup, which reads its question
+and browses as a list of candidates. Space selects a candidate and reads what the
+selection will do; Enter confirms it, Escape cancels. When nothing happens on Space,
+the action is not available for that entry right now.
+
+Enter or Escape closes the clan screen itself.
 
 ## The encyclopedia
 
@@ -298,7 +311,7 @@ effects like coins and equipping.
 ## What is not done yet
 
 - The kingdom (K) and character sheet (C) panels. They open but are not narrated yet; Escape closes them.
-- The encyclopedia's filters and sorting; the clan screen's actions (roles, party management, governors).
+- The encyclopedia's filters and sorting; the clan screen's role assignment and finance summary rows.
 - Selling and category filters in the trade screen.
 - The deployment screen before larger battles, and spectator controls after falling.
 - The banner editor announces itself but its design controls are not narrated; Enter accepts the default banner.

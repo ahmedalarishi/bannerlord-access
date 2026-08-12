@@ -747,27 +747,102 @@ namespace BannerlordAccess.Narration
         private void ActivateItemOn(NarrationContext context)
         {
             ActivationResult result = context.Navigator!.Activate();
-            if (result.Activated)
-            {
-                // The mouse path plays button audio at the widget layer we bypass;
-                // this is the same call the game's views make (experimental).
-                _playActivationSound?.Invoke();
-            }
-
             if (!result.Activated)
             {
                 _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
+                return;
             }
-            else if (context.Descriptor.AnnounceCurrentAfterActivate)
+
+            // The mouse path plays button audio at the widget layer we bypass;
+            // this is the same call the game's views make (experimental).
+            _playActivationSound?.Invoke();
+
+            if (TryOpenActivationPopup(context))
+            {
+                return; // the popup announced itself; it owns the keys now
+            }
+
+            if (context.Descriptor.AnnounceCurrentAfterActivate)
             {
                 // The item changed state in place — speak the new state (selected-item
-                // details included), plus any activate-only detail texts.
+                // details included), plus any activate-only detail texts and the
+                // screen-level result of the action.
                 var parts = new List<string> { ComposeCurrentItemAnnouncement(context, context.Navigator.ReadCurrent()) };
                 AppendItemProperties(parts, context, context.Descriptor.ItemActivateAnnounceProperties);
+                AppendScreenProperties(parts, context);
                 _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.Interrupt);
             }
 
             // Otherwise stay silent on success: the incoming screen announces itself.
+        }
+
+        private void AppendScreenProperties(List<string> parts, NarrationContext context)
+        {
+            foreach (string propertyName in context.Descriptor.ActivateAnnounceScreenProperties)
+            {
+                string? value = ReflectionAccess.ReadProperty<string>(context.ViewModel, propertyName, _log);
+                if (!string.IsNullOrEmpty(value))
+                {
+                    parts.Add(value!);
+                }
+            }
+        }
+
+        /// <summary>
+        /// An activation may open an embedded popup (the clan card selection) — one that
+        /// never loads a movie of its own. If the declared popup is now visible, push a
+        /// synthetic context over it whose liveness IS the popup's visibility: the game
+        /// closing it (native Done or Escape) purges the context on the next action.
+        /// </summary>
+        private bool TryOpenActivationPopup(NarrationContext context)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            if (descriptor.ActivationPopupProperty == null || descriptor.ActivationPopupDescriptor == null)
+            {
+                return false;
+            }
+
+            object? popup = ReflectionAccess.ReadProperty<object>(
+                context.ViewModel, descriptor.ActivationPopupProperty, _log);
+            if (popup == null || !ReflectionAccess.ReadProperty<bool>(popup, "IsVisible", _log))
+            {
+                return false;
+            }
+
+            foreach (NarrationContext existing in _contexts)
+            {
+                if (ReferenceEquals(existing.ViewModel, popup))
+                {
+                    return false; // already open
+                }
+            }
+
+            Func<bool> parentAlive = context.IsAlive;
+            bool PopupLive() =>
+                ReflectionAccess.Guard(_log, "popup parent liveness probe", false, parentAlive)
+                && ReflectionAccess.ReadProperty<bool>(popup, "IsVisible", _log);
+
+            ScreenDescriptor popupDescriptor = descriptor.ActivationPopupDescriptor;
+            var popupContext = new NarrationContext(popup, popupDescriptor, PopupLive, PopupLive);
+            ListSource? source;
+            if (popupDescriptor.CustomListSource != null)
+            {
+                source = ReflectionAccess.Guard<ListSource?>(_log, "popup list source", null,
+                    () => popupDescriptor.CustomListSource(popup, _log));
+            }
+            else
+            {
+                source = ViewModelListSourceFactory.TryCreate(popup, popupDescriptor, _log);
+            }
+
+            popupContext.Source = source;
+            popupContext.Navigator = source == null ? null : new ListNavigator(source);
+            SeedTextEchoState(popupContext);
+            _contexts.Add(popupContext);
+            _focusOffset = 0;
+            _log.Info($"Embedded popup opened: '{popupDescriptor.ScreenName}' ({popup.GetType().Name}).");
+            _screenReader.Announce(ComposeParts(BuildAttachParts(popupContext)), AnnouncementPriority.High);
+            return true;
         }
 
         /// <summary>

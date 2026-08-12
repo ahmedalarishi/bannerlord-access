@@ -662,6 +662,15 @@ Round-31 banner/unknown user-confirmed. Their report 1.1 was right — a real bu
 - **Typing is captured by NavigationHotkeys** (letters a-z, digits, space, apostrophe, hyphen; Backspace deletes; passive polling — the game's own keys are masked by the encyclopedia's focus layer) → `Coordinator.AppendSearchCharacter`/`RemoveLastSearchCharacter` → `EditSearchQuery` writes the property (the game searches) + echoes via TextEchoComposer at Interrupt.
 - **Session lifecycle**: `TryOpenCompanionSearch`/`IsSearchOpen`/`CloseSearch` (Slash toggles); **any page load auto-ends the session** (choosing a result → GoToLink → movie swap → the new page announces); context liveness rides the companion's IsAlive (encyclopedia close purges it). 8 tests.
 
+## Round 33: clan screen in depth — actions + the embedded-popup mechanic (2026-08-12, 349 tests, deployed; awaiting field test)
+
+Round-32 user-confirmed (deceased gate verified on the player character's parents vs the character; search "works perfectly"). Their pick: clan in depth. Decompile-verified action surface: `ClanLordItemVM.ExecuteTalk` (gates IsTalkVisible/IsTalkEnabled; also ExecuteRecall/Rename/ShowOnMap for later), `ClanPartyItemVM.ExecuteChangeLeader` (gates ...Visible/Enabled), `ClanSettlementItemVM.ExecuteSendMembers` (IsSendMembersEnabled), `ClanFinanceWorkshopItemVM.ExecuteManageWorkshop` (+ExecuteToggleWarehouseUsage later), `ClanFinanceAlleyItemVM.ExecuteManageAlley`. All the choice flows funnel into **`ClanCardSelectionPopupVM`** (`Title`, `Items` of cards with Title/IsDisabled/IsSelected/`ExecuteSelect()`, live **`ActionResult`** describing the current choice, IsVisible/IsDoneEnabled, ExecuteDone/Cancel) — **embedded in the ClanScreen movie** (never LoadMovie'd), with the screen's own Confirm/Exit acting as the popup's Done/Cancel while visible (GauntletClanScreen decompile).
+
+New generic mechanics (5 tests):
+- **`ActivationPopupProperty` + `ActivationPopupDescriptor`**: after a successful item activation, if the declared property's popup reads IsVisible, a **synthetic context** pushes over it (the search-session pattern generalized to embedded popups) — its liveness IS the visibility probe, so native Done/Escape closing the popup purges the context on the next action. Candidate future user: the Options screen's embedded brightness/exposure popups (the long-deferred round-6 gap).
+- **`ActivateAnnounceScreenProperties`**: host-level properties announced after item activation (the popup's ActionResult after Space on a card: "Aldric, selected, 1 of 2. Aldric will lead the garrison.").
+- Clan sections now carry per-section Space actions with visible/enabled gates (quiet no-op + Debug log when gated off); member lines gained RelationToMainHeroText/GovernorOfText.
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
