@@ -643,6 +643,15 @@ User's three-part menu design, all shipped (10 new tests):
 2. **Home = jump to the header text from anywhere; End = jump to the last item** (`FocusHeader`/`FocusLast` + `ListNavigator.MoveToLast()`; End goes through AnnounceMoveResult so ItemFocusMethod fires — End on the save screen selects the last save properly). Home/End verified UNBOUND in the panel categories, missions, and map before taking them.
 3. **Focus always starts at the top**: verified by CODE that both bracket navigators already reset on category switch (Mission + MapTravel null the selection when it leaves the category — returning to Items starts at nearest, "1 of N"); the one real gap was Tab focus-cycling between stacked contexts remembering positions — now resets the newly-focused panel to its header.
 
+## Round 31: the unmet-hero banner + masked-value speech (2026-08-12, 334 tests, deployed)
+
+Rounds 29-30 user-confirmed ("all work perfectly"). The text "you didn't meet this hero yet" stood on a hero page and went unspoken. Decompile-verified:
+
+- **`EncyclopediaHeroPageVM.InfoHiddenReasonText`** carries the reason (`CampaignUIHelper.IsHeroInformationHidden`); now in the hero page's AnnounceProperties (with **`DeceasedText`** — the death notice — added in the same pass; both read empty and skip when inapplicable).
+- **2.1 answered from code**: for unmet heroes the game KEEPS the stat rows but masks values — `Age`/`Occupation`/`Relation` are literally `IsInformationHidden ? "???" : real`, and skills are skipped entirely. The information is withheld by game design until you meet them (the user's earlier silent experience also predated round 29's page lists).
+- **Settlement pages have the same concept but NO reason property** (`IsSettlementInformationHidden`'s reason is a local; stats masked with the same indicator) — nothing to announce there beyond the masked values. Clan/kingdom pages: no hidden concept (verified).
+- **The mask is `???`** (`str_missing_info_indicator`, Native module_strings) — silent at many screen reader verbosity settings. Encyclopedia pair/stat rows now speak all-question-mark values as **"unknown"** (local to the encyclopedia source, information-preserving).
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**

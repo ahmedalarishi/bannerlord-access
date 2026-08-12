@@ -264,6 +264,13 @@ works like pages:
   the article text.
 - Escape closes the encyclopedia.
 
+The encyclopedia only tells you what your character actually knows. A hero you have
+not met announces the reason ("You haven't met this hero yet") after their name, and
+their hidden stats (age, occupation, your relation) read as "unknown" until you meet
+them; skills stay hidden entirely. The same applies to settlements you know little
+about: their numbers read as "unknown" until you learn them. A dead hero's page
+announces their death notice.
+
 Not narrated yet inside the encyclopedia: the search box, filters and sorting, hero
 skill and trait icons, and troop upgrade trees.
 

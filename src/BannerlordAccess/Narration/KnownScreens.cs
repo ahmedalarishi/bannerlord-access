@@ -877,7 +877,8 @@ namespace BannerlordAccess.Narration
                     {
                         string definition =
                             ReflectionAccess.ReadProperty<string>(entry.Item, "Definition", log) ?? string.Empty;
-                        string value = ReflectionAccess.ReadProperty<string>(entry.Item, "Value", log) ?? string.Empty;
+                        string value = DescribeMaskedValue(
+                            ReflectionAccess.ReadProperty<string>(entry.Item, "Value", log) ?? string.Empty);
                         text = string.IsNullOrWhiteSpace(definition) ? value : $"{definition}: {value}";
                         break;
                     }
@@ -896,8 +897,8 @@ namespace BannerlordAccess.Narration
                     {
                         string type = ReflectionAccess.ReadProperty<string>(
                             entry.Item, "TypeString", log) ?? string.Empty;
-                        string stat = ReflectionAccess.ReadProperty<string>(
-                            entry.Item, "StatText", log) ?? string.Empty;
+                        string stat = DescribeMaskedValue(ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "StatText", log) ?? string.Empty);
                         text = string.IsNullOrWhiteSpace(type) ? stat : $"{type}: {stat}";
                         break;
                     }
@@ -939,6 +940,31 @@ namespace BannerlordAccess.Narration
                     var flat = Flatten();
                     return index >= 0 && index < flat.Count ? flat[index].Item : null;
                 });
+        }
+
+        /// <summary>
+        /// The game masks stats it withholds (an unmet hero's age, an unvisited town's
+        /// numbers) with its "???" indicator (str_missing_info_indicator, verified) —
+        /// which many screen reader verbosity settings render as silence. Speak the
+        /// word instead; everything else passes through.
+        /// </summary>
+        private static string DescribeMaskedValue(string value)
+        {
+            string trimmed = value.Trim();
+            if (trimmed.Length == 0)
+            {
+                return value;
+            }
+
+            foreach (char character in trimmed)
+            {
+                if (character != '?')
+                {
+                    return value;
+                }
+            }
+
+            return "unknown";
         }
 
         private static readonly (string, string, string, string?)[] EncyclopediaForwardEntry =
@@ -1465,7 +1491,14 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaHeroPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, hero")
                 {
-                    AnnounceProperties = new[] { "NameText", "InformationText", "LastSeenText" },
+                    // InfoHiddenReasonText carries "you haven't met this hero" (verified:
+                    // IsHeroInformationHidden); DeceasedText the death notice. Both read
+                    // empty and skip when they don't apply. For unmet heroes the game
+                    // masks stat values with its "???" indicator (spoken as "unknown").
+                    AnnounceProperties = new[]
+                    {
+                        "NameText", "InfoHiddenReasonText", "DeceasedText", "InformationText", "LastSeenText",
+                    },
                     AttachHint = PageHint,
                     CompanionListEntries = EncyclopediaForwardEntry,
                     CustomListSource = (vm, log) => CreateEncyclopediaPageSource(vm, log, EncyclopediaHeroSections),
