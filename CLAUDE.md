@@ -360,7 +360,7 @@ Tutorial hints stayed silent through two fix rounds; the diagnostic logging pinn
 
 - **Ctrl+O** (user request; first modifier-combo key per the convention): re-announces every live overlay's full state on demand — the training field speaks its leave instruction + current objective; "No objectives." when nothing composes. Works everywhere including missions (checked before the context gate in NavigationHotkeys).
 - Keycap-icon speech (`General\Keys\X` img tags → spoken key names, camel-case split) + the StepCountText "DISABLED" sentinel filter + overlay attach announcements all user-verified this round.
-- **Current keymap summary**: arrows move/browse (Up past top re-reads context), Space activates (suppressed where the game owns it), digits choose conversation answers, Enter/Escape native per screen, Tab/Shift+Tab option categories, F6-F9 status (map + character creation), Ctrl+O objectives.
+- **Current keymap summary**: arrows move/browse (the screen's text is a header POSITION above item 1 — Up lands on it, Down re-enters at "1 of X"), Home = header text, End = last item, Space activates (suppressed where the game owns it), digits choose conversation answers, Enter/Escape native per screen, Tab/Shift+Tab option categories (focus resets to top on panel switches), F6-F9 status (map + character creation), Ctrl+O objectives.
 
 ## Mission 3D navigation shipped (2026-07-17, 193 tests, deployed; awaiting in-game test)
 
@@ -634,6 +634,14 @@ Left-goes-back user-confirmed. Their next asks, both shipped: Right opens entrie
 - **`CompanionListEntries`** (`(Label, Companion, Method, EnabledProperty)[]`): control entries prepended to the navigable list, activated via the named companion — live-checked (dead/missing companion or false enabled-flag → ", disabled" + refusal). The coordinator wraps whatever source exists (custom, factory, or none — a page with no list still gets a browsable control list).
 - **Article pages now carry a real page list**: `CreateEncyclopediaPageSource` flattens per-page sections with shapes — "link" (NameText/ExecuteLink — heroes, clans, kingdoms, settlements all navigable; `EncyclopediaFamilyMemberVM : HeroVM` so family rows add Role), "pair" (Definition: Value — hero Stats, ClanInfo), "history" (time: event), "stat" (settlement facts), scalars (Leader/Owner/Faction/ParentKingdom/BoundSettlement as "Label: name" single entries). Hero/clan/kingdom/settlement pages get full section maps; concept/unit pages get the Forward entry only (inline text links + troop trees deferred).
 - The encyclopedia is now a connected browsable graph: hero → clan → fiefs → notables → onward, all by arrows + Enter/Right + Left-back.
+
+## Round 30: the header position, Home/End, and focus-reset (2026-08-12, 334 tests, deployed)
+
+User's three-part menu design, all shipped (10 new tests):
+
+1. **The screen's text is now a real POSITION above the first item** (was: the Up-past-top gesture). Up from item 1 — or from a fresh screen — lands ON the header and reads the context (no hint); Down re-enters at "1 of X" (numbering unchanged, header never counted); Up at the header stays and re-reads. `ListNavigator.MoveToHeader()` + coordinator MovePrevious rework. List-less screens keep their full re-read (hint included) on every arrow.
+2. **Home = jump to the header text from anywhere; End = jump to the last item** (`FocusHeader`/`FocusLast` + `ListNavigator.MoveToLast()`; End goes through AnnounceMoveResult so ItemFocusMethod fires — End on the save screen selects the last save properly). Home/End verified UNBOUND in the panel categories, missions, and map before taking them.
+3. **Focus always starts at the top**: verified by CODE that both bracket navigators already reset on category switch (Mission + MapTravel null the selection when it leaves the category — returning to Items starts at nearest, "1 of N"); the one real gap was Tab focus-cycling between stacked contexts remembering positions — now resets the newly-focused panel to its header.
 
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 

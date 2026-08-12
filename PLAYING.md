@@ -36,7 +36,8 @@ With this set, holding the block key automatically blocks in the direction of th
 ## Menus and screens
 
 - Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
-- Pressing Up past the top item re-reads the screen title and context.
+- The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered.
+- Home: jump straight to that text line from anywhere in the list and hear it again. End: jump to the last item.
 - Enter: activate the focused item.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes).
 - Escape: the game's own back or cancel.

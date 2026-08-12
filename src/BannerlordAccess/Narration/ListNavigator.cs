@@ -41,6 +41,26 @@ namespace BannerlordAccess.Narration
 
         public string MovePrevious() => Move(-1);
 
+        /// <summary>
+        /// Moves to the header position above the first item — the seat of the screen's
+        /// own text (the caller announces it; this list knows only items). Down from
+        /// here enters the list at item one.
+        /// </summary>
+        public void MoveToHeader() => _currentAbsoluteIndex = -1;
+
+        /// <summary>Focus the last visible item and compose its announcement (the End key).</summary>
+        public string MoveToLast()
+        {
+            List<int> visible = GetVisibleIndices();
+            if (visible.Count == 0)
+            {
+                return EmptyMenuAnnouncement;
+            }
+
+            _currentAbsoluteIndex = visible[visible.Count - 1];
+            return ComposeAnnouncement(visible, visible.Count - 1);
+        }
+
         /// <summary>Focus the item at a zero-based visible position without announcing.</summary>
         public bool TryFocusVisiblePosition(int visiblePosition)
         {

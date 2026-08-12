@@ -63,6 +63,16 @@ namespace BannerlordAccess.Input
             {
                 _coordinator.AdjustCurrent(+1);
             }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Home))
+            {
+                // Jump to the screen's text above the first item (re-listen to the
+                // title/question/article); Down from there enters the list at item one.
+                _coordinator.FocusHeader();
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.End))
+            {
+                _coordinator.FocusLast();
+            }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Tab))
             {
                 bool shiftHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift)

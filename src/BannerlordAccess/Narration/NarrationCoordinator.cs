@@ -374,16 +374,63 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            // Up past the top re-reads the screen context (a conversation's speaker and
-            // line, a menu's title and description) — user-requested review gesture.
-            if (context.Navigator != null && context.Navigator.IsAtStart)
+            // The screen's own text is a real position ABOVE the first item (user
+            // design): Up from the first item — or from nowhere — lands on it and reads
+            // it; Down re-enters the list at item one. List-less screens keep their
+            // full re-read (hint included) on every arrow.
+            if (IsListUsable(context)
+                && (context.Navigator!.CurrentIndex < 0 || context.Navigator.IsAtStart))
             {
+                context.Navigator.MoveToHeader();
                 _screenReader.Announce(
                     ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.Interrupt);
                 return;
             }
 
             AnnounceMoveResult(context, navigator => navigator.MovePrevious());
+        }
+
+        /// <summary>
+        /// Home: jump to the header position and read the screen's text; on list-less
+        /// screens, the usual full re-read.
+        /// </summary>
+        public void FocusHeader()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null || !context.IsAvailable())
+            {
+                return;
+            }
+
+            if (IsListUsable(context))
+            {
+                context.Navigator!.MoveToHeader();
+                _screenReader.Announce(
+                    ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>End: jump to the last item; on list-less screens, the usual full re-read.</summary>
+        public void FocusLast()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null || !context.IsAvailable())
+            {
+                return;
+            }
+
+            AnnounceMoveResult(context, navigator => navigator.MoveToLast());
+        }
+
+        private bool IsListUsable(NarrationContext context)
+        {
+            return context.Navigator != null
+                && ReflectionAccess.Guard(_log, "list emptiness check", 0, () => context.Source?.Count() ?? 0) > 0;
         }
 
         public void ReadCurrent() => MoveOrReread(navigator => navigator.ReadCurrent());
@@ -910,6 +957,9 @@ namespace BannerlordAccess.Narration
                 if (context.IsAvailable() && hasItems)
                 {
                     _focusOffset = candidate;
+                    // Entering a list always starts at the top (user rule): a panel
+                    // revisited via Tab must not resume at a stale position.
+                    context.Navigator?.MoveToHeader();
                     // Auxiliary panels attach silently, so their hint speaks here instead.
                     string announcement =
                         context.Descriptor.IsAuxiliary && !string.IsNullOrEmpty(context.Descriptor.AttachHint)
@@ -972,8 +1022,7 @@ namespace BannerlordAccess.Narration
             // with no choices), re-reads its live content instead of saying "Menu is empty".
             // The hint stays included here: arrows are a deliberate review gesture and the
             // hint says how to proceed.
-            bool listUsable = context.Navigator != null
-                && ReflectionAccess.Guard(_log, "list emptiness check", 0, () => context.Source?.Count() ?? 0) > 0;
+            bool listUsable = IsListUsable(context);
             string announcement;
             if (listUsable)
             {

@@ -219,6 +219,33 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void MoveToHeader_ClearsFocus_AndNextEntersAtItemOne()
+        {
+            var navigator = CreateNavigator(MainMenuItems());
+            navigator.MoveNext();
+            navigator.MoveNext(); // Custom Battle
+
+            navigator.MoveToHeader();
+
+            Assert.True(navigator.CurrentIndex < 0);
+            Assert.Equal("Campaign, 1 of 5", navigator.MoveNext());
+        }
+
+        [Fact]
+        public void MoveToLast_FocusesTheLastVisibleItem()
+        {
+            var navigator = CreateNavigator(MainMenuItems());
+            Assert.Equal("Exit, 5 of 5", navigator.MoveToLast());
+        }
+
+        [Fact]
+        public void MoveToLast_OnAnEmptyList_AnnouncesEmptyMenu()
+        {
+            var navigator = CreateNavigator(new List<Item>());
+            Assert.Equal("Menu is empty", navigator.MoveToLast());
+        }
+
+        [Fact]
         public void ReadCurrent_RepeatsCurrentItemWithoutMoving()
         {
             var navigator = CreateNavigator(MainMenuItems());
