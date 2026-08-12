@@ -810,6 +810,190 @@ namespace BannerlordAccess.Narration
                 });
         }
 
+        /// <summary>
+        /// Flattens an encyclopedia article's sections into one browsable list. Shapes:
+        /// "link" (NameText, opens via ExecuteLink), "familylink" (link plus Role),
+        /// "pair" (Definition: Value), "history" (time: event), "stat" (TypeString:
+        /// StatText). Scalar sections hold one nested VM (a hero's faction, a
+        /// settlement's owner) and read as "Label: text". Everything re-reads live.
+        /// </summary>
+        private static ListSource CreateEncyclopediaPageSource(
+            object viewModel,
+            Services.LogService log,
+            (string Label, string Path, string Shape, bool Scalar)[] sections)
+        {
+            List<(object Item, string Label, string Shape, bool First)> Flatten()
+            {
+                var flat = new List<(object, string, string, bool)>();
+                foreach ((string label, string path, string shape, bool scalar) in sections)
+                {
+                    object? value = ReflectionAccess.ReadProperty<object>(viewModel, path, log);
+                    if (value == null)
+                    {
+                        continue;
+                    }
+
+                    if (scalar)
+                    {
+                        flat.Add((value, label, shape, true));
+                        continue;
+                    }
+
+                    if (!(value is System.Collections.IList items))
+                    {
+                        continue;
+                    }
+
+                    bool first = true;
+                    foreach (object? item in items)
+                    {
+                        if (item == null)
+                        {
+                            continue;
+                        }
+
+                        flat.Add((item, label, shape, first));
+                        first = false;
+                    }
+                }
+
+                return flat;
+            }
+
+            string TextFor((object Item, string Label, string Shape, bool First) entry)
+            {
+                string text;
+                switch (entry.Shape)
+                {
+                    case "familylink":
+                    {
+                        string name = ReflectionAccess.ReadProperty<string>(entry.Item, "NameText", log) ?? "Entry";
+                        string? role = ReflectionAccess.ReadProperty<string>(entry.Item, "Role", log);
+                        text = string.IsNullOrWhiteSpace(role) ? name : $"{name}, {role}";
+                        break;
+                    }
+
+                    case "pair":
+                    {
+                        string definition =
+                            ReflectionAccess.ReadProperty<string>(entry.Item, "Definition", log) ?? string.Empty;
+                        string value = ReflectionAccess.ReadProperty<string>(entry.Item, "Value", log) ?? string.Empty;
+                        text = string.IsNullOrWhiteSpace(definition) ? value : $"{definition}: {value}";
+                        break;
+                    }
+
+                    case "history":
+                    {
+                        string time = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "HistoryEventTimeText", log) ?? string.Empty;
+                        string body = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "HistoryEventText", log) ?? string.Empty;
+                        text = string.IsNullOrWhiteSpace(time) ? body : $"{time}: {body}";
+                        break;
+                    }
+
+                    case "stat":
+                    {
+                        string type = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "TypeString", log) ?? string.Empty;
+                        string stat = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "StatText", log) ?? string.Empty;
+                        text = string.IsNullOrWhiteSpace(type) ? stat : $"{type}: {stat}";
+                        break;
+                    }
+
+                    default:
+                        text = ReflectionAccess.ReadProperty<string>(entry.Item, "NameText", log) ?? "Entry";
+                        break;
+                }
+
+                return entry.First ? $"{entry.Label}: {text}" : text;
+            }
+
+            return new ListSource(
+                count: () => Flatten().Count,
+                textAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? TextFor(flat[index]) : "Unnamed item";
+                },
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return;
+                    }
+
+                    var entry = flat[index];
+                    if (entry.Shape == "link" || entry.Shape == "familylink")
+                    {
+                        // Opens that entity's page; the movie swap announces it.
+                        ReflectionAccess.InvokeParameterlessMethod(entry.Item, "ExecuteLink", log);
+                    }
+                },
+                itemAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? flat[index].Item : null;
+                });
+        }
+
+        private static readonly (string, string, string, string?)[] EncyclopediaForwardEntry =
+        {
+            ("Forward", "EncyclopediaBar", "ExecuteForward", "IsForwardEnabled"),
+        };
+
+        private static readonly (string, string, string, bool)[] EncyclopediaHeroSections =
+        {
+            ("Stats", "Stats", "pair", false),
+            ("Faction", "Faction", "link", true),
+            ("Mentor", "Master", "link", true),
+            ("Family", "Family", "familylink", false),
+            ("Companions", "Companions", "link", false),
+            ("Allies", "Allies", "link", false),
+            ("More allies", "AdditionalAllies", "link", false),
+            ("Enemies", "Enemies", "link", false),
+            ("More enemies", "AdditionalEnemies", "link", false),
+            ("Settlements", "Settlements", "link", false),
+            ("History", "History", "history", false),
+        };
+
+        private static readonly (string, string, string, bool)[] EncyclopediaClanSections =
+        {
+            ("Clan facts", "ClanInfo", "pair", false),
+            ("Leader", "Leader", "link", true),
+            ("Kingdom", "ParentKingdom", "link", true),
+            ("Members", "Members", "link", false),
+            ("Fiefs", "Settlements", "link", false),
+            ("At war with", "Enemies", "link", false),
+            ("History", "History", "history", false),
+        };
+
+        private static readonly (string, string, string, bool)[] EncyclopediaKingdomSections =
+        {
+            ("Leader", "Leader", "link", true),
+            ("Clans", "Clans", "link", false),
+            ("At war with", "Enemies", "link", false),
+            ("Alliances", "Alliances", "link", false),
+            ("Trade agreements", "TradeAgreements", "link", false),
+            ("Settlements", "Settlements", "link", false),
+            ("History", "History", "history", false),
+        };
+
+        private static readonly (string, string, string, bool)[] EncyclopediaSettlementSections =
+        {
+            ("Owner", "Owner", "link", true),
+            ("Bound to", "BoundSettlement", "link", true),
+            ("Facts", "LeftSideProperties", "stat", false),
+            ("More facts", "RightSideProperties", "stat", false),
+            ("Notables", "NotableCharacters", "link", false),
+            ("Villages", "Settlements", "link", false),
+            ("History", "History", "history", false),
+        };
+
         private static string? ComposeSceneNotification(object viewModel, Services.LogService log)
         {
             if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsShown", log))
@@ -1234,6 +1418,7 @@ namespace BannerlordAccess.Narration
                 descriptor.BackCompanionName = "EncyclopediaBar";
                 descriptor.BackMethod = "ExecuteBack";
                 descriptor.BackEnabledProperty = "IsBackEnabled";
+                descriptor.RightActivatesItem = true; // Right opens like Enter, mirroring Left = back
                 return descriptor;
             }
 
@@ -1242,7 +1427,7 @@ namespace BannerlordAccess.Narration
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia")
                 {
                     AnnounceProperties = new[] { "HomeTitleText" },
-                    AttachHint = "Up and down browse categories, Enter opens one. "
+                    AttachHint = "Up and down browse categories, Enter or Right opens one. "
                         + "Left goes back a page, Escape closes.",
                     ListPropertyName = "Lists",
                     ItemTextProperty = "Name",
@@ -1252,7 +1437,7 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.List.EncyclopediaListVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia list")
                 {
-                    AttachHint = "Up and down browse entries, Enter opens one. "
+                    AttachHint = "Up and down browse entries, Enter or Right opens one. "
                         + "Left goes back a page, Escape closes.",
                     ListPropertyName = "Items",
                     ItemTextProperty = "Name",
@@ -1261,17 +1446,20 @@ namespace BannerlordAccess.Narration
                     ItemActivateMethod = "Execute",
                 }));
 
-            // Encyclopedia detail pages: article text reads on arrival, Up and Down
-            // re-read it, Left goes back. Sub-lists (family members, clan rosters,
-            // troop trees) are future work.
-            const string PageHint = "Up and down re-read this page, Left goes back. "
-                + "Page links are not narrated yet. Escape closes.";
+            // Encyclopedia detail pages: the article text reads on arrival and on Up past
+            // the top; Up and Down browse the page as a list — the Forward control first
+            // (the user's design: bar buttons live on top of the article, the foundation
+            // for page links), then the page's own linked entities and info rows with
+            // section labels. Enter or Right opens the focused entity's page.
+            const string PageHint = "Up and down browse this page, Enter or Right opens an entry, "
+                + "Left goes back. Up past the top re-reads the article. Escape closes.";
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaConceptPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia article")
                 {
                     AnnounceProperties = new[] { "TitleText", "DescriptionText" },
                     AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
                 }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaHeroPageVM",
@@ -1279,6 +1467,8 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "NameText", "InformationText", "LastSeenText" },
                     AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
+                    CustomListSource = (vm, log) => CreateEncyclopediaPageSource(vm, log, EncyclopediaHeroSections),
                 }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaClanPageVM",
@@ -1286,6 +1476,8 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "NameText", "DescriptorText", "InformationText" },
                     AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
+                    CustomListSource = (vm, log) => CreateEncyclopediaPageSource(vm, log, EncyclopediaClanSections),
                 }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaFactionPageVM",
@@ -1293,6 +1485,8 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "NameText", "DescriptorText", "InformationText" },
                     AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
+                    CustomListSource = (vm, log) => CreateEncyclopediaPageSource(vm, log, EncyclopediaKingdomSections),
                 }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaSettlementPageVM",
@@ -1300,6 +1494,9 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "NameText", "CultureText", "OwnerText", "InformationText" },
                     AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
+                    CustomListSource = (vm, log) =>
+                        CreateEncyclopediaPageSource(vm, log, EncyclopediaSettlementSections),
                 }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaUnitPageVM",
@@ -1307,6 +1504,7 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "NameText", "DescriptionText" },
                     AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
                 }));
 
             // The save/load screen (movie 'SaveLoadScreen'; main menu Saved Games, and

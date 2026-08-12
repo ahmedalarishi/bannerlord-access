@@ -626,6 +626,15 @@ Encyclopedia field report: opening categories and reading articles works — but
 - **`BackCompanionName`/`BackMethod`/`BackEnabledProperty`**: Left (before any adjust/drill handling, only when declared) invokes the companion's method — encyclopedia pages wire `ExecuteBack` gated on `IsBackEnabled`. Success is silent (the restored page announces itself via the movie swap) + activation click; disabled/missing → "Nothing to go back to." Drill screens (quests/saves) unaffected — they don't declare it.
 - All eight encyclopedia registrations carry the back wiring + updated hints ("Left goes back a page"). Candidate v2: Right = ExecuteForward, Home key = ExecuteHome.
 
+## Round 29: encyclopedia pages became a walkable graph (2026-08-12, 324 tests, deployed)
+
+Left-goes-back user-confirmed. Their next asks, both shipped: Right opens entries, and — their design — **the bar's Forward button becomes the first entry ON the article, as the foundation for article links** (several things on one article page). New generic mechanics (TDD, 8 new tests):
+
+- **`RightActivatesItem`** on ScreenDescriptor: Right activates the focused item like Enter (drill-into metaphor), opt-in; runs before the adjust path, so value-adjust screens are untouched.
+- **`CompanionListEntries`** (`(Label, Companion, Method, EnabledProperty)[]`): control entries prepended to the navigable list, activated via the named companion — live-checked (dead/missing companion or false enabled-flag → ", disabled" + refusal). The coordinator wraps whatever source exists (custom, factory, or none — a page with no list still gets a browsable control list).
+- **Article pages now carry a real page list**: `CreateEncyclopediaPageSource` flattens per-page sections with shapes — "link" (NameText/ExecuteLink — heroes, clans, kingdoms, settlements all navigable; `EncyclopediaFamilyMemberVM : HeroVM` so family rows add Role), "pair" (Definition: Value — hero Stats, ClanInfo), "history" (time: event), "stat" (settlement facts), scalars (Leader/Owner/Faction/ParentKingdom/BoundSettlement as "Label: name" single entries). Hero/clan/kingdom/settlement pages get full section maps; concept/unit pages get the Forward entry only (inline text links + troop trees deferred).
+- The encyclopedia is now a connected browsable graph: hero → clan → fiefs → notables → onward, all by arrows + Enter/Right + Left-back.
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**

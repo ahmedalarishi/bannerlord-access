@@ -247,18 +247,24 @@ Press N on the campaign map (it also opens in settlement scenes). The encycloped
 works like pages:
 
 - The home page lists the categories (Heroes, Clans, Kingdoms, Settlements, Troops,
-  Concepts). Up and Down browse, Enter opens one.
+  Concepts). Up and Down browse, Enter or Right opens one.
 - A category page lists its entries, each with the value of the current sort column,
-  for example a hero's relation to you. Enter opens the entry's page.
-- An entry's page reads its article: name, description, and key facts. Up and Down
-  re-read the page.
-- Left arrow goes back one page, like a browser's back button, all the way to the
-  home page. When there is nothing to go back to, it says so.
+  for example a hero's relation to you. Enter or Right opens the entry's page.
+- An entry's page reads its article first: name, description, and key facts. Then Up
+  and Down browse the page itself as a list. The first entry is the Forward button
+  (returns to the page you came back from); after it come the page's own contents
+  with section labels: a hero's stats, faction, family, companions, allies, enemies,
+  and history; a clan's leader, members, fiefs, and wars; a kingdom's clans and
+  wars; a settlement's owner, facts, notables, and villages.
+- Anything that is a person, clan, kingdom, or settlement opens with Enter or Right:
+  the encyclopedia is fully connected, so you can walk from a hero to their clan to
+  its fiefs and onward.
+- Left goes back one page, like a browser's back button. Up past the top re-reads
+  the article text.
 - Escape closes the encyclopedia.
 
-Not narrated yet inside the encyclopedia: the search box, filters and sorting, and the
-links and sub-lists on entry pages (a hero's family, a clan's members). Opening
-categories and reading articles works today.
+Not narrated yet inside the encyclopedia: the search box, filters and sorting, hero
+skill and trait icons, and troop upgrade trees.
 
 ## The party screen
 

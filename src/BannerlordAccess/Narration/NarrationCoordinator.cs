@@ -292,6 +292,13 @@ namespace BannerlordAccess.Narration
                     source = ViewModelListSourceFactory.TryCreate(dataSource, descriptor, _log);
                 }
 
+                if (descriptor.CompanionListEntries != null && descriptor.CompanionListEntries.Length > 0)
+                {
+                    // Control entries (Forward) sit on top of the page's own list; a page
+                    // without a list still gets a browsable list of just the controls.
+                    source = WrapWithCompanionEntries(descriptor.CompanionListEntries, source);
+                }
+
                 context.Source = source;
                 context.Navigator = source == null ? null : new ListNavigator(source);
                 if (source?.AdjustAt != null)
@@ -717,6 +724,12 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            if (direction > 0 && context.Descriptor.RightActivatesItem && context.Navigator != null)
+            {
+                ActivateItemOn(context);
+                return;
+            }
+
             if (context.AdjustAt == null || context.Navigator == null)
             {
                 return;
@@ -780,6 +793,70 @@ namespace BannerlordAccess.Narration
 
             _screenReader.Announce("Nothing to go back to.", AnnouncementPriority.Interrupt);
             return true;
+        }
+
+        /// <summary>
+        /// Prepends companion control entries to a page's list source. Entry state is
+        /// read live per call: a dead or missing companion, or a false enabled flag,
+        /// reads as disabled and refuses activation.
+        /// </summary>
+        private ListSource WrapWithCompanionEntries(
+            (string Label, string Companion, string Method, string? EnabledProperty)[] entries,
+            ListSource? inner)
+        {
+            int prefix = entries.Length;
+
+            bool TryGetCompanion(string name, out object viewModel)
+            {
+                viewModel = null!;
+                if (_companions.TryGetValue(name, out CompanionEntry companion)
+                    && ReflectionAccess.Guard(_log, "companion liveness probe", false, companion.IsAlive))
+                {
+                    viewModel = companion.ViewModel;
+                    return true;
+                }
+
+                return false;
+            }
+
+            bool IsEntryDisabled(int index)
+            {
+                var entry = entries[index];
+                if (!TryGetCompanion(entry.Companion, out object companionVm))
+                {
+                    return true;
+                }
+
+                return entry.EnabledProperty != null
+                    && !ReflectionAccess.ReadProperty<bool>(companionVm, entry.EnabledProperty, _log);
+            }
+
+            return new ListSource(
+                count: () => prefix + (inner == null
+                    ? 0
+                    : ReflectionAccess.Guard(_log, "inner list count", 0, () => inner.Count())),
+                textAt: index => index < prefix ? entries[index].Label : inner!.TextAt(index - prefix),
+                isDisabledAt: index => index < prefix
+                    ? ReflectionAccess.Guard(_log, "companion entry state", true, () => IsEntryDisabled(index))
+                    : inner!.IsDisabledAt(index - prefix),
+                isHiddenAt: index => index >= prefix && inner!.IsHiddenAt(index - prefix),
+                activateAt: index =>
+                {
+                    if (index >= prefix)
+                    {
+                        inner!.ActivateAt(index - prefix);
+                        return;
+                    }
+
+                    var entry = entries[index];
+                    if (TryGetCompanion(entry.Companion, out object companionVm))
+                    {
+                        ReflectionAccess.InvokeParameterlessMethod(companionVm, entry.Method, _log);
+                    }
+                },
+                itemAt: index => index < prefix ? null : inner?.ItemAt?.Invoke(index - prefix),
+                adjustAt: null,
+                disabledReasonAt: index => index < prefix ? null : inner?.DisabledReasonAt?.Invoke(index - prefix));
         }
 
         public void NextTab() => SwitchTab(tabs => tabs.NextTabMethod, +1);

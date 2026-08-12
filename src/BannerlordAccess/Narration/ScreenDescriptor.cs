@@ -235,6 +235,21 @@ namespace BannerlordAccess.Narration
         public string? BackMethod { get; set; }
 
         /// <summary>
+        /// Right arrow activates the focused item, like Enter — the drill-into metaphor
+        /// on browse screens (encyclopedia pages). Opt-in: value-adjust screens keep
+        /// Right for adjustment.
+        /// </summary>
+        public bool RightActivatesItem { get; set; }
+
+        /// <summary>
+        /// Control entries prepended to the navigable list, each invoking a method on a
+        /// named companion when activated (the encyclopedia's Forward button on top of
+        /// an article). An entry is disabled — and refuses with ", disabled" — while its
+        /// companion is missing or its EnabledProperty reads false.
+        /// </summary>
+        public (string Label, string Companion, string Method, string? EnabledProperty)[]? CompanionListEntries { get; set; }
+
+        /// <summary>
         /// Optional bool property on the companion gating back (e.g. "IsBackEnabled");
         /// when false, Left says "Nothing to go back to."
         /// </summary>
