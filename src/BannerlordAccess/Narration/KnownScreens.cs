@@ -769,19 +769,22 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Header rows read from the host VM: the leader card and the finance summary the
-        /// game shows outside the tab lists. The *Text properties are the game's own
-        /// LOCALIZED LABELS ("Clan Tier", "Total Income" — verified v1.4.8); the numbers
-        /// live in the int properties beside them.
+        /// game shows outside the tab lists. Most *Text properties are the game's own
+        /// LOCALIZED LABELS ("Total Income" — verified v1.4.8) paired with int values;
+        /// str_clan_tier is the exception, a SELF-CONTAINED "Clan Tier: {TIER} " string
+        /// (field round: pairing it doubled the number as "Clan Tier: 0 : 0").
         /// </summary>
-        private static readonly (string LabelProperty, string Fallback, string ValueProperty)[] ClanSummaryRows =
+        private static readonly
+            (string LabelProperty, string Fallback, string ValueProperty, bool LabelIncludesValue)[]
+            ClanSummaryRows =
         {
-            ("CurrentRenownText", "Clan tier", "CurrentTier"),
-            ("", "Renown", "CurrentRenown"),
-            ("CurrentGoldText", "Gold", "CurrentGold"),
-            ("TotalIncomeText", "Income", "TotalIncome"),
-            ("TotalExpensesText", "Expenses", "TotalExpenses"),
-            ("DailyChangeText", "Daily change", "DailyChange"),
-            ("ExpectedGoldText", "Expected gold", "ExpectedGold"),
+            ("CurrentRenownText", "Clan tier", "CurrentTier", true),
+            ("", "Renown", "CurrentRenown", false),
+            ("CurrentGoldText", "Gold", "CurrentGold", false),
+            ("TotalIncomeText", "Income", "TotalIncome", false),
+            ("TotalExpensesText", "Expenses", "TotalExpenses", false),
+            ("DailyChangeText", "Daily change", "DailyChange", false),
+            ("ExpectedGoldText", "Expected gold", "ExpectedGold", false),
         };
 
         private static ListSource? CreateClanSource(object viewModel, Services.LogService log)
@@ -800,11 +803,18 @@ namespace BannerlordAccess.Narration
                     flat.Add(($"Leader: {leaderName}", null, -1, false));
                 }
 
-                foreach ((string labelProperty, string fallback, string valueProperty) in ClanSummaryRows)
+                foreach ((string labelProperty, string fallback, string valueProperty, bool labelIncludesValue)
+                    in ClanSummaryRows)
                 {
                     string? label = labelProperty.Length == 0
                         ? null
                         : ReflectionAccess.ReadProperty<string>(viewModel, labelProperty, log);
+                    if (labelIncludesValue && !string.IsNullOrWhiteSpace(label))
+                    {
+                        flat.Add((label!.Trim(), null, -1, false));
+                        continue;
+                    }
+
                     if (string.IsNullOrWhiteSpace(label))
                     {
                         label = fallback;

@@ -683,6 +683,15 @@ New generic mechanics (5 tests):
 2. **The `*Text` clan host properties are LABELS, not values** (`CurrentRenownText` = "Clan Tier", `CurrentGoldText` = "Current Gold" — GameTexts labels; the NUMBERS are the int properties CurrentTier/CurrentRenown/CurrentGold/TotalIncome/TotalExpenses/DailyChange/ExpectedGold). The round-27 announce had been speaking bare labels (same class as the deceased-label bug). Fixed: announce = Name only; **summary rows** ("{game label}: {int value}") for tier, renown, gold, income, expenses, daily change, expected gold open the list.
 3. **The main party missing from Parties is a live-state puzzle**: 1.4.8's `RefreshPartiesList` clearly `Insert(0, ...Main...)`s the main party when its WarPartyComponent is in `_faction.WarPartyComponents` — yet the user's session listed only the brother's party. **Diagnostic added: the clan source logs every list's raw count at screen-open ("Clan lists at open: Family=1, Parties=1, ...") — the next session's log attributes the gap to game state vs our reads.**
 
+## Round 35: the clan diagnostic verdicts + the self-formatting tier label (2026-08-13, 349 tests, deployed)
+
+User confirmed the eight summary rows. The screen-open diagnostic settled everything in one line — `Clan lists at open: Family=1, Companions=0, Parties=1, Caravans=0, Garrisons=0, Fiefs=0, Castles=0, Workshops=0, Supporters=0, Alleys=0`:
+
+- **Parties=1 is GAME STATE, not a read failure**: at this story stage the main party is genuinely not in `_faction.WarPartyComponents` (only Polmarc's party is), and **the game names Polmarc the clan leader** ("Leader: Polmarc" — `_clan.Leader`). Narration is truthful; the player's party joins the list when the story registers it. Nothing to fix.
+- **The "Companions" seen on the screen** = the game's static section header; the list itself is empty (Companions=0) and empty sections are skipped by design.
+- **One real bug from the speech log**: "Clan Tier: 0 : 0" — `str_clan_tier` is a SELF-CONTAINED string ("Clan Tier: {TIER} ", trailing space and all, verified in module_strings), unlike the other finance labels. `ClanSummaryRows` gained a LabelIncludesValue flag; the tier row now speaks the game's own string verbatim (trimmed), fallback-composed only when it reads empty.
+- Keep the diagnostic line — it is cheap (once per screen-open) and answers content-vs-read questions instantly.
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
