@@ -1218,74 +1218,96 @@ namespace BannerlordAccess.Narration
             // The encyclopedia (N on the map and in settlement scenes). Every page swap is
             // a real LoadMovie/ReleaseMovie pair on its own ViewModel (decompile-verified:
             // EncyclopediaData), so each page is an ordinary context swap. No native
-            // Confirm mapping exists here, so Enter activates links directly.
+            // Confirm mapping exists here, so Enter activates links directly. Page
+            // history lives in the navigator bar (movie 'EncyclopediaBar'), registered as
+            // a silent companion: LEFT goes back a page through its ExecuteBack — the
+            // field-found gap where a blind player could enter pages but never leave them.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.EncyclopediaNavigatorVM",
+                new ScreenDescriptor("Encyclopedia bar")
+                {
+                    CompanionName = "EncyclopediaBar",
+                });
+
+            ScreenDescriptor WithEncyclopediaBack(ScreenDescriptor descriptor)
+            {
+                descriptor.BackCompanionName = "EncyclopediaBar";
+                descriptor.BackMethod = "ExecuteBack";
+                descriptor.BackEnabledProperty = "IsBackEnabled";
+                return descriptor;
+            }
+
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.EncyclopediaHomeVM",
-                new ScreenDescriptor("Encyclopedia")
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia")
                 {
                     AnnounceProperties = new[] { "HomeTitleText" },
-                    AttachHint = "Up and down browse categories, Enter opens one. Escape closes.",
+                    AttachHint = "Up and down browse categories, Enter opens one. "
+                        + "Left goes back a page, Escape closes.",
                     ListPropertyName = "Lists",
                     ItemTextProperty = "Name",
                     ItemActivateMethod = "Execute",
-                });
+                }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.List.EncyclopediaListVM",
-                new ScreenDescriptor("Encyclopedia list")
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia list")
                 {
-                    AttachHint = "Up and down browse entries, Enter opens one. Escape closes.",
+                    AttachHint = "Up and down browse entries, Enter opens one. "
+                        + "Left goes back a page, Escape closes.",
                     ListPropertyName = "Items",
                     ItemTextProperty = "Name",
                     // The sort column's value for this entry (relation, age, strength...).
                     ItemTextExtraParts = new[] { (string.Empty, "ComparedValue", false) },
                     ItemActivateMethod = "Execute",
-                });
+                }));
 
-            // Encyclopedia detail pages: article text reads on arrival, arrows re-read it.
-            // Sub-lists (family members, clan rosters, troop trees) are future work.
-            const string PageHint = "Arrows re-read this page. Page links are not narrated yet. Escape closes.";
+            // Encyclopedia detail pages: article text reads on arrival, Up and Down
+            // re-read it, Left goes back. Sub-lists (family members, clan rosters,
+            // troop trees) are future work.
+            const string PageHint = "Up and down re-read this page, Left goes back. "
+                + "Page links are not narrated yet. Escape closes.";
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaConceptPageVM",
-                new ScreenDescriptor("Encyclopedia article")
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia article")
                 {
                     AnnounceProperties = new[] { "TitleText", "DescriptionText" },
                     AttachHint = PageHint,
-                });
+                }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaHeroPageVM",
-                new ScreenDescriptor("Encyclopedia, hero")
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, hero")
                 {
                     AnnounceProperties = new[] { "NameText", "InformationText", "LastSeenText" },
                     AttachHint = PageHint,
-                });
+                }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaClanPageVM",
-                new ScreenDescriptor("Encyclopedia, clan")
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, clan")
                 {
                     AnnounceProperties = new[] { "NameText", "DescriptorText", "InformationText" },
                     AttachHint = PageHint,
-                });
+                }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaFactionPageVM",
-                new ScreenDescriptor("Encyclopedia, kingdom")
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, kingdom")
                 {
                     AnnounceProperties = new[] { "NameText", "DescriptorText", "InformationText" },
                     AttachHint = PageHint,
-                });
+                }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaSettlementPageVM",
-                new ScreenDescriptor("Encyclopedia, settlement")
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, settlement")
                 {
                     AnnounceProperties = new[] { "NameText", "CultureText", "OwnerText", "InformationText" },
                     AttachHint = PageHint,
-                });
+                }));
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaUnitPageVM",
-                new ScreenDescriptor("Encyclopedia, troop")
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, troop")
                 {
                     AnnounceProperties = new[] { "NameText", "DescriptionText" },
                     AttachHint = PageHint,
-                });
+                }));
 
             // The save/load screen (movie 'SaveLoadScreen'; main menu Saved Games, and
             // in-game Save/Save As/Load). Campaigns drill open with Right (the tree

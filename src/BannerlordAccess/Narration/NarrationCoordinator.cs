@@ -73,6 +73,19 @@ namespace BannerlordAccess.Narration
             public Func<bool> IsAlive { get; }
         }
 
+        private sealed class CompanionEntry
+        {
+            public CompanionEntry(object viewModel, Func<bool> isAlive)
+            {
+                ViewModel = viewModel;
+                IsAlive = isAlive;
+            }
+
+            public object ViewModel { get; }
+
+            public Func<bool> IsAlive { get; }
+        }
+
         private readonly IScreenReaderService _screenReader;
         private readonly ScreenDescriptorRegistry _registry;
         private readonly LogService _log;
@@ -82,6 +95,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>Live overlays (hints, objectives) — announce-on-change, never navigable.</summary>
         private readonly List<OverlayEntry> _overlays = new List<OverlayEntry>();
+
+        /// <summary>Silent named companions (the encyclopedia's navigator bar), reachable by name.</summary>
+        private readonly Dictionary<string, CompanionEntry> _companions = new Dictionary<string, CompanionEntry>();
 
         private readonly Action? _playActivationSound;
 
@@ -215,6 +231,16 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            if (descriptor.CompanionName != null)
+            {
+                // Silent by design: the companion never speaks or navigates; other
+                // descriptors reach it by name (Left-goes-back on encyclopedia pages).
+                _companions[descriptor.CompanionName] =
+                    new CompanionEntry(dataSource, isAlive ?? AlwaysAvailable);
+                _log.Info($"Companion registered: '{descriptor.CompanionName}' ({dataSource.GetType().Name}, movie '{movieName}').");
+                return;
+            }
+
             if (descriptor.IsOverlay)
             {
                 _overlays.RemoveAll(o => ReferenceEquals(o.ViewModel, dataSource));
@@ -302,6 +328,16 @@ namespace BannerlordAccess.Narration
             {
                 _log.Info($"Overlay narration detached ({dataSource.GetType().Name}).");
                 return;
+            }
+
+            foreach (string companionName in new List<string>(_companions.Keys))
+            {
+                if (ReferenceEquals(_companions[companionName].ViewModel, dataSource))
+                {
+                    _companions.Remove(companionName);
+                    _log.Info($"Companion detached: '{companionName}'.");
+                    return;
+                }
             }
 
             NarrationContext? top = Top;
@@ -662,13 +698,26 @@ namespace BannerlordAccess.Narration
             // Otherwise stay silent on success: the incoming screen announces itself.
         }
 
-        /// <summary>Left/Right: adjust the focused option's value and announce the new value.</summary>
+        /// <summary>
+        /// Left/Right: adjust the focused option's value and announce the new value.
+        /// On screens whose history lives in a companion bar (encyclopedia pages),
+        /// Left goes back a page instead.
+        /// </summary>
         public void AdjustCurrent(int direction)
         {
             PurgeDeadContexts();
             NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable()
-                || context.AdjustAt == null || context.Navigator == null)
+            if (context == null || !context.IsAvailable())
+            {
+                return;
+            }
+
+            if (direction < 0 && TryCompanionBack(context))
+            {
+                return;
+            }
+
+            if (context.AdjustAt == null || context.Navigator == null)
             {
                 return;
             }
@@ -690,6 +739,47 @@ namespace BannerlordAccess.Narration
 
                 _screenReader.Announce(newValueText, AnnouncementPriority.Interrupt);
             }
+        }
+
+        /// <summary>
+        /// Left on a screen that declares a back companion: invoke its back method.
+        /// True when this press was handled (even as an honest refusal).
+        /// </summary>
+        private bool TryCompanionBack(NarrationContext context)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            if (descriptor.BackCompanionName == null || descriptor.BackMethod == null)
+            {
+                return false;
+            }
+
+            if (_companions.TryGetValue(descriptor.BackCompanionName, out CompanionEntry companion)
+                && ReflectionAccess.Guard(_log, "companion liveness probe", false, companion.IsAlive))
+            {
+                if (descriptor.BackEnabledProperty != null
+                    && !ReflectionAccess.ReadProperty<bool>(
+                        companion.ViewModel, descriptor.BackEnabledProperty, _log))
+                {
+                    _screenReader.Announce("Nothing to go back to.", AnnouncementPriority.Interrupt);
+                    return true;
+                }
+
+                if (ReflectionAccess.InvokeParameterlessMethod(
+                        companion.ViewModel, descriptor.BackMethod, _log))
+                {
+                    // Silent on success: the restored page announces itself via the
+                    // movie swap; the click confirms the press.
+                    _playActivationSound?.Invoke();
+                    return true;
+                }
+            }
+            else
+            {
+                _log.Warn($"Back requested but companion '{descriptor.BackCompanionName}' is not available.");
+            }
+
+            _screenReader.Announce("Nothing to go back to.", AnnouncementPriority.Interrupt);
+            return true;
         }
 
         public void NextTab() => SwitchTab(tabs => tabs.NextTabMethod, +1);
@@ -945,6 +1035,15 @@ namespace BannerlordAccess.Narration
                 {
                     _log.Info($"Overlay purged (owning layer finalized without release): '{_overlays[i].Descriptor.ScreenName}'.");
                     _overlays.RemoveAt(i);
+                }
+            }
+
+            foreach (string companionName in new List<string>(_companions.Keys))
+            {
+                if (!ReflectionAccess.Guard(_log, "companion liveness probe", true, _companions[companionName].IsAlive))
+                {
+                    _log.Info($"Companion purged (owning layer finalized without release): '{companionName}'.");
+                    _companions.Remove(companionName);
                 }
             }
         }

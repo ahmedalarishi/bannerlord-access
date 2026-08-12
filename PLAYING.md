@@ -250,8 +250,10 @@ works like pages:
   Concepts). Up and Down browse, Enter opens one.
 - A category page lists its entries, each with the value of the current sort column,
   for example a hero's relation to you. Enter opens the entry's page.
-- An entry's page reads its article: name, description, and key facts. Pressing any
-  arrow re-reads the page.
+- An entry's page reads its article: name, description, and key facts. Up and Down
+  re-read the page.
+- Left arrow goes back one page, like a browser's back button, all the way to the
+  home page. When there is nothing to go back to, it says so.
 - Escape closes the encyclopedia.
 
 Not narrated yet inside the encyclopedia: the search box, filters and sorting, and the

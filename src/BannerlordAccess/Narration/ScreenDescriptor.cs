@@ -218,6 +218,29 @@ namespace BannerlordAccess.Narration
         public bool IsAuxiliary { get; set; }
 
         /// <summary>
+        /// Registers this ViewModel as a silent named companion instead of a context:
+        /// no speech, no navigation — it just becomes reachable by name from other
+        /// descriptors (the encyclopedia's navigator bar, which owns page history).
+        /// </summary>
+        public string? CompanionName { get; set; }
+
+        /// <summary>
+        /// Left arrow invokes BackMethod on this named companion — for screens whose
+        /// back/history control lives in a separate bar ViewModel. Success is silent
+        /// (the restored page announces itself via the movie swap).
+        /// </summary>
+        public string? BackCompanionName { get; set; }
+
+        /// <summary>The parameterless method Left invokes on the back companion, e.g. "ExecuteBack".</summary>
+        public string? BackMethod { get; set; }
+
+        /// <summary>
+        /// Optional bool property on the companion gating back (e.g. "IsBackEnabled");
+        /// when false, Left says "Nothing to go back to."
+        /// </summary>
+        public string? BackEnabledProperty { get; set; }
+
+        /// <summary>
         /// Left/Right change what the list SHOWS (drilling between grouped levels) rather
         /// than adjusting a value: after a non-null adjust result the navigator is rebuilt
         /// so browsing restarts in the new level.
