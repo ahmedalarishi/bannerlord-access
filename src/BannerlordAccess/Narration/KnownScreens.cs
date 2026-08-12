@@ -737,33 +737,36 @@ namespace BannerlordAccess.Narration
         /// descriptor's ActivationPopup mechanics. Read live per call.
         /// </summary>
         private static readonly
-            (string Label, string ListPath, string[] ExtraProps,
+            (string Label, string ListPath, string HeaderPath, string[] ExtraProps,
              string? ActivateMethod, string? VisibleGate, string? EnabledGate)[] ClanSections =
         {
-            ("Family", "ClanMembers.Family",
+            ("Family", "ClanMembers.Family", "ClanMembers.FamilyText",
                 new[] { "LocationText", "CurrentActionText", "RelationToMainHeroText", "GovernorOfText" },
                 "ExecuteTalk", "IsTalkVisible", "IsTalkEnabled"),
-            ("Companions", "ClanMembers.Companions",
+            ("Companions", "ClanMembers.Companions", "ClanMembers.CompanionsText",
                 new[] { "LocationText", "CurrentActionText", "RelationToMainHeroText", "GovernorOfText" },
                 "ExecuteTalk", "IsTalkVisible", "IsTalkEnabled"),
-            ("Parties", "ClanParties.Parties",
+            ("Parties", "ClanParties.Parties", "ClanParties.PartiesText",
                 new[] { "PartySizeText", "PartyLocationText", "InArmyText" },
                 "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled"),
-            ("Caravans", "ClanParties.Caravans",
+            ("Caravans", "ClanParties.Caravans", "ClanParties.CaravansText",
                 new[] { "PartySizeText", "PartyLocationText" },
                 "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled"),
-            ("Garrisons", "ClanParties.Garrisons",
+            ("Garrisons", "ClanParties.Garrisons", "ClanParties.GarrisonsText",
                 new[] { "PartySizeText", "PartyLocationText" },
                 "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled"),
-            ("Fiefs", "ClanFiefs.Settlements", new string[0],
+            ("Fiefs", "ClanFiefs.Settlements", "ClanFiefs.TownsText", new string[0],
                 "ExecuteSendMembers", null, "IsSendMembersEnabled"),
-            ("Castles", "ClanFiefs.Castles", new string[0],
+            ("Castles", "ClanFiefs.Castles", "ClanFiefs.CastlesText", new string[0],
                 "ExecuteSendMembers", null, "IsSendMembersEnabled"),
-            ("Workshops", "ClanIncome.Incomes", new[] { "Location", "IncomeValueText" },
+            ("Workshops", "ClanIncome.Incomes", "ClanIncome.WorkshopText",
+                new[] { "Location", "IncomeValueText" },
                 "ExecuteManageWorkshop", null, null),
-            ("Supporters", "ClanIncome.SupporterGroups", new[] { "TotalInfluence" },
+            ("Supporters", "ClanIncome.SupporterGroups", "ClanIncome.SupportersText",
+                new[] { "TotalInfluence" },
                 null, null, null),
-            ("Alleys", "ClanIncome.Alleys", new[] { "Location", "IncomeValueText" },
+            ("Alleys", "ClanIncome.Alleys", "ClanIncome.AlleysText",
+                new[] { "Location", "IncomeValueText" },
                 "ExecuteManageAlley", null, null),
         };
 
@@ -826,23 +829,45 @@ namespace BannerlordAccess.Narration
 
                 for (int sectionIndex = 0; sectionIndex < ClanSections.Length; sectionIndex++)
                 {
-                    if (!(ReflectionAccess.ReadProperty<object>(
-                            viewModel, ClanSections[sectionIndex].ListPath, log)
-                        is System.Collections.IList items))
+                    var section = ClanSections[sectionIndex];
+                    var items = ReflectionAccess.ReadProperty<object>(viewModel, section.ListPath, log)
+                        as System.Collections.IList;
+
+                    // Every section announces its header — EMPTY ONES INCLUDED — using
+                    // the game's own header string, which embeds the live counts and
+                    // limits ("Companions 0/3", "Parties (1/2)"). A sighted player sees
+                    // these zeros; hiding them hid what the categories even were
+                    // (field round 36).
+                    string? header = ReflectionAccess.ReadProperty<string>(viewModel, section.HeaderPath, log);
+                    string headerText = string.IsNullOrWhiteSpace(header) ? section.Label : header!.Trim();
+                    bool headerCarriesCount = false;
+                    foreach (char character in headerText)
+                    {
+                        if (char.IsDigit(character))
+                        {
+                            headerCarriesCount = true;
+                            break;
+                        }
+                    }
+
+                    if ((items == null || items.Count == 0) && !headerCarriesCount)
+                    {
+                        headerText += ", none";
+                    }
+
+                    flat.Add((headerText, null, sectionIndex, false));
+
+                    if (items == null)
                     {
                         continue;
                     }
 
-                    bool first = true;
                     foreach (object? item in items)
                     {
-                        if (item == null)
+                        if (item != null)
                         {
-                            continue;
+                            flat.Add((null, item, sectionIndex, false));
                         }
-
-                        flat.Add((null, item, sectionIndex, first));
-                        first = false;
                     }
                 }
 
@@ -868,8 +893,7 @@ namespace BannerlordAccess.Narration
                     }
                 }
 
-                string text = string.Join(", ", parts);
-                return entry.First ? $"{section.Label}: {text}" : text;
+                return string.Join(", ", parts);
             }
 
             // One-time diagnostic per screen-open: the raw count of every clan list, so a

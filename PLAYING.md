@@ -236,12 +236,14 @@ After the victory conversations, a chest menu continues the story, your brother 
 
 Press L on the campaign map. The screen announces your clan's name, then everything
 browses as one list. It starts with the summary rows: your leader, clan tier, renown,
-gold, income, expenses, daily change, and expected gold. After them come the section
-lists: Family, Companions, Parties,
-Caravans, Garrisons, Fiefs, Castles, Workshops, Supporters, and Alleys. Each entry
-reads its name plus its details, for example a family member's location, current
-activity, and relation to you, or a party's size and whereabouts. Empty sections are
-skipped.
+gold, income, expenses, daily change, and expected gold. After them, every section
+announces its header using the game's own text with live counts and limits, for
+example "Companions 0 / 3" or "Parties (1/2)" — empty sections included, so you
+always know which categories exist and how much capacity you have. The sections are
+Family, Companions, Parties, Caravans, Garrisons, Fiefs, Castles, Workshops,
+Supporters, and Alleys. Under each header, its entries read their name plus details,
+for example a family member's location, current activity, and relation to you, or a
+party's size and whereabouts.
 
 Space acts on the focused entry where the game offers an action:
 

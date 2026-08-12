@@ -692,6 +692,10 @@ User confirmed the eight summary rows. The screen-open diagnostic settled everyt
 - **One real bug from the speech log**: "Clan Tier: 0 : 0" — `str_clan_tier` is a SELF-CONTAINED string ("Clan Tier: {TIER} ", trailing space and all, verified in module_strings), unlike the other finance labels. `ClanSummaryRows` gained a LabelIncludesValue flag; the tier row now speaks the game's own string verbatim (trimmed), fallback-composed only when it reads empty.
 - Keep the diagnostic line — it is cheap (once per screen-open) and answers content-vs-read questions instantly.
 
+## Round 36: clan section headers with the game's own counts, empty ones included (2026-08-13, 349 tests, deployed)
+
+The user's design catch: the screen shows "Companions 0"-style headers that our skip-empty-sections rule hid entirely — a blind player couldn't know the categories existed or their capacity (information is never stripped). Decompile: all ten tab header strings self-format with live counts/limits (`PartiesText` = str_clan_parties with CURRENT/LIMIT; FamilyText/TownsText/CastlesText/SupportersText/AlleysText = "(N)" style; CompanionsText/WorkshopText = composite with limits). Shipped: every clan section now emits a HEADER ROW from the game's own text (fallback: our label + ", none" when the text reads empty and digit-free), items follow plain (the glued "Section: first-item" prefix removed — the header row precedes them). Empty sections = header only.
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
