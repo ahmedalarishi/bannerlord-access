@@ -38,5 +38,25 @@ namespace BannerlordAccess.Tests.Services
                 ColorNameClassifier.Describe(0xFF6B4423u),
                 ColorNameClassifier.Describe(0x006B4423u));
         }
+
+        [Fact]
+        public void PaletteNaming_DisambiguatesDuplicateNamesWithShadeOrdinals()
+        {
+            // Hair palettes are gradient sample points (field round 38): several
+            // near-identical darks all classify as "black". Within a palette,
+            // duplicates get shade ordinals so every entry is distinguishable.
+            uint[] palette = { 0xFF0A0A0Au, 0xFF101010u, 0xFF151515u, 0xFFE6C878u };
+
+            Assert.Equal("black, shade 1 of 3", ColorNameClassifier.DescribeWithinPalette(palette, 0));
+            Assert.Equal("black, shade 2 of 3", ColorNameClassifier.DescribeWithinPalette(palette, 1));
+            Assert.Equal("black, shade 3 of 3", ColorNameClassifier.DescribeWithinPalette(palette, 2));
+            Assert.Equal("blonde", ColorNameClassifier.DescribeWithinPalette(palette, 3));
+        }
+
+        [Fact]
+        public void PaletteNaming_OutOfRangeIndex_IsEmpty()
+        {
+            Assert.Equal(string.Empty, ColorNameClassifier.DescribeWithinPalette(new uint[] { 0xFF101010u }, 5));
+        }
     }
 }

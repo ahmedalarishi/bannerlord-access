@@ -704,6 +704,14 @@ The long-deferred appearance milestone, user-designed. Their answers: named colo
 
 **Shipped (27 new tests)**: `ColorNameClassifier` (pure ARGB→HSL→name: black/white/gray/dark brown/brown/light brown/tan/blonde/auburn/red/orange/yellow/green/teal/blue/purple/pink — auburn and blonde carved out for hair; every test expectation passed first run); `AppearanceComposer` (percent+band, "option N of M" for discrete); descriptor `TabNextMethod`/`TabPreviousMethod`/`TabAnnounce` + coordinator SwitchTab fallback (non-Options tabbed screens); `CreateFaceGenSource` (delegate-row pattern: category row + per-tab live rows — gender toggle, race selector, named color selectors, sliders, TabID-placed specials [voice with Space-plays-sample, eyebrows, teeth], hair/beard/tattoo grids, flip-hair toggle, six action buttons with enabled gates). PLAYING.md gained the full appearance section.
 
+## Round 38: appearance field round — shade ordinals, the picker-default bug, eye color truth (2026-08-13, 379 tests, deployed)
+
+User field report on the appearance pass (tabs + saving verified working, blonde saved). Three findings, all decompile-settled:
+
+1. **Repeating color names**: the palettes are literally gradient sample points (`MBBodyProperties.Get{Hair|Skin|Tatoo}ColorGradientPoints`) — many near-identical shades per name is inherent. Fix: **`ColorNameClassifier.DescribeWithinPalette`** — unique names stay plain, duplicates read "black, shade 2 of 4" (palette order).
+2. **Voice-preset percentages — OUR bug, the report was right**: SoundPreset/TeethTypes/EyebrowTypes are built with the SHORT FaceGenPropertyVM constructor whose **`isDiscrete` defaults to FALSE** — our rows read the index pickers as continuous percent. Fixed: the three specials force option-style ("option 2 of 5") with rounded stepping. The separate continuous **"Voice pitch" slider the user found is genuinely a percent by design** — correct as-is.
+3. **Eye color is a nameless engine gradient** (`CurrentEyeColorOffset` 0..1; NO palette accessor exists — MBBodyProperties has hair/skin/tattoo only): cannot be named from data, sighted players drag the same unnamed gradient. Fix: the eye-color row (deform key -12) drops the "low/medium/high" band — a band on a color read like a size; percent alone is the honest readout.
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**

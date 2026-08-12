@@ -246,11 +246,16 @@ Below it, the active category's rows:
 - Gender (on Body): Left or Right toggles male and female where the game allows it.
 - Colors (skin, hair, tattoo): Left and Right move through the palette, and every
   color is named from its actual value: "Hair color: auburn, 5 of 20", black, brown,
-  blonde, gray, red, and so on. Works with any culture's palette.
+  blonde, gray, red, and so on. Works with any culture's palette. Palettes contain
+  many near-identical shades, so repeats are told apart as "black, shade 2 of 4".
 - Sliders: each reads its own name and value both ways, "Nose width: 40 percent,
-  medium". Left and Right adjust; changes apply immediately.
-- Pickers (voice, teeth, eyebrows): "option 2 of 5" with Left and Right; on the voice
-  row, Space plays the current voice sample.
+  medium". Left and Right adjust; changes apply immediately. Eye color is the one
+  exception: the game implements it as a nameless color gradient with no swatches
+  anywhere in its data, so it honestly reads as a percent position along that
+  gradient.
+- Pickers (voice type, teeth, eyebrows): "option 2 of 5" with Left and Right; on the
+  voice row, Space plays the current voice sample. The separate Voice pitch slider is
+  a true percentage.
 - Styles (hair, beard, tattoo): the game gives them no names, so they read as honest
   positions, "Hair style: 3 of 12"; Left and Right try the previous or next style.
 - Flip hair: a toggle.

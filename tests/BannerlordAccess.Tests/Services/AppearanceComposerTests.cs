@@ -43,5 +43,14 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("0 percent, low",
                 AppearanceComposer.DescribeSliderValue(0.5f, 0.5f, 0.5f, isDiscrete: false));
         }
+
+        [Fact]
+        public void BandCanBeOmitted_ForGradientColorSliders()
+        {
+            // Eye color is a nameless engine gradient; "medium" on a color reads like
+            // a size (field round 38) — the percent alone is the honest readout.
+            Assert.Equal("40 percent",
+                AppearanceComposer.DescribeSliderValue(0.4f, 0f, 1f, isDiscrete: false, includeBand: false));
+        }
     }
 }

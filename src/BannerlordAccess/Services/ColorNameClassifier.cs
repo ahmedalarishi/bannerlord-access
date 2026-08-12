@@ -11,6 +11,36 @@ namespace BannerlordAccess.Services
     /// </summary>
     public static class ColorNameClassifier
     {
+        /// <summary>
+        /// Names a palette entry, disambiguating duplicates: game palettes are gradient
+        /// sample points, so several near-identical shades share a name — those become
+        /// "black, shade 2 of 4" (in palette order); unique names stay plain.
+        /// </summary>
+        public static string DescribeWithinPalette(System.Collections.Generic.IReadOnlyList<uint> palette, int index)
+        {
+            if (palette == null || index < 0 || index >= palette.Count)
+            {
+                return string.Empty;
+            }
+
+            string name = Describe(palette[index]);
+            int sameNamed = 0;
+            int rank = 0;
+            for (int i = 0; i < palette.Count; i++)
+            {
+                if (Describe(palette[i]) == name)
+                {
+                    sameNamed++;
+                    if (i == index)
+                    {
+                        rank = sameNamed;
+                    }
+                }
+            }
+
+            return sameNamed <= 1 ? name : $"{name}, shade {rank} of {sameNamed}";
+        }
+
         public static string Describe(uint argb)
         {
             float r = ((argb >> 16) & 0xFF) / 255f;

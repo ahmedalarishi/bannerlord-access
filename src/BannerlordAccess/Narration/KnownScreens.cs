@@ -1274,35 +1274,73 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private static ListSource? CreateFaceGenSource(object viewModel, Services.LogService log)
         {
-            string DescribeProperty(object item)
+            // The engine's eye color is a nameless 0..1 gradient offset (no palette
+            // exists anywhere — MBBodyProperties has hair/skin/tattoo gradients only):
+            // speak the percent alone, since a "medium" band on a color reads like a
+            // size. Identified by its deform key (-12, verified v1.4.8).
+            const int EyeColorKeyNo = -12;
+
+            string DescribeProperty(object item, bool forceDiscrete)
             {
                 float value = ReflectionAccess.ReadProperty<float>(item, "Value", log);
                 float min = ReflectionAccess.ReadProperty<float>(item, "Min", log);
                 float max = ReflectionAccess.ReadProperty<float>(item, "Max", log);
-                bool discrete = ReflectionAccess.ReadProperty<bool>(item, "IsDiscrete", log);
-                return Services.AppearanceComposer.DescribeSliderValue(value, min, max, discrete);
+                bool discrete = forceDiscrete
+                    || ReflectionAccess.ReadProperty<bool>(item, "IsDiscrete", log);
+                bool includeBand = ReflectionAccess.ReadProperty<int>(item, "KeyNo", log) != EyeColorKeyNo;
+                return Services.AppearanceComposer.DescribeSliderValue(value, min, max, discrete, includeBand);
             }
 
-            string? AdjustProperty(object item, int direction)
+            string? AdjustProperty(object item, int direction, bool forceDiscrete)
             {
                 float min = ReflectionAccess.ReadProperty<float>(item, "Min", log);
                 float max = ReflectionAccess.ReadProperty<float>(item, "Max", log);
-                bool discrete = ReflectionAccess.ReadProperty<bool>(item, "IsDiscrete", log);
+                bool discrete = forceDiscrete
+                    || ReflectionAccess.ReadProperty<bool>(item, "IsDiscrete", log);
                 float value = ReflectionAccess.ReadProperty<float>(item, "Value", log);
                 float step = discrete ? 1f : (max - min) / 20f;
                 float target = Math.Max(min, Math.Min(max, value + direction * step));
+                if (discrete)
+                {
+                    target = (float)Math.Round(target);
+                }
+
                 ReflectionAccess.WriteProperty(item, "Value", target, log);
-                return DescribeProperty(item);
+                return DescribeProperty(item, forceDiscrete);
             }
 
-            FaceGenRow SliderRow(object item, Action? activate = null)
+            FaceGenRow SliderRow(object item, Action? activate = null, bool forceDiscrete = false)
             {
                 return new FaceGenRow(
                     text: () => $"{ReflectionAccess.ReadProperty<string>(item, "Name", log) ?? "Slider"}: "
-                        + DescribeProperty(item),
-                    adjust: direction => AdjustProperty(item, direction),
+                        + DescribeProperty(item, forceDiscrete),
+                    adjust: direction => AdjustProperty(item, direction, forceDiscrete),
                     activate: activate,
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsEnabled", log));
+            }
+
+            uint[] ReadPalette(string paletteField)
+            {
+                if (!(ReflectionAccess.ReadProperty<object>(viewModel, paletteField, log)
+                    is System.Collections.IList raw))
+                {
+                    return new uint[0];
+                }
+
+                var palette = new List<uint>(raw.Count);
+                foreach (object? entry in raw)
+                {
+                    try
+                    {
+                        palette.Add(Convert.ToUInt32(entry));
+                    }
+                    catch (Exception exception)
+                    {
+                        log.Error("Palette color read failed.", exception);
+                    }
+                }
+
+                return palette.ToArray();
             }
 
             string SelectorText(string label, string selectorProperty, string? paletteField)
@@ -1312,21 +1350,14 @@ namespace BannerlordAccess.Narration
                 int count = ReflectionAccess.ReadProperty<object>(selector, "ItemList", log)
                     is System.Collections.IList items ? items.Count : 0;
                 string descriptor = string.Empty;
-                if (paletteField != null
-                    && ReflectionAccess.ReadProperty<object>(viewModel, paletteField, log)
-                        is System.Collections.IList palette
-                    && index >= 0 && index < palette.Count)
+                if (paletteField != null)
                 {
-                    try
-                    {
-                        descriptor = Services.ColorNameClassifier.Describe(Convert.ToUInt32(palette[index]));
-                    }
-                    catch (Exception exception)
-                    {
-                        log.Error("Palette color read failed.", exception);
-                    }
+                    // Palette-aware naming: gradient palettes hold many near-identical
+                    // shades, so duplicates read as "black, shade 2 of 4".
+                    descriptor = Services.ColorNameClassifier.DescribeWithinPalette(
+                        ReadPalette(paletteField), index);
                 }
-                else if (paletteField == null && selector != null
+                else if (selector != null
                     && ReflectionAccess.ReadProperty<object>(selector, "SelectedItem", log) is object selected)
                 {
                     descriptor = ReflectionAccess.ReadProperty<string>(selected, "StringItem", log) ?? string.Empty;
@@ -1469,6 +1500,9 @@ namespace BannerlordAccess.Narration
 
                 // Standalone pickers place themselves by their own TabID (voice, teeth,
                 // eyebrows); the voice row's Space plays the current sample.
+                // Index pickers built with the short constructor whose IsDiscrete
+                // DEFAULTS TO FALSE (verified v1.4.8 — field round 38 heard the voice
+                // preset as percentages): forced to option-style here.
                 foreach ((string property, string method) in new[]
                 {
                     ("SoundPreset", "ExecuteHearCurrentVoiceSample"), ("EyebrowTypes", ""), ("TeethTypes", ""),
@@ -1478,9 +1512,12 @@ namespace BannerlordAccess.Narration
                     if (special != null
                         && ReflectionAccess.ReadProperty<int>(special, "TabID", log) == tab)
                     {
-                        rows.Add(SliderRow(special, method.Length == 0
-                            ? null
-                            : () => ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log)));
+                        rows.Add(SliderRow(
+                            special,
+                            method.Length == 0
+                                ? null
+                                : () => ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log),
+                            forceDiscrete: true));
                     }
                 }
 
