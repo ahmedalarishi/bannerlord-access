@@ -269,15 +269,24 @@ Escape cancels (or goes back a stage).
 ## The clan screen
 
 Press L on the campaign map. The screen announces your clan's name, then everything
-browses as one list. It starts with the summary rows: your leader, clan tier, renown,
-gold, income, expenses, daily change, and expected gold. After them, every section
-announces its header using the game's own text with live counts and limits, for
-example "Companions 0 / 3" or "Parties (1/2)" — empty sections included, so you
-always know which categories exist and how much capacity you have. The sections are
-Family, Companions, Parties, Caravans, Garrisons, Fiefs, Castles, Workshops,
-Supporters, and Alleys. Under each header, its entries read their name plus details,
-for example a family member's location, current activity, and relation to you, or a
-party's size and whereabouts.
+browses as one list that mirrors the sighted layout's grouping, so you always know
+which part of the screen you are in:
+
+- First the identity rows: your leader, clan tier, and renown.
+- Then the "Finances" header with the money rows under it: gold, income, expenses,
+  daily change, and expected gold.
+- Then the four main headers, using the game's own labels: Members, Parties, Fiefs,
+  and Income. Under each main header come its sections, each announcing its own
+  sub-header with the game's live counts and limits, for example "Companions 0 / 3"
+  or "Parties (1/2)" — empty sections included, so you always know what exists and
+  your capacity. Members holds Family and Companions; Parties holds Parties,
+  Caravans, and Garrisons; Fiefs holds Fiefs and Castles; Income holds Workshops,
+  Supporters, and Alleys.
+
+Family members and companions read their full detail, including their skills and
+traits: "Polmarc, Near Hideout, skills: One Handed 25, Bow 40, traits: Mercy 1".
+Other entries read their name plus details, for example a party's size and
+whereabouts or a workshop's location and income.
 
 Space acts on the focused entry where the game offers an action:
 

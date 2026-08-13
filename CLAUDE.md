@@ -714,6 +714,14 @@ User field report on the appearance pass (tabs + saving verified working, blonde
 
 **Research post-script (user-requested, settled — do not repeat)**: no pre-existing named palettes or style names exist anywhere. skins.xml stores colors as raw RGB gradient points and styles as internal mesh ids ("hair_male_f_c", 55 hair/54 beard meshes); web "style name" lists are mod-authored labels for mod-added styles, not vanilla mappings. The one future path to named styles: a hand-authored description table (race/gender/index → "long braid") — a perfect sighted-community contribution file for when the mod goes public.
 
+## Round 39: clan hierarchy mirrors the visual grouping + member skills/traits inline (2026-08-13, 379 tests, deployed)
+
+User's design questions answered and shipped: YES, the sighted clan screen groups everything — a top strip (leader card, clan name+banner, tier/renown progress, the finance numbers) and four TABS (Members/Parties/Fiefs/Income), each tab = left list(s) + a right detail panel for the selected item (a member's traits/skills live in that panel). Narration now mirrors it:
+
+- **List order**: Leader/tier/renown identity rows → **"Finances" header** (host `FinanceText`) + gold/income/expenses/daily/expected → **four MAIN headers from the game's own tab labels** (`MembersText`/`PartiesText`/`FiefsText`/`IncomeText`, str_members etc.) → each main's sections with their count-bearing sub-headers → entries.
+- **Member rows now carry the detail panel inline** (user choice over the drill): ", skills: One Handed 25, Bow 40, traits: Mercy 1" — `ClanLordItemVM.Skills/Traits` (`SkillId`+`SkillValue`, `TraitId`+`Value`), ids camel-split via a local `SplitCamelCase`. The sub-menu/drill redesign stays a recorded future option (for now the normal form stays).
+- Full screen map delivered to the user as the redesign reference (also summarized here): top strip = identity+finance; Members tab = Family/Companions cards + selected-member panel (portrait, location, traits, skills, role dropdown); Parties tab = Parties/Caravans/Garrisons + selected-party panel (members, roles, wage, behavior selector); Fiefs = Towns/Castles + fief panel (villages, governor, profit); Income = Workshops/Supporters/Alleys + item panel; bottom = Done. Role assignment (the card popup already handles its selection flows) and the banner/name-change buttons remain the unnarrated extras.
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**

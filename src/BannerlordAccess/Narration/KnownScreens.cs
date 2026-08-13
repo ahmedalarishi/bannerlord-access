@@ -771,18 +771,25 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>
-        /// Header rows read from the host VM: the leader card and the finance summary the
-        /// game shows outside the tab lists. Most *Text properties are the game's own
-        /// LOCALIZED LABELS ("Total Income" — verified v1.4.8) paired with int values;
+        /// Summary rows read from the host VM, mirroring the sighted screen's top strip:
+        /// the identity rows (leader, tier, renown) stand alone; the money rows sit
+        /// under the game's own Finance header. Most *Text properties are LOCALIZED
+        /// LABELS ("Total Income" — verified v1.4.8) paired with int values;
         /// str_clan_tier is the exception, a SELF-CONTAINED "Clan Tier: {TIER} " string
         /// (field round: pairing it doubled the number as "Clan Tier: 0 : 0").
         /// </summary>
         private static readonly
             (string LabelProperty, string Fallback, string ValueProperty, bool LabelIncludesValue)[]
-            ClanSummaryRows =
+            ClanIdentityRows =
         {
             ("CurrentRenownText", "Clan tier", "CurrentTier", true),
             ("", "Renown", "CurrentRenown", false),
+        };
+
+        private static readonly
+            (string LabelProperty, string Fallback, string ValueProperty, bool LabelIncludesValue)[]
+            ClanFinanceRows =
+        {
             ("CurrentGoldText", "Gold", "CurrentGold", false),
             ("TotalIncomeText", "Income", "TotalIncome", false),
             ("TotalExpensesText", "Expenses", "TotalExpenses", false),
@@ -790,24 +797,44 @@ namespace BannerlordAccess.Narration
             ("ExpectedGoldText", "Expected gold", "ExpectedGold", false),
         };
 
-        private static ListSource? CreateClanSource(object viewModel, Services.LogService log)
+        /// <summary>
+        /// The four MAIN headers — the game's own tab labels (user design: announce the
+        /// visual grouping so the player always knows which part of the screen they are
+        /// in). Each groups the section indices beneath it in ClanSections order.
+        /// </summary>
+        private static readonly (string LabelProperty, string Fallback, int First, int Last)[] ClanMainHeaders =
         {
-            List<(string? FixedText, object? Item, int Section, bool First)> Flatten()
-            {
-                var flat = new List<(string?, object?, int, bool)>();
+            ("MembersText", "Members", 0, 1),
+            ("PartiesText", "Parties", 2, 4),
+            ("FiefsText", "Fiefs", 5, 6),
+            ("IncomeText", "Income", 7, 9),
+        };
 
-                // The game excludes the player from the Family list and shows them as a
-                // separate leader card (decompile-verified: RefreshMembersList skips
-                // Hero.MainHero) — so the leader gets a row of their own here.
-                object? leader = ReflectionAccess.ReadProperty<object>(viewModel, "Leader", log);
-                string? leaderName = ReflectionAccess.ReadProperty<string>(leader, "NameText", log);
-                if (!string.IsNullOrWhiteSpace(leaderName))
+        /// <summary>"OneHanded" → "One Handed" for skill/trait ids spoken as words.</summary>
+        private static string SplitCamelCase(string identifier)
+        {
+            var builder = new System.Text.StringBuilder(identifier.Length + 4);
+            for (int i = 0; i < identifier.Length; i++)
+            {
+                if (i > 0 && char.IsUpper(identifier[i]) && !char.IsUpper(identifier[i - 1]))
                 {
-                    flat.Add(($"Leader: {leaderName}", null, -1, false));
+                    builder.Append(' ');
                 }
 
+                builder.Append(identifier[i]);
+            }
+
+            return builder.ToString();
+        }
+
+        private static ListSource? CreateClanSource(object viewModel, Services.LogService log)
+        {
+            void AddSummaryRows(
+                List<(string?, object?, int, bool)> flat,
+                (string LabelProperty, string Fallback, string ValueProperty, bool LabelIncludesValue)[] rows)
+            {
                 foreach ((string labelProperty, string fallback, string valueProperty, bool labelIncludesValue)
-                    in ClanSummaryRows)
+                    in rows)
                 {
                     string? label = labelProperty.Length == 0
                         ? null
@@ -826,52 +853,134 @@ namespace BannerlordAccess.Narration
                     int value = ReflectionAccess.ReadProperty<int>(viewModel, valueProperty, log);
                     flat.Add(($"{label}: {value}", null, -1, false));
                 }
+            }
 
-                for (int sectionIndex = 0; sectionIndex < ClanSections.Length; sectionIndex++)
+            string HostLabel(string labelProperty, string fallback)
+            {
+                string? label = ReflectionAccess.ReadProperty<string>(viewModel, labelProperty, log);
+                return string.IsNullOrWhiteSpace(label) ? fallback : label!.Trim();
+            }
+
+            List<(string? FixedText, object? Item, int Section, bool First)> Flatten()
+            {
+                var flat = new List<(string?, object?, int, bool)>();
+
+                // The identity strip, as the sighted top bar shows it: the game excludes
+                // the player from the Family list and shows them as the leader card
+                // (decompile-verified: RefreshMembersList skips Hero.MainHero).
+                object? leader = ReflectionAccess.ReadProperty<object>(viewModel, "Leader", log);
+                string? leaderName = ReflectionAccess.ReadProperty<string>(leader, "NameText", log);
+                if (!string.IsNullOrWhiteSpace(leaderName))
                 {
-                    var section = ClanSections[sectionIndex];
-                    var items = ReflectionAccess.ReadProperty<object>(viewModel, section.ListPath, log)
-                        as System.Collections.IList;
+                    flat.Add(($"Leader: {leaderName}", null, -1, false));
+                }
 
-                    // Every section announces its header — EMPTY ONES INCLUDED — using
-                    // the game's own header string, which embeds the live counts and
-                    // limits ("Companions 0/3", "Parties (1/2)"). A sighted player sees
-                    // these zeros; hiding them hid what the categories even were
-                    // (field round 36).
-                    string? header = ReflectionAccess.ReadProperty<string>(viewModel, section.HeaderPath, log);
-                    string headerText = string.IsNullOrWhiteSpace(header) ? section.Label : header!.Trim();
-                    bool headerCarriesCount = false;
-                    foreach (char character in headerText)
+                AddSummaryRows(flat, ClanIdentityRows);
+
+                // The money rows sit under the game's own Finance header (user design:
+                // announce the visual grouping so browsing always says where you are).
+                flat.Add((HostLabel("FinanceText", "Finances"), null, -1, false));
+                AddSummaryRows(flat, ClanFinanceRows);
+
+                foreach ((string mainLabelProperty, string mainFallback, int firstSection, int lastSection)
+                    in ClanMainHeaders)
+                {
+                    flat.Add((HostLabel(mainLabelProperty, mainFallback), null, -1, false));
+
+                    for (int sectionIndex = firstSection; sectionIndex <= lastSection; sectionIndex++)
                     {
-                        if (char.IsDigit(character))
+                        var section = ClanSections[sectionIndex];
+                        var items = ReflectionAccess.ReadProperty<object>(viewModel, section.ListPath, log)
+                            as System.Collections.IList;
+
+                        // Every section announces its sub-header — EMPTY ONES INCLUDED —
+                        // using the game's own string with its live counts and limits
+                        // ("Companions 0/3"). Hiding the zeros hid what the categories
+                        // even were (field round 36).
+                        string? header = ReflectionAccess.ReadProperty<string>(viewModel, section.HeaderPath, log);
+                        string headerText = string.IsNullOrWhiteSpace(header) ? section.Label : header!.Trim();
+                        bool headerCarriesCount = false;
+                        foreach (char character in headerText)
                         {
-                            headerCarriesCount = true;
-                            break;
+                            if (char.IsDigit(character))
+                            {
+                                headerCarriesCount = true;
+                                break;
+                            }
                         }
-                    }
 
-                    if ((items == null || items.Count == 0) && !headerCarriesCount)
-                    {
-                        headerText += ", none";
-                    }
-
-                    flat.Add((headerText, null, sectionIndex, false));
-
-                    if (items == null)
-                    {
-                        continue;
-                    }
-
-                    foreach (object? item in items)
-                    {
-                        if (item != null)
+                        if ((items == null || items.Count == 0) && !headerCarriesCount)
                         {
-                            flat.Add((null, item, sectionIndex, false));
+                            headerText += ", none";
+                        }
+
+                        flat.Add((headerText, null, sectionIndex, false));
+
+                        if (items == null)
+                        {
+                            continue;
+                        }
+
+                        foreach (object? item in items)
+                        {
+                            if (item != null)
+                            {
+                                flat.Add((null, item, sectionIndex, false));
+                            }
                         }
                     }
                 }
 
                 return flat;
+            }
+
+            // Member rows carry the selected-member detail panel's traits and skills
+            // inline (user choice over the drill design): "skills: One Handed 25, Bow
+            // 40" and "traits: Mercy 1" from the same item VMs the encyclopedia uses.
+            string ComposeMemberDetail(object member)
+            {
+                var parts = new List<string>();
+                if (ReflectionAccess.ReadProperty<object>(member, "Skills", log)
+                    is System.Collections.IList skills && skills.Count > 0)
+                {
+                    var skillParts = new List<string>();
+                    foreach (object? skill in skills)
+                    {
+                        string? id = ReflectionAccess.ReadProperty<string>(skill, "SkillId", log);
+                        if (!string.IsNullOrWhiteSpace(id))
+                        {
+                            int level = ReflectionAccess.ReadProperty<int>(skill, "SkillValue", log);
+                            skillParts.Add($"{SplitCamelCase(id!)} {level}");
+                        }
+                    }
+
+                    if (skillParts.Count > 0)
+                    {
+                        parts.Add("skills: " + string.Join(", ", skillParts));
+                    }
+                }
+
+                if (ReflectionAccess.ReadProperty<object>(member, "Traits", log)
+                    is System.Collections.IList traits && traits.Count > 0)
+                {
+                    var traitParts = new List<string>();
+                    foreach (object? trait in traits)
+                    {
+                        string? id = ReflectionAccess.ReadProperty<string>(trait, "TraitId", log);
+                        if (!string.IsNullOrWhiteSpace(id))
+                        {
+                            int value = ReflectionAccess.ReadProperty<int>(trait, "Value", log);
+                            traitParts.Add($"{SplitCamelCase(id!)} {value}");
+                        }
+                    }
+
+                    if (traitParts.Count > 0)
+                    {
+                        parts.Add("traits: " + string.Join(", ", traitParts));
+                    }
+                }
+
+                return parts.Count == 0 ? string.Empty : ", " + string.Join(", ", parts);
             }
 
             string TextFor((string? FixedText, object? Item, int Section, bool First) entry)
@@ -893,7 +1002,13 @@ namespace BannerlordAccess.Narration
                     }
                 }
 
-                return string.Join(", ", parts);
+                string text = string.Join(", ", parts);
+                if (entry.Section <= 1)
+                {
+                    text += ComposeMemberDetail(entry.Item); // Family and Companions rows
+                }
+
+                return text;
             }
 
             // One-time diagnostic per screen-open: the raw count of every clan list, so a
