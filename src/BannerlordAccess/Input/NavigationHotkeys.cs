@@ -14,6 +14,9 @@ namespace BannerlordAccess.Input
     {
         private readonly NarrationCoordinator _coordinator;
 
+        /// <summary>Widget focus is deferred one tick past the opening keypress.</summary>
+        private bool _pendingSearchFocus;
+
         public NavigationHotkeys(NarrationCoordinator coordinator)
         {
             _coordinator = coordinator;
@@ -57,6 +60,14 @@ namespace BannerlordAccess.Input
             // Arrows, Enter, Home and End fall through and operate on the results list.
             if (_coordinator.IsSearchOpen)
             {
+                // Focus the real widget one tick AFTER the opening keypress, so that
+                // press's own character event cannot land in the field as a stray "/".
+                if (_pendingSearchFocus)
+                {
+                    _pendingSearchFocus = false;
+                    _coordinator.TryEnableNativeSearchTyping();
+                }
+
                 _coordinator.PollSearchEcho();
                 if (_coordinator.IsSearchNativeTyping)
                 {
@@ -90,6 +101,7 @@ namespace BannerlordAccess.Input
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash)
                 && _coordinator.TryOpenCompanionSearch("EncyclopediaBar", KnownScreens.EncyclopediaSearch))
             {
+                _pendingSearchFocus = true;
                 return;
             }
 

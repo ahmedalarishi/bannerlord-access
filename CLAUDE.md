@@ -730,6 +730,7 @@ Field find: typing Q or E in our search flipped encyclopedia pages (killing the 
 - **Coordinator**: optional `tryFocusSearchField`/`releaseSearchField` ctor callbacks (game-free, tested with fakes); `TryOpenCompanionSearch` prefers native mode (`SearchNativeTyping`), falls back to key capture with a logged warning; release fires on CloseSearch AND the page-swap auto-close. **`PollSearchEcho()`**: per-tick query diff → TextEchoComposer echo (layout-aware — the widget types, we only narrate; works for any keyboard layout, not just our a-z map).
 - **NavigationHotkeys**: native mode = no capture at all (the game consumes typing), **Escape closes the session** (the game's own Exit closes just the search dropdown while results show — verified; second Escape closes the encyclopedia); fallback mode keeps Slash-toggle + capture.
 - Search hint now says "Escape cancels."
+- **Round-41 refinement (field find: Slash typed itself into the field)**: focusing during the opening keypress let that press's own character event land in the freshly-focused widget. Fix: `TryOpenCompanionSearch` no longer focuses; `NavigationHotkeys` sets a pending flag and calls the new `Coordinator.TryEnableNativeSearchTyping()` on the NEXT tick — the '/' character event dies while the field is still unfocused. One-frame capture-mode gap is harmless.
 
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 

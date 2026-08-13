@@ -226,7 +226,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Encyclopedia article", _screenReader.Announced.Last().Text);
         }
 
-        private (NarrationCoordinator Coordinator, FakeSearchBar Bar, System.Func<int> ReleaseCount)
+        private (NarrationCoordinator Coordinator, FakeSearchBar Bar,
+            System.Func<int> ReleaseCount, System.Func<int> FocusCount)
             OpenEncyclopediaWithFocus(bool focusSucceeds)
         {
             _registry.Register(typeof(FakeSearchBar).FullName!, new ScreenDescriptor("Encyclopedia bar")
@@ -240,32 +241,40 @@ namespace BannerlordAccess.Tests.Narration
                 BackMethod = "ExecuteBack",
             });
             int releases = 0;
+            int focuses = 0;
             var coordinator = new NarrationCoordinator(
                 _screenReader, _registry, new LogService(new FakeLogSink()),
                 playActivationSound: null,
-                tryFocusSearchField: () => focusSucceeds,
+                tryFocusSearchField: () => { focuses++; return focusSucceeds; },
                 releaseSearchField: () => releases++);
             var bar = new FakeSearchBar();
             coordinator.OnMovieLoaded("EncyclopediaBar", bar);
             coordinator.OnMovieLoaded("EncyclopediaFactionPage", new FakeArticlePage());
-            return (coordinator, bar, () => releases);
+            return (coordinator, bar, () => releases, () => focuses);
         }
 
         [Fact]
-        public void SuccessfulWidgetFocus_TurnsOnNativeTyping()
+        public void OpeningSearch_DefersTheWidgetFocus()
         {
-            var (coordinator, _, _) = OpenEncyclopediaWithFocus(focusSucceeds: true);
+            // Focusing on the opening keypress itself would let that press's character
+            // event type a stray "/" into the field (field round 41).
+            var (coordinator, _, _, focuses) = OpenEncyclopediaWithFocus(focusSucceeds: true);
 
             coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+            Assert.Equal(0, focuses());
+            Assert.False(coordinator.IsSearchNativeTyping);
 
+            coordinator.TryEnableNativeSearchTyping(); // the next tick
+            Assert.Equal(1, focuses());
             Assert.True(coordinator.IsSearchNativeTyping);
         }
 
         [Fact]
         public void FailedWidgetFocus_FallsBackToKeyCapture()
         {
-            var (coordinator, bar, _) = OpenEncyclopediaWithFocus(focusSucceeds: false);
+            var (coordinator, bar, _, _) = OpenEncyclopediaWithFocus(focusSucceeds: false);
             coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+            coordinator.TryEnableNativeSearchTyping();
 
             Assert.False(coordinator.IsSearchNativeTyping);
             coordinator.AppendSearchCharacter('s'); // the capture path still works
@@ -276,8 +285,9 @@ namespace BannerlordAccess.Tests.Narration
         public void PollSearchEcho_AnnouncesWidgetDrivenTyping()
         {
             // In native mode the game's widget writes the query; the poll diffs it.
-            var (coordinator, bar, _) = OpenEncyclopediaWithFocus(focusSucceeds: true);
+            var (coordinator, bar, _, _) = OpenEncyclopediaWithFocus(focusSucceeds: true);
             coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+            coordinator.TryEnableNativeSearchTyping();
 
             bar.SearchText = "s";
             coordinator.PollSearchEcho();
@@ -295,8 +305,9 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void ClosingSearch_ReleasesTheWidgetFocus()
         {
-            var (coordinator, _, releases) = OpenEncyclopediaWithFocus(focusSucceeds: true);
+            var (coordinator, _, releases, _) = OpenEncyclopediaWithFocus(focusSucceeds: true);
             coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+            coordinator.TryEnableNativeSearchTyping();
 
             coordinator.CloseSearch();
 
@@ -306,8 +317,9 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void PageSwapEndingTheSearch_ReleasesTheWidgetFocus()
         {
-            var (coordinator, _, releases) = OpenEncyclopediaWithFocus(focusSucceeds: true);
+            var (coordinator, _, releases, _) = OpenEncyclopediaWithFocus(focusSucceeds: true);
             coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+            coordinator.TryEnableNativeSearchTyping();
 
             coordinator.OnMovieLoaded("EncyclopediaHeroPage", new FakeArticlePage());
 

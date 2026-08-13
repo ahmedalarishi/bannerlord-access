@@ -1107,27 +1107,37 @@ namespace BannerlordAccess.Narration
             context.Navigator = source == null ? null : new ListNavigator(source);
             SeedTextEchoState(context);
 
-            // Prefer REAL widget focus: the game then consumes typing itself
-            // (layout-aware) and mutes its own hotkeys — the mechanism sighted typing
-            // relies on. Without it, key capture still works but the game's page keys
-            // stay live (the field-found Q/E hazard).
-            if (_tryFocusSearchField != null)
-            {
-                context.SearchNativeTyping = ReflectionAccess.Guard(
-                    _log, "search field focus", false, () => _tryFocusSearchField());
-                if (!context.SearchNativeTyping)
-                {
-                    _log.Warn("Search field focus unavailable; using key-capture typing "
-                        + "(the game's own panel keys stay live).");
-                }
-            }
-
             _contexts.Add(context);
             _focusOffset = 0;
-            _log.Info($"Search session opened over companion '{companionName}' "
-                + $"(native typing: {context.SearchNativeTyping}).");
+            _log.Info($"Search session opened over companion '{companionName}'.");
             _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
             return true;
+        }
+
+        /// <summary>
+        /// Gives the real search widget keyboard focus for the open session — called one
+        /// tick AFTER opening, so the character event of the very keypress that opened
+        /// search dies while the field is still unfocused (the field-found stray "/").
+        /// Native mode: the game consumes typing itself and mutes its own hotkeys.
+        /// Falls back to key capture (with the game's page keys live) when unavailable.
+        /// </summary>
+        public void TryEnableNativeSearchTyping()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null || !context.IsSearch || context.SearchNativeTyping
+                || _tryFocusSearchField == null)
+            {
+                return;
+            }
+
+            context.SearchNativeTyping = ReflectionAccess.Guard(
+                _log, "search field focus", false, () => _tryFocusSearchField());
+            if (!context.SearchNativeTyping)
+            {
+                _log.Warn("Search field focus unavailable; using key-capture typing "
+                    + "(the game's own panel keys stay live).");
+            }
         }
 
         /// <summary>Ends the search session and re-announces the page below.</summary>
