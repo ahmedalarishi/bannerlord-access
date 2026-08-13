@@ -225,5 +225,94 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(coordinator.IsSearchOpen);
             Assert.Equal("Encyclopedia article", _screenReader.Announced.Last().Text);
         }
+
+        private (NarrationCoordinator Coordinator, FakeSearchBar Bar, System.Func<int> ReleaseCount)
+            OpenEncyclopediaWithFocus(bool focusSucceeds)
+        {
+            _registry.Register(typeof(FakeSearchBar).FullName!, new ScreenDescriptor("Encyclopedia bar")
+            {
+                CompanionName = "EncyclopediaBar",
+            });
+            _registry.Register(typeof(FakeArticlePage).FullName!, new ScreenDescriptor("Encyclopedia article")
+            {
+                AnnounceProperties = new[] { "TitleText" },
+                BackCompanionName = "EncyclopediaBar",
+                BackMethod = "ExecuteBack",
+            });
+            int releases = 0;
+            var coordinator = new NarrationCoordinator(
+                _screenReader, _registry, new LogService(new FakeLogSink()),
+                playActivationSound: null,
+                tryFocusSearchField: () => focusSucceeds,
+                releaseSearchField: () => releases++);
+            var bar = new FakeSearchBar();
+            coordinator.OnMovieLoaded("EncyclopediaBar", bar);
+            coordinator.OnMovieLoaded("EncyclopediaFactionPage", new FakeArticlePage());
+            return (coordinator, bar, () => releases);
+        }
+
+        [Fact]
+        public void SuccessfulWidgetFocus_TurnsOnNativeTyping()
+        {
+            var (coordinator, _, _) = OpenEncyclopediaWithFocus(focusSucceeds: true);
+
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+
+            Assert.True(coordinator.IsSearchNativeTyping);
+        }
+
+        [Fact]
+        public void FailedWidgetFocus_FallsBackToKeyCapture()
+        {
+            var (coordinator, bar, _) = OpenEncyclopediaWithFocus(focusSucceeds: false);
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+
+            Assert.False(coordinator.IsSearchNativeTyping);
+            coordinator.AppendSearchCharacter('s'); // the capture path still works
+            Assert.Equal("s", bar.SearchText);
+        }
+
+        [Fact]
+        public void PollSearchEcho_AnnouncesWidgetDrivenTyping()
+        {
+            // In native mode the game's widget writes the query; the poll diffs it.
+            var (coordinator, bar, _) = OpenEncyclopediaWithFocus(focusSucceeds: true);
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+
+            bar.SearchText = "s";
+            coordinator.PollSearchEcho();
+            Assert.Equal("s", _screenReader.Announced.Last().Text);
+
+            int before = _screenReader.Announced.Count;
+            coordinator.PollSearchEcho(); // unchanged query stays silent
+            Assert.Equal(before, _screenReader.Announced.Count);
+
+            bar.SearchText = "se";
+            coordinator.PollSearchEcho();
+            Assert.Equal("e", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ClosingSearch_ReleasesTheWidgetFocus()
+        {
+            var (coordinator, _, releases) = OpenEncyclopediaWithFocus(focusSucceeds: true);
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+
+            coordinator.CloseSearch();
+
+            Assert.Equal(1, releases());
+        }
+
+        [Fact]
+        public void PageSwapEndingTheSearch_ReleasesTheWidgetFocus()
+        {
+            var (coordinator, _, releases) = OpenEncyclopediaWithFocus(focusSucceeds: true);
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+
+            coordinator.OnMovieLoaded("EncyclopediaHeroPage", new FakeArticlePage());
+
+            Assert.False(coordinator.IsSearchOpen);
+            Assert.Equal(1, releases());
+        }
     }
 }

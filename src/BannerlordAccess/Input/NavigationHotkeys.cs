@@ -48,27 +48,43 @@ namespace BannerlordAccess.Input
             }
 
             // Encyclopedia search: Slash opens a session on any encyclopedia page (bare
-            // key, verified unbound in every context). While open, typed characters
-            // edit the game's own query; Slash again cancels; arrows, Enter, Home and
-            // End fall through and operate on the results list.
+            // key, verified unbound in every context). Preferred mode gives the REAL
+            // search box widget focus: the game consumes typing itself and mutes its
+            // own hotkeys (the Q/E page keys that killed sessions in the field), our
+            // echo comes from polling the query, and Escape cancels (the game's own
+            // Exit closes just the search dropdown while results are shown). Fallback
+            // mode (focus unavailable) captures keys as before, with Slash to cancel.
+            // Arrows, Enter, Home and End fall through and operate on the results list.
             if (_coordinator.IsSearchOpen)
             {
-                if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash))
+                _coordinator.PollSearchEcho();
+                if (_coordinator.IsSearchNativeTyping)
                 {
-                    _coordinator.CloseSearch();
-                    return;
+                    if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Escape))
+                    {
+                        _coordinator.CloseSearch();
+                        return;
+                    }
                 }
-
-                if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.BackSpace))
+                else
                 {
-                    _coordinator.RemoveLastSearchCharacter();
-                    return;
-                }
+                    if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash))
+                    {
+                        _coordinator.CloseSearch();
+                        return;
+                    }
 
-                if (TryGetTypedCharacter(out char typed))
-                {
-                    _coordinator.AppendSearchCharacter(typed);
-                    return;
+                    if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.BackSpace))
+                    {
+                        _coordinator.RemoveLastSearchCharacter();
+                        return;
+                    }
+
+                    if (TryGetTypedCharacter(out char typed))
+                    {
+                        _coordinator.AppendSearchCharacter(typed);
+                        return;
+                    }
                 }
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash)

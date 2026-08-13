@@ -722,6 +722,15 @@ User's design questions answered and shipped: YES, the sighted clan screen group
 - **Member rows now carry the detail panel inline** (user choice over the drill): ", skills: One Handed 25, Bow 40, traits: Mercy 1" — `ClanLordItemVM.Skills/Traits` (`SkillId`+`SkillValue`, `TraitId`+`Value`), ids camel-split via a local `SplitCamelCase`. The sub-menu/drill redesign stays a recorded future option (for now the normal form stays).
 - Full screen map delivered to the user as the redesign reference (also summarized here): top strip = identity+finance; Members tab = Family/Companions cards + selected-member panel (portrait, location, traits, skills, role dropdown); Parties tab = Parties/Caravans/Garrisons + selected-party panel (members, roles, wage, behavior selector); Fiefs = Towns/Castles + fief panel (villages, governor, profit); Income = Workshops/Supporters/Alleys + item panel; bottom = Done. Role assignment (the card popup already handles its selection flows) and the banner/name-change buttons remain the unnarrated extras.
 
+## Round 40: search typing on REAL widget focus — the Q/E hazard eliminated (2026-08-13, 384 tests, deployed)
+
+Field find: typing Q or E in our search flipped encyclopedia pages (killing the session) — our capture is passive and the game's handlers stayed live. Decompile settled the game's own mechanism: **every hazardous encyclopedia handler (Q/E = ExecuteBack/Forward, Backspace-back, N-close) is gated on `!IsFocusedOnInput()`** — widget focus is how sighted typing survives. Root fix, not symptom:
+
+- **`EncyclopediaSearchFieldFocus`** (Hooks): the LoadMovie postfix captures the 'EncyclopediaBar' layer (weak ref); TryFocus walks the layer's widget tree (`UIContext.Root`, `Widget.Children`) to the lone `EditableTextWidget` and sets **`EventManager.FocusedWidget`** (public setter with proper gain/lose semantics — verified); Release = `ClearFocus()` guarded on the focused widget being an editable text.
+- **Coordinator**: optional `tryFocusSearchField`/`releaseSearchField` ctor callbacks (game-free, tested with fakes); `TryOpenCompanionSearch` prefers native mode (`SearchNativeTyping`), falls back to key capture with a logged warning; release fires on CloseSearch AND the page-swap auto-close. **`PollSearchEcho()`**: per-tick query diff → TextEchoComposer echo (layout-aware — the widget types, we only narrate; works for any keyboard layout, not just our a-z map).
+- **NavigationHotkeys**: native mode = no capture at all (the game consumes typing), **Escape closes the session** (the game's own Exit closes just the search dropdown while results show — verified; second Escape closes the encyclopedia); fallback mode keeps Slash-toggle + capture.
+- Search hint now says "Escape cancels."
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**

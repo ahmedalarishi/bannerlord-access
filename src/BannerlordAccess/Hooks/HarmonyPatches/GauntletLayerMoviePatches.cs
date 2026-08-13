@@ -208,6 +208,11 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                     isNavigationAvailable: () => __instance.IsActive,
                     isAlive: () => __instance.UIContext != null);
                 ViewModelChangeRouting.SubscribeIfWanted(dataSource);
+                if (string.Equals(movieName, "EncyclopediaBar", StringComparison.Ordinal))
+                {
+                    // The search sessions focus the real search box under this layer.
+                    EncyclopediaSearchFieldFocus.SetBarLayer(__instance);
+                }
             }
             catch (Exception exception)
             {

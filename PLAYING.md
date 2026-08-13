@@ -322,11 +322,14 @@ works like pages:
   its fiefs and onward.
 - Left goes back one page, like a browser's back button. Up past the top re-reads
   the article text.
-- Slash opens search from any encyclopedia page. Type at least three letters (letters,
-  digits, space, apostrophe, and hyphen; typing is echoed, Backspace deletes); then Up
-  and Down browse the matches, each read with what it is ("Caladog, Hero"), and Enter
-  or Right opens the match's page. Slash again cancels the search and returns to the
-  page you were on.
+- Slash opens search from any encyclopedia page. Your typing goes into the game's own
+  search box (it takes keyboard focus, exactly as it does for sighted players), so
+  every character works — including q and e, which are otherwise the encyclopedia's
+  page keys — and typing is echoed, with Backspace deleting. Results appear from
+  three letters; Up and Down browse the matches, each read with what it is
+  ("Caladog, Hero"), and Enter or Right opens the match's page. Escape cancels the
+  search and returns to the page you were on; pressing Escape again closes the
+  encyclopedia itself.
 - Escape closes the encyclopedia.
 
 The encyclopedia only tells you what your character actually knows. A hero you have

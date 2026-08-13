@@ -1270,7 +1270,7 @@ namespace BannerlordAccess.Narration
         {
             AnnounceProperties = new[] { "SearchText" },
             AttachHint = "Type to search; results appear from three letters. "
-                + "Up and down browse results, Enter opens one. Press Slash again to cancel.",
+                + "Up and down browse results, Enter opens one. Escape cancels.",
             ListPropertyName = "SearchResults",
             ItemTextProperty = "OrgNameText",
             ItemTextExtraParts = new[] { (string.Empty, "PageType", false) },

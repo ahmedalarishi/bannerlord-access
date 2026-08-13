@@ -53,7 +53,10 @@ namespace BannerlordAccess
                 _speechController = new SpeechController(_speechProvider, Log);
                 var scheduler = new NarrationScheduler(new SystemClock(), TimeSpan.FromMilliseconds(500));
                 _screenReader = new ScreenReaderService(_speechController, scheduler, Log);
-                Coordinator = new NarrationCoordinator(_screenReader, registry, Log, PlayActivationClick);
+                Coordinator = new NarrationCoordinator(
+                    _screenReader, registry, Log, PlayActivationClick,
+                    tryFocusSearchField: Hooks.EncyclopediaSearchFieldFocus.TryFocus,
+                    releaseSearchField: Hooks.EncyclopediaSearchFieldFocus.Release);
                 _hotkeys = new NavigationHotkeys(Coordinator);
                 _mapStatusHotkeys = new MapStatusHotkeys(
                     new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader);

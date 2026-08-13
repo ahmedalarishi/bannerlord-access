@@ -58,6 +58,13 @@ namespace BannerlordAccess.Narration
 
             /// <summary>A synthetic search session (typed characters edit the query).</summary>
             public bool IsSearch { get; set; }
+
+            /// <summary>
+            /// The real search widget holds keyboard focus: the game consumes typing
+            /// itself (layout-aware) and its own hotkeys are muted by that focus —
+            /// the echo comes from polling the query property instead of key capture.
+            /// </summary>
+            public bool SearchNativeTyping { get; set; }
         }
 
         private sealed class OverlayEntry
@@ -103,17 +110,23 @@ namespace BannerlordAccess.Narration
         private readonly Dictionary<string, CompanionEntry> _companions = new Dictionary<string, CompanionEntry>();
 
         private readonly Action? _playActivationSound;
+        private readonly Func<bool>? _tryFocusSearchField;
+        private readonly Action? _releaseSearchField;
 
         public NarrationCoordinator(
             IScreenReaderService screenReader,
             ScreenDescriptorRegistry registry,
             LogService log,
-            Action? playActivationSound = null)
+            Action? playActivationSound = null,
+            Func<bool>? tryFocusSearchField = null,
+            Action? releaseSearchField = null)
         {
             _screenReader = screenReader;
             _registry = registry;
             _log = log;
             _playActivationSound = playActivationSound;
+            _tryFocusSearchField = tryFocusSearchField;
+            _releaseSearchField = releaseSearchField;
         }
 
         public bool HasActiveNavigation => _contexts.Count > 0;
@@ -260,6 +273,7 @@ namespace BannerlordAccess.Narration
             // navigation) — the session is over; the incoming page owns the keys.
             if (_contexts.RemoveAll(c => c.IsSearch) > 0)
             {
+                ReleaseSearchFieldFocus();
                 _log.Info("Search session ended by a page change.");
             }
 
@@ -1010,6 +1024,50 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The open search session runs on REAL widget focus: the game consumes typing
+        /// natively and mutes its own hotkeys (the Q/E page keys that killed sessions
+        /// in the field); our key capture must stay out of the way.
+        /// </summary>
+        public bool IsSearchNativeTyping
+        {
+            get
+            {
+                PurgeDeadContexts();
+                NarrationContext? top = Top;
+                return top?.IsSearch == true && top.SearchNativeTyping;
+            }
+        }
+
+        /// <summary>
+        /// Announces what widget-driven typing changed in the query since the last poll
+        /// (native mode has no key capture to echo from). Safe to call every tick; does
+        /// nothing when the query is unchanged or no search is open.
+        /// </summary>
+        public void PollSearchEcho()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null || !context.IsSearch || context.Descriptor.TextEchoProperty == null)
+            {
+                return;
+            }
+
+            string current = ReflectionAccess.ReadProperty<string>(
+                context.ViewModel, context.Descriptor.TextEchoProperty, _log) ?? string.Empty;
+            if (string.Equals(current, context.LastEchoText ?? string.Empty, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            string? echo = TextEchoComposer.ComposeChange(context.LastEchoText, current, isObfuscated: false);
+            context.LastEchoText = current;
+            if (echo != null)
+            {
+                _screenReader.Announce(echo, AnnouncementPriority.Interrupt);
+            }
+        }
+
+        /// <summary>
         /// Opens a search session over a named companion — the encyclopedia's navigator,
         /// whose SearchText SETTER performs the whole search (decompile-verified), so no
         /// widget focus is needed. Allowed only while the focused screen declares that
@@ -1048,22 +1106,52 @@ namespace BannerlordAccess.Narration
             context.Source = source;
             context.Navigator = source == null ? null : new ListNavigator(source);
             SeedTextEchoState(context);
+
+            // Prefer REAL widget focus: the game then consumes typing itself
+            // (layout-aware) and mutes its own hotkeys — the mechanism sighted typing
+            // relies on. Without it, key capture still works but the game's page keys
+            // stay live (the field-found Q/E hazard).
+            if (_tryFocusSearchField != null)
+            {
+                context.SearchNativeTyping = ReflectionAccess.Guard(
+                    _log, "search field focus", false, () => _tryFocusSearchField());
+                if (!context.SearchNativeTyping)
+                {
+                    _log.Warn("Search field focus unavailable; using key-capture typing "
+                        + "(the game's own panel keys stay live).");
+                }
+            }
+
             _contexts.Add(context);
             _focusOffset = 0;
-            _log.Info($"Search session opened over companion '{companionName}'.");
+            _log.Info($"Search session opened over companion '{companionName}' "
+                + $"(native typing: {context.SearchNativeTyping}).");
             _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
             return true;
         }
 
-        /// <summary>Ends the search session (the toggle key) and re-announces the page below.</summary>
+        /// <summary>Ends the search session and re-announces the page below.</summary>
         public void CloseSearch()
         {
             PurgeDeadContexts();
             if (_contexts.RemoveAll(c => c.IsSearch) > 0)
             {
                 _focusOffset = 0;
+                ReleaseSearchFieldFocus();
                 _log.Info("Search session closed.");
                 AnnounceRestoredTop();
+            }
+        }
+
+        private void ReleaseSearchFieldFocus()
+        {
+            if (_releaseSearchField != null)
+            {
+                ReflectionAccess.Guard<object?>(_log, "search field focus release", null, () =>
+                {
+                    _releaseSearchField();
+                    return null;
+                });
             }
         }
 
