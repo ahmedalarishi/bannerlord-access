@@ -40,6 +40,38 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void Sanitize_DropsMissingTextErrorPlaceholders()
+        {
+            // Troops without hand-written descriptions make GameTexts return its error
+            // placeholder (field round 41: militia and conspiracy units); speaking a
+            // developer error string is never information.
+            Assert.Equal(
+                string.Empty,
+                TextSanitizer.Sanitize(
+                    "ERROR: Text with id str_encyclopedia_unit_description doesn't exist! "
+                    + "Variation: conspiracy_mounted_master_archer"));
+        }
+
+        [Fact]
+        public void Sanitize_DropsErrorPlaceholders_EmbeddedInLongerText()
+        {
+            Assert.Equal(
+                "Imperial Militia Veteran Archer. Up and down browse this page.",
+                TextSanitizer.Sanitize(
+                    "Imperial Militia Veteran Archer. ERROR: Text with id "
+                    + "str_encyclopedia_unit_description doesn't exist! "
+                    + "Variation: imperial_militia_veteran_archer. Up and down browse this page."));
+        }
+
+        [Fact]
+        public void Sanitize_DropsErrorPlaceholders_WithoutAVariationSuffix()
+        {
+            Assert.Equal(
+                string.Empty,
+                TextSanitizer.Sanitize("ERROR: Text with id str_whatever doesn't exist!"));
+        }
+
+        [Fact]
         public void Sanitize_KeyIconTags_SplitCamelCaseNames()
         {
             Assert.Equal(

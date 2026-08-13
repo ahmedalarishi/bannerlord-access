@@ -2180,7 +2180,7 @@ namespace BannerlordAccess.Narration
             // for page links), then the page's own linked entities and info rows with
             // section labels. Enter or Right opens the focused entity's page.
             const string PageHint = "Up and down browse this page, Enter or Right opens an entry, "
-                + "Left goes back, Slash searches. Up past the top re-reads the article. Escape closes.";
+                + "Left goes back, Slash searches, Home reads the article text. Escape closes.";
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaConceptPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia article")

@@ -732,6 +732,13 @@ Field find: typing Q or E in our search flipped encyclopedia pages (killing the 
 - Search hint now says "Escape cancels."
 - **Round-41 refinement (field find: Slash typed itself into the field)**: focusing during the opening keypress let that press's own character event land in the freshly-focused widget. Fix: `TryOpenCompanionSearch` no longer focuses; `NavigationHotkeys` sets a pending flag and calls the new `Coordinator.TryEnableNativeSearchTyping()` on the NEXT tick — the '/' character event dies while the field is still unfocused. One-frame capture-mode gap is harmless.
 
+## Round 41: TW's missing-text ERROR placeholders silenced + stale hint wording (2026-08-13, 387 tests, deployed)
+
+Search retest confirmed (native focus + the deferred-slash fix both work). Two field items:
+
+- **"ERROR: Text with id str_encyclopedia_unit_description doesn't exist! Variation: ..." spoken on troop pages**: the user's correlation was right — troops without hand-written descriptions (militia veterans, conspiracy units) make `GameTexts.FindText` return its developer error placeholder, which we faithfully spoke. Core fix in **TextSanitizer** (the central speech pipeline): a `MissingTextError` regex drops `ERROR: Text with id X doesn't exist! [Variation: y[.]]` segments wherever they appear — covers every current and future screen, including modded games where missing strings multiply. 3 tests.
+- **Stale hint**: "Up past the top re-reads the article" predates the round-30 header-position model — PageHint now says "Home reads the article text"; PLAYING.md wording updated ("the article text is the page's top line").
+
 ## CURRENT STATE (2026-08-12) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 309 offline tests green. Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**

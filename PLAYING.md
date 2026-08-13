@@ -320,8 +320,8 @@ works like pages:
 - Anything that is a person, clan, kingdom, or settlement opens with Enter or Right:
   the encyclopedia is fully connected, so you can walk from a hero to their clan to
   its fiefs and onward.
-- Left goes back one page, like a browser's back button. Up past the top re-reads
-  the article text.
+- Left goes back one page, like a browser's back button. The article text is the
+  page's top line: press Home, or Up from the first entry, to hear it again.
 - Slash opens search from any encyclopedia page. Your typing goes into the game's own
   search box (it takes keyboard focus, exactly as it does for sighted players), so
   every character works — including q and e, which are otherwise the encyclopedia's

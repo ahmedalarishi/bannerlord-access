@@ -19,6 +19,12 @@ namespace BannerlordAccess.Services
         // a comma yields the intended pause instead.
         private static readonly Regex Dash = new Regex(@"\s*[–—]\s*", RegexOptions.Compiled);
         private static readonly Regex WhitespaceRun = new Regex(@"\s+", RegexOptions.Compiled);
+        // GameTexts.FindText's placeholder for strings TaleWorlds never wrote (many
+        // troops have no encyclopedia description): a developer error message is never
+        // information — drop it wherever it appears.
+        private static readonly Regex MissingTextError = new Regex(
+            @"\s*ERROR: Text with id \S+ doesn't exist!(\s*Variation:\s*\w+\.?)?",
+            RegexOptions.Compiled);
 
         public static string Sanitize(string? text)
         {
@@ -27,7 +33,8 @@ namespace BannerlordAccess.Services
                 return string.Empty;
             }
 
-            string result = LocalizationToken.Replace(text, string.Empty);
+            string result = MissingTextError.Replace(text, string.Empty);
+            result = LocalizationToken.Replace(result, string.Empty);
             result = KeyIconTag.Replace(result, match => SpeakKeyName(match.Groups[1].Value));
             result = RichTextTag.Replace(result, string.Empty);
             result = Dash.Replace(result, ", ");
