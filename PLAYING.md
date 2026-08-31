@@ -313,8 +313,9 @@ browses as one list:
 - Your level with its experience progress, then your unspent focus points and
   attribute points.
 - The Attributes section: each attribute with its value, "can increase" when a point
-  can go into it, the skills it governs, and its description. Space spends an
-  attribute point on the focused attribute.
+  can go into it, the skills it governs, and its description. Attributes are spoken
+  by their full names ("Vigor"), while the screen itself shows abbreviations like
+  "VIG". Space spends an attribute point on the focused attribute.
 - The Skills section: all skills as "name, level, focus, perks to choose, can add
   focus". Space spends a focus point on the focused skill. Right opens the skill's
   details: its description, governing attribute, learning rate, how the skill is
@@ -390,7 +391,7 @@ effects like coins and equipping.
 ## What is not done yet
 
 - The kingdom panel (K). It opens but is not narrated yet; Escape closes it.
-- The encyclopedia's filters and sorting; the clan screen's role assignment and finance summary rows.
+- The encyclopedia's filters and sorting; the clan screen's extras (member role assignment, rename and banner buttons, creating a new party, party behavior, warehouse controls).
 - Selling and category filters in the trade screen.
 - The deployment screen before larger battles, and spectator controls after falling.
 - The banner editor announces itself but its design controls are not narrated; Enter accepts the default banner.
