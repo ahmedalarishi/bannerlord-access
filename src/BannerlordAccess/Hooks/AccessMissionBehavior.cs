@@ -609,18 +609,25 @@ namespace BannerlordAccess.Hooks
             float turnRate = shiftHeld ? FineTurnRatePerSecond : TurnRatePerSecond;
             float tiltRate = shiftHeld ? FineTiltRatePerSecond : TiltRatePerSecond;
 
+            // The game's bearing DECREASES turning right: MissionScreen applies mouse-right
+            // as a negative bearing delta (num10 = (0f - mouseX) * sensitivity) and
+            // RotationZ = atan2(-x, y) puts east at -90 (both decompile-verified v1.4.8).
+            // The original signs here were mirrored — right arrow physically turned LEFT —
+            // and it stayed hidden because the spoken left/right words agreed with the
+            // arrows, keeping every follow-the-degrees loop self-consistent. In the
+            // game, steering by path degrees exposed it against the real world.
             float bearingDelta = 0f;
             if (right.PressedEdge)
-            {
-                bearingDelta += turnStep;
-            }
-
-            if (left.PressedEdge)
             {
                 bearingDelta -= turnStep;
             }
 
-            bearingDelta += (right.ContinuousSeconds - left.ContinuousSeconds) * turnRate;
+            if (left.PressedEdge)
+            {
+                bearingDelta += turnStep;
+            }
+
+            bearingDelta += (left.ContinuousSeconds - right.ContinuousSeconds) * turnRate;
 
             float tiltDelta = 0f;
             if (up.PressedEdge)

@@ -2125,20 +2125,37 @@ namespace BannerlordAccess.Narration
             SuppressEnterActivation = true,
         };
 
-        private static string? ComposeSceneNotification(object viewModel, Services.LogService log)
+        /// <summary>
+        /// A shown scene notification must NEVER stay silent: it freezes the map until
+        /// dismissed, and not every type fills TitleText (the met-a-notable one doesn't —
+        /// from the field: an invisible modal froze the map until a mouse click).
+        /// Whatever texts the active type carries are read; with none, the generic line
+        /// still tells the player a notice is up and Enter clears it.
+        /// </summary>
+        internal static string? ComposeSceneNotification(object viewModel, Services.LogService log)
         {
             if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsShown", log))
             {
                 return null;
             }
 
-            string? title = ReflectionAccess.ReadProperty<string>(viewModel, "TitleText", log);
-            if (string.IsNullOrWhiteSpace(title))
+            var parts = new List<string> { "Notice" };
+            foreach (string property in new[] { "TitleText", "AffirmativeDescription", "CancelDescription" })
             {
-                return null;
+                string? value = ReflectionAccess.ReadProperty<string>(viewModel, property, log);
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    parts.Add(value!.TrimEnd('.', ' '));
+                }
             }
 
-            return $"Notice. {title}. Press Enter to continue.";
+            if (parts.Count == 1)
+            {
+                log.Debug("Scene notification shown with no readable text; announcing generically.");
+            }
+
+            parts.Add("Press Enter to continue.");
+            return string.Join(". ", parts);
         }
 
         private static string? ComposeTutorialHint(object viewModel, Services.LogService log)
@@ -3261,6 +3278,10 @@ namespace BannerlordAccess.Narration
                     ListPropertyName = "DialogController.AnswerList",
                     ItemTextProperty = "ItemText",
                     ItemEnabledProperty = "IsEnabled",
+                    // The sighted hover hint: WHY an option is locked ("You don't have
+                    // 200 denars" on bribes, persuasion locks). Verified: the answer row
+                    // renders only ItemText plus this hint — gold costs are in the texts.
+                    ItemDisabledDetailProperty = "OptionHint.HintText",
                     ItemActivateMethod = "ExecuteAction",
                     SuppressEnterActivation = true,
                     SuppressBareSpaceActivation = true,
@@ -3287,6 +3308,9 @@ namespace BannerlordAccess.Narration
                     ListPropertyName = "AnswerList",
                     ItemTextProperty = "ItemText",
                     ItemEnabledProperty = "IsEnabled",
+                    // The sighted hover hint on locked options (see the map conversation
+                    // registration above).
+                    ItemDisabledDetailProperty = "OptionHint.HintText",
                     ItemActivateMethod = "ExecuteAction",
                     SuppressEnterActivation = true,
                     SuppressBareSpaceActivation = true,
