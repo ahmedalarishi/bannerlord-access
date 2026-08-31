@@ -1799,7 +1799,14 @@ namespace BannerlordAccess.Narration
                 int level = ReflectionAccess.ReadProperty<int>(perk, "Level", log);
                 string state = DescribePerkState(ReflectionAccess.ReadProperty<int>(perk, "PerkState", log));
                 string text = $"{name}, at {level}";
-                return state.Length == 0 ? text : $"{text}, {state}";
+                if (state.Length > 0)
+                {
+                    text = $"{text}, {state}";
+                }
+
+                // Sighted players read the description on hover — it rides the row here.
+                string? description = ReflectionAccess.ReadPropertyAsText(perk, "Perk.Description", log);
+                return string.IsNullOrWhiteSpace(description) ? text : $"{text}. {description}";
             }
 
             List<(string? FixedText, object? Item, string Kind)> Flatten()

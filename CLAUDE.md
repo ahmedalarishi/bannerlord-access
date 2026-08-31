@@ -750,7 +750,7 @@ Shipped (1 new test): **`ActivationPopupVisibleProperty`** on ScreenDescriptor (
 Character sheet field-confirmed ("everything appears to work perfectly"). Two follow-ups, both settled from decompile:
 
 - **Perk switching after choosing is impossible BY GAME DESIGN**: `PerkVM.ExecuteStartSelection` is gated `!_getIsPerkSelected(Perk) && !_hasAlternativeAndSelected` — once a perk OR its alternative is selected, the game never reopens the choice (vanilla has no respec). Our state-1-only Space gate matches the game exactly.
-- **"SPPerks\ Charm Camaraderie" fixed**: `PerkId` is an internal path-prefixed id. The row now reads the REAL localized name via `Perk.Name` (`PerkObject : PropertyObject` — public `Name`/`Description` TextObjects on the Core base, dotted-path + ReadPropertyAsText); fallback = id with the path stripped, camel-split. ("at 250" was correct — high perk thresholds are real.) `Perk.Description` is equally readable if perk descriptions on browse are ever wanted.
+- **"SPPerks\ Charm Camaraderie" fixed**: `PerkId` is an internal path-prefixed id. The row now reads the REAL localized name via `Perk.Name` (`PerkObject : PropertyObject` — public `Name`/`Description` TextObjects on the Core base, dotted-path + ReadPropertyAsText); fallback = id with the path stripped, camel-split. ("at 250" was correct — high perk thresholds are real.) `Perk.Description` is equally readable if perk descriptions on browse are ever wanted. **Follow-up shipped same round (user request, since sighted people can see them)**: every perk row now ends with its description — "{Name}, at {L}, {state}. {Description}".
 
 ## CURRENT STATE (refreshed 2026-08-31) — read this first in a new session
 

@@ -317,8 +317,9 @@ browses as one list:
 - The Skills section: all skills as "name, level, focus, perks to choose, can add
   focus". Space spends a focus point on the focused skill. Right opens the skill's
   details: its description, learning rate, effect lines, and every perk with its
-  unlock level and state (locked, ready to choose, active, or not chosen). Left goes
-  back to the main list.
+  unlock level, state (locked, ready to choose, active, or not chosen), and its
+  description — the same text sighted players read on hover. Left goes back to the
+  main list.
 - The Character section (age and other facts) and your Traits.
 
 When a perk reads "ready to choose", press Space on it: the game's own chooser opens
