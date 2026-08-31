@@ -1784,10 +1784,21 @@ namespace BannerlordAccess.Narration
 
             string PerkRowText(object perk)
             {
-                string id = ReflectionAccess.ReadProperty<string>(perk, "PerkId", log) ?? "Perk";
+                // The real localized name lives on the underlying PerkObject
+                // (PropertyObject.Name, verified); the VM's PerkId is an internal
+                // path-prefixed id ("SPPerks\..." — field round 43 heard the prefix),
+                // kept only as the fallback with its path stripped.
+                string? name = ReflectionAccess.ReadPropertyAsText(perk, "Perk.Name", log);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    string id = ReflectionAccess.ReadProperty<string>(perk, "PerkId", log) ?? "Perk";
+                    int cut = id.LastIndexOfAny(new[] { '\\', '/' });
+                    name = SplitCamelCase(cut >= 0 ? id.Substring(cut + 1) : id);
+                }
+
                 int level = ReflectionAccess.ReadProperty<int>(perk, "Level", log);
                 string state = DescribePerkState(ReflectionAccess.ReadProperty<int>(perk, "PerkState", log));
-                string text = $"{SplitCamelCase(id)}, at {level}";
+                string text = $"{name}, at {level}";
                 return state.Length == 0 ? text : $"{text}, {state}";
             }
 

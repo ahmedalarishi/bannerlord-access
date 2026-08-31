@@ -745,6 +745,13 @@ User picked C next; all four design recommendations accepted (sections + skill d
 
 Shipped (1 new test): **`ActivationPopupVisibleProperty`** on ScreenDescriptor (default "IsVisible"; the perk chooser signals with IsActive) — the embedded-popup mechanic's second user. `CreateCharacterSheetSource`: hero selector row (Left/Right switch, facegen-row style) → points rows → Attributes (Space = gated ExecuteAddAttributePoint) → Skills ("name level, focus N, K perks to choose, can add focus"; Space = gated ExecuteAddFocus; **Right drills into description/learning rate/effect lines/perk rows**) → Character stats pairs → Traits; perk rows "CamelSplit(PerkId), at L, state"; Space on a state-1 perk → ExecuteStartSelection → the chooser context pushes (browse full candidates, Space picks, game closes it). Registration: ReannounceOnPropertyChange=["CurrentCharacter"] (native Q/E re-announces), AnnounceCurrentAfterActivate (spend feedback = the row re-reads), AdjustRebuildsList, SuppressEnter. PLAYING.md gained the full section.
 
+## Round 43: real perk names + the permanent-choice verdict (2026-08-31, 388 tests; deploy queued behind a running game)
+
+Character sheet field-confirmed ("everything appears to work perfectly"). Two follow-ups, both settled from decompile:
+
+- **Perk switching after choosing is impossible BY GAME DESIGN**: `PerkVM.ExecuteStartSelection` is gated `!_getIsPerkSelected(Perk) && !_hasAlternativeAndSelected` — once a perk OR its alternative is selected, the game never reopens the choice (vanilla has no respec). Our state-1-only Space gate matches the game exactly.
+- **"SPPerks\ Charm Camaraderie" fixed**: `PerkId` is an internal path-prefixed id. The row now reads the REAL localized name via `Perk.Name` (`PerkObject : PropertyObject` — public `Name`/`Description` TextObjects on the Core base, dotted-path + ReadPropertyAsText); fallback = id with the path stripped, camel-split. ("at 250" was correct — high perk thresholds are real.) `Perk.Description` is equally readable if perk descriptions on browse are ever wanted.
+
 ## CURRENT STATE (refreshed 2026-08-31) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 387 offline tests green. Game: v1.4.8 (changeset 119303), runtime-verified; compile pin still 1.4.7 reference assemblies (see Open items). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
