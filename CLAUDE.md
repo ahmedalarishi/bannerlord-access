@@ -761,6 +761,7 @@ The perk-description miss prompted a user-requested audit of EVERY hover-visible
 - **Skill drill**: `AttributesText` (governing attribute) + `HowToLearnTitle`/`HowToLearnText` (Skill.HowToLearnSkillText — how the skill is actually raised, the most valuable hover text for blind play decisions) added as info rows.
 - **Traits**: `Hint.HintText` is a REAL readable HintViewModel (unlike stats) → each trait row ends with its explanation. (Clan member traits stay compact by design — the sheet is the dedicated place.)
 - **Stats pairs**: their `Hint` is a delegate-based BasicTooltipViewModel — nothing readable exists; "Definition: Value" was already complete. Audit closed: the sheet now speaks everything a sighted player can see or hover.
+- **Field fix same round ("VIG:" + a dangling "the skills bound to... are:")**: the attribute VM's `Name` IS the abbreviation (`AttributeType.Abbreviation`) and its `Description` a composite ending in the bound-skills intro line. The row now reads the pure `AttributeType.Name`/`AttributeType.Description` (PropertyObject, the perk pattern) — "Vigor: 3, governs ... . Vigor represents ..." with no fragment.
 
 ## CURRENT STATE (refreshed 2026-08-31) — read this first in a new session
 

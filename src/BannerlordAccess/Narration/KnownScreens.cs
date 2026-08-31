@@ -1952,8 +1952,16 @@ namespace BannerlordAccess.Narration
                         return HeroRowText();
                     case "attribute":
                     {
-                        string name = ReflectionAccess.ReadProperty<string>(entry.Item, "Name", log)
-                            ?? "Attribute";
+                        // The VM's Name is the ABBREVIATION ("VIG") and its Description a
+                        // composite ending in the sighted panel's bound-skills intro line
+                        // (both verified, field round 44) — the underlying AttributeType
+                        // (a PropertyObject) carries the pure full name and description.
+                        string? name = ReflectionAccess.ReadPropertyAsText(entry.Item, "AttributeType.Name", log);
+                        if (string.IsNullOrWhiteSpace(name))
+                        {
+                            name = ReflectionAccess.ReadProperty<string>(entry.Item, "Name", log) ?? "Attribute";
+                        }
+
                         int value = ReflectionAccess.ReadProperty<int>(entry.Item, "AttributeValue", log);
                         string text = ReflectionAccess.ReadProperty<bool>(entry.Item, "CanAddPoint", log)
                             ? $"{name}: {value}, can increase"
@@ -1975,9 +1983,10 @@ namespace BannerlordAccess.Narration
                             text += $", governs {string.Join(", ", governed)}";
                         }
 
-                        // The inspect panel's attribute description, for parity.
-                        string? description = ReflectionAccess.ReadProperty<string>(
-                            entry.Item, "Description", log);
+                        // The inspect panel's attribute description, for parity — read
+                        // pure from the AttributeType, not the VM's composite.
+                        string? description = ReflectionAccess.ReadPropertyAsText(
+                            entry.Item, "AttributeType.Description", log);
                         return string.IsNullOrWhiteSpace(description) ? text : $"{text}. {description}";
                     }
 
