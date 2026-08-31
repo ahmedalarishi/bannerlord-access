@@ -9,11 +9,13 @@ in [CLAUDE.md](CLAUDE.md). Read that first.
 
 ## Status
 
-Field-verified: main menu, Options (tabbed, typed values), all standard dialogs, full campaign
-character creation, campaign map status keys, conversations, settlement/encounter menus, pause
-menu, tutorial/objective overlays. Newly deployed: mission 3D navigation (training field) with
-degree-based bearings, arrival detection, focused-interactable narration, and an experimental
-turn-assist.
+Field-verified across the whole early game: menus, Options, every dialog type (including text
+input with typed echo), full character creation with complete appearance customization (named
+palette colors), campaign map travel by category (towns, villages, parties, hideouts, quest
+targets), conversations, settlement menus, trade, recruitment, party and save screens, the
+quest journal, the clan screen with management actions, the encyclopedia as a fully linked
+browsable graph with typed search, mission 3D navigation, personal combat (letters or numpad),
+battle orders, and the scoreboard. The tutorial storyline is completable blind end to end.
 
 ## Playing
 
@@ -23,7 +25,7 @@ keymap reference, written to be read with a screen reader.
 
 ## Requirements
 
-- Mount & Blade II: Bannerlord v1.4.7 (Steam)
+- Mount & Blade II: Bannerlord v1.4.7 or v1.4.8 (Steam)
 - [Harmony Updated](https://steamcommunity.com/sharedfiles/filedetails/?id=3740878109) from the
   Steam Workshop (the original BUTR Harmony only supports up to game v1.3.9)
 - A screen reader (NVDA recommended) — or none: Windows SAPI voice is the fallback
@@ -73,10 +75,11 @@ all means the module did not load (check Harmony subscription and the run script
 
 | Path | What |
 |---|---|
-| `src/BannerlordAccess/Services` | Speech pipeline: Tolk provider, controller, sanitizer, logging |
-| `src/BannerlordAccess/Narration` | Generic engine: descriptors, registry, list navigator, coordinator |
-| `src/BannerlordAccess/Hooks` | The only Harmony patches (GauntletLayer movie bind/release) |
-| `src/BannerlordAccess/Input` | Keyboard navigation polling |
+| `src/BannerlordAccess/Services` | Speech pipeline, sanitizer, pure composers (travel, appearance, colors, echo), logging |
+| `src/BannerlordAccess/Narration` | Generic engine: descriptors, registry, navigators, coordinator, screen registrations |
+| `src/BannerlordAccess/Hooks` | Harmony patches (movie bind/release, combat input), mission behavior, search-field focus |
+| `src/BannerlordAccess/Abstractions` | Game-data seams and adapters (campaign status, map travel, mission targets) |
+| `src/BannerlordAccess/Input` | Keyboard navigation polling (menus, map travel, status keys) |
 | `tests/` | Offline unit tests — no game process required |
 | `libs/tolk` | Vendored Tolk binaries + licenses + provenance |
 | `tools/` | deploy / run scripts |

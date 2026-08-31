@@ -2,7 +2,7 @@
 
 A screen-reader accessibility mod for Mount and Blade II: Bannerlord on Windows (Steam). It speaks through NVDA, JAWS, and other screen readers via Tolk, with a Windows SAPI voice as the fallback when no screen reader is running.
 
-This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation, the campaign map with keyboard travel and direct party steering, conversations everywhere, settlement menus with the people panel, trading and recruitment, the party and save screens, town walking with named doors and people, the full training field, field battles with troop orders, personal melee and ranged combat, and the battle scoreboard. The remaining gaps are listed at the end of this guide.
+This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets) and direct party steering, conversations everywhere, settlement menus with the people panel, trading and recruitment, the party and save screens, the quest journal, the clan screen with its management actions, the full encyclopedia with typed search, typing with echo in every text dialog, town walking with named doors and people, the full training field, field battles with troop orders, personal melee and ranged combat on letters or the numpad, and the battle scoreboard. The remaining gaps are listed at the end of this guide.
 
 ## Setup
 
