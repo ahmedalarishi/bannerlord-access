@@ -2185,6 +2185,860 @@ namespace BannerlordAccess.Narration
             return null;
         }
 
+        /// <summary>
+        /// A live delegate row for hand-built panel lists (kingdom screen, army
+        /// management): every accessor re-reads game state at call time.
+        /// </summary>
+        private sealed class PanelRow
+        {
+            public PanelRow(
+                Func<string> text,
+                Func<int, string?>? adjust = null,
+                Action? activate = null,
+                Func<bool>? disabled = null,
+                Func<string?>? disabledReason = null,
+                Func<object?>? item = null)
+            {
+                Text = text;
+                Adjust = adjust;
+                Activate = activate;
+                Disabled = disabled;
+                DisabledReason = disabledReason;
+                Item = item;
+            }
+
+            public Func<string> Text { get; }
+
+            public Func<int, string?>? Adjust { get; }
+
+            public Action? Activate { get; }
+
+            public Func<bool>? Disabled { get; }
+
+            public Func<string?>? DisabledReason { get; }
+
+            /// <summary>The live game item behind a data row (ItemFocusMethod target); null for control rows.</summary>
+            public Func<object?>? Item { get; }
+        }
+
+        /// <summary>Wraps a live row builder as a ListSource; rows are rebuilt on every access.</summary>
+        private static ListSource RowsToSource(Func<List<PanelRow>> buildRows)
+        {
+            return new ListSource(
+                count: () => buildRows().Count,
+                textAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].Text() : "Unnamed item";
+                },
+                isDisabledAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count && rows[index].Disabled?.Invoke() == true;
+                },
+                isHiddenAt: _ => false,
+                activateAt: index =>
+                {
+                    var rows = buildRows();
+                    if (index >= 0 && index < rows.Count)
+                    {
+                        rows[index].Activate?.Invoke();
+                    }
+                },
+                itemAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].Item?.Invoke() : null;
+                },
+                adjustAt: (index, direction) =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].Adjust?.Invoke(direction) : null;
+                },
+                disabledReasonAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].DisabledReason?.Invoke() : null;
+                });
+        }
+
+        /// <summary>
+        /// The kingdom screen's five categories in the game's own index order
+        /// (KingdomManagementVM.SetSelectedCategory, verified v1.4.8): label property on
+        /// the host, the tab child VM's Show path, and a fallback label.
+        /// </summary>
+        private static readonly (string LabelProperty, string ShowPath, string Fallback)[] KingdomTabs =
+        {
+            ("ClansText", "Clan.Show", "Clans"),
+            ("FiefsText", "Settlement.Show", "Fiefs"),
+            ("PoliciesText", "Policy.Show", "Policies"),
+            ("ArmiesText", "Army.Show", "Armies"),
+            ("DiplomacyText", "Diplomacy.Show", "Diplomacy"),
+        };
+
+        private static int ActiveKingdomTab(object viewModel, Services.LogService log)
+        {
+            for (int i = 0; i < KingdomTabs.Length; i++)
+            {
+                if (ReflectionAccess.ReadProperty<bool>(viewModel, KingdomTabs[i].ShowPath, log))
+                {
+                    return i;
+                }
+            }
+
+            return 1; // the game's initial category (Fiefs)
+        }
+
+        private static string? ComposeKingdomTab(object viewModel, Services.LogService log)
+        {
+            int active = ActiveKingdomTab(viewModel, log);
+            string? label = ReflectionAccess.ReadProperty<string>(viewModel, KingdomTabs[active].LabelProperty, log);
+            if (string.IsNullOrEmpty(label))
+            {
+                label = KingdomTabs[active].Fallback;
+            }
+
+            return $"{label} tab, {active + 1} of {KingdomTabs.Length}";
+        }
+
+        private static List<object> KingdomItems(object host, string listPath, Services.LogService log)
+        {
+            var items = new List<object>();
+            if (ReflectionAccess.ReadProperty<object>(host, listPath, log) is System.Collections.IList list)
+            {
+                foreach (object? item in list)
+                {
+                    if (item != null)
+                    {
+                        items.Add(item);
+                    }
+                }
+            }
+
+            return items;
+        }
+
+        /// <summary>
+        /// The kingdom screen (movie 'KingdomManagement', K on the map). Row one is the
+        /// category row (the facegen pattern): Left/Right on it — or Tab anywhere —
+        /// switch the game's own five categories, and the rows below re-read the active
+        /// tab live. Data rows drive the game's real selection through OnSelect
+        /// (ItemFocusMethod), so the tab's action rows always act on the focused entry,
+        /// with the game's own gates and hover reasons. All member names verified against
+        /// decompiled v1.4.8.
+        /// </summary>
+        private static ListSource? CreateKingdomSource(object viewModel, Services.LogService log)
+        {
+            string Text(object? target, string property) =>
+                ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
+
+            int Int(object? target, string property) =>
+                ReflectionAccess.ReadProperty<int>(target, property, log);
+
+            void AddPart(List<string> parts, string value)
+            {
+                if (!string.IsNullOrEmpty(value))
+                {
+                    parts.Add(value);
+                }
+            }
+
+            string Join(List<string> parts) => string.Join(", ", parts);
+
+            PanelRow ActionRow(
+                object target, string label, string method, string enabledProperty, string reasonPath)
+            {
+                return new PanelRow(
+                    text: () => label,
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(target, method, log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(target, enabledProperty, log),
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(target, reasonPath, log));
+            }
+
+            void AddClanRows(List<PanelRow> rows, object host)
+            {
+                object? tab = ReflectionAccess.ReadProperty<object>(host, "Clan", log);
+                if (tab == null)
+                {
+                    return;
+                }
+
+                foreach (object clan in KingdomItems(tab, "Clans", log))
+                {
+                    object item = clan;
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            var parts = new List<string> { Text(item, "Name") };
+                            // ClanType (KingdomClanItemVM.Refresh, verified): 1 ruling, 2 mercenary.
+                            int clanType = Int(item, "ClanType");
+                            if (clanType == 1)
+                            {
+                                parts.Add("ruling clan");
+                            }
+                            else if (clanType == 2)
+                            {
+                                parts.Add("mercenary");
+                            }
+
+                            AddPart(parts, Text(item, "TierText"));
+                            parts.Add($"{Int(item, "NumOfMembers")} members");
+                            parts.Add($"{Int(item, "NumOfFiefs")} fiefs");
+                            parts.Add($"influence {Int(item, "Influence")}");
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
+                            {
+                                parts.Add("selected");
+                            }
+
+                            return Join(parts);
+                        },
+                        item: () => item));
+                }
+
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(tab, "SupportText")} {Text(tab, "CurrentSelectedClan.Name")}: "
+                        + $"costs {Int(tab, "SupportCost")} influence. {Text(tab, "SupportActionExplanationText")}",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteSupport", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanSupportCurrentClan", log),
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "SupportHint.HintText", log)));
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(tab, "ExpelActionText")}: expel {Text(tab, "CurrentSelectedClan.Name")}, "
+                        + $"costs {Int(tab, "ExpelCost")} influence. {Text(tab, "ExpelActionExplanationText")}",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteExpelCurrentClan", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanExpelCurrentClan", log),
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "ExpelHint.HintText", log)));
+            }
+
+            void AddFiefRows(List<PanelRow> rows, object host)
+            {
+                object? tab = ReflectionAccess.ReadProperty<object>(host, "Settlement", log);
+                if (tab == null)
+                {
+                    return;
+                }
+
+                foreach (object settlement in KingdomItems(tab, "Settlements", log))
+                {
+                    object item = settlement;
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            var parts = new List<string> { Text(item, "Name") };
+                            string owner = Text(item, "Owner.NameText");
+                            if (owner.Length > 0)
+                            {
+                                parts.Add($"owner {owner}");
+                            }
+
+                            string governor = Text(item, "GovernorName");
+                            if (governor.Length > 0)
+                            {
+                                parts.Add($"governor {governor}");
+                            }
+
+                            parts.Add($"prosperity {Int(item, "Prosperity")}");
+                            parts.Add($"garrison {Int(item, "Garrison")}");
+                            parts.Add($"militia {Int(item, "Militia")}");
+                            int villages = KingdomItems(item, "Villages", log).Count;
+                            if (villages > 0)
+                            {
+                                parts.Add($"{villages} villages");
+                            }
+
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
+                            {
+                                parts.Add("selected");
+                            }
+
+                            return Join(parts);
+                        },
+                        item: () => item));
+                }
+
+                rows.Add(new PanelRow(
+                    text: () =>
+                    {
+                        string cost = ReflectionAccess.ReadProperty<bool>(tab, "HasCost", log)
+                            ? $", costs {Int(tab, "AnnexCost")} influence"
+                            : string.Empty;
+                        return $"{Text(tab, "AnnexText")}: {Text(tab, "CurrentSelectedSettlement.Name")}{cost}. "
+                            + Text(tab, "AnnexActionExplanationText");
+                    },
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteAnnex", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanAnnexCurrentSettlement", log),
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "AnnexHint.HintText", log)));
+            }
+
+            void AddPolicyRows(List<PanelRow> rows, object host)
+            {
+                object? tab = ReflectionAccess.ReadProperty<object>(host, "Policy", log);
+                if (tab == null)
+                {
+                    return;
+                }
+
+                // The sighted panel shows ONE list at a time: active policies normally,
+                // proposable ones in propose mode (ExecuteSwitchMode toggles).
+                bool proposeMode = ReflectionAccess.ReadProperty<bool>(tab, "IsInProposeMode", log);
+                string countText = Text(tab, proposeMode ? "NumOfOtherPoliciesText" : "NumOfActivePoliciesText");
+                rows.Add(new PanelRow(text: () => $"{Text(tab, "CurrentActiveModeText")} {countText}".Trim()));
+                foreach (object policy in KingdomItems(tab, proposeMode ? "OtherPolicies" : "ActivePolicies", log))
+                {
+                    object item = policy;
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            var parts = new List<string> { Text(item, "Name") };
+                            AddPart(parts, Text(item, "Explanation"));
+                            foreach (object effect in KingdomItems(item, "PolicyEffectList", log))
+                            {
+                                AddPart(parts, Text(effect, "Text"));
+                            }
+
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
+                            {
+                                parts.Add("selected");
+                            }
+
+                            return Join(parts);
+                        },
+                        item: () => item));
+                }
+
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(tab, "ProposeOrDisavowText")}: {Text(tab, "CurrentSelectedPolicy.Name")}, "
+                        + $"costs {Int(tab, "ProposalAndDisavowalCost")} influence. "
+                        + $"{Text(tab, "PolicyLikelihoodText")} likelihood. {Text(tab, "ProposeActionExplanationText")}",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteProposeOrDisavow", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanProposeOrDisavowPolicy", log),
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DoneHint.HintText", log)));
+                rows.Add(new PanelRow(
+                    text: () => Text(tab, "CurrentActionText"),
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteSwitchMode", log)));
+            }
+
+            void AddArmyRows(List<PanelRow> rows, object host)
+            {
+                object? tab = ReflectionAccess.ReadProperty<object>(host, "Army", log);
+                if (tab == null)
+                {
+                    return;
+                }
+
+                foreach (object army in KingdomItems(tab, "Armies", log))
+                {
+                    object item = army;
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            var parts = new List<string> { Text(item, "ArmyName") };
+                            string leader = Text(item, "Leader.NameText");
+                            if (leader.Length > 0)
+                            {
+                                parts.Add($"leader {leader}");
+                            }
+
+                            parts.Add($"{KingdomItems(item, "Parties", log).Count} parties");
+                            parts.Add($"{Int(item, "Strength")} men");
+                            parts.Add($"cohesion {Int(item, "Cohesion")}");
+                            AddPart(parts, Text(item, "Location"));
+                            AddPart(parts, Text(item, "Behavior"));
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsMainArmy", log))
+                            {
+                                parts.Add("your army");
+                            }
+
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
+                            {
+                                parts.Add("selected");
+                            }
+
+                            return Join(parts);
+                        },
+                        item: () => item));
+                }
+
+                // Create and Manage both open the army management screen (the game's
+                // OpenArmyManagement flow serves both; verified GauntletKingdomScreen).
+                rows.Add(ActionRow(tab, Text(tab, "CreateArmyText"), "ExecuteManageArmy",
+                    "CanCreateArmy", "CreateArmyHint.HintText"));
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(tab, "ManageText")} {Text(tab, "CurrentSelectedArmy.ArmyName")}",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteManageArmy", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanManageCurrentArmy", log),
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "ManageArmyHint.HintText", log)));
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(tab, "DisbandText")} {Text(tab, "CurrentSelectedArmy.ArmyName")}: "
+                        + $"costs {Int(tab, "DisbandCost")} influence",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteDisbandCurrentArmy", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanDisbandCurrentArmy", log),
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DisbandHint.HintText", log)));
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(tab, "ShowOnMapText")}: closes this screen",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteShowOnMap", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanShowLocationOfCurrentArmy", log)));
+            }
+
+            void AddDiplomacyRows(List<PanelRow> rows, object host)
+            {
+                object? tab = ReflectionAccess.ReadProperty<object>(host, "Diplomacy", log);
+                if (tab == null)
+                {
+                    return;
+                }
+
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(tab, "PlayerWarsText")} {Text(tab, "NumOfPlayerWarsText")}".Trim()));
+                foreach (object war in KingdomItems(tab, "PlayerWars", log))
+                {
+                    object item = war;
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            string name = Text(item, "WarName");
+                            var parts = new List<string>
+                            {
+                                name.Length > 0 ? name : $"War with {Text(item, "Faction2Name")}",
+                            };
+                            AddPart(parts, Text(item, "NumberOfDaysSinceWarBegan"));
+                            parts.Add($"war score {Int(item, "Score")}");
+                            parts.Add($"casualties: yours {Int(item, "CasualtiesOfFaction1")}, "
+                                + $"theirs {Int(item, "CasualtiesOfFaction2")}");
+                            AddPart(parts, Text(item, "Faction1TributeText"));
+                            AddPart(parts, Text(item, "Faction2TributeText"));
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
+                            {
+                                parts.Add("selected");
+                            }
+
+                            return Join(parts);
+                        },
+                        item: () => item));
+                }
+
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(tab, "PlayerTrucesText")} {Text(tab, "NumOfPlayerTrucesText")}".Trim()));
+                foreach (object truce in KingdomItems(tab, "PlayerTruces", log))
+                {
+                    object item = truce;
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            var parts = new List<string> { Text(item, "Faction2Name") };
+                            AddPart(parts, Text(item, "Faction1TributeText"));
+                            AddPart(parts, Text(item, "Faction2TributeText"));
+                            if (ReflectionAccess.ReadProperty<bool>(item, "HasAlliance", log))
+                            {
+                                parts.Add($"alliance until {Text(item, "AllianceEndTimeStr")}");
+                            }
+
+                            if (ReflectionAccess.ReadProperty<bool>(item, "HasTradeAgreement", log))
+                            {
+                                parts.Add($"trade agreement until {Text(item, "TradeAgreementEndTimeStr")}");
+                            }
+
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
+                            {
+                                parts.Add("selected");
+                            }
+
+                            return Join(parts);
+                        },
+                        item: () => item));
+                }
+
+                // War strategy (ruler-only writes; the game gates internally): a selector
+                // row shown while the selected diplomacy item is a war.
+                if (ReflectionAccess.ReadProperty<bool>(tab, "IsWar", log))
+                {
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            object? selector = ReflectionAccess.ReadProperty<object>(tab, "BehaviorSelection", log);
+                            int index = Int(selector, "SelectedIndex");
+                            int count = ReflectionAccess.ReadProperty<object>(selector, "ItemList", log)
+                                is System.Collections.IList list ? list.Count : 0;
+                            return $"{Text(tab, "BehaviorSelectionTitle")}: "
+                                + $"{Text(selector, "SelectedItem.StringItem")}, {index + 1} of {count}";
+                        },
+                        adjust: direction =>
+                        {
+                            object? selector = ReflectionAccess.ReadProperty<object>(tab, "BehaviorSelection", log);
+                            ReflectionAccess.InvokeParameterlessMethod(
+                                selector, direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem", log);
+                            return $"{Text(selector, "SelectedItem.StringItem")}";
+                        },
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(
+                            tab, "CurrentSelectedDiplomacyItem.IsBehaviorSelectionEnabled", log)));
+                }
+
+                foreach (object action in KingdomItems(tab, "Actions", log))
+                {
+                    object item = action;
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            var parts = new List<string> { Text(item, "Name") };
+                            AddPart(parts, Text(item, "Explanation"));
+                            int cost = Int(item, "InfluenceCost");
+                            if (cost > 0)
+                            {
+                                parts.Add($"costs {cost} influence");
+                            }
+
+                            return Join(parts);
+                        },
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAction", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsEnabled", log),
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(item, "Hint.HintText", log)));
+                }
+            }
+
+            List<PanelRow> BuildRows()
+            {
+                var rows = new List<PanelRow>();
+
+                // The category row (facegen pattern): Left/Right here switch the game's
+                // own categories; the rows below re-read the active tab live.
+                rows.Add(new PanelRow(
+                    text: () => ComposeKingdomTab(viewModel, log) ?? "Category",
+                    adjust: direction =>
+                    {
+                        ReflectionAccess.InvokeParameterlessMethod(
+                            viewModel, direction > 0 ? "SelectNextCategory" : "SelectPreviousCategory", log);
+                        return ComposeKingdomTab(viewModel, log);
+                    }));
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(viewModel, "LeaderText")}: {Text(viewModel, "Leader.NameText")}"));
+
+                switch (ActiveKingdomTab(viewModel, log))
+                {
+                    case 0:
+                        AddClanRows(rows, viewModel);
+                        break;
+                    case 1:
+                        AddFiefRows(rows, viewModel);
+                        break;
+                    case 2:
+                        AddPolicyRows(rows, viewModel);
+                        break;
+                    case 3:
+                        AddArmyRows(rows, viewModel);
+                        break;
+                    default:
+                        AddDiplomacyRows(rows, viewModel);
+                        break;
+                }
+
+                // Leave kingdom / abdicate (the game's own flows end in narrated
+                // inquiries). Its disabled tooltip is a delegate-only
+                // BasicTooltipViewModel — nothing readable exists, so the row goes
+                // plain ", disabled" (same class as character-stat hints, round 44).
+                string kingdomAction = Text(viewModel, "KingdomActionText");
+                if (kingdomAction.Length > 0)
+                {
+                    rows.Add(new PanelRow(
+                        text: () => Text(viewModel, "KingdomActionText"),
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(
+                            viewModel, "ExecuteKingdomAction", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(
+                            viewModel, "IsKingdomActionEnabled", log)));
+                }
+
+                // Wording matches the game's own str_change_kingdom_name inquiry title;
+                // the sighted button is icon-only.
+                rows.Add(new PanelRow(
+                    text: () => "Change kingdom name",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(
+                        viewModel, "ExecuteChangeKingdomName", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(
+                        viewModel, "PlayerCanChangeKingdomName", log),
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(
+                        viewModel, "ChangeKingdomNameHint.HintText", log)));
+                return rows;
+            }
+
+            return RowsToSource(BuildRows);
+        }
+
+        /// <summary>Support strengths in the game's button order (SupportWeights 2..4, verified v1.4.8).</summary>
+        private static readonly string[] DecisionStrengthNames = { "Slightly favor", "Strongly favor", "Fully push" };
+
+        /// <summary>
+        /// The kingdom decision (election) popup: options with win chances and influence
+        /// costs; Space votes for the focused option through the game's own
+        /// ExecuteSelection; for supporters, Left/Right then set the support strength via
+        /// the same OnSupportStrengthChange(index) the sighted strength buttons bind.
+        /// Enter finalizes natively (the screen maps Confirm -> ExecuteFinalSelection,
+        /// gated on CanEndDecision).
+        /// </summary>
+        private static ListSource? CreateKingdomDecisionSource(object viewModel, Services.LogService log)
+        {
+            string Text(object? target, string property) =>
+                ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
+
+            string? AdjustStrength(object option, int direction)
+            {
+                if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CurrentDecision.IsPlayerSupporter", log))
+                {
+                    return null; // the ruler chooses outright; strengths are a supporter concept
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(option, "IsOptionForAbstain", log))
+                {
+                    return "Abstain has no support strength.";
+                }
+
+                if (!ReflectionAccess.ReadProperty<bool>(option, "IsSelected", log))
+                {
+                    return "Vote for this option first, with Space.";
+                }
+
+                // CurrentSupportWeight: SlightlyFavor=2 .. FullyPush=4 (verified enum).
+                object? weight = ReflectionAccess.ReadProperty<object>(option, "CurrentSupportWeight", log);
+                int current = -1;
+                try
+                {
+                    current = Convert.ToInt32(weight) - 2;
+                }
+                catch (Exception exception)
+                {
+                    log.Error("Support weight read failed.", exception);
+                }
+
+                int target = current < 0
+                    ? (direction > 0 ? 0 : -1)
+                    : current + direction;
+                target = Math.Max(0, Math.Min(DecisionStrengthNames.Length - 1, target));
+                string cost = Text(option, $"SupportOption{target + 1}Text");
+                if (!ReflectionAccess.ReadProperty<bool>(option, $"IsSupportOption{target + 1}Enabled", log))
+                {
+                    return $"Not enough influence to {DecisionStrengthNames[target].ToLowerInvariant()}.";
+                }
+
+                ReflectionAccess.InvokeMethodWithArgs(option, "OnSupportStrengthChange", new object[] { target }, log);
+                return $"{DecisionStrengthNames[target]}, costs {cost} influence.";
+            }
+
+            List<PanelRow> BuildRows()
+            {
+                var rows = new List<PanelRow>();
+                foreach (object option in KingdomItems(viewModel, "CurrentDecision.DecisionOptionsList", log))
+                {
+                    object item = option;
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            var parts = new List<string> { Text(item, "Name") };
+                            string description = Text(item, "Description");
+                            if (description.Length > 0)
+                            {
+                                parts.Add(description);
+                            }
+
+                            string win = Text(item, "WinPercentageStr");
+                            if (win.Length > 0)
+                            {
+                                parts.Add($"win chance {win}");
+                            }
+
+                            string sponsor = Text(item, "Sponsor.NameText");
+                            if (sponsor.Length > 0)
+                            {
+                                parts.Add($"sponsor {sponsor}");
+                            }
+
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
+                            {
+                                parts.Add("selected");
+                            }
+
+                            return string.Join(", ", parts);
+                        },
+                        adjust: direction => AdjustStrength(item, direction),
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteSelection", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "CanBeChosen", log),
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(item, "OptionHint.HintText", log),
+                        item: () => item));
+                }
+
+                return rows;
+            }
+
+            return RowsToSource(BuildRows);
+        }
+
+        /// <summary>
+        /// Army management (movie 'ArmyManagement'; opened from the kingdom Armies tab
+        /// for both creating and managing an army). Parties in the army first, then the
+        /// available ones; Space toggles a party via its own ExecuteAction. Enter
+        /// confirms and Escape cancels natively; the game's R resets. Verified v1.4.8.
+        /// </summary>
+        private static ListSource? CreateArmyManagementSource(object viewModel, Services.LogService log)
+        {
+            string Text(object? target, string property) =>
+                ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
+
+            int Int(object? target, string property) =>
+                ReflectionAccess.ReadProperty<int>(target, property, log);
+
+            void AddPartyRows(List<PanelRow> rows, string listProperty, string header)
+            {
+                var parties = KingdomItems(viewModel, listProperty, log);
+                rows.Add(new PanelRow(text: () => $"{header}: {parties.Count}"));
+                foreach (object party in parties)
+                {
+                    object item = party;
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            var parts = new List<string> { Text(item, "NameText") };
+                            parts.Add($"{Int(item, "Strength")} men");
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsCostRelevant", log))
+                            {
+                                parts.Add($"cost {Int(item, "Cost")} influence");
+                            }
+
+                            string distance = Text(item, "DistanceText");
+                            if (distance.Length > 0)
+                            {
+                                parts.Add(distance);
+                            }
+
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsMainHero", log))
+                            {
+                                parts.Add("your party");
+                            }
+                            else if (ReflectionAccess.ReadProperty<bool>(item, "IsInCart", log))
+                            {
+                                parts.Add("in the army");
+                            }
+
+                            return string.Join(", ", parts);
+                        },
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAction", log),
+                        disabled: () =>
+                        {
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsMainHero", log))
+                            {
+                                return true; // the leader's own party cannot leave the army
+                            }
+
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsTransferDisabled", log))
+                            {
+                                return true;
+                            }
+
+                            return !ReflectionAccess.ReadProperty<bool>(item, "IsInCart", log)
+                                && !ReflectionAccess.ReadProperty<bool>(item, "IsEligible", log);
+                        },
+                        item: () => item));
+                }
+            }
+
+            List<PanelRow> BuildRows()
+            {
+                var rows = new List<PanelRow>
+                {
+                    new PanelRow(text: () =>
+                        $"Army strength {Int(viewModel, "TotalStrength")}, "
+                        + $"total cost {Int(viewModel, "TotalCost")} influence"),
+                };
+                AddPartyRows(rows, "PartiesInCart", "In the army");
+                AddPartyRows(rows, "PartyList", "Available parties");
+                if (ReflectionAccess.ReadProperty<bool>(viewModel, "PlayerHasArmy", log))
+                {
+                    rows.Add(new PanelRow(
+                        text: () => $"{Text(viewModel, "BoostTitleText")}: cohesion {Int(viewModel, "Cohesion")} "
+                            + $"to {Int(viewModel, "NewCohesion")}, costs {Int(viewModel, "CohesionBoostCost")} influence",
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(
+                            viewModel, "ExecuteBoostCohesionManual", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanBoostCohesion", log),
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(
+                            viewModel, "BoostCohesionHint.HintText", log)));
+                    rows.Add(new PanelRow(
+                        text: () => Text(viewModel, "DisbandArmyText"),
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(
+                            viewModel, "ExecuteDisbandArmy", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanDisbandArmy", log),
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(
+                            viewModel, "DisbandArmyHint.HintText", log)));
+                }
+
+                return rows;
+            }
+
+            return RowsToSource(BuildRows);
+        }
+
+        /// <summary>
+        /// The election popup's descriptor (an auto popup on the kingdom screen — it
+        /// opens from the game's decision queue, not from our activation).
+        /// </summary>
+        private static ScreenDescriptor KingdomDecisionDescriptor()
+        {
+            return new ScreenDescriptor("Decision")
+            {
+                AnnounceProperties = new[]
+                {
+                    "CurrentDecision.TitleText",
+                    "CurrentDecision.DescriptionText",
+                    "CurrentDecision.TotalInfluenceText",
+                },
+                ReannounceOnPropertyChange = new[] { "CurrentDecision" },
+                CustomListSource = CreateKingdomDecisionSource,
+                SuppressEnterActivation = true,
+                AnnounceCurrentAfterActivate = true,
+                ActivateAnnounceScreenProperties = new[]
+                {
+                    "CurrentDecision.InfluenceCostText",
+                    "CurrentDecision.RelationChangeText",
+                },
+                DynamicAttachHint = (viewModel, log) =>
+                {
+                    string hint = "Up and down browse the options. Space votes for the focused option. "
+                        + "Left and Right set support strength. Enter confirms when done.";
+                    if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CurrentDecision.CanEndDecision", log))
+                    {
+                        string? reason = ReflectionAccess.ReadPropertyAsText(
+                            viewModel, "CurrentDecision.EndDecisionHint.HintText", log);
+                        if (reason != null)
+                        {
+                            hint += $" {reason}";
+                        }
+                    }
+
+                    return hint;
+                },
+            };
+        }
+
+        /// <summary>
+        /// The gift-fief popup (the ruler giving a settlement away): browsing selects
+        /// the receiving clan through the game's own selection; the screen's native
+        /// Enter gifts, Escape cancels (verified GauntletKingdomScreen).
+        /// </summary>
+        private static ScreenDescriptor KingdomGiftFiefDescriptor()
+        {
+            return new ScreenDescriptor("Give settlement")
+            {
+                AnnounceProperties = new[] { "TitleText" },
+                AttachHint = "Up and down browse clans; browsing selects the receiver. "
+                    + "Enter gives the settlement, Escape cancels.",
+                ListPropertyName = "Clans",
+                ItemTextProperty = "Name",
+                ItemSelectedProperty = "IsSelected",
+                ItemTextExtraParts = new[]
+                {
+                    ("fiefs", "NumOfFiefs", false),
+                    ("members", "NumOfMembers", false),
+                    ("influence", "Influence", false),
+                },
+                ItemFocusMethod = "OnSelect",
+                SuppressEnterActivation = true,
+            };
+        }
+
         public static void RegisterAll(ScreenDescriptorRegistry registry)
         {
             // GauntletInitialScreen.OnInitialize: LoadMovie("InitialScreen", new InitialMenuVM(...))
@@ -2944,6 +3798,57 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "TitleText", "PopUpLabel" },
                     DynamicAttachHint = BuildPopUpButtonsHint,
+                });
+
+            // The kingdom screen (movie 'KingdomManagement', K on the map). Native keys
+            // (GauntletKingdomScreen, verified v1.4.8): Enter AND Escape both close the
+            // screen, the game's own Q/E switch tabs, and while the election popup is
+            // active Enter finalizes the decision instead. Row one is the category row
+            // (Left/Right or Tab switch the five categories); data rows drive the game's
+            // real selection via OnSelect so each tab's action rows — support/expel,
+            // annex, propose policy, create/manage/disband army, declare war/peace —
+            // act on the focused entry with the game's own gates and hover reasons.
+            // The election and gift-fief popups are embedded (never LoadMovie'd) and
+            // open on the game's schedule -> auto popups. Their change events fire on
+            // the child VMs, hence the child subscriptions.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.KingdomManagementVM",
+                new ScreenDescriptor("Kingdom")
+                {
+                    AnnounceProperties = new[] { "Name" },
+                    AttachHint = "The top row switches tabs with Left and Right; Tab works anywhere. "
+                        + "Up and down browse; browsing selects. Space acts on the focused row. "
+                        + "Enter or Escape closes the screen.",
+                    CustomListSource = CreateKingdomSource,
+                    ItemFocusMethod = "OnSelect",
+                    SuppressEnterActivation = true,
+                    AnnounceCurrentAfterActivate = true,
+                    TabNextMethod = "SelectNextCategory",
+                    TabPreviousMethod = "SelectPreviousCategory",
+                    TabAnnounce = ComposeKingdomTab,
+                    ChildViewModelProperties = new[] { "Decision", "GiftFief" },
+                    AutoPopups = new[]
+                    {
+                        ("Decision", "IsActive", KingdomDecisionDescriptor()),
+                        ("GiftFief", "IsOpen", KingdomGiftFiefDescriptor()),
+                    },
+                });
+
+            // Army management (movie 'ArmyManagement'): its own layer over the kingdom
+            // screen, serving both army creation and managing the player's army. Native
+            // Enter confirms (costs the influence), Escape cancels, R resets. The layer
+            // tears down via ScreenBase.RemoveLayer -> HandleFinalize (verified), so the
+            // liveness probe purges our context on the next keypress after it closes.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.ArmyManagement.ArmyManagementVM",
+                new ScreenDescriptor("Army management")
+                {
+                    AnnounceProperties = new[] { "TitleText" },
+                    AttachHint = "Up and down browse parties. Space adds or removes the focused party. "
+                        + "Enter confirms the army, Escape cancels.",
+                    CustomListSource = CreateArmyManagementSource,
+                    SuppressEnterActivation = true,
+                    AnnounceCurrentAfterActivate = true,
                 });
         }
     }

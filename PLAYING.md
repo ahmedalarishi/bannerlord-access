@@ -302,6 +302,76 @@ the action is not available for that entry right now.
 
 Enter or Escape closes the clan screen itself.
 
+## The kingdom screen
+
+Press K on the campaign map once you belong to a kingdom. The screen announces the
+kingdom's name, then browses as one list:
+
+- The top row is the category row, for example "Fiefs tab, 2 of 5". Left and Right
+  on it switch between the five categories: Clans, Fiefs, Policies, Armies, and
+  Diplomacy. Tab and Shift plus Tab also switch categories from anywhere. The rows
+  below always show the active category.
+- Then a leader row naming the kingdom's ruler.
+- Then the active category's entries. Browsing an entry selects it in the game, so
+  the action rows that follow always act on the entry you last focused.
+- At the end come the kingdom actions: leave the kingdom (or abdicate, if you rule)
+  and change the kingdom's name (rulers only).
+
+What each category holds:
+
+- Clans: every clan with its tier, members, fiefs, and influence. After the list,
+  two action rows: support the selected clan (spends influence to raise relations)
+  and propose expelling it, each reading its influence cost, its chance of passing,
+  and the reason when it is unavailable.
+- Fiefs: every town and castle with its owner, governor, prosperity, garrison,
+  militia, and villages. The action row proposes annexing the selected fief, or
+  offers to give a fief away when you own it and rule the kingdom. Giving a fief
+  opens a popup listing your clans; browsing selects the receiver, Enter gives it,
+  Escape cancels.
+- Policies: the active policies normally, each read with its description and
+  effects. The action rows propose or disavow the selected policy with its cost and
+  likelihood, and switch between the active list and the list of policies you could
+  propose.
+- Armies: every army with its leader, parties, men, cohesion, location, and
+  behavior. Action rows: create an army, manage your own army, disband the selected
+  army, and show it on the map (that last one closes the screen).
+- Diplomacy: the wars first, each with its war score, casualties, and any tribute,
+  then the kingdoms at peace. When a war is selected, a war strategy row lets the
+  ruler pick balanced, defensive, or offensive with Left and Right. After the
+  lists come the proposal rows for the selected kingdom: propose peace (with the
+  tribute spelled out), declare war, propose an alliance, or a trade agreement,
+  each with its influence cost and the reason when it is unavailable.
+
+Space acts on the focused row. Enter or Escape closes the kingdom screen.
+
+### Kingdom decisions and elections
+
+When your kingdom votes on something, a dialog first announces that a decision
+needs you. Confirming it opens the decision itself, which announces its title, its
+description, and your current influence, then browses as a list of options. Each
+option reads its name, description, win chance, sponsor, and whether you already
+chose it.
+
+- Space votes for the focused option.
+- After voting, Left and Right raise or lower how strongly you support it:
+  slightly favor, strongly favor, or fully push. Each strength reads its influence
+  cost before you commit to a stronger push.
+- The abstain option is always last, and costs nothing.
+- Enter confirms your final choice when the game allows it; the screen tells you
+  when it does not, for example when you have not picked an option yet.
+
+The outcome then reads as a normal dialog. If you rule the kingdom, your vote
+simply decides the matter.
+
+### Managing an army
+
+Creating or managing an army opens the army management screen over the kingdom
+screen. It reads your army's strength and total influence cost, then the parties
+already in the army, then the available parties, each with its men, influence
+cost, and distance. Space adds or removes the focused party. When you lead an
+army, rows for boosting cohesion and disbanding the army follow. Enter confirms
+and pays the influence, Escape cancels, and the game's R key resets your changes.
+
 ## The character sheet
 
 Press C on the campaign map. The screen announces the hero it is showing, then

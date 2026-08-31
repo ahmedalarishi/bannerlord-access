@@ -12,6 +12,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The offline test project exercises internal helpers (ReflectionAccess) directly. -->
+    <InternalsVisibleTo Include="BannerlordAccess.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Build against BUTR metadata-only reference assemblies pinned to the installed game build,
          never against DLLs inside the Steam folder — the repo must build on a machine without the game. -->
     <PackageReference Include="Bannerlord.ReferenceAssemblies" Version="$(GameVersion)" PrivateAssets="all" />

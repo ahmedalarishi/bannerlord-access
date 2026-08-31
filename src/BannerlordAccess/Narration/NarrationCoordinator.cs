@@ -336,6 +336,10 @@ namespace BannerlordAccess.Narration
             _contexts.Add(context);
             _log.Info($"Screen narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
             _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
+
+            // An auto popup may already be showing when the screen opens (a map
+            // notification opens the kingdom screen straight onto a decision).
+            CheckAutoPopups(context);
         }
 
         public void OnMovieReleased(object? dataSource)
@@ -460,7 +464,9 @@ namespace BannerlordAccess.Narration
 
             ScreenDescriptor? descriptor = _registry.Resolve(dataSource.GetType());
             return descriptor != null
-                && (descriptor.ReannounceOnPropertyChange.Count > 0 || descriptor.TextEchoProperty != null);
+                && (descriptor.ReannounceOnPropertyChange.Count > 0
+                    || descriptor.TextEchoProperty != null
+                    || descriptor.AutoPopups != null);
         }
 
         /// <summary>
@@ -506,6 +512,40 @@ namespace BannerlordAccess.Narration
                 }
 
                 return;
+            }
+
+            // Auto popups open on the game's own schedule: any routed change on a host
+            // that declares them — top or buried — re-checks visibility. A popup already
+            // on top re-announces on the changes its own descriptor declares (a follow-up
+            // decision swaps content on the same popup ViewModel; child routing reports
+            // those events as the host's).
+            NarrationContext? autoPopupHost = null;
+            foreach (NarrationContext candidate in _contexts)
+            {
+                if (ReferenceEquals(candidate.ViewModel, viewModel) && candidate.Descriptor.AutoPopups != null)
+                {
+                    autoPopupHost = candidate;
+                    break;
+                }
+            }
+
+            if (autoPopupHost != null)
+            {
+                if (CheckAutoPopups(autoPopupHost))
+                {
+                    return; // the popup announced itself
+                }
+
+                NarrationContext? currentTop = Top;
+                if (currentTop != null
+                    && !ReferenceEquals(currentTop, autoPopupHost)
+                    && IsAutoPopupOf(autoPopupHost, currentTop)
+                    && IsDeclaredChange(currentTop.Descriptor, propertyName))
+                {
+                    _screenReader.Announce(
+                        ComposeParts(BuildAttachParts(currentTop, includeHint: false)), AnnouncementPriority.High);
+                    return;
+                }
             }
 
             NarrationContext? context = Top;
@@ -590,6 +630,26 @@ namespace BannerlordAccess.Narration
             }
 
             _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>Is this context one of the host's declared auto popups? (Descriptors are registered instances.)</summary>
+        private static bool IsAutoPopupOf(NarrationContext host, NarrationContext candidate)
+        {
+            var entries = host.Descriptor.AutoPopups;
+            if (entries == null)
+            {
+                return false;
+            }
+
+            foreach ((_, _, ScreenDescriptor popupDescriptor) in entries)
+            {
+                if (ReferenceEquals(popupDescriptor, candidate.Descriptor))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static bool IsDeclaredChange(ScreenDescriptor descriptor, string propertyName)
@@ -776,6 +836,14 @@ namespace BannerlordAccess.Narration
                 return; // the popup announced itself; it owns the keys now
             }
 
+            if (!ReferenceEquals(Top, context))
+            {
+                // The activation itself opened a new surface (a movie load, or an auto
+                // popup pushed by the change events it raised) — that surface announced
+                // itself and owns speech; re-reading the old row would talk over it.
+                return;
+            }
+
             if (context.Descriptor.AnnounceCurrentAfterActivate)
             {
                 // The item changed state in place — speak the new state (selected-item
@@ -816,9 +884,42 @@ namespace BannerlordAccess.Narration
                 return false;
             }
 
-            object? popup = ReflectionAccess.ReadProperty<object>(
-                context.ViewModel, descriptor.ActivationPopupProperty, _log);
-            string visibleProperty = descriptor.ActivationPopupVisibleProperty;
+            return TryPushPopupContext(
+                context,
+                descriptor.ActivationPopupProperty,
+                descriptor.ActivationPopupVisibleProperty,
+                descriptor.ActivationPopupDescriptor);
+        }
+
+        /// <summary>
+        /// Auto popups declared by this context: embedded popups the game opens on its own
+        /// (the kingdom election, the gift-fief chooser). Checked at attach and on every
+        /// routed host change; a popup that turned visible pushes over the host.
+        /// </summary>
+        private bool CheckAutoPopups(NarrationContext hostContext)
+        {
+            var entries = hostContext.Descriptor.AutoPopups;
+            if (entries == null)
+            {
+                return false;
+            }
+
+            bool pushedAny = false;
+            foreach ((string popupProperty, string visibleProperty, ScreenDescriptor popupDescriptor) in entries)
+            {
+                if (TryPushPopupContext(hostContext, popupProperty, visibleProperty, popupDescriptor))
+                {
+                    pushedAny = true;
+                }
+            }
+
+            return pushedAny;
+        }
+
+        private bool TryPushPopupContext(
+            NarrationContext context, string popupProperty, string visibleProperty, ScreenDescriptor popupDescriptor)
+        {
+            object? popup = ReflectionAccess.ReadProperty<object>(context.ViewModel, popupProperty, _log);
             if (popup == null || !ReflectionAccess.ReadProperty<bool>(popup, visibleProperty, _log))
             {
                 return false;
@@ -837,7 +938,6 @@ namespace BannerlordAccess.Narration
                 ReflectionAccess.Guard(_log, "popup parent liveness probe", false, parentAlive)
                 && ReflectionAccess.ReadProperty<bool>(popup, visibleProperty, _log);
 
-            ScreenDescriptor popupDescriptor = descriptor.ActivationPopupDescriptor;
             var popupContext = new NarrationContext(popup, popupDescriptor, PopupLive, PopupLive);
             ListSource? source;
             if (popupDescriptor.CustomListSource != null)

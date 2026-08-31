@@ -119,6 +119,18 @@ namespace BannerlordAccess.Narration
         public string ActivationPopupVisibleProperty { get; set; } = "IsVisible";
 
         /// <summary>
+        /// Embedded popups that appear WITHOUT our own item activation — the kingdom
+        /// screen's election popup arrives from the game's decision queue (it can even be
+        /// showing when the screen opens from a map notification), and its gift-fief popup
+        /// opens from a game-driven flow. Each entry names the property holding the popup
+        /// ViewModel and the bool that marks it showing. Visibility is checked at attach
+        /// and on every routed property change of this screen's ViewModel; when it turns
+        /// true, the same synthetic context the activation-popup mechanic uses is pushed,
+        /// its liveness riding the visibility probe.
+        /// </summary>
+        public (string PopupProperty, string VisibleProperty, ScreenDescriptor Descriptor)[]? AutoPopups { get; set; }
+
+        /// <summary>
         /// String properties read whenever the focused item is announced while it IS the
         /// current selection (browse or right after selecting) — mirrors detail text that
         /// stays visible on screen for the selected option. Requires ItemSelectedProperty.

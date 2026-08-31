@@ -173,6 +173,44 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>
+        /// Invokes a method that takes arguments — some game commands bind with a
+        /// parameter (the kingdom decision's support-strength buttons call
+        /// OnSupportStrengthChange(int)). Argument types must match the method's
+        /// signature; absence or a throw is logged and returns false.
+        /// </summary>
+        internal static bool InvokeMethodWithArgs(object? target, string? methodName, object[] args, LogService log)
+        {
+            if (target == null || methodName == null)
+            {
+                return false;
+            }
+
+            var argumentTypes = new Type[args.Length];
+            for (int i = 0; i < args.Length; i++)
+            {
+                argumentTypes[i] = args[i]?.GetType() ?? typeof(object);
+            }
+
+            MethodInfo? method = target.GetType().GetMethod(methodName, InstanceMembers, null, argumentTypes, null);
+            if (method == null)
+            {
+                log.Error($"Type {target.GetType().FullName} has no method '{methodName}' taking ({string.Join(", ", Array.ConvertAll(argumentTypes, t => t.Name))}).");
+                return false;
+            }
+
+            try
+            {
+                method.Invoke(target, args);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                log.Error($"Invoking '{methodName}' on {target.GetType().Name} failed.", exception);
+                return false;
+            }
+        }
+
         internal static bool InvokeParameterlessMethod(object? target, string? methodName, LogService log)
         {
             if (target == null || methodName == null)
