@@ -310,17 +310,19 @@ browses as one list:
 - The hero row first: "Hero: your name, 1 of N". Left and Right on it switch between
   your heroes (you, your companions, your family); the game's own Q and E keys switch
   too, and the screen re-announces either way.
-- Your unspent focus points and attribute points.
-- The Attributes section: each of the five attributes with its value, and "can
-  increase" when a point can go into it. Space spends an attribute point on the
-  focused attribute.
+- Your level with its experience progress, then your unspent focus points and
+  attribute points.
+- The Attributes section: each attribute with its value, "can increase" when a point
+  can go into it, the skills it governs, and its description. Space spends an
+  attribute point on the focused attribute.
 - The Skills section: all skills as "name, level, focus, perks to choose, can add
   focus". Space spends a focus point on the focused skill. Right opens the skill's
-  details: its description, learning rate, effect lines, and every perk with its
-  unlock level, state (locked, ready to choose, active, or not chosen), and its
-  description — the same text sighted players read on hover. Left goes back to the
-  main list.
-- The Character section (age and other facts) and your Traits.
+  details: its description, governing attribute, learning rate, how the skill is
+  actually learned (the same hover text sighted players get), its effect lines, and
+  every perk with its unlock level, state (locked, ready to choose, active, or not
+  chosen), and description. Left goes back to the main list.
+- The Character section (age and other facts) and your Traits, each trait read with
+  its explanation.
 
 When a perk reads "ready to choose", press Space on it: the game's own chooser opens
 and reads each candidate with its full name, role, and description. Space picks one,

@@ -1824,11 +1824,30 @@ namespace BannerlordAccess.Narration
                         flat.Add((description, null, "info"));
                     }
 
+                    string? governedBy = ReflectionAccess.ReadProperty<string>(
+                        drilledSkill, "AttributesText", log);
+                    if (!string.IsNullOrWhiteSpace(governedBy))
+                    {
+                        flat.Add((governedBy, null, "info"));
+                    }
+
                     string? rate = ReflectionAccess.ReadProperty<string>(
                         drilledSkill, "CurrentLearningRateText", log);
                     if (!string.IsNullOrWhiteSpace(rate))
                     {
                         flat.Add((rate, null, "info"));
+                    }
+
+                    // How the skill is actually raised — hover text sighted players get.
+                    string? howToLearn = ReflectionAccess.ReadProperty<string>(
+                        drilledSkill, "HowToLearnText", log);
+                    if (!string.IsNullOrWhiteSpace(howToLearn))
+                    {
+                        string title = ReflectionAccess.ReadProperty<string>(
+                            drilledSkill, "HowToLearnTitle", log) ?? "How to learn";
+                        flat.Add((string.IsNullOrWhiteSpace(title)
+                            ? howToLearn!
+                            : $"{title}: {howToLearn}", null, "info"));
                     }
 
                     foreach (object effect in ItemsOf(drilledSkill, "SkillEffects"))
@@ -1851,7 +1870,26 @@ namespace BannerlordAccess.Narration
                 }
 
                 flat.Add((null, null, "heroRow"));
-                flat.Add(($"Focus points: {ReflectionAccess.ReadProperty<int>(hero, "UnspentCharacterPoints", log)}",
+
+                // The level bar, from the game's own self-formatted strings.
+                string? levelText = ReflectionAccess.ReadProperty<string>(hero, "HeroNextLevelText", log);
+                string? progress = ReflectionAccess.ReadProperty<string>(hero, "LevelProgressText", log);
+                if (!string.IsNullOrWhiteSpace(levelText))
+                {
+                    flat.Add((string.IsNullOrWhiteSpace(progress)
+                        ? levelText!.Trim()
+                        : $"{levelText!.Trim()}, {progress!.Trim()}", null, "info"));
+                }
+
+                string focusLabel = ReflectionAccess.ReadProperty<string>(hero, "FocusPointsText", log)
+                    ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(focusLabel))
+                {
+                    focusLabel = "Focus points";
+                }
+
+                flat.Add((
+                    $"{focusLabel}: {ReflectionAccess.ReadProperty<int>(hero, "UnspentCharacterPoints", log)}",
                     null, "info"));
                 flat.Add((
                     $"Attribute points: {ReflectionAccess.ReadProperty<int>(hero, "UnspentAttributePoints", log)}",
@@ -1889,7 +1927,12 @@ namespace BannerlordAccess.Narration
                     if (!string.IsNullOrWhiteSpace(id))
                     {
                         int value = ReflectionAccess.ReadProperty<int>(trait, "Value", log);
-                        flat.Add(($"{SplitCamelCase(id!)} {value}", null, "info"));
+                        string row = $"{SplitCamelCase(id!)} {value}";
+                        // The trait tooltip is a real readable hint (unlike the
+                        // delegate-based stat hints) — sighted players hover for it.
+                        string? tooltip = ReflectionAccess.ReadPropertyAsText(trait, "Hint.HintText", log);
+                        flat.Add((string.IsNullOrWhiteSpace(tooltip) ? row : $"{row}. {tooltip}",
+                            null, "info"));
                     }
                 }
 
@@ -1912,9 +1955,30 @@ namespace BannerlordAccess.Narration
                         string name = ReflectionAccess.ReadProperty<string>(entry.Item, "Name", log)
                             ?? "Attribute";
                         int value = ReflectionAccess.ReadProperty<int>(entry.Item, "AttributeValue", log);
-                        return ReflectionAccess.ReadProperty<bool>(entry.Item, "CanAddPoint", log)
+                        string text = ReflectionAccess.ReadProperty<bool>(entry.Item, "CanAddPoint", log)
                             ? $"{name}: {value}, can increase"
                             : $"{name}: {value}";
+
+                        // The governed skills, as the sighted inspect panel shows them.
+                        var governed = new List<string>();
+                        foreach (object bound in ItemsOf(entry.Item, "BoundSkills"))
+                        {
+                            string? skillName = ReflectionAccess.ReadProperty<string>(bound, "Name", log);
+                            if (!string.IsNullOrWhiteSpace(skillName))
+                            {
+                                governed.Add(skillName!);
+                            }
+                        }
+
+                        if (governed.Count > 0)
+                        {
+                            text += $", governs {string.Join(", ", governed)}";
+                        }
+
+                        // The inspect panel's attribute description, for parity.
+                        string? description = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "Description", log);
+                        return string.IsNullOrWhiteSpace(description) ? text : $"{text}. {description}";
                     }
 
                     case "skillRow":

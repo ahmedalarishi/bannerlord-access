@@ -752,6 +752,16 @@ Character sheet field-confirmed ("everything appears to work perfectly"). Two fo
 - **Perk switching after choosing is impossible BY GAME DESIGN**: `PerkVM.ExecuteStartSelection` is gated `!_getIsPerkSelected(Perk) && !_hasAlternativeAndSelected` — once a perk OR its alternative is selected, the game never reopens the choice (vanilla has no respec). Our state-1-only Space gate matches the game exactly.
 - **"SPPerks\ Charm Camaraderie" fixed**: `PerkId` is an internal path-prefixed id. The row now reads the REAL localized name via `Perk.Name` (`PerkObject : PropertyObject` — public `Name`/`Description` TextObjects on the Core base, dotted-path + ReadPropertyAsText); fallback = id with the path stripped, camel-split. ("at 250" was correct — high perk thresholds are real.) `Perk.Description` is equally readable if perk descriptions on browse are ever wanted. **Follow-up shipped same round (user request, since sighted people can see them)**: every perk row now ends with its description — "{Name}, at {L}, {state}. {Description}".
 
+## Round 44: the hover-text audit — the character sheet reaches sighted parity (2026-08-31, 388 tests, deployed)
+
+The perk-description miss prompted a user-requested audit of EVERY hover-visible text on the character sheet. Findings, all decompile-verified and shipped:
+
+- **Level bar**: `HeroNextLevelText` (self-formatted str_level_with_value) + `LevelProgressText` → a level row after the hero row; the focus-points row now uses the game's `FocusPointsText` label.
+- **Attributes**: `BoundSkills` (AttributeBoundSkillItemVM.Name — the governed skills) + `Description` → "Vigor: 2, can increase, governs One Handed, Two Handed, Polearm. {description}".
+- **Skill drill**: `AttributesText` (governing attribute) + `HowToLearnTitle`/`HowToLearnText` (Skill.HowToLearnSkillText — how the skill is actually raised, the most valuable hover text for blind play decisions) added as info rows.
+- **Traits**: `Hint.HintText` is a REAL readable HintViewModel (unlike stats) → each trait row ends with its explanation. (Clan member traits stay compact by design — the sheet is the dedicated place.)
+- **Stats pairs**: their `Hint` is a delegate-based BasicTooltipViewModel — nothing readable exists; "Definition: Value" was already complete. Audit closed: the sheet now speaks everything a sighted player can see or hover.
+
 ## CURRENT STATE (refreshed 2026-08-31) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 387 offline tests green. Game: v1.4.8 (changeset 119303), runtime-verified; compile pin still 1.4.7 reference assemblies (see Open items). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
