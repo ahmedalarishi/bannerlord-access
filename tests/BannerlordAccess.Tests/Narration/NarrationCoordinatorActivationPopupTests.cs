@@ -172,6 +172,65 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Garrison of Seonon, 1 of 1", _screenReader.Announced.Last().Text);
         }
 
+        private sealed class FakeActiveFlagPopup
+        {
+            public string Title { get; set; } = "Choose a perk";
+
+            public bool IsActive { get; set; }
+
+            public List<FakeCard> Items { get; } = new List<FakeCard>();
+        }
+
+        private sealed class FakePerkRow
+        {
+            private readonly FakeActiveFlagPopup _popup;
+
+            public FakePerkRow(FakeActiveFlagPopup popup, string name)
+            {
+                _popup = popup;
+                Name = name;
+            }
+
+            public string Name { get; }
+
+            public void ExecuteStartSelection() => _popup.IsActive = true;
+        }
+
+        private sealed class FakeSheet
+        {
+            public FakeActiveFlagPopup PerkSelection { get; } = new FakeActiveFlagPopup();
+
+            public List<FakePerkRow> Rows { get; } = new List<FakePerkRow>();
+        }
+
+        [Fact]
+        public void PopupVisibilityProperty_IsConfigurable()
+        {
+            // The perk chooser signals with IsActive, not IsVisible.
+            _registry.Register(typeof(FakeSheet).FullName!, new ScreenDescriptor("Character sheet")
+            {
+                ListPropertyName = "Rows",
+                ItemTextProperty = "Name",
+                ItemActivateMethod = "ExecuteStartSelection",
+                ActivationPopupProperty = "PerkSelection",
+                ActivationPopupVisibleProperty = "IsActive",
+                ActivationPopupDescriptor = CardPopupDescriptor(),
+            });
+            var sheet = new FakeSheet();
+            sheet.Rows.Add(new FakePerkRow(sheet.PerkSelection, "One Handed"));
+            sheet.PerkSelection.Items.Add(new FakeCard("Basher"));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("CharacterDeveloper", sheet);
+            coordinator.MoveNext();
+
+            coordinator.ActivateCurrentItem();
+            Assert.StartsWith("Selection. Choose a perk.", _screenReader.Announced.Last().Text);
+
+            sheet.PerkSelection.IsActive = false; // the game closed it
+            coordinator.MoveNext();
+            Assert.Equal("One Handed, 1 of 1", _screenReader.Announced.Last().Text);
+        }
+
         [Fact]
         public void EnterOnThePopup_IsLeftToTheGame()
         {

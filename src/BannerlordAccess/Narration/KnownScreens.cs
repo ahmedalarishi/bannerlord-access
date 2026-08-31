@@ -1701,6 +1701,339 @@ namespace BannerlordAccess.Narration
                 });
         }
 
+        /// <summary>Perk state words, from the game's PerkStates enum (verified v1.4.8).</summary>
+        private static string DescribePerkState(int state)
+        {
+            switch (state)
+            {
+                case 0: return "locked";
+                case 1: return "ready to choose";
+                case 2: return "active";
+                case 3: return "not chosen";
+                case 4: return "choose the earlier perk first";
+                default: return string.Empty;
+            }
+        }
+
+        /// <summary>
+        /// The character sheet (movie 'CharacterDeveloper', C on the map). One list per
+        /// hero (user design): the hero selector row first (Left/Right switch, and the
+        /// game's own Q/E keys do the same), unspent-point rows, then Attributes,
+        /// Skills, Character stats, and Traits sections. Right on a skill drills into
+        /// its description, learning rate, effect lines, and perk rows; Left returns.
+        /// Space spends: a focus point on a skill, an attribute point on an attribute
+        /// (both through the VMs' own gated Execute methods; pending until the native
+        /// Enter commits, R resets, Escape cancels) — and on a "ready to choose" perk
+        /// it opens the game's own chooser (the ActivationPopup mechanic, IsActive
+        /// probe). All reads live per call.
+        /// </summary>
+        private static ListSource? CreateCharacterSheetSource(object viewModel, Services.LogService log)
+        {
+            object? drilledSkill = null;
+
+            object? Hero() => ReflectionAccess.ReadProperty<object>(viewModel, "CurrentCharacter", log);
+
+            List<object> ItemsOf(object? host, string property)
+            {
+                var items = new List<object>();
+                if (ReflectionAccess.ReadProperty<object>(host, property, log)
+                    is System.Collections.IList list)
+                {
+                    foreach (object? item in list)
+                    {
+                        if (item != null)
+                        {
+                            items.Add(item);
+                        }
+                    }
+                }
+
+                return items;
+            }
+
+            string HeroRowText()
+            {
+                string name = ReflectionAccess.ReadProperty<string>(viewModel, "CurrentCharacterNameText", log)
+                    ?? "Hero";
+                object? selector = ReflectionAccess.ReadProperty<object>(viewModel, "CharacterList", log);
+                int index = ReflectionAccess.ReadProperty<int>(selector, "SelectedIndex", log);
+                int count = ReflectionAccess.ReadProperty<object>(selector, "ItemList", log)
+                    is System.Collections.IList heroes ? heroes.Count : 0;
+                return count > 1 ? $"Hero: {name}, {index + 1} of {count}" : $"Hero: {name}";
+            }
+
+            string SkillRowText(object skill)
+            {
+                string name = ReflectionAccess.ReadProperty<string>(skill, "NameText", log) ?? "Skill";
+                int level = ReflectionAccess.ReadProperty<int>(skill, "Level", log);
+                int focus = ReflectionAccess.ReadProperty<int>(skill, "CurrentFocusLevel", log);
+                var parts = new List<string> { $"{name} {level}", $"focus {focus}" };
+                int unopened = ReflectionAccess.ReadProperty<int>(skill, "NumOfUnopenedPerks", log);
+                if (unopened > 0)
+                {
+                    parts.Add(unopened == 1 ? "1 perk to choose" : $"{unopened} perks to choose");
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(skill, "CanAddFocus", log))
+                {
+                    parts.Add("can add focus");
+                }
+
+                return string.Join(", ", parts);
+            }
+
+            string PerkRowText(object perk)
+            {
+                string id = ReflectionAccess.ReadProperty<string>(perk, "PerkId", log) ?? "Perk";
+                int level = ReflectionAccess.ReadProperty<int>(perk, "Level", log);
+                string state = DescribePerkState(ReflectionAccess.ReadProperty<int>(perk, "PerkState", log));
+                string text = $"{SplitCamelCase(id)}, at {level}";
+                return state.Length == 0 ? text : $"{text}, {state}";
+            }
+
+            List<(string? FixedText, object? Item, string Kind)> Flatten()
+            {
+                var flat = new List<(string?, object?, string)>();
+                object? hero = Hero();
+
+                if (drilledSkill != null)
+                {
+                    flat.Add((null, drilledSkill, "skill"));
+                    string? description = ReflectionAccess.ReadProperty<string>(
+                        drilledSkill, "DescriptionText", log);
+                    if (!string.IsNullOrWhiteSpace(description))
+                    {
+                        flat.Add((description, null, "info"));
+                    }
+
+                    string? rate = ReflectionAccess.ReadProperty<string>(
+                        drilledSkill, "CurrentLearningRateText", log);
+                    if (!string.IsNullOrWhiteSpace(rate))
+                    {
+                        flat.Add((rate, null, "info"));
+                    }
+
+                    foreach (object effect in ItemsOf(drilledSkill, "SkillEffects"))
+                    {
+                        string? line = ReflectionAccess.ReadProperty<string>(effect, "Item", log);
+                        if (!string.IsNullOrWhiteSpace(line))
+                        {
+                            flat.Add((line, null, "info"));
+                        }
+                    }
+
+                    var perks = ItemsOf(drilledSkill, "Perks");
+                    flat.Add((perks.Count == 0 ? "Perks, none" : "Perks", null, "info"));
+                    foreach (object perk in perks)
+                    {
+                        flat.Add((null, perk, "perk"));
+                    }
+
+                    return flat;
+                }
+
+                flat.Add((null, null, "heroRow"));
+                flat.Add(($"Focus points: {ReflectionAccess.ReadProperty<int>(hero, "UnspentCharacterPoints", log)}",
+                    null, "info"));
+                flat.Add((
+                    $"Attribute points: {ReflectionAccess.ReadProperty<int>(hero, "UnspentAttributePoints", log)}",
+                    null, "info"));
+
+                flat.Add(("Attributes", null, "info"));
+                foreach (object attribute in ItemsOf(hero, "Attributes"))
+                {
+                    flat.Add((null, attribute, "attribute"));
+                }
+
+                string skillsHeader = ReflectionAccess.ReadProperty<string>(viewModel, "SkillsText", log)
+                    ?? "Skills";
+                flat.Add((string.IsNullOrWhiteSpace(skillsHeader) ? "Skills" : skillsHeader, null, "info"));
+                foreach (object skill in ItemsOf(hero, "Skills"))
+                {
+                    flat.Add((null, skill, "skillRow"));
+                }
+
+                flat.Add(("Character", null, "info"));
+                foreach (object stat in ItemsOf(hero, "CharacterStats"))
+                {
+                    string definition = ReflectionAccess.ReadProperty<string>(stat, "Definition", log)
+                        ?? string.Empty;
+                    string value = ReflectionAccess.ReadProperty<string>(stat, "Value", log) ?? string.Empty;
+                    flat.Add((string.IsNullOrWhiteSpace(definition) ? value : $"{definition}: {value}",
+                        null, "info"));
+                }
+
+                var traits = ItemsOf(hero, "Traits");
+                flat.Add((traits.Count == 0 ? "Traits, none" : "Traits", null, "info"));
+                foreach (object trait in traits)
+                {
+                    string? id = ReflectionAccess.ReadProperty<string>(trait, "TraitId", log);
+                    if (!string.IsNullOrWhiteSpace(id))
+                    {
+                        int value = ReflectionAccess.ReadProperty<int>(trait, "Value", log);
+                        flat.Add(($"{SplitCamelCase(id!)} {value}", null, "info"));
+                    }
+                }
+
+                return flat;
+            }
+
+            string TextFor((string? FixedText, object? Item, string Kind) entry)
+            {
+                if (entry.FixedText != null)
+                {
+                    return entry.FixedText;
+                }
+
+                switch (entry.Kind)
+                {
+                    case "heroRow":
+                        return HeroRowText();
+                    case "attribute":
+                    {
+                        string name = ReflectionAccess.ReadProperty<string>(entry.Item, "Name", log)
+                            ?? "Attribute";
+                        int value = ReflectionAccess.ReadProperty<int>(entry.Item, "AttributeValue", log);
+                        return ReflectionAccess.ReadProperty<bool>(entry.Item, "CanAddPoint", log)
+                            ? $"{name}: {value}, can increase"
+                            : $"{name}: {value}";
+                    }
+
+                    case "skillRow":
+                    case "skill":
+                        return entry.Item == null ? "Skill" : SkillRowText(entry.Item);
+                    case "perk":
+                        return entry.Item == null ? "Perk" : PerkRowText(entry.Item);
+                    default:
+                        return "Entry";
+                }
+            }
+
+            return new ListSource(
+                count: () => Flatten().Count,
+                textAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? TextFor(flat[index]) : "Unnamed item";
+                },
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return;
+                    }
+
+                    (_, object? item, string kind) = flat[index];
+                    switch (kind)
+                    {
+                        case "attribute":
+                            if (ReflectionAccess.ReadProperty<bool>(item, "CanAddPoint", log))
+                            {
+                                ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAddAttributePoint", log);
+                            }
+                            else
+                            {
+                                log.Debug("Attribute point not addable here.");
+                            }
+
+                            break;
+                        case "skillRow":
+                        case "skill":
+                            if (ReflectionAccess.ReadProperty<bool>(item, "CanAddFocus", log))
+                            {
+                                ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAddFocus", log);
+                            }
+                            else
+                            {
+                                log.Debug("Focus point not addable here.");
+                            }
+
+                            break;
+                        case "perk":
+                            // Only "ready to choose" perks open the game's chooser.
+                            if (ReflectionAccess.ReadProperty<int>(item, "PerkState", log) == 1)
+                            {
+                                ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteStartSelection", log);
+                            }
+                            else
+                            {
+                                log.Debug("Perk is not in a selectable state.");
+                            }
+
+                            break;
+                    }
+                },
+                itemAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? flat[index].Item : null;
+                },
+                adjustAt: (index, direction) =>
+                {
+                    var flat = Flatten();
+
+                    if (drilledSkill != null)
+                    {
+                        if (direction < 0)
+                        {
+                            drilledSkill = null;
+                            return "Skills.";
+                        }
+
+                        return null;
+                    }
+
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return null;
+                    }
+
+                    (_, object? item, string kind) = flat[index];
+                    if (kind == "heroRow")
+                    {
+                        object? selector = ReflectionAccess.ReadProperty<object>(viewModel, "CharacterList", log);
+                        ReflectionAccess.InvokeParameterlessMethod(
+                            selector,
+                            direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem",
+                            log);
+                        return HeroRowText();
+                    }
+
+                    if (direction > 0 && kind == "skillRow" && item != null)
+                    {
+                        drilledSkill = item;
+                        int perkCount = ItemsOf(item, "Perks").Count;
+                        string name = ReflectionAccess.ReadProperty<string>(item, "NameText", log) ?? "Skill";
+                        string noun = perkCount == 1 ? "perk" : "perks";
+                        return $"{name}. {perkCount} {noun}. Left goes back.";
+                    }
+
+                    return null;
+                });
+        }
+
+        /// <summary>
+        /// The perk chooser (PerkSelectionVM, embedded — signals with IsActive): the
+        /// candidates carry full name, role, and description; Space picks one and the
+        /// game closes the chooser itself.
+        /// </summary>
+        private static readonly ScreenDescriptor CharacterPerkSelection = new ScreenDescriptor("Perk choice")
+        {
+            AttachHint = "Up and down browse the perks, Space picks one.",
+            ListPropertyName = "AvailablePerks",
+            ItemTextProperty = "PerkName",
+            ItemTextExtraParts = new[]
+            {
+                (string.Empty, "PerkRole", false),
+                (string.Empty, "PerkDescription", false),
+            },
+            ItemActivateMethod = "ExecuteSelection",
+            SuppressEnterActivation = true,
+        };
+
         private static string? ComposeSceneNotification(object viewModel, Services.LogService log)
         {
             if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsShown", log))
@@ -2242,6 +2575,33 @@ namespace BannerlordAccess.Narration
                     AttachHint = PageHint,
                     CompanionListEntries = EncyclopediaForwardEntry,
                 }));
+
+            // The character sheet (movie 'CharacterDeveloper', C on the map): hero
+            // selector row + points + Attributes/Skills/Character/Traits sections;
+            // Right drills into a skill (description, learning rate, effects, perks),
+            // Space spends points and opens perk choices. Native keys (decompile-
+            // verified): Enter = Done (commits pending points), R = Reset, Escape =
+            // cancel, Q/E = the game's own hero switching (re-announced via the
+            // CurrentCharacter change event).
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.CharacterDeveloperVM",
+                new ScreenDescriptor("Character sheet")
+                {
+                    AnnounceProperties = new[] { "CurrentCharacterNameText" },
+                    ReannounceOnPropertyChange = new[] { "CurrentCharacter" },
+                    AttachHint = "Up and down browse. Space spends a point on the focused skill or "
+                        + "attribute, and picks a perk that is ready to choose. Right opens a "
+                        + "skill's details and perks, Left goes back. Left and Right on the hero "
+                        + "row switch heroes; Q and E do too. Enter saves and closes, R resets "
+                        + "pending points, Escape cancels.",
+                    CustomListSource = CreateCharacterSheetSource,
+                    AdjustRebuildsList = true,
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
+                    ActivationPopupProperty = "CurrentCharacter.PerkSelection",
+                    ActivationPopupVisibleProperty = "IsActive",
+                    ActivationPopupDescriptor = CharacterPerkSelection,
+                });
 
             // The save/load screen (movie 'SaveLoadScreen'; main menu Saved Games, and
             // in-game Save/Save As/Load). Campaigns drill open with Right (the tree

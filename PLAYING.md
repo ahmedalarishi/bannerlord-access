@@ -302,6 +302,32 @@ the action is not available for that entry right now.
 
 Enter or Escape closes the clan screen itself.
 
+## The character sheet
+
+Press C on the campaign map. The screen announces the hero it is showing, then
+browses as one list:
+
+- The hero row first: "Hero: your name, 1 of N". Left and Right on it switch between
+  your heroes (you, your companions, your family); the game's own Q and E keys switch
+  too, and the screen re-announces either way.
+- Your unspent focus points and attribute points.
+- The Attributes section: each of the five attributes with its value, and "can
+  increase" when a point can go into it. Space spends an attribute point on the
+  focused attribute.
+- The Skills section: all skills as "name, level, focus, perks to choose, can add
+  focus". Space spends a focus point on the focused skill. Right opens the skill's
+  details: its description, learning rate, effect lines, and every perk with its
+  unlock level and state (locked, ready to choose, active, or not chosen). Left goes
+  back to the main list.
+- The Character section (age and other facts) and your Traits.
+
+When a perk reads "ready to choose", press Space on it: the game's own chooser opens
+and reads each candidate with its full name, role, and description. Space picks one,
+and the chooser closes.
+
+Spent points stay pending until you leave: Enter saves and closes the screen, R
+resets your pending points, Escape cancels.
+
 ## The encyclopedia
 
 Press N on the campaign map (it also opens in settlement scenes). The encyclopedia
@@ -360,7 +386,7 @@ effects like coins and equipping.
 
 ## What is not done yet
 
-- The kingdom (K) and character sheet (C) panels. They open but are not narrated yet; Escape closes them.
+- The kingdom panel (K). It opens but is not narrated yet; Escape closes it.
 - The encyclopedia's filters and sorting; the clan screen's role assignment and finance summary rows.
 - Selling and category filters in the trade screen.
 - The deployment screen before larger battles, and spectator controls after falling.

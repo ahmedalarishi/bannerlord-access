@@ -112,6 +112,13 @@ namespace BannerlordAccess.Narration
         public ScreenDescriptor? ActivationPopupDescriptor { get; set; }
 
         /// <summary>
+        /// The bool property that marks the activation popup as showing (the clan card
+        /// selection uses IsVisible, the perk chooser IsActive). Doubles as the pushed
+        /// context's liveness probe.
+        /// </summary>
+        public string ActivationPopupVisibleProperty { get; set; } = "IsVisible";
+
+        /// <summary>
         /// String properties read whenever the focused item is announced while it IS the
         /// current selection (browse or right after selecting) — mirrors detail text that
         /// stays visible on screen for the selected option. Requires ItemSelectedProperty.

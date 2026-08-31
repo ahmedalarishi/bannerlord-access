@@ -818,7 +818,8 @@ namespace BannerlordAccess.Narration
 
             object? popup = ReflectionAccess.ReadProperty<object>(
                 context.ViewModel, descriptor.ActivationPopupProperty, _log);
-            if (popup == null || !ReflectionAccess.ReadProperty<bool>(popup, "IsVisible", _log))
+            string visibleProperty = descriptor.ActivationPopupVisibleProperty;
+            if (popup == null || !ReflectionAccess.ReadProperty<bool>(popup, visibleProperty, _log))
             {
                 return false;
             }
@@ -834,7 +835,7 @@ namespace BannerlordAccess.Narration
             Func<bool> parentAlive = context.IsAlive;
             bool PopupLive() =>
                 ReflectionAccess.Guard(_log, "popup parent liveness probe", false, parentAlive)
-                && ReflectionAccess.ReadProperty<bool>(popup, "IsVisible", _log);
+                && ReflectionAccess.ReadProperty<bool>(popup, visibleProperty, _log);
 
             ScreenDescriptor popupDescriptor = descriptor.ActivationPopupDescriptor;
             var popupContext = new NarrationContext(popup, popupDescriptor, PopupLive, PopupLive);
