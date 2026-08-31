@@ -33,13 +33,134 @@ namespace BannerlordAccess.Narration
             Func<NavPlayerState?> player,
             IReadOnlyList<IMissionNavTargetSource> sources,
             LogService log,
-            Action<float, float, float> applyFacing)
+            Action<float, float, float> applyFacing,
+            IMissionPathSource? paths = null)
         {
             _screenReader = screenReader;
             _player = player;
             _sources = sources;
             _log = log;
             _applyFacing = applyFacing;
+            _paths = paths;
+        }
+
+        private readonly IMissionPathSource? _paths;
+
+        /// <summary>
+        /// The corner the player was last pointed at; reaching it (within the corner
+        /// radius) speaks the next leg on its own. Walking away stays silent — guidance
+        /// points, it never handholds, and diverging is the player's right.
+        /// </summary>
+        private (float X, float Y)? _guidedCorner;
+
+        /// <summary>
+        /// Snap the player's facing onto the walkable path: face the next corner of the
+        /// navmesh route (level view — this is walking guidance, not aiming) and speak
+        /// the distances. Falls back to facing the target honestly when no path exists.
+        /// </summary>
+        public void TurnToPath()
+        {
+            if (!TryGetContext(out NavPlayerState player, out List<NavTarget> targets))
+            {
+                return;
+            }
+
+            int index = IndexOfCurrent(targets);
+            if (index < 0)
+            {
+                index = 0;
+            }
+
+            NavTarget target = targets[index];
+            SetCurrent(target);
+            float distanceToTarget = Distance(player, target);
+
+            if (!TryGetGuidance(player, target, out IReadOnlyList<(float X, float Y)>? corners))
+            {
+                // No path system available: a plain flat turn toward the target.
+                FaceFlat(player, target.X, target.Y);
+                _screenReader.Announce(
+                    $"Facing {target.Name}, {NavBearingComposer.DescribeDistance(distanceToTarget)}.",
+                    AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            if (corners == null)
+            {
+                _guidedCorner = null;
+                FaceFlat(player, target.X, target.Y);
+                _screenReader.Announce(
+                    $"No walkable path. Facing {target.Name}, {NavBearingComposer.DescribeDistance(distanceToTarget)}.",
+                    AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            int next = PathGuide.NextCornerIndex(player.X, player.Y, corners);
+            if (next < 0)
+            {
+                // Start and destination share a spot: the target is right here.
+                _guidedCorner = null;
+                FaceFlat(player, target.X, target.Y);
+                _screenReader.Announce(
+                    PathGuide.ComposeAfterSnap(target.Name, distanceToTarget, distanceToTarget, isFinal: true),
+                    AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            bool isFinal = next == corners.Count - 1;
+            (float cornerX, float cornerY) = corners[next];
+            float distanceToCorner = Distance2D(player.X, player.Y, cornerX, cornerY);
+            float remaining = PathGuide.RemainingDistance(player.X, player.Y, corners, next);
+            FaceFlat(player, cornerX, cornerY);
+            _guidedCorner = isFinal ? ((float, float)?)null : (cornerX, cornerY);
+            _screenReader.Announce(
+                PathGuide.ComposeAfterSnap(target.Name, distanceToCorner, remaining, isFinal),
+                AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// Consults the path system for a route to the target. False when there is no
+        /// path system (classic straight-line behavior applies) or the query failed
+        /// (logged; a failure is not knowledge that no path exists). When true,
+        /// corners is null exactly when the mesh has no walkable route.
+        /// </summary>
+        private bool TryGetGuidance(
+            NavPlayerState player, NavTarget target, out IReadOnlyList<(float X, float Y)>? corners)
+        {
+            corners = null;
+            if (_paths == null)
+            {
+                return false;
+            }
+
+            try
+            {
+                corners = _paths.GetPathCorners(player.X, player.Y, player.Z, target.X, target.Y, target.Z);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Path query failed during navigation.", exception);
+                return false;
+            }
+        }
+
+        private void FaceFlat(NavPlayerState player, float x, float y)
+        {
+            float dx = x - player.X;
+            float dy = y - player.Y;
+            float length = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
+            if (length > 0.001f)
+            {
+                _applyFacing(dx / length, dy / length, 0f);
+            }
+        }
+
+        private static float Distance2D(float x0, float y0, float x1, float y1)
+        {
+            double dx = x1 - x0;
+            double dy = y1 - y0;
+            return (float)Math.Sqrt(dx * dx + dy * dy);
         }
 
         /// <summary>Live probe: any targets available right now? Never announces.</summary>
@@ -129,6 +250,8 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            AnnounceCornerProgress(player, target);
+
             float distance = Distance(player, target);
             if (!_arrivalAnnounced && distance <= ArrivalRadiusMeters)
             {
@@ -139,6 +262,54 @@ namespace BannerlordAccess.Narration
             {
                 _arrivalAnnounced = false;
             }
+        }
+
+        /// <summary>
+        /// Walk-along guidance: reaching the corner the player was pointed at speaks the
+        /// next leg (Normal priority — it never cuts anything off) from a fresh path.
+        /// Nothing fires while the player is away from the corner, so diverging from the
+        /// route stays silent by design.
+        /// </summary>
+        private void AnnounceCornerProgress(NavPlayerState player, NavTarget target)
+        {
+            if (_guidedCorner == null)
+            {
+                return;
+            }
+
+            (float cornerX, float cornerY) = _guidedCorner.Value;
+            if (Distance2D(player.X, player.Y, cornerX, cornerY) > PathGuide.CornerReachedRadiusMeters)
+            {
+                return;
+            }
+
+            _guidedCorner = null; // consumed; re-armed below while turns remain
+            if (!TryGetGuidance(player, target, out IReadOnlyList<(float X, float Y)>? corners)
+                || corners == null)
+            {
+                return;
+            }
+
+            int next = PathGuide.NextCornerIndex(player.X, player.Y, corners);
+            if (next < 0)
+            {
+                return;
+            }
+
+            bool isFinal = next == corners.Count - 1;
+            (float nextX, float nextY) = corners[next];
+            float remaining = PathGuide.RemainingDistance(player.X, player.Y, corners, next);
+            if (!isFinal)
+            {
+                _guidedCorner = (nextX, nextY);
+            }
+
+            _screenReader.Announce(
+                PathGuide.ComposeNextLeg(
+                    target.Name,
+                    player.X, player.Y, player.FacingX, player.FacingY,
+                    nextX, nextY, remaining, isFinal),
+                AnnouncementPriority.Normal);
         }
 
         private void Cycle(int step)
@@ -158,14 +329,48 @@ namespace BannerlordAccess.Narration
             NavTarget target = targets[index];
             SetCurrent(target);
             _screenReader.Announce(
-                NavBearingComposer.ComposeTarget(
-                    target.Name,
-                    player.X, player.Y, player.Z,
-                    player.FacingX, player.FacingY,
-                    target.X, target.Y, target.Z,
-                    index + 1, targets.Count,
-                    player.EyeZ, player.AimPitch),
-                AnnouncementPriority.Interrupt);
+                ComposeSelection(target, player, index + 1, targets.Count), AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// The selection line is path-aware: when the walkable route bends, speak the
+        /// turn and the walking total; a straight route sounds exactly like the classic
+        /// line (elevation and aim included); no route keeps the straight line honest.
+        /// </summary>
+        private string ComposeSelection(NavTarget target, NavPlayerState player, int position, int total)
+        {
+            string classic = NavBearingComposer.ComposeTarget(
+                target.Name,
+                player.X, player.Y, player.Z,
+                player.FacingX, player.FacingY,
+                target.X, target.Y, target.Z,
+                position, total,
+                player.EyeZ, player.AimPitch);
+            if (!TryGetGuidance(player, target, out IReadOnlyList<(float X, float Y)>? corners))
+            {
+                return classic;
+            }
+
+            if (corners == null)
+            {
+                _guidedCorner = null;
+                return classic + " No walkable path found.";
+            }
+
+            int next = PathGuide.NextCornerIndex(player.X, player.Y, corners);
+            if (next < 0 || next == corners.Count - 1)
+            {
+                _guidedCorner = null; // direct route (or already there): classic behavior
+                return classic;
+            }
+
+            (float cornerX, float cornerY) = corners[next];
+            _guidedCorner = (cornerX, cornerY);
+            float remaining = PathGuide.RemainingDistance(player.X, player.Y, corners, next);
+            return PathGuide.ComposePathTarget(
+                target.Name,
+                player.X, player.Y, player.FacingX, player.FacingY,
+                cornerX, cornerY, remaining, position, total);
         }
 
         private void SetCurrent(NavTarget target)

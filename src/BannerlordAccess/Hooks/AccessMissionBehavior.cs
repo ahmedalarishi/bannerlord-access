@@ -177,7 +177,8 @@ namespace BannerlordAccess.Hooks
                     new CharacterNavTargetSource(_log),
                 },
                 _log,
-                ApplyFacing);
+                ApplyFacing,
+                new ScenePathSource(() => Mission?.Scene));
             if (Mission != null && !_itemEventsSubscribed)
             {
                 _itemEventsSubscribed = true;
@@ -293,6 +294,7 @@ namespace BannerlordAccess.Hooks
             bool actionKeyPressed = TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.CloseBraces)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.OpenBraces)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Comma)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.B)
@@ -549,9 +551,14 @@ namespace BannerlordAccess.Hooks
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M))
             {
-                // User request (round 18): the frequent action lives on M — face the
-                // target. N is freed back to the game (it opens the encyclopedia in
-                // settlement scenes). Bearing-without-turning moved to Period.
+                // User design (dynamic navigation): M snaps onto the walkable PATH —
+                // the next navmesh corner, the direction to actually walk. The straight
+                // line to the target lives on Comma (M's former role), so the player
+                // can follow the route or diverge at will — guide, don't handhold.
+                navigator.TurnToPath();
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Comma))
+            {
                 navigator.TurnToTarget();
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period))
@@ -1009,7 +1016,8 @@ namespace BannerlordAccess.Hooks
                 _hintDone = true;
                 _screenReader.Announce(
                     "Navigation available. Brackets cycle targets. Shift brackets, categories. "
-                    + "M faces the target. Period repeats the bearing. Arrows turn the view. "
+                    + "M snaps you onto the walking path. Comma faces the target directly. "
+                    + "Period repeats the directions. Arrows turn the view. "
                     + "P picks up. B wields next weapon. Q reads equipment.",
                     AnnouncementPriority.High);
             }

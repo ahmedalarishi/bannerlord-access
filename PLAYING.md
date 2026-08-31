@@ -84,18 +84,20 @@ Settlement and encounter menus that open on the map are fully readable and navig
 
 ## Missions: moving through the 3D world
 
-Missions are real-time 3D scenes: the training field, battles, towns. The mod gives you target-based navigation.
+Missions are real-time 3D scenes: the training field, battles, towns. The mod gives you target-based navigation, and it is path-aware: the directions follow the same walkable routes the game's own characters use, around walls, buildings, and terrain, not just the straight line.
 
 When a mission offers navigation targets you hear "Navigation available" with a key summary. The keys:
 
-- Right bracket: select the next target, nearest first. Each announcement gives the name, direction, distance, and your position in the list, for example "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4."
+- Right bracket: select the next target, nearest first. When the route to it bends, the announcement gives the turn first and then the walking total, for example "Ranged Training, path: right, 40 degrees, 8 meters to the turn, 62 meters to go, 2 of 4." When the route is a straight shot, it sounds the classic way: "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4." If no walkable route exists, it says "No walkable path found" after the straight-line reading.
 - Left bracket: previous target.
 - Shift plus right or left bracket: switch target category. Categories are Points of interest (training areas, racks, practice targets), Items (weapons lying in the world, by name), and Characters (people nearby, by name).
-- M: turn your character to face the selected target, both direction and elevation. After M, walking forward with W takes you straight to it. (N belongs to the game: it opens the encyclopedia in settlement scenes.)
-- Period: repeat the bearing to your selected target from where you stand now, without turning. If your aim is off the target's line vertically, it also says how far to tilt, for example "aim 3 degrees up".
+- M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again.
+- Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming.
+- Period: repeat the current directions from where you stand now, without turning. If your aim is off the target's line vertically, it also says how far to tilt, for example "aim 3 degrees up".
 - Arrival is announced automatically when you reach a target.
+- N belongs to the game: it opens the encyclopedia in settlement scenes.
 
-Directions are relative to where you face: "straight ahead", "slightly left, 10 degrees", "right, 90 degrees", "behind you". Distances are in meters. Targets above or below you are called out.
+Directions are relative to where you face: "straight ahead", "slightly left, 10 degrees", "right, 90 degrees", "behind you". Distances are in meters, and when a route bends they are true walking distances, not straight-line ones. Targets above or below you are called out.
 
 ## Missions: looking around
 
@@ -132,7 +134,7 @@ Two numpad keys belong to the game and are useful as they are: Numpad 1 to 4 swi
 
 Tap an attack key for an immediate swing. Holding a key winds the attack up and releasing it strikes, which lets you time hits.
 
-Ranged weapons use the same keys: hold any attack key to draw or aim, release to fire. Your aim is wherever the camera points, so the flow is: select a target with the brackets, press M to face it, adjust with Shift plus Up for distance arc, hold an attack key, release. The Period key's "aim N degrees up or down" readout tells you where your aim sits relative to the target. Expect to aim a degree or two above the line at longer distances; arrows fly in an arc.
+Ranged weapons use the same keys: hold any attack key to draw or aim, release to fire. Your aim is wherever the camera points, so the flow is: select a target with the brackets, press Comma to face it directly, adjust with Shift plus Up for distance arc, hold an attack key, release. The Period key's "aim N degrees up or down" readout tells you where your aim sits relative to the target. Expect to aim a degree or two above the line at longer distances; arrows fly in an arc.
 
 Blocking: hold H or Numpad 0. With the recommended Auto block setting, the direction matches the incoming attack automatically. The block only raises against a real attack, so the key can feel idle when nothing is incoming; that is the game's behavior.
 
@@ -147,7 +149,7 @@ The correct flow for any training:
 3. Stand at a rack and press F when you hear its name. That starts the session and the game hands you the right weapons.
 4. Press B if you need to draw the weapon, then follow the objectives (Ctrl plus O re-reads them).
 
-For archery: after selecting the bow training, navigate to "Shooting position". Standing there activates the targets, which appear as "Target" entries in your target list. Cycle to one, press M, arc your aim up a degree or two with Shift plus Up, hold an attack key to draw, release to shoot. Hits and broken targets are audible in game.
+For archery: after selecting the bow training, navigate to "Shooting position". Standing there activates the targets, which appear as "Target" entries in your target list. Cycle to one, press Comma to face it, arc your aim up a degree or two with Shift plus Up, hold an attack key to draw, release to shoot. Hits and broken targets are audible in game.
 
 For melee defense objectives like "defend from the left": make sure the Auto block setting is on, then hold H while the trainer attacks.
 
