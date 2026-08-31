@@ -776,6 +776,19 @@ The last unnarrated map panel, fully decompile-verified against v1.4.8 before co
 - `InternalsVisibleTo("BannerlordAccess.Tests")` added so tests exercise `ReflectionAccess` directly.
 - PLAYING.md: kingdom screen, decisions/elections, and army management sections.
 
+## Round 46 research: DYNAMIC NAVIGATION (path making) — VERDICT: fully feasible (2026-08-31; decision pending with the user)
+
+The user's proposal: a key that points to the NEXT step of a real walkable path (around terrain/buildings), not just the straight-line bearing — and whether the NPCs' own path making can serve for it. Answer, decompile-verified against v1.4.8: **NPC pathfinding is queryable from managed code, and it is exactly the API the game's own NPCs use.**
+
+- **How NPCs move**: scenes carry a navigation mesh; the native engine does pathfinding + steering. AI code just declares destinations — `Agent.SetScriptedPosition(ref WorldPosition, ...)` (settlement civilians via `SandBox AgentNavigator.SetTarget/SetTargetFrame`, hideout/tournament controllers, etc.) — and the engine walks the agent along the mesh. That is the "smooth movement" observed in the field.
+- **The path itself is public**: `Scene.GetPathBetweenAIFaces(startFace, endFace, startVec2, endVec2, agentRadius, NavigationPath out, excludedFaceIds)` (UIntPtr and int overloads) fills **`TaleWorlds.Library.NavigationPath`**: `public Vec2[] PathPoints` (cap 128), `public int Size`, indexer. Callers in game code: `FleeBehavior` (SandBox agent behavior — the canonical idiom), `MissionPathGenerationLogic`, `DefaultTeamDeploymentPlan`, `MapScene`.
+- **The exact idiom (FleeBehavior, verbatim shape)**: `var path = new NavigationPath(); Mission.Scene.GetPathBetweenAIFaces(startWP.GetNearestNavMesh(), targetWP.GetNearestNavMesh(), startWP.AsVec2, targetWP.AsVec2, 0f, path, null);` — `path.Size == 0` → fall back to straight-line direction (their fallback too). `WorldPosition(Scene, Vec3)` constructs from any position; `GetNearestNavMesh()` binds it to the mesh.
+- **Supporting calls**: `Scene.GetPathDistanceBetweenPositions(ref WorldPosition, ref WorldPosition, agentRadius, out float)` = TRUE walking distance; `Scene.DoesPathExistBetweenPositions(WorldPosition, WorldPosition)` = reachability; corner Z when needed via `WorldPosition.SetVec2(corner)` + `GetNavMeshZ()` (TW's own idiom in MissionPathGenerationLogic); total path length = sum of corner-to-corner Vec2 distances (also TW's own idiom).
+- **Cost**: NPCs compute these on demand constantly; per-keypress/half-second use is trivial. Main-thread calls from our existing tick/keys.
+- **Auto-walk (the game walks the player)**: `Agent.SetScriptedPosition` + `DisableScriptedMovement()` + settable `Agent.Controller` (Player/AI) all exist — feasible but riskier (controller switching, combat interrupts); parked as an experimental later option, not v1.
+
+**Proposed design (awaiting user choice)**: upgrade the existing mission nav in place — same keys — so bracket/Period/arrival announcements and M's turn-assist use the next PATH CORNER instead of the straight line when they differ ("path: slightly left 12 degrees, 8 meters to the turn; 62 meters to go by path"); auto-advance corners with the existing 0.5 s arrival loop + hysteresis; honest "No path found" via DoesPathExist; distances by path. Pure `PathGuide` composer (TDD) + `IMissionPathSource` seam + thin Scene adapter. Auto-guidance chatter mode = a later toggle on the same plumbing.
+
 ## CURRENT STATE (refreshed 2026-08-31) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 397 offline tests green. Game: v1.4.8 (changeset 119303), runtime-verified; compile pin still 1.4.7 reference assemblies (see Open items). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
@@ -803,7 +816,7 @@ The last unnarrated map panel, fully decompile-verified against v1.4.8 before co
 - Steam-native launch for sighted parity (pre-seed LauncherData.xml vs a one-time Steam launch-options line) — decision deferred since July.
 
 **Next candidates, user-priority order**:
-1. **Kingdom screen field test** (round 45 shipped it: K panel + election popup + gift fief + army management; needs the user in a kingdom — or at least the screen opened — to verify. The character sheet is field-confirmed through round 44.)
+1. **Kingdom screen field test — PENDING BY DESIGN (user directive 2026-08-31): parked until the user encounters or opens the kingdom screen in game** (round 45 shipped it: K panel + election popup + gift fief + army management. Do not chase this; it surfaces on its own when the story reaches a kingdom. The character sheet is field-confirmed through round 44.)
 2. Trade iterations: selling (side switch), category filters, loot-context wording.
 3. Battles: `SPOrderOfBattleVM` (deployment), `MissionSpectatorControlVM`; richer battle nav targets (formations/POIs — enemies/allies already appear as Characters).
 4. Deferred designs, all recorded with maps: clan-screen redesign options (round 39 has the full visual map; unnarrated extras = kingdom action, rename/banner, create party, role dropdown, behavior selector, warehouse controls), encyclopedia filters/sorting + troop trees + inline concept links, toasts (`GameNotificationVM`), spatial-audio attack beacons (much later), degree-style customization, `MBBindingList.ListChanged` live list narration, the hand-authored style-name table (community file, round 38 research).
