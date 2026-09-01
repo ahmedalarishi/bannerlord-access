@@ -2158,6 +2158,31 @@ namespace BannerlordAccess.Narration
             return string.Join(". ", parts);
         }
 
+        /// <summary>
+        /// The campaign's quick-information banners (movie 'GameNotificationUI'): met
+        /// characters, quest outcomes, towns falling. The host seeds a literal "NULL"
+        /// placeholder item at construction (decompile-verified) — filtered here.
+        /// Announcer-voiced banners lead with the speaker's name.
+        /// </summary>
+        internal static string? ComposeGameNotification(object viewModel, Services.LogService log)
+        {
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "GotNotification", log))
+            {
+                return null;
+            }
+
+            string? text = ReflectionAccess.ReadProperty<string>(
+                viewModel, "CurrentNotification.GameNotificationText", log);
+            if (string.IsNullOrWhiteSpace(text) || string.Equals(text, "NULL", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            string? speaker = ReflectionAccess.ReadProperty<string>(
+                viewModel, "CurrentNotification.CharacterNameText", log);
+            return string.IsNullOrWhiteSpace(speaker) ? text : $"{speaker}: {text}";
+        }
+
         private static string? ComposeTutorialHint(object viewModel, Services.LogService log)
         {
             if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsVisible", log))
@@ -3808,6 +3833,25 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "Title", "Description" },
                     AttachHint = "Visual banner design, not narrated yet. "
                         + "Press Enter to accept the banner and continue, Escape to cancel.",
+                });
+
+            // The quick-information banner queue (movie 'GameNotificationUI', reloaded
+            // per game state): "you have met X", quest outcomes, towns falling to
+            // factions — transient center-screen news that field rounds proved carries
+            // real information. An overlay: CurrentNotification swaps fire the typed
+            // change events (decompile-verified), each banner speaks once at Normal
+            // priority (the dedup window absorbs the multi-event storm per swap), and
+            // navigation is never disturbed.
+            registry.Register(
+                "TaleWorlds.Core.ViewModelCollection.Information.GameNotificationVM",
+                new ScreenDescriptor("News")
+                {
+                    IsOverlay = true,
+                    OverlayComposer = ComposeGameNotification,
+                    ReannounceOnPropertyChange = new[]
+                    {
+                        "CurrentNotification", "GotNotification", "NotificationId",
+                    },
                 });
 
             // Standard inquiry dialogs (InformationManager.ShowInquiry et al.), movie

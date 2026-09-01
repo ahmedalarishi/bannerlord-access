@@ -453,6 +453,15 @@ of the focused stack to the other side. Enter confirms and closes, Escape cancel
 "leave them behind?" confirmation reads itself. Note: the loot screen after battles is
 the same screen as trading and reads the same way.
 
+## Event news banners
+
+The game shows quick news banners in the center of the screen: "You have met" a
+new character, quest outcomes, towns falling to factions, and similar campaign
+events. These are read automatically as they appear, at a priority that never
+interrupts what you are doing. When a character announces one, their name leads:
+"Ellea: You have met Ellea the Wanderer." Nothing needs pressing; the banners
+fade on their own.
+
 ## Feedback sounds
 
 Successful activations through the mod play the game's own button click, so a press is
