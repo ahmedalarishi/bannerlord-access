@@ -168,6 +168,20 @@ namespace BannerlordAccess.Narration
         public bool SuppressTabFocusCycle { get; set; }
 
         /// <summary>
+        /// Reads the focused item's full inspection — the hover tooltip a sighted
+        /// player gets (item stats on the trade screen). Bound to Period; return null
+        /// for "No details." Screens without it ignore the key.
+        /// </summary>
+        public Func<object, LogService, string?>? ItemInspect { get; set; }
+
+        /// <summary>
+        /// The screen's ALTERNATE per-item action beyond Space (U): equip from your
+        /// items, unequip from the equipped slots on the trade screen. Returns the
+        /// announcement; screens without it ignore the key.
+        /// </summary>
+        public Func<object, LogService, string?>? ItemAlternateAction { get; set; }
+
+        /// <summary>
         /// Where this screen sits when surfaces stack: a context loading later slots
         /// BENEATH any live context with a strictly higher priority. Map encounters
         /// load the conversation first and the encounter menu over it while the

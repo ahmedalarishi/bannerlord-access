@@ -115,7 +115,20 @@ namespace BannerlordAccess.Input
                 return;
             }
 
-            if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Down))
+            if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period))
+            {
+                // The hover-tooltip gesture: item stats on screens that declare an
+                // inspector (the trade screen); silent elsewhere.
+                _coordinator.InspectCurrentItem();
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.U))
+            {
+                // The alternate per-item action (equip/unequip on the trade screen);
+                // silent elsewhere. U is unbound on panel layers (verified: the
+                // inventory category binds only LeftAlt).
+                _coordinator.AlternateActivateCurrentItem();
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Down))
             {
                 _coordinator.MoveNext();
             }

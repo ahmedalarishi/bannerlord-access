@@ -3344,11 +3344,21 @@ namespace BannerlordAccess.Narration
                 {
                     string slot = slotProperty;
                     string slotLabel = label;
-                    rows.Add(new PanelRow(text: () =>
-                    {
-                        string item = Text(viewModel, $"{slot}.ItemDescription");
-                        return $"{slotLabel}: {(item.Length > 0 ? item : "empty")}";
-                    }));
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            string item = Text(viewModel, $"{slot}.ItemDescription");
+                            return $"{slotLabel}: {(item.Length > 0 ? item : "empty")}";
+                        },
+                        // U unequips and Period reads stats through the slot's own item VM.
+                        item: () =>
+                        {
+                            object? slotItem = ReflectionAccess.ReadProperty<object>(viewModel, slot, log);
+                            return string.IsNullOrEmpty(
+                                ReflectionAccess.ReadProperty<string>(slotItem, "ItemDescription", log))
+                                ? null
+                                : slotItem;
+                        }));
                 }
 
                 return rows;
@@ -3723,10 +3733,38 @@ namespace BannerlordAccess.Narration
                         int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
                         return $"Your gold: {gold}. Up and down browse their goods and your items. "
                             + "Space buys or sells one. Right takes one, Left gives one back. "
-                            + "Left and Right on the top rows change the filter and your equipment set. "
+                            + "Period reads an item's stats. U equips or unequips. "
                             + "Enter completes the trade, Escape cancels it.";
                     },
                     CustomListSource = CreateTradeSource,
+                    // Period: the sighted hover tooltip — the game's own stat generator
+                    // (armor, damage, speed, reach, requirements) via the boxed
+                    // EquipmentElement.
+                    ItemInspect = Abstractions.Adapters.ItemStatsAdapter.ReadItemStats,
+                    // U: equip from your items, unequip from the equipped slots —
+                    // ItemVM.ExecuteEquipItem/ExecuteUnequipItem, the double-click
+                    // paths SPInventoryVM wires while the screen is open
+                    // (decompile-verified).
+                    ItemAlternateAction = (item, log) =>
+                    {
+                        string side = ReflectionAccess.ReadProperty<object>(item, "InventorySide", log)
+                            ?.ToString() ?? string.Empty;
+                        string name = ReflectionAccess.ReadPropertyAsText(item, "ItemDescription", log)
+                            ?? "item";
+                        if (string.Equals(side, "Equipment", StringComparison.Ordinal))
+                        {
+                            ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteUnequipItem", log);
+                            return $"Unequipped {name}.";
+                        }
+
+                        if (string.Equals(side, "PlayerInventory", StringComparison.Ordinal))
+                        {
+                            ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteEquipItem", log);
+                            return $"Equipped {name}.";
+                        }
+
+                        return "Buy it first, then equip it from your items.";
+                    },
                     SuppressEnterActivation = true, // the game's own Confirm completes the trade
                 });
 

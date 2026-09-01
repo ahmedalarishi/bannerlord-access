@@ -1370,6 +1370,68 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// Period: read the focused item's full inspection — the hover tooltip a
+        /// sighted player gets (item stats on the trade screen). Screens without an
+        /// inspector ignore the key.
+        /// </summary>
+        public void InspectCurrentItem()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null || !context.IsAvailable()
+                || context.Descriptor.ItemInspect == null
+                || context.Source?.ItemAt == null || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0)
+            {
+                return;
+            }
+
+            object? item = ReflectionAccess.Guard<object?>(
+                _log, "inspect item read", null, () => context.Source.ItemAt(context.Navigator.CurrentIndex));
+            if (item == null)
+            {
+                return;
+            }
+
+            string? inspection = ReflectionAccess.Guard<string?>(_log, "item inspection", null,
+                () => context.Descriptor.ItemInspect(item, _log));
+            _screenReader.Announce(inspection ?? "No details.", AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// U: the screen's alternate per-item action beyond Space (equip/unequip on
+        /// the trade screen). Screens without one ignore the key.
+        /// </summary>
+        public void AlternateActivateCurrentItem()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null || !context.IsAvailable()
+                || context.Descriptor.ItemAlternateAction == null
+                || context.Source?.ItemAt == null || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0)
+            {
+                return;
+            }
+
+            object? item = ReflectionAccess.Guard<object?>(
+                _log, "alternate action item read", null,
+                () => context.Source.ItemAt(context.Navigator.CurrentIndex));
+            if (item == null)
+            {
+                return;
+            }
+
+            string? announcement = ReflectionAccess.Guard<string?>(_log, "alternate item action", null,
+                () => context.Descriptor.ItemAlternateAction(item, _log));
+            if (announcement != null)
+            {
+                _playActivationSound?.Invoke();
+                _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+            }
+        }
+
+        /// <summary>
         /// The dedicated panel-focus gesture (Slash): cycles focus across stacked
         /// contexts even on screens that yield Tab to the game (settlement menus,
         /// where Tab is the game's leave key).

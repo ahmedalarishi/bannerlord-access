@@ -35,36 +35,46 @@ namespace BannerlordAccess.Narration
                     return null;
                 }
 
-                var lines = new List<string>();
-                foreach (object? row in rows)
-                {
-                    if (row == null
-                        || ReflectionAccess.ReadProperty<bool>(row, "OnlyShowWhenExtended", log))
-                    {
-                        continue;
-                    }
+                return ComposeRows(rows, log);
+            });
+        }
 
-                    // Delegate-backed rows refresh their labels through these; rows
-                    // without the methods are skipped quietly.
-                    ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshDefinition", log);
-                    ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshValue", log);
-                    string definition =
-                        ReflectionAccess.ReadProperty<string>(row, "DefinitionLabel", log) ?? string.Empty;
-                    string value = ReflectionAccess.ReadProperty<string>(row, "ValueLabel", log) ?? string.Empty;
-                    bool hasDefinition = !string.IsNullOrWhiteSpace(definition);
-                    bool hasValue = !string.IsNullOrWhiteSpace(value);
-                    if (hasDefinition && hasValue)
-                    {
-                        lines.Add($"{definition.TrimEnd('.', ' ')}: {value.TrimEnd('.', ' ')}");
-                    }
-                    else if (hasDefinition || hasValue)
-                    {
-                        lines.Add((hasDefinition ? definition : value).TrimEnd('.', ' '));
-                    }
+        /// <summary>
+        /// Composes a spoken line from TooltipProperty rows — the shared walker behind
+        /// hover hints and the item-stats tooltip. Extended-only rows are skipped to
+        /// match the default hover view; delegate-backed labels are refreshed first.
+        /// </summary>
+        internal static string? ComposeRows(System.Collections.IEnumerable rows, LogService log)
+        {
+            var lines = new List<string>();
+            foreach (object? row in rows)
+            {
+                if (row == null
+                    || ReflectionAccess.ReadProperty<bool>(row, "OnlyShowWhenExtended", log))
+                {
+                    continue;
                 }
 
-                return lines.Count == 0 ? null : string.Join(". ", lines);
-            });
+                // Delegate-backed rows refresh their labels through these; rows
+                // without the methods are skipped quietly.
+                ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshDefinition", log);
+                ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshValue", log);
+                string definition =
+                    ReflectionAccess.ReadProperty<string>(row, "DefinitionLabel", log) ?? string.Empty;
+                string value = ReflectionAccess.ReadProperty<string>(row, "ValueLabel", log) ?? string.Empty;
+                bool hasDefinition = !string.IsNullOrWhiteSpace(definition);
+                bool hasValue = !string.IsNullOrWhiteSpace(value);
+                if (hasDefinition && hasValue)
+                {
+                    lines.Add($"{definition.TrimEnd('.', ' ')}: {value.TrimEnd('.', ' ')}");
+                }
+                else if (hasDefinition || hasValue)
+                {
+                    lines.Add((hasDefinition ? definition : value).TrimEnd('.', ' '));
+                }
+            }
+
+            return lines.Count == 0 ? null : string.Join(". ", lines);
         }
 
         private static object? InvokeDelegate(object target, string fieldName, LogService log)

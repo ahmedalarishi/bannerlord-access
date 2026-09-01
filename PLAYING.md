@@ -218,8 +218,15 @@ Two control rows sit at the very top of the list:
 
 After your items, an "Equipped" section reads what your character is wearing, slot by
 slot: head, cape, body, gloves, boots, four weapon slots, banner, mount, and mount
-armor, each naming the item or saying "empty". Changing what is equipped from the
-keyboard is planned next.
+armor, each naming the item or saying "empty".
+
+Two more keys work on any focused item in this screen:
+
+- Period reads the item's full stats, the same tooltip sighted players hover for:
+  armor values, weapon damage and speed and reach, requirements, weight, and price.
+- U equips the focused item from your items list, and unequips it from an equipped
+  slot. The game routes it to the right slot on its own, exactly like a double
+  click. On a merchant's item it reminds you to buy it first.
 
 When you meet a party on the map, the conversation is the live surface: browse its
 answers with the arrows and choose with the number keys, exactly like any other
