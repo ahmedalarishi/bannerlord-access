@@ -105,6 +105,12 @@ namespace BannerlordAccess.Narration
         /// Feedback for the game's own time keys (Space, 1-3): the resulting state, read
         /// a tick after the press — and the honest reason when the game refuses changes.
         /// </summary>
+        /// <summary>A leaked portrait time lock was healed through the game's own close event.</summary>
+        public void AnnounceStuckLockCleared()
+        {
+            _screenReader.Announce("Cleared a stuck game popup.", AnnouncementPriority.Interrupt);
+        }
+
         public void AnnounceTimeState()
         {
             MapPartyState? partyState = ReadPartySafely();

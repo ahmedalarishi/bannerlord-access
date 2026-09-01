@@ -57,9 +57,21 @@ namespace BannerlordAccess.Tests.Narration
 
             public int FilterWeaponsCalls { get; private set; }
 
-            public void ExecuteFilterNone() => FilterNoneCalls++;
+            // The real ProcessFilter records the active filter (decompile-verified);
+            // our row reads it back live.
+            public int ActiveFilterIndex { get; private set; }
 
-            public void ExecuteFilterWeapons() => FilterWeaponsCalls++;
+            public void ExecuteFilterNone()
+            {
+                FilterNoneCalls++;
+                ActiveFilterIndex = 0;
+            }
+
+            public void ExecuteFilterWeapons()
+            {
+                FilterWeaponsCalls++;
+                ActiveFilterIndex = 1;
+            }
 
             public void ExecuteFilterArmors()
             {

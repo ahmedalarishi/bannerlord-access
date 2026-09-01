@@ -375,6 +375,20 @@ namespace BannerlordAccess.Narration
                 string name = ReflectionAccess.ReadProperty<string>(entry.Row, "Name", log) ?? "Troop";
                 int number = ReflectionAccess.ReadProperty<int>(entry.Row, "Number", log);
                 string text = number > 0 ? $"{name}, {number}" : name;
+                int upgradeable = ReflectionAccess.ReadProperty<int>(
+                    entry.Row, "NumOfReadyToUpgradeTroops", log);
+                if (upgradeable > 0)
+                {
+                    text += $", {upgradeable} ready to upgrade";
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(entry.Row, "IsRecruitablePrisoner", log))
+                {
+                    int recruitable = ReflectionAccess.ReadProperty<int>(
+                        entry.Row, "NumOfRecruitablePrisoners", log);
+                    text += recruitable > 0 ? $", {recruitable} recruitable" : ", recruitable";
+                }
+
                 return entry.SectionFirst ? $"{entry.Section}: {text}" : text;
             }
 
@@ -404,7 +418,38 @@ namespace BannerlordAccess.Narration
                 {
                     var flat = Flatten();
                     return index >= 0 && index < flat.Count ? flat[index].Row : null;
+                },
+                adjustAt: (index, direction) =>
+                {
+                    // Left/Right pick between a troop's two upgrade paths (U handles
+                    // the single-path case; the sighted UI shows two arrows).
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return null;
+                    }
+
+                    var targets = KingdomItems(flat[index].Row, "Upgrades", log);
+                    if (targets.Count < 2)
+                    {
+                        return null;
+                    }
+
+                    return UpgradeAlong(targets[direction > 0 ? 1 : 0], log);
                 });
+        }
+
+        /// <summary>Upgrades one troop along the given target path, honestly refusing with the game's reason.</summary>
+        private static string? UpgradeAlong(object target, Services.LogService log)
+        {
+            if (!ReflectionAccess.ReadProperty<bool>(target, "IsAvailable", log))
+            {
+                object? hint = ReflectionAccess.ReadProperty<object>(target, "Hint", log);
+                return TooltipReader.ReadBasicTooltip(hint, log) ?? "This upgrade is not available.";
+            }
+
+            ReflectionAccess.InvokeParameterlessMethod(target, "ExecuteUpgrade", log);
+            return "Upgraded one.";
         }
 
         /// <summary>
@@ -3255,10 +3300,11 @@ namespace BannerlordAccess.Narration
                     item: () => item);
             }
 
-            // Our cursor over the game's filter tabs (the game exposes only the six
-            // parameterless ExecuteFilter methods, no readable state; the game's own
-            // Q/E tab keys can move its filter without us knowing — documented).
-            int filterIndex = 0;
+            // The game's filter state is READABLE (ActiveFilterIndex) and filtering
+            // marks items with IsFiltered rather than removing them from the lists
+            // (decompile-verified ProcessFilter — the field round where changing the
+            // category changed nothing audible). The row reads live state, so the
+            // game's own Q/E filter keys stay in sync too.
             (string Label, string Method)[] filters =
             {
                 ("Everything", "ExecuteFilterNone"),
@@ -3268,6 +3314,26 @@ namespace BannerlordAccess.Narration
                 ("Mounts", "ExecuteFilterMounts"),
                 ("Miscellaneous", "ExecuteFilterMisc"),
             };
+
+            int FilterIndex()
+            {
+                int index = ReflectionAccess.ReadProperty<int>(viewModel, "ActiveFilterIndex", log);
+                return index >= 0 && index < filters.Length ? index : 0;
+            }
+
+            List<object> VisibleItems(string listProperty)
+            {
+                var visible = new List<object>();
+                foreach (object item in KingdomItems(viewModel, listProperty, log))
+                {
+                    if (!ReflectionAccess.ReadProperty<bool>(item, "IsFiltered", log))
+                    {
+                        visible.Add(item);
+                    }
+                }
+
+                return visible;
+            }
 
             string EquipmentSetName()
             {
@@ -3286,14 +3352,14 @@ namespace BannerlordAccess.Narration
                 var rows = new List<PanelRow>
                 {
                     new PanelRow(
-                        text: () => $"Filter: {filters[filterIndex].Label}, {filterIndex + 1} of {filters.Length}",
+                        text: () => $"Filter: {filters[FilterIndex()].Label}, {FilterIndex() + 1} of {filters.Length}",
                         adjust: direction =>
                         {
-                            filterIndex = ((filterIndex + direction) % filters.Length + filters.Length)
+                            int target = ((FilterIndex() + direction) % filters.Length + filters.Length)
                                 % filters.Length;
                             ReflectionAccess.InvokeParameterlessMethod(
-                                viewModel, filters[filterIndex].Method, log);
-                            return $"Filter: {filters[filterIndex].Label}";
+                                viewModel, filters[target].Method, log);
+                            return $"Filter: {filters[FilterIndex()].Label}";
                         }),
                     new PanelRow(
                         text: () => $"Equipment set: {EquipmentSetName()}",
@@ -3315,7 +3381,7 @@ namespace BannerlordAccess.Narration
                         }),
                 };
 
-                var theirs = KingdomItems(viewModel, "LeftItemListVM", log);
+                var theirs = VisibleItems("LeftItemListVM");
                 string owner = Text(viewModel, "LeftInventoryOwnerName");
                 rows.Add(new PanelRow(text: () =>
                     $"{(owner.Length > 0 ? owner : "Their goods")}: {theirs.Count} goods"));
@@ -3324,7 +3390,7 @@ namespace BannerlordAccess.Narration
                     rows.Add(ItemRow(item, theirSide: true));
                 }
 
-                var yours = KingdomItems(viewModel, "RightItemListVM", log);
+                var yours = VisibleItems("RightItemListVM");
                 rows.Add(new PanelRow(text: () => $"Your items: {yours.Count}"));
                 foreach (object item in yours)
                 {
@@ -3711,7 +3777,7 @@ namespace BannerlordAccess.Narration
             // receipt. Category filters remain future work.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM",
-                new ScreenDescriptor("Trade")
+                new ScreenDescriptor("Inventory")
                 {
                     AnnounceProperties = new[] { "LeftInventoryOwnerName" },
                     DynamicAttachHint = (viewModel, log) =>
@@ -3720,14 +3786,24 @@ namespace BannerlordAccess.Narration
                         // Confirm runs ExecuteCompleteTranstactions (keeps purchases),
                         // Exit runs ExecuteResetAndCompleteTranstactions (reverts them).
                         // Loot and stash use the same screen without money changing
-                        // hands (IsTrading false) — the verbs adapt (field round 56).
+                        // hands (IsTrading false) — the verbs adapt; the plain map
+                        // inventory's left side is the DISCARD pile, which destroys
+                        // what lands there (field round 58).
                         bool trading = ReflectionAccess.ReadProperty<bool>(viewModel, "IsTrading", log);
                         if (!trading)
                         {
-                            return "Up and down browse. Space takes one from their side or "
-                                + "stores one from yours. Right takes one, Left gives one back. "
-                                + "Left and Right on the top rows change the filter and your "
-                                + "equipment set. Enter confirms, Escape cancels.";
+                            string leftName = ReflectionAccess.ReadProperty<string>(
+                                viewModel, "LeftInventoryOwnerName", log) ?? string.Empty;
+                            bool discardPile = leftName.IndexOf(
+                                "discard", StringComparison.OrdinalIgnoreCase) >= 0;
+                            string warning = discardPile
+                                ? "Careful: their side here is the discard pile; what you leave "
+                                    + "on it is destroyed when you confirm. "
+                                : string.Empty;
+                            return $"Up and down browse. Space takes one from their side or "
+                                + $"moves one there from yours. Right takes one, Left gives one back. "
+                                + $"{warning}Period reads an item's stats. U equips or unequips. "
+                                + "Enter confirms, Escape cancels.";
                         }
 
                         int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
@@ -4018,15 +4094,81 @@ namespace BannerlordAccess.Narration
             // The party screen (movie 'PartyScreen'): troop and prisoner management,
             // including the post-battle "take prisoners and rescued troops" flow. All
             // four rosters browse as one list with section labels; Space moves one of
-            // the focused stack across. Enter (Done) and Escape (Cancel) stay native —
-            // the leave-behind confirmation dialog already narrates.
+            // the focused stack across. U upgrades one of the focused troop (or
+            // recruits a recruitable prisoner); Period reads the upgrade paths.
+            // Enter (Done) and Escape (Cancel) stay native — the leave-behind
+            // confirmation dialog already narrates.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyVM",
                 new ScreenDescriptor("Party")
                 {
                     AttachHint = "Up and down browse all rosters. Space moves one to the other side. "
+                        + "U upgrades a troop or recruits a prisoner. Period reads upgrade details. "
                         + "Enter confirms, Escape cancels.",
                     CustomListSource = CreatePartyRosterSource,
+                    // U: recruit one from a recruitable prisoner stack, or upgrade one
+                    // along the single path; two-path troops are directed to Period for
+                    // details and choose via the upgrade target's own execute.
+                    ItemAlternateAction = (item, log) =>
+                    {
+                        if (ReflectionAccess.ReadProperty<bool>(item, "IsRecruitablePrisoner", log))
+                        {
+                            ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteRecruitTroop", log);
+                            return "Recruited one.";
+                        }
+
+                        var targets = KingdomItems(item, "Upgrades", log);
+                        if (targets.Count == 0)
+                        {
+                            return "No upgrades for this troop.";
+                        }
+
+                        if (targets.Count > 1)
+                        {
+                            return $"This troop has {targets.Count} upgrade paths. "
+                                + "Press Left for the first path, Right for the second.";
+                        }
+
+                        return UpgradeAlong(targets[0], log);
+                    },
+                    // Period: the upgrade paths' own tooltips — names, requirements,
+                    // costs (the sighted hover on the upgrade arrows).
+                    ItemInspect = (item, log) =>
+                    {
+                        var targets = KingdomItems(item, "Upgrades", log);
+                        if (targets.Count == 0)
+                        {
+                            return null;
+                        }
+
+                        var parts = new List<string>();
+                        for (int i = 0; i < targets.Count; i++)
+                        {
+                            object? hint = ReflectionAccess.ReadProperty<object>(targets[i], "Hint", log);
+                            string? text = TooltipReader.ReadBasicTooltip(hint, log);
+                            if (text != null)
+                            {
+                                parts.Add($"Path {i + 1}: {text}");
+                            }
+                        }
+
+                        return parts.Count == 0 ? null : string.Join(". ", parts);
+                    },
+                    SuppressEnterActivation = true,
+                });
+
+            // Pre-battle deployment / Order of Battle (movie 'OrderOfBattle', appears
+            // once the party has 20+ troops). v1 is honest orientation: the game
+            // auto-deploys your troops, ENTER begins the battle (the view maps Confirm
+            // to Ready, gated on CanStartMission — decompile-verified), Escape steps
+            // back. Formation browsing and captain assignment are the named next pass.
+            registry.Register(
+                "SandBox.ViewModelCollection.SPOrderOfBattleVM",
+                new ScreenDescriptor("Battle deployment")
+                {
+                    AttachHint = "Your troops are deployed automatically. "
+                        + "Press Enter to begin the battle. Escape goes back. "
+                        + "Arranging formations and captains is not narrated yet.",
                     SuppressEnterActivation = true,
                 });
 

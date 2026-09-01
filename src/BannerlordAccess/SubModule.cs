@@ -63,7 +63,8 @@ namespace BannerlordAccess
                 _mapTravelHotkeys = new MapTravelHotkeys(
                     new MapTravelNavigator(
                         _screenReader, new Abstractions.Adapters.MapTravelAdapter(Log), Log),
-                    () => Coordinator?.HasFocusedNavigation == true);
+                    () => Coordinator?.HasFocusedNavigation == true,
+                    Log);
 
                 new Harmony(HarmonyId).PatchAll(typeof(SubModule).Assembly);
                 // Screens that close without ReleaseMovie (Options) leave a dead context;

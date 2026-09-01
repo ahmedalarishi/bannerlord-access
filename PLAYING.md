@@ -498,13 +498,27 @@ announces their death notice.
 Not narrated yet inside the encyclopedia: filters and sorting, hero skill and trait
 icons, and troop upgrade trees.
 
+## Battle deployment
+
+Once your party has twenty or more troops, every battle opens with a deployment
+screen. For now it reads as orientation: your troops are placed automatically, Enter
+begins the battle, and Escape goes back. Arranging formations and assigning captains
+by keyboard is planned next.
+
 ## The party screen
 
 The party screen (P on the map, and automatically after battles for prisoners and
 rescued troops) reads all four rosters as one list: their troops, their prisoners, your
 troops, your prisoners, each section announced as you reach it. Space moves one member
 of the focused stack to the other side. Enter confirms and closes, Escape cancels. The
-"leave them behind?" confirmation reads itself. Note: the loot screen after battles is
+"leave them behind?" confirmation reads itself.
+
+Troops ready to advance say so in their row, for example "Imperial Recruit, 12, 5
+ready to upgrade", and recruitable prisoner stacks say "recruitable". Press U on a
+troop to upgrade one along its path; troops with two possible upgrades tell you so,
+and Left picks the first path while Right picks the second. Press Period on a troop
+to hear its upgrade paths in full, names, costs, and requirements, straight from the
+game's own tooltips. On a recruitable prisoner stack, U recruits one into your party. Note: the loot screen after battles is
 the same screen as trading and reads the same way.
 
 ## The message log

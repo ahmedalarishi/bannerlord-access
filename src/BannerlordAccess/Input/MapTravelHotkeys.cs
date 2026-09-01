@@ -15,12 +15,15 @@ namespace BannerlordAccess.Input
     {
         private readonly MapTravelNavigator _navigator;
         private readonly Func<bool> _narrationContextActive;
+        private readonly Services.LogService _log;
         private bool _timeAnnouncePending;
 
-        public MapTravelHotkeys(MapTravelNavigator navigator, Func<bool> narrationContextActive)
+        public MapTravelHotkeys(
+            MapTravelNavigator navigator, Func<bool> narrationContextActive, Services.LogService log)
         {
             _navigator = navigator;
             _narrationContextActive = narrationContextActive;
+            _log = log;
         }
 
         public void Tick()
@@ -38,6 +41,11 @@ namespace BannerlordAccess.Input
                 return;
             }
 
+            // The sentry tracks the portrait popup events — the only writers of the
+            // campaign time lock — and heals a leaked lock through the game's own
+            // Closed event the moment a time key finds it stuck.
+            Hooks.PortraitLockSentry.EnsureSubscribed(_log);
+
             // The game's own time keys: announce the RESULTING state one tick later —
             // including the honest "locked" reason when the game refuses the change
             // (TimeControlMode's setter is gated by TimeControlModeLock).
@@ -52,6 +60,11 @@ namespace BannerlordAccess.Input
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.D2)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.D3))
             {
+                if (Hooks.PortraitLockSentry.TryClearStuckLock())
+                {
+                    _navigator.AnnounceStuckLockCleared();
+                }
+
                 _timeAnnouncePending = true;
             }
 
