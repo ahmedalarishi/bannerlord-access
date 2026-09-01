@@ -832,9 +832,16 @@ The user's parity question (where a sighted player can see a hint, we should too
 - First user: **Right on a settlement stat row speaks the icon's hover breakdown** (what raises it, what lowers it, by how much) — glance = row text, hover = Right, mirroring sighted interaction through the existing AdjustAt channel (zero new framework).
 - **OBSOLETE VERDICTS to revisit with this reader** (they predate it): round 44's character-stat pair hints ("delegate-based — nothing readable exists"), the kingdom action's disabled tooltip (round 45, plain ", disabled"), army management's CohesionHint, the settlement decision popup's Prosperity/Food/etc. BasicTooltipViewModels, encyclopedia war-stat hints. Each is now a one-line wire-up where the field shows the content is worth it.
 
+## Round 53: the Tab-leave collision + trade v2 with selling (2026-09-01, 434 tests, deployed; awaiting field test)
+
+Two user items:
+
+- **Tab closed the town (root-caused)**: `GameKey(4, "Leave", "Generic", InputKey.Tab)` — **Tab is the game's universal Leave key**, and while a game menu is open `MapScreen`'s tick runs the menu's leave option on it (`GauntletMenuBaseView` wires it; decompile-verified). Our Tab focus-cycle double-acted; the game leaves only a menu whose `GetLeaveMenuOption` returns an option. Fix per the Space-collision precedent: **game menus yield Tab entirely** (new `SuppressTabFocusCycle` descriptor flag, TDD'd) and **panel focus moves to Slash** (`NarrationCoordinator.CyclePanelFocus`, public; NavigationHotkeys: Slash = encyclopedia search where applicable, panel focus everywhere else). Tab-to-leave is now a documented FEATURE in PLAYING.md (sighted parity). Tab still cycles focus on non-menu screens.
+- **Trade v2 — selling + per-item undo (user design: Left/Right quantity)**: both sides in one list (their goods under the merchant's name, then "Your items" — `RightItemListVM` is the player side). Space = the row's own direction (buy theirs / sell yours); **Right always moves one toward you, Left always gives one back**. Decompile gold: `SPInventoryVM.SellItem`/`BuyItem` are SIDE-AGNOSTIC — a sell invoked on a merchant row redirects to the player's stock by item element, clamped to owned amount — so per-item undo is the game's own path; our guard refuses honestly ("You have none to give back." / "They have none to sell.", matched by ItemDescription) instead of issuing doomed transfers. `CreateTradeSource` internal + TDD'd (4 tests). Non-transferable rows read disabled. Category filters still future.
+
 ## CURRENT STATE (refreshed 2026-08-31) — read this first in a new session
 
-**Everything below this section is history/detail; this is the live snapshot. 428 offline tests green. Game: v1.4.8 (changeset 119303), runtime-verified; compile pin still 1.4.7 reference assemblies (see Open items). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
+**Everything below this section is history/detail; this is the live snapshot. 434 offline tests green. Game: v1.4.8 (changeset 119303), runtime-verified; compile pin still 1.4.7 reference assemblies (see Open items). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
 
 **Works, ALL user-verified in the field** (rounds 1-41):
 

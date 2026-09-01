@@ -1340,6 +1340,14 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
+                // Game menus bind Tab as the universal LEAVE key (pressing it departs
+                // the settlement) — such screens yield Tab to the game entirely and
+                // panel focus rides its own key via CyclePanelFocus.
+                if (context.Descriptor.SuppressTabFocusCycle)
+                {
+                    return;
+                }
+
                 // No tab host focused: Tab cycles focus across stacked contexts instead
                 // (settlement menu and its people panel coexist on the same screen).
                 CycleContextFocus(focusDirection);
@@ -1349,6 +1357,23 @@ namespace BannerlordAccess.Narration
             ReflectionAccess.InvokeParameterlessMethod(context.ViewModel, methodSelector(tabs), _log);
             RefreshTabView(context);
             _screenReader.Announce(ComposeParts(context.TabParts), AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// The dedicated panel-focus gesture (Slash): cycles focus across stacked
+        /// contexts even on screens that yield Tab to the game (settlement menus,
+        /// where Tab is the game's leave key).
+        /// </summary>
+        public void CyclePanelFocus(int direction)
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = Top;
+            if (context == null || !context.IsAvailable())
+            {
+                return;
+            }
+
+            CycleContextFocus(direction);
         }
 
         private void CycleContextFocus(int direction)

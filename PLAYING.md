@@ -187,17 +187,30 @@ formation orders keep working while your troops fight on; personal action keys a
 
 Everything the mod does is logged to `Modules\BannerlordAccess\Logs\BannerlordAccess.log` inside the game folder, one fresh file per session. Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
 
-## Trading (first version)
+## Trading: buying and selling
 
-In a trade screen (town marketplace, loot, stash) the merchant's goods read as a list:
-"Grain, cost 12, stock 40". Up and Down browse, Space buys one at once (the stock number
-dropping on the re-read is your receipt). Important: Enter completes the trade and keeps
-your purchases; Escape cancels and reverts them. The opening announcement tells you the
-merchant's name and your gold. Selling from your own side and category filters are
-planned next.
+In a trade screen (town marketplace, loot, stash) both sides read as one list: first
+the other side's goods under a header with the merchant's name, then "Your items". A
+merchant row reads "Grain, cost 12, stock 40"; your rows read "Grain, price 12, you
+have 3".
+
+- Space transfers one in the row's own direction: it buys one from a merchant row and
+  sells one from your row.
+- Right always moves one item toward you: buy one on their row, or buy back on your
+  row when they stock that item.
+- Left always gives one back: sell one from your row, or return one you just bought
+  when you press it on their row. If the other side is out, or you have none to give,
+  the row says so instead.
+
+The counts on the re-read are your receipt. Important: Enter completes the trade and
+keeps everything; Escape cancels and reverts it all. The opening announcement tells
+you the merchant's name and your gold. Category filters are planned next.
 
 In settlement menus, a side panel holds the settlement's numbers and its people: press
-Tab to move between the menu and the settlement panel, then browse with the arrows.
+Slash to move between the menu and the settlement panel, then browse with the arrows.
+A note on Tab there: Tab is the game's own "leave" shortcut in settlement menus, and
+pressing it departs the settlement, the same as choosing the Leave option. That is a
+game feature you can use on purpose.
 The panel starts with the stats sighted players see as icons, read with their live
 values and daily trend: prosperity (hearths for villages), militia, garrison, walls
 level, loyalty, security, food, and your crime rating when you have one, for example

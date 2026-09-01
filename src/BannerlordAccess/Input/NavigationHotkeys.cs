@@ -98,10 +98,20 @@ namespace BannerlordAccess.Input
                     }
                 }
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash)
-                && _coordinator.TryOpenCompanionSearch("EncyclopediaBar", KnownScreens.EncyclopediaSearch))
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash))
             {
-                _pendingSearchFocus = true;
+                if (_coordinator.TryOpenCompanionSearch("EncyclopediaBar", KnownScreens.EncyclopediaSearch))
+                {
+                    _pendingSearchFocus = true;
+                }
+                else
+                {
+                    // Outside the encyclopedia, Slash is the panel-focus gesture — it
+                    // reaches the settlement panel on menu screens, where Tab belongs
+                    // to the game as the universal Leave key.
+                    _coordinator.CyclePanelFocus(+1);
+                }
+
                 return;
             }
 

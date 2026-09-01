@@ -160,6 +160,14 @@ namespace BannerlordAccess.Narration
         public bool DigitItemActivation { get; set; }
 
         /// <summary>
+        /// Leave Tab entirely to the game on this screen (game menus bind Tab as the
+        /// universal Leave key — Generic game key 4, decompile-verified — and pressing
+        /// it departs the settlement). Panel focus then rides its own key, which calls
+        /// CyclePanelFocus directly.
+        /// </summary>
+        public bool SuppressTabFocusCycle { get; set; }
+
+        /// <summary>
         /// String properties on the ViewModel itself, spoken (in order) right after the screen
         /// name when the screen attaches — the body of a popup/notice. Read live on every use.
         /// An entry may be gated by a bool: "IsDead?DeceasedText" speaks DeceasedText only

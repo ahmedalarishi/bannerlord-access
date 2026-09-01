@@ -3070,6 +3070,100 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// Trade v2 (user design): both sides in one list — their goods, then your
+        /// items. Space transfers one in the row's own direction (buy theirs, sell
+        /// yours); Right always moves one TOWARD you, Left always gives one back.
+        /// The game's own SellItem/BuyItem redirect across sides by item element
+        /// (decompile-verified: a sell invoked on a merchant row sells from the
+        /// player's stock, clamped to what is owned) — rows the other side has none
+        /// of refuse honestly instead of issuing a doomed transfer.
+        /// </summary>
+        internal static ListSource? CreateTradeSource(object viewModel, Services.LogService log)
+        {
+            string Text(object? target, string property) =>
+                ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
+
+            bool SideHas(string listProperty, string description)
+            {
+                foreach (object candidate in KingdomItems(viewModel, listProperty, log))
+                {
+                    if (string.Equals(Text(candidate, "ItemDescription"), description, StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            PanelRow ItemRow(object item, bool theirSide)
+            {
+                string RowText()
+                {
+                    return theirSide
+                        ? $"{Text(item, "ItemDescription")}, cost {Text(item, "ItemCost")}, "
+                            + $"stock {Text(item, "ItemCount")}"
+                        : $"{Text(item, "ItemDescription")}, price {Text(item, "ItemCost")}, "
+                            + $"you have {Text(item, "ItemCount")}";
+                }
+
+                string? TransferTowardYou()
+                {
+                    if (!theirSide && !SideHas("LeftItemListVM", Text(item, "ItemDescription")))
+                    {
+                        return "They have none to sell.";
+                    }
+
+                    ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteBuySingle", log);
+                    return RowText();
+                }
+
+                string? TransferAway()
+                {
+                    if (theirSide && !SideHas("RightItemListVM", Text(item, "ItemDescription")))
+                    {
+                        return "You have none to give back.";
+                    }
+
+                    ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteSellSingle", log);
+                    return RowText();
+                }
+
+                return new PanelRow(
+                    text: RowText,
+                    adjust: direction => direction > 0 ? TransferTowardYou() : TransferAway(),
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(
+                        item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsTransferable", log),
+                    item: () => item);
+            }
+
+            List<PanelRow> BuildRows()
+            {
+                var rows = new List<PanelRow>();
+                var theirs = KingdomItems(viewModel, "LeftItemListVM", log);
+                string owner = Text(viewModel, "LeftInventoryOwnerName");
+                rows.Add(new PanelRow(text: () =>
+                    $"{(owner.Length > 0 ? owner : "Their goods")}: {theirs.Count} goods"));
+                foreach (object item in theirs)
+                {
+                    rows.Add(ItemRow(item, theirSide: true));
+                }
+
+                var yours = KingdomItems(viewModel, "RightItemListVM", log);
+                rows.Add(new PanelRow(text: () => $"Your items: {yours.Count}"));
+                foreach (object item in yours)
+                {
+                    rows.Add(ItemRow(item, theirSide: false));
+                }
+
+                return rows;
+            }
+
+            return RowsToSource(BuildRows);
+        }
+
+        /// <summary>
         /// The election popup's descriptor (an auto popup on the kingdom screen — it
         /// opens from the game's decision queue, not from our activation).
         /// </summary>
@@ -3398,11 +3492,11 @@ namespace BannerlordAccess.Narration
                     DigitItemActivation = true,
                 });
 
-            // Inventory / trade (movie 'Inventory'): v1 covers BUYING — the left list is
-            // the other side (merchant, loot, town stash). Space stages one purchase via
-            // the item's own ExecuteBuySingle (the transaction completes on the game's
-            // native Done); the re-read line then includes "in cart N" as feedback.
-            // Selling/side-switching and category filters come after field feedback.
+            // Inventory / trade (movie 'Inventory'), v2: BOTH sides in one list — their
+            // goods first, then your items (selling, the user's ask). Space transfers one
+            // in the row's own direction; Right moves one toward you, Left gives one back
+            // (per-item undo). Transfers are immediate; the counts on the re-read are the
+            // receipt. Category filters remain future work.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM",
                 new ScreenDescriptor("Trade")
@@ -3414,21 +3508,11 @@ namespace BannerlordAccess.Narration
                         // Enter and Escape are NOT equivalent (decompile-verified):
                         // Confirm runs ExecuteCompleteTranstactions (keeps purchases),
                         // Exit runs ExecuteResetAndCompleteTranstactions (reverts them).
-                        return $"Your gold: {gold}. Up and down browse their goods. "
-                            + "Space buys one at once. Enter completes the trade, Escape cancels it.";
+                        return $"Your gold: {gold}. Up and down browse their goods and your items. "
+                            + "Space buys or sells one. Right takes one, Left gives one back. "
+                            + "Enter completes the trade, Escape cancels it.";
                     },
-                    ListPropertyName = "LeftItemListVM",
-                    ItemTextProperty = "ItemDescription",
-                    // TransactionCount is the transfer-amount spinner (defaults to the whole
-                    // stack), NOT a pending cart — field round 17 heard "in cart 22" on an
-                    // untouched 22-stack. Purchases are immediate per Space; the stock
-                    // number dropping on the re-read is the feedback.
-                    ItemTextExtraParts = new[]
-                    {
-                        ("cost", "ItemCost", false),
-                        ("stock", "ItemCount", false),
-                    },
-                    ItemActivateMethod = "ExecuteBuySingle",
+                    CustomListSource = CreateTradeSource,
                     SuppressEnterActivation = true, // the game's own Confirm completes the trade
                 });
 
@@ -3731,7 +3815,7 @@ namespace BannerlordAccess.Narration
                     IsAuxiliary = true,
                     AttachHint = "Browse the settlement's numbers, issues, and people. "
                         + "Right reads a number's breakdown. Space talks to the focused person. "
-                        + "Tab returns to the menu.",
+                        + "Slash returns to the menu.",
                     CustomListSource = CreateSettlementPeopleSource,
                 });
 
@@ -3746,7 +3830,12 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "TitleText", "ContextText" },
                     ReannounceOnPropertyChange = new[] { "ContextText" },
-                    AttachHint = "Up and down browse options, Space selects.",
+                    AttachHint = "Up and down browse options, Space selects. "
+                        + "Slash opens the settlement panel. Tab leaves the settlement.",
+                    // Tab is the game's universal Leave key on menu screens (Generic game
+                    // key 4 — field round: our Tab focus-cycle double-acted and the town
+                    // closed). The game keeps Tab; the panel lives on Slash.
+                    SuppressTabFocusCycle = true,
                     ListPropertyName = "ItemList",
                     ItemTextProperty = "Item",
                     ItemEnabledProperty = "IsEnabled",
