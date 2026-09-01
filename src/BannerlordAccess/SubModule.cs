@@ -71,6 +71,10 @@ namespace BannerlordAccess
                 // after the popped screen's layers have actually been finalized.
                 ScreenManager.OnPopScreen += OnScreenPopped;
                 ScreenManager.OnPushScreen += OnScreenPushed;
+                // The bottom-left message log (public static event, no patch needed):
+                // panel-key refusals ("You cannot open the clan screen..."), relation
+                // and quest updates, battle notices — feedback sighted players glance at.
+                TaleWorlds.Library.InformationManager.DisplayMessageInternal += OnInformationMessage;
                 Log.Info("Services wired and Harmony patches applied.");
             }
             catch (Exception exception)
@@ -188,10 +192,32 @@ namespace BannerlordAccess
             }
         }
 
+        /// <summary>
+        /// A message-log line appeared. Normal priority: news joins the queue and never
+        /// interrupts navigation speech; identical rapid repeats collapse in the dedup
+        /// window (mashing a refused panel key speaks the refusal once).
+        /// </summary>
+        private void OnInformationMessage(TaleWorlds.Library.InformationMessage message)
+        {
+            try
+            {
+                string? text = message?.Information;
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    _screenReader?.Announce(text!, AnnouncementPriority.Normal);
+                }
+            }
+            catch (Exception exception)
+            {
+                Log.Error("Message log narration failed.", exception);
+            }
+        }
+
         protected override void OnSubModuleUnloaded()
         {
             try
             {
+                TaleWorlds.Library.InformationManager.DisplayMessageInternal -= OnInformationMessage;
                 ScreenManager.OnPopScreen -= OnScreenPopped;
                 ScreenManager.OnPushScreen -= OnScreenPushed;
                 Coordinator = null;

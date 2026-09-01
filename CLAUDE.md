@@ -816,6 +816,10 @@ Field round: arrows confirmed fixed ("working well now"). The user's three remai
 - Registered as an overlay: `ComposeGameNotification` (internal, tested — NULL/empty filtered, "{speaker}: {text}" when announced), declared changes ["CurrentNotification", "GotNotification", "NotificationId"], Normal priority (never disturbs navigation; the 500 ms dedup absorbs the multi-event storm per swap).
 - Item 3's music: quest outcomes ride this same queue (plus the game's jingle); the banner text now speaks. The met-X split from round 48 stands: SIGNIFICANT characters get the modal scene notification (hardened last round), ordinary meets get these banners — both covered now.
 
+## Round 50: the message log speaks (2026-09-01, 423 tests, deployed)
+
+User request: the panel-key refusals shown in towns ("You cannot open the clan screen at the moment") should announce. Root surface: the bottom-left message log — **`InformationManager.DisplayMessageInternal` is a public static event** (`Action<InformationMessage>`, TaleWorlds.Library — zero Harmony), and the `str_cannot_open_clan/kingdom/party/quests/encyclopedia` strings confirm the refusals flow through it, alongside relation changes, quest progress notes, and battle notices. Subscribed in SubModule (unsubscribed on unload): `InformationMessage.Information` → Normal priority (never interrupts; the 500 ms dedup collapses key-mashing repeats). `Detail`/`Category` fields exist but are unverified — Information only for v1. **Volume is a watch item**: if battle or campaign spam proves noisy in the field, add filtering (by Category or mission state) next round — field-first.
+
 ## CURRENT STATE (refreshed 2026-08-31) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 423 offline tests green. Game: v1.4.8 (changeset 119303), runtime-verified; compile pin still 1.4.7 reference assemblies (see Open items). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**

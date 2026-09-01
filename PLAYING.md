@@ -453,6 +453,14 @@ of the focused stack to the other side. Enter confirms and closes, Escape cancel
 "leave them behind?" confirmation reads itself. Note: the loot screen after battles is
 the same screen as trading and reads the same way.
 
+## The message log
+
+The game also writes small feedback lines to a log in the corner of the screen:
+why a panel key refused ("You cannot open the clan screen right now"), relation
+changes, quest progress notes, and battle notices. These lines are read
+automatically as they appear, without interrupting what you are doing. Pressing
+a refused key repeatedly speaks the refusal once, not once per press.
+
 ## Event news banners
 
 The game shows quick news banners in the center of the screen: "You have met" a
