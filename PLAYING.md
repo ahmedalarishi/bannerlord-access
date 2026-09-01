@@ -2,7 +2,7 @@
 
 A screen-reader accessibility mod for Mount and Blade II: Bannerlord on Windows (Steam). It speaks through NVDA, JAWS, and other screen readers via Tolk, with a Windows SAPI voice as the fallback when no screen reader is running.
 
-This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets) and direct party steering, conversations everywhere, settlement menus with the people panel, trading and recruitment, the party and save screens, the quest journal, the clan screen with its management actions, the full encyclopedia with typed search, typing with echo in every text dialog, town walking with named doors and people, the full training field, field battles with troop orders, personal melee and ranged combat on letters or the numpad, and the battle scoreboard. The remaining gaps are listed at the end of this guide.
+This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets) and direct party steering, conversations everywhere including party encounters, settlement menus with a stats-and-people panel, full trading with buying, selling, filters, equipping, and spoken item stats, recruitment, troop upgrades and prisoner recruitment on the party screen, the save screens, the quest journal, the clan screen with management actions and party roles, the kingdom screen with elections, the full encyclopedia with typed search, typing with echo in every text dialog, walking through towns and dungeons with turn-by-turn path guidance along the game's own walkable routes, the full training field, field battles with troop orders and a pre-battle deployment screen, personal melee and ranged combat on letters or the numpad, the battle scoreboard, and automatic reading of the game's news banners and message log. The remaining gaps are listed at the end of this guide.
 
 ## Setup
 
@@ -547,10 +547,15 @@ effects like coins and equipping.
 
 ## What is not done yet
 
-- The kingdom panel (K). It opens but is not narrated yet; Escape closes it.
-- The encyclopedia's filters and sorting; the clan screen's extras (member role assignment, rename and banner buttons, creating a new party, party behavior, warehouse controls).
-- Selling and category filters in the trade screen.
-- The deployment screen before larger battles, and spectator controls after falling.
-- The banner editor announces itself but its design controls are not narrated; Enter accepts the default banner.
-- Toast notifications on the campaign map.
+- Arranging battle formations on the deployment screen: browsing formations, weighting
+  troop types, and assigning captains including yourself. The screen itself announces
+  and Enter begins the battle; the full arrangement controls are the next milestone.
+- The encyclopedia's filters and sorting, and troop upgrade trees on its pages.
+- The clan screen's remaining extras: renaming, the banner button, creating a new
+  party, and warehouse controls.
+- Changing what your companions wear (the inventory equips your own character; the
+  game's hero-switching arrows in the inventory are not narrated yet).
+- Spectator controls after falling in battle.
+- The banner editor announces itself but its design controls are not narrated; Enter
+  accepts the default banner.
 - Audio beacons for moving enemies in combat, planned as a spatial audio feature.
