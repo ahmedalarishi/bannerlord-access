@@ -201,7 +201,9 @@ Tab to move between the menu and the settlement panel, then browse with the arro
 The panel starts with the stats sighted players see as icons, read with their live
 values and daily trend: prosperity (hearths for villages), militia, garrison, walls
 level, loyalty, security, food, and your crime rating when you have one, for example
-"Loyalty 54, down 1 daily". Any active issues in the settlement follow, then the
+"Loyalty 54, down 1 daily". Press Right on a number to hear its full breakdown, the
+same explanation sighted players get by hovering the icon: what is raising it, what
+is lowering it, and by how much. Any active issues in the settlement follow, then the
 people at the location (the headman, merchants, notables): press Space on a person to
 talk to them. This is how you reach the headman during the tutorial, since entering
 the village on foot is locked at that point.

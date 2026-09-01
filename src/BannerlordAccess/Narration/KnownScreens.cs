@@ -510,7 +510,11 @@ namespace BannerlordAccess.Narration
             // The overlay's *Lbl properties carry the NUMBERS as strings (the inverse of
             // the usual label trap — decompile-verified: ProsperityLbl = prosperity int,
             // Hearth for villages; non-fortifications read "-"). Skipped when absent.
-            void AddStat(List<PanelRow> rows, string label, string valueProperty, string? changeProperty)
+            // Right on a stat row reads its hover tooltip — the same breakdown sighted
+            // players get on the icon (parity rule: they see it, the mod reads it).
+            void AddStat(
+                List<PanelRow> rows, string label, string valueProperty, string? changeProperty,
+                string? hintProperty = null)
             {
                 string initial = Val(valueProperty);
                 if (initial.Length == 0 || initial == "-")
@@ -518,24 +522,35 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                rows.Add(new PanelRow(text: () =>
-                {
-                    string text = $"{label} {Val(valueProperty)}";
-                    if (changeProperty != null)
+                rows.Add(new PanelRow(
+                    text: () =>
                     {
-                        int change = ReflectionAccess.ReadProperty<int>(viewModel, changeProperty, log);
-                        if (change > 0)
+                        string text = $"{label} {Val(valueProperty)}";
+                        if (changeProperty != null)
                         {
-                            text += $", up {change} daily";
+                            int change = ReflectionAccess.ReadProperty<int>(viewModel, changeProperty, log);
+                            if (change > 0)
+                            {
+                                text += $", up {change} daily";
+                            }
+                            else if (change < 0)
+                            {
+                                text += $", down {-change} daily";
+                            }
                         }
-                        else if (change < 0)
-                        {
-                            text += $", down {-change} daily";
-                        }
-                    }
 
-                    return text;
-                }));
+                        return text;
+                    },
+                    adjust: direction =>
+                    {
+                        if (direction <= 0 || hintProperty == null)
+                        {
+                            return null;
+                        }
+
+                        object? hint = ReflectionAccess.ReadProperty<object>(viewModel, hintProperty, log);
+                        return TooltipReader.ReadBasicTooltip(hint, log) ?? "No details.";
+                    }));
             }
 
             string PersonText(object person)
@@ -572,21 +587,22 @@ namespace BannerlordAccess.Narration
             {
                 var rows = new List<PanelRow>();
                 bool fortification = ReflectionAccess.ReadProperty<bool>(viewModel, "IsFortification", log);
-                AddStat(rows, fortification ? "Prosperity" : "Hearths", "ProsperityLbl", "ProsperityChangeAmount");
-                AddStat(rows, "Militia", "MilitasLbl", "MilitiaChangeAmount");
-                AddStat(rows, "Garrison", "GarrisonLbl", "GarrisonChangeAmount");
-                AddStat(rows, "Walls level", "WallsLbl", null);
-                AddStat(rows, "Loyalty", "LoyaltyLbl", "LoyaltyChangeAmount");
-                AddStat(rows, "Security", "SecurityLbl", "SecurityChangeAmount");
-                AddStat(rows, "Food", "RemainingFoodText", "FoodChangeAmount");
+                AddStat(rows, fortification ? "Prosperity" : "Hearths", "ProsperityLbl",
+                    "ProsperityChangeAmount", "ProsperityHint");
+                AddStat(rows, "Militia", "MilitasLbl", "MilitiaChangeAmount", "MilitasHint");
+                AddStat(rows, "Garrison", "GarrisonLbl", "GarrisonChangeAmount", "GarrisonHint");
+                AddStat(rows, "Walls level", "WallsLbl", null, "WallsHint");
+                AddStat(rows, "Loyalty", "LoyaltyLbl", "LoyaltyChangeAmount", "LoyaltyHint");
+                AddStat(rows, "Security", "SecurityLbl", "SecurityChangeAmount", "SecurityHint");
+                AddStat(rows, "Food", "RemainingFoodText", "FoodChangeAmount", "RemainingFoodHint");
                 if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsCrimeEnabled", log))
                 {
-                    AddStat(rows, "Your crime rating", "CrimeLbl", "CrimeChangeAmount");
+                    AddStat(rows, "Your crime rating", "CrimeLbl", "CrimeChangeAmount", "CrimeHint");
                 }
 
                 if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsShipyardEnabled", log))
                 {
-                    AddStat(rows, "Shipyard", "ShipyardLbl", null);
+                    AddStat(rows, "Shipyard", "ShipyardLbl", null, "ShipyardHint");
                 }
 
                 foreach (object issue in KingdomItems(viewModel, "IssueList", log))
@@ -3714,7 +3730,8 @@ namespace BannerlordAccess.Narration
                 {
                     IsAuxiliary = true,
                     AttachHint = "Browse the settlement's numbers, issues, and people. "
-                        + "Space talks to the focused person. Tab returns to the menu.",
+                        + "Right reads a number's breakdown. Space talks to the focused person. "
+                        + "Tab returns to the menu.",
                     CustomListSource = CreateSettlementPeopleSource,
                 });
 
