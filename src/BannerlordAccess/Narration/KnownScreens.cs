@@ -3424,8 +3424,10 @@ namespace BannerlordAccess.Narration
             // The game's filter state is READABLE (ActiveFilterIndex) and filtering
             // marks items with IsFiltered rather than removing them from the lists
             // (decompile-verified ProcessFilter — the field round where changing the
-            // category changed nothing audible). The row reads live state, so the
-            // game's own Q/E filter keys stay in sync too.
+            // category changed nothing audible). CORRECTION (round 60): the inventory
+            // has NO keyboard filter keys — Q/E are the game's CHARACTER switch here
+            // (GauntletInventoryScreen tick, decompile-verified) — so this row is the
+            // only keyboard path to the filters.
             (string Label, string Method)[] filters =
             {
                 ("Everything", "ExecuteFilterNone"),
@@ -3500,6 +3502,29 @@ namespace BannerlordAccess.Narration
                             ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log);
                             return $"Equipment set: {EquipmentSetName()}";
                         }),
+                    // Whose equipment the Equipped section and U act on — the game's own
+                    // character selector (the sighted top-center dropdown; equipping a
+                    // companion means selecting them here first). The game's Q and E
+                    // drive the same selector natively, so the switch announcement rides
+                    // the CurrentCharacterName change event for both paths — the row's
+                    // own adjust stays silent (null) to avoid speaking twice.
+                    new PanelRow(
+                        text: () => $"Equipping: {Text(viewModel, "CurrentCharacterName")}",
+                        adjust: direction =>
+                        {
+                            if (KingdomItems(viewModel, "CharacterList.ItemList", log).Count <= 1)
+                            {
+                                return "No one else to equip.";
+                            }
+
+                            object? selector = ReflectionAccess.ReadProperty<object>(
+                                viewModel, "CharacterList", log);
+                            ReflectionAccess.InvokeParameterlessMethod(
+                                selector,
+                                direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem",
+                                log);
+                            return null;
+                        }),
                 };
 
                 var theirs = VisibleItems("LeftItemListVM");
@@ -3518,7 +3543,7 @@ namespace BannerlordAccess.Narration
                     rows.Add(ItemRow(item, theirSide: false));
                 }
 
-                rows.Add(new PanelRow(text: () => "Equipped:"));
+                rows.Add(new PanelRow(text: () => $"Equipped: {Text(viewModel, "CurrentCharacterName")}"));
                 foreach ((string slotProperty, string label) in new[]
                 {
                     ("CharacterHelmSlot", "Head"), ("CharacterCloakSlot", "Cape"),
@@ -3900,7 +3925,12 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM",
                 new ScreenDescriptor("Inventory")
                 {
-                    AnnounceProperties = new[] { "LeftInventoryOwnerName" },
+                    AnnounceProperties = new[] { "LeftInventoryOwnerName", "CurrentCharacterName" },
+                    // The game's own Q/E switch the equipping character (SwitchTab keys →
+                    // CharacterList.ExecuteSelectNext/PreviousItem, decompile-verified) —
+                    // they were switching SILENTLY before this. One announcement path
+                    // serves them and our Equipping row alike.
+                    ReannounceOnPropertyChange = new[] { "CurrentCharacterName" },
                     DynamicAttachHint = (viewModel, log) =>
                     {
                         // Enter and Escape are NOT equivalent (decompile-verified):
@@ -3923,14 +3953,16 @@ namespace BannerlordAccess.Narration
                                 : string.Empty;
                             return $"Up and down browse. Space takes one from their side or "
                                 + $"moves one there from yours. Right takes one, Left gives one back. "
-                                + $"{warning}Period reads an item's stats. U equips or unequips. "
+                                + $"{warning}Period reads an item's stats. U equips or unequips "
+                                + "on the character in the Equipping row. "
                                 + "Enter confirms, Escape cancels.";
                         }
 
                         int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
                         return $"Your gold: {gold}. Up and down browse their goods and your items. "
                             + "Space buys or sells one. Right takes one, Left gives one back. "
-                            + "Period reads an item's stats. U equips or unequips. "
+                            + "Period reads an item's stats. U equips or unequips "
+                            + "on the character in the Equipping row. "
                             + "Enter completes the trade, Escape cancels it.";
                     },
                     CustomListSource = CreateTradeSource,
@@ -3956,6 +3988,14 @@ namespace BannerlordAccess.Narration
 
                         if (string.Equals(side, "PlayerInventory", StringComparison.Ordinal))
                         {
+                            // The game refreshes this flag for the SELECTED character
+                            // (skill and gender requirements) and its own equip path
+                            // no-ops silently on it — refuse audibly instead.
+                            if (!ReflectionAccess.ReadProperty<bool>(item, "CanCharacterUseItem", log))
+                            {
+                                return "This character cannot use it.";
+                            }
+
                             ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteEquipItem", log);
                             return $"Equipped {name}.";
                         }

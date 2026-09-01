@@ -220,25 +220,38 @@ you the merchant's name and your gold. Looting and your town stash use the same
 screen without money: there the verbs become take and store, and Enter simply
 confirms.
 
-Two control rows sit at the very top of the list:
+Three control rows sit at the very top of the list:
 
 - "Filter": Left and Right cycle the game's item categories, everything, weapons,
-  armors, shields and ranged, mounts, and miscellaneous, narrowing both lists. The
-  game's own Q and E keys also switch filters silently.
-- "Equipment set": Left and Right switch your character between the battle, civilian,
-  and stealth outfits.
+  armors, shields and ranged, mounts, and miscellaneous, narrowing both lists. This
+  row is the only keyboard path to the filters; the game binds no keys for them.
+- "Equipment set": Left and Right switch the selected character between the battle,
+  civilian, and stealth outfits.
+- "Equipping": whose equipment you are managing. Left and Right move through your
+  party's heroes, you and your companions, and the switch announces the new name
+  ("Inventory. Gudra the Shieldmaiden"). The game's own Q and E keys switch the
+  same selector and announce the same way. With no companions it says "No one else
+  to equip".
 
-After your items, an "Equipped" section reads what your character is wearing, slot by
-slot: head, cape, body, gloves, boots, four weapon slots, banner, mount, and mount
-armor, each naming the item or saying "empty".
+After your items, an "Equipped" section reads what the selected character is wearing,
+slot by slot: head, cape, body, gloves, boots, four weapon slots, banner, mount, and
+mount armor, each naming the item or saying "empty".
 
 Two more keys work on any focused item in this screen:
 
 - Period reads the item's full stats, the same tooltip sighted players hover for:
   armor values, weapon damage and speed and reach, requirements, weight, and price.
 - U equips the focused item from your items list, and unequips it from an equipped
-  slot. The game routes it to the right slot on its own, exactly like a double
-  click. On a merchant's item it reminds you to buy it first.
+  slot, always on the character shown in the Equipping row. The game routes it to
+  the right slot on its own, exactly like a double click. On a merchant's item it
+  reminds you to buy it first, and if the selected character lacks the skill for an
+  item (a horse needing more Riding, a war bow needing more Bow), it says "This
+  character cannot use it" instead of failing silently.
+
+To give a companion better gear: open the inventory with I, arrow to the Equipping
+row and press Right until their name announces, then browse to any item you own and
+press U. Party inventory is shared, so there is no separate "give" step; equipping
+it on them is the whole action. Check the result under "Equipped" below your items.
 
 When you meet a party on the map, the conversation is the live surface: browse its
 answers with the arrows and choose with the number keys, exactly like any other
