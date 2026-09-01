@@ -289,8 +289,13 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return "no campaign";
             }
 
+            // The menu context is a prime suspect whenever the time lock sticks: the
+            // game's own time control refuses while a non-wait menu context is up
+            // (MapTimeControlVM.ExecuteTimeControlChange, decompile-verified), and a
+            // wait menu can hold the map in place invisibly.
+            string menu = campaign.CurrentMenuContext?.GameMenu?.StringId ?? "none";
             return $"mode={campaign.TimeControlMode}, lock={campaign.TimeControlModeLock}, "
-                + $"mapEvent={party.MapEvent != null}";
+                + $"mapEvent={party.MapEvent != null}, menu={menu}";
         }
 
         /// <summary>

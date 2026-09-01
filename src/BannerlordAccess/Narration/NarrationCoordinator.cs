@@ -1550,10 +1550,23 @@ namespace BannerlordAccess.Narration
 
         private void AnnounceRestoredTop()
         {
-            NarrationContext? restored = Top;
-            if (restored != null && restored.IsAvailable())
+            // A side panel is never "where you are": when a primary surface closes
+            // (Tab-leave tears the menu down before its panel), announce the first
+            // non-auxiliary context — or nothing while only dying panels remain.
+            for (int i = _contexts.Count - 1; i >= 0; i--)
             {
-                _screenReader.Announce(restored.Descriptor.ScreenName, AnnouncementPriority.High);
+                NarrationContext restored = _contexts[i];
+                if (restored.Descriptor.IsAuxiliary)
+                {
+                    continue;
+                }
+
+                if (restored.IsAvailable())
+                {
+                    _screenReader.Announce(restored.Descriptor.ScreenName, AnnouncementPriority.High);
+                }
+
+                return;
             }
         }
 

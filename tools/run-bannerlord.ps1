@@ -12,10 +12,13 @@ $ErrorActionPreference = "Stop"
 $exe = Join-Path $GameDir "bin\Win64_Shipping_Client\Bannerlord.exe"
 if (-not (Test-Path $exe)) { throw "Bannerlord.exe not found at '$exe'. Pass -GameDir." }
 
-# Load order: official modules, then Harmony, then us (we depend on both).
+# Load order: Harmony FIRST (the BUTR convention its module enforces with a
+# load-order warning — it must load before anything it may patch), then the
+# official modules, then us.
 $modules = @(
+    "Bannerlord.Harmony",
     "Native", "SandBoxCore", "CustomBattle", "SandBox", "StoryMode", "BirthAndDeath",
-    "Bannerlord.Harmony", "BannerlordAccess"
+    "BannerlordAccess"
 )
 
 if (-not (Test-Path (Join-Path $GameDir "Modules\BannerlordAccess\SubModule.xml"))) {

@@ -1,4 +1,4 @@
-# Bannerlord Access — Project Instructions
+﻿# Bannerlord Access — Project Instructions
 
 Working title: **Bannerlord Access**. A screen-reader accessibility mod for Mount & Blade II: Bannerlord (Windows/Steam first), aiming for full playability for blind and low-vision players.
 
@@ -839,9 +839,18 @@ Two user items:
 - **Tab closed the town (root-caused)**: `GameKey(4, "Leave", "Generic", InputKey.Tab)` — **Tab is the game's universal Leave key**, and while a game menu is open `MapScreen`'s tick runs the menu's leave option on it (`GauntletMenuBaseView` wires it; decompile-verified). Our Tab focus-cycle double-acted; the game leaves only a menu whose `GetLeaveMenuOption` returns an option. Fix per the Space-collision precedent: **game menus yield Tab entirely** (new `SuppressTabFocusCycle` descriptor flag, TDD'd) and **panel focus moves to Slash** (`NarrationCoordinator.CyclePanelFocus`, public; NavigationHotkeys: Slash = encyclopedia search where applicable, panel focus everywhere else). Tab-to-leave is now a documented FEATURE in PLAYING.md (sighted parity). Tab still cycles focus on non-menu screens.
 - **Trade v2 — selling + per-item undo (user design: Left/Right quantity)**: both sides in one list (their goods under the merchant's name, then "Your items" — `RightItemListVM` is the player side). Space = the row's own direction (buy theirs / sell yours); **Right always moves one toward you, Left always gives one back**. Decompile gold: `SPInventoryVM.SellItem`/`BuyItem` are SIDE-AGNOSTIC — a sell invoked on a merchant row redirects to the player's stock by item element, clamped to owned amount — so per-item undo is the game's own path; our guard refuses honestly ("You have none to give back." / "They have none to sell.", matched by ItemDescription) instead of issuing doomed transfers. `CreateTradeSource` internal + TDD'd (4 tests). Non-transferable rows read disabled. Category filters still future.
 
+## Round 54: side panels are never "where you are" + lock diagnostics + Harmony order (2026-09-01, 435 tests, deployed)
+
+Field round on 53 (all changes confirmed) plus three findings:
+
+- **1.1 fixed (log-proven twice)**: leaving a settlement detaches the menu, and `AnnounceRestoredTop` announced the DYING auxiliary panel ("Settlement panel") as the new location before its purge a beat later. Rule now: restored-top announcements skip auxiliary contexts — the first non-auxiliary context speaks, or nothing while only dying panels remain. TDD'd.
+- **2.1 explained (no code)**: the tavern meal flow spoke fully in the log ("You paid 53" via the message log + the maid's thanks + "Press Enter to continue") — the conversation was waiting for its normal continue press; the stat behind the meal = its party morale bonus, which the game surfaces nowhere except party morale itself (a future status-readout candidate).
+- **2.2 unresolved, now self-diagnosing**: time stayed `lock=True` for ten minutes at session end (travel accepted, unpause refused, "combat" fragments seen atop the screen; no literal "Combat" string exists in game data — fragment of something longer). Prime suspect from decompile: `Campaign.CurrentMenuContext` — the game's own time control refuses while a non-wait menu context is up (`MapTimeControlVM.ExecuteTimeControlChange`), and a stuck/wait menu context would do exactly this invisibly. The travel-command log now records `menu={GameMenu.StringId}` — the next occurrence names the culprit.
+- **The Harmony load-order warning** (spoken by the round-50 message narration at menu return — the narration catching our own bug): `run-bannerlord.ps1` ordered Harmony after the official modules on a wrong assumption; the BUTR convention is Harmony FIRST. Fixed.
+
 ## CURRENT STATE (refreshed 2026-08-31) — read this first in a new session
 
-**Everything below this section is history/detail; this is the live snapshot. 434 offline tests green. Game: v1.4.8 (changeset 119303), runtime-verified; compile pin still 1.4.7 reference assemblies (see Open items). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
+**Everything below this section is history/detail; this is the live snapshot. 435 offline tests green. Game: v1.4.8 (changeset 119303), runtime-verified; compile pin still 1.4.7 reference assemblies (see Open items). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
 
 **Works, ALL user-verified in the field** (rounds 1-41):
 

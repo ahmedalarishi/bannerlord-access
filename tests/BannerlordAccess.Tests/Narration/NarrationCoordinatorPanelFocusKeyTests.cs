@@ -39,7 +39,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
 
-        private NarrationCoordinator CreateLoadedCoordinator()
+        private NarrationCoordinator CreateCoordinator()
         {
             _registry.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Menu")
             {
@@ -54,7 +54,12 @@ namespace BannerlordAccess.Tests.Narration
                 ListPropertyName = "Rows",
                 ItemTextProperty = "Name",
             });
-            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
+            return new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
+        }
+
+        private NarrationCoordinator CreateLoadedCoordinator()
+        {
+            var coordinator = CreateCoordinator();
             coordinator.OnMovieLoaded("GameMenu", new FakeMenu());
             coordinator.OnMovieLoaded("SettlementOverlay", new FakePanel());
             return coordinator;
@@ -83,6 +88,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Settlement panel. Slash returns to the menu.", _reader.Announced.Last().Text);
             coordinator.MoveNext();
             Assert.Equal("Loyalty 54, 1 of 1", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void LeavingTheMenu_NeverAnnouncesTheDyingSidePanelAsTheRestoredScreen()
+        {
+            // Tab-leave tears the menu down; the auxiliary panel dies in the same
+            // teardown a beat later. Field round: "Settlement panel" spoke as if it
+            // were the new location. A side panel is never "where you are".
+            var coordinator = CreateCoordinator();
+            var menu = new FakeMenu();
+            coordinator.OnMovieLoaded("GameMenu", menu);
+            coordinator.OnMovieLoaded("SettlementOverlay", new FakePanel());
+            int announced = _reader.Announced.Count;
+
+            coordinator.OnMovieReleased(menu);
+
+            Assert.Equal(announced, _reader.Announced.Count);
         }
     }
 }
