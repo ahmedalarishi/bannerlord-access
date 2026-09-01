@@ -3580,6 +3580,227 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// Barter (movie 'BarterScreen', scene and map conversations alike — the deal
+        /// table behind "I have a proposal..."): both sides' offerable things flatten
+        /// into one list by owner and category, the current offer tables last. Space
+        /// moves the focused thing in or out of the offer (the game's own transfer);
+        /// Left/Right set how many of a stack or how much gold BEFORE offering (the
+        /// pending-amount spinner, clamped by the game). Enter proposes, Escape
+        /// cancels, R resets — all native (decompile-verified in both barter views).
+        /// </summary>
+        internal static ListSource? CreateBarterSource(object viewModel, Services.LogService log)
+        {
+            string Text(object? target, string property) =>
+                ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
+
+            PanelRow BarterRow(object item)
+            {
+                string RowText()
+                {
+                    string text = Text(item, "ItemLbl");
+                    if (ReflectionAccess.ReadProperty<bool>(item, "IsMultiple", log))
+                    {
+                        text += $", {Text(item, "CurrentOfferedAmountText")} of "
+                            + $"{Text(item, "TotalItemCountText")} to offer";
+                    }
+
+                    if (ReflectionAccess.ReadProperty<bool>(item, "IsOffered", log))
+                    {
+                        text += ", offered";
+                    }
+
+                    return text;
+                }
+
+                return new PanelRow(
+                    text: RowText,
+                    adjust: direction =>
+                    {
+                        if (!ReflectionAccess.ReadProperty<bool>(item, "IsMultiple", log))
+                        {
+                            return null;
+                        }
+
+                        ReflectionAccess.InvokeParameterlessMethod(
+                            item, direction > 0 ? "ExecuteAddOffered" : "ExecuteRemoveOffered", log);
+                        return $"{Text(item, "CurrentOfferedAmountText")} of "
+                            + $"{Text(item, "TotalItemCountText")} to offer";
+                    },
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAction", log),
+                    // Offering some things forbids others (IsCompatible — e.g. opposed
+                    // diplomatic promises); the game marks them untransferable.
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsItemTransferrable", log),
+                    item: () => item);
+            }
+
+            List<PanelRow> BuildRows()
+            {
+                var rows = new List<PanelRow>
+                {
+                    new PanelRow(text: () => "Offer balance: "
+                        + $"{ReflectionAccess.ReadProperty<int>(viewModel, "ResultBarOffererPercentage", log)} percent"),
+                };
+
+                void AddPool(string label, string listProperty)
+                {
+                    var items = KingdomItems(viewModel, listProperty, log);
+                    if (items.Count == 0)
+                    {
+                        return;
+                    }
+
+                    rows.Add(new PanelRow(text: () => $"{label}:"));
+                    foreach (object item in items)
+                    {
+                        rows.Add(BarterRow(item));
+                    }
+                }
+
+                (string Category, string LeftList, string RightList)[] pools =
+                {
+                    ("gold", "LeftGoldList", "RightGoldList"),
+                    ("items", "LeftItemList", "RightItemList"),
+                    ("prisoners", "LeftPrisonerList", "RightPrisonerList"),
+                    ("fiefs", "LeftFiefList", "RightFiefList"),
+                    ("other", "LeftOtherList", "RightOtherList"),
+                    ("diplomacy", "LeftDiplomaticList", "RightDiplomaticList"),
+                };
+
+                string leftName = Text(viewModel, "LeftNameLbl");
+                string rightName = Text(viewModel, "RightNameLbl");
+                foreach ((string category, string leftList, _) in pools)
+                {
+                    AddPool($"{leftName}, {category}", leftList);
+                }
+
+                foreach ((string category, _, string rightList) in pools)
+                {
+                    AddPool($"{rightName}, {category}", rightList);
+                }
+
+                AddPool($"Offered by {leftName}", "LeftOfferList");
+                AddPool($"Offered by {rightName}", "RightOfferList");
+                return rows;
+            }
+
+            return RowsToSource(BuildRows);
+        }
+
+        /// <summary>
+        /// The tournament lobby (movie 'Tournament', a layer on the arena mission):
+        /// prize, current round, the fighters by team, the bet row, and the game's own
+        /// action buttons. While a match runs the game hides this layer — the context
+        /// goes unavailable and the normal combat keys take over; it returns when the
+        /// round ends. All members verified v1.4.8.
+        /// </summary>
+        internal static ListSource? CreateTournamentSource(object viewModel, Services.LogService log)
+        {
+            string Text(object? target, string property) =>
+                ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
+
+            List<PanelRow> BuildRows()
+            {
+                var rows = new List<PanelRow>();
+                if (Text(viewModel, "PrizeItemName").Length > 0)
+                {
+                    rows.Add(new PanelRow(text: () => $"Prize: {Text(viewModel, "PrizeItemName")}"));
+                }
+
+                rows.Add(new PanelRow(text: () =>
+                    $"Round {ReflectionAccess.ReadProperty<int>(viewModel, "ActiveRoundIndex", log) + 1} of 4"));
+
+                object? match = ReflectionAccess.ReadProperty<object>(viewModel, "CurrentMatch", log);
+                for (int team = 1; team <= 4 && match != null; team++)
+                {
+                    if (!(ReflectionAccess.ReadProperty<object>(match, $"Team{team}", log) is object teamVm)
+                        || !ReflectionAccess.ReadProperty<bool>(teamVm, "IsValid", log))
+                    {
+                        continue;
+                    }
+
+                    bool first = true;
+                    foreach (object fighter in KingdomItems(teamVm, "Participants", log))
+                    {
+                        if (!ReflectionAccess.ReadProperty<bool>(fighter, "IsValid", log))
+                        {
+                            continue;
+                        }
+
+                        string prefix = first ? $"Team {team}: " : string.Empty;
+                        first = false;
+                        rows.Add(new PanelRow(text: () =>
+                        {
+                            string line = prefix + Text(fighter, "Name");
+                            if (ReflectionAccess.ReadProperty<bool>(fighter, "IsMainHero", log))
+                            {
+                                line += ", you";
+                            }
+
+                            string score = Text(fighter, "Score");
+                            if (score.Length > 0)
+                            {
+                                line += $", score {score}";
+                            }
+
+                            return line;
+                        }));
+                    }
+                }
+
+                int maxBet = ReflectionAccess.ReadProperty<int>(viewModel, "MaximumBetValue", log);
+                if (maxBet > 0)
+                {
+                    rows.Add(new PanelRow(
+                        text: () => "Bet: "
+                            + $"{ReflectionAccess.ReadProperty<int>(viewModel, "WageredDenars", log)} of "
+                            + $"{ReflectionAccess.ReadProperty<int>(viewModel, "MaximumBetValue", log)} denars, "
+                            + $"odds {Text(viewModel, "BetOddsText")}, possible winnings "
+                            + $"{ReflectionAccess.ReadProperty<int>(viewModel, "ExpectedBetDenars", log)}",
+                        adjust: direction =>
+                        {
+                            int max = ReflectionAccess.ReadProperty<int>(viewModel, "MaximumBetValue", log);
+                            int current = ReflectionAccess.ReadProperty<int>(viewModel, "WageredDenars", log);
+                            int target = Math.Max(0, Math.Min(max, current + direction * 10));
+                            ReflectionAccess.WriteProperty(viewModel, "WageredDenars", target, log);
+                            return $"{target} denars.";
+                        },
+                        activate: () =>
+                        {
+                            if (ReflectionAccess.ReadProperty<int>(viewModel, "WageredDenars", log) > 0)
+                            {
+                                ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteBet", log);
+                            }
+                        },
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "IsBetButtonEnabled", log)));
+                }
+
+                void ActionRow(string labelProperty, string method, Func<bool>? disabled = null)
+                {
+                    rows.Add(new PanelRow(
+                        text: () => Text(viewModel, labelProperty),
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log),
+                        disabled: disabled));
+                }
+
+                ActionRow("JoinTournamentText", "ExecuteJoinTournament",
+                    () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanPlayerJoin", log));
+                ActionRow("WatchRoundText", "ExecuteWatchRound",
+                    () => ReflectionAccess.ReadProperty<bool>(viewModel, "CanPlayerJoin", log));
+                ActionRow("SkipRoundText", "ExecuteSkipRound",
+                    () => !ReflectionAccess.ReadProperty<bool>(viewModel, "IsTournamentIncomplete", log));
+                rows.Add(new PanelRow(
+                    text: () => "Skip until you fight",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(
+                        viewModel, "ExecuteSkipAllRounds", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "IsTournamentIncomplete", log)));
+                ActionRow("LeaveText", "ExecuteLeave");
+                return rows;
+            }
+
+            return RowsToSource(BuildRows);
+        }
+
+        /// <summary>
         /// The election popup's descriptor (an auto popup on the kingdom screen — it
         /// opens from the game's decision queue, not from our activation).
         /// </summary>
@@ -3916,6 +4137,27 @@ namespace BannerlordAccess.Narration
                     StackPriority = 10,
                 });
 
+            // Barter (movie 'BarterScreen', scene and map conversations alike): the
+            // deal table behind "I have a proposal that will benefit us both" — the
+            // conversation stays alive underneath showing a literal "Barter line -
+            // player should not see this" placeholder (field round 61: that line was
+            // ALL a blind player heard). Priority 20 puts the barter above the
+            // conversation while it is up; native Enter proposes the deal (gated on
+            // the game's own IsOfferDisabled), Escape calls it off, R resets.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM",
+                new ScreenDescriptor("Barter")
+                {
+                    AnnounceProperties = new[] { "LeftNameLbl" },
+                    AttachHint = "Up and down browse both sides' offerings and the current offer. "
+                        + "Space moves the focused thing in or out of the offer. "
+                        + "Left and Right choose how many first. "
+                        + "Enter proposes the deal, Escape calls it off, R resets.",
+                    CustomListSource = CreateBarterSource,
+                    StackPriority = 20,
+                    SuppressEnterActivation = true,
+                });
+
             // Inventory / trade (movie 'Inventory'), v2: BOTH sides in one list — their
             // goods first, then your items (selling, the user's ask). Space transfers one
             // in the row's own direction; Right moves one toward you, Left gives one back
@@ -3980,7 +4222,11 @@ namespace BannerlordAccess.Narration
                             ?.ToString() ?? string.Empty;
                         string name = ReflectionAccess.ReadPropertyAsText(item, "ItemDescription", log)
                             ?? "item";
-                        if (string.Equals(side, "Equipment", StringComparison.Ordinal))
+                        // The equipped sides are BattleEquipment / CivilianEquipment /
+                        // StealthEquipment — there is NO plain "Equipment" value
+                        // (decompile-verified GetEquipmentToInventorySide; field round
+                        // 61: U on an equipped slot said "buy it first").
+                        if (side.EndsWith("Equipment", StringComparison.Ordinal))
                         {
                             ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteUnequipItem", log);
                             return $"Unequipped {name}.";
@@ -4672,6 +4918,27 @@ namespace BannerlordAccess.Narration
                         ("victories", "Victories", false),
                     },
                     SuppressEnterActivation = true,
+                });
+
+            // The tournament lobby (movie 'Tournament', a layer on the arena mission;
+            // field round 61: joining a tournament led to a silent screen of betting
+            // and fighters). Prize, round, fighters by team, the bet row (Left/Right
+            // set the wager, Space places it — the game's own ExecuteBet; the sighted
+            // bet window is skipped, its Confirm mapping never engages), and the
+            // game's own action buttons. While a match runs the game hides this layer:
+            // the context goes unavailable, combat keys take over, and the lobby
+            // returns when the round ends (ActiveRoundIndex re-announces it).
+            registry.Register(
+                "SandBox.ViewModelCollection.Tournament.TournamentVM",
+                new ScreenDescriptor("Tournament")
+                {
+                    AnnounceProperties = new[] { "TournamentTitle", "IsOver?WinnerIntro" },
+                    ReannounceOnPropertyChange = new[] { "ActiveRoundIndex", "IsOver" },
+                    AttachHint = "Up and down browse the prize, fighters, bet, and actions. "
+                        + "Space activates a row. Left and Right adjust the bet. "
+                        + "Fights use the normal combat keys.",
+                    CustomListSource = CreateTournamentSource,
+                    AnnounceCurrentAfterActivate = true,
                 });
 
             // Army management (movie 'ArmyManagement'): its own layer over the kingdom

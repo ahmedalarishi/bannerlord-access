@@ -38,6 +38,13 @@ namespace BannerlordAccess.Narration
             /// </summary>
             public Func<bool> IsAlive { get; }
 
+            /// <summary>
+            /// True once the screen has introduced itself. A context that slotted
+            /// beneath a higher-priority surface attaches silently; when input later
+            /// falls through to it, it introduces itself once (round 61).
+            /// </summary>
+            public bool Announced { get; set; }
+
             /// <summary>Rebuilt on tab switches for tabbed hosts; fixed otherwise.</summary>
             public ListNavigator? Navigator { get; set; }
 
@@ -220,6 +227,44 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>
+        /// The context a user gesture addresses. Normally the focused top; when that
+        /// context's layer gate fails, input falls through to the TOPMOST AVAILABLE
+        /// context instead of refusing — a higher-priority surface (a conversation)
+        /// can sit suspended above the screen that is really live (round 61: the
+        /// weaponsmith's trade screen loading over a scene conversation left every
+        /// arrow silent). When nothing is available (a menu buried under a running
+        /// mission), null — gestures refuse and the mission owns the keys, as before.
+        /// </summary>
+        private NarrationContext? AvailableTop()
+        {
+            NarrationContext? focused = Top;
+            if (focused == null || focused.IsAvailable())
+            {
+                return focused;
+            }
+
+            for (int i = _contexts.Count - 1; i >= 0; i--)
+            {
+                if (_contexts[i].IsAvailable())
+                {
+                    NarrationContext context = _contexts[i];
+                    if (!context.Announced)
+                    {
+                        // It attached silently beneath a surface that has since been
+                        // suspended — introduce it once before the gesture acts.
+                        context.Announced = true;
+                        _screenReader.Announce(
+                            ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
+                    }
+
+                    return context;
+                }
+            }
+
+            return null;
+        }
+
         /// <param name="isNavigationAvailable">
         /// Live gate polled before every navigation action — in game, the owning layer's
         /// IsActive flag, so a covering screen silences us and popping it restores us.
@@ -335,16 +380,32 @@ namespace BannerlordAccess.Narration
 
             // A lower-priority surface loading later slots BENEATH any live
             // higher-priority one (the encounter menu loads over the conversation
-            // while the conversation stays the game's interactive surface).
+            // while the conversation stays the game's interactive surface) — but only
+            // while that surface is genuinely still interactive: a screen that COVERS
+            // the conversation deactivates its layer (round 61's trade-from-
+            // conversation), and the newcomer then belongs on top.
             int insertAt = _contexts.Count;
             while (insertAt > 0
-                && _contexts[insertAt - 1].Descriptor.StackPriority > descriptor.StackPriority)
+                && _contexts[insertAt - 1].Descriptor.StackPriority > descriptor.StackPriority
+                && _contexts[insertAt - 1].IsAvailable())
             {
                 insertAt--;
             }
 
+            bool onTop = insertAt == _contexts.Count;
             _contexts.Insert(insertAt, context);
+            if (!onTop)
+            {
+                // Not the interactive surface: attach silently (announcing here spoke
+                // over the surface that actually owns the keys — round 61).
+                _log.Info($"Screen narration slotted beneath a higher-priority surface: "
+                    + $"'{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', "
+                    + $"position {insertAt + 1} of {_contexts.Count}).");
+                return;
+            }
+
             _log.Info($"Screen narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
+            context.Announced = true;
             _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
 
             // An auto popup may already be showing when the screen opens (a map
@@ -397,8 +458,8 @@ namespace BannerlordAccess.Narration
         public void MovePrevious()
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable())
+            NarrationContext? context = AvailableTop();
+            if (context == null)
             {
                 return;
             }
@@ -426,8 +487,8 @@ namespace BannerlordAccess.Narration
         public void FocusHeader()
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable())
+            NarrationContext? context = AvailableTop();
+            if (context == null)
             {
                 return;
             }
@@ -447,8 +508,8 @@ namespace BannerlordAccess.Narration
         public void FocusLast()
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable())
+            NarrationContext? context = AvailableTop();
+            if (context == null)
             {
                 return;
             }
@@ -747,8 +808,8 @@ namespace BannerlordAccess.Narration
         public void Activate()
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable()
+            NarrationContext? context = AvailableTop();
+            if (context == null
                 || context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation)
             {
                 return;
@@ -788,8 +849,8 @@ namespace BannerlordAccess.Narration
         public void ActivateCurrentItem()
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable() || context.Navigator == null)
+            NarrationContext? context = AvailableTop();
+            if (context == null || context.Navigator == null)
             {
                 return;
             }
@@ -815,8 +876,8 @@ namespace BannerlordAccess.Narration
         public void ActivateItemAtPosition(int oneBasedPosition)
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable() || context.Navigator == null
+            NarrationContext? context = AvailableTop();
+            if (context == null || context.Navigator == null
                 || !context.Descriptor.DigitItemActivation)
             {
                 return;
@@ -978,8 +1039,8 @@ namespace BannerlordAccess.Narration
         public void AdjustCurrent(int direction)
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable())
+            NarrationContext? context = AvailableTop();
+            if (context == null)
             {
                 return;
             }
@@ -1318,9 +1379,9 @@ namespace BannerlordAccess.Narration
         private void SwitchTab(Func<TabbedOptionsDescriptor, string> methodSelector, int focusDirection)
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
+            NarrationContext? context = AvailableTop();
             TabbedOptionsDescriptor? tabs = context?.Descriptor.TabbedOptions;
-            if (context == null || !context.IsAvailable())
+            if (context == null)
             {
                 return;
             }
@@ -1377,8 +1438,8 @@ namespace BannerlordAccess.Narration
         public void InspectCurrentItem()
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable()
+            NarrationContext? context = AvailableTop();
+            if (context == null
                 || context.Descriptor.ItemInspect == null
                 || context.Source?.ItemAt == null || context.Navigator == null
                 || context.Navigator.CurrentIndex < 0)
@@ -1405,8 +1466,8 @@ namespace BannerlordAccess.Narration
         public void AlternateActivateCurrentItem()
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable()
+            NarrationContext? context = AvailableTop();
+            if (context == null
                 || context.Descriptor.ItemAlternateAction == null
                 || context.Source?.ItemAt == null || context.Navigator == null
                 || context.Navigator.CurrentIndex < 0)
@@ -1439,8 +1500,8 @@ namespace BannerlordAccess.Narration
         public void CyclePanelFocus(int direction)
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable())
+            NarrationContext? context = AvailableTop();
+            if (context == null)
             {
                 return;
             }
@@ -1522,8 +1583,8 @@ namespace BannerlordAccess.Narration
         private void MoveOrReread(Func<ListNavigator, string> navigatorAction)
         {
             PurgeDeadContexts();
-            NarrationContext? context = Top;
-            if (context == null || !context.IsAvailable())
+            NarrationContext? context = AvailableTop();
+            if (context == null)
             {
                 return;
             }

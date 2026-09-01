@@ -277,6 +277,45 @@ the village on foot is locked at that point.
 The game's own panel keys on the campaign map: I inventory, C character, P party,
 L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.
 
+You can also trade by talking: merchants meeting you in town scenes (the weaponsmith,
+a caravan leader) offer "Let me see what you have for sale", which opens the same
+trading screen, read the same way.
+
+## Bartering: proposals and deals
+
+The conversation option "I have a proposal that will benefit us both" opens the
+barter table: a deal built from what each side can offer, gold, items, prisoners,
+and sometimes fiefs or promises. The screen announces itself as "Barter" with the
+other person's name.
+
+The list starts with the offer balance (how the deal currently weighs), then both
+sides' offerable things grouped by owner and category, and finally what each side
+has already put on the table ("Offered by..."). Press Space on anything to move it
+in or out of the offer. For gold and stacks, press Left and Right first to choose
+how much or how many, then Space to offer that amount. Some things become
+unavailable while an incompatible thing is offered; those read as disabled.
+
+Enter proposes the deal (the other side accepts or refuses, and the outcome is
+read), Escape calls the whole thing off, and R clears the table.
+
+## Tournaments
+
+In a town with a tournament running, the arena menu's "Join the tournament" opens
+the tournament lobby. It announces the tournament and reads as a list: the prize,
+the current round, the fighters of each team ("Team 1: Polmarc, you"), the bet row,
+and the action buttons (join, watch, skip, leave).
+
+On the bet row, Left and Right set your wager in steps of ten, and Space places it;
+the row reads the odds and your possible winnings. Betting on yourself pays out if
+you win the whole tournament.
+
+Space on "Join" starts your match: the lobby goes quiet and you are in a normal
+arena fight with the usual combat keys, brackets to find opponents, and the blunt
+weapons the game hands you. When the round ends the lobby returns and announces the
+new round. Skip watches rounds you are not in resolve instantly; Leave exits the
+tournament (with a warning dialog if you still have matches to fight). Win it all
+and the winner announcement plus the prize are read.
+
 ## Saved games
 
 The save and load screen (Saved Games in the main menu; Save, Save As, and Load in the

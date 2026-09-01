@@ -98,5 +98,57 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Hand over your goods., 1 of 1", _reader.Announced.Last().Text);
         }
+
+        // Round 61: the weaponsmith's trade screen loading over a scene conversation.
+        // The trade screen COVERS the conversation (its layer deactivates), so the
+        // newcomer belongs on top — beneath-slotting is only for surfaces that are
+        // still interactive (the map-encounter case above).
+        [Fact]
+        public void AScreenLoadingWhileTheConversationIsSuspended_TakesTheTop()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded(
+                "SPConversation", new FakeConversation(), isNavigationAvailable: () => false);
+            coordinator.OnMovieLoaded("Inventory", new FakeEncounterMenu());
+
+            coordinator.MoveNext();
+
+            Assert.Equal("Attack!, 1 of 1", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void InputFallsThroughASuspendedConversation_ToTheScreenBeneath()
+        {
+            bool conversationLive = true;
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded(
+                "SPConversation", new FakeConversation(), isNavigationAvailable: () => conversationLive);
+            coordinator.OnMovieLoaded("Inventory", new FakeEncounterMenu()); // slots beneath
+
+            conversationLive = false; // the trade screen covers the conversation
+            coordinator.MoveNext();
+
+            // The screen attached silently beneath; falling through introduces it
+            // once, then the gesture reads the row.
+            Assert.Equal("Attack!, 1 of 1", _reader.Announced.Last().Text);
+            Assert.Contains(_reader.Announced, a => a.Text.StartsWith("Menu"));
+
+            coordinator.MoveNext();
+            Assert.Equal(1, _reader.Announced.Count(a => a.Text.StartsWith("Menu")));
+        }
+
+        [Fact]
+        public void ABeneathSlottedScreen_AttachesSilently()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("MapConversation", new FakeConversation());
+            int announcedBefore = _reader.Announced.Count;
+
+            coordinator.OnMovieLoaded("GameMenu", new FakeEncounterMenu());
+
+            // Announcing a surface that does not own the keys spoke over the live
+            // conversation (round 61) — beneath-slotted attaches stay quiet.
+            Assert.Equal(announcedBefore, _reader.Announced.Count);
+        }
     }
 }
