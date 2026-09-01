@@ -75,12 +75,24 @@ Travel by keyboard:
 - Shift plus a bracket: switch destination category. Categories are Towns, Castles, Villages, Parties, Hideouts, and Quest targets.
   - Parties are the mobile groups your party can currently see on the map (raiders, lords, caravans); traveling to one chases and engages it, which is how you hunt the tutorial's raider bands.
   - Hideouts are bandit hideouts the game has revealed to you. On screen a hideout is an unmarked cluster of rocks near a floating label that even sighted players struggle to find by hovering; here it is just a destination.
-  - Quest targets are every objective your active quests are pointing at (settlements, people, parties), each read with its quest's name, for example "Radagos' Hideout, northeast, about 2 hours away, for Find the Hideout of Radagos' Gang". Toggling a quest's tracking with Space in the quest journal adds or removes its targets here. Tip: from Towns, Shift plus Left bracket reaches Quest targets in one press.
+  - Quest targets are every objective your active quests are pointing at (settlements, people, parties), each read with its quest's name, for example "Radagos' Hideout, northeast, about 2 hours away, for Find the Hideout of Radagos' Gang". Toggling a quest's tracking with Space in the quest journal adds or removes its targets here. Tip: from Towns, Shift plus Left bracket reaches Quest targets in one press. A quest person who is nowhere on the map right now (not in any settlement or traveling party) is not listed, the same way the sighted map shows no marker for them; check the quest journal with J for what the quest wants instead.
 - M: repeat the selected destination from your current position.
 - G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused (press Space to let time flow; 1, 2, 3 set the time speed). After some battles the game briefly force-marches your party away; G then says "Your party is not under your control right now" until the escape ends, usually after an in-game hour or two.
 - Shift plus G: stop the party and hold position.
 
 Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
+
+## Random events while traveling
+
+Now and then the game interrupts travel with a small event popup: a sick traveler
+begging for help, food spoiling in your stores, strange dreams, and similar moments.
+Each plays its own short sound, announces itself ("Event", then its story), and
+pauses time until you answer; there is no way to dismiss one without choosing.
+
+Browse the choices with Up and Down; every choice reads its consequences with it,
+for example "Give them 100 denars. Lose 100 denars. Gain Compassionate reputation."
+Press Space to choose, then Enter to confirm. The outcome lines ("You paid 100")
+read automatically afterwards.
 
 ## Missions: moving through the 3D world
 
@@ -488,15 +500,19 @@ works like pages:
   encyclopedia itself.
 - Escape closes the encyclopedia.
 
+A hero's page lists their traits ("Traits: Mercy 1") and all their skills ("Skills:
+One Handed 25, Bow 40...") among its rows. A troop's page lists its facts (tier,
+class) and its skills the same way.
+
 The encyclopedia only tells you what your character actually knows. A hero you have
 not met announces the reason ("You haven't met this hero yet") after their name, and
 their hidden stats (age, occupation, your relation) read as "unknown" until you meet
-them; skills stay hidden entirely. The same applies to settlements you know little
-about: their numbers read as "unknown" until you learn them. A dead hero's page
-announces their death notice.
+them; the game withholds their skills and traits entirely. The same applies to
+settlements you know little about: their numbers read as "unknown" until you learn
+them. A dead hero's page announces their death notice.
 
-Not narrated yet inside the encyclopedia: filters and sorting, hero skill and trait
-icons, and troop upgrade trees.
+Not narrated yet inside the encyclopedia: filters and sorting, troop upgrade trees,
+and troop equipment sets.
 
 ## Battle deployment
 
@@ -513,13 +529,19 @@ troops, your prisoners, each section announced as you reach it. Space moves one 
 of the focused stack to the other side. Enter confirms and closes, Escape cancels. The
 "leave them behind?" confirmation reads itself.
 
-Troops ready to advance say so in their row, for example "Imperial Recruit, 12, 5
-ready to upgrade", and recruitable prisoner stacks say "recruitable". Press U on a
-troop to upgrade one along its path; troops with two possible upgrades tell you so,
-and Left picks the first path while Right picks the second. Press Period on a troop
-to hear its upgrade paths in full, names, costs, and requirements, straight from the
-game's own tooltips. On a recruitable prisoner stack, U recruits one into your party. Note: the loot screen after battles is
-the same screen as trading and reads the same way.
+Troop rows tell you everything without extra key presses. Troops ready to advance
+name their next rank, for example "Imperial Recruit, 12, 5 ready to upgrade to
+Imperial Infantryman"; a troop with two possible paths names both ("to Imperial
+Trained Infantryman or Imperial Archer"). Press U to upgrade one along a single
+path; with two paths, Left picks the first and Right picks the second. Press Period
+to hear the paths in full, names, costs, and requirements, straight from the game's
+own tooltips.
+
+Prisoner stacks read their real readiness: "3 recruitable now" means U will recruit
+one into your party right away, while "none recruitable yet" means they need more
+time in your keeping first. Prisoners become recruitable gradually as days pass and
+battles are won, a game rule called conformity; check back after traveling. Note:
+the loot screen after battles is the same screen as trading and reads the same way.
 
 ## The message log
 

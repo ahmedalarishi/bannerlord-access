@@ -1,0 +1,210 @@
+using System.Collections.Generic;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// Party screen rows (field round 59): troop rows name their upgrade targets
+    /// inline ("8 ready to upgrade to Imperial Infantryman") so no extra key press
+    /// is needed, and prisoner rows speak the game's real readiness counter
+    /// ("3 recruitable now" / "none recruitable yet") instead of the misleading
+    /// bare "recruitable" — IsRecruitablePrisoner only means "is a prisoner stack";
+    /// actual readiness is IsTroopRecruitable + NumOfRecruitablePrisoners
+    /// (decompile-verified v1.4.8). U recruits only when the game would.
+    /// </summary>
+    public class PartyRosterSourceTests
+    {
+        private sealed class FakeCharacter
+        {
+            public FakeCharacter(string name)
+            {
+                Name = name;
+            }
+
+            public string Name { get; }
+        }
+
+        private sealed class FakeUpgradeTarget
+        {
+#pragma warning disable IDE0052 // read via the reflection field fallback, like the game's private field
+            private readonly FakeCharacter _upgradeTarget;
+#pragma warning restore IDE0052
+
+            public FakeUpgradeTarget(string targetName)
+            {
+                _upgradeTarget = new FakeCharacter(targetName);
+            }
+
+            public bool IsAvailable { get; set; } = true;
+
+            public object? Hint { get; set; }
+
+            public int Upgraded { get; private set; }
+
+            public void ExecuteUpgrade() => Upgraded++;
+        }
+
+        private sealed class FakePartyRow
+        {
+            public FakePartyRow(string name, int number)
+            {
+                Name = name;
+                Number = number;
+            }
+
+            public string Name { get; }
+
+            public int Number { get; }
+
+            public int NumOfReadyToUpgradeTroops { get; set; }
+
+            public bool IsRecruitablePrisoner { get; set; }
+
+            public bool IsTroopRecruitable { get; set; }
+
+            public int NumOfRecruitablePrisoners { get; set; }
+
+            public List<FakeUpgradeTarget> Upgrades { get; } = new List<FakeUpgradeTarget>();
+
+            public int Recruited { get; private set; }
+
+            public int Transferred { get; private set; }
+
+            public void ExecuteRecruitTroop()
+            {
+                // Mirrors the real VM: self-guarded on the game's readiness flag.
+                if (IsTroopRecruitable)
+                {
+                    Recruited++;
+                }
+            }
+
+            public void ExecuteTransferSingle() => Transferred++;
+        }
+
+        private sealed class FakePartyScreen
+        {
+            public List<FakePartyRow> OtherPartyTroops { get; } = new List<FakePartyRow>();
+
+            public List<FakePartyRow> OtherPartyPrisoners { get; } = new List<FakePartyRow>();
+
+            public List<FakePartyRow> MainPartyTroops { get; } = new List<FakePartyRow>();
+
+            public List<FakePartyRow> MainPartyPrisoners { get; } = new List<FakePartyRow>();
+        }
+
+        private readonly LogService _log = new LogService(new FakeLogSink());
+
+        [Fact]
+        public void TroopRowNamesItsSingleUpgradeTarget()
+        {
+            var screen = new FakePartyScreen();
+            var row = new FakePartyRow("Imperial Recruit", 21) { NumOfReadyToUpgradeTroops = 8 };
+            row.Upgrades.Add(new FakeUpgradeTarget("Imperial Infantryman"));
+            screen.MainPartyTroops.Add(row);
+
+            var source = KnownScreens.CreatePartyRosterSource(screen, _log)!;
+
+            Assert.Equal(
+                "Your troops: Imperial Recruit, 21, 8 ready to upgrade to Imperial Infantryman",
+                source.TextAt(0));
+        }
+
+        [Fact]
+        public void TroopRowNamesBothUpgradePaths()
+        {
+            var screen = new FakePartyScreen();
+            var row = new FakePartyRow("Imperial Infantryman", 7) { NumOfReadyToUpgradeTroops = 7 };
+            row.Upgrades.Add(new FakeUpgradeTarget("Imperial Trained Infantryman"));
+            row.Upgrades.Add(new FakeUpgradeTarget("Imperial Archer"));
+            screen.MainPartyTroops.Add(row);
+
+            var source = KnownScreens.CreatePartyRosterSource(screen, _log)!;
+
+            Assert.Equal(
+                "Your troops: Imperial Infantryman, 7, "
+                + "7 ready to upgrade to Imperial Trained Infantryman or Imperial Archer",
+                source.TextAt(0));
+        }
+
+        [Fact]
+        public void PrisonerRowSpeaksTheReadinessCounter()
+        {
+            var screen = new FakePartyScreen();
+            screen.MainPartyPrisoners.Add(new FakePartyRow("Bushwacker", 5)
+            {
+                IsRecruitablePrisoner = true,
+                IsTroopRecruitable = true,
+                NumOfRecruitablePrisoners = 3,
+            });
+
+            var source = KnownScreens.CreatePartyRosterSource(screen, _log)!;
+
+            Assert.Equal("Your prisoners: Bushwacker, 5, 3 recruitable now", source.TextAt(0));
+        }
+
+        [Fact]
+        public void PrisonerRowSaysNoneRecruitableYet()
+        {
+            var screen = new FakePartyScreen();
+            screen.MainPartyPrisoners.Add(new FakePartyRow("Freebooter", 2)
+            {
+                IsRecruitablePrisoner = true,
+                IsTroopRecruitable = false,
+                NumOfRecruitablePrisoners = 0,
+            });
+
+            var source = KnownScreens.CreatePartyRosterSource(screen, _log)!;
+
+            Assert.Equal("Your prisoners: Freebooter, 2, none recruitable yet", source.TextAt(0));
+        }
+
+        [Fact]
+        public void AlternateActionRecruitsOneWhenReady()
+        {
+            var row = new FakePartyRow("Bushwacker", 5)
+            {
+                IsRecruitablePrisoner = true,
+                IsTroopRecruitable = true,
+                NumOfRecruitablePrisoners = 3,
+            };
+
+            string? announced = KnownScreens.PartyAlternateAction(row, _log);
+
+            Assert.Equal("Recruited one Bushwacker.", announced);
+            Assert.Equal(1, row.Recruited);
+        }
+
+        [Fact]
+        public void AlternateActionRefusesHonestlyWhenNoneAreReady()
+        {
+            var row = new FakePartyRow("Freebooter", 2)
+            {
+                IsRecruitablePrisoner = true,
+                IsTroopRecruitable = false,
+                NumOfRecruitablePrisoners = 0,
+            };
+
+            string? announced = KnownScreens.PartyAlternateAction(row, _log);
+
+            Assert.Equal("None recruitable yet.", announced);
+            Assert.Equal(0, row.Recruited);
+        }
+
+        [Fact]
+        public void AlternateActionUpgradesAlongTheSinglePath()
+        {
+            var row = new FakePartyRow("Imperial Recruit", 21) { NumOfReadyToUpgradeTroops = 8 };
+            var target = new FakeUpgradeTarget("Imperial Infantryman");
+            row.Upgrades.Add(target);
+
+            string? announced = KnownScreens.PartyAlternateAction(row, _log);
+
+            Assert.Equal("Upgraded one.", announced);
+            Assert.Equal(1, target.Upgraded);
+        }
+    }
+}

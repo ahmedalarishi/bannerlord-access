@@ -29,7 +29,10 @@ namespace BannerlordAccess.Services
 
         public static string? DescribeEta(float distance, float speedPerHour)
         {
-            if (speedPerHour <= 0f)
+            // A target with no real position (field round 59: quest heroes who are
+            // nowhere on the map) yields NaN distance; (int)NaN spoke as
+            // "about -2147483648 days away". No number beats a nonsense number.
+            if (float.IsNaN(distance) || float.IsInfinity(distance) || speedPerHour <= 0f)
             {
                 return null;
             }
@@ -55,11 +58,16 @@ namespace BannerlordAccess.Services
             string? detail = null)
         {
             float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
-            string? eta = DescribeEta(distance, speedPerHour);
-            string etaPart = eta == null ? string.Empty : $", {eta}";
             // Quest targets carry their quest's title: a bare hero name alone would not
             // say why the entry exists.
             string detailPart = string.IsNullOrEmpty(detail) ? string.Empty : $", for {detail}";
+            if (float.IsNaN(distance) || float.IsInfinity(distance))
+            {
+                return $"{name}{detailPart}, {position} of {total}.";
+            }
+
+            string? eta = DescribeEta(distance, speedPerHour);
+            string etaPart = eta == null ? string.Empty : $", {eta}";
             return $"{name}, {CompassWord(dx, dy)}{etaPart}{detailPart}, {position} of {total}.";
         }
 

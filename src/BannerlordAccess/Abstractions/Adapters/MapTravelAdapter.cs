@@ -173,12 +173,21 @@ namespace BannerlordAccess.Abstractions.Adapters
                         continue; // the quest giver traveling with you is not a destination
                     }
 
+                    // The game's own resolution (settlement gate, party, or captor) —
+                    // and its own Invalid marker for a hero who is nowhere on the map
+                    // right now. NaN coordinates from Invalid spoke as "north, about
+                    // -2147483648 days away" in the field (round 59); the sighted map
+                    // shows no marker for such heroes either, so they are skipped.
+                    CampaignVec2 position = hero.GetCampaignPosition();
+                    if (!position.IsValid())
+                    {
+                        _log.Debug($"Quest target hero '{hero.Name}' has no map position; skipped.");
+                        continue;
+                    }
+
                     innerId = HeroIdPrefix + hero.StringId;
-                    // ITrackableBase positions are world Vec3s whose x/y are the campaign
-                    // plane (verified: Settlement.GetPosition returns Position.AsVec3()).
-                    Vec3 position = target.GetPosition();
-                    x = position.x;
-                    y = position.y;
+                    x = position.X;
+                    y = position.Y;
                     name = hero.Name?.ToString();
                 }
                 else

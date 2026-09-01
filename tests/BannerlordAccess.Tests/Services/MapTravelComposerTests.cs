@@ -36,6 +36,25 @@ namespace BannerlordAccess.Tests.Services
             Assert.Null(MapTravelComposer.DescribeEta(100f, 0f));
         }
 
+        [Theory]
+        [InlineData(float.NaN)]
+        [InlineData(float.PositiveInfinity)]
+        public void EtaUnknownWhenDistanceIsNotFinite(float distance)
+        {
+            // A quest hero with no map position produced NaN distance in the field —
+            // spoken as "about -2147483648 days away" ((int)NaN). Never again.
+            Assert.Null(MapTravelComposer.DescribeEta(distance, 20f));
+        }
+
+        [Fact]
+        public void ComposeDestinationOmitsDirectionAndEtaWhenPositionIsUnknown()
+        {
+            string composed = MapTravelComposer.ComposeDestination(
+                "Adram", dx: float.NaN, dy: float.NaN, speedPerHour: 20f, position: 1, total: 34,
+                detail: "Investigate 'Neretzes' Folly'");
+            Assert.Equal("Adram, for Investigate 'Neretzes' Folly', 1 of 34.", composed);
+        }
+
         [Fact]
         public void ComposeDestinationJoinsNameCompassEtaPosition()
         {

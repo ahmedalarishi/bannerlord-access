@@ -339,9 +339,12 @@ namespace BannerlordAccess.Narration
         /// The party screen's four rosters flattened into one browsable list, each section
         /// announced on its first entry. Space moves one member of the focused stack to
         /// the other side via the row's own ExecuteTransferSingle — the post-battle
-        /// "take prisoners and rescued troops" flow.
+        /// "take prisoners and rescued troops" flow. Rows carry their upgrade targets by
+        /// name and prisoners their real readiness counter (field round 59): the game's
+        /// IsRecruitablePrisoner only means "is a prisoner stack" — actual readiness is
+        /// IsTroopRecruitable + NumOfRecruitablePrisoners (decompile-verified v1.4.8).
         /// </summary>
-        private static ListSource? CreatePartyRosterSource(object viewModel, Services.LogService log)
+        internal static ListSource? CreatePartyRosterSource(object viewModel, Services.LogService log)
         {
             List<(object Row, string Section, bool SectionFirst)> Flatten()
             {
@@ -380,13 +383,23 @@ namespace BannerlordAccess.Narration
                 if (upgradeable > 0)
                 {
                     text += $", {upgradeable} ready to upgrade";
+                    string? targets = DescribeUpgradeTargets(entry.Row, log);
+                    if (targets != null)
+                    {
+                        text += $" to {targets}";
+                    }
                 }
 
                 if (ReflectionAccess.ReadProperty<bool>(entry.Row, "IsRecruitablePrisoner", log))
                 {
+                    // Mirror of the sighted "N/M" recruit counter on every prisoner
+                    // stack — bare "recruitable" misled the field (a stack with zero
+                    // ready still carried the word).
                     int recruitable = ReflectionAccess.ReadProperty<int>(
                         entry.Row, "NumOfRecruitablePrisoners", log);
-                    text += recruitable > 0 ? $", {recruitable} recruitable" : ", recruitable";
+                    text += recruitable > 0
+                        ? $", {recruitable} recruitable now"
+                        : ", none recruitable yet";
                 }
 
                 return entry.SectionFirst ? $"{entry.Section}: {text}" : text;
@@ -450,6 +463,66 @@ namespace BannerlordAccess.Narration
 
             ReflectionAccess.InvokeParameterlessMethod(target, "ExecuteUpgrade", log);
             return "Upgraded one.";
+        }
+
+        /// <summary>
+        /// The upgrade targets' names, joined with "or". UpgradeTargetVM exposes no name
+        /// property — the name lives on its private _upgradeTarget CharacterObject
+        /// (decompile-verified v1.4.8), reached through the field-fallback dotted path.
+        /// </summary>
+        private static string? DescribeUpgradeTargets(object row, Services.LogService log)
+        {
+            var names = new List<string>();
+            foreach (object target in KingdomItems(row, "Upgrades", log))
+            {
+                string? name = ReflectionAccess.ReadPropertyAsText(target, "_upgradeTarget.Name", log);
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    names.Add(name!);
+                }
+            }
+
+            return names.Count == 0 ? null : string.Join(" or ", names);
+        }
+
+        /// <summary>
+        /// U on a party row: recruit one from a prisoner stack when the game's own
+        /// readiness gate allows it (ExecuteRecruitTroop self-guards on
+        /// IsTroopRecruitable — announcing success past a silent refusal was field
+        /// round 59's lie), or upgrade one along a single path; two-path troops are
+        /// directed to Left/Right.
+        /// </summary>
+        internal static string? PartyAlternateAction(object item, Services.LogService log)
+        {
+            if (ReflectionAccess.ReadProperty<bool>(item, "IsRecruitablePrisoner", log))
+            {
+                string name = ReflectionAccess.ReadProperty<string>(item, "Name", log) ?? "prisoner";
+                bool ready = ReflectionAccess.ReadProperty<bool>(item, "IsTroopRecruitable", log)
+                    && ReflectionAccess.ReadProperty<int>(item, "NumOfRecruitablePrisoners", log) > 0;
+                if (!ready)
+                {
+                    log.Debug($"Recruit refused for {name}: not recruitable yet.");
+                    return "None recruitable yet.";
+                }
+
+                ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteRecruitTroop", log);
+                log.Debug($"Recruited one {name} via ExecuteRecruitTroop.");
+                return $"Recruited one {name}.";
+            }
+
+            var targets = KingdomItems(item, "Upgrades", log);
+            if (targets.Count == 0)
+            {
+                return "No upgrades for this troop.";
+            }
+
+            if (targets.Count > 1)
+            {
+                return $"This troop has {targets.Count} upgrade paths. "
+                    + "Press Left for the first path, Right for the second.";
+            }
+
+            return UpgradeAlong(targets[0], log);
         }
 
         /// <summary>
@@ -618,11 +691,15 @@ namespace BannerlordAccess.Narration
             {
                 // Setting the context item fires OnCharacterPortraitPopUpOpened, which
                 // PAUSES AND LOCKS campaign time (decompile-verified — the field rounds'
-                // leaked "Time is locked by the game"). Executing a context action fires
-                // the matching Closed/unlock; every path that does NOT execute one must
-                // close the context itself (ExecuteOnOverlayClosed is guarded, so an
-                // extra close is a safe no-op).
+                // leaked "Time is locked by the game"). Every close path in
+                // GameMenuOverlay — the action tail, ExecuteOnOverlayClosed, OnFinalize —
+                // is gated on _closedHandled, and ONLY ExecuteOnOverlayOpened clears that
+                // gate; in the sighted flow the widget popup calls it on open. Round 55
+                // added the bail-path closes without it, so they were no-ops and every
+                // successful talk still leaked one lock (round 59's climbing balance).
+                // Driving the game's own open call makes all three closes real.
                 ReflectionAccess.InvokeParameterlessMethod(person, "ExecuteSetAsContextMenuItem", log);
+                ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteOnOverlayOpened", log);
                 if (!(ReflectionAccess.ReadProperty<object>(viewModel, "ContextList", log)
                     is System.Collections.IList actions) || actions.Count == 0 || actions[0] == null)
                 {
@@ -1319,10 +1396,12 @@ namespace BannerlordAccess.Narration
         /// Flattens an encyclopedia article's sections into one browsable list. Shapes:
         /// "link" (NameText, opens via ExecuteLink), "familylink" (link plus Role),
         /// "pair" (Definition: Value), "history" (time: event), "stat" (TypeString:
-        /// StatText). Scalar sections hold one nested VM (a hero's faction, a
-        /// settlement's owner) and read as "Label: text". Everything re-reads live.
+        /// StatText), "skill" (SkillId camel-split + SkillValue), "trait" (TraitId +
+        /// Value), "text" (a plain Text row). Scalar sections hold one nested VM (a
+        /// hero's faction, a settlement's owner) and read as "Label: text". Everything
+        /// re-reads live.
         /// </summary>
-        private static ListSource CreateEncyclopediaPageSource(
+        internal static ListSource CreateEncyclopediaPageSource(
             object viewModel,
             Services.LogService log,
             (string Label, string Path, string Shape, bool Scalar)[] sections)
@@ -1405,6 +1484,35 @@ namespace BannerlordAccess.Narration
                         string stat = DescribeMaskedValue(ReflectionAccess.ReadProperty<string>(
                             entry.Item, "StatText", log) ?? string.Empty);
                         text = string.IsNullOrWhiteSpace(type) ? stat : $"{type}: {stat}";
+                        break;
+                    }
+
+                    case "skill":
+                    {
+                        string id = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "SkillId", log) ?? string.Empty;
+                        int level = ReflectionAccess.ReadProperty<int>(entry.Item, "SkillValue", log);
+                        text = string.IsNullOrWhiteSpace(id)
+                            ? level.ToString()
+                            : $"{SplitCamelCase(id)} {level}";
+                        break;
+                    }
+
+                    case "trait":
+                    {
+                        string id = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "TraitId", log) ?? string.Empty;
+                        int level = ReflectionAccess.ReadProperty<int>(entry.Item, "Value", log);
+                        text = string.IsNullOrWhiteSpace(id)
+                            ? level.ToString()
+                            : $"{SplitCamelCase(id)} {level}";
+                        break;
+                    }
+
+                    case "text":
+                    {
+                        text = DescribeMaskedValue(ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "Text", log) ?? string.Empty);
                         break;
                     }
 
@@ -1501,6 +1609,10 @@ namespace BannerlordAccess.Narration
         private static readonly (string, string, string, bool)[] EncyclopediaHeroSections =
         {
             ("Stats", "Stats", "pair", false),
+            // Both lists exist on the page VM (verified v1.4.8) and stay empty for
+            // unmet heroes — the game itself withholds them (round 31).
+            ("Traits", "Traits", "trait", false),
+            ("Skills", "Skills", "skill", false),
             ("Faction", "Faction", "link", true),
             ("Mentor", "Master", "link", true),
             ("Family", "Family", "familylink", false),
@@ -1533,6 +1645,15 @@ namespace BannerlordAccess.Narration
             ("Trade agreements", "TradeAgreements", "link", false),
             ("Settlements", "Settlements", "link", false),
             ("History", "History", "history", false),
+        };
+
+        private static readonly (string, string, string, bool)[] EncyclopediaUnitSections =
+        {
+            // PropertiesList rows arrive pre-formatted (tier, formation class...);
+            // Skills is the troop's skill grid (both verified v1.4.8). The upgrade
+            // tree and equipment-set selector remain future work.
+            ("Facts", "PropertiesList", "text", false),
+            ("Skills", "Skills", "skill", false),
         };
 
         private static readonly (string, string, string, bool)[] EncyclopediaSettlementSections =
@@ -4037,6 +4158,8 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "NameText", "DescriptionText" },
                     AttachHint = PageHint,
                     CompanionListEntries = EncyclopediaForwardEntry,
+                    CustomListSource = (vm, log) =>
+                        CreateEncyclopediaPageSource(vm, log, EncyclopediaUnitSections),
                 }));
 
             // The character sheet (movie 'CharacterDeveloper', C on the map): hero
@@ -4103,34 +4226,11 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Party")
                 {
                     AttachHint = "Up and down browse all rosters. Space moves one to the other side. "
-                        + "U upgrades a troop or recruits a prisoner. Period reads upgrade details. "
+                        + "U upgrades a troop, or recruits one prisoner when the row says "
+                        + "recruitable now. Period reads upgrade details. "
                         + "Enter confirms, Escape cancels.",
                     CustomListSource = CreatePartyRosterSource,
-                    // U: recruit one from a recruitable prisoner stack, or upgrade one
-                    // along the single path; two-path troops are directed to Period for
-                    // details and choose via the upgrade target's own execute.
-                    ItemAlternateAction = (item, log) =>
-                    {
-                        if (ReflectionAccess.ReadProperty<bool>(item, "IsRecruitablePrisoner", log))
-                        {
-                            ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteRecruitTroop", log);
-                            return "Recruited one.";
-                        }
-
-                        var targets = KingdomItems(item, "Upgrades", log);
-                        if (targets.Count == 0)
-                        {
-                            return "No upgrades for this troop.";
-                        }
-
-                        if (targets.Count > 1)
-                        {
-                            return $"This troop has {targets.Count} upgrade paths. "
-                                + "Press Left for the first path, Right for the second.";
-                        }
-
-                        return UpgradeAlong(targets[0], log);
-                    },
+                    ItemAlternateAction = PartyAlternateAction,
                     // Period: the upgrade paths' own tooltips — names, requirements,
                     // costs (the sighted hover on the upgrade arrows).
                     ItemInspect = (item, log) =>
@@ -4361,6 +4461,32 @@ namespace BannerlordAccess.Narration
                     // presses doing nothing visible).
                     OverlayActivateMethod = "ExecuteClose",
                     OverlayComposer = ComposeSceneNotification,
+                });
+
+            // Random map incidents (movie 'MapIncident', one LoadMovie per event): the
+            // traveling-event popups — a sick traveler, spoiling food, strange dreams —
+            // with a choice list that MUST be answered (no cancel path; the view locks
+            // campaign time and blocks the escape menu while up, decompile-verified in
+            // GauntletMapIncidentView). Field round 59: one sat invisible over the map
+            // (the game got stuck after 100 gold were paid). Options carry their effects in
+            // Hint; Space selects (ExecuteSelect), and the view's own tick maps Enter to
+            // ExecuteConfirm once a choice is selected, so Enter stays native. Outcome
+            // texts arrive through the already-narrated banner and message channels.
+            registry.Register(
+                "SandBox.ViewModelCollection.Map.Incidents.MapIncidentVM",
+                new ScreenDescriptor("Event")
+                {
+                    AnnounceProperties = new[] { "Title", "Description" },
+                    AttachHint = "Up and down browse the choices. "
+                        + "Space chooses one, then Enter confirms.",
+                    ListPropertyName = "Options",
+                    ItemTextProperty = "Description",
+                    // The option's effects ("Lose 100 denars...") — the sighted hover.
+                    ItemTextExtraParts = new[] { (string.Empty, "Hint", false) },
+                    ItemSelectedProperty = "IsSelected",
+                    ItemActivateMethod = "ExecuteSelect",
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
                 });
 
             // Multi-selection dialogs ("Save and Exit / Exit to Main Menu" and friends):
