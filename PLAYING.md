@@ -196,10 +196,15 @@ your purchases; Escape cancels and reverts them. The opening announcement tells 
 merchant's name and your gold. Selling from your own side and category filters are
 planned next.
 
-In settlement menus, the people at the location (the headman, merchants, notables) live
-in a side panel: press Tab to move between the menu and "People here", browse with the
-arrows, and press Space on a person to talk to them. This is how you reach the headman
-during the tutorial, since entering the village on foot is locked at that point.
+In settlement menus, a side panel holds the settlement's numbers and its people: press
+Tab to move between the menu and the settlement panel, then browse with the arrows.
+The panel starts with the stats sighted players see as icons, read with their live
+values and daily trend: prosperity (hearths for villages), militia, garrison, walls
+level, loyalty, security, food, and your crime rating when you have one, for example
+"Loyalty 54, down 1 daily". Any active issues in the settlement follow, then the
+people at the location (the headman, merchants, notables): press Space on a person to
+talk to them. This is how you reach the headman during the tutorial, since entering
+the village on foot is locked at that point.
 
 The game's own panel keys on the campaign map: I inventory, C character, P party,
 L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.

@@ -504,25 +504,41 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private static ListSource? CreateSettlementPeopleSource(object viewModel, Services.LogService log)
         {
-            List<object> People()
+            string Val(string property) =>
+                ReflectionAccess.ReadProperty<string>(viewModel, property, log) ?? string.Empty;
+
+            // The overlay's *Lbl properties carry the NUMBERS as strings (the inverse of
+            // the usual label trap — decompile-verified: ProsperityLbl = prosperity int,
+            // Hearth for villages; non-fortifications read "-"). Skipped when absent.
+            void AddStat(List<PanelRow> rows, string label, string valueProperty, string? changeProperty)
             {
-                var people = new List<object>();
-                if (ReflectionAccess.ReadProperty<object>(viewModel, "CharacterList", log)
-                    is System.Collections.IList characters)
+                string initial = Val(valueProperty);
+                if (initial.Length == 0 || initial == "-")
                 {
-                    foreach (object? person in characters)
-                    {
-                        if (person != null)
-                        {
-                            people.Add(person);
-                        }
-                    }
+                    return;
                 }
 
-                return people;
+                rows.Add(new PanelRow(text: () =>
+                {
+                    string text = $"{label} {Val(valueProperty)}";
+                    if (changeProperty != null)
+                    {
+                        int change = ReflectionAccess.ReadProperty<int>(viewModel, changeProperty, log);
+                        if (change > 0)
+                        {
+                            text += $", up {change} daily";
+                        }
+                        else if (change < 0)
+                        {
+                            text += $", down {-change} daily";
+                        }
+                    }
+
+                    return text;
+                }));
             }
 
-            string TextFor(object person)
+            string PersonText(object person)
             {
                 string name = ReflectionAccess.ReadProperty<string>(person, "NameText", log) ?? "Someone";
                 string description = ReflectionAccess.ReadProperty<string>(person, "DescriptionText", log)
@@ -530,48 +546,72 @@ namespace BannerlordAccess.Narration
                 return string.IsNullOrWhiteSpace(description) ? name : $"{name}, {description}";
             }
 
-            return new ListSource(
-                count: () => People().Count,
-                textAt: index =>
+            void TalkTo(object person)
+            {
+                ReflectionAccess.InvokeParameterlessMethod(person, "ExecuteSetAsContextMenuItem", log);
+                if (!(ReflectionAccess.ReadProperty<object>(viewModel, "ContextList", log)
+                    is System.Collections.IList actions) || actions.Count == 0 || actions[0] == null)
                 {
-                    var people = People();
-                    return index >= 0 && index < people.Count ? TextFor(people[index]) : "Unnamed item";
-                },
-                isDisabledAt: _ => false,
-                isHiddenAt: _ => false,
-                activateAt: index =>
+                    log.Info("People panel: no context actions for the focused person.");
+                    return;
+                }
+
+                object talk = actions[0]!;
+                string actionText = ReflectionAccess.ReadProperty<string>(talk, "ActionText", log) ?? "action";
+                if (!ReflectionAccess.ReadProperty<bool>(talk, "IsEnabled", log))
                 {
-                    var people = People();
-                    if (index < 0 || index >= people.Count)
-                    {
-                        return;
-                    }
+                    log.Info($"People panel: '{actionText}' is disabled for this person.");
+                    return;
+                }
 
-                    object person = people[index];
-                    ReflectionAccess.InvokeParameterlessMethod(person, "ExecuteSetAsContextMenuItem", log);
-                    if (!(ReflectionAccess.ReadProperty<object>(viewModel, "ContextList", log)
-                        is System.Collections.IList actions) || actions.Count == 0 || actions[0] == null)
-                    {
-                        log.Info("People panel: no context actions for the focused person.");
-                        return;
-                    }
+                ReflectionAccess.InvokeParameterlessMethod(talk, "ExecuteAction", log);
+                log.Debug($"People panel: invoked '{actionText}'.");
+            }
 
-                    object talk = actions[0]!;
-                    string actionText = ReflectionAccess.ReadProperty<string>(talk, "ActionText", log) ?? "action";
-                    if (!ReflectionAccess.ReadProperty<bool>(talk, "IsEnabled", log))
-                    {
-                        log.Info($"People panel: '{actionText}' is disabled for this person.");
-                        return;
-                    }
-
-                    ReflectionAccess.InvokeParameterlessMethod(talk, "ExecuteAction", log);
-                    log.Debug($"People panel: invoked '{actionText}'.");
-                },
-                itemAt: index =>
+            List<PanelRow> BuildRows()
+            {
+                var rows = new List<PanelRow>();
+                bool fortification = ReflectionAccess.ReadProperty<bool>(viewModel, "IsFortification", log);
+                AddStat(rows, fortification ? "Prosperity" : "Hearths", "ProsperityLbl", "ProsperityChangeAmount");
+                AddStat(rows, "Militia", "MilitasLbl", "MilitiaChangeAmount");
+                AddStat(rows, "Garrison", "GarrisonLbl", "GarrisonChangeAmount");
+                AddStat(rows, "Walls level", "WallsLbl", null);
+                AddStat(rows, "Loyalty", "LoyaltyLbl", "LoyaltyChangeAmount");
+                AddStat(rows, "Security", "SecurityLbl", "SecurityChangeAmount");
+                AddStat(rows, "Food", "RemainingFoodText", "FoodChangeAmount");
+                if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsCrimeEnabled", log))
                 {
-                    var people = People();
-                    return index >= 0 && index < people.Count ? people[index] : null;
-                });
+                    AddStat(rows, "Your crime rating", "CrimeLbl", "CrimeChangeAmount");
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsShipyardEnabled", log))
+                {
+                    AddStat(rows, "Shipyard", "ShipyardLbl", null);
+                }
+
+                foreach (object issue in KingdomItems(viewModel, "IssueList", log))
+                {
+                    object item = issue;
+                    string text = ReflectionAccess.ReadProperty<string>(item, "Text", log) ?? string.Empty;
+                    if (!string.IsNullOrWhiteSpace(text))
+                    {
+                        rows.Add(new PanelRow(text: () => $"Issue: {text}"));
+                    }
+                }
+
+                foreach (object person in KingdomItems(viewModel, "CharacterList", log))
+                {
+                    object item = person;
+                    rows.Add(new PanelRow(
+                        text: () => PersonText(item),
+                        activate: () => TalkTo(item),
+                        item: () => item));
+                }
+
+                return rows;
+            }
+
+            return RowsToSource(BuildRows);
         }
 
         private static ListSource? CreateRecruitmentSource(object viewModel, Services.LogService log)
@@ -3670,10 +3710,11 @@ namespace BannerlordAccess.Narration
             // panel; Space talks to the focused person.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.SettlementMenuOverlayVM",
-                new ScreenDescriptor("People here")
+                new ScreenDescriptor("Settlement panel")
                 {
                     IsAuxiliary = true,
-                    AttachHint = "Space talks to the focused person. Tab returns to the menu.",
+                    AttachHint = "Browse the settlement's numbers, issues, and people. "
+                        + "Space talks to the focused person. Tab returns to the menu.",
                     CustomListSource = CreateSettlementPeopleSource,
                 });
 
