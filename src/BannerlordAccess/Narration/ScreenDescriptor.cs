@@ -168,6 +168,15 @@ namespace BannerlordAccess.Narration
         public bool SuppressTabFocusCycle { get; set; }
 
         /// <summary>
+        /// Where this screen sits when surfaces stack: a context loading later slots
+        /// BENEATH any live context with a strictly higher priority. Map encounters
+        /// load the conversation first and the encounter menu over it while the
+        /// conversation remains the game's interactive surface — conversations carry
+        /// a high priority so they keep the keys until they end.
+        /// </summary>
+        public int StackPriority { get; set; }
+
+        /// <summary>
         /// String properties on the ViewModel itself, spoken (in order) right after the screen
         /// name when the screen attaches — the body of a popup/notice. Read live on every use.
         /// An entry may be gated by a bool: "IsDead?DeceasedText" speaks DeceasedText only

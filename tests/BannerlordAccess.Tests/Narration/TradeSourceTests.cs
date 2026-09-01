@@ -48,6 +48,34 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeTradeItem> LeftItemListVM { get; } = new List<FakeTradeItem>();
 
             public List<FakeTradeItem> RightItemListVM { get; } = new List<FakeTradeItem>();
+
+            public bool IsCivilianMode { get; set; }
+
+            public bool IsStealthMode { get; set; }
+
+            public int FilterNoneCalls { get; private set; }
+
+            public int FilterWeaponsCalls { get; private set; }
+
+            public void ExecuteFilterNone() => FilterNoneCalls++;
+
+            public void ExecuteFilterWeapons() => FilterWeaponsCalls++;
+
+            public void ExecuteFilterArmors()
+            {
+            }
+
+            public void ExecuteFilterShieldsAndRanged()
+            {
+            }
+
+            public void ExecuteFilterMounts()
+            {
+            }
+
+            public void ExecuteFilterMisc()
+            {
+            }
         }
 
         private readonly LogService _log = new LogService(new FakeLogSink());
@@ -61,17 +89,23 @@ namespace BannerlordAccess.Tests.Narration
             return trade;
         }
 
+        // The list layout: [0] filter row, [1] equipment set row, [2] their header,
+        // [3..] their items, your header, your items, "Equipped:" and twelve slots.
         [Fact]
-        public void BothSidesBrowse_WithHeadersAndTheirOwnWording()
+        public void BothSidesBrowse_WithControlRowsHeadersAndTheirOwnWording()
         {
             var source = KnownScreens.CreateTradeSource(TradeWithGrainBothSides(), _log)!;
 
-            Assert.Equal(5, source.Count());
-            Assert.Equal("Parasemnos: 1 goods", source.TextAt(0));
-            Assert.Equal("Grain, cost 12, stock 40", source.TextAt(1));
-            Assert.Equal("Your items: 2", source.TextAt(2));
-            Assert.Equal("Grain, price 12, you have 3", source.TextAt(3));
-            Assert.Equal("Hunting Bow, price 190, you have 1", source.TextAt(4));
+            Assert.Equal(20, source.Count());
+            Assert.Equal("Filter: Everything, 1 of 6", source.TextAt(0));
+            Assert.Equal("Equipment set: battle", source.TextAt(1));
+            Assert.Equal("Parasemnos: 1 goods", source.TextAt(2));
+            Assert.Equal("Grain, cost 12, stock 40", source.TextAt(3));
+            Assert.Equal("Your items: 2", source.TextAt(4));
+            Assert.Equal("Grain, price 12, you have 3", source.TextAt(5));
+            Assert.Equal("Hunting Bow, price 190, you have 1", source.TextAt(6));
+            Assert.Equal("Equipped:", source.TextAt(7));
+            Assert.Equal("Head: empty", source.TextAt(8));
         }
 
         [Fact]
@@ -80,10 +114,10 @@ namespace BannerlordAccess.Tests.Narration
             var trade = TradeWithGrainBothSides();
             var source = KnownScreens.CreateTradeSource(trade, _log)!;
 
-            Assert.NotNull(source.AdjustAt!(1, +1));
+            Assert.NotNull(source.AdjustAt!(3, +1));
             Assert.Equal(1, trade.LeftItemListVM[0].Bought);
 
-            Assert.NotNull(source.AdjustAt!(1, -1));
+            Assert.NotNull(source.AdjustAt!(3, -1));
             Assert.Equal(1, trade.LeftItemListVM[0].Sold);
         }
 
@@ -94,7 +128,7 @@ namespace BannerlordAccess.Tests.Narration
             trade.RightItemListVM.Clear();
             var source = KnownScreens.CreateTradeSource(trade, _log)!;
 
-            Assert.Equal("You have none to give back.", source.AdjustAt!(1, -1));
+            Assert.Equal("You have none to give back.", source.AdjustAt!(3, -1));
             Assert.Equal(0, trade.LeftItemListVM[0].Sold);
         }
 
@@ -104,16 +138,28 @@ namespace BannerlordAccess.Tests.Narration
             var trade = TradeWithGrainBothSides();
             var source = KnownScreens.CreateTradeSource(trade, _log)!;
 
-            source.ActivateAt(3); // Space on your grain: sell one
+            source.ActivateAt(5); // Space on your grain: sell one
             Assert.Equal(1, trade.RightItemListVM[0].Sold);
-            Assert.NotNull(source.AdjustAt!(3, -1)); // Left: sell one more
+            Assert.NotNull(source.AdjustAt!(5, -1)); // Left: sell one more
             Assert.Equal(2, trade.RightItemListVM[0].Sold);
-            Assert.NotNull(source.AdjustAt!(3, +1)); // Right: buy one back (they stock grain)
+            Assert.NotNull(source.AdjustAt!(5, +1)); // Right: buy one back (they stock grain)
             Assert.Equal(1, trade.RightItemListVM[0].Bought);
 
             // The bow is yours alone: nothing to buy back.
-            Assert.Equal("They have none to sell.", source.AdjustAt!(4, +1));
+            Assert.Equal("They have none to sell.", source.AdjustAt!(6, +1));
             Assert.Equal(0, trade.RightItemListVM[1].Bought);
+        }
+
+        [Fact]
+        public void TheFilterRow_CyclesTheGameFilters()
+        {
+            var trade = TradeWithGrainBothSides();
+            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+
+            Assert.Equal("Filter: Weapons", source.AdjustAt!(0, +1));
+            Assert.Equal(1, trade.FilterWeaponsCalls);
+            Assert.Equal("Filter: Everything", source.AdjustAt!(0, -1));
+            Assert.Equal(1, trade.FilterNoneCalls);
         }
     }
 }

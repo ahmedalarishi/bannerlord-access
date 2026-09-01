@@ -333,7 +333,17 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            _contexts.Add(context);
+            // A lower-priority surface loading later slots BENEATH any live
+            // higher-priority one (the encounter menu loads over the conversation
+            // while the conversation stays the game's interactive surface).
+            int insertAt = _contexts.Count;
+            while (insertAt > 0
+                && _contexts[insertAt - 1].Descriptor.StackPriority > descriptor.StackPriority)
+            {
+                insertAt--;
+            }
+
+            _contexts.Insert(insertAt, context);
             _log.Info($"Screen narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
             _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
 

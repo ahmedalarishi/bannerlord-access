@@ -434,6 +434,14 @@ namespace BannerlordAccess.Narration
 
             AppendScoreboardSide(parts, viewModel, "Defenders", log);
             AppendScoreboardSide(parts, viewModel, "Attackers", log);
+            if (isOver && parts.Count > 0)
+            {
+                // Both scoreboard views map Confirm to ExecuteQuitAction once the battle
+                // is over (decompile-verified), and without this line
+                // nothing says so.
+                parts.Add("Press Enter to continue");
+            }
+
             return parts.Count == 0 ? null : string.Join(". ", parts) + ".";
         }
 
@@ -3247,9 +3255,66 @@ namespace BannerlordAccess.Narration
                     item: () => item);
             }
 
+            // Our cursor over the game's filter tabs (the game exposes only the six
+            // parameterless ExecuteFilter methods, no readable state; the game's own
+            // Q/E tab keys can move its filter without us knowing — documented).
+            int filterIndex = 0;
+            (string Label, string Method)[] filters =
+            {
+                ("Everything", "ExecuteFilterNone"),
+                ("Weapons", "ExecuteFilterWeapons"),
+                ("Armors", "ExecuteFilterArmors"),
+                ("Shields and ranged", "ExecuteFilterShieldsAndRanged"),
+                ("Mounts", "ExecuteFilterMounts"),
+                ("Miscellaneous", "ExecuteFilterMisc"),
+            };
+
+            string EquipmentSetName()
+            {
+                if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsCivilianMode", log))
+                {
+                    return "civilian";
+                }
+
+                return ReflectionAccess.ReadProperty<bool>(viewModel, "IsStealthMode", log)
+                    ? "stealth"
+                    : "battle";
+            }
+
             List<PanelRow> BuildRows()
             {
-                var rows = new List<PanelRow>();
+                var rows = new List<PanelRow>
+                {
+                    new PanelRow(
+                        text: () => $"Filter: {filters[filterIndex].Label}, {filterIndex + 1} of {filters.Length}",
+                        adjust: direction =>
+                        {
+                            filterIndex = ((filterIndex + direction) % filters.Length + filters.Length)
+                                % filters.Length;
+                            ReflectionAccess.InvokeParameterlessMethod(
+                                viewModel, filters[filterIndex].Method, log);
+                            return $"Filter: {filters[filterIndex].Label}";
+                        }),
+                    new PanelRow(
+                        text: () => $"Equipment set: {EquipmentSetName()}",
+                        adjust: direction =>
+                        {
+                            // battle -> civilian -> stealth, the game's own three sets
+                            // (War Sails; ExecuteSelect*Outfit decompile-verified).
+                            string[] order = { "battle", "civilian", "stealth" };
+                            int current = Array.IndexOf(order, EquipmentSetName());
+                            int target = ((current + direction) % order.Length + order.Length) % order.Length;
+                            string method = target switch
+                            {
+                                1 => "ExecuteSelectCivilianOutfit",
+                                2 => "ExecuteSelectStealthOutfit",
+                                _ => "ExecuteSelectBattleOutfit",
+                            };
+                            ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log);
+                            return $"Equipment set: {EquipmentSetName()}";
+                        }),
+                };
+
                 var theirs = KingdomItems(viewModel, "LeftItemListVM", log);
                 string owner = Text(viewModel, "LeftInventoryOwnerName");
                 rows.Add(new PanelRow(text: () =>
@@ -3264,6 +3329,26 @@ namespace BannerlordAccess.Narration
                 foreach (object item in yours)
                 {
                     rows.Add(ItemRow(item, theirSide: false));
+                }
+
+                rows.Add(new PanelRow(text: () => "Equipped:"));
+                foreach ((string slotProperty, string label) in new[]
+                {
+                    ("CharacterHelmSlot", "Head"), ("CharacterCloakSlot", "Cape"),
+                    ("CharacterTorsoSlot", "Body"), ("CharacterGloveSlot", "Gloves"),
+                    ("CharacterBootSlot", "Boots"), ("CharacterWeapon1Slot", "Weapon 1"),
+                    ("CharacterWeapon2Slot", "Weapon 2"), ("CharacterWeapon3Slot", "Weapon 3"),
+                    ("CharacterWeapon4Slot", "Weapon 4"), ("CharacterBannerSlot", "Banner"),
+                    ("CharacterMountSlot", "Mount"), ("CharacterMountArmorSlot", "Mount armor"),
+                })
+                {
+                    string slot = slotProperty;
+                    string slotLabel = label;
+                    rows.Add(new PanelRow(text: () =>
+                    {
+                        string item = Text(viewModel, $"{slot}.ItemDescription");
+                        return $"{slotLabel}: {(item.Length > 0 ? item : "empty")}";
+                    }));
                 }
 
                 return rows;
@@ -3570,6 +3655,10 @@ namespace BannerlordAccess.Narration
                     SuppressEnterActivation = true,
                     SuppressBareSpaceActivation = true,
                     DigitItemActivation = true,
+                    // Map encounters load the conversation FIRST and the encounter menu
+                    // OVER it while the conversation stays the interactive surface —
+                    // priority keeps the conversation on top of our stack until it ends.
+                    StackPriority = 10,
                 });
 
             registry.Register(
@@ -3599,6 +3688,10 @@ namespace BannerlordAccess.Narration
                     SuppressEnterActivation = true,
                     SuppressBareSpaceActivation = true,
                     DigitItemActivation = true,
+                    // Map encounters load the conversation FIRST and the encounter menu
+                    // OVER it while the conversation stays the interactive surface —
+                    // priority keeps the conversation on top of our stack until it ends.
+                    StackPriority = 10,
                 });
 
             // Inventory / trade (movie 'Inventory'), v2: BOTH sides in one list — their
@@ -3613,12 +3706,24 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "LeftInventoryOwnerName" },
                     DynamicAttachHint = (viewModel, log) =>
                     {
-                        int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
                         // Enter and Escape are NOT equivalent (decompile-verified):
                         // Confirm runs ExecuteCompleteTranstactions (keeps purchases),
                         // Exit runs ExecuteResetAndCompleteTranstactions (reverts them).
+                        // Loot and stash use the same screen without money changing
+                        // hands (IsTrading false) — the verbs adapt (field round 56).
+                        bool trading = ReflectionAccess.ReadProperty<bool>(viewModel, "IsTrading", log);
+                        if (!trading)
+                        {
+                            return "Up and down browse. Space takes one from their side or "
+                                + "stores one from yours. Right takes one, Left gives one back. "
+                                + "Left and Right on the top rows change the filter and your "
+                                + "equipment set. Enter confirms, Escape cancels.";
+                        }
+
+                        int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
                         return $"Your gold: {gold}. Up and down browse their goods and your items. "
                             + "Space buys or sells one. Right takes one, Left gives one back. "
+                            + "Left and Right on the top rows change the filter and your equipment set. "
                             + "Enter completes the trade, Escape cancels it.";
                     },
                     CustomListSource = CreateTradeSource,
@@ -3927,6 +4032,50 @@ namespace BannerlordAccess.Narration
                         + "Right reads a number's breakdown. Space talks to the focused person. "
                         + "Slash returns to the menu.",
                     CustomListSource = CreateSettlementPeopleSource,
+                });
+
+            // The encounter side panel (movie 'EncounterOverlay', field-found): who is
+            // fighting whom when parties meet — attackers and defenders as browsable
+            // rows. Auxiliary like the settlement panel: Slash reaches it.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.EncounterMenuOverlayVM",
+                new ScreenDescriptor("Encounter panel")
+                {
+                    IsAuxiliary = true,
+                    AttachHint = "Browse the sides of this encounter. Slash returns to the menu.",
+                    CustomListSource = (viewModel, log) =>
+                    {
+                        List<PanelRow> BuildRows()
+                        {
+                            var rows = new List<PanelRow>();
+                            foreach ((string listProperty, string header) in new[]
+                            {
+                                ("AttackerPartyList", "Attackers"), ("DefenderPartyList", "Defenders"),
+                            })
+                            {
+                                var parties = KingdomItems(viewModel, listProperty, log);
+                                rows.Add(new PanelRow(text: () => $"{header}: {parties.Count}"));
+                                foreach (object party in parties)
+                                {
+                                    object item = party;
+                                    rows.Add(new PanelRow(text: () =>
+                                    {
+                                        string name = ReflectionAccess.ReadProperty<string>(
+                                            item, "NameText", log) ?? "Party";
+                                        string? detail = ReflectionAccess.ReadProperty<string>(
+                                            item, "DescriptionText", log);
+                                        return string.IsNullOrWhiteSpace(detail)
+                                            ? name
+                                            : $"{name}, {detail}";
+                                    }));
+                                }
+                            }
+
+                            return rows;
+                        }
+
+                        return RowsToSource(BuildRows);
+                    },
                 });
 
             // Settlement/encounter text menus (movie 'GameMenu') — the campaign's main

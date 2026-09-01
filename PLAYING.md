@@ -204,7 +204,28 @@ have 3".
 
 The counts on the re-read are your receipt. Important: Enter completes the trade and
 keeps everything; Escape cancels and reverts it all. The opening announcement tells
-you the merchant's name and your gold. Category filters are planned next.
+you the merchant's name and your gold. Looting and your town stash use the same
+screen without money: there the verbs become take and store, and Enter simply
+confirms.
+
+Two control rows sit at the very top of the list:
+
+- "Filter": Left and Right cycle the game's item categories, everything, weapons,
+  armors, shields and ranged, mounts, and miscellaneous, narrowing both lists. The
+  game's own Q and E keys also switch filters silently.
+- "Equipment set": Left and Right switch your character between the battle, civilian,
+  and stealth outfits.
+
+After your items, an "Equipped" section reads what your character is wearing, slot by
+slot: head, cape, body, gloves, boots, four weapon slots, banner, mount, and mount
+armor, each naming the item or saying "empty". Changing what is equipped from the
+keyboard is planned next.
+
+When you meet a party on the map, the conversation is the live surface: browse its
+answers with the arrows and choose with the number keys, exactly like any other
+conversation. The encounter's side panel, who is attacking and who is defending, is
+one press of Slash away. After sending your troops to fight without you, the battle
+results read out and end with "Press Enter to continue"; Enter dismisses them.
 
 In settlement menus, a side panel holds the settlement's numbers and its people: press
 Slash to move between the menu and the settlement panel, then browse with the arrows.
