@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <!-- Pinned to the installed game build: Native v1.4.7, changeset 117484 (verified from Version.xml / package_info.txt). -->
-    <GameVersion>1.4.7.117484</GameVersion>
+    <!-- Pinned to the installed game build: Native v1.4.8, changeset 119303 (verified from Version.xml / package_info.txt). -->
+    <GameVersion>1.4.8.119303</GameVersion>
   </PropertyGroup>
 </Project>

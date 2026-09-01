@@ -878,7 +878,7 @@ Field round deliveries:
 
 ## CURRENT STATE (refreshed 2026-09-01, through round 58) — read this first in a new session
 
-**Everything below this section is history/detail; this is the live snapshot. 443 offline tests green. Game: v1.4.8 (changeset 119303), runtime-verified; compile pin still 1.4.7 reference assemblies (see Open items). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
+**Everything below this section is history/detail; this is the live snapshot. 443 offline tests green. Game: v1.4.8 (changeset 119303); compile pin bumped to the matching 1.4.8.119303 reference assemblies (2026-09-01 — restored, built warnings-as-errors clean, all tests green: zero breaking API changes in our surface). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
 
 **The two headline arcs since the last snapshot**: (1) **DYNAMIC NAVIGATION (rounds 46-48, field-confirmed "working perfectly")** — mission guidance follows the game's own navmesh paths: announcements speak the next turn and true walking distance, M snaps the player onto the route with automatic next-leg announcements at reached corners, Comma keeps the straight-line aiming turn, and the seven-week arrow-key mirror was found and fixed (our words were right; the arrows turned the wrong way — see the self-consistent-mirror cautionary tale). Auto-walk is REJECTED on principle: guide, don't handhold. (2) **FULL MANAGEMENT DEPTH** — the kingdom screen with elections, trade with selling/filters/equipping/item stats, clan party roles, troop upgrades and prisoner recruitment, settlement stats with hover breakdowns, plus the ambient layer (news banners, the message log, scene notifications) and the encounter/conversation stacking fix.
 
@@ -909,7 +909,7 @@ Field round deliveries:
 **Armed diagnostics awaiting field verdicts**: (a) the portrait-lock leak's exact source — every popup open now logs its character; (b) the arena leaderboard press — every list activation now logs; (c) the sentry's "Cleared a stuck game popup." confirms self-healing worked.
 
 **Open items**:
-- **Bump `Directory.Build.props` GameVersion to 1.4.8.119303 when BUTR publishes the reference assemblies** (nuget still tops out at 1.4.7.117484) and recompile — warnings-as-errors will surface any breaking API change instantly.
+- ~~Bump GameVersion to 1.4.8.119303~~ DONE (2026-09-01, session 5): BUTR published it; pin bumped, clean build, 443 green.
 - The user flagged a future design tweak for the quest journal — ask what they have in mind when it surfaces.
 - Mission-letter keys vs settlement-scene panel keys: leave as-is until a conflict is field-proven (user directive).
 - Steam-native launch for sighted parity (pre-seed LauncherData.xml vs a one-time Steam launch-options line) — decision deferred since July.
