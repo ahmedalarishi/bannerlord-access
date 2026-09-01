@@ -135,6 +135,10 @@ namespace BannerlordAccess.Narration
                         ReflectionAccess.InvokeParameterlessMethod(item, descriptor.ItemActivateMethod, log);
                     }
 
+                    // Field diagnosability: an activation that visibly "does nothing"
+                    // (the arena leaderboard report) is attributable from the log alone.
+                    log.Debug($"Activated '{descriptor.ScreenName}' item {index} "
+                        + $"via {descriptor.ItemActivateToggleProperty ?? descriptor.ItemActivateMethod}.");
                     return null;
                 }),
                 itemAt: index => Guard<object?>(log, "item access", null, () => ItemAt(index)),

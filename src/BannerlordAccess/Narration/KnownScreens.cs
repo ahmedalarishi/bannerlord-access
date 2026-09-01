@@ -563,11 +563,18 @@ namespace BannerlordAccess.Narration
 
             void TalkTo(object person)
             {
+                // Setting the context item fires OnCharacterPortraitPopUpOpened, which
+                // PAUSES AND LOCKS campaign time (decompile-verified — the field rounds'
+                // leaked "Time is locked by the game"). Executing a context action fires
+                // the matching Closed/unlock; every path that does NOT execute one must
+                // close the context itself (ExecuteOnOverlayClosed is guarded, so an
+                // extra close is a safe no-op).
                 ReflectionAccess.InvokeParameterlessMethod(person, "ExecuteSetAsContextMenuItem", log);
                 if (!(ReflectionAccess.ReadProperty<object>(viewModel, "ContextList", log)
                     is System.Collections.IList actions) || actions.Count == 0 || actions[0] == null)
                 {
                     log.Info("People panel: no context actions for the focused person.");
+                    ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteOnOverlayClosed", log);
                     return;
                 }
 
@@ -576,6 +583,7 @@ namespace BannerlordAccess.Narration
                 if (!ReflectionAccess.ReadProperty<bool>(talk, "IsEnabled", log))
                 {
                     log.Info($"People panel: '{actionText}' is disabled for this person.");
+                    ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteOnOverlayClosed", log);
                     return;
                 }
 
@@ -883,8 +891,69 @@ namespace BannerlordAccess.Narration
             return builder.ToString();
         }
 
+        /// <summary>Marks a clan party ROLE row in the flattened clan list (Left/Right assign).</summary>
+        private const int RoleSection = -2;
+
         private static ListSource? CreateClanSource(object viewModel, Services.LogService log)
         {
+            string RoleText(object role)
+            {
+                string name = ReflectionAccess.ReadProperty<string>(role, "Name", log) ?? "Role";
+                string? owner = ReflectionAccess.ReadProperty<string>(role, "EffectiveOwner.Member.Name", log);
+                string text = $"{name}: {(string.IsNullOrWhiteSpace(owner) ? "not assigned" : owner)}";
+                string? effects = ReflectionAccess.ReadProperty<string>(role, "AssignedMemberEffects", log);
+                if (!string.IsNullOrWhiteSpace(effects))
+                {
+                    text += $", {effects}";
+                }
+
+                return text;
+            }
+
+            // Left/Right on a role row walks the game's own candidate list and assigns
+            // through ExecuteAssignHeroToRole — exactly what the sighted dropdown does.
+            // The "remove assignee" candidate reads as "not assigned".
+            string? AdjustRole(object role, int direction)
+            {
+                if (!ReflectionAccess.ReadProperty<bool>(role, "IsEnabled", log))
+                {
+                    string? reason = ReflectionAccess.ReadPropertyAsText(role, "DisabledHint.HintText", log);
+                    return reason ?? "This role cannot be changed.";
+                }
+
+                var candidates = KingdomItems(role, "Members", log);
+                if (candidates.Count == 0)
+                {
+                    return "No one is available for this role.";
+                }
+
+                object? currentOwner = ReflectionAccess.ReadProperty<object>(role, "EffectiveOwner.Member", log);
+                int currentIndex = -1;
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    object? member = ReflectionAccess.ReadProperty<object>(candidates[i], "Member", log);
+                    if (member != null && ReferenceEquals(member, currentOwner))
+                    {
+                        currentIndex = i;
+                        break;
+                    }
+                }
+
+                int target = ((currentIndex + direction) % candidates.Count + candidates.Count)
+                    % candidates.Count;
+                object chosen = candidates[target];
+                ReflectionAccess.InvokeParameterlessMethod(chosen, "ExecuteAssignHeroToRole", log);
+                string announcement = RoleText(role);
+                string? skillName = ReflectionAccess.ReadPropertyAsText(chosen, "RelevantSkill.Name", log);
+                if (skillName != null)
+                {
+                    int skillValue = ReflectionAccess.ReadProperty<int>(chosen, "RelevantSkillValue", log);
+                    announcement += $", {skillName} {skillValue}";
+                }
+
+                return announcement;
+            }
+
             void AddSummaryRows(
                 List<(string?, object?, int, bool)> flat,
                 (string LabelProperty, string Fallback, string ValueProperty, bool LabelIncludesValue)[] rows)
@@ -982,6 +1051,17 @@ namespace BannerlordAccess.Narration
                             if (item != null)
                             {
                                 flat.Add((null, item, sectionIndex, false));
+                                if (sectionIndex == 2)
+                                {
+                                    // The player's own parties carry assignable ROLES
+                                    // (quartermaster, scout, engineer, surgeon — the
+                                    // sighted dropdowns; user request). Section -2 marks
+                                    // a role row; Left/Right cycle the candidates.
+                                    foreach (object role in KingdomItems(item, "Roles", log))
+                                    {
+                                        flat.Add((null, role, RoleSection, false));
+                                    }
+                                }
                             }
                         }
                     }
@@ -1046,6 +1126,11 @@ namespace BannerlordAccess.Narration
                     return entry.FixedText ?? "Entry";
                 }
 
+                if (entry.Section == RoleSection)
+                {
+                    return RoleText(entry.Item);
+                }
+
                 var section = ClanSections[entry.Section];
                 string name = ReflectionAccess.ReadProperty<string>(entry.Item, "Name", log) ?? "Entry";
                 var parts = new List<string> { name };
@@ -1087,7 +1172,18 @@ namespace BannerlordAccess.Narration
                     var flat = Flatten();
                     return index >= 0 && index < flat.Count ? TextFor(flat[index]) : "Unnamed item";
                 },
-                isDisabledAt: _ => false,
+                isDisabledAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return false;
+                    }
+
+                    (_, object? item, int sectionIndex, _) = flat[index];
+                    return sectionIndex == RoleSection && item != null
+                        && !ReflectionAccess.ReadProperty<bool>(item, "IsEnabled", log);
+                },
                 isHiddenAt: _ => false,
                 activateAt: index =>
                 {
@@ -1098,9 +1194,9 @@ namespace BannerlordAccess.Narration
                     }
 
                     (string? fixedText, object? item, int sectionIndex, _) = flat[index];
-                    if (fixedText != null || item == null)
+                    if (fixedText != null || item == null || sectionIndex == RoleSection)
                     {
-                        return; // summary rows carry no action
+                        return; // summary and role rows act on Left/Right, not Space
                     }
 
                     var section = ClanSections[sectionIndex];
@@ -1129,6 +1225,19 @@ namespace BannerlordAccess.Narration
                 {
                     var flat = Flatten();
                     return index >= 0 && index < flat.Count ? flat[index].Item : null;
+                },
+                adjustAt: (index, direction) =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return null;
+                    }
+
+                    (_, object? item, int sectionIndex, _) = flat[index];
+                    return sectionIndex == RoleSection && item != null
+                        ? AdjustRole(item, direction)
+                        : null;
                 });
         }
 
@@ -3587,6 +3696,7 @@ namespace BannerlordAccess.Narration
                     AttachHint = "Up and down browse the clan's members, parties, fiefs, and income. "
                         + "Space acts on the focused entry where an action exists: talk to a member, "
                         + "change a party's leader, send members to a fief, manage a workshop. "
+                        + "On a party's role rows, Left and Right change who holds the role. "
                         + "Enter or Escape closes.",
                     CustomListSource = CreateClanSource,
                     SuppressEnterActivation = true,
@@ -4047,6 +4157,26 @@ namespace BannerlordAccess.Narration
                         ("Decision", "IsActive", KingdomDecisionDescriptor()),
                         ("GiftFief", "IsOpen", KingdomGiftFiefDescriptor()),
                     },
+                });
+
+            // The arena's tournament leaderboard (movie 'GameMenuTournamentLeaderboard',
+            // opened from the town arena menu): champions with their rank and victory
+            // counts. The view maps both Confirm and Exit to close (decompile-verified),
+            // so Enter or Escape leaves it.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TournamentLeaderboard.TournamentLeaderboardVM",
+                new ScreenDescriptor("Leaderboard")
+                {
+                    AnnounceProperties = new[] { "TitleText" },
+                    AttachHint = "Up and down browse champions. Enter or Escape closes.",
+                    ListPropertyName = "Entries",
+                    ItemTextProperty = "Name",
+                    ItemTextExtraParts = new[]
+                    {
+                        ("rank", "RankText", false),
+                        ("victories", "Victories", false),
+                    },
+                    SuppressEnterActivation = true,
                 });
 
             // Army management (movie 'ArmyManagement'): its own layer over the kingdom

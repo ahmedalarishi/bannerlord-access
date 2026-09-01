@@ -317,6 +317,12 @@ Space acts on the focused entry where the game offers an action:
 - On a fief: send clan members there.
 - On a workshop or alley: manage it.
 
+Under each of your own parties, its role rows follow: quartermaster, scout, engineer,
+and surgeon, each read as "Scout: Ellea" with the role's current effects, or "not
+assigned". Press Left or Right on a role row to walk through the candidates; each
+assignment announces the new holder and their relevant skill, for example "Scout:
+Ellea, Scouting 45". One of the candidates is always "not assigned" to clear the role.
+
 Actions that need a choice open the game's selection popup, which reads its question
 and browses as a list of candidates. Space selects a candidate and reads what the
 selection will do; Enter confirms it, Escape cancels. When nothing happens on Space,
