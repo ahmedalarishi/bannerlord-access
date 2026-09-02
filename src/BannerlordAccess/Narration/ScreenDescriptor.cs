@@ -205,6 +205,13 @@ namespace BannerlordAccess.Narration
         public Func<object, LogService, string?>? ItemEncyclopediaLink { get; set; }
 
         /// <summary>
+        /// When true, Ctrl/Shift held with Left/Right multiply the adjust step
+        /// (thousands/hundreds) — the signed step reaches AdjustAt whole. Off by
+        /// default so value screens keep their exact one-step behavior.
+        /// </summary>
+        public bool AdjustMagnitudes { get; set; }
+
+        /// <summary>
         /// Where this screen sits when surfaces stack: a context loading later slots
         /// BENEATH any live context with a strictly higher priority. Map encounters
         /// load the conversation first and the encounter menu over it while the

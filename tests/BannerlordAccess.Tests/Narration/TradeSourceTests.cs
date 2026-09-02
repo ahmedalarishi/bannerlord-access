@@ -32,6 +32,10 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsTransferable { get; set; } = true;
 
+            public bool IsCivilianItem { get; set; }
+
+            public bool IsStealthItem { get; set; }
+
             public int Bought { get; private set; }
 
             public int Sold { get; private set; }
@@ -205,6 +209,23 @@ namespace BannerlordAccess.Tests.Narration
             // The bow is yours alone: nothing to buy back.
             Assert.Equal("They have none to sell.", source.AdjustAt!(7, +1));
             Assert.Equal(0, trade.RightItemListVM[1].Bought);
+        }
+
+        [Fact]
+        public void EquippingANonCivilianItemInTheCivilianSet_RefusesBeforeTheGameSilentlyWould()
+        {
+            // The game's own equip gate (IsItemEquipmentPossible) no-ops on set
+            // mismatches — round 66: "Equipped Hunting Bow." spoke over a refusal.
+            var trade = TradeWithGrainBothSides();
+            trade.IsCivilianMode = true;
+            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+
+            string? refusal = source.AlternateAt!(7); // your Hunting Bow
+            Assert.NotNull(refusal);
+            Assert.StartsWith("Hunting Bow cannot go in the civilian set", refusal);
+
+            trade.IsCivilianMode = false;
+            Assert.Null(source.AlternateAt!(7)); // battle set: falls through to equip
         }
 
         [Fact]

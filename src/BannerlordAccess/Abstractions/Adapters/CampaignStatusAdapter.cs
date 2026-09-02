@@ -50,7 +50,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                     (int)Clan.PlayerClan.Influence,
                     party.MemberRoster.TotalHealthyCount,
                     party.MemberRoster.TotalManCount,
-                    party.Party.PartySizeLimit);
+                    party.Party.PartySizeLimit,
+                    (int)party.Morale);
             });
         }
 

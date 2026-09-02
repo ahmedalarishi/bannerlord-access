@@ -42,6 +42,15 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void Resources_WithMorale_ReportsIt()
+        {
+            // Round 66 (user 5): party morale joins F7 — the map bar number.
+            Assert.Equal(
+                "Gold 50. Influence 0. Party 5 of 20. Morale 67.",
+                CampaignStatusComposer.ComposeResources(50, 0, 5, 5, 20, morale: 67));
+        }
+
+        [Fact]
         public void Location_Settlement_Traveling_Holding()
         {
             Assert.Equal("At Pravend.", CampaignStatusComposer.ComposeLocation("Pravend", isMoving: false));

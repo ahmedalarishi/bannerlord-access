@@ -62,7 +62,7 @@ Text dialogs (your family name after the hideout, save names) echo your typing: 
 On the map, these status keys are always available:
 
 - F6: date, time, and whether time is paused.
-- F7: gold, influence, party size and wounded.
+- F7: gold, influence, party size and wounded, and party morale.
 - F8: current location.
 - F9: your character's level, attributes, and top skills. Also works during character creation.
 - Ctrl plus O: re-read current objectives and tutorial hints anywhere.
@@ -97,7 +97,9 @@ pauses time until you answer; there is no way to dismiss one without choosing.
 Browse the choices with Up and Down; every choice reads its consequences with it,
 for example "Give them 100 denars. Lose 100 denars. Gain Compassionate reputation."
 Press Space to choose, then Enter to confirm. The outcome lines ("You paid 100")
-read automatically afterwards.
+read automatically afterwards. An event keeps the keyboard even when it fires just
+as you arrive somewhere and the settlement menu opens underneath — answer the
+event first, and the menu takes over when it closes.
 
 ## Missions: moving through the 3D world
 
@@ -231,7 +233,9 @@ Three control rows sit at the very top of the list:
   armors, shields and ranged, mounts, and miscellaneous, narrowing both lists. This
   row is the only keyboard path to the filters; the game binds no keys for them.
 - "Equipment set": Left and Right switch the selected character between the battle,
-  civilian, and stealth outfits.
+  civilian, and stealth outfits. Each set only accepts fitting gear: pressing U on
+  a war bow while the civilian set is active says "cannot go in the civilian set"
+  instead of pretending to equip it — switch the set to battle first.
 - "Equipping": whose equipment you are managing. Left and Right move through your
   party's heroes, you and your companions, and the switch announces the new name
   ("Inventory. Gudra the Shieldmaiden"). The game's own Q and E keys switch the
@@ -298,12 +302,16 @@ barter table: a deal built from what each side can offer, gold, items, prisoners
 and sometimes fiefs or promises. The screen announces itself as "Barter" with the
 other person's name.
 
-The list starts with the offer balance (how the deal currently weighs), then both
-sides' offerable things grouped by owner and category, and finally what each side
-has already put on the table ("Offered by..."). Press Space on anything to move it
-in or out of the offer. For gold and stacks, press Left and Right first to choose
-how much or how many, then Space to offer that amount. Some things become
-unavailable while an incompatible thing is offered; those read as disabled.
+The list starts with the offer appeal — how favorably the other side values what
+they would get against what they would give, recalculated on every change; higher
+means they are more likely to accept. Then come both sides' offerable things
+grouped by owner and category, and finally what each side has already put on the
+table ("Offered by..."). Press Space on anything to move it in or out of the offer.
+For gold and stacks, press Left and Right first to choose how much or how many —
+bare arrows step by one, Shift steps by hundreds, and Ctrl by thousands — then
+Space to offer that amount. To change an amount already offered, Space it back
+out, adjust, and Space again. Some things become unavailable while an incompatible
+thing is offered; those read as disabled.
 
 Enter proposes the deal (the other side accepts or refuses, and the outcome is
 read), Escape calls the whole thing off, and R clears the table.
@@ -613,6 +621,11 @@ Upgrading is a browse-then-commit flow, so you can compare paths before spending
 - U upgrades one troop along the previewed path and confirms it by name:
   "Upgraded one to Imperial Archer." On a troop with a single path, U upgrades
   directly, no preview needed.
+
+Prisoners are different by game rule: they can never be upgraded while captive,
+which is why their paths always read unavailable. Recruit them into your party
+first (U when the row says "recruitable now"), let them earn experience, and
+upgrade them then.
 
 Prisoner stacks read their real readiness: "3 recruitable now" means U will recruit
 one into your party right away, while "none recruitable yet" means they need more

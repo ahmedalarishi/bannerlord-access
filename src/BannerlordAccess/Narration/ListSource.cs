@@ -16,7 +16,8 @@ namespace BannerlordAccess.Narration
             Action<int> activateAt,
             Func<int, object?>? itemAt = null,
             Func<int, int, string?>? adjustAt = null,
-            Func<int, string?>? disabledReasonAt = null)
+            Func<int, string?>? disabledReasonAt = null,
+            Func<int, string?>? alternateAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -26,6 +27,7 @@ namespace BannerlordAccess.Narration
             ItemAt = itemAt;
             AdjustAt = adjustAt;
             DisabledReasonAt = disabledReasonAt;
+            AlternateAt = alternateAt;
         }
 
         public Func<int> Count { get; }
@@ -53,5 +55,13 @@ namespace BannerlordAccess.Narration
         /// only for disabled items; null or empty keeps the plain ", disabled" suffix.
         /// </summary>
         public Func<int, string?>? DisabledReasonAt { get; }
+
+        /// <summary>
+        /// The row's own U handling (round 66): index → announcement, or null to fall
+        /// back to the descriptor's ItemAlternateAction. Rows built in a source closure
+        /// can consult the HOST here (the trade screen's equipment-set mode), which a
+        /// descriptor-level per-item delegate cannot.
+        /// </summary>
+        public Func<int, string?>? AlternateAt { get; }
     }
 }

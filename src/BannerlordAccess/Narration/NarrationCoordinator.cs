@@ -1102,7 +1102,7 @@ namespace BannerlordAccess.Narration
         /// On screens whose history lives in a companion bar (encyclopedia pages),
         /// Left goes back a page instead.
         /// </summary>
-        public void AdjustCurrent(int direction)
+        public void AdjustCurrent(int direction, int magnitude = 1)
         {
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
@@ -1133,7 +1133,11 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            string? newValueText = context.AdjustAt(context.Navigator.CurrentIndex, direction);
+            // Only screens that OPT IN see magnified steps (round 66: barter gold in
+            // hundreds and thousands) — everywhere else Shift/Ctrl leave Left/Right
+            // exactly as they were.
+            int step = context.Descriptor.AdjustMagnitudes ? direction * magnitude : direction;
+            string? newValueText = context.AdjustAt(context.Navigator.CurrentIndex, step);
             if (newValueText != null)
             {
                 if (context.Descriptor.AdjustRebuildsList && context.Source != null)
@@ -1533,10 +1537,28 @@ namespace BannerlordAccess.Narration
         {
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
-            if (context == null
-                || context.Descriptor.ItemAlternateAction == null
-                || context.Source?.ItemAt == null || context.Navigator == null
+            if (context == null || context.Source == null || context.Navigator == null
                 || context.Navigator.CurrentIndex < 0)
+            {
+                return;
+            }
+
+            // The source's own per-row handler wins — rows built in a source closure
+            // can consult the HOST (the trade screen's equipment-set mode, round 66);
+            // a null result falls through to the descriptor's per-item action.
+            if (context.Source.AlternateAt != null)
+            {
+                string? handled = ReflectionAccess.Guard<string?>(_log, "row alternate action", null,
+                    () => context.Source.AlternateAt(context.Navigator.CurrentIndex));
+                if (handled != null)
+                {
+                    _playActivationSound?.Invoke();
+                    _screenReader.Announce(handled, AnnouncementPriority.Interrupt);
+                    return;
+                }
+            }
+
+            if (context.Descriptor.ItemAlternateAction == null || context.Source.ItemAt == null)
             {
                 return;
             }

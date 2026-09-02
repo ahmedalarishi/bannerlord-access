@@ -50,7 +50,9 @@ namespace BannerlordAccess.Services
             return string.IsNullOrEmpty(timeState) ? composed : $"{composed} {timeState}.";
         }
 
-        public static string ComposeResources(int gold, int influence, int partyHealthy, int partyTotal, int partyLimit)
+        public static string ComposeResources(
+            int gold, int influence, int partyHealthy, int partyTotal, int partyLimit,
+            int morale = -1)
         {
             var builder = new StringBuilder();
             builder.Append($"Gold {gold}. Influence {influence}. Party {partyTotal} of {partyLimit}");
@@ -58,6 +60,11 @@ namespace BannerlordAccess.Services
             if (wounded > 0)
             {
                 builder.Append($", {wounded} wounded");
+            }
+
+            if (morale >= 0)
+            {
+                builder.Append($". Morale {morale}");
             }
 
             builder.Append('.');

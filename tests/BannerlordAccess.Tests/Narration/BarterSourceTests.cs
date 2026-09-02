@@ -24,6 +24,10 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsMultiple { get; set; }
 
+            public int CurrentOfferedAmount { get; set; } = 1;
+
+            public int TotalItemCount { get; set; } = 1;
+
             public string CurrentOfferedAmountText { get; set; } = "1";
 
             public string TotalItemCountText { get; set; } = "1";
@@ -51,7 +55,7 @@ namespace BannerlordAccess.Tests.Narration
 
             public string RightNameLbl { get; set; } = "Polmarc";
 
-            public int ResultBarOffererPercentage { get; set; } = 40;
+            public int ResultBarOtherPercentage { get; set; } = 40;
 
             public List<FakeBarterItem> LeftGoldList { get; } = new List<FakeBarterItem>();
 
@@ -90,6 +94,8 @@ namespace BannerlordAccess.Tests.Narration
             barter.LeftGoldList.Add(new FakeBarterItem("Denars")
             {
                 IsMultiple = true,
+                CurrentOfferedAmount = 1,
+                TotalItemCount = 1500,
                 CurrentOfferedAmountText = "1",
                 TotalItemCountText = "1500",
             });
@@ -103,7 +109,7 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreateBarterSource(SimpleDeal(), _log)!;
 
             Assert.Equal(5, source.Count());
-            Assert.Equal("Offer balance: 40 percent", source.TextAt(0));
+            Assert.Equal("Offer appeal: 40 percent, higher pleases them", source.TextAt(0));
             Assert.Equal("Minarvina, gold:", source.TextAt(1));
             Assert.Equal("Denars, 1 of 1500 to offer", source.TextAt(2));
             Assert.Equal("Polmarc, items:", source.TextAt(3));
@@ -122,6 +128,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("1 of 1500 to offer", source.AdjustAt!(2, +1));
             Assert.Equal(1, barter.LeftGoldList[0].Added);
             Assert.Null(source.AdjustAt!(4, +1)); // singles have no amount spinner
+        }
+
+        [Fact]
+        public void MagnifiedSteps_WriteTheClampedAmountDirectly()
+        {
+            // Shift steps by hundreds, Ctrl by thousands (round 66: the 10,000-gold
+            // slider at one per press). The signed step arrives whole; the game's
+            // one-step spinner stays in charge of bare presses.
+            var barter = SimpleDeal();
+            var source = KnownScreens.CreateBarterSource(barter, _log)!;
+
+            Assert.NotNull(source.AdjustAt!(2, +100));
+            Assert.Equal(101, barter.LeftGoldList[0].CurrentOfferedAmount);
+            Assert.Equal(0, barter.LeftGoldList[0].Added); // direct write, not the spinner
+
+            Assert.NotNull(source.AdjustAt!(2, +1000));
+            Assert.Equal(1101, barter.LeftGoldList[0].CurrentOfferedAmount);
+
+            Assert.NotNull(source.AdjustAt!(2, +1000));
+            Assert.Equal(1500, barter.LeftGoldList[0].CurrentOfferedAmount); // clamped to the stack
+
+            Assert.NotNull(source.AdjustAt!(2, -1000));
+            Assert.Equal(500, barter.LeftGoldList[0].CurrentOfferedAmount);
         }
 
         [Fact]

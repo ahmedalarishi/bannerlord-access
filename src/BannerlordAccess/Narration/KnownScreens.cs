@@ -510,6 +510,14 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private static string? PreviewUpgradePath(object row, int direction, Services.LogService log)
         {
+            // Prisoners carry upgrade data but can never pass the XP gate (their
+            // stacks hold no troop experience — decompile-verified; field round 66's
+            // eternal "not available"): the game rule is recruit first, then train.
+            if (ReflectionAccess.ReadProperty<bool>(row, "IsRecruitablePrisoner", log))
+            {
+                return "Prisoners cannot upgrade. Recruit them into your party first.";
+            }
+
             var targets = KingdomItems(row, "Upgrades", log);
             if (targets.Count == 0)
             {
@@ -2695,7 +2703,8 @@ namespace BannerlordAccess.Narration
                 Action? activate = null,
                 Func<bool>? disabled = null,
                 Func<string?>? disabledReason = null,
-                Func<object?>? item = null)
+                Func<object?>? item = null,
+                Func<string?>? alternate = null)
             {
                 Text = text;
                 Adjust = adjust;
@@ -2703,6 +2712,7 @@ namespace BannerlordAccess.Narration
                 Disabled = disabled;
                 DisabledReason = disabledReason;
                 Item = item;
+                Alternate = alternate;
             }
 
             public Func<string> Text { get; }
@@ -2717,6 +2727,8 @@ namespace BannerlordAccess.Narration
 
             /// <summary>The live game item behind a data row (ItemFocusMethod target); null for control rows.</summary>
             public Func<object?>? Item { get; }
+
+            public Func<string?>? Alternate { get; }
         }
 
         /// <summary>Wraps a live row builder as a ListSource; rows are rebuilt on every access.</summary>
@@ -2757,6 +2769,11 @@ namespace BannerlordAccess.Narration
                 {
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].DisabledReason?.Invoke() : null;
+                },
+                alternateAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].Alternate?.Invoke() : null;
                 });
         }
 
@@ -3535,7 +3552,29 @@ namespace BannerlordAccess.Narration
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(
                         item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle", log),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsTransferable", log),
-                    item: () => item);
+                    item: () => item,
+                    // U pre-check with HOST context (round 66): the game's own equip
+                    // gate refuses non-set items silently (IsItemEquipmentPossible
+                    // no-ops), so claiming "Equipped" was a lie. A null result falls
+                    // through to the descriptor's equip handling.
+                    alternate: theirSide ? null : () =>
+                    {
+                        if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsCivilianMode", log)
+                            && !ReflectionAccess.ReadProperty<bool>(item, "IsCivilianItem", log))
+                        {
+                            return $"{Text(item, "ItemDescription")} cannot go in the civilian set. "
+                                + "Switch the Equipment set row to battle first.";
+                        }
+
+                        if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsStealthMode", log)
+                            && !ReflectionAccess.ReadProperty<bool>(item, "IsStealthItem", log))
+                        {
+                            return $"{Text(item, "ItemDescription")} cannot go in the stealth set. "
+                                + "Switch the Equipment set row first.";
+                        }
+
+                        return null;
+                    });
             }
 
             // The game's filter state is READABLE (ActiveFilterIndex) and filtering
@@ -3738,8 +3777,22 @@ namespace BannerlordAccess.Narration
                             return null;
                         }
 
-                        ReflectionAccess.InvokeParameterlessMethod(
-                            item, direction > 0 ? "ExecuteAddOffered" : "ExecuteRemoveOffered", log);
+                        // Bare arrows use the game's own one-step spinner; magnified
+                        // steps (Shift hundreds, Ctrl thousands — round 66, the
+                        // 10,000-gold slider) write the clamped amount directly.
+                        if (direction is 1 or -1)
+                        {
+                            ReflectionAccess.InvokeParameterlessMethod(
+                                item, direction > 0 ? "ExecuteAddOffered" : "ExecuteRemoveOffered", log);
+                        }
+                        else
+                        {
+                            int total = ReflectionAccess.ReadProperty<int>(item, "TotalItemCount", log);
+                            int current = ReflectionAccess.ReadProperty<int>(item, "CurrentOfferedAmount", log);
+                            int target = Math.Max(1, Math.Min(total, current + direction));
+                            ReflectionAccess.WriteProperty(item, "CurrentOfferedAmount", target, log);
+                        }
+
                         return $"{Text(item, "CurrentOfferedAmountText")} of "
                             + $"{Text(item, "TotalItemCountText")} to offer";
                     },
@@ -3754,8 +3807,13 @@ namespace BannerlordAccess.Narration
             {
                 var rows = new List<PanelRow>
                 {
-                    new PanelRow(text: () => "Offer balance: "
-                        + $"{ReflectionAccess.ReadProperty<int>(viewModel, "ResultBarOffererPercentage", log)} percent"),
+                    // ResultBarOtherPercentage is the LIVE meter (recomputed on every
+                    // transfer via SendOffer/RefreshResultBar; the Offerer twin is
+                    // never written — field round 66's frozen number): how the OTHER
+                    // side values what they get against what they give.
+                    new PanelRow(text: () => "Offer appeal: "
+                        + $"{ReflectionAccess.ReadProperty<int>(viewModel, "ResultBarOtherPercentage", log)} "
+                        + "percent, higher pleases them"),
                 };
 
                 void AddPool(string label, string listProperty)
@@ -4268,11 +4326,13 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "LeftNameLbl" },
                     AttachHint = "Up and down browse both sides' offerings and the current offer. "
                         + "Space moves the focused thing in or out of the offer. "
-                        + "Left and Right choose how many first. "
+                        + "Left and Right choose how many first, "
+                        + "Shift steps by hundreds and Ctrl by thousands. "
                         + "Enter proposes the deal, Escape calls it off, R resets.",
                     CustomListSource = CreateBarterSource,
                     StackPriority = 20,
                     SuppressEnterActivation = true,
+                    AdjustMagnitudes = true,
                 });
 
             // Inventory / trade (movie 'Inventory'), v2: BOTH sides in one list — their
@@ -4923,6 +4983,11 @@ namespace BannerlordAccess.Narration
                     ItemActivateMethod = "ExecuteSelect",
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
+                    // An incident's layer takes real input focus and must be answered;
+                    // the settlement menu that opens on arrival must not out-stack it
+                    // (field round 66: the user had to close the menu to reach the
+                    // event). Above conversations (10) and barter (20).
+                    StackPriority = 30,
                 });
 
             // Multi-selection dialogs ("Save and Exit / Exit to Main Menu" and friends):

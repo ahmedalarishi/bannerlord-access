@@ -22,6 +22,22 @@ namespace BannerlordAccess.Input
             _coordinator = coordinator;
         }
 
+        /// <summary>
+        /// Left/Right step size on screens that opt into magnitudes (barter gold,
+        /// round 66, user design): Ctrl thousands, Shift hundreds, bare ones.
+        /// </summary>
+        private static int AdjustMagnitude(bool ctrlHeld)
+        {
+            if (ctrlHeld)
+            {
+                return 1000;
+            }
+
+            bool shiftHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift)
+                             || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightShift);
+            return shiftHeld ? 100 : 1;
+        }
+
         public void Tick()
         {
             // Ctrl+O: review objectives/hints on demand — works everywhere, including
@@ -148,11 +164,11 @@ namespace BannerlordAccess.Input
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Left))
             {
-                _coordinator.AdjustCurrent(-1);
+                _coordinator.AdjustCurrent(-1, AdjustMagnitude(ctrlHeld));
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Right))
             {
-                _coordinator.AdjustCurrent(+1);
+                _coordinator.AdjustCurrent(+1, AdjustMagnitude(ctrlHeld));
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Home))
             {
