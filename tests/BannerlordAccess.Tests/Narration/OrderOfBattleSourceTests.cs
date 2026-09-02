@@ -1,0 +1,305 @@
+using System.Collections.Generic;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// The Order of Battle full pass (round 67): formations read class, count and
+    /// captain; Space selects heroes and assigns the single selected hero as
+    /// captain through the game's own ExecuteAcceptCaptain; U adds hero troops or
+    /// removes a captain; Left/Right cycle the class selector or move a class
+    /// percentage through the Weight setter; the begin row obeys CanStartMission.
+    /// </summary>
+    public class OrderOfBattleSourceTests
+    {
+        private sealed class FakeAgent
+        {
+            public FakeAgent(string name)
+            {
+                Name = name;
+            }
+
+            public string Name { get; }
+        }
+
+        private sealed class FakeHero
+        {
+            public FakeHero(string name, bool isMainHero = false)
+            {
+                Agent = new FakeAgent(name);
+                IsMainHero = isMainHero;
+            }
+
+            public FakeAgent Agent { get; }
+
+            public bool IsMainHero { get; }
+
+            public bool IsSelected { get; set; }
+
+            public bool IsDisabled { get; set; }
+
+            public bool IsShown { get; set; } = true;
+
+            public int Selections { get; private set; }
+
+            private void ExecuteSelection() => Selections++;
+        }
+
+        private sealed class FakeHint
+        {
+            public FakeHint(string text)
+            {
+                HintText = text;
+            }
+
+            public string HintText { get; }
+        }
+
+        private sealed class FakeSelectorItem
+        {
+            public FakeSelectorItem(string stringItem, string localized)
+            {
+                StringItem = stringItem;
+                Hint = new FakeHint(localized);
+            }
+
+            public string StringItem { get; }
+
+            public FakeHint Hint { get; }
+        }
+
+        private sealed class FakeSelector
+        {
+            public FakeSelectorItem SelectedItem { get; set; } = new FakeSelectorItem("Infantry", "Infantry");
+
+            public int Nexts { get; private set; }
+
+            public void ExecuteSelectNextItem()
+            {
+                Nexts++;
+                SelectedItem = new FakeSelectorItem("Ranged", "Ranged");
+            }
+
+            public void ExecuteSelectPreviousItem()
+            {
+            }
+        }
+
+        private sealed class FakeClass
+        {
+            public FakeClass(string className, int weight)
+            {
+                Class = className;
+                Weight = weight;
+            }
+
+            public string Class { get; }
+
+            public int Weight { get; set; }
+
+            public string TroopCountText { get; set; } = "12/30";
+
+            public bool IsAdjustable { get; set; } = true;
+
+            public bool IsLocked { get; set; }
+        }
+
+        private sealed class FakeFormation
+        {
+            public FakeFormation(string title)
+            {
+                TitleText = title;
+            }
+
+            public string TitleText { get; }
+
+            public bool HasFormation { get; set; } = true;
+
+            public int TroopCount { get; set; } = 24;
+
+            public bool HasCaptain { get; set; }
+
+            public FakeHero? Captain { get; set; }
+
+            public bool IsAdjustable { get; set; } = true;
+
+            public FakeHint CantAdjustHint { get; } = new FakeHint("You're not leading this battle.");
+
+            public FakeSelector FormationClassSelector { get; } = new FakeSelector();
+
+            public List<FakeClass> Classes { get; } = new List<FakeClass>();
+
+            public List<FakeHero> HeroTroops { get; } = new List<FakeHero>();
+
+            public int CaptainAccepts { get; private set; }
+
+            public int HeroTroopAccepts { get; private set; }
+
+            public void ExecuteAcceptCaptain() => CaptainAccepts++;
+
+            public void ExecuteAcceptHeroTroops() => HeroTroopAccepts++;
+        }
+
+        private sealed class FakeDeployment
+        {
+            public bool IsPlayerGeneral { get; set; } = true;
+
+            public int SelectedHeroCount { get; set; }
+
+            public FakeHero? LastSelectedHeroItem { get; set; }
+
+            public bool CanStartMission { get; set; } = true;
+
+            public FakeHint MissingFormationsHint { get; } = new FakeHint("Assign a troop type to every formation.");
+
+            public string AutoDeployText { get; set; } = "Auto Deploy";
+
+            public string BeginMissionText { get; set; } = "Ready";
+
+            public List<FakeFormation> FormationsFirstHalf { get; } = new List<FakeFormation>();
+
+            public List<FakeFormation> FormationsSecondHalf { get; } = new List<FakeFormation>();
+
+            public List<FakeHero> UnassignedHeroes { get; } = new List<FakeHero>();
+
+            public int Begins { get; private set; }
+
+            public int AutoDeploys { get; private set; }
+
+            public int PoolReturns { get; private set; }
+
+            public int Clears { get; private set; }
+
+            public void ExecuteBeginMission() => Begins++;
+
+            public void ExecuteAutoDeploy() => AutoDeploys++;
+
+            public void ExecuteAcceptHeroes() => PoolReturns++;
+
+            public void ExecuteClearHeroSelection() => Clears++;
+        }
+
+        private readonly LogService _log = new LogService(new FakeLogSink());
+
+        private static FakeDeployment TwoFormationsTwoHeroes()
+        {
+            var deployment = new FakeDeployment();
+            var first = new FakeFormation("1");
+            first.Classes.Add(new FakeClass("Infantry", 60));
+            first.Classes.Add(new FakeClass("NumberOfAllFormations", 0));
+            var second = new FakeFormation("2") { HasFormation = false };
+            deployment.FormationsFirstHalf.Add(first);
+            deployment.FormationsFirstHalf.Add(second);
+            deployment.UnassignedHeroes.Add(new FakeHero("Polmarc", isMainHero: true));
+            deployment.UnassignedHeroes.Add(new FakeHero("Gudra the Shieldmaiden"));
+            return deployment;
+        }
+
+        // Layout: [0] status, [1] selected heroes, [2] formation 1, [3] its infantry
+        // share, [4] formation 2 (not in use), [5] heroes header, [6] Polmarc,
+        // [7] Gudra, [8] auto deploy, [9] begin.
+        [Fact]
+        public void DeploymentReadsFormationsSharesHeroesAndActions()
+        {
+            var source = KnownScreens.CreateOrderOfBattleSource(TwoFormationsTwoHeroes(), _log)!;
+
+            Assert.Equal(10, source.Count());
+            Assert.Equal("You command this battle.", source.TextAt(0));
+            Assert.Equal("Selected heroes: none", source.TextAt(1));
+            Assert.Equal("Formation 1: Infantry, 24 troops, captain none", source.TextAt(2));
+            Assert.Equal("Infantry: 60 percent, 12/30 troops", source.TextAt(3));
+            Assert.Equal("Formation 2: not in use", source.TextAt(4));
+            Assert.True(source.IsDisabledAt(4));
+            Assert.Equal("Heroes to assign: 2", source.TextAt(5));
+            Assert.Equal("Polmarc, you", source.TextAt(6));
+            Assert.Equal("Gudra the Shieldmaiden", source.TextAt(7));
+            Assert.Equal("Auto Deploy", source.TextAt(8));
+            Assert.Equal("Ready", source.TextAt(9));
+        }
+
+        [Fact]
+        public void SpaceOnAHeroSelectsIt_AndSpaceOnAFormationMakesTheSingleSelectionCaptain()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            source.ActivateAt(7); // Gudra
+            Assert.Equal(1, deployment.UnassignedHeroes[1].Selections);
+
+            source.ActivateAt(2); // nothing selected yet in the fake host: skipped
+            Assert.Equal(0, deployment.FormationsFirstHalf[0].CaptainAccepts);
+
+            deployment.SelectedHeroCount = 1;
+            source.ActivateAt(2);
+            Assert.Equal(1, deployment.FormationsFirstHalf[0].CaptainAccepts);
+        }
+
+        [Fact]
+        public void UAddsSelectedHeroesAsHeroTroops_OrRemovesTheCaptain()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            var formation = deployment.FormationsFirstHalf[0];
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            deployment.SelectedHeroCount = 2;
+            Assert.Equal("Added 2 hero troops.", source.AlternateAt!(2));
+            Assert.Equal(1, formation.HeroTroopAccepts);
+
+            deployment.SelectedHeroCount = 0;
+            formation.HasCaptain = true;
+            formation.Captain = new FakeHero("Gudra the Shieldmaiden");
+            Assert.Equal("Gudra the Shieldmaiden no longer leads formation 1.", source.AlternateAt!(2));
+            Assert.Equal(1, formation.Captain.Selections);
+            Assert.Equal(1, deployment.PoolReturns);
+        }
+
+        [Fact]
+        public void LeftRightCycleTheClassSelector_AndMoveAShareInStepsOfFive()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            var formation = deployment.FormationsFirstHalf[0];
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            Assert.Equal("Formation 1: Ranged", source.AdjustAt!(2, +1));
+            Assert.Equal(1, formation.FormationClassSelector.Nexts);
+
+            Assert.Equal("Infantry: 65 percent, 12/30 troops", source.AdjustAt!(3, +1));
+            Assert.Equal(65, formation.Classes[0].Weight);
+
+            formation.Classes[0].IsLocked = true;
+            Assert.Equal("Infantry: 65 percent, 12/30 troops, locked", source.TextAt(3));
+            Assert.Equal("This percentage is locked. Space unlocks it.", source.AdjustAt!(3, +1));
+            Assert.Equal(65, formation.Classes[0].Weight);
+        }
+
+        [Fact]
+        public void TheBeginRowObeysCanStartMission_WithTheGamesReason()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            source.ActivateAt(9);
+            Assert.Equal(1, deployment.Begins);
+
+            deployment.CanStartMission = false;
+            Assert.True(source.IsDisabledAt(9));
+            Assert.Equal("Assign a troop type to every formation.", source.DisabledReasonAt!(9));
+        }
+
+        [Fact]
+        public void ANonGeneralHearsWhyOtherHeroesAreDisabled()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            deployment.IsPlayerGeneral = false;
+            deployment.UnassignedHeroes[1].IsDisabled = true;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            Assert.StartsWith("You are not the general", source.TextAt(0));
+            Assert.True(source.IsDisabledAt(7));
+            Assert.Equal("Only the general can assign other heroes.", source.DisabledReasonAt!(7));
+        }
+    }
+}

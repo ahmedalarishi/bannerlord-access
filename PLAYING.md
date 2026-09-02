@@ -594,9 +594,40 @@ and troop equipment sets.
 ## Battle deployment
 
 Once your party has twenty or more troops, every battle opens with a deployment
-screen. For now it reads as orientation: your troops are placed automatically, Enter
-begins the battle, and Escape goes back. Arranging formations and assigning captains
-by keyboard is planned next.
+screen: the order of battle. It announces itself and reads as one list.
+
+- A status line first: whether you command this battle. When you are not the
+  general (fighting in someone else's army), you can only place yourself.
+- "Selected heroes" shows how many heroes you have picked and the last one;
+  Space on it clears the selection.
+- Each formation reads its number, troop type, size, and captain: "Formation 1:
+  Infantry, 24 troops, captain none", plus its hero troops when it has any.
+  Under a formation, one row per troop type it holds gives that type's share,
+  "Infantry: 60 percent, 12/30 troops". Formations the battle does not use read
+  "not in use".
+- Then the heroes to assign, marked ", you" for yourself and ", selected" once
+  picked. Then the two buttons, Auto Deploy and Ready.
+
+Building your army:
+
+- Space on a hero selects it. Select exactly one, then Space on a formation
+  makes that hero its captain, yourself included. This is also how you join a
+  formation when you are not the general.
+- U on a formation adds every selected hero to it as hero troops (heroes who
+  fight in it without leading it). U on a formation that already has a captain
+  removes the captain back to the pool.
+- Left and Right on a formation cycle its troop type through the game's own
+  choices (infantry, ranged, cavalry, horse archers, and mixes); the game
+  redistributes the troops as you do. Left and Right on a troop-type row move
+  that formation's share of the type in steps of five percent, and the other
+  formations of that type rebalance automatically. Space on a type row locks or
+  unlocks its share against those rebalances.
+- Period reads the hover details: a hero's skills that matter for captaincy
+  (Leadership, Tactics, and the weapon skills), or a formation's composition.
+  Ctrl plus Period opens a hero's encyclopedia page.
+- Auto Deploy lets the game arrange everything. The Ready row begins the battle
+  and refuses with the game's reason while a formation still lacks a troop type;
+  End then Enter is the quick way to it. Escape clears your hero selection.
 
 ## The party screen
 
@@ -662,14 +693,11 @@ effects like coins and equipping.
 
 ## What is not done yet
 
-- Arranging battle formations on the deployment screen: browsing formations, weighting
-  troop types, and assigning captains including yourself. The screen itself announces
-  and Enter begins the battle; the full arrangement controls are the next milestone.
+- The deployment screen's per-formation troop filters (shield users, spearmen,
+  thrown weapons, heavy armor); everything else on that screen is narrated.
 - The encyclopedia's filters and sorting, and troop upgrade trees on its pages.
 - The clan screen's remaining extras: renaming, the banner button, creating a new
   party, and warehouse controls.
-- Changing what your companions wear (the inventory equips your own character; the
-  game's hero-switching arrows in the inventory are not narrated yet).
 - Spectator controls after falling in battle.
 - The banner editor announces itself but its design controls are not narrated; Enter
   accepts the default banner.
