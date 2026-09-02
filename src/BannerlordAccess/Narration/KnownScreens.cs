@@ -434,21 +434,16 @@ namespace BannerlordAccess.Narration
                 },
                 adjustAt: (index, direction) =>
                 {
-                    // Left/Right pick between a troop's two upgrade paths (U handles
-                    // the single-path case; the sighted UI shows two arrows).
+                    // Left/Right PREVIEW the troop's upgrade paths without committing
+                    // (round 63, user design — the old immediate upgrade made
+                    // comparing paths impossible). U commits to the previewed path.
                     var flat = Flatten();
                     if (index < 0 || index >= flat.Count)
                     {
                         return null;
                     }
 
-                    var targets = KingdomItems(flat[index].Row, "Upgrades", log);
-                    if (targets.Count < 2)
-                    {
-                        return null;
-                    }
-
-                    return UpgradeAlong(targets[direction > 0 ? 1 : 0], log);
+                    return PreviewUpgradePath(flat[index].Row, direction, log);
                 });
         }
 
@@ -486,6 +481,56 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The previewed upgrade path per troop row (round 63, user design: browse the
+        /// paths BEFORE committing). Keyed weakly by the row VM — a roster refresh
+        /// recreates the rows and naturally resets previews; nothing leaks across
+        /// screens. The boxed value is the path index; no entry means no preview.
+        /// </summary>
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, int[]>
+            PartyUpgradePreviews = new System.Runtime.CompilerServices.ConditionalWeakTable<object, int[]>();
+
+        private static int GetUpgradePreview(object row)
+        {
+            return PartyUpgradePreviews.TryGetValue(row, out int[]? boxed) ? boxed[0] : -1;
+        }
+
+        private static void SetUpgradePreview(object row, int pathIndex)
+        {
+            PartyUpgradePreviews.Remove(row);
+            PartyUpgradePreviews.Add(row, new[] { pathIndex });
+        }
+
+        /// <summary>
+        /// Left/Right on a troop row cycle a PREVIEW of its upgrade paths — nothing is
+        /// bought yet: "Path 1 of 2: Imperial Trained Infantryman". U then upgrades one
+        /// along the previewed path, and Ctrl+Period opens the previewed troop's
+        /// encyclopedia page (tier, class, full skills — the deciding factors; the
+        /// sighted hover tooltip carries only costs and requirements, stats live in
+        /// the encyclopedia for them too).
+        /// </summary>
+        private static string? PreviewUpgradePath(object row, int direction, Services.LogService log)
+        {
+            var targets = KingdomItems(row, "Upgrades", log);
+            if (targets.Count == 0)
+            {
+                return null;
+            }
+
+            int current = GetUpgradePreview(row);
+            int next = current < 0
+                ? (direction > 0 ? 0 : targets.Count - 1)
+                : ((current + direction) % targets.Count + targets.Count) % targets.Count;
+            SetUpgradePreview(row, next);
+
+            string name = ReflectionAccess.ReadPropertyAsText(targets[next], "_upgradeTarget.Name", log)
+                ?? "unknown troop";
+            string availability = ReflectionAccess.ReadProperty<bool>(targets[next], "IsAvailable", log)
+                ? string.Empty
+                : ", not available";
+            return $"Path {next + 1} of {targets.Count}: {name}{availability}";
+        }
+
+        /// <summary>
         /// U on a party row: recruit one from a prisoner stack when the game's own
         /// readiness gate allows it (ExecuteRecruitTroop self-guards on
         /// IsTroopRecruitable — announcing success past a silent refusal was field
@@ -516,13 +561,32 @@ namespace BannerlordAccess.Narration
                 return "No upgrades for this troop.";
             }
 
-            if (targets.Count > 1)
+            if (targets.Count == 1)
             {
-                return $"This troop has {targets.Count} upgrade paths. "
-                    + "Press Left for the first path, Right for the second.";
+                return UpgradeAlong(targets[0], log);
             }
 
-            return UpgradeAlong(targets[0], log);
+            // Multi-path troops commit to the PREVIEWED path (round 63): Left/Right
+            // browse the paths first, U buys one along the chosen one.
+            int preview = GetUpgradePreview(item);
+            if (preview < 0 || preview >= targets.Count)
+            {
+                return $"This troop has {targets.Count} upgrade paths. "
+                    + "Left and Right preview them, then U upgrades along the previewed path.";
+            }
+
+            string? result = UpgradeAlong(targets[preview], log);
+            if (result == "Upgraded one.")
+            {
+                string? name = ReflectionAccess.ReadPropertyAsText(
+                    targets[preview], "_upgradeTarget.Name", log);
+                if (name != null)
+                {
+                    return $"Upgraded one to {name}.";
+                }
+            }
+
+            return result;
         }
 
         /// <summary>
@@ -4577,13 +4641,32 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Party")
                 {
                     AttachHint = "Up and down browse all rosters. Space moves one to the other side. "
-                        + "U upgrades a troop, or recruits one prisoner when the row says "
-                        + "recruitable now. Period reads upgrade details. "
+                        + "Left and Right preview a troop's upgrade paths, U upgrades along the "
+                        + "previewed path, or recruits one prisoner when the row says "
+                        + "recruitable now. Period reads upgrade costs, "
+                        + "Ctrl and Period opens the previewed troop's encyclopedia page. "
                         + "Enter confirms, Escape cancels.",
                     CustomListSource = CreatePartyRosterSource,
                     ItemAlternateAction = PartyAlternateAction,
-                    // Ctrl+Period opens the focused troop's encyclopedia page.
-                    ItemEncyclopediaLinkProperty = "Character.EncyclopediaLink",
+                    // Ctrl+Period opens the PREVIEWED upgrade path's troop page when
+                    // Left/Right have previewed one (the deciding-factor stats — tier,
+                    // class, skills), else the focused troop's own page.
+                    ItemEncyclopediaLink = (item, log) =>
+                    {
+                        int preview = GetUpgradePreview(item);
+                        if (preview >= 0)
+                        {
+                            var targets = KingdomItems(item, "Upgrades", log);
+                            if (preview < targets.Count)
+                            {
+                                return ReflectionAccess.ReadProperty<string>(
+                                    targets[preview], "_upgradeTarget.EncyclopediaLink", log);
+                            }
+                        }
+
+                        return ReflectionAccess.ReadProperty<string>(
+                            item, "Character.EncyclopediaLink", log);
+                    },
                     // Period: the upgrade paths' own tooltips — names, requirements,
                     // costs (the sighted hover on the upgrade arrows).
                     ItemInspect = (item, log) =>

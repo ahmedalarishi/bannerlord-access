@@ -166,18 +166,22 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            string method = context.Descriptor.ItemEncyclopediaMethod ?? "ExecuteOpenEncyclopedia";
-            if (ReflectionAccess.TryInvokeParameterlessMethod(item, method, _log))
+            // Declared hooks first (computed link, then static path), then the
+            // tolerant default method — so a screen's own wiring always wins.
+            if (_openEncyclopediaLink != null)
             {
-                _playActivationSound?.Invoke();
-                _log.Debug($"Encyclopedia opened via {method} on {item.GetType().Name}.");
-                return;
-            }
+                string? link = null;
+                if (context.Descriptor.ItemEncyclopediaLink != null)
+                {
+                    link = ReflectionAccess.Guard<string?>(_log, "encyclopedia link delegate", null,
+                        () => context.Descriptor.ItemEncyclopediaLink(item, _log));
+                }
+                else if (context.Descriptor.ItemEncyclopediaLinkProperty != null)
+                {
+                    link = ReflectionAccess.ReadProperty<string>(
+                        item, context.Descriptor.ItemEncyclopediaLinkProperty, _log);
+                }
 
-            string? linkProperty = context.Descriptor.ItemEncyclopediaLinkProperty;
-            if (linkProperty != null && _openEncyclopediaLink != null)
-            {
-                string? link = ReflectionAccess.ReadProperty<string>(item, linkProperty, _log);
                 if (!string.IsNullOrEmpty(link))
                 {
                     _openEncyclopediaLink(link!);
@@ -185,6 +189,14 @@ namespace BannerlordAccess.Narration
                     _log.Debug($"Encyclopedia opened via link on {item.GetType().Name}.");
                     return;
                 }
+            }
+
+            string method = context.Descriptor.ItemEncyclopediaMethod ?? "ExecuteOpenEncyclopedia";
+            if (ReflectionAccess.TryInvokeParameterlessMethod(item, method, _log))
+            {
+                _playActivationSound?.Invoke();
+                _log.Debug($"Encyclopedia opened via {method} on {item.GetType().Name}.");
+                return;
             }
 
             _screenReader.Announce("No encyclopedia entry here.", AnnouncementPriority.Interrupt);

@@ -197,6 +197,14 @@ namespace BannerlordAccess.Narration
         public string? ItemEncyclopediaLinkProperty { get; set; }
 
         /// <summary>
+        /// Ctrl+Period, computed form: returns the encyclopedia link for the focused
+        /// item when a static path cannot express it (the party screen opens the
+        /// PREVIEWED upgrade path's troop page when one is previewed, the troop's own
+        /// page otherwise). Takes precedence over ItemEncyclopediaLinkProperty.
+        /// </summary>
+        public Func<object, LogService, string?>? ItemEncyclopediaLink { get; set; }
+
+        /// <summary>
         /// Where this screen sits when surfaces stack: a context loading later slots
         /// BENEATH any live context with a strictly higher priority. Map encounters
         /// load the conversation first and the encounter menu over it while the

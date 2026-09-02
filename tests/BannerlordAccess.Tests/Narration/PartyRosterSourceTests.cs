@@ -206,5 +206,48 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Upgraded one.", announced);
             Assert.Equal(1, target.Upgraded);
         }
+
+        // Round 63, user design: Left/Right PREVIEW the paths without buying; U
+        // commits to the previewed one. The old immediate upgrade made comparing
+        // paths impossible.
+        [Fact]
+        public void LeftRightPreviewPathsWithoutUpgrading_AndUCommitsToThePreview()
+        {
+            var screen = new FakePartyScreen();
+            var row = new FakePartyRow("Imperial Infantryman", 7) { NumOfReadyToUpgradeTroops = 7 };
+            var first = new FakeUpgradeTarget("Imperial Trained Infantryman");
+            var second = new FakeUpgradeTarget("Imperial Archer");
+            row.Upgrades.Add(first);
+            row.Upgrades.Add(second);
+            screen.MainPartyTroops.Add(row);
+            var source = KnownScreens.CreatePartyRosterSource(screen, _log)!;
+
+            Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", source.AdjustAt!(0, +1));
+            Assert.Equal(0, first.Upgraded);
+
+            Assert.Equal("Path 2 of 2: Imperial Archer", source.AdjustAt!(0, +1));
+            Assert.Equal(0, second.Upgraded);
+
+            Assert.Equal("Upgraded one to Imperial Archer.", KnownScreens.PartyAlternateAction(row, _log));
+            Assert.Equal(1, second.Upgraded);
+            Assert.Equal(0, first.Upgraded);
+        }
+
+        [Fact]
+        public void UOnAMultiPathTroopWithoutAPreview_GuidesInsteadOfGuessing()
+        {
+            var row = new FakePartyRow("Imperial Infantryman", 7) { NumOfReadyToUpgradeTroops = 7 };
+            var first = new FakeUpgradeTarget("Imperial Trained Infantryman");
+            row.Upgrades.Add(first);
+            row.Upgrades.Add(new FakeUpgradeTarget("Imperial Archer"));
+
+            string? announced = KnownScreens.PartyAlternateAction(row, _log);
+
+            Assert.Equal(
+                "This troop has 2 upgrade paths. "
+                + "Left and Right preview them, then U upgrades along the previewed path.",
+                announced);
+            Assert.Equal(0, first.Upgraded);
+        }
     }
 }

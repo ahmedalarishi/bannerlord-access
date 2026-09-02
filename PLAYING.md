@@ -598,10 +598,21 @@ of the focused stack to the other side. Enter confirms and closes, Escape cancel
 Troop rows tell you everything without extra key presses. Troops ready to advance
 name their next rank, for example "Imperial Recruit, 12, 5 ready to upgrade to
 Imperial Infantryman"; a troop with two possible paths names both ("to Imperial
-Trained Infantryman or Imperial Archer"). Press U to upgrade one along a single
-path; with two paths, Left picks the first and Right picks the second. Press Period
-to hear the paths in full, names, costs, and requirements, straight from the game's
-own tooltips.
+Trained Infantryman or Imperial Archer").
+
+Upgrading is a browse-then-commit flow, so you can compare paths before spending:
+
+- Left and Right preview the troop's upgrade paths without buying anything:
+  "Path 1 of 2: Imperial Trained Infantryman", "Path 2 of 2: Imperial Archer".
+- Ctrl plus Period, while a path is previewed, opens that troop's encyclopedia
+  page, its tier, class, and full skills, the real deciding factors. (Sighted
+  players get these from the encyclopedia too; the hover tooltip only shows
+  costs.) Left arrow walks back out of the encyclopedia as usual.
+- Period reads the paths' cost tooltips: experience, gold, and any required
+  items or perks.
+- U upgrades one troop along the previewed path and confirms it by name:
+  "Upgraded one to Imperial Archer." On a troop with a single path, U upgrades
+  directly, no preview needed.
 
 Prisoner stacks read their real readiness: "3 recruitable now" means U will recruit
 one into your party right away, while "none recruitable yet" means they need more
