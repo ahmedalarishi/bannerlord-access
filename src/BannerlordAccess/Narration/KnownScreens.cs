@@ -684,7 +684,46 @@ namespace BannerlordAccess.Narration
                 string name = ReflectionAccess.ReadProperty<string>(person, "NameText", log) ?? "Someone";
                 string description = ReflectionAccess.ReadProperty<string>(person, "DescriptionText", log)
                     ?? string.Empty;
-                return string.IsNullOrWhiteSpace(description) ? name : $"{name}, {description}";
+                string text = string.IsNullOrWhiteSpace(description) ? name : $"{name}, {description}";
+
+                // The sighted quest markers on portraits (the color/icon the player
+                // cannot see — field round 62): GameMenuPartyItemVM.Quests carries
+                // one QuestMarkerVM per state. Flags decompile-verified v1.4.8:
+                // 1 available issue, 2/4 gave you an active quest, 8/16 involved in one.
+                if (ReflectionAccess.ReadProperty<object>(person, "Quests", log)
+                    is System.Collections.IList markers)
+                {
+                    var wordings = new List<string>();
+                    foreach (object? marker in markers)
+                    {
+                        if (marker == null)
+                        {
+                            continue;
+                        }
+
+                        int flag = ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log);
+                        string? wording = flag switch
+                        {
+                            1 => "quest available",
+                            2 => "your quest giver",
+                            4 => "your quest giver",
+                            8 => "part of your quest",
+                            16 => "part of your quest",
+                            _ => null,
+                        };
+                        if (wording != null && !wordings.Contains(wording))
+                        {
+                            wordings.Add(wording);
+                        }
+                    }
+
+                    foreach (string wording in wordings)
+                    {
+                        text += $", {wording}";
+                    }
+                }
+
+                return text;
             }
 
             void TalkTo(object person)
@@ -977,7 +1016,6 @@ namespace BannerlordAccess.Narration
             ClanIdentityRows =
         {
             ("CurrentRenownText", "Clan tier", "CurrentTier", true),
-            ("", "Renown", "CurrentRenown", false),
         };
 
         private static readonly
@@ -1073,6 +1111,11 @@ namespace BannerlordAccess.Narration
                     % candidates.Count;
                 object chosen = candidates[target];
                 ReflectionAccess.InvokeParameterlessMethod(chosen, "ExecuteAssignHeroToRole", log);
+                // The game's OnRoleAssigned refreshes EffectiveOwner but NOT the
+                // effects text — only RefreshValues recomputes AssignedMemberEffects
+                // (decompile-verified; field round 62: fresh holder, stale healing
+                // rates). Run the game's own recompute before speaking.
+                ReflectionAccess.InvokeParameterlessMethod(role, "RefreshValues", log);
                 string announcement = RoleText(role);
                 string? skillName = ReflectionAccess.ReadPropertyAsText(chosen, "RelevantSkill.Name", log);
                 if (skillName != null)
@@ -1131,6 +1174,16 @@ namespace BannerlordAccess.Narration
                 }
 
                 AddSummaryRows(flat, ClanIdentityRows);
+
+                // The sighted screen's renown PROGRESS BAR, spoken (field round 62:
+                // how much renown the next tier takes). NextTierRenown/
+                // IsRenownProgressComplete feed that bar (decompile-verified v1.4.8).
+                int renown = ReflectionAccess.ReadProperty<int>(viewModel, "CurrentRenown", log);
+                bool topTier = ReflectionAccess.ReadProperty<bool>(viewModel, "IsRenownProgressComplete", log);
+                int nextTier = ReflectionAccess.ReadProperty<int>(viewModel, "NextTierRenown", log);
+                flat.Add((topTier || nextTier <= 0
+                    ? $"Renown: {renown}, highest tier reached"
+                    : $"Renown: {renown} of {nextTier} for the next tier", null, -1, false));
 
                 // The money rows sit under the game's own Finance header (user design:
                 // announce the visual grouping so browsing always says where you are).

@@ -71,7 +71,7 @@ arrow takes it back to manual driving.
 
 Travel by keyboard:
 
-- Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, for example "Poros, southeast, about 2 hours away, 3 of 12."
+- Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, for example "Poros, southeast, about 2 hours away, 3 of 12." A settlement whose notables have work for you adds "quest available" (or "2 quests available"), the same information sighted players get from the question mark over its name.
 - Shift plus a bracket: switch destination category. Categories are Towns, Castles, Villages, Parties, Hideouts, and Quest targets.
   - Parties are the mobile groups your party can currently see on the map (raiders, lords, caravans); traveling to one chases and engages it, which is how you hunt the tutorial's raider bands.
   - Hideouts are bandit hideouts the game has revealed to you. On screen a hideout is an unmarked cluster of rocks near a floating label that even sighted players struggle to find by hovering; here it is just a destination.
@@ -274,6 +274,11 @@ people at the location (the headman, merchants, notables): press Space on a pers
 talk to them. This is how you reach the headman during the tutorial, since entering
 the village on foot is locked at that point.
 
+A person with something for you says so: "quest available" marks a notable with work
+to offer (the colored marker sighted players see on their portrait), "your quest
+giver" someone whose quest you are already on, and "part of your quest" someone one
+of your quests points at.
+
 The game's own panel keys on the campaign map: I inventory, C character, P party,
 L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.
 
@@ -386,7 +391,9 @@ Press L on the campaign map. The screen announces your clan's name, then everyth
 browses as one list that mirrors the sighted layout's grouping, so you always know
 which part of the screen you are in:
 
-- First the identity rows: your leader, clan tier, and renown.
+- First the identity rows: your leader, the clan tier, and your renown progress
+  toward the next tier ("Renown: 85 of 150 for the next tier") — the same progress
+  sighted players see as a bar under the clan banner.
 - Then the "Finances" header with the money rows under it: gold, income, expenses,
   daily change, and expected gold.
 - Then the four main headers, using the game's own labels: Members, Parties, Fiefs,
@@ -412,8 +419,10 @@ Space acts on the focused entry where the game offers an action:
 Under each of your own parties, its role rows follow: quartermaster, scout, engineer,
 and surgeon, each read as "Scout: Ellea" with the role's current effects, or "not
 assigned". Press Left or Right on a role row to walk through the candidates; each
-assignment announces the new holder and their relevant skill, for example "Scout:
-Ellea, Scouting 45". One of the candidates is always "not assigned" to clear the role.
+assignment announces the new holder, the role's effects recalculated for them (their
+healing rate as surgeon, spotting as scout, and so on), and their relevant skill,
+for example "Scout: Ellea, Scouting 45". One of the candidates is always "not
+assigned" to clear the role.
 
 Actions that need a choice open the game's selection popup, which reads its question
 and browses as a list of candidates. Space selects a candidate and reads what the

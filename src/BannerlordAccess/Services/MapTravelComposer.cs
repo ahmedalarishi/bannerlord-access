@@ -55,20 +55,22 @@ namespace BannerlordAccess.Services
 
         public static string ComposeDestination(
             string name, float dx, float dy, float speedPerHour, int position, int total,
-            string? detail = null)
+            string? detail = null, string? note = null)
         {
             float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
             // Quest targets carry their quest's title: a bare hero name alone would not
-            // say why the entry exists.
+            // say why the entry exists. The note is the map's own marker, spoken
+            // ("quest available" — the settlement question mark, round 62).
             string detailPart = string.IsNullOrEmpty(detail) ? string.Empty : $", for {detail}";
+            string notePart = string.IsNullOrEmpty(note) ? string.Empty : $", {note}";
             if (float.IsNaN(distance) || float.IsInfinity(distance))
             {
-                return $"{name}{detailPart}, {position} of {total}.";
+                return $"{name}{detailPart}{notePart}, {position} of {total}.";
             }
 
             string? eta = DescribeEta(distance, speedPerHour);
             string etaPart = eta == null ? string.Empty : $", {eta}";
-            return $"{name}, {CompassWord(dx, dy)}{etaPart}{detailPart}, {position} of {total}.";
+            return $"{name}, {CompassWord(dx, dy)}{etaPart}{detailPart}{notePart}, {position} of {total}.";
         }
 
         public static string ComposeTravelStarted(

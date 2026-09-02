@@ -207,7 +207,8 @@ namespace BannerlordAccess.Narration
                     party.SpeedPerHour,
                     index + 1,
                     destinations.Count,
-                    destination.Detail),
+                    destination.Detail,
+                    destination.Note),
                 AnnouncementPriority.Interrupt);
         }
 

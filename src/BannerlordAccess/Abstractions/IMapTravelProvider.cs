@@ -22,7 +22,9 @@ namespace BannerlordAccess.Abstractions
     /// <summary>A travel destination on the campaign map, re-read live per query.</summary>
     public sealed class MapDestination
     {
-        public MapDestination(string id, string name, float x, float y, string category, string? detail = null)
+        public MapDestination(
+            string id, string name, float x, float y, string category, string? detail = null,
+            string? note = null)
         {
             Id = id;
             Name = name;
@@ -30,6 +32,7 @@ namespace BannerlordAccess.Abstractions
             Y = y;
             Category = category;
             Detail = detail;
+            Note = note;
         }
 
         public string Id { get; }
@@ -44,6 +47,10 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>Extra context spoken after the bearing — a quest target's quest title.</summary>
         public string? Detail { get; }
+
+        /// <summary>The map's own marker on this destination, spoken — the settlement
+        /// question mark for available quests ("quest available").</summary>
+        public string? Note { get; }
     }
 
     /// <summary>Live main-party state on the campaign map.</summary>

@@ -79,7 +79,9 @@ namespace BannerlordAccess.Abstractions.Adapters
                 }
 
                 var gate = settlement.GatePosition;
-                into.Add(new MapDestination(settlement.StringId, name!, gate.X, gate.Y, category));
+                into.Add(new MapDestination(
+                    settlement.StringId, name!, gate.X, gate.Y, category,
+                    note: DescribeAvailableQuests(settlement)));
             }
 
             // Visible mobile parties (raiders, lords, caravans): IsVisible is the game's
@@ -212,6 +214,32 @@ namespace BannerlordAccess.Abstractions.Adapters
                     x, y,
                     MapDestinationCategories.QuestTargets,
                     quest.Title?.ToString()));
+            }
+        }
+
+        /// <summary>
+        /// The map's question-mark marker, spoken: the same
+        /// IssueManager.GetNumOfAvailableIssuesInSettlement count that puts the
+        /// available-issue icon on the sighted settlement nameplate
+        /// (SettlementNameplateEventsVM.RefreshQuestCounts, decompile-verified v1.4.8).
+        /// </summary>
+        private string? DescribeAvailableQuests(Settlement settlement)
+        {
+            try
+            {
+                int available = Campaign.Current?.IssueManager
+                    ?.GetNumOfAvailableIssuesInSettlement(settlement) ?? 0;
+                if (available <= 0)
+                {
+                    return null;
+                }
+
+                return available == 1 ? "quest available" : $"{available} quests available";
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Reading available issues for a settlement failed.", exception);
+                return null;
             }
         }
 
