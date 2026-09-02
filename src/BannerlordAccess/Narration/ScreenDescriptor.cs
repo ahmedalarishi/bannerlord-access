@@ -182,6 +182,21 @@ namespace BannerlordAccess.Narration
         public Func<object, LogService, string?>? ItemAlternateAction { get; set; }
 
         /// <summary>
+        /// Ctrl+Period: a parameterless method on the focused item that opens its
+        /// encyclopedia page. When null, the unambiguous ExecuteOpenEncyclopedia is
+        /// tried tolerantly (the people panel's item VM has it).
+        /// </summary>
+        public string? ItemEncyclopediaMethod { get; set; }
+
+        /// <summary>
+        /// Ctrl+Period fallback: a dotted path on the focused item to an encyclopedia
+        /// link string, opened through the game's own GoToLink (the leaderboard's
+        /// private hero, a party troop's character). Items where the path reads empty
+        /// refuse with "No encyclopedia entry here."
+        /// </summary>
+        public string? ItemEncyclopediaLinkProperty { get; set; }
+
+        /// <summary>
         /// Where this screen sits when surfaces stack: a context loading later slots
         /// BENEATH any live context with a strictly higher priority. Map encounters
         /// load the conversation first and the encounter menu over it while the

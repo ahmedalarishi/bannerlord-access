@@ -4220,7 +4220,10 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM",
                 new ScreenDescriptor("Inventory")
                 {
-                    AnnounceProperties = new[] { "LeftInventoryOwnerName", "CurrentCharacterName" },
+                    // The character only; the LEFT side's name moved into the dynamic
+                    // hint so the map inventory stops opening with "Inventory. Discard."
+                    // (field round 63) while trade and loot still name their side.
+                    AnnounceProperties = new[] { "CurrentCharacterName" },
                     // The game's own Q/E switch the equipping character (SwitchTab keys →
                     // CharacterList.ExecuteSelectNext/PreviousItem, decompile-verified) —
                     // they were switching SILENTLY before this. One announcement path
@@ -4236,17 +4239,21 @@ namespace BannerlordAccess.Narration
                         // inventory's left side is the DISCARD pile, which destroys
                         // what lands there (field round 58).
                         bool trading = ReflectionAccess.ReadProperty<bool>(viewModel, "IsTrading", log);
+                        string leftName = ReflectionAccess.ReadProperty<string>(
+                            viewModel, "LeftInventoryOwnerName", log) ?? string.Empty;
+                        bool discardPile = leftName.IndexOf(
+                            "discard", StringComparison.OrdinalIgnoreCase) >= 0;
+                        // The place or partner leads the hint; the discard pile is not
+                        // worth naming as a location (field round 63) — its warning says
+                        // everything.
+                        string place = !discardPile && leftName.Length > 0 ? $"{leftName}. " : string.Empty;
                         if (!trading)
                         {
-                            string leftName = ReflectionAccess.ReadProperty<string>(
-                                viewModel, "LeftInventoryOwnerName", log) ?? string.Empty;
-                            bool discardPile = leftName.IndexOf(
-                                "discard", StringComparison.OrdinalIgnoreCase) >= 0;
                             string warning = discardPile
                                 ? "Careful: their side here is the discard pile; what you leave "
                                     + "on it is destroyed when you confirm. "
                                 : string.Empty;
-                            return $"Up and down browse. Space takes one from their side or "
+                            return $"{place}Up and down browse. Space takes one from their side or "
                                 + $"moves one there from yours. Right takes one, Left gives one back. "
                                 + $"{warning}Period reads an item's stats. U equips or unequips "
                                 + "on the character in the Equipping row. "
@@ -4254,7 +4261,7 @@ namespace BannerlordAccess.Narration
                         }
 
                         int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
-                        return $"Your gold: {gold}. Up and down browse their goods and your items. "
+                        return $"{place}Your gold: {gold}. Up and down browse their goods and your items. "
                             + "Space buys or sells one. Right takes one, Left gives one back. "
                             + "Period reads an item's stats. U equips or unequips "
                             + "on the character in the Equipping row. "
@@ -4379,6 +4386,10 @@ namespace BannerlordAccess.Narration
                         + "Enter or Escape closes.",
                     CustomListSource = CreateClanSource,
                     SuppressEnterActivation = true,
+                    // Ctrl+Period on a family member or companion opens their hero
+                    // page (ClanLordItemVM's private _hero; other row types read
+                    // nothing and refuse honestly).
+                    ItemEncyclopediaLinkProperty = "_hero.EncyclopediaLink",
                     ActivationPopupProperty = "CardSelectionPopup",
                     ActivationPopupDescriptor = ClanCardSelection,
                 });
@@ -4410,7 +4421,8 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.EncyclopediaHomeVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia")
                 {
-                    AnnounceProperties = new[] { "HomeTitleText" },
+                    // No announce properties: HomeTitleText is literally "Encyclopedia"
+                    // and doubled our screen name (field round 63).
                     AttachHint = "Up and down browse categories, Enter or Right opens one. "
                         + "Left goes back a page, Slash searches, Escape closes.",
                     ListPropertyName = "Lists",
@@ -4570,6 +4582,8 @@ namespace BannerlordAccess.Narration
                         + "Enter confirms, Escape cancels.",
                     CustomListSource = CreatePartyRosterSource,
                     ItemAlternateAction = PartyAlternateAction,
+                    // Ctrl+Period opens the focused troop's encyclopedia page.
+                    ItemEncyclopediaLinkProperty = "Character.EncyclopediaLink",
                     // Period: the upgrade paths' own tooltips — names, requirements,
                     // costs (the sighted hover on the upgrade arrows).
                     ItemInspect = (item, log) =>
@@ -4970,6 +4984,9 @@ namespace BannerlordAccess.Narration
                         ("rank", "RankText", false),
                         ("victories", "Victories", false),
                     },
+                    // Ctrl+Period opens the champion's hero page (the entry VM's
+                    // private _heroObj carries the hero — decompile-verified v1.4.8).
+                    ItemEncyclopediaLinkProperty = "_heroObj.EncyclopediaLink",
                     SuppressEnterActivation = true,
                 });
 

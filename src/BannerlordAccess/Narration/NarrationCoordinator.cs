@@ -126,7 +126,8 @@ namespace BannerlordAccess.Narration
             LogService log,
             Action? playActivationSound = null,
             Func<bool>? tryFocusSearchField = null,
-            Action? releaseSearchField = null)
+            Action? releaseSearchField = null,
+            Action<string>? openEncyclopediaLink = null)
         {
             _screenReader = screenReader;
             _registry = registry;
@@ -134,6 +135,59 @@ namespace BannerlordAccess.Narration
             _playActivationSound = playActivationSound;
             _tryFocusSearchField = tryFocusSearchField;
             _releaseSearchField = releaseSearchField;
+            _openEncyclopediaLink = openEncyclopediaLink;
+        }
+
+        private readonly Action<string>? _openEncyclopediaLink;
+
+        /// <summary>
+        /// Ctrl+Period: open the encyclopedia page of the focused person or troop
+        /// (round 63, user design — the sighted click-the-name affordance). A declared
+        /// ItemEncyclopediaMethod is invoked on the item; otherwise the unambiguous
+        /// ExecuteOpenEncyclopedia is tried tolerantly (the people panel has it), then
+        /// a declared link property opens through the game's own GoToLink. The opened
+        /// page announces itself; an item with no entry refuses audibly.
+        /// </summary>
+        public void OpenEncyclopediaForCurrentItem()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context?.Source?.ItemAt == null || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0)
+            {
+                return;
+            }
+
+            object? item = ReflectionAccess.Guard<object?>(
+                _log, "encyclopedia item read", null,
+                () => context.Source.ItemAt(context.Navigator.CurrentIndex));
+            if (item == null)
+            {
+                return;
+            }
+
+            string method = context.Descriptor.ItemEncyclopediaMethod ?? "ExecuteOpenEncyclopedia";
+            if (ReflectionAccess.TryInvokeParameterlessMethod(item, method, _log))
+            {
+                _playActivationSound?.Invoke();
+                _log.Debug($"Encyclopedia opened via {method} on {item.GetType().Name}.");
+                return;
+            }
+
+            string? linkProperty = context.Descriptor.ItemEncyclopediaLinkProperty;
+            if (linkProperty != null && _openEncyclopediaLink != null)
+            {
+                string? link = ReflectionAccess.ReadProperty<string>(item, linkProperty, _log);
+                if (!string.IsNullOrEmpty(link))
+                {
+                    _openEncyclopediaLink(link!);
+                    _playActivationSound?.Invoke();
+                    _log.Debug($"Encyclopedia opened via link on {item.GetType().Name}.");
+                    return;
+                }
+            }
+
+            _screenReader.Announce("No encyclopedia entry here.", AnnouncementPriority.Interrupt);
         }
 
         public bool HasActiveNavigation => _contexts.Count > 0;

@@ -227,18 +227,42 @@ namespace BannerlordAccess.Abstractions.Adapters
         {
             try
             {
-                int available = Campaign.Current?.IssueManager
-                    ?.GetNumOfAvailableIssuesInSettlement(settlement) ?? 0;
-                if (available <= 0)
+                var issues = Campaign.Current?.IssueManager;
+                if (issues == null)
                 {
                     return null;
                 }
 
-                return available == 1 ? "quest available" : $"{available} quests available";
+                int available = issues.GetNumOfAvailableIssuesInSettlement(settlement);
+                // GetNumOfAvailableIssuesInSettlement EXCLUDES issues you already
+                // accepted (IssueQuest != null filter — decompile-verified; field
+                // round 63: Tevea's taken quest went silent). Active = being solved,
+                // with a running quest (true) or a dispatched companion (false) —
+                // the sighted nameplate's separate active icon.
+                int active = issues.GetNumOfActiveIssuesInSettlement(settlement, true)
+                    + issues.GetNumOfActiveIssuesInSettlement(settlement, false);
+                string? availablePart = available switch
+                {
+                    <= 0 => null,
+                    1 => "quest available",
+                    _ => $"{available} quests available",
+                };
+                string? activePart = active switch
+                {
+                    <= 0 => null,
+                    1 => "your quest here",
+                    _ => $"{active} of your quests here",
+                };
+                if (availablePart == null)
+                {
+                    return activePart;
+                }
+
+                return activePart == null ? availablePart : $"{availablePart}, {activePart}";
             }
             catch (Exception exception)
             {
-                _log.Error("Reading available issues for a settlement failed.", exception);
+                _log.Error("Reading settlement issues failed.", exception);
                 return null;
             }
         }

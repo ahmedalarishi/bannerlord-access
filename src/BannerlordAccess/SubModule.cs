@@ -56,7 +56,11 @@ namespace BannerlordAccess
                 Coordinator = new NarrationCoordinator(
                     _screenReader, registry, Log, PlayActivationClick,
                     tryFocusSearchField: Hooks.EncyclopediaSearchFieldFocus.TryFocus,
-                    releaseSearchField: Hooks.EncyclopediaSearchFieldFocus.Release);
+                    releaseSearchField: Hooks.EncyclopediaSearchFieldFocus.Release,
+                    // Ctrl+Period's link route: the game's own encyclopedia jump
+                    // (the very call the menu overlay's Encyclopedia action makes).
+                    openEncyclopediaLink: link =>
+                        TaleWorlds.CampaignSystem.Campaign.Current?.EncyclopediaManager?.GoToLink(link));
                 _hotkeys = new NavigationHotkeys(Coordinator);
                 _mapStatusHotkeys = new MapStatusHotkeys(
                     new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader);

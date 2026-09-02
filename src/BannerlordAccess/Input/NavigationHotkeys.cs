@@ -117,6 +117,16 @@ namespace BannerlordAccess.Input
 
             if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period))
             {
+                if (ctrlHeld)
+                {
+                    // Ctrl+Period: open the focused person or troop's encyclopedia
+                    // page (round 63; Period is game-free on panels, so the combo
+                    // cannot double-act — TW hotkeys ignore modifiers, which rules
+                    // out Ctrl+letter combos over bound letters).
+                    _coordinator.OpenEncyclopediaForCurrentItem();
+                    return;
+                }
+
                 // The hover-tooltip gesture: item stats on screens that declare an
                 // inspector (the trade screen); silent elsewhere.
                 _coordinator.InspectCurrentItem();

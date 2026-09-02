@@ -41,6 +41,11 @@ With this set, holding the block key automatically blocks in the direction of th
 - Enter: activate the focused item.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes).
 - Escape: the game's own back or cancel.
+- Ctrl plus Period: open the encyclopedia page of the focused person or troop,
+  where one exists. It works on the arena leaderboard's champions, your clan's
+  family and companions, troops and prisoners on the party screen, and the people
+  listed in settlement panels; anywhere else it says "No encyclopedia entry here".
+  This is the sighted "click the name" affordance made into a key.
 
 Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gameplay and so on). Left and Right adjust the focused setting and speak the new value. Space toggles or presses the focused item. Enter saves and closes, Escape discards and closes.
 
@@ -71,7 +76,7 @@ arrow takes it back to manual driving.
 
 Travel by keyboard:
 
-- Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, for example "Poros, southeast, about 2 hours away, 3 of 12." A settlement whose notables have work for you adds "quest available" (or "2 quests available"), the same information sighted players get from the question mark over its name.
+- Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, for example "Poros, southeast, about 2 hours away, 3 of 12." A settlement whose notables have work for you adds "quest available" (or "2 quests available"), the same information sighted players get from the question mark over its name. Once you accept a quest there, it changes to "your quest here" — the game's marker for an ongoing job at that settlement.
 - Shift plus a bracket: switch destination category. Categories are Towns, Castles, Villages, Parties, Hideouts, and Quest targets.
   - Parties are the mobile groups your party can currently see on the map (raiders, lords, caravans); traveling to one chases and engages it, which is how you hunt the tutorial's raider bands.
   - Hideouts are bandit hideouts the game has revealed to you. On screen a hideout is an unmarked cluster of rocks near a floating label that even sighted players struggle to find by hovering; here it is just a destination.
