@@ -62,6 +62,9 @@ Text dialogs (your family name after the hideout, save names) echo your typing: 
 On the map, these status keys are always available:
 
 - F6: date, time, and whether time is paused.
+- F5: the game's own quicksave, an instant save with no menu. It appears in
+  Saved Games like any other save. F1 through F4 do nothing on the map; they
+  are battle-order keys inside missions only.
 - F7: gold, influence, party size and wounded, and party morale.
 - F8: current location.
 - F9: your character's level, attributes, and top skills. Also works during character creation.
