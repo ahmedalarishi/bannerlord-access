@@ -241,24 +241,43 @@ namespace BannerlordAccess.Abstractions.Adapters
                 // the sighted nameplate's separate active icon.
                 int active = issues.GetNumOfActiveIssuesInSettlement(settlement, true)
                     + issues.GetNumOfActiveIssuesInSettlement(settlement, false);
-                string? availablePart = available switch
+
+                // The nameplate's REMAINING sources (field round 65: Tevea's quest
+                // flowed through neither issue counter): quests related to the
+                // settlement — given by its people (Item1 true, counted as yours) or
+                // merely pointing at it (Item1 false, "part of your quest").
+                int involved = 0;
+                foreach ((bool givenHere, QuestBase _) in
+                    TaleWorlds.CampaignSystem.ViewModelCollection.CampaignUIHelper
+                        .GetQuestsRelatedToSettlement(settlement))
                 {
-                    <= 0 => null,
-                    1 => "quest available",
-                    _ => $"{available} quests available",
-                };
-                string? activePart = active switch
-                {
-                    <= 0 => null,
-                    1 => "your quest here",
-                    _ => $"{active} of your quests here",
-                };
-                if (availablePart == null)
-                {
-                    return activePart;
+                    if (givenHere)
+                    {
+                        active++;
+                    }
+                    else
+                    {
+                        involved++;
+                    }
                 }
 
-                return activePart == null ? availablePart : $"{availablePart}, {activePart}";
+                var parts = new List<string>(3);
+                if (available > 0)
+                {
+                    parts.Add(available == 1 ? "quest available" : $"{available} quests available");
+                }
+
+                if (active > 0)
+                {
+                    parts.Add(active == 1 ? "your quest here" : $"{active} of your quests here");
+                }
+
+                if (involved > 0)
+                {
+                    parts.Add("part of your quest");
+                }
+
+                return parts.Count == 0 ? null : string.Join(", ", parts);
             }
             catch (Exception exception)
             {
