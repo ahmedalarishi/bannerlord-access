@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using BannerlordAccess.Services;
 
@@ -309,6 +310,28 @@ namespace BannerlordAccess.Narration
                 log.Error($"Invoking '{methodName}' on {target.GetType().Name} failed.", exception);
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Reads a list-valued property (dotted paths supported) as the non-null items it
+        /// holds right now — the live re-query behind every flattened screen list. A
+        /// missing or non-list member reads as empty (the miss is logged by ReadProperty).
+        /// </summary>
+        internal static List<object> ReadList(object? host, string listPath, LogService log)
+        {
+            var items = new List<object>();
+            if (ReadProperty<object>(host, listPath, log) is System.Collections.IList list)
+            {
+                foreach (object? item in list)
+                {
+                    if (item != null)
+                    {
+                        items.Add(item);
+                    }
+                }
+            }
+
+            return items;
         }
     }
 }

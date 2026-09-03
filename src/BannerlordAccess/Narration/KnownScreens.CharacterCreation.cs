@@ -1,0 +1,104 @@
+using System;
+using System.Collections.Generic;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Campaign character creation: the culture, story, clan naming, review, and options stages.
+    /// </summary>
+    public static partial class KnownScreens
+    {
+        /// <summary>Campaign character creation: the culture, story, clan naming, review, and options stages.</summary>
+        private static void RegisterCharacterCreation(ScreenDescriptorRegistry registry)
+        {
+            // Campaign character creation, culture stage (movie 'CharacterCreationCultureStage').
+            // The stage view's own tick maps Enter->OnNextStage (gated on CanAdvance) and
+            // Escape->OnPreviousStage (verified) — so Enter/Escape stay native and selection
+            // lives on Space, consistent with the Options keymap. Selecting announces the
+            // culture's description.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationCultureStageVM",
+                new ScreenDescriptor("Character creation")
+                {
+                    AnnounceProperties = new[] { "Title", "Description" },
+                    DynamicAttachHint = (viewModel, log) =>
+                    {
+                        int index = ReflectionAccess.ReadProperty<int>(viewModel, "CurrentStageIndex", log);
+                        int total = ReflectionAccess.ReadProperty<int>(viewModel, "TotalStageCount", log);
+                        string position = total > 0 && index >= 0 && index < total
+                            ? $"Stage {index + 1} of {total}. "
+                            : string.Empty;
+                        return position + "Up and down browse, Space selects, Enter continues, Escape goes back.";
+                    },
+                    ListPropertyName = "Cultures",
+                    ItemTextProperty = "NameText",
+                    ItemSelectedProperty = "IsSelected",
+                    ItemActivateMethod = "ExecuteSelectCulture",
+                    ItemDetailProperties = new[] { "DescriptionText" },
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
+                });
+
+            // Narrative/background stages of character creation — same interaction pattern
+            // as the culture stage (verified: SelectionList/ActionText/IsSelected/
+            // DescriptionText/ExecuteSelect; the stage views map Enter/Escape natively).
+            // ONE ViewModel hosts every story step, swapping Title/Description/SelectionList
+            // in place via RefreshMenu — the property-change subscription re-announces each
+            // step ("Early Childhood...", "Adolescence...") as it swaps in. Selecting a
+            // choice reads its story text and its skill effects.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationNarrativeStageVM",
+                new ScreenDescriptor("Character creation")
+                {
+                    AnnounceProperties = new[] { "Title", "Description" },
+                    AttachHint = "Up and down browse, Space selects, Enter continues, Escape goes back.",
+                    ReannounceOnPropertyChange = new[] { "Title", "Description" },
+                    ListPropertyName = "SelectionList",
+                    ItemTextProperty = "ActionText",
+                    ItemSelectedProperty = "IsSelected",
+                    ItemActivateMethod = "ExecuteSelect",
+                    ItemDetailProperties = new[] { "DescriptionText", "PositiveEffectText", "NegativeEffectText" },
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
+                });
+
+            // Clan naming stage: the game's text field receives typing natively. ClanName is
+            // read live, so pressing Up or Down re-reads the stage including the typed name.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationClanNamingStageVM",
+                new ScreenDescriptor("Clan naming")
+                {
+                    AnnounceProperties = new[] { "Title", "Description", "ClanName" },
+                    AttachHint = "Type the clan name. Press Up or Down to hear the current name. "
+                        + "Enter continues, Escape goes back.",
+                });
+
+            // Review stage: browse everything chosen so far as "label: value" rows; Space
+            // reads a row's full description. Name is announced live (randomize button and
+            // typing both change it).
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationReviewStageVM",
+                new ScreenDescriptor("Review")
+                {
+                    AnnounceProperties = new[] { "NameTextQuestion", "Name" },
+                    AttachHint = "Up and down browse your choices, Space reads details. "
+                        + "Enter starts the campaign, Escape goes back.",
+                    ListPropertyName = "ReviewList",
+                    ItemTextProperty = "Title",
+                    ItemTextSecondaryProperty = "Text",
+                    ItemActivateAnnounceProperties = new[] { "Description" },
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
+                });
+
+            // Campaign options stage: carries no narratable list data on the VM itself yet.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.OptionsStage.CharacterCreationOptionsStageVM",
+                new ScreenDescriptor("Campaign options")
+                {
+                    AnnounceProperties = new[] { "Title", "Description" },
+                    AttachHint = "Not narrated yet; defaults are used. Enter continues, Escape goes back.",
+                });
+        }
+    }
+}

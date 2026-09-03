@@ -1,0 +1,721 @@
+using System;
+using System.Collections.Generic;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Mission surfaces: battle deployment, the tournament lobby, board games, the scoreboard, battle orders, and name markers.
+    /// </summary>
+    public static partial class KnownScreens
+    {
+        /// <summary>
+        /// The battle scoreboard: silent until the player holds Tab (live snapshot) or the
+        /// battle ends (result plus both sides' numbers). Sides are labeled by
+        /// IsPlayerSide, and the numbers come from each side's Score stats VM
+        /// (Remaining/Dead/Wounded, decompile-verified).
+        /// </summary>
+        private static string? ComposeScoreboard(object viewModel, Services.LogService log)
+        {
+            bool isOver = ReflectionAccess.ReadProperty<bool>(viewModel, "IsOver", log);
+            bool shown = ReflectionAccess.ReadProperty<bool>(viewModel, "ShowScoreboard", log);
+            if (!isOver && !shown)
+            {
+                return null;
+            }
+
+            var parts = new List<string>();
+            if (isOver)
+            {
+                string? result = ReflectionAccess.ReadProperty<string>(viewModel, "BattleResult", log);
+                if (!string.IsNullOrWhiteSpace(result))
+                {
+                    parts.Add($"Battle over. {result}");
+                }
+            }
+
+            AppendScoreboardSide(parts, viewModel, "Defenders", log);
+            AppendScoreboardSide(parts, viewModel, "Attackers", log);
+            if (isOver && parts.Count > 0)
+            {
+                // Both scoreboard views map Confirm to ExecuteQuitAction once the battle
+                // is over (decompile-verified), and without this line
+                // nothing says so.
+                parts.Add("Press Enter to continue");
+            }
+
+            return parts.Count == 0 ? null : string.Join(". ", parts) + ".";
+        }
+
+        private static void AppendScoreboardSide(
+            List<string> parts, object viewModel, string sideProperty, Services.LogService log)
+        {
+            object? side = ReflectionAccess.ReadProperty<object>(viewModel, sideProperty, log);
+            if (side == null)
+            {
+                return;
+            }
+
+            object? score = ReflectionAccess.ReadProperty<object>(side, "Score", log);
+            if (score == null)
+            {
+                return;
+            }
+
+            string label = ReflectionAccess.ReadProperty<bool>(side, "IsPlayerSide", log)
+                ? "Your side"
+                : "Enemy side";
+            int remaining = ReflectionAccess.ReadProperty<int>(score, "Remaining", log);
+            int dead = ReflectionAccess.ReadProperty<int>(score, "Dead", log);
+            int wounded = ReflectionAccess.ReadProperty<int>(score, "Wounded", log);
+            parts.Add($"{label}: {remaining} remaining, {dead} dead, {wounded} wounded");
+        }
+
+        /// <summary>
+        /// The battle order bar's set list with their function keys, read live: "Battle
+        /// orders. F1 Movement, F2 Facing, ... F9 goes back." Spoken once when the order
+        /// UI arrives and again on Ctrl+O review; opening a set and executing orders
+        /// announce through the order system's own static events (see the mission
+        /// behavior), not through this composer.
+        /// </summary>
+        private static string? ComposeOrderSets(object viewModel, Services.LogService log)
+        {
+            if (!(ReflectionAccess.ReadProperty<object>(viewModel, "OrderSets", log)
+                is System.Collections.IList sets) || sets.Count == 0)
+            {
+                return null;
+            }
+
+            var parts = new List<string>();
+            for (int i = 0; i < sets.Count; i++)
+            {
+                object? set = sets[i];
+                if (set == null)
+                {
+                    continue;
+                }
+
+                string? name = ReflectionAccess.ReadProperty<string>(set, "Name", log);
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    parts.Add($"F{i + 1} {name}");
+                }
+            }
+
+            return parts.Count == 0
+                ? null
+                : $"Battle orders. {string.Join(", ", parts)}. F9 goes back. Digits select formations.";
+        }
+
+        /// <summary>Companion name of the mission name-marker host (quest markers in scenes).</summary>
+        public const string NameMarkerCompanion = "NameMarker";
+
+        /// <summary>
+        /// The tournament lobby (movie 'Tournament', a layer on the arena mission):
+        /// prize, current round, the fighters by team, the bet row, and the game's own
+        /// action buttons. While a match runs the game hides this layer — the context
+        /// goes unavailable and the normal combat keys take over; it returns when the
+        /// round ends. All members verified v1.4.8.
+        /// </summary>
+        internal static ListSource? CreateTournamentSource(object viewModel, Services.LogService log)
+        {
+            string Text(object? target, string property) =>
+                ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
+
+            List<PanelRow> BuildRows()
+            {
+                var rows = new List<PanelRow>();
+                if (Text(viewModel, "PrizeItemName").Length > 0)
+                {
+                    rows.Add(new PanelRow(text: () => $"Prize: {Text(viewModel, "PrizeItemName")}"));
+                }
+
+                rows.Add(new PanelRow(text: () =>
+                    $"Round {ReflectionAccess.ReadProperty<int>(viewModel, "ActiveRoundIndex", log) + 1} of 4"));
+
+                object? match = ReflectionAccess.ReadProperty<object>(viewModel, "CurrentMatch", log);
+                for (int team = 1; team <= 4 && match != null; team++)
+                {
+                    if (!(ReflectionAccess.ReadProperty<object>(match, $"Team{team}", log) is object teamVm)
+                        || !ReflectionAccess.ReadProperty<bool>(teamVm, "IsValid", log))
+                    {
+                        continue;
+                    }
+
+                    bool first = true;
+                    foreach (object fighter in ReflectionAccess.ReadList(teamVm, "Participants", log))
+                    {
+                        if (!ReflectionAccess.ReadProperty<bool>(fighter, "IsValid", log))
+                        {
+                            continue;
+                        }
+
+                        string prefix = first ? $"Team {team}: " : string.Empty;
+                        first = false;
+                        rows.Add(new PanelRow(text: () =>
+                        {
+                            string line = prefix + Text(fighter, "Name");
+                            if (ReflectionAccess.ReadProperty<bool>(fighter, "IsMainHero", log))
+                            {
+                                line += ", you";
+                            }
+
+                            string score = Text(fighter, "Score");
+                            if (score.Length > 0)
+                            {
+                                line += $", score {score}";
+                            }
+
+                            return line;
+                        }));
+                    }
+                }
+
+                int maxBet = ReflectionAccess.ReadProperty<int>(viewModel, "MaximumBetValue", log);
+                if (maxBet > 0)
+                {
+                    rows.Add(new PanelRow(
+                        text: () => "Bet: "
+                            + $"{ReflectionAccess.ReadProperty<int>(viewModel, "WageredDenars", log)} of "
+                            + $"{ReflectionAccess.ReadProperty<int>(viewModel, "MaximumBetValue", log)} denars, "
+                            + $"odds {Text(viewModel, "BetOddsText")}, possible winnings "
+                            + $"{ReflectionAccess.ReadProperty<int>(viewModel, "ExpectedBetDenars", log)}",
+                        adjust: direction =>
+                        {
+                            int max = ReflectionAccess.ReadProperty<int>(viewModel, "MaximumBetValue", log);
+                            int current = ReflectionAccess.ReadProperty<int>(viewModel, "WageredDenars", log);
+                            int target = Math.Max(0, Math.Min(max, current + direction * 10));
+                            ReflectionAccess.WriteProperty(viewModel, "WageredDenars", target, log);
+                            return $"{target} denars.";
+                        },
+                        activate: () =>
+                        {
+                            if (ReflectionAccess.ReadProperty<int>(viewModel, "WageredDenars", log) > 0)
+                            {
+                                ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteBet", log);
+                            }
+                        },
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "IsBetButtonEnabled", log)));
+                }
+
+                void ActionRow(string labelProperty, string method, Func<bool>? disabled = null)
+                {
+                    rows.Add(new PanelRow(
+                        text: () => Text(viewModel, labelProperty),
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log),
+                        disabled: disabled));
+                }
+
+                ActionRow("JoinTournamentText", "ExecuteJoinTournament",
+                    () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanPlayerJoin", log));
+                ActionRow("WatchRoundText", "ExecuteWatchRound",
+                    () => ReflectionAccess.ReadProperty<bool>(viewModel, "CanPlayerJoin", log));
+                ActionRow("SkipRoundText", "ExecuteSkipRound",
+                    () => !ReflectionAccess.ReadProperty<bool>(viewModel, "IsTournamentIncomplete", log));
+                rows.Add(new PanelRow(
+                    text: () => "Skip until you fight",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(
+                        viewModel, "ExecuteSkipAllRounds", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "IsTournamentIncomplete", log)));
+                ActionRow("LeaveText", "ExecuteLeave");
+                return rows;
+            }
+
+            return PanelRow.ToSource(BuildRows);
+        }
+
+        /// <summary>
+        /// The Order of Battle (pre-battle deployment, movie 'OrderOfBattle'): every
+        /// formation slot with its troop class, count, captain, and hero troops, class
+        /// percentage sub-rows, the pool of heroes to assign, and the two actions.
+        /// Space on a hero toggles its selection (the item's own ExecuteSelection);
+        /// Space on a formation makes the single selected hero its captain through the
+        /// game's ExecuteAcceptCaptain (exactly one selected, decompile-verified — this
+        /// is also how a non-general player picks their own formation); U adds the
+        /// selected heroes as hero troops, or removes a captain. Left/Right on a
+        /// formation cycle its class through the game's selector; on a class sub-row
+        /// they move the percentage (the Weight setter runs the game's redistribution).
+        /// Begin/auto-deploy are rows because the view's Confirm and AutoDeploy hotkeys
+        /// are gamepad-only (AreHotkeysEnabled requires Input.IsGamepadActive).
+        /// All members verified v1.4.8.
+        /// </summary>
+        internal static ListSource? CreateOrderOfBattleSource(object viewModel, Services.LogService log)
+        {
+            string Text(object? target, string property) =>
+                ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
+
+            string HeroName(object? hero) =>
+                ReflectionAccess.ReadPropertyAsText(hero, "Agent.Name", log) ?? "unknown hero";
+
+            int SelectedCount() => ReflectionAccess.ReadProperty<int>(viewModel, "SelectedHeroCount", log);
+
+            string ClassName(object formation)
+            {
+                string? localized = ReflectionAccess.ReadPropertyAsText(
+                    formation, "FormationClassSelector.SelectedItem.Hint.HintText", log);
+                if (!string.IsNullOrWhiteSpace(localized))
+                {
+                    return localized!;
+                }
+
+                string? raw = ReflectionAccess.ReadProperty<string>(
+                    formation, "FormationClassSelector.SelectedItem.StringItem", log);
+                return string.IsNullOrWhiteSpace(raw) ? "no troop type" : SplitCamelCase(raw!);
+            }
+
+            string FormationText(object formation)
+            {
+                string title = Text(formation, "TitleText");
+                if (!ReflectionAccess.ReadProperty<bool>(formation, "HasFormation", log))
+                {
+                    return $"Formation {title}: not in use";
+                }
+
+                int troops = ReflectionAccess.ReadProperty<int>(formation, "TroopCount", log);
+                string captain = ReflectionAccess.ReadProperty<bool>(formation, "HasCaptain", log)
+                    ? HeroName(ReflectionAccess.ReadProperty<object>(formation, "Captain", log))
+                    : "none";
+                string text = $"Formation {title}: {ClassName(formation)}, {troops} troops, captain {captain}";
+                int heroTroops = ReflectionAccess.ReadList(formation, "HeroTroops", log).Count;
+                if (heroTroops > 0)
+                {
+                    text += heroTroops == 1 ? ", 1 hero troop" : $", {heroTroops} hero troops";
+                }
+
+                return text;
+            }
+
+            string? FormationAlternate(object formation)
+            {
+                if (!ReflectionAccess.ReadProperty<bool>(formation, "HasFormation", log))
+                {
+                    return "This formation is not in use.";
+                }
+
+                int selected = SelectedCount();
+                if (selected >= 1)
+                {
+                    ReflectionAccess.InvokeParameterlessMethod(formation, "ExecuteAcceptHeroTroops", log);
+                    return selected == 1 ? "Added one hero troop." : $"Added {selected} hero troops.";
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(formation, "HasCaptain", log))
+                {
+                    // Select the captain (the item's own selection; for a general the
+                    // game clears others and selects the leader) then return the
+                    // selection to the pool — the game's own unassignment path.
+                    object? captain = ReflectionAccess.ReadProperty<object>(formation, "Captain", log);
+                    string name = HeroName(captain);
+                    ReflectionAccess.InvokeParameterlessMethod(captain, "ExecuteSelection", log);
+                    ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteAcceptHeroes", log);
+                    return $"{name} no longer leads formation {Text(formation, "TitleText")}.";
+                }
+
+                return "Select heroes below first: Ctrl plus Space adds them as hero troops, Space makes one the captain.";
+            }
+
+            bool General() => ReflectionAccess.ReadProperty<bool>(viewModel, "IsPlayerGeneral", log);
+
+            // Speech-friendly troop count: the game's str_LEFT_over_RIGHT reads "17 / 17".
+            string CountPhrase(string count) =>
+                System.Text.RegularExpressions.Regex.Replace(count, @"(\d+)\s*/\s*(\d+)", "$1 of $2");
+
+            // Round 70 (user design): every control carries a short live hint saying
+            // what it does, computed from the current selection — read on focus, never
+            // cached.
+            string FormationHint(object formation)
+            {
+                int selected = SelectedCount();
+                if (!General())
+                {
+                    return selected == 1
+                        ? "Space places you in this formation"
+                        : "Select yourself below, then Space here places you in this formation";
+                }
+
+                if (selected == 1)
+                {
+                    string hero = HeroName(ReflectionAccess.ReadProperty<object>(viewModel, "LastSelectedHeroItem", log));
+                    return $"Space makes {hero} its captain; Ctrl plus Space adds them as a hero troop";
+                }
+
+                if (selected > 1)
+                {
+                    return $"Ctrl plus Space adds the {selected} selected heroes as hero troops";
+                }
+
+                return ReflectionAccess.ReadProperty<bool>(formation, "HasCaptain", log)
+                    ? "Left and Right pick its troop types. Ctrl plus Space removes its captain"
+                    : "Left and Right pick its troop types. Select a hero below, then Space here makes them its captain";
+            }
+
+            PanelRow FormationRow(object formation)
+            {
+                return new PanelRow(
+                    text: () =>
+                    {
+                        string text = FormationText(formation);
+                        return ReflectionAccess.ReadProperty<bool>(formation, "HasFormation", log)
+                            ? $"{text}. {FormationHint(formation)}"
+                            : text;
+                    },
+                    activate: () =>
+                    {
+                        if (!ReflectionAccess.ReadProperty<bool>(formation, "HasFormation", log))
+                        {
+                            return;
+                        }
+
+                        // ExecuteAcceptCaptain silently clears the selection unless
+                        // exactly one hero is selected — say why beforehand.
+                        int selected = SelectedCount();
+                        if (selected != 1)
+                        {
+                            log.Debug($"Captain assignment skipped: {selected} heroes selected.");
+                            return;
+                        }
+
+                        ReflectionAccess.InvokeParameterlessMethod(formation, "ExecuteAcceptCaptain", log);
+                    },
+                    adjust: direction =>
+                    {
+                        if (!ReflectionAccess.ReadProperty<bool>(formation, "IsAdjustable", log))
+                        {
+                            return ReflectionAccess.ReadPropertyAsText(formation, "CantAdjustHint.HintText", log)
+                                ?? "This formation's type cannot be changed.";
+                        }
+
+                        object? selector = ReflectionAccess.ReadProperty<object>(
+                            formation, "FormationClassSelector", log);
+                        ReflectionAccess.InvokeParameterlessMethod(
+                            selector, direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem", log);
+                        return $"Formation {Text(formation, "TitleText")}: {ClassName(formation)}";
+                    },
+                    alternate: () => FormationAlternate(formation),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(formation, "HasFormation", log),
+                    item: () => formation);
+            }
+
+            // A class-share row mirrors the game's model (OrderOfBattleVM, v1.4.8): a
+            // share is adjustable only while ANOTHER formation also holds the same
+            // troop type (CanAdjustWeight = matching classes > 1, and only for the
+            // general); the lock (its hover hint: "Lock troop percentage from relative
+            // changes.") merely shields a share from the rebalancing that follows a
+            // change elsewhere. Field round 70: blaming the lock first sent the player
+            // unlocking a share that could never move.
+            PanelRow ClassRow(object classVm)
+            {
+                string Name() => SplitCamelCase(ReflectionAccess.ReadProperty<object>(classVm, "Class", log)
+                    ?.ToString() ?? "Troops");
+
+                bool Locked() => ReflectionAccess.ReadProperty<bool>(classVm, "IsLocked", log);
+
+                bool Adjustable() => ReflectionAccess.ReadProperty<bool>(classVm, "IsAdjustable", log);
+
+                string State()
+                {
+                    int weight = ReflectionAccess.ReadProperty<int>(classVm, "Weight", log);
+                    string count = Text(classVm, "TroopCountText");
+                    string text = $"{Name()}: {weight} percent";
+                    if (count.Length > 0)
+                    {
+                        text += $", {CountPhrase(count)} troops";
+                    }
+
+                    if (Locked())
+                    {
+                        text += ", locked";
+                    }
+
+                    return text;
+                }
+
+                string Hint()
+                {
+                    string type = Name().ToLowerInvariant();
+                    if (!General())
+                    {
+                        return "Only the general can change shares";
+                    }
+
+                    if (!Adjustable())
+                    {
+                        return $"All your {type} are here. Give another formation {type} with Left and Right on its row to split them";
+                    }
+
+                    return Locked()
+                        ? "It keeps its value while other shares move. Space unlocks it"
+                        : $"Left and Right move this share of your {type} by five. Space locks it";
+                }
+
+                return new PanelRow(
+                    text: () => $"{State()}. {Hint()}",
+                    adjust: direction =>
+                    {
+                        string type = Name().ToLowerInvariant();
+                        if (!General())
+                        {
+                            return "Only the general can change shares.";
+                        }
+
+                        // The root reason first: unlocking a single-holder share changes nothing.
+                        if (!Adjustable())
+                        {
+                            return $"Only this formation holds {type}, so its share is all of them. "
+                                + $"Give another formation {type} with Left and Right on its row, and the shares become adjustable.";
+                        }
+
+                        if (Locked())
+                        {
+                            return "This share is locked. Space unlocks it.";
+                        }
+
+                        int weight = ReflectionAccess.ReadProperty<int>(classVm, "Weight", log);
+                        int target = Math.Max(0, Math.Min(100, weight + direction * 5));
+                        ReflectionAccess.WriteProperty(classVm, "Weight", target, log);
+                        return State();
+                    },
+                    activateForResult: () =>
+                    {
+                        bool locked = !Locked();
+                        ReflectionAccess.WriteProperty(classVm, "IsLocked", locked, log);
+                        return locked ? "Locked. It keeps its value while other shares move." : "Unlocked.";
+                    },
+                    item: () => classVm);
+            }
+
+            PanelRow HeroRow(object hero)
+            {
+                return new PanelRow(
+                    text: () =>
+                    {
+                        string text = HeroName(hero);
+                        if (ReflectionAccess.ReadProperty<bool>(hero, "IsMainHero", log))
+                        {
+                            text += ", you";
+                        }
+
+                        bool selected = ReflectionAccess.ReadProperty<bool>(hero, "IsSelected", log);
+                        if (selected)
+                        {
+                            text += ", selected";
+                        }
+
+                        // Disabled rows carry the game's reason instead of a hint.
+                        if (!ReflectionAccess.ReadProperty<bool>(hero, "IsDisabled", log))
+                        {
+                            text += selected ? ". Space deselects" : ". Space selects";
+                        }
+
+                        return text;
+                    },
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(hero, "ExecuteSelection", log),
+                    disabled: () => ReflectionAccess.ReadProperty<bool>(hero, "IsDisabled", log),
+                    disabledReason: () => "Only the general can assign other heroes.",
+                    item: () => hero);
+            }
+
+            List<PanelRow> BuildRows()
+            {
+                var rows = new List<PanelRow>();
+                bool general = ReflectionAccess.ReadProperty<bool>(viewModel, "IsPlayerGeneral", log);
+                rows.Add(new PanelRow(text: () => general
+                    ? "You command this battle."
+                    : "You are not the general: select yourself and choose the formation you will fight in."));
+                rows.Add(new PanelRow(
+                    text: () =>
+                    {
+                        int selected = SelectedCount();
+                        if (selected == 0)
+                        {
+                            return "Selected heroes: none";
+                        }
+
+                        string last = HeroName(ReflectionAccess.ReadProperty<object>(
+                            viewModel, "LastSelectedHeroItem", log));
+                        return (selected == 1
+                            ? $"Selected heroes: 1, {last}"
+                            : $"Selected heroes: {selected}, last {last}") + ". Space clears the selection";
+                    },
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(
+                        viewModel, "ExecuteClearHeroSelection", log)));
+
+                foreach (string half in new[] { "FormationsFirstHalf", "FormationsSecondHalf" })
+                {
+                    foreach (object formation in ReflectionAccess.ReadList(viewModel, half, log))
+                    {
+                        rows.Add(FormationRow(formation));
+                        if (!ReflectionAccess.ReadProperty<bool>(formation, "HasFormation", log))
+                        {
+                            continue;
+                        }
+
+                        foreach (object classVm in ReflectionAccess.ReadList(formation, "Classes", log))
+                        {
+                            // The second slot of a single-type formation is unset: the
+                            // sighted slider is hidden (prefab IsHidden="@IsUnset"), and
+                            // the 1.4.8 enum spells the value "Unset" (aliasing
+                            // NumberOfAllFormations) — the game's own flag decides.
+                            string? className = ReflectionAccess.ReadProperty<object>(classVm, "Class", log)?.ToString();
+                            if (ReflectionAccess.ReadProperty<bool>(classVm, "IsUnset", log)
+                                || className == null || className == "NumberOfAllFormations" || className == "Unset")
+                            {
+                                continue;
+                            }
+
+                            rows.Add(ClassRow(classVm));
+                        }
+                    }
+                }
+
+                var heroes = ReflectionAccess.ReadList(viewModel, "UnassignedHeroes", log);
+                rows.Add(new PanelRow(text: () => $"Heroes to assign: {heroes.Count}"));
+                foreach (object hero in heroes)
+                {
+                    if (ReflectionAccess.ReadProperty<bool>(hero, "IsShown", log))
+                    {
+                        rows.Add(HeroRow(hero));
+                    }
+                }
+
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(viewModel, "AutoDeployText")}. Resets every formation to the game's automatic arrangement",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteAutoDeploy", log)));
+                rows.Add(new PanelRow(
+                    text: () => $"{Text(viewModel, "BeginMissionText")}. Begins the battle",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteBeginMission", log),
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanStartMission", log),
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(
+                        viewModel, "MissingFormationsHint.HintText", log)));
+                return rows;
+            }
+
+            return PanelRow.ToSource(BuildRows);
+        }
+
+        /// <summary>Mission surfaces: battle deployment, the tournament lobby, board games, the scoreboard, battle orders, and name markers.</summary>
+        private static void RegisterMissions(ScreenDescriptorRegistry registry)
+        {
+            // The mission name markers (movie 'NameMarker': the Alt-hold labels over
+            // people, doors, workshops and alleys, quest icons included — decompile-
+            // verified MissionNameMarkerVM). A silent companion: the quest-marker
+            // navigation source reads its targets and quest flags; never navigated.
+            // Targets populate on the marker system's first tick regardless of Alt.
+            registry.Register(
+                "SandBox.ViewModelCollection.Missions.NameMarker.MissionNameMarkerVM",
+                new ScreenDescriptor("Name markers")
+                {
+                    CompanionName = NameMarkerCompanion,
+                });
+
+            // Pre-battle deployment / Order of Battle (movie 'OrderOfBattle', appears
+            // once the party has 20+ troops), the full pass (round 67): formations with
+            // class, count, captain and hero troops; class percentage sub-rows; the
+            // hero pool; auto-deploy and begin as the last rows. CORRECTION to round 58:
+            // the view's Confirm/AutoDeploy hotkeys only fire with a gamepad
+            // (AreHotkeysEnabled requires Input.IsGamepadActive, decompile-verified),
+            // so Enter is OURS here — it activates the focused row, and End then Enter
+            // begins the battle. Escape is the game's: it clears the hero selection.
+            registry.Register(
+                "SandBox.ViewModelCollection.SPOrderOfBattleVM",
+                new ScreenDescriptor("Battle deployment")
+                {
+                    AttachHint = "Up and down browse formations and heroes; each row says what its keys do. "
+                        + "Space on a hero selects it; Space on a formation makes the selected hero "
+                        + "its captain. Ctrl plus Space adds selected heroes as hero troops, or removes a captain. "
+                        + "Left and Right change a formation's troop type, or a type's percentage. "
+                        + "Period reads details. End then Enter begins the battle.",
+                    CustomListSource = CreateOrderOfBattleSource,
+                    AnnounceCurrentAfterActivate = true,
+                    // U is the campaign fleet key inside missions (round 70): the game
+                    // answers every press with its refusal, so this screen leaves it alone.
+                    SuppressBareAlternateAction = true,
+                    // Period: the sighted hover — a hero's captaincy skills, a formation's
+                    // composition (BasicTooltipViewModel delegates); a share row's only
+                    // hover text is the lock button's hint.
+                    ItemInspect = (item, log) =>
+                    {
+                        if (item.GetType().Name == "OrderOfBattleFormationClassVM")
+                        {
+                            return ReflectionAccess.ReadPropertyAsText(item, "LockWeightHint.HintText", log);
+                        }
+
+                        object? tooltip = ReflectionAccess.ReadProperty<object>(item, "Tooltip", log);
+                        return TooltipReader.ReadBasicTooltip(tooltip, log);
+                    },
+                    ItemEncyclopediaLink = (item, log) =>
+                        item.GetType().Name == "OrderOfBattleHeroItemVM"
+                            ? ReflectionAccess.ReadProperty<string>(item, "Agent.Character.EncyclopediaLink", log)
+                            : null,
+                });
+
+            // Tavern board games (movie 'BoardGame', SandBox.ViewModelCollection.BoardGame
+            // .BoardGameVM — the game hosts' Tablut, Seega, Puluc, Konane, MuTorere and
+            // BaghChal; the "In and Out" quest's match included). The VM carries only the
+            // turn, dice and rules; the board itself is read live from the mission's
+            // MissionBoardGameLogic, and a move commits through the game's own
+            // SelectedUnit + MovePawnToTile sequence — exactly what the mouse handler
+            // and the AI run (decompile-verified). The turn text re-announces on every
+            // switch with the board changes since the last announcement (the opponent's
+            // move made audible); Escape is the game's forfeit, with its confirm inquiry.
+            registry.Register(
+                "SandBox.ViewModelCollection.BoardGame.BoardGameVM",
+                new ScreenDescriptor("Board game")
+                {
+                    AnnounceProperties = new[] { "TurnOwnerText" },
+                    AnnounceBody = BoardGameNarration.AnnounceBody,
+                    ReannounceOnPropertyChange = new[] { "TurnOwnerText", "DiceResult" },
+                    AttachHint = BoardGameNarration.Hint,
+                    CustomListSource = BoardGameNarration.CreateSource,
+                    AdjustRebuildsList = true,
+                    ItemInspect = BoardGameNarration.Inspect,
+                });
+
+            // The battle scoreboard (movie 'SPScoreboard'): loads at battle start, shows
+            // on Tab hold and at battle end. Overlay — announces the live snapshot when
+            // shown and the result with both sides' numbers when the battle is over
+            // (also on Ctrl+O review while visible).
+            registry.Register(
+                "SandBox.ViewModelCollection.SPScoreboardVM",
+                new ScreenDescriptor("Scoreboard")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[] { "IsOver", "ShowScoreboard", "BattleResult" },
+                    OverlayComposer = ComposeScoreboard,
+                });
+
+            // The battle order UI (movies 'OrderBar'/'OrderRadial', both binding
+            // MissionOrderVM): an overlay — battles must keep WASD and the game's own
+            // F-keys untouched. The attach announcement lists the order sets with their
+            // keys; set openings and order executions narrate via the order system's
+            // static events (subscribed in AccessMissionBehavior).
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderVM",
+                new ScreenDescriptor("Orders")
+                {
+                    IsOverlay = true,
+                    OverlayComposer = ComposeOrderSets,
+                });
+
+            // The tournament lobby (movie 'Tournament', a layer on the arena mission;
+            // field round 61: joining a tournament led to a silent screen of betting
+            // and fighters). Prize, round, fighters by team, the bet row (Left/Right
+            // set the wager, Space places it — the game's own ExecuteBet; the sighted
+            // bet window is skipped, its Confirm mapping never engages), and the
+            // game's own action buttons. While a match runs the game hides this layer:
+            // the context goes unavailable, combat keys take over, and the lobby
+            // returns when the round ends (ActiveRoundIndex re-announces it).
+            registry.Register(
+                "SandBox.ViewModelCollection.Tournament.TournamentVM",
+                new ScreenDescriptor("Tournament")
+                {
+                    AnnounceProperties = new[] { "TournamentTitle", "IsOver?WinnerIntro" },
+                    ReannounceOnPropertyChange = new[] { "ActiveRoundIndex", "IsOver" },
+                    AttachHint = "Up and down browse the prize, fighters, bet, and actions. "
+                        + "Space activates a row. Left and Right adjust the bet. "
+                        + "Fights use the normal combat keys.",
+                    CustomListSource = CreateTournamentSource,
+                    AnnounceCurrentAfterActivate = true,
+                });
+        }
+    }
+}

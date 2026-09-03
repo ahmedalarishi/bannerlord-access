@@ -1,0 +1,85 @@
+# Code map
+
+Where things live, what each part is for, and where to look first. Written for a
+developer or an AI agent opening this repository cold. Keep it short; keep it true.
+The project's history and field verdicts are in `CLAUDE.md`; the player manual is
+`PLAYING.md`.
+
+## The one idea
+
+Bannerlord's UI is MVVM. Two Harmony patches on `GauntletLayer.LoadMovie` and
+`ReleaseMovie` see every ViewModel the game binds to a screen. A registry maps a
+ViewModel type name to a `ScreenDescriptor`, a declarative description of how that
+screen speaks. The coordinator keeps a stack of live screens and turns key presses
+into announcements. Everything reads the game live through reflection; nothing is
+cached.
+
+## Folders
+
+- `src/BannerlordAccess/Narration/` is the core. Start here.
+  - `KnownScreens.cs` and `KnownScreens.*.cs`: the screen catalog, one partial file
+    per screen family. Each file holds that family's registrations and the list
+    sources they need. `KnownScreens.cs` itself only calls each family's `Register`.
+  - `ScreenDescriptor.cs`: every option a registration can set, documented inline.
+  - `NarrationCoordinator.cs`: the context stack, gestures, overlays, popups, search.
+  - `ListNavigator.cs` and `ListSource.cs`: the cursor over a live list and the
+    delegate contract a list must satisfy.
+  - `PanelRow.cs`: the delegate-row plumbing for hand-built lists.
+  - `ViewModelListSourceFactory.cs`: builds a list source from descriptor names alone.
+  - `ReflectionAccess.cs`: every reflection read, write, and invoke, always logged.
+  - `MissionNavigator.cs` and `MapTravelNavigator.cs`: target cycling in missions
+    and on the campaign map.
+- `src/BannerlordAccess/Hooks/`: the game-facing layer. `SubModule.cs` at the root
+  wires everything; `AccessMissionBehavior.cs` is our presence inside every mission;
+  `HarmonyPatches/` holds the two movie patches and the combat input patch.
+- `src/BannerlordAccess/Input/`: key polling for screens, the map, and status keys.
+- `src/BannerlordAccess/Abstractions/`: interfaces and the adapters that read the
+  game for the navigators, paths, board games, tooltips, and campaign status.
+- `src/BannerlordAccess/Services/`: the speech pipeline, logging, and pure composers
+  that turn numbers into sentences.
+- `tests/BannerlordAccess.Tests/`: offline xunit tests, about one second, no game.
+- `tools/`: `deploy.ps1` builds and copies into the game; `run-bannerlord.ps1`
+  launches the game past its inaccessible launcher.
+
+## Screen families
+
+| File | Screens |
+|---|---|
+| `KnownScreens.Menus.cs` | Main menu, notices, options, pause menu, campaign options, banner editor, dialogs |
+| `KnownScreens.CharacterCreation.cs` | Culture, story, clan naming, review, options stages |
+| `KnownScreens.Appearance.cs` | The appearance screen, both surfaces |
+| `KnownScreens.Conversations.cs` | Scene and map conversations, persuasion |
+| `KnownScreens.Trade.cs` | Inventory in trade, loot, stash modes; barter |
+| `KnownScreens.Settlement.cs` | Settlement panel, recruitment, encounter panel, arena leaderboard |
+| `KnownScreens.Journal.cs` | Quest journal, save and load |
+| `KnownScreens.Clan.cs` | Clan screen and its card popup |
+| `KnownScreens.Encyclopedia.cs` | Home, lists, pages, bookmarks, search |
+| `KnownScreens.CharacterSheet.cs` | Character sheet and perk choice |
+| `KnownScreens.Party.cs` | Party screen, upgrades, prisoners |
+| `KnownScreens.Missions.cs` | Deployment, tournament lobby, board games, scoreboard, orders, name markers |
+| `KnownScreens.Campaign.cs` | Game menus, map incidents, notifications, tutorial hints, training objectives |
+| `KnownScreens.Kingdom.cs` | Kingdom screen, elections, gift fief, army management |
+
+## How to add a screen
+
+1. Find the ViewModel type and its movie name in the game log: an unregistered
+   screen logs `No descriptor for <type> (movie '<name>')`.
+2. Decompile the ViewModel and verify every property and method name you plan to use.
+3. Add a `registry.Register("<type full name>", new ScreenDescriptor("<spoken name>") { ... })`
+   to the family file it belongs to. Prefer the declarative options; write a
+   `Create...Source` with `PanelRow` rows only for shapes the factory cannot express.
+4. Add a test for any composition logic, then bump the count in
+   `KnownScreensCatalogTests`.
+5. Document keys and behavior in `PLAYING.md`.
+
+## Where to look for
+
+- A key that does nothing or does the wrong thing: `Input/NavigationHotkeys.cs` for
+  screens, `Hooks/AccessMissionBehavior.cs` for missions, `Input/MapTravelHotkeys.cs`
+  for the map.
+- Something spoken twice or cut off: `Services/NarrationScheduler.cs` (dedup) and the
+  announcement priority at the call site.
+- A screen that stays silent after it opens: the context stack rules in
+  `NarrationCoordinator.OnMovieLoaded` and the family file's registration.
+- A field report: the game log at `Modules/BannerlordAccess/Logs/` inside the game
+  folder; every spoken line and every activation is logged.

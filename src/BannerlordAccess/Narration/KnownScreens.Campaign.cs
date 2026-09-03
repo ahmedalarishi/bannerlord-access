@@ -1,0 +1,279 @@
+using System;
+using System.Collections.Generic;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Campaign ambience: game menus, map incidents, story and news notifications, tutorial hints, and training objectives.
+    /// </summary>
+    public static partial class KnownScreens
+    {
+        private static readonly string[] TutorialSlotProperties =
+        {
+            "CenterItem", "LeftItem", "RightItem", "TopItem", "BottomItem",
+            "LeftBottomItem", "LeftTopItem", "RightBottomItem", "RightTopItem",
+        };
+
+        /// <summary>
+        /// A shown scene notification must NEVER stay silent: it freezes the map until
+        /// dismissed, and not every type fills TitleText (the met-a-notable one doesn't —
+        /// from the field: an invisible modal froze the map until a mouse click).
+        /// Whatever texts the active type carries are read; with none, the generic line
+        /// still tells the player a notice is up and Enter clears it.
+        /// </summary>
+        internal static string? ComposeSceneNotification(object viewModel, Services.LogService log)
+        {
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsShown", log))
+            {
+                return null;
+            }
+
+            var parts = new List<string> { "Notice" };
+            foreach (string property in new[] { "TitleText", "AffirmativeDescription", "CancelDescription" })
+            {
+                string? value = ReflectionAccess.ReadProperty<string>(viewModel, property, log);
+                if (!string.IsNullOrWhiteSpace(value))
+                {
+                    parts.Add(value!.TrimEnd('.', ' '));
+                }
+            }
+
+            if (parts.Count == 1)
+            {
+                log.Debug("Scene notification shown with no readable text; announcing generically.");
+            }
+
+            parts.Add("Press Enter to continue.");
+            return string.Join(". ", parts);
+        }
+
+        /// <summary>
+        /// The campaign's quick-information banners (movie 'GameNotificationUI'): met
+        /// characters, quest outcomes, towns falling. The host seeds a literal "NULL"
+        /// placeholder item at construction (decompile-verified) — filtered here.
+        /// Announcer-voiced banners lead with the speaker's name.
+        /// </summary>
+        internal static string? ComposeGameNotification(object viewModel, Services.LogService log)
+        {
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "GotNotification", log))
+            {
+                return null;
+            }
+
+            string? text = ReflectionAccess.ReadProperty<string>(
+                viewModel, "CurrentNotification.GameNotificationText", log);
+            if (string.IsNullOrWhiteSpace(text) || string.Equals(text, "NULL", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            string? speaker = ReflectionAccess.ReadProperty<string>(
+                viewModel, "CurrentNotification.CharacterNameText", log);
+            return string.IsNullOrWhiteSpace(speaker) ? text : $"{speaker}: {text}";
+        }
+
+        /// <summary>Reads the first enabled tutorial slot's title, description, and step count.</summary>
+        private static string? ComposeTutorialHint(object viewModel, Services.LogService log)
+        {
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsVisible", log))
+            {
+                return null;
+            }
+
+            foreach (string slot in TutorialSlotProperties)
+            {
+                object? item = ReflectionAccess.ReadProperty<object>(viewModel, slot, log);
+                if (item == null || !ReflectionAccess.ReadProperty<bool>(item, "IsEnabled", log))
+                {
+                    continue;
+                }
+
+                string? title = ReflectionAccess.ReadProperty<string>(item, "TitleText", log);
+                string? description = ReflectionAccess.ReadProperty<string>(item, "DescriptionText", log);
+                string? step = ReflectionAccess.ReadProperty<string>(item, "StepCountText", log);
+                if (string.Equals(step, "DISABLED", StringComparison.Ordinal))
+                {
+                    step = null; // The game's own placeholder for single-step hints (never rendered).
+                }
+                var parts = new System.Collections.Generic.List<string> { "Hint" };
+                if (!string.IsNullOrEmpty(title))
+                {
+                    parts.Add(title!);
+                }
+
+                if (!string.IsNullOrEmpty(description))
+                {
+                    parts.Add(description!);
+                }
+
+                if (!string.IsNullOrEmpty(step))
+                {
+                    parts.Add(step!);
+                }
+
+                return parts.Count > 1 ? string.Join(". ", parts) : null;
+            }
+
+            return null;
+        }
+
+        /// <summary>Campaign ambience: game menus, map incidents, notifications, tutorial hints, and training objectives.</summary>
+        private static void RegisterCampaign(ScreenDescriptorRegistry registry)
+        {
+            // Settlement/encounter text menus (movie 'GameMenu') — the campaign's main
+            // interaction surface (villages, towns, encounters, waiting). One VM swaps
+            // TitleText/ContextText/ItemList in place as menus change; the display text
+            // property on items is literally named "Item" (verified). Enter stays native,
+            // Space activates the focused option.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM",
+                new ScreenDescriptor("Menu")
+                {
+                    AnnounceProperties = new[] { "TitleText", "ContextText" },
+                    ReannounceOnPropertyChange = new[] { "ContextText" },
+                    AttachHint = "Up and down browse options, Space selects. "
+                        + "Slash opens the settlement panel. Tab leaves the settlement.",
+                    // Tab is the game's universal Leave key on menu screens (Generic game
+                    // key 4 — field round: our Tab focus-cycle double-acted and the town
+                    // closed). The game keeps Tab; the panel lives on Slash.
+                    SuppressTabFocusCycle = true,
+                    ListPropertyName = "ItemList",
+                    ItemTextProperty = "Item",
+                    ItemEnabledProperty = "IsEnabled",
+                    // The game refreshes ItemHint.HintText with the live tooltip — the
+                    // WHY behind a disabled option ("You are not strong enough to
+                    // attack..."), which a blind player cannot hover for.
+                    ItemDisabledDetailProperty = "ItemHint.HintText",
+                    ItemActivateMethod = "ExecuteAction",
+                    SuppressEnterActivation = true,
+                });
+
+            // Training field objectives (StoryMode tutorial): overlay — each new instruction
+            // announces itself as CurrentObjectiveExplanationText swaps.
+            registry.Register(
+                "StoryMode.ViewModelCollection.Missions.TrainingFieldObjectivesVM",
+                new ScreenDescriptor("Objective")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[] { "CurrentObjectiveExplanationText" },
+                    // Attach: the panel's static context (the hold-Tab-to-leave instruction)
+                    // plus the first objective. Changes: just the new objective.
+                    OverlayAttachComposer = (viewModel, log) =>
+                    {
+                        string? leave = ReflectionAccess.ReadProperty<string>(viewModel, "LeaveAnyTimeText", log);
+                        string? objective = ReflectionAccess.ReadProperty<string>(
+                            viewModel, "CurrentObjectiveExplanationText", log);
+                        var parts = new System.Collections.Generic.List<string> { "Training field" };
+                        if (!string.IsNullOrEmpty(leave))
+                        {
+                            parts.Add(leave!);
+                        }
+
+                        if (!string.IsNullOrEmpty(objective))
+                        {
+                            parts.Add($"Objective. {objective}");
+                        }
+
+                        return parts.Count > 1 ? string.Join(". ", parts) : null;
+                    },
+                    OverlayComposer = (viewModel, log) =>
+                    {
+                        string? text = ReflectionAccess.ReadProperty<string>(
+                            viewModel, "CurrentObjectiveExplanationText", log);
+                        return string.IsNullOrEmpty(text) ? null : $"Objective. {text}";
+                    },
+                });
+
+            // Tutorial hint panels (SandBox): a host VM with nine positional TutorialItemVM
+            // slots; the active hint announces when a slot or visibility changes. Hints are
+            // read verbatim (including mouse-phrased ones) so the player knows what the game
+            // expects; keyboard translations get documented as discovered.
+            registry.Register(
+                "SandBox.ViewModelCollection.Tutorial.TutorialVM",
+                new ScreenDescriptor("Hint")
+                {
+                    IsOverlay = true,
+                    // The nine slot items are created once and mutated in place, so their own
+                    // change events are subscribed too (routed as the host's).
+                    ChildViewModelProperties = TutorialSlotProperties,
+                    ReannounceOnPropertyChange = new[]
+                    {
+                        "IsVisible", "CenterItem", "LeftItem", "RightItem", "TopItem", "BottomItem",
+                        "LeftBottomItem", "LeftTopItem", "RightBottomItem", "RightTopItem",
+                        "IsEnabled", "TitleText", "DescriptionText", "StepCountText",
+                    },
+                    OverlayComposer = ComposeTutorialHint,
+                });
+
+            // Full-screen story notifications ("You found the artifact... Click to
+            // continue"): the host loads once at boot and swaps content in place;
+            // IsShown gates visibility, and the game wants a mouse click to proceed —
+            // the modal-overlay mechanic routes Enter to the VM's own affirmative
+            // process instead. Movie 'SceneNotification'.
+            registry.Register(
+                "TaleWorlds.Core.ViewModelCollection.Information.SceneNotificationVM",
+                new ScreenDescriptor("Notice")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[] { "IsShown", "TitleText", "IsReady" },
+                    OverlayModalProperty = "IsShown",
+                    // ExecuteClose is the method that actually closes (decompile: it calls
+                    // _closeNotification; ExecuteAffirmativeProcess only fires the positive
+                    // callback and leaves the screen up — field-proven by three Enter
+                    // presses doing nothing visible).
+                    OverlayActivateMethod = "ExecuteClose",
+                    OverlayComposer = ComposeSceneNotification,
+                });
+
+            // Random map incidents (movie 'MapIncident', one LoadMovie per event): the
+            // traveling-event popups — a sick traveler, spoiling food, strange dreams —
+            // with a choice list that MUST be answered (no cancel path; the view locks
+            // campaign time and blocks the escape menu while up, decompile-verified in
+            // GauntletMapIncidentView). Field round 59: one sat invisible over the map
+            // (the game got stuck after 100 gold were paid). Options carry their effects in
+            // Hint; Space selects (ExecuteSelect), and the view's own tick maps Enter to
+            // ExecuteConfirm once a choice is selected, so Enter stays native. Outcome
+            // texts arrive through the already-narrated banner and message channels.
+            registry.Register(
+                "SandBox.ViewModelCollection.Map.Incidents.MapIncidentVM",
+                new ScreenDescriptor("Event")
+                {
+                    AnnounceProperties = new[] { "Title", "Description" },
+                    AttachHint = "Up and down browse the choices. "
+                        + "Space chooses one, then Enter confirms.",
+                    ListPropertyName = "Options",
+                    ItemTextProperty = "Description",
+                    // The option's effects ("Lose 100 denars...") — the sighted hover.
+                    ItemTextExtraParts = new[] { (string.Empty, "Hint", false) },
+                    ItemSelectedProperty = "IsSelected",
+                    ItemActivateMethod = "ExecuteSelect",
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
+                    // An incident's layer takes real input focus and must be answered;
+                    // the settlement menu that opens on arrival must not out-stack it
+                    // (field round 66: the user had to close the menu to reach the
+                    // event). Above conversations (10) and barter (20).
+                    StackPriority = 30,
+                });
+
+            // The quick-information banner queue (movie 'GameNotificationUI', reloaded
+            // per game state): "you have met X", quest outcomes, towns falling to
+            // factions — transient center-screen news that field rounds proved carries
+            // real information. An overlay: CurrentNotification swaps fire the typed
+            // change events (decompile-verified), each banner speaks once at Normal
+            // priority (the dedup window absorbs the multi-event storm per swap), and
+            // navigation is never disturbed.
+            registry.Register(
+                "TaleWorlds.Core.ViewModelCollection.Information.GameNotificationVM",
+                new ScreenDescriptor("News")
+                {
+                    IsOverlay = true,
+                    OverlayComposer = ComposeGameNotification,
+                    ReannounceOnPropertyChange = new[]
+                    {
+                        "CurrentNotification", "GotNotification", "NotificationId",
+                    },
+                });
+        }
+    }
+}

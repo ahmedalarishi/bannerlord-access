@@ -1,0 +1,71 @@
+using System.Linq;
+using BannerlordAccess.Narration;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// Characterization guard for the screen catalog: the registry split (one file per
+    /// screen family) must move every registration and lose none. The count and the
+    /// spot checks pin the catalog as it stood before the move; a new screen updates
+    /// the count deliberately.
+    /// </summary>
+    public class KnownScreensCatalogTests
+    {
+        private static ScreenDescriptorRegistry Registered()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            return registry;
+        }
+
+        [Fact]
+        public void TheCatalogRegistersEveryKnownScreenExactlyOnce()
+        {
+            var registry = Registered();
+
+            Assert.Equal(53, registry.RegisteredTypeNames.Count);
+            Assert.Equal(registry.RegisteredTypeNames.Count, registry.RegisteredTypeNames.Distinct().Count());
+        }
+
+        [Theory]
+        [InlineData("TaleWorlds.MountAndBlade.ViewModelCollection.InitialMenu.InitialMenuVM", "Main menu")]
+        [InlineData("TaleWorlds.MountAndBlade.ViewModelCollection.GameOptions.OptionsVM", "Options")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationCultureStageVM", "Character creation")]
+        [InlineData("TaleWorlds.MountAndBlade.ViewModelCollection.FaceGenerator.FaceGenVM", "Appearance")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Conversation.MissionConversationVM", "Conversation")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM", "Inventory")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM", "Barter")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyVM", "Party")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.ClanManagement.ClanManagementVM", "Clan")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.KingdomManagementVM", "Kingdom")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaHeroPageVM", "Encyclopedia, hero")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.CharacterDeveloperVM", "Character sheet")]
+        [InlineData("SandBox.ViewModelCollection.SaveLoad.SaveLoadVM", "Saved games")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Quests.QuestsVM", "Quests")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM", "Menu")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.SettlementMenuOverlayVM", "Settlement panel")]
+        [InlineData("SandBox.ViewModelCollection.Map.Incidents.MapIncidentVM", "Event")]
+        [InlineData("SandBox.ViewModelCollection.SPOrderOfBattleVM", "Battle deployment")]
+        [InlineData("SandBox.ViewModelCollection.BoardGame.BoardGameVM", "Board game")]
+        [InlineData("SandBox.ViewModelCollection.Tournament.TournamentVM", "Tournament")]
+        [InlineData("TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.PopUpBaseVM", "Dialog")]
+        [InlineData("TaleWorlds.Core.ViewModelCollection.Information.GameNotificationVM", "News")]
+        public void EveryFamilyIsStillRegistered(string typeName, string screenName)
+        {
+            var registry = Registered();
+
+            Assert.Equal(screenName, registry.Find(typeName)?.ScreenName);
+        }
+
+        [Fact]
+        public void TheCompanionsAndTheSearchDescriptorStayReachable()
+        {
+            Assert.Equal("NameMarker", KnownScreens.NameMarkerCompanion);
+            Assert.Equal("Search", KnownScreens.EncyclopediaSearch.ScreenName);
+            Assert.Contains(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.EncyclopediaNavigatorVM",
+                Registered().RegisteredTypeNames);
+        }
+    }
+}

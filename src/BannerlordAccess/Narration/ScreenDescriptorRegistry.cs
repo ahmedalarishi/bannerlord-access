@@ -25,6 +25,17 @@ namespace BannerlordAccess.Narration
             _descriptorsByTypeFullName[viewModelTypeFullName] = descriptor;
         }
 
+        /// <summary>Every registered ViewModel type name — for tests that guard the catalog.</summary>
+        internal IReadOnlyCollection<string> RegisteredTypeNames => _descriptorsByTypeFullName.Keys;
+
+        /// <summary>The descriptor registered under exactly this type name, or null (no base-type walk).</summary>
+        internal ScreenDescriptor? Find(string viewModelTypeFullName)
+        {
+            return _descriptorsByTypeFullName.TryGetValue(viewModelTypeFullName, out ScreenDescriptor descriptor)
+                ? descriptor
+                : null;
+        }
+
         public ScreenDescriptor? Resolve(Type viewModelType)
         {
             for (Type? type = viewModelType; type != null; type = type.BaseType)

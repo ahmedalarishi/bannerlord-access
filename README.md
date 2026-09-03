@@ -86,10 +86,12 @@ can hold a file that the game wants to save.
 
 ## Layout
 
+Start with `docs/CODE-MAP.md`: it says where things live, which file holds which screen family, and how to add a screen.
+
 | Path | What |
 |---|---|
 | `src/BannerlordAccess/Services` | Speech pipeline, sanitizer, logging, pure composers (travel, appearance, colors, echo, path guidance, board games, quest wording) |
-| `src/BannerlordAccess/Narration` | Generic engine: descriptors, registry, navigators, coordinator, reflection access, tooltip reader, screen registrations (`KnownScreens.cs`) |
+| `src/BannerlordAccess/Narration` | Generic engine: descriptors, registry, navigators, coordinator, reflection access, tooltip reader, and the screen catalog as one `KnownScreens.*.cs` file per screen family |
 | `src/BannerlordAccess/Hooks` | Harmony patches (movie bind/release, combat input), the mission behavior, search-field focus, the portrait-lock sentry |
 | `src/BannerlordAccess/Abstractions` | Game-data seams and adapters (campaign status, map travel, mission targets, item stats, board games, quest markers) |
 | `src/BannerlordAccess/Input` | Keyboard navigation polling (menus, map travel, status keys) |

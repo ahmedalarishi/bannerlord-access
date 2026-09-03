@@ -1,0 +1,447 @@
+using System;
+using System.Collections.Generic;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// The encyclopedia: home, lists, detail pages as walkable lists, bookmarks, Left-goes-back, and search.
+    /// </summary>
+    public static partial class KnownScreens
+    {
+        /// <summary>
+        /// Flattens an encyclopedia article's sections into one browsable list. Shapes:
+        /// "link" (NameText, opens via ExecuteLink), "familylink" (link plus Role),
+        /// "pair" (Definition: Value), "history" (time: event), "stat" (TypeString:
+        /// StatText), "skill" (SkillId camel-split + SkillValue), "trait" (TraitId +
+        /// Value), "text" (a plain Text row). Scalar sections hold one nested VM (a
+        /// hero's faction, a settlement's owner) and read as "Label: text". Everything
+        /// re-reads live.
+        /// </summary>
+        internal static ListSource CreateEncyclopediaPageSource(
+            object viewModel,
+            Services.LogService log,
+            (string Label, string Path, string Shape, bool Scalar)[] sections)
+        {
+            List<(object Item, string Label, string Shape, bool First)> Flatten()
+            {
+                var flat = new List<(object, string, string, bool)>
+                {
+                    // The bar's bookmark toggle as a page row (round 68): every page VM
+                    // carries IsBookmarked/BookmarkHint/ExecuteSwitchBookmarkedState
+                    // (EncyclopediaPageVM, decompile-verified; the game persists it).
+                    (viewModel, "Bookmark", "bookmark", false),
+                };
+                foreach ((string label, string path, string shape, bool scalar) in sections)
+                {
+                    object? value = ReflectionAccess.ReadProperty<object>(viewModel, path, log);
+                    if (value == null)
+                    {
+                        continue;
+                    }
+
+                    if (scalar)
+                    {
+                        flat.Add((value, label, shape, true));
+                        continue;
+                    }
+
+                    if (!(value is System.Collections.IList items))
+                    {
+                        continue;
+                    }
+
+                    bool first = true;
+                    foreach (object? item in items)
+                    {
+                        if (item == null)
+                        {
+                            continue;
+                        }
+
+                        flat.Add((item, label, shape, first));
+                        first = false;
+                    }
+                }
+
+                return flat;
+            }
+
+            string TextFor((object Item, string Label, string Shape, bool First) entry)
+            {
+                string text;
+                switch (entry.Shape)
+                {
+                    case "bookmark":
+                    {
+                        // The game's own live label ("Add To Bookmarks" / "Remove From
+                        // Bookmarks"); the flag is the fallback wording.
+                        string? hint = ReflectionAccess.ReadPropertyAsText(entry.Item, "BookmarkHint.HintText", log);
+                        text = !string.IsNullOrWhiteSpace(hint)
+                            ? hint!
+                            : ReflectionAccess.ReadProperty<bool>(entry.Item, "IsBookmarked", log)
+                                ? "Remove from bookmarks"
+                                : "Add to bookmarks";
+                        break;
+                    }
+
+                    case "familylink":
+                    {
+                        string name = ReflectionAccess.ReadProperty<string>(entry.Item, "NameText", log) ?? "Entry";
+                        string? role = ReflectionAccess.ReadProperty<string>(entry.Item, "Role", log);
+                        text = string.IsNullOrWhiteSpace(role) ? name : $"{name}, {role}";
+                        break;
+                    }
+
+                    case "pair":
+                    {
+                        string definition =
+                            ReflectionAccess.ReadProperty<string>(entry.Item, "Definition", log) ?? string.Empty;
+                        string value = DescribeMaskedValue(
+                            ReflectionAccess.ReadProperty<string>(entry.Item, "Value", log) ?? string.Empty);
+                        text = string.IsNullOrWhiteSpace(definition) ? value : $"{definition}: {value}";
+                        break;
+                    }
+
+                    case "history":
+                    {
+                        string time = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "HistoryEventTimeText", log) ?? string.Empty;
+                        string body = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "HistoryEventText", log) ?? string.Empty;
+                        text = string.IsNullOrWhiteSpace(time) ? body : $"{time}: {body}";
+                        break;
+                    }
+
+                    case "stat":
+                    {
+                        string type = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "TypeString", log) ?? string.Empty;
+                        string stat = DescribeMaskedValue(ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "StatText", log) ?? string.Empty);
+                        text = string.IsNullOrWhiteSpace(type) ? stat : $"{type}: {stat}";
+                        break;
+                    }
+
+                    case "skill":
+                    {
+                        string id = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "SkillId", log) ?? string.Empty;
+                        int level = ReflectionAccess.ReadProperty<int>(entry.Item, "SkillValue", log);
+                        text = string.IsNullOrWhiteSpace(id)
+                            ? level.ToString()
+                            : $"{SplitCamelCase(id)} {level}";
+                        break;
+                    }
+
+                    case "trait":
+                    {
+                        string id = ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "TraitId", log) ?? string.Empty;
+                        int level = ReflectionAccess.ReadProperty<int>(entry.Item, "Value", log);
+                        text = string.IsNullOrWhiteSpace(id)
+                            ? level.ToString()
+                            : $"{SplitCamelCase(id)} {level}";
+                        break;
+                    }
+
+                    case "text":
+                    {
+                        text = DescribeMaskedValue(ReflectionAccess.ReadProperty<string>(
+                            entry.Item, "Text", log) ?? string.Empty);
+                        break;
+                    }
+
+                    default:
+                        text = ReflectionAccess.ReadProperty<string>(entry.Item, "NameText", log) ?? "Entry";
+                        break;
+                }
+
+                return entry.First ? $"{entry.Label}: {text}" : text;
+            }
+
+            return new ListSource(
+                count: () => Flatten().Count,
+                textAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? TextFor(flat[index]) : "Unnamed item";
+                },
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return;
+                    }
+
+                    var entry = flat[index];
+                    if (entry.Shape == "link" || entry.Shape == "familylink")
+                    {
+                        // Opens that entity's page; the movie swap announces it.
+                        ReflectionAccess.InvokeParameterlessMethod(entry.Item, "ExecuteLink", log);
+                    }
+                },
+                itemAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count ? flat[index].Item : null;
+                },
+                activateForResultAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count || flat[index].Shape != "bookmark")
+                    {
+                        return null; // links keep the plain path: the new page announces itself
+                    }
+
+                    if (!ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteSwitchBookmarkedState", log))
+                    {
+                        return "Bookmarks are unavailable here.";
+                    }
+
+                    return ReflectionAccess.ReadProperty<bool>(viewModel, "IsBookmarked", log)
+                        ? "Bookmarked."
+                        : "Bookmark removed.";
+                });
+        }
+
+        /// <summary>
+        /// The game masks stats it withholds (an unmet hero's age, an unvisited town's
+        /// numbers) with its "???" indicator (str_missing_info_indicator, verified) —
+        /// which many screen reader verbosity settings render as silence. Speak the
+        /// word instead; everything else passes through.
+        /// </summary>
+        private static string DescribeMaskedValue(string value)
+        {
+            string trimmed = value.Trim();
+            if (trimmed.Length == 0)
+            {
+                return value;
+            }
+
+            foreach (char character in trimmed)
+            {
+                if (character != '?')
+                {
+                    return value;
+                }
+            }
+
+            return "unknown";
+        }
+
+        private static readonly (string, string, string, string?)[] EncyclopediaForwardEntry =
+        {
+            ("Forward", "EncyclopediaBar", "ExecuteForward", "IsForwardEnabled"),
+        };
+
+        /// <summary>
+        /// The encyclopedia search session (Slash on any encyclopedia page): a synthetic
+        /// context over the navigator companion. Typed characters write the game's own
+        /// SearchText — whose SETTER performs the search (decompile-verified), so the
+        /// mouse-only search widget is never needed. Results carry their page type and
+        /// open via their own Execute (GoToLink), which ends the session.
+        /// </summary>
+        public static readonly ScreenDescriptor EncyclopediaSearch = new ScreenDescriptor("Search")
+        {
+            AnnounceProperties = new[] { "SearchText" },
+            AttachHint = "Type to search; results appear from three letters. "
+                + "Up and down browse results, Enter opens one. Escape cancels.",
+            ListPropertyName = "SearchResults",
+            ItemTextProperty = "OrgNameText",
+            ItemTextExtraParts = new[] { (string.Empty, "PageType", false) },
+            ItemActivateMethod = "Execute",
+            RightActivatesItem = true,
+            TextEchoProperty = "SearchText",
+            SuppressBareSpaceActivation = true, // Space is a typed character here
+        };
+
+        private static readonly (string, string, string, bool)[] EncyclopediaHeroSections =
+        {
+            ("Stats", "Stats", "pair", false),
+            // Both lists exist on the page VM (verified v1.4.8) and stay empty for
+            // unmet heroes — the game itself withholds them (round 31).
+            ("Traits", "Traits", "trait", false),
+            ("Skills", "Skills", "skill", false),
+            ("Faction", "Faction", "link", true),
+            ("Mentor", "Master", "link", true),
+            ("Family", "Family", "familylink", false),
+            ("Companions", "Companions", "link", false),
+            ("Allies", "Allies", "link", false),
+            ("More allies", "AdditionalAllies", "link", false),
+            ("Enemies", "Enemies", "link", false),
+            ("More enemies", "AdditionalEnemies", "link", false),
+            ("Settlements", "Settlements", "link", false),
+            ("History", "History", "history", false),
+        };
+
+        private static readonly (string, string, string, bool)[] EncyclopediaClanSections =
+        {
+            ("Clan facts", "ClanInfo", "pair", false),
+            ("Leader", "Leader", "link", true),
+            ("Kingdom", "ParentKingdom", "link", true),
+            ("Members", "Members", "link", false),
+            ("Fiefs", "Settlements", "link", false),
+            ("At war with", "Enemies", "link", false),
+            ("History", "History", "history", false),
+        };
+
+        private static readonly (string, string, string, bool)[] EncyclopediaKingdomSections =
+        {
+            ("Leader", "Leader", "link", true),
+            ("Clans", "Clans", "link", false),
+            ("At war with", "Enemies", "link", false),
+            ("Alliances", "Alliances", "link", false),
+            ("Trade agreements", "TradeAgreements", "link", false),
+            ("Settlements", "Settlements", "link", false),
+            ("History", "History", "history", false),
+        };
+
+        private static readonly (string, string, string, bool)[] EncyclopediaUnitSections =
+        {
+            // PropertiesList rows arrive pre-formatted (tier, formation class...);
+            // Skills is the troop's skill grid (both verified v1.4.8). The upgrade
+            // tree and equipment-set selector remain future work.
+            ("Facts", "PropertiesList", "text", false),
+            ("Skills", "Skills", "skill", false),
+        };
+
+        private static readonly (string, string, string, bool)[] EncyclopediaSettlementSections =
+        {
+            ("Owner", "Owner", "link", true),
+            ("Bound to", "BoundSettlement", "link", true),
+            ("Facts", "LeftSideProperties", "stat", false),
+            ("More facts", "RightSideProperties", "stat", false),
+            ("Notables", "NotableCharacters", "link", false),
+            ("Villages", "Settlements", "link", false),
+            ("History", "History", "history", false),
+        };
+
+        /// <summary>The encyclopedia: home, lists, detail pages as walkable lists, bookmarks, Left-goes-back, and search.</summary>
+        private static void RegisterEncyclopedia(ScreenDescriptorRegistry registry)
+        {
+            // The encyclopedia (N on the map and in settlement scenes). Every page swap is
+            // a real LoadMovie/ReleaseMovie pair on its own ViewModel (decompile-verified:
+            // EncyclopediaData), so each page is an ordinary context swap. No native
+            // Confirm mapping exists here, so Enter activates links directly. Page
+            // history lives in the navigator bar (movie 'EncyclopediaBar'), registered as
+            // a silent companion: LEFT goes back a page through its ExecuteBack — the
+            // field-found gap where a blind player could enter pages but never leave them.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.EncyclopediaNavigatorVM",
+                new ScreenDescriptor("Encyclopedia bar")
+                {
+                    CompanionName = "EncyclopediaBar",
+                });
+
+            ScreenDescriptor WithEncyclopediaBack(ScreenDescriptor descriptor)
+            {
+                descriptor.BackCompanionName = "EncyclopediaBar";
+                descriptor.BackMethod = "ExecuteBack";
+                descriptor.BackEnabledProperty = "IsBackEnabled";
+                descriptor.RightActivatesItem = true; // Right opens like Enter, mirroring Left = back
+                return descriptor;
+            }
+
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.EncyclopediaHomeVM",
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia")
+                {
+                    // No announce properties: HomeTitleText is literally "Encyclopedia"
+                    // and doubled our screen name (field round 63).
+                    AttachHint = "Up and down browse categories, Enter or Right opens one. "
+                        + "Left goes back a page, Slash searches, Escape closes.",
+                    ListPropertyName = "Lists",
+                    ItemTextProperty = "Name",
+                    ItemActivateMethod = "Execute",
+                }));
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.List.EncyclopediaListVM",
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia list")
+                {
+                    AttachHint = "Up and down browse entries, Enter or Right opens one. "
+                        + "Left goes back a page, Slash searches, Escape closes.",
+                    ListPropertyName = "Items",
+                    ItemTextProperty = "Name",
+                    // The sort column's value for this entry (relation, age, strength...).
+                    ItemTextExtraParts = new[] { (string.Empty, "ComparedValue", false) },
+                    // Bookmarked entries sort first in the game's list; say why.
+                    ItemFlagSuffixes = new[] { ("IsBookmarked", "bookmarked") },
+                    ItemActivateMethod = "Execute",
+                }));
+
+            // Encyclopedia detail pages: the article text reads on arrival and on Up past
+            // the top; Up and Down browse the page as a list — the Forward control first
+            // (the user's design: bar buttons live on top of the article, the foundation
+            // for page links), then the page's own linked entities and info rows with
+            // section labels. Enter or Right opens the focused entity's page.
+            const string PageHint = "Up and down browse this page, Enter or Right opens an entry, "
+                + "Left goes back, Slash searches, Home reads the article text. Escape closes.";
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaConceptPageVM",
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia article")
+                {
+                    AnnounceProperties = new[] { "TitleText", "DescriptionText" },
+                    AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
+                }));
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaHeroPageVM",
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, hero")
+                {
+                    // InfoHiddenReasonText carries "you haven't met this hero" (verified:
+                    // IsHeroInformationHidden) and reads empty otherwise. DeceasedText is a
+                    // PERMANENT label ("Deceased") whose visibility is the separate IsDead
+                    // bool — hence the gate (field round 32: every hero sounded dead). For
+                    // unmet heroes the game masks stat values with "???" (spoken "unknown").
+                    AnnounceProperties = new[]
+                    {
+                        "NameText", "InfoHiddenReasonText", "IsDead?DeceasedText", "InformationText", "LastSeenText",
+                    },
+                    AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
+                    CustomListSource = (vm, log) => CreateEncyclopediaPageSource(vm, log, EncyclopediaHeroSections),
+                }));
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaClanPageVM",
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, clan")
+                {
+                    AnnounceProperties = new[] { "NameText", "DescriptorText", "InformationText" },
+                    AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
+                    CustomListSource = (vm, log) => CreateEncyclopediaPageSource(vm, log, EncyclopediaClanSections),
+                }));
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaFactionPageVM",
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, kingdom")
+                {
+                    AnnounceProperties = new[] { "NameText", "DescriptorText", "InformationText" },
+                    AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
+                    CustomListSource = (vm, log) => CreateEncyclopediaPageSource(vm, log, EncyclopediaKingdomSections),
+                }));
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaSettlementPageVM",
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, settlement")
+                {
+                    AnnounceProperties = new[] { "NameText", "CultureText", "OwnerText", "InformationText" },
+                    AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
+                    CustomListSource = (vm, log) =>
+                        CreateEncyclopediaPageSource(vm, log, EncyclopediaSettlementSections),
+                }));
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaUnitPageVM",
+                WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, troop")
+                {
+                    AnnounceProperties = new[] { "NameText", "DescriptionText" },
+                    AttachHint = PageHint,
+                    CompanionListEntries = EncyclopediaForwardEntry,
+                    CustomListSource = (vm, log) =>
+                        CreateEncyclopediaPageSource(vm, log, EncyclopediaUnitSections),
+                }));
+        }
+    }
+}
