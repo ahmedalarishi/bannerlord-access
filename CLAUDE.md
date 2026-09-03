@@ -4,6 +4,10 @@ Working title: **Bannerlord Access**. A screen-reader accessibility mod for Moun
 
 This file is the ground truth for the project: the user's own operating principles, everything verified from research so far, the architecture decisions made, and what's next. Read this in full before doing any work on the project — it exists specifically so context carries over between sessions and surfaces (Cowork, Claude Code, future contributors).
 
+## Start here (handoff pointer, added 2026-09-03)
+
+This file is long because it is the project's memory: everything below "Who's building this" through the round-by-round sections is chronological history, oldest first, and stays as the record of what was verified and why. **The live status lives in one place: the section titled "CURRENT STATE" (search for that heading). It is refreshed every round and carries the works/awaiting-field-test/open-items/next-priorities lists, the deploy loop, and a handoff checklist.** Read the principles and architecture sections first, then jump to CURRENT STATE, then read history sections only as needed for a specific screen. The player-facing manual is `PLAYING.md`; the build/deploy/run commands are in `README.md`.
+
 ## Who's building this and how they want to work
 
 The user wants Claude to operate with rigorous, modern engineering practice, not quick hacks. Stated principles, verbatim intent preserved:
@@ -130,7 +134,7 @@ BannerlordAccess.Tests/            — offline, no game process required
 ## Verified against the actual installed game
 
 Checked directly against the installed game's folder rather than relying on secondhand docs:
-- Installed version: **Native `v1.4.7`**, compile changeset **117484** (`Version.xml`, `package_info.txt`).
+- Installed version: **Native `v1.4.7`**, compile changeset **117484** (`Version.xml`, `package_info.txt`). **Superseded 2026-08-12: the game updated itself to v1.4.8, changeset 119303 (round 34); the compile pin followed on 2026-09-01. Everything below in this section was verified on 1.4.7 and re-checked where round 34 says so.**
 - **Correction (2026-07-15): the game hosts managed code on Mono, not .NET 6/CoreCLR.** An earlier session recorded ".NET 6 / CoreCLR" here; direct inspection of `bin\Win64_Shipping_Client` shows `mono-2.0-sgen.dll`/`MonoPosixHelper.dll` and zero CoreCLR markers (no coreclr/hostfxr/runtimeconfig anywhere in the install). The mod therefore targets **net472** (.NET Framework API surface), the Bannerlord ecosystem standard. Steam-only, no-BLSE scope still holds.
 - `Modules\Native\SubModule.xml` confirms the current manifest schema (`<Module>` root, `<Id>`, `<DependedModules>`, `<SubModules><SubModule><SubModuleClassType>...`) — our own `SubModule.xml`/`SubModule.cs` should be written against this real schema, not a guessed/older one.
 
@@ -994,13 +998,32 @@ Four user asks, all decompile-verified against v1.4.8 before coding:
 
 **Keys in use by us** (beyond the universal arrows/Home/End/Space/Enter/Escape model): missions `]` `[` M Comma Period P B Q + combat J/L/I/K/H + numpad 7/9/8/5/0 + Ctrl+O; map `]` `[` M G Shift+G F6-F9; panels Slash (panel focus + encyclopedia search) U (alternate action) Period (inspect) Ctrl+Period (open the focused person/troop's encyclopedia page); conversations digits 1-9. Tab = the game's own key on settlement menus (leave) and missions (scoreboard); ours elsewhere (tab/category switching). T/Y/O stay avoided (chat/cheer).
 
-**Armed diagnostics awaiting field verdicts**: (a) ~~the portrait-lock leak~~ SOLVED round 59 (the `_closedHandled` gate — TalkTo now drives `ExecuteOnOverlayOpened`; expect the open/close balance to stay matched and the sentry to go quiet); (b) the arena leaderboard press — every list activation logs; no arena visit in round 59's sessions, still armed; (c) the sentry fired repeatedly in round 59's logs healing the round-55-era leak — after the fix it should be rare; if "Cleared a stuck game popup." still recurs, a NEW lock writer is loose (check the named open/close balance first).
+**HANDOFF CHECKLIST (2026-09-03)**:
+- **Repo**: `main` at commit `c084d13` ("Round 68: ..."), working tree clean, pushed to origin. 520 offline tests green (`dotnet test`). Release build deployed into the game on 2026-09-03; the deployed DLL matches this commit.
+- **Environment the loop needs**: Bannerlord v1.4.8 (Steam, changeset 119303); "Harmony Updated" Workshop item 3740878109 (auto-mirrored into `Modules\` by `run-bannerlord.ps1`); .NET SDK 8+; a screen reader (or nothing — SAPI fallback); for decompile work `ilspycmd` 9.1.0.7988 with `DOTNET_ROLL_FORWARD=LatestMajor` (10.x tool packages are broken); `gh` CLI for pushes. An antivirus can hold a file that the game wants to save.
+- **The loop**: edit → `dotnet test` → `tools\deploy.ps1` (fails on locked DLLs while the game runs) → `tools\run-bannerlord.ps1` → user plays and reports numbered notes → read `Modules\BannerlordAccess\Logs\BannerlordAccess.log` (+ `.prev.log`) → root-cause → repeat. Commit at every checkpoint with the Fable 5.1 co-author line; push.
+- **Docs to keep in sync per round**: this CURRENT STATE section (numbers + lists), a round section above it, `PLAYING.md` (every key/behavior change), `README.md` status when the scope wording changes.
+
+**AWAITING FIELD VERIFICATION (consolidated; newest first — test these next, in this order)**:
+1. **Round 68**: a tavern board game end to end (agree to a game with a host; pawn rows, Right → moves, Space commit, the between-turn diff, Period board readout; a dice game if the town's game uses dice; Konane's removal opening); the **Quest markers** mission category in a town with an active quest; the encyclopedia **bookmark row** + ", bookmarked" in lists; **persuasion percentages** on an argument (any "let me persuade you" flow).
+2. **Round 67**: the Order of Battle full pass (Space selects a hero and captains a formation, U hero troops / remove captain, Left/Right classes and shares, Period tooltips, End then Enter begins the battle).
+3. **Round 66**: civilian-set equip refusal wording; a map incident arriving together with a settlement menu (Space should now select the option); barter's "Offer appeal" row moving with each transfer and Shift/Ctrl gold stepping; prisoner-path explanation; morale in F7.
+4. **Round 65**: "your quest here" / "part of your quest" on a village with an accepted quest (Tevea).
+5. **Round 61**: the tournament lobby (join, bet, skip, leave; re-announce per round) and trading with a scene NPC ("let me see your goods") — the stack fix.
+6. **Round 59**: random map incidents answered by keyboard (verified announcing; the round-66 priority fix is what makes Space work).
+7. **Round 52**: Right on a settlement-panel stat row reading the hover breakdown (the stats themselves were confirmed round 63).
+8. **Round 45 — pending by design**: the kingdom screen, elections and army management, once the story reaches a kingdom.
+
+**Field-verified since the last snapshot (no retest needed)**: companion equipping and Q/E switching (round 61), unequip (63), Ctrl+Period jumps (65), the upgrade preview flow (65), renown progress + live role effects + notable quest markers + settlement question marks (63), the arena leaderboard (63 — the long-armed diagnostic (b) is RESOLVED), dynamic navigation (48), the numpad combat cluster and text echo (27).
+
+**Watch items (diagnostics still live in the log)**: the PortraitLockSentry should now be rare after round 59's `ExecuteOnOverlayOpened` fix — a recurring "Cleared a stuck game popup." means a NEW lock writer (check the logged open/close balance first); the board game logs each committed move ("Board game move committed to C4") and the quest-marker source logs markers it could not position.
 
 **Open items**:
-- ~~Bump GameVersion to 1.4.8.119303~~ DONE (2026-09-01, session 5): BUTR published it; pin bumped, clean build, 443 green.
 - The user flagged a future design tweak for the quest journal — ask what they have in mind when it surfaces.
 - Mission-letter keys vs settlement-scene panel keys: leave as-is until a conflict is field-proven (user directive).
-- Steam-native launch for sighted parity (pre-seed LauncherData.xml vs a one-time Steam launch-options line) — decision deferred since July.
+- Steam-native launch for sighted parity (pre-seed LauncherData.xml vs a one-time Steam launch-options line) — decision deferred since July; see the section near the end of this file.
+- `run-bannerlord.ps1` module set: includes `BirthAndDeath` but not `FastMode`; revisit only if the vanilla default set proves to differ.
+- Two mod-invented wordings flagged to the user on 2026-09-03 and accepted for now: chess-style square names on the board (the sighted board has no coordinates) and the bookmark row reading the game's button label with no prefix.
 
 **Next targets, user-priority order**:
 1. ~~Battle formations — the Order of Battle full pass~~ DONE round 67 (awaiting field test). Follow-ups if the field asks: formation FILTERS (`FilterItems` — shield/spear/thrown/armor toggles per formation, `IsActive` settable), `ExecuteSelectAllHeroes`.
@@ -1009,9 +1032,9 @@ Four user asks, all decompile-verified against v1.4.8 before coding:
 4. Battles beyond deployment: `MissionSpectatorControlVM` (after falling), richer battle nav targets (formation positions as POIs — enemies/allies already appear as Characters).
 5. Deferred designs, recorded with maps: clan-screen extras (rename/banner, create party, warehouse controls; round 39 visual map), encyclopedia filters/sorting + troop trees + inline concept links, keyboard captain/party-behavior selectors elsewhere, spatial-audio attack beacons (much later), degree-style customization, `MBBindingList.ListChanged` live list narration, the hand-authored style-name table (community file, round 38), trade search fields (LeftSearchText/RightSearchText exist), morale in the F7 readout.
 
-## Later phases
+## Early roadmap (written 2026-07-15; status 2026-09-03)
 
-- Value-change announcements via the typed `PropertyChangedWithValue` events (see verified-API caveat), focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged`, text input fields, campaign map, missions.
+The original "later phases" list is done except one item: value-change announcements via the typed `PropertyChangedWithValue` events (built as ReannounceOnPropertyChange + ViewModelChangeRouting), text input fields (text echo), the campaign map, and missions all shipped. **Not built and never needed so far**: focus-change narration via `UIContext.EventManager.OnFocusedWidgetChanged` — every screen narrates through its ViewModel instead, and the only widget-level interaction (the encyclopedia search field) is driven by setting focus, not by listening to it. Keep it as an option if a screen ever has no ViewModel surface.
 
 ## Steam-native launches (answered 2026-07-15, implementation pending)
 
@@ -1019,10 +1042,12 @@ Normal (sighted) users: yes — the mod lives in `Modules\`, shows up in the off
 
 Blind users: the launcher itself is Gauntlet-rendered and invisible to screen readers — that's exactly why `run-bannerlord.ps1` exists. Two candidate paths to Steam-native parity, decision deferred: (a) `deploy.ps1` pre-seeds `LauncherData.xml` so the mod arrives pre-enabled and only the launcher's Play press remains; (b) a one-time Steam Launch Options line (`"<path>\Bannerlord.exe" /singleplayer _MODULES_*...*_MODULES_ # %command%`) making plain Steam Play bypass the launcher — needs one manual Steam-properties edit and a verification pass.
 
-## Open items / unresolved
+## Early-project open items (status as of 2026-09-03)
 
-- A background loader for Terraria Access: ruled out as an external driver or companion app, based on Terraria Access's own documentation.
-- The local repo has no remote yet.
-- In-game smoke test not yet run (blocked on the Harmony Workshop subscription, a user action).
-- `FastMode` and `BirthAndDeath` official modules exist in this install (post-1.2 additions; `NavalDLC` referenced in 1.4.7 code). `run-bannerlord.ps1` includes `BirthAndDeath` but not `FastMode` — revisit if the vanilla default set turns out to differ.
-- Dev-environment note: decompilation used `ilspycmd` 9.1.0.7988 pinned globally (latest 10.x packages are broken — missing `DotnetToolSettings.xml`) with `DOTNET_ROLL_FORWARD=LatestMajor` where only the .NET 9 runtime is installed.
+The live open-items list is in CURRENT STATE. These were the first week's unknowns, kept for the record:
+
+- ~~GitHub needs OAuth; no remote yet~~ RESOLVED 2026-07-16 (`gh` CLI, private repo, push at every checkpoint).
+- ~~In-game smoke test not yet run~~ DONE 2026-07-15 (the walking skeleton spoke on the first launch); the mod has since been field-tested through 68 rounds.
+- A background loader is no question for this project: nothing here runs outside the game process.
+- `FastMode` and `BirthAndDeath` official modules exist in this install (post-1.2 additions). `run-bannerlord.ps1` includes `BirthAndDeath` but not `FastMode` — still open, low priority (also listed in CURRENT STATE).
+- Dev-environment note, still current: decompilation uses `ilspycmd` 9.1.0.7988 pinned globally (the 10.x tool packages are broken — missing `DotnetToolSettings.xml`) with `DOTNET_ROLL_FORWARD=LatestMajor`, where only the .NET 9 runtime is installed. Decompiled output goes to the session scratchpad and is wiped between sessions; re-decompile per session.

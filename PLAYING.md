@@ -2,13 +2,13 @@
 
 A screen-reader accessibility mod for Mount and Blade II: Bannerlord on Windows (Steam). It speaks through NVDA, JAWS, and other screen readers via Tolk, with a Windows SAPI voice as the fallback when no screen reader is running.
 
-This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets) and direct party steering, conversations everywhere including party encounters, settlement menus with a stats-and-people panel, full trading with buying, selling, filters, equipping, and spoken item stats, recruitment, troop upgrades and prisoner recruitment on the party screen, the save screens, the quest journal, the clan screen with management actions and party roles, the kingdom screen with elections, the full encyclopedia with typed search, typing with echo in every text dialog, walking through towns and dungeons with turn-by-turn path guidance along the game's own walkable routes, the full training field, field battles with troop orders and a pre-battle deployment screen, personal melee and ranged combat on letters or the numpad, the battle scoreboard, and automatic reading of the game's news banners and message log. The remaining gaps are listed at the end of this guide.
+This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets) and direct party steering, random travel events, conversations everywhere including party encounters and persuasion with its odds, settlement menus with a stats-and-people panel, full trading with buying, selling, filters, equipping, and spoken item stats, bartering, recruitment, troop upgrades and prisoner recruitment on the party screen, the save screens, the quest journal, the clan screen with management actions and party roles, the character sheet with perk choices, the kingdom screen with elections, the full encyclopedia with typed search and bookmarks, typing with echo in every text dialog, walking through towns and dungeons with turn-by-turn path guidance along the game's own walkable routes and quest markers as navigation targets, tavern board games, tournaments, the full training field, field battles with troop orders and a pre-battle deployment screen, personal melee and ranged combat on letters or the numpad, the battle scoreboard, and automatic reading of the game's news banners and message log. Which of these are still waiting for their first in-game check, and the remaining gaps, are listed at the end of this guide.
 
 ## Setup
 
 Requirements:
 
-- Mount and Blade II: Bannerlord v1.4.7 or v1.4.8 on Steam
+- Mount and Blade II: Bannerlord v1.4.8 on Steam (the version the mod is built against; v1.4.7 worked until August 2026 and has not been retested since)
 - The "Harmony Updated" mod from the Steam Workshop (item 3740878109). The original Harmony item only supports game versions up to 1.3.9, so use the updated one.
 - NVDA running, or nothing: the mod falls back to a SAPI voice automatically.
 
@@ -169,7 +169,7 @@ The tutorial's training field has one important rule built into the game: while 
 
 The correct flow for any training:
 
-1. Cycle targets to the training you want, for example "Melee Training", and walk to it (or press N then hold W).
+1. Cycle targets to the training you want, for example "Melee Training", and walk to it (or press M to face the path, then hold W).
 2. Inside the area, cycle targets again: the individual rack stations appear.
 3. Stand at a rack and press F when you hear its name. That starts the session and the game hands you the right weapons.
 4. Press B if you need to draw the weapon, then follow the objectives (Ctrl plus O re-reads them).
@@ -731,6 +731,30 @@ Successful activations through the mod play the game's own button click, so a pr
 always audible even before speech confirms it. Actions the game handles natively (Enter
 to complete a trade, Delete on a save) already carry their own sounds, as do world
 effects like coins and equipping.
+
+## Testing status
+
+Everything in this guide is built and passes the mod's offline tests, but some of it has
+not yet had its first in-game check with a screen reader. If you are testing, these are
+the parts to try first, newest first:
+
+- Tavern board games: a whole game against a host, including the between-turn
+  announcements, a dice game, and Konane's removal opening.
+- Quest markers as a navigation category inside a town with an active quest.
+- The encyclopedia's bookmark row and the "bookmarked" flag on category pages.
+- Persuasion odds on an argument's line and the hint's verdict.
+- The battle deployment screen: captaining, hero troops, troop types and shares, and
+  starting the battle with Enter.
+- Equipment set refusals ("cannot go in the civilian set"), a travel event arriving
+  together with a settlement menu, the barter table's offer appeal and its Shift and
+  Ctrl gold steps, and party morale in F7.
+- "Your quest here" and "part of your quest" on a village with an accepted quest.
+- The tournament lobby, and trading with a merchant met in a town scene.
+- Right on a settlement panel stat for its breakdown.
+- The kingdom screen, elections, and army management, once your character joins a
+  kingdom.
+
+Everything else in this guide has been played through and confirmed.
 
 ## What is not done yet
 

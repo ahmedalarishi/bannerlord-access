@@ -12,10 +12,18 @@ in [CLAUDE.md](CLAUDE.md). Read that first.
 Field-verified across the whole early game: menus, Options, every dialog type (including text
 input with typed echo), full character creation with complete appearance customization (named
 palette colors), campaign map travel by category (towns, villages, parties, hideouts, quest
-targets), conversations, settlement menus, trade, recruitment, party and save screens, the
-quest journal, the clan screen with management actions, the encyclopedia as a fully linked
-browsable graph with typed search, mission 3D navigation, personal combat (letters or numpad),
-battle orders, and the scoreboard. The tutorial storyline is completable blind end to end.
+targets), conversations, settlement menus with a stats-and-people panel, trade with buying,
+selling, filters, equipping and spoken item stats, recruitment, party management with troop
+upgrades and prisoner recruitment, save screens, the quest journal, the clan screen with
+management actions and party roles, the character sheet with perk choices, the encyclopedia as
+a fully linked browsable graph with typed search, random map events, path-aware mission 3D
+navigation, personal combat (letters or numpad), battle orders, and the scoreboard. The
+tutorial storyline is completable blind end to end.
+
+Built and awaiting in-game verification: the kingdom screen with elections, tournaments,
+bartering, the battle deployment screen, tavern board games, in-scene quest markers,
+encyclopedia bookmarks, and persuasion odds. The exact list, what to test, and the next
+priorities are kept in the "CURRENT STATE" section of [CLAUDE.md](CLAUDE.md).
 
 ## Playing
 
@@ -25,7 +33,9 @@ keymap reference, written to be read with a screen reader.
 
 ## Requirements
 
-- Mount & Blade II: Bannerlord v1.4.7 or v1.4.8 (Steam)
+- Mount & Blade II: Bannerlord v1.4.8 (Steam). The mod is built against the 1.4.8 reference
+  assemblies; v1.4.7 was the development target until August 2026 and has not been retested
+  since.
 - [Harmony Updated](https://steamcommunity.com/sharedfiles/filedetails/?id=3740878109) from the
   Steam Workshop (the original BUTR Harmony only supports up to game v1.3.9)
 - A screen reader (NVDA recommended) — or none: Windows SAPI voice is the fallback
@@ -67,18 +77,21 @@ launcher passes to `Bannerlord.exe` (verified against the decompiled v1.4.7 laun
 ## Troubleshooting
 
 Everything logs to `<game>\Modules\BannerlordAccess\Logs\BannerlordAccess.log` (fresh file per
-session). Silence at the menu → check the log: speech initialization, Harmony patching, and
-screen attach/detach are all recorded, and every failure is logged with context. No log file at
-all means the module did not load (check Harmony subscription and the run script's warnings).
+session; the previous session is kept as `BannerlordAccess.prev.log`). Silence at the menu →
+check the log: speech initialization, Harmony patching, screen attach/detach, every spoken line,
+and every travel or engage command are all recorded, and every failure is logged with context.
+No log file at all means the module did not load (check the Harmony subscription and the run
+script's warnings). If config or save writes fail silently, check the antivirus first: an antivirus
+can hold a file that the game wants to save.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `src/BannerlordAccess/Services` | Speech pipeline, sanitizer, pure composers (travel, appearance, colors, echo), logging |
-| `src/BannerlordAccess/Narration` | Generic engine: descriptors, registry, navigators, coordinator, screen registrations |
-| `src/BannerlordAccess/Hooks` | Harmony patches (movie bind/release, combat input), mission behavior, search-field focus |
-| `src/BannerlordAccess/Abstractions` | Game-data seams and adapters (campaign status, map travel, mission targets) |
+| `src/BannerlordAccess/Services` | Speech pipeline, sanitizer, logging, pure composers (travel, appearance, colors, echo, path guidance, board games, quest wording) |
+| `src/BannerlordAccess/Narration` | Generic engine: descriptors, registry, navigators, coordinator, reflection access, tooltip reader, screen registrations (`KnownScreens.cs`) |
+| `src/BannerlordAccess/Hooks` | Harmony patches (movie bind/release, combat input), the mission behavior, search-field focus, the portrait-lock sentry |
+| `src/BannerlordAccess/Abstractions` | Game-data seams and adapters (campaign status, map travel, mission targets, item stats, board games, quest markers) |
 | `src/BannerlordAccess/Input` | Keyboard navigation polling (menus, map travel, status keys) |
 | `tests/` | Offline unit tests — no game process required |
 | `libs/tolk` | Vendored Tolk binaries + licenses + provenance |
