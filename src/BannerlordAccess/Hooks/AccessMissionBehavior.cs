@@ -398,6 +398,19 @@ namespace BannerlordAccess.Hooks
             }
 
             _formationAnnouncePending = false;
+            if (_narrationContextActive())
+            {
+                // A screen owns the keyboard, so the order bar is not what the player is
+                // looking at. The Order of Battle rewrites the order controller's selection
+                // as a side effect of its OWN hero selection (decompile v1.4.8:
+                // OrderOfBattleVM.SelectHeroItem -> DeselectAllFormations -> the deployment
+                // handler's clearFormationSelection delegate), which fired this readout
+                // 6 ms after our "Gudra, selected" and cut it off (field round 69). The
+                // screen's rows narrate that state; readouts resume once it closes.
+                _log.Debug("Formation readout suppressed: a screen owns the keyboard.");
+                return;
+            }
+
             OrderController? controller = _subscribedOrderController;
             if (controller == null)
             {

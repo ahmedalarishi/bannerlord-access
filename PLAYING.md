@@ -669,6 +669,9 @@ Building your army:
 - Auto Deploy lets the game arrange everything. The Ready row begins the battle
   and refuses with the game's reason while a formation still lacks a troop type;
   End then Enter is the quick way to it. Escape clears your hero selection.
+- While this screen is open, the battle-orders readout ("Commanding..." and "No
+  formation selected") stays quiet, because the screen rewrites the game's formation
+  selection every time you pick a hero. It resumes as soon as the battle begins.
 
 ## The party screen
 
