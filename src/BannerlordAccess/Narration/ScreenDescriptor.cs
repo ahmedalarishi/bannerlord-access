@@ -163,6 +163,15 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public bool SuppressBareSpaceActivation { get; set; }
 
+        /// <summary>
+        /// Leave bare U to the game on this screen: inside campaign missions the game's
+        /// MissionSingleplayerViewHandler polls the campaign panel keys every tick and U
+        /// is the fleet key, answered with "Can't access fleet menu right now!" (field
+        /// round 70, the deployment screen). Ctrl+Space stays the alternate action
+        /// everywhere.
+        /// </summary>
+        public bool SuppressBareAlternateAction { get; set; }
+
         /// <summary>Number keys 1-9 activate the Nth visible item (conversation answers).</summary>
         public bool DigitItemActivation { get; set; }
 

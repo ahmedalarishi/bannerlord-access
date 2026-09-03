@@ -2757,7 +2757,8 @@ namespace BannerlordAccess.Narration
                 Func<bool>? disabled = null,
                 Func<string?>? disabledReason = null,
                 Func<object?>? item = null,
-                Func<string?>? alternate = null)
+                Func<string?>? alternate = null,
+                Func<string?>? activateForResult = null)
             {
                 Text = text;
                 Adjust = adjust;
@@ -2766,6 +2767,7 @@ namespace BannerlordAccess.Narration
                 DisabledReason = disabledReason;
                 Item = item;
                 Alternate = alternate;
+                ActivateForResult = activateForResult;
             }
 
             public Func<string> Text { get; }
@@ -2782,6 +2784,12 @@ namespace BannerlordAccess.Narration
             public Func<object?>? Item { get; }
 
             public Func<string?>? Alternate { get; }
+
+            /// <summary>
+            /// Space with a spoken outcome (the deployment lock toggle): the result is
+            /// spoken instead of the row; null falls through to Activate.
+            /// </summary>
+            public Func<string?>? ActivateForResult { get; }
         }
 
         /// <summary>Wraps a live row builder as a ListSource; rows are rebuilt on every access.</summary>
@@ -2827,6 +2835,11 @@ namespace BannerlordAccess.Narration
                 {
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].Alternate?.Invoke() : null;
+                },
+                activateForResultAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].ActivateForResult?.Invoke() : null;
                 });
         }
 
@@ -4115,13 +4128,54 @@ namespace BannerlordAccess.Narration
                     return $"{name} no longer leads formation {Text(formation, "TitleText")}.";
                 }
 
-                return "Select heroes below first: U adds them as hero troops, Space makes one the captain.";
+                return "Select heroes below first: Ctrl plus Space adds them as hero troops, Space makes one the captain.";
+            }
+
+            bool General() => ReflectionAccess.ReadProperty<bool>(viewModel, "IsPlayerGeneral", log);
+
+            // Speech-friendly troop count: the game's str_LEFT_over_RIGHT reads "17 / 17".
+            string CountPhrase(string count) =>
+                System.Text.RegularExpressions.Regex.Replace(count, @"(\d+)\s*/\s*(\d+)", "$1 of $2");
+
+            // Round 70 (user design): every control carries a short live hint saying
+            // what it does, computed from the current selection — read on focus, never
+            // cached.
+            string FormationHint(object formation)
+            {
+                int selected = SelectedCount();
+                if (!General())
+                {
+                    return selected == 1
+                        ? "Space places you in this formation"
+                        : "Select yourself below, then Space here places you in this formation";
+                }
+
+                if (selected == 1)
+                {
+                    string hero = HeroName(ReflectionAccess.ReadProperty<object>(viewModel, "LastSelectedHeroItem", log));
+                    return $"Space makes {hero} its captain; Ctrl plus Space adds them as a hero troop";
+                }
+
+                if (selected > 1)
+                {
+                    return $"Ctrl plus Space adds the {selected} selected heroes as hero troops";
+                }
+
+                return ReflectionAccess.ReadProperty<bool>(formation, "HasCaptain", log)
+                    ? "Left and Right pick its troop types. Ctrl plus Space removes its captain"
+                    : "Left and Right pick its troop types. Select a hero below, then Space here makes them its captain";
             }
 
             PanelRow FormationRow(object formation)
             {
                 return new PanelRow(
-                    text: () => FormationText(formation),
+                    text: () =>
+                    {
+                        string text = FormationText(formation);
+                        return ReflectionAccess.ReadProperty<bool>(formation, "HasFormation", log)
+                            ? $"{text}. {FormationHint(formation)}"
+                            : text;
+                    },
                     activate: () =>
                     {
                         if (!ReflectionAccess.ReadProperty<bool>(formation, "HasFormation", log))
@@ -4159,21 +4213,33 @@ namespace BannerlordAccess.Narration
                     item: () => formation);
             }
 
-            PanelRow ClassRow(object formation, object classVm)
+            // A class-share row mirrors the game's model (OrderOfBattleVM, v1.4.8): a
+            // share is adjustable only while ANOTHER formation also holds the same
+            // troop type (CanAdjustWeight = matching classes > 1, and only for the
+            // general); the lock (its hover hint: "Lock troop percentage from relative
+            // changes.") merely shields a share from the rebalancing that follows a
+            // change elsewhere. Field round 70: blaming the lock first sent the player
+            // unlocking a share that could never move.
+            PanelRow ClassRow(object classVm)
             {
-                string ClassText()
+                string Name() => SplitCamelCase(ReflectionAccess.ReadProperty<object>(classVm, "Class", log)
+                    ?.ToString() ?? "Troops");
+
+                bool Locked() => ReflectionAccess.ReadProperty<bool>(classVm, "IsLocked", log);
+
+                bool Adjustable() => ReflectionAccess.ReadProperty<bool>(classVm, "IsAdjustable", log);
+
+                string State()
                 {
-                    string name = SplitCamelCase(ReflectionAccess.ReadProperty<object>(classVm, "Class", log)
-                        ?.ToString() ?? "Troops");
                     int weight = ReflectionAccess.ReadProperty<int>(classVm, "Weight", log);
                     string count = Text(classVm, "TroopCountText");
-                    string text = $"{name}: {weight} percent";
+                    string text = $"{Name()}: {weight} percent";
                     if (count.Length > 0)
                     {
-                        text += $", {count} troops";
+                        text += $", {CountPhrase(count)} troops";
                     }
 
-                    if (ReflectionAccess.ReadProperty<bool>(classVm, "IsLocked", log))
+                    if (Locked())
                     {
                         text += ", locked";
                     }
@@ -4181,29 +4247,56 @@ namespace BannerlordAccess.Narration
                     return text;
                 }
 
+                string Hint()
+                {
+                    string type = Name().ToLowerInvariant();
+                    if (!General())
+                    {
+                        return "Only the general can change shares";
+                    }
+
+                    if (!Adjustable())
+                    {
+                        return $"All your {type} are here. Give another formation {type} with Left and Right on its row to split them";
+                    }
+
+                    return Locked()
+                        ? "It keeps its value while other shares move. Space unlocks it"
+                        : $"Left and Right move this share of your {type} by five. Space locks it";
+                }
+
                 return new PanelRow(
-                    text: ClassText,
+                    text: () => $"{State()}. {Hint()}",
                     adjust: direction =>
                     {
-                        if (ReflectionAccess.ReadProperty<bool>(classVm, "IsLocked", log))
+                        string type = Name().ToLowerInvariant();
+                        if (!General())
                         {
-                            return "This percentage is locked. Space unlocks it.";
+                            return "Only the general can change shares.";
                         }
 
-                        if (!ReflectionAccess.ReadProperty<bool>(classVm, "IsAdjustable", log))
+                        // The root reason first: unlocking a single-holder share changes nothing.
+                        if (!Adjustable())
                         {
-                            return "Only one formation holds this troop type, so its share cannot change.";
+                            return $"Only this formation holds {type}, so its share is all of them. "
+                                + $"Give another formation {type} with Left and Right on its row, and the shares become adjustable.";
+                        }
+
+                        if (Locked())
+                        {
+                            return "This share is locked. Space unlocks it.";
                         }
 
                         int weight = ReflectionAccess.ReadProperty<int>(classVm, "Weight", log);
                         int target = Math.Max(0, Math.Min(100, weight + direction * 5));
                         ReflectionAccess.WriteProperty(classVm, "Weight", target, log);
-                        return ClassText();
+                        return State();
                     },
-                    activate: () =>
+                    activateForResult: () =>
                     {
-                        bool locked = ReflectionAccess.ReadProperty<bool>(classVm, "IsLocked", log);
-                        ReflectionAccess.WriteProperty(classVm, "IsLocked", !locked, log);
+                        bool locked = !Locked();
+                        ReflectionAccess.WriteProperty(classVm, "IsLocked", locked, log);
+                        return locked ? "Locked. It keeps its value while other shares move." : "Unlocked.";
                     },
                     item: () => classVm);
             }
@@ -4219,9 +4312,16 @@ namespace BannerlordAccess.Narration
                             text += ", you";
                         }
 
-                        if (ReflectionAccess.ReadProperty<bool>(hero, "IsSelected", log))
+                        bool selected = ReflectionAccess.ReadProperty<bool>(hero, "IsSelected", log);
+                        if (selected)
                         {
                             text += ", selected";
+                        }
+
+                        // Disabled rows carry the game's reason instead of a hint.
+                        if (!ReflectionAccess.ReadProperty<bool>(hero, "IsDisabled", log))
+                        {
+                            text += selected ? ". Space deselects" : ". Space selects";
                         }
 
                         return text;
@@ -4250,9 +4350,9 @@ namespace BannerlordAccess.Narration
 
                         string last = HeroName(ReflectionAccess.ReadProperty<object>(
                             viewModel, "LastSelectedHeroItem", log));
-                        return selected == 1
+                        return (selected == 1
                             ? $"Selected heroes: 1, {last}"
-                            : $"Selected heroes: {selected}, last {last}";
+                            : $"Selected heroes: {selected}, last {last}") + ". Space clears the selection";
                     },
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(
                         viewModel, "ExecuteClearHeroSelection", log)));
@@ -4269,14 +4369,18 @@ namespace BannerlordAccess.Narration
 
                         foreach (object classVm in KingdomItems(formation, "Classes", log))
                         {
-                            // The two slots read NumberOfAllFormations while unset.
+                            // The second slot of a single-type formation is unset: the
+                            // sighted slider is hidden (prefab IsHidden="@IsUnset"), and
+                            // the 1.4.8 enum spells the value "Unset" (aliasing
+                            // NumberOfAllFormations) — the game's own flag decides.
                             string? className = ReflectionAccess.ReadProperty<object>(classVm, "Class", log)?.ToString();
-                            if (className == null || className == "NumberOfAllFormations")
+                            if (ReflectionAccess.ReadProperty<bool>(classVm, "IsUnset", log)
+                                || className == null || className == "NumberOfAllFormations" || className == "Unset")
                             {
                                 continue;
                             }
 
-                            rows.Add(ClassRow(formation, classVm));
+                            rows.Add(ClassRow(classVm));
                         }
                     }
                 }
@@ -4292,10 +4396,10 @@ namespace BannerlordAccess.Narration
                 }
 
                 rows.Add(new PanelRow(
-                    text: () => Text(viewModel, "AutoDeployText"),
+                    text: () => $"{Text(viewModel, "AutoDeployText")}. Resets every formation to the game's automatic arrangement",
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteAutoDeploy", log)));
                 rows.Add(new PanelRow(
-                    text: () => Text(viewModel, "BeginMissionText"),
+                    text: () => $"{Text(viewModel, "BeginMissionText")}. Begins the battle",
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteBeginMission", log),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanStartMission", log),
                     disabledReason: () => ReflectionAccess.ReadPropertyAsText(
@@ -5129,17 +5233,26 @@ namespace BannerlordAccess.Narration
                 "SandBox.ViewModelCollection.SPOrderOfBattleVM",
                 new ScreenDescriptor("Battle deployment")
                 {
-                    AttachHint = "Up and down browse formations and heroes. "
+                    AttachHint = "Up and down browse formations and heroes; each row says what its keys do. "
                         + "Space on a hero selects it; Space on a formation makes the selected hero "
-                        + "its captain. U adds selected heroes as hero troops, or removes a captain. "
+                        + "its captain. Ctrl plus Space adds selected heroes as hero troops, or removes a captain. "
                         + "Left and Right change a formation's troop type, or a type's percentage. "
                         + "Period reads details. End then Enter begins the battle.",
                     CustomListSource = CreateOrderOfBattleSource,
                     AnnounceCurrentAfterActivate = true,
+                    // U is the campaign fleet key inside missions (round 70): the game
+                    // answers every press with its refusal, so this screen leaves it alone.
+                    SuppressBareAlternateAction = true,
                     // Period: the sighted hover — a hero's captaincy skills, a formation's
-                    // composition (BasicTooltipViewModel delegates).
+                    // composition (BasicTooltipViewModel delegates); a share row's only
+                    // hover text is the lock button's hint.
                     ItemInspect = (item, log) =>
                     {
+                        if (item.GetType().Name == "OrderOfBattleFormationClassVM")
+                        {
+                            return ReflectionAccess.ReadPropertyAsText(item, "LockWeightHint.HintText", log);
+                        }
+
                         object? tooltip = ReflectionAccess.ReadProperty<object>(item, "Tooltip", log);
                         return TooltipReader.ReadBasicTooltip(tooltip, log);
                     },

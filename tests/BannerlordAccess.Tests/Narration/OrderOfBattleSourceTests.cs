@@ -9,9 +9,15 @@ namespace BannerlordAccess.Tests.Narration
     /// <summary>
     /// The Order of Battle full pass (round 67): formations read class, count and
     /// captain; Space selects heroes and assigns the single selected hero as
-    /// captain through the game's own ExecuteAcceptCaptain; U adds hero troops or
-    /// removes a captain; Left/Right cycle the class selector or move a class
-    /// percentage through the Weight setter; the begin row obeys CanStartMission.
+    /// captain through the game's own ExecuteAcceptCaptain; the alternate action
+    /// adds hero troops or removes a captain; Left/Right cycle the class selector
+    /// or move a class percentage through the Weight setter; the begin row obeys
+    /// CanStartMission. Round 70 (user field round): every control carries a live
+    /// hint saying what it does, share rows explain the game's model (a share is
+    /// adjustable only while another formation holds the same troop type; the lock
+    /// merely protects a share from rebalancing), and unset slots are skipped by
+    /// the game's own IsUnset flag (the 1.4.8 enum aliases the unset value as
+    /// "Unset", which the old name check never matched).
     /// </summary>
     public class OrderOfBattleSourceTests
     {
@@ -100,11 +106,16 @@ namespace BannerlordAccess.Tests.Narration
 
             public int Weight { get; set; }
 
-            public string TroopCountText { get; set; } = "12/30";
+            // The game's str_LEFT_over_RIGHT: "{LEFT} / {RIGHT}" (spaces around the slash).
+            public string TroopCountText { get; set; } = "12 / 30";
 
             public bool IsAdjustable { get; set; } = true;
 
             public bool IsLocked { get; set; }
+
+            public bool IsUnset { get; set; }
+
+            public FakeHint LockWeightHint { get; } = new FakeHint("Lock troop percentage from relative changes.");
         }
 
         private sealed class FakeFormation
@@ -189,7 +200,9 @@ namespace BannerlordAccess.Tests.Narration
             var deployment = new FakeDeployment();
             var first = new FakeFormation("1");
             first.Classes.Add(new FakeClass("Infantry", 60));
-            first.Classes.Add(new FakeClass("NumberOfAllFormations", 0));
+            // The second slot of a single-type formation: the 1.4.8 enum spells the
+            // unset value "Unset"; the VM's own IsUnset flag is what hides it.
+            first.Classes.Add(new FakeClass("Unset", 0) { IsUnset = true, IsLocked = true });
             var second = new FakeFormation("2") { HasFormation = false };
             deployment.FormationsFirstHalf.Add(first);
             deployment.FormationsFirstHalf.Add(second);
@@ -200,24 +213,82 @@ namespace BannerlordAccess.Tests.Narration
 
         // Layout: [0] status, [1] selected heroes, [2] formation 1, [3] its infantry
         // share, [4] formation 2 (not in use), [5] heroes header, [6] Polmarc,
-        // [7] Gudra, [8] auto deploy, [9] begin.
+        // [7] Gudra, [8] auto deploy, [9] begin. Every control ends with a short
+        // live hint; the unset second slot never appears.
         [Fact]
-        public void DeploymentReadsFormationsSharesHeroesAndActions()
+        public void DeploymentReadsFormationsSharesHeroesAndActions_WithQuickHints()
         {
             var source = KnownScreens.CreateOrderOfBattleSource(TwoFormationsTwoHeroes(), _log)!;
 
             Assert.Equal(10, source.Count());
             Assert.Equal("You command this battle.", source.TextAt(0));
             Assert.Equal("Selected heroes: none", source.TextAt(1));
-            Assert.Equal("Formation 1: Infantry, 24 troops, captain none", source.TextAt(2));
-            Assert.Equal("Infantry: 60 percent, 12/30 troops", source.TextAt(3));
+            Assert.Equal(
+                "Formation 1: Infantry, 24 troops, captain none. Left and Right pick its troop types. "
+                + "Select a hero below, then Space here makes them its captain",
+                source.TextAt(2));
+            Assert.Equal(
+                "Infantry: 60 percent, 12 of 30 troops. Left and Right move this share of your infantry by five. Space locks it",
+                source.TextAt(3));
             Assert.Equal("Formation 2: not in use", source.TextAt(4));
             Assert.True(source.IsDisabledAt(4));
             Assert.Equal("Heroes to assign: 2", source.TextAt(5));
-            Assert.Equal("Polmarc, you", source.TextAt(6));
-            Assert.Equal("Gudra the Shieldmaiden", source.TextAt(7));
-            Assert.Equal("Auto Deploy", source.TextAt(8));
-            Assert.Equal("Ready", source.TextAt(9));
+            Assert.Equal("Polmarc, you. Space selects", source.TextAt(6));
+            Assert.Equal("Gudra the Shieldmaiden. Space selects", source.TextAt(7));
+            Assert.Equal("Auto Deploy. Resets every formation to the game's automatic arrangement", source.TextAt(8));
+            Assert.Equal("Ready. Begins the battle", source.TextAt(9));
+        }
+
+        [Fact]
+        public void FormationAndHeroHintsFollowTheLiveSelection()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            var formation = deployment.FormationsFirstHalf[0];
+            var gudra = deployment.UnassignedHeroes[1];
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            deployment.SelectedHeroCount = 1;
+            deployment.LastSelectedHeroItem = gudra;
+            gudra.IsSelected = true;
+            Assert.Equal("Selected heroes: 1, Gudra the Shieldmaiden. Space clears the selection", source.TextAt(1));
+            Assert.Equal(
+                "Formation 1: Infantry, 24 troops, captain none. Space makes Gudra the Shieldmaiden its captain; "
+                + "Ctrl plus Space adds them as a hero troop",
+                source.TextAt(2));
+            Assert.Equal("Gudra the Shieldmaiden, selected. Space deselects", source.TextAt(7));
+
+            deployment.SelectedHeroCount = 2;
+            Assert.Equal(
+                "Formation 1: Infantry, 24 troops, captain none. Ctrl plus Space adds the 2 selected heroes as hero troops",
+                source.TextAt(2));
+
+            deployment.SelectedHeroCount = 0;
+            formation.HasCaptain = true;
+            formation.Captain = gudra;
+            Assert.Equal(
+                "Formation 1: Infantry, 24 troops, captain Gudra the Shieldmaiden. Left and Right pick its troop types. "
+                + "Ctrl plus Space removes its captain",
+                source.TextAt(2));
+        }
+
+        [Fact]
+        public void ANonGeneralHearsHowToPickTheirOwnFormation()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            deployment.IsPlayerGeneral = false;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            Assert.Equal(
+                "Formation 1: Infantry, 24 troops, captain none. Select yourself below, then Space here places you in this formation",
+                source.TextAt(2));
+            Assert.Equal("Infantry: 60 percent, 12 of 30 troops. Only the general can change shares", source.TextAt(3));
+            Assert.Equal("Only the general can change shares.", source.AdjustAt!(3, +1));
+
+            deployment.SelectedHeroCount = 1;
+            deployment.LastSelectedHeroItem = deployment.UnassignedHeroes[0];
+            Assert.Equal(
+                "Formation 1: Infantry, 24 troops, captain none. Space places you in this formation",
+                source.TextAt(2));
         }
 
         [Fact]
@@ -238,11 +309,15 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void UAddsSelectedHeroesAsHeroTroops_OrRemovesTheCaptain()
+        public void TheAlternateActionAddsSelectedHeroesAsHeroTroops_OrRemovesTheCaptain()
         {
             var deployment = TwoFormationsTwoHeroes();
             var formation = deployment.FormationsFirstHalf[0];
             var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            Assert.Equal(
+                "Select heroes below first: Ctrl plus Space adds them as hero troops, Space makes one the captain.",
+                source.AlternateAt!(2));
 
             deployment.SelectedHeroCount = 2;
             Assert.Equal("Added 2 hero troops.", source.AlternateAt!(2));
@@ -266,13 +341,58 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Formation 1: Ranged", source.AdjustAt!(2, +1));
             Assert.Equal(1, formation.FormationClassSelector.Nexts);
 
-            Assert.Equal("Infantry: 65 percent, 12/30 troops", source.AdjustAt!(3, +1));
+            // Adjust results stay short: the state, without the hint.
+            Assert.Equal("Infantry: 65 percent, 12 of 30 troops", source.AdjustAt!(3, +1));
             Assert.Equal(65, formation.Classes[0].Weight);
+        }
 
-            formation.Classes[0].IsLocked = true;
-            Assert.Equal("Infantry: 65 percent, 12/30 troops, locked", source.TextAt(3));
-            Assert.Equal("This percentage is locked. Space unlocks it.", source.AdjustAt!(3, +1));
-            Assert.Equal(65, formation.Classes[0].Weight);
+        [Fact]
+        public void ALockedShareSaysSo_AndRefusesToMove()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            var share = deployment.FormationsFirstHalf[0].Classes[0];
+            share.IsLocked = true;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            Assert.Equal(
+                "Infantry: 60 percent, 12 of 30 troops, locked. It keeps its value while other shares move. Space unlocks it",
+                source.TextAt(3));
+            Assert.Equal("This share is locked. Space unlocks it.", source.AdjustAt!(3, +1));
+            Assert.Equal(60, share.Weight);
+        }
+
+        [Fact]
+        public void ASingleHolderShareExplainsItself_AndOutranksTheLock()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            var share = deployment.FormationsFirstHalf[0].Classes[0];
+            share.IsAdjustable = false;
+            share.IsLocked = true; // the field case: a share that was locked
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            Assert.Equal(
+                "Infantry: 60 percent, 12 of 30 troops, locked. All your infantry are here. "
+                + "Give another formation infantry with Left and Right on its row to split them",
+                source.TextAt(3));
+            Assert.Equal(
+                "Only this formation holds infantry, so its share is all of them. "
+                + "Give another formation infantry with Left and Right on its row, and the shares become adjustable.",
+                source.AdjustAt!(3, +1));
+            Assert.Equal(60, share.Weight);
+        }
+
+        [Fact]
+        public void SpaceOnAShareTogglesTheLock_AndSaysWhatItMeans()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            var share = deployment.FormationsFirstHalf[0].Classes[0];
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+
+            Assert.Equal("Locked. It keeps its value while other shares move.", source.ActivateForResultAt!(3));
+            Assert.True(share.IsLocked);
+
+            Assert.Equal("Unlocked.", source.ActivateForResultAt!(3));
+            Assert.False(share.IsLocked);
         }
 
         [Fact]

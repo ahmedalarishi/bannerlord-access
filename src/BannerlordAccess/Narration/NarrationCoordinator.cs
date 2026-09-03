@@ -935,6 +935,19 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// True while the screen that owns the keys reserves bare U for the game (the
+        /// deployment screen, where U is the campaign fleet key); Ctrl+Space still works.
+        /// </summary>
+        public bool BareAlternateActionSuppressed
+        {
+            get
+            {
+                PurgeDeadContexts();
+                return AvailableTop()?.Descriptor.SuppressBareAlternateAction == true;
+            }
+        }
+
+        /// <summary>
         /// The live ViewModel behind a named companion, or null when none is registered
         /// or its layer has finalized — for game-side readers that need a movie-bound
         /// VM the mod never navigates (the mission name markers behind quest targets).

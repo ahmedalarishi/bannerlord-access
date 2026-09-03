@@ -46,6 +46,12 @@ With this set, holding the block key automatically blocks in the direction of th
   family and companions, troops and prisoners on the party screen, and the people
   listed in settlement panels; anywhere else it says "No encyclopedia entry here".
   This is the sighted "click the name" affordance made into a key.
+- Ctrl plus Space, or U: the screen's alternate action on the focused item, where
+  one exists. It equips or unequips on the inventory, upgrades or recruits on the
+  party screen, and adds hero troops or removes a captain on the deployment
+  screen. Use Ctrl plus Space on the deployment screen: inside missions U is the
+  game's fleet key, and the game answers it with "Can't access fleet menu right
+  now!".
 
 Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gameplay and so on). Left and Right adjust the focused setting and speak the new value. Space toggles or presses the focused item. Enter saves and closes, Escape discards and closes.
 
@@ -205,6 +211,11 @@ formation orders keep working while your troops fight on; personal action keys a
 
 - T and Y open the game's chat box, which captures the whole keyboard. If your character stops responding, press Escape to close the chat.
 - O makes your character cheer. Ctrl plus O still reads objectives, but in missions the cheer fires too.
+- In campaign missions the game keeps its panel keys live (B banner, C character,
+  I inventory, J quests, K kingdom, L clan, N encyclopedia, P party, U fleet). Where
+  a panel cannot open, each press is answered with a "Can't access ... right now!"
+  message, which the mod reads. The letter combat keys J, L, I and K, and B and P,
+  trigger those messages in battle; the numpad attack cluster and H do not.
 - With NumLock off, NVDA uses the numeric keypad for its review commands and none of the numpad keys reach the game: not the mod's Numpad 7/8/9/5 attacks and Numpad 0 block, and not the game's Numpad 1 to 4 weapon keys. Turn NumLock on to fight from the numpad; B cycles weapons either way.
 - F1 through F9 are the game's battle order keys, fully narrated in battles (see Battles: commanding your troops). In missions without an order interface the mod answers "No battle orders here."
 
@@ -635,7 +646,9 @@ and troop equipment sets.
 ## Battle deployment
 
 Once your party has twenty or more troops, every battle opens with a deployment
-screen: the order of battle. It announces itself and reads as one list.
+screen: the order of battle. It announces itself and reads as one list, and every
+row ends with a short hint saying what its keys do right now, computed from the
+current selection.
 
 - A status line first: whether you command this battle. When you are not the
   general (fighting in someone else's army), you can only place yourself.
@@ -644,31 +657,45 @@ screen: the order of battle. It announces itself and reads as one list.
 - Each formation reads its number, troop type, size, and captain: "Formation 1:
   Infantry, 24 troops, captain none", plus its hero troops when it has any.
   Under a formation, one row per troop type it holds gives that type's share,
-  "Infantry: 60 percent, 12/30 troops". Formations the battle does not use read
-  "not in use".
+  "Infantry: 60 percent, 12 of 30 troops". Formations the battle does not use
+  read "not in use".
 - Then the heroes to assign, marked ", you" for yourself and ", selected" once
-  picked. Then the two buttons, Auto Deploy and Ready.
+  picked. Then the two buttons: the auto-deploy button (it reads "Reset
+  Deployment") and Ready.
 
 Building your army:
 
 - Space on a hero selects it. Select exactly one, then Space on a formation
   makes that hero its captain, yourself included. This is also how you join a
   formation when you are not the general.
-- U on a formation adds every selected hero to it as hero troops (heroes who
-  fight in it without leading it). U on a formation that already has a captain
-  removes the captain back to the pool.
+- Ctrl plus Space on a formation adds every selected hero to it as hero troops
+  (heroes who fight in it without leading it). Ctrl plus Space on a formation
+  that already has a captain removes the captain back to the pool. U does not
+  work here: inside missions U is the game's fleet key, and the game answers it
+  with "Can't access fleet menu right now!".
 - Left and Right on a formation cycle its troop type through the game's own
   choices (infantry, ranged, cavalry, horse archers, and mixes); the game
-  redistributes the troops as you do. Left and Right on a troop-type row move
-  that formation's share of the type in steps of five percent, and the other
-  formations of that type rebalance automatically. Space on a type row locks or
-  unlocks its share against those rebalances.
-- Period reads the hover details: a hero's skills that matter for captaincy
-  (Leadership, Tactics, and the weapon skills), or a formation's composition.
-  Ctrl plus Period opens a hero's encyclopedia page.
-- Auto Deploy lets the game arrange everything. The Ready row begins the battle
-  and refuses with the game's reason while a formation still lacks a troop type;
-  End then Enter is the quick way to it. Escape clears your hero selection.
+  redistributes the troops as you do.
+
+How shares work, in the game's own model:
+
+- A troop-type row is that formation's share of all your troops of that type.
+  While a single formation holds infantry, its share is all of it and cannot
+  move; the row says so, and Left and Right explain the way out: give another
+  formation infantry too, with Left and Right on that formation's row. Once two
+  formations hold the same type, Left and Right move a share in steps of five
+  percent and the other formations of that type rebalance automatically.
+- Space on a share row locks or unlocks it, and says so. A locked share keeps
+  its value while the others rebalance. Locking never makes a share adjustable;
+  it only protects one. Period on a share row reads the game's own hint for the
+  lock.
+- Period elsewhere reads the hover details: a hero's skills that matter for
+  captaincy (Leadership, Tactics, and the weapon skills), or a formation's
+  composition. Ctrl plus Period opens a hero's encyclopedia page.
+- The auto-deploy button lets the game arrange everything again. The Ready row
+  begins the battle and refuses with the game's reason while a formation still
+  lacks a troop type; End then Enter is the quick way to it. Escape clears your
+  hero selection.
 - While this screen is open, the battle-orders readout ("Commanding..." and "No
   formation selected") stays quiet, because the screen rewrites the game's formation
   selection every time you pick a hero. It resumes as soon as the battle begins.

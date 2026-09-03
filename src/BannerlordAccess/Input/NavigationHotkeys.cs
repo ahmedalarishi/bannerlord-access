@@ -151,8 +151,13 @@ namespace BannerlordAccess.Input
             {
                 // The alternate per-item action (equip/unequip on the trade screen);
                 // silent elsewhere. U is unbound on panel layers (verified: the
-                // inventory category binds only LeftAlt).
-                _coordinator.AlternateActivateCurrentItem();
+                // inventory category binds only LeftAlt) — but inside campaign missions
+                // it is the fleet key (round 70), so screens hosted there yield it and
+                // rely on Ctrl+Space below.
+                if (!_coordinator.BareAlternateActionSuppressed)
+                {
+                    _coordinator.AlternateActivateCurrentItem();
+                }
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Down))
             {
@@ -195,9 +200,17 @@ namespace BannerlordAccess.Input
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Space))
             {
-                // Conversations reserve Space as the game's continue key.
-                if (!_coordinator.BareSpaceActivationSuppressed)
+                if (ctrlHeld)
                 {
+                    // Ctrl+Space: the alternate action on every screen (user's choice,
+                    // round 70) — the one alternate key that survives mission-hosted
+                    // screens, where the game owns U. Our Space is game-free on those
+                    // layers, so the chord cannot double-act.
+                    _coordinator.AlternateActivateCurrentItem();
+                }
+                else if (!_coordinator.BareSpaceActivationSuppressed)
+                {
+                    // Conversations reserve Space as the game's continue key.
                     _coordinator.ActivateCurrentItem();
                 }
             }
