@@ -91,6 +91,29 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void FlagSuffixes_SpeakAWordWhileTheFlagIsTrue()
+        {
+            // Round 68: bookmarked encyclopedia entries say so; the word vanishes with the flag.
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption("Caladog") { IsFavorite = true });
+            vm.MenuOptions.Add(new FakeMenuOption("Derthert"));
+            var descriptor = new ScreenDescriptor("List")
+            {
+                ListPropertyName = "MenuOptions",
+                ItemTextProperty = "NameText",
+                ItemFlagSuffixes = new[] { ("IsFavorite", "bookmarked") },
+            };
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log);
+
+            Assert.Equal("Caladog, bookmarked", source!.TextAt(0));
+            Assert.Equal("Derthert", source.TextAt(1));
+
+            vm.MenuOptions[0].IsFavorite = false;
+            Assert.Equal("Caladog", source.TextAt(0));
+        }
+
+        [Fact]
         public void TryCreate_NoListProperty_InDescriptor_ReturnsNull()
         {
             var source = ViewModelListSourceFactory.TryCreate(

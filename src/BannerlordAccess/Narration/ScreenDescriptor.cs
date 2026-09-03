@@ -76,6 +76,13 @@ namespace BannerlordAccess.Narration
         public (string Label, string Property, bool SkipWhenZero)[]? ItemTextExtraParts { get; set; }
 
         /// <summary>
+        /// Boolean flags spoken as a trailing word while true, read live per item:
+        /// ("IsBookmarked", "bookmarked") → ", bookmarked". A flag that reads false
+        /// adds nothing.
+        /// </summary>
+        public (string Property, string Word)[]? ItemFlagSuffixes { get; set; }
+
+        /// <summary>
         /// Builds the navigable list for shapes the reflection factory can't express
         /// (nested lists such as recruitment's notables-with-troops). When set, it replaces
         /// the ListPropertyName-driven factory entirely; the source must re-query the
@@ -210,6 +217,14 @@ namespace BannerlordAccess.Narration
         /// default so value screens keep their exact one-step behavior.
         /// </summary>
         public bool AdjustMagnitudes { get; set; }
+
+        /// <summary>
+        /// Computed announcement body, read live and spoken after the announce
+        /// properties on attach and on every declared re-announcement — for state that
+        /// is not a property of the ViewModel (the board game describes the opponent's
+        /// last move from the board itself). Null or empty adds nothing.
+        /// </summary>
+        public Func<object, LogService, string?>? AnnounceBody { get; set; }
 
         /// <summary>
         /// Where this screen sits when surfaces stack: a context loading later slots

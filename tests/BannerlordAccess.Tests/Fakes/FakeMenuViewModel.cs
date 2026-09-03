@@ -25,6 +25,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool IsHidden { get; set; }
 
+        public bool IsFavorite { get; set; }
+
         public int Activations { get; private set; }
 
         public void ExecuteAction()

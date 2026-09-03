@@ -8,6 +8,9 @@ namespace BannerlordAccess.Abstractions
         public const string PointsOfInterest = "Points of interest";
         public const string Items = "Items";
         public const string Characters = "Characters";
+
+        /// <summary>People and places carrying a quest marker in this scene (round 68).</summary>
+        public const string Quests = "Quest markers";
     }
 
     /// <summary>

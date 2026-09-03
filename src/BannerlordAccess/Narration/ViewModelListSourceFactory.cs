@@ -105,6 +105,17 @@ namespace BannerlordAccess.Narration
                         composed += ", selected";
                     }
 
+                    if (descriptor.ItemFlagSuffixes != null)
+                    {
+                        foreach ((string property, string word) in descriptor.ItemFlagSuffixes)
+                        {
+                            if (ReflectionAccess.ReadProperty<bool>(item, property, log))
+                            {
+                                composed += $", {word}";
+                            }
+                        }
+                    }
+
                     return composed;
                 }),
                 isDisabledAt: index => Guard(log, "disabled flag", false, () =>

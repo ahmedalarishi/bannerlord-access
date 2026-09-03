@@ -106,6 +106,15 @@ namespace BannerlordAccess.Narration
                 return new ActivationResult(false, text + DescribeDisabled(_currentAbsoluteIndex));
             }
 
+            if (_source.ActivateForResultAt != null)
+            {
+                string? outcome = _source.ActivateForResultAt(_currentAbsoluteIndex);
+                if (outcome != null)
+                {
+                    return new ActivationResult(true, outcome, speak: true);
+                }
+            }
+
             _source.ActivateAt(_currentAbsoluteIndex);
             return new ActivationResult(true, text);
         }

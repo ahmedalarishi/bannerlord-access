@@ -462,10 +462,14 @@ namespace BannerlordAccess.Narration
         {
             switch (category)
             {
-                case NavTargetCategories.PointsOfInterest: return 0;
-                case NavTargetCategories.Items: return 1;
-                case NavTargetCategories.Characters: return 2;
-                default: return 3;
+                // Quest markers lead: when a quest points somewhere in this scene, that
+                // is the first thing a player wants to find (fixed rank, never
+                // first-appearance — the target list is distance-sorted).
+                case NavTargetCategories.Quests: return 0;
+                case NavTargetCategories.PointsOfInterest: return 1;
+                case NavTargetCategories.Items: return 2;
+                case NavTargetCategories.Characters: return 3;
+                default: return 4;
             }
         }
 

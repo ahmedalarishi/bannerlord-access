@@ -935,6 +935,19 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The live ViewModel behind a named companion, or null when none is registered
+        /// or its layer has finalized — for game-side readers that need a movie-bound
+        /// VM the mod never navigates (the mission name markers behind quest targets).
+        /// </summary>
+        public object? TryGetCompanionViewModel(string companionName)
+        {
+            PurgeDeadContexts();
+            return _companions.TryGetValue(companionName, out CompanionEntry companion)
+                ? companion.ViewModel
+                : null;
+        }
+
+        /// <summary>
         /// Number key: activate the item at a one-based visible position — how conversation
         /// answers are chosen, since Space and Enter are the game's continue keys there.
         /// Only descriptors that opt in respond.
@@ -978,6 +991,14 @@ namespace BannerlordAccess.Narration
                 // The activation itself opened a new surface (a movie load, or an auto
                 // popup pushed by the change events it raised) — that surface announced
                 // itself and owns speech; re-reading the old row would talk over it.
+                return;
+            }
+
+            if (result.Speak)
+            {
+                // The row reported its own outcome (a bookmark toggled, a board move
+                // committed) — that IS the feedback; the row text would be stale.
+                _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
                 return;
             }
 
@@ -1252,7 +1273,9 @@ namespace BannerlordAccess.Narration
                 },
                 itemAt: index => index < prefix ? null : inner?.ItemAt?.Invoke(index - prefix),
                 adjustAt: null,
-                disabledReasonAt: index => index < prefix ? null : inner?.DisabledReasonAt?.Invoke(index - prefix));
+                disabledReasonAt: index => index < prefix ? null : inner?.DisabledReasonAt?.Invoke(index - prefix),
+                alternateAt: index => index < prefix ? null : inner?.AlternateAt?.Invoke(index - prefix),
+                activateForResultAt: index => index < prefix ? null : inner?.ActivateForResultAt?.Invoke(index - prefix));
         }
 
         /// <summary>Top context is a live search session (typed characters edit the query).</summary>
@@ -1815,6 +1838,16 @@ namespace BannerlordAccess.Narration
                 if (!string.IsNullOrEmpty(value))
                 {
                     parts.Add(value!);
+                }
+            }
+
+            if (context.Descriptor.AnnounceBody != null)
+            {
+                string? body = ReflectionAccess.Guard<string?>(_log, "announce body", null,
+                    () => context.Descriptor.AnnounceBody(context.ViewModel, _log));
+                if (!string.IsNullOrEmpty(body))
+                {
+                    parts.Add(body!);
                 }
             }
 

@@ -175,6 +175,10 @@ namespace BannerlordAccess.Hooks
                     new PassageNavTargetSource(_log),
                     new ItemNavTargetSource(_log),
                     new CharacterNavTargetSource(_log),
+                    new QuestMarkerNavTargetSource(
+                        () => SubModule.Coordinator?.TryGetCompanionViewModel(
+                            BannerlordAccess.Narration.KnownScreens.NameMarkerCompanion),
+                        _log),
                 },
                 _log,
                 ApplyFacing,

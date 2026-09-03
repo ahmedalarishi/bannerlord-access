@@ -17,7 +17,8 @@ namespace BannerlordAccess.Narration
             Func<int, object?>? itemAt = null,
             Func<int, int, string?>? adjustAt = null,
             Func<int, string?>? disabledReasonAt = null,
-            Func<int, string?>? alternateAt = null)
+            Func<int, string?>? alternateAt = null,
+            Func<int, string?>? activateForResultAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -28,6 +29,7 @@ namespace BannerlordAccess.Narration
             AdjustAt = adjustAt;
             DisabledReasonAt = disabledReasonAt;
             AlternateAt = alternateAt;
+            ActivateForResultAt = activateForResultAt;
         }
 
         public Func<int> Count { get; }
@@ -63,5 +65,13 @@ namespace BannerlordAccess.Narration
         /// descriptor-level per-item delegate cannot.
         /// </summary>
         public Func<int, string?>? AlternateAt { get; }
+
+        /// <summary>
+        /// Space with a spoken outcome (round 68): index → what happened ("Bookmarked.",
+        /// "Moved to C4."), or null to fall through to the plain ActivateAt path. The
+        /// outcome is the feedback — the list may change shape underneath (a board's
+        /// move list collapsing back to its pawns), which the live navigator absorbs.
+        /// </summary>
+        public Func<int, string?>? ActivateForResultAt { get; }
     }
 }

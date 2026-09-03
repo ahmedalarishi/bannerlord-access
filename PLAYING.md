@@ -53,6 +53,8 @@ Dialogs and popups read themselves out loud, including their buttons. A hint tel
 
 Conversations: the speaker and their line are read automatically, and re-read as the dialog advances. Browse answers with Up and Down, then press the answer's number (1 through 9) to choose it. Enter or Space is the game's own "continue" when there is nothing to choose.
 
+Persuasion: when you try to persuade someone, each argument reads with the same four numbers sighted players see next to it, for example "I can pay you well, success 45%, critical success 5%, failure 40%, critical failure 10%". The hint line says "Persuasion in progress" while an attempt is running, and after an argument it adds the game's verdict on it ("Ineffective!" and the like). Ordinary answers carry no numbers, so nothing changes outside persuasion.
+
 ## Typing text
 
 Text dialogs (your family name after the hideout, save names) echo your typing: each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters, digits, and punctuation speak by name. If the game rejects the current text, the reason is spoken once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
@@ -112,7 +114,8 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 
 - Right bracket: select the next target, nearest first. When the route to it bends, the announcement gives the turn first and then the walking total, for example "Ranged Training, path: right, 40 degrees, 8 meters to the turn, 62 meters to go, 2 of 4." When the route is a straight shot, it sounds the classic way: "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4." If no walkable route exists, it says "No walkable path found" after the straight-line reading.
 - Left bracket: previous target.
-- Shift plus right or left bracket: switch target category. Categories are Points of interest (training areas, racks, practice targets), Items (weapons lying in the world, by name), and Characters (people nearby, by name).
+- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination), Items (weapons lying in the world, by name), and Characters (people nearby, by name).
+- Quest markers: in towns, villages and castles, the game floats quest icons over the people and places a quest involves, the same icons sighted players see when they hold Alt. Those become the Quest markers category, first in the list, each read with its meaning: "Headman Ruvis, your quest giver", "Gate, part of your quest", "Tavern keeper, quest available", or "main story quest". The category is empty (and skipped) when nothing in the scene has a quest marker.
 - M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again.
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming.
 - Period: repeat the current directions from where you stand now, without turning. If your aim is off the target's line vertically, it also says how far to tilt, for example "aim 3 degrees up".
@@ -337,6 +340,39 @@ new round. Skip watches rounds you are not in resolve instantly; Leave exits the
 tournament (with a warning dialog if you still have matches to fight). Win it all
 and the winner announcement plus the prize are read.
 
+## Board games in taverns
+
+Every tavern has a game host who plays the local board game for a bet (the "In and
+Out" quest asks you to play one). Talk to the host, agree to a game, and the board
+screen opens as a list:
+
+- The first line is the state: whose turn it is, which game ("Tablut against Sarkan,
+  bet 50 denars"). In games with dice, a "Roll the dice" line follows; Space rolls,
+  and the result is announced when it lands ("Dice 3").
+- Then your pawns, one per line, with their square and how many moves the game
+  allows them right now: "Pawn at C4, 3 moves". Squares are named like chess:
+  columns are letters from A, rows are numbers from 1, so C4 is the third column,
+  fourth row. On the one-line track games (Puluc, MuTorere) squares are "space 1",
+  "space 2" and so on. In games that start by placing pawns (Seega, BaghChal), an
+  unplaced pawn reads "Pawn off the board, 12 placements".
+- Right on one of your pawns lists its moves: "Move to C5", "Move to D4". Space
+  makes the move ("Moved to C5"). Left returns to your pawns without moving.
+- The opponent's pawns follow yours, read-only: "Opponent pawn at E5".
+- "How to play": Space reads the game's own rules pages.
+- "Forfeit the game": Space asks for confirmation (Escape does the same).
+- Period on any line reads the whole board, row by row: "Row 1: A1 yours, E1 theirs.
+  Row 2: empty."
+
+After each turn the screen re-announces itself with what changed on the board, so
+the opponent's move is never silent: "Board game. Your turn. Opponent moved from B2
+to B3." Captures are announced the same way ("Your pawn at C3 was captured").
+Konane's opening, where a pawn is removed before any move, lists the removable pawns
+instead; Space removes one.
+
+Not covered yet: Seega's blocked-pawn stage (when you have no legal move the game
+lets you remove a pawn of the opponent's by clicking it), and stacked pawns in
+Puluc read as off the board until they are on top.
+
 ## Saved games
 
 The save and load screen (Saved Games in the main menu; Save, Save As, and Load in the
@@ -555,13 +591,18 @@ works like pages:
 - The home page lists the categories (Heroes, Clans, Kingdoms, Settlements, Troops,
   Concepts). Up and Down browse, Enter or Right opens one.
 - A category page lists its entries, each with the value of the current sort column,
-  for example a hero's relation to you. Enter or Right opens the entry's page.
+  for example a hero's relation to you. Entries you bookmarked sort first and read
+  "bookmarked" after their name. Enter or Right opens the entry's page.
 - An entry's page reads its article first: name, description, and key facts. Then Up
   and Down browse the page itself as a list. The first entry is the Forward button
-  (returns to the page you came back from); after it come the page's own contents
-  with section labels: a hero's stats, faction, family, companions, allies, enemies,
-  and history; a clan's leader, members, fiefs, and wars; a kingdom's clans and
-  wars; a settlement's owner, facts, notables, and villages.
+  (returns to the page you came back from), the second is the bookmark toggle, read
+  with the game's own label ("Add To Bookmarks" or "Remove From Bookmarks"): Space
+  or Enter toggles it and says "Bookmarked" or "Bookmark removed". Bookmarks are
+  the game's own, saved with your settings, and put the entry at the top of its
+  category page. After those come the page's own contents with section labels: a
+  hero's stats, faction, family, companions, allies, enemies, and history; a clan's
+  leader, members, fiefs, and wars; a kingdom's clans and wars; a settlement's
+  owner, facts, notables, and villages.
 - Anything that is a person, clan, kingdom, or settlement opens with Enter or Right:
   the encyclopedia is fully connected, so you can walk from a hero to their clan to
   its fiefs and onward.
@@ -696,6 +737,9 @@ effects like coins and equipping.
 - The deployment screen's per-formation troop filters (shield users, spearmen,
   thrown weapons, heavy armor); everything else on that screen is narrated.
 - The encyclopedia's filters and sorting, and troop upgrade trees on its pages.
+- In board games: Seega's blocked-pawn removal stage and Puluc's stacked pawns.
+- Persuasion's progress pips (how many arguments have landed) are not counted yet;
+  the per-argument chances and the last verdict are.
 - The clan screen's remaining extras: renaming, the banner button, creating a new
   party, and warehouse controls.
 - Spectator controls after falling in battle.

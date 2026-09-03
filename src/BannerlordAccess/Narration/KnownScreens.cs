@@ -765,29 +765,16 @@ namespace BannerlordAccess.Narration
                 if (ReflectionAccess.ReadProperty<object>(person, "Quests", log)
                     is System.Collections.IList markers)
                 {
-                    var wordings = new List<string>();
+                    var flags = new List<int>();
                     foreach (object? marker in markers)
                     {
-                        if (marker == null)
+                        if (marker != null)
                         {
-                            continue;
-                        }
-
-                        int flag = ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log);
-                        string? wording = flag switch
-                        {
-                            1 => "quest available",
-                            2 => "your quest giver",
-                            4 => "your quest giver",
-                            8 => "part of your quest",
-                            16 => "part of your quest",
-                            _ => null,
-                        };
-                        if (wording != null && !wordings.Contains(wording))
-                        {
-                            wordings.Add(wording);
+                            flags.Add(ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log));
                         }
                     }
+
+                    List<string> wordings = Services.QuestMarkerWords.DescribeAll(flags);
 
                     foreach (string wording in wordings)
                     {
@@ -1533,7 +1520,13 @@ namespace BannerlordAccess.Narration
         {
             List<(object Item, string Label, string Shape, bool First)> Flatten()
             {
-                var flat = new List<(object, string, string, bool)>();
+                var flat = new List<(object, string, string, bool)>
+                {
+                    // The bar's bookmark toggle as a page row (round 68): every page VM
+                    // carries IsBookmarked/BookmarkHint/ExecuteSwitchBookmarkedState
+                    // (EncyclopediaPageVM, decompile-verified; the game persists it).
+                    (viewModel, "Bookmark", "bookmark", false),
+                };
                 foreach ((string label, string path, string shape, bool scalar) in sections)
                 {
                     object? value = ReflectionAccess.ReadProperty<object>(viewModel, path, log);
@@ -1574,6 +1567,19 @@ namespace BannerlordAccess.Narration
                 string text;
                 switch (entry.Shape)
                 {
+                    case "bookmark":
+                    {
+                        // The game's own live label ("Add To Bookmarks" / "Remove From
+                        // Bookmarks"); the flag is the fallback wording.
+                        string? hint = ReflectionAccess.ReadPropertyAsText(entry.Item, "BookmarkHint.HintText", log);
+                        text = !string.IsNullOrWhiteSpace(hint)
+                            ? hint!
+                            : ReflectionAccess.ReadProperty<bool>(entry.Item, "IsBookmarked", log)
+                                ? "Remove from bookmarks"
+                                : "Add to bookmarks";
+                        break;
+                    }
+
                     case "familylink":
                     {
                         string name = ReflectionAccess.ReadProperty<string>(entry.Item, "NameText", log) ?? "Entry";
@@ -1677,6 +1683,23 @@ namespace BannerlordAccess.Narration
                 {
                     var flat = Flatten();
                     return index >= 0 && index < flat.Count ? flat[index].Item : null;
+                },
+                activateForResultAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count || flat[index].Shape != "bookmark")
+                    {
+                        return null; // links keep the plain path: the new page announces itself
+                    }
+
+                    if (!ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteSwitchBookmarkedState", log))
+                    {
+                        return "Bookmarks are unavailable here.";
+                    }
+
+                    return ReflectionAccess.ReadProperty<bool>(viewModel, "IsBookmarked", log)
+                        ? "Bookmarked."
+                        : "Bookmark removed.";
                 });
         }
 
@@ -1703,6 +1726,36 @@ namespace BannerlordAccess.Narration
             }
 
             return "unknown";
+        }
+
+        /// <summary>Companion name of the mission name-marker host (quest markers in scenes).</summary>
+        public const string NameMarkerCompanion = "NameMarker";
+
+        private static string ConversationHint(System.Collections.IList? answers, string? persuasion)
+        {
+            string hint = answers == null || answers.Count == 0
+                ? "Press Enter to continue."
+                : "Up and down browse answers, press the answer's number to choose it.";
+            return persuasion == null ? hint : $"{persuasion} {hint}";
+        }
+
+        /// <summary>
+        /// The persuasion panel's state while an attempt is active (PersuasionVM,
+        /// decompile-verified): IsPersuasionActive gates it; ProgressText is the last
+        /// argument's verdict ("Ineffective!" and its kin, marked up — the sanitizer
+        /// strips the markup). Null outside persuasion.
+        /// </summary>
+        private static string? DescribePersuasion(object viewModel, string persuasionPath, Services.LogService log)
+        {
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, persuasionPath + ".IsPersuasionActive", log))
+            {
+                return null;
+            }
+
+            string? verdict = ReflectionAccess.ReadProperty<string>(viewModel, persuasionPath + ".ProgressText", log);
+            return string.IsNullOrWhiteSpace(verdict)
+                ? "Persuasion in progress."
+                : $"Persuasion in progress, last argument: {verdict!.Trim()}";
         }
 
         private static readonly (string, string, string, string?)[] EncyclopediaForwardEntry =
@@ -4536,9 +4589,8 @@ namespace BannerlordAccess.Narration
                         var answers = ReflectionAccess.ReadProperty<object>(
                                 viewModel, "DialogController.AnswerList", log)
                             as System.Collections.IList;
-                        return answers == null || answers.Count == 0
-                            ? "Press Enter to continue."
-                            : "Up and down browse answers, press the answer's number to choose it.";
+                        return ConversationHint(
+                            answers, DescribePersuasion(viewModel, "DialogController.Persuasion", log));
                     },
                     ListPropertyName = "DialogController.AnswerList",
                     ItemTextProperty = "ItemText",
@@ -4547,6 +4599,17 @@ namespace BannerlordAccess.Narration
                     // 200 denars" on bribes, persuasion locks). Verified: the answer row
                     // renders only ItemText plus this hint — gold costs are in the texts.
                     ItemDisabledDetailProperty = "OptionHint.HintText",
+                    // Persuasion attempts (round 68): the four chance numbers the sighted
+                    // panel shows per argument — PersuasionOptionVM's *ChanceText read
+                    // "N%" while an attempt is active and empty otherwise (decompile-
+                    // verified), so ordinary answers stay untouched.
+                    ItemTextExtraParts = new[]
+                    {
+                        ("success", "PersuasionItem.SuccessChanceText", false),
+                        ("critical success", "PersuasionItem.CritSuccessChanceText", false),
+                        ("failure", "PersuasionItem.FailChanceText", false),
+                        ("critical failure", "PersuasionItem.CritFailChanceText", false),
+                    },
                     ItemActivateMethod = "ExecuteAction",
                     SuppressEnterActivation = true,
                     SuppressBareSpaceActivation = true,
@@ -4570,9 +4633,7 @@ namespace BannerlordAccess.Narration
                     {
                         var answers = ReflectionAccess.ReadProperty<object>(viewModel, "AnswerList", log)
                             as System.Collections.IList;
-                        return answers == null || answers.Count == 0
-                            ? "Press Enter to continue."
-                            : "Up and down browse answers, press the answer's number to choose it.";
+                        return ConversationHint(answers, DescribePersuasion(viewModel, "Persuasion", log));
                     },
                     ListPropertyName = "AnswerList",
                     ItemTextProperty = "ItemText",
@@ -4580,6 +4641,17 @@ namespace BannerlordAccess.Narration
                     // The sighted hover hint on locked options (see the map conversation
                     // registration above).
                     ItemDisabledDetailProperty = "OptionHint.HintText",
+                    // Persuasion attempts (round 68): the four chance numbers the sighted
+                    // panel shows per argument — PersuasionOptionVM's *ChanceText read
+                    // "N%" while an attempt is active and empty otherwise (decompile-
+                    // verified), so ordinary answers stay untouched.
+                    ItemTextExtraParts = new[]
+                    {
+                        ("success", "PersuasionItem.SuccessChanceText", false),
+                        ("critical success", "PersuasionItem.CritSuccessChanceText", false),
+                        ("failure", "PersuasionItem.FailChanceText", false),
+                        ("critical failure", "PersuasionItem.CritFailChanceText", false),
+                    },
                     ItemActivateMethod = "ExecuteAction",
                     SuppressEnterActivation = true,
                     SuppressBareSpaceActivation = true,
@@ -4810,6 +4882,18 @@ namespace BannerlordAccess.Narration
                     CompanionName = "EncyclopediaBar",
                 });
 
+            // The mission name markers (movie 'NameMarker': the Alt-hold labels over
+            // people, doors, workshops and alleys, quest icons included — decompile-
+            // verified MissionNameMarkerVM). A silent companion: the quest-marker
+            // navigation source reads its targets and quest flags; never navigated.
+            // Targets populate on the marker system's first tick regardless of Alt.
+            registry.Register(
+                "SandBox.ViewModelCollection.Missions.NameMarker.MissionNameMarkerVM",
+                new ScreenDescriptor("Name markers")
+                {
+                    CompanionName = NameMarkerCompanion,
+                });
+
             ScreenDescriptor WithEncyclopediaBack(ScreenDescriptor descriptor)
             {
                 descriptor.BackCompanionName = "EncyclopediaBar";
@@ -4841,6 +4925,8 @@ namespace BannerlordAccess.Narration
                     ItemTextProperty = "Name",
                     // The sort column's value for this entry (relation, age, strength...).
                     ItemTextExtraParts = new[] { (string.Empty, "ComparedValue", false) },
+                    // Bookmarked entries sort first in the game's list; say why.
+                    ItemFlagSuffixes = new[] { ("IsBookmarked", "bookmarked") },
                     ItemActivateMethod = "Execute",
                 }));
 
@@ -5061,6 +5147,28 @@ namespace BannerlordAccess.Narration
                         item.GetType().Name == "OrderOfBattleHeroItemVM"
                             ? ReflectionAccess.ReadProperty<string>(item, "Agent.Character.EncyclopediaLink", log)
                             : null,
+                });
+
+            // Tavern board games (movie 'BoardGame', SandBox.ViewModelCollection.BoardGame
+            // .BoardGameVM — the game hosts' Tablut, Seega, Puluc, Konane, MuTorere and
+            // BaghChal; the "In and Out" quest's match included). The VM carries only the
+            // turn, dice and rules; the board itself is read live from the mission's
+            // MissionBoardGameLogic, and a move commits through the game's own
+            // SelectedUnit + MovePawnToTile sequence — exactly what the mouse handler
+            // and the AI run (decompile-verified). The turn text re-announces on every
+            // switch with the board changes since the last announcement (the opponent's
+            // move made audible); Escape is the game's forfeit, with its confirm inquiry.
+            registry.Register(
+                "SandBox.ViewModelCollection.BoardGame.BoardGameVM",
+                new ScreenDescriptor("Board game")
+                {
+                    AnnounceProperties = new[] { "TurnOwnerText" },
+                    AnnounceBody = BoardGameNarration.AnnounceBody,
+                    ReannounceOnPropertyChange = new[] { "TurnOwnerText", "DiceResult" },
+                    AttachHint = BoardGameNarration.Hint,
+                    CustomListSource = BoardGameNarration.CreateSource,
+                    AdjustRebuildsList = true,
+                    ItemInspect = BoardGameNarration.Inspect,
                 });
 
             // The battle scoreboard (movie 'SPScoreboard'): loads at battle start, shows

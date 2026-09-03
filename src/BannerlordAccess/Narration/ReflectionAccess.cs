@@ -211,6 +211,80 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>
+        /// Invokes a method matched by parameter count and assignability rather than
+        /// exact runtime types — for game methods declared against base classes of the
+        /// values at hand (the board game's MovePawnToTile(PawnBase, TileBase, bool,
+        /// bool) receives a PawnTablut and a Tile2D). Walks the type hierarchy so
+        /// inherited protected and private methods are reachable; a null argument
+        /// matches any reference-type parameter. Absence or a throw is logged; the
+        /// return value is null then and for void methods.
+        /// </summary>
+        internal static bool TryInvokeCompatibleMethod(
+            object? target, string? methodName, object?[] args, LogService log, out object? result)
+        {
+            result = null;
+            if (target == null || methodName == null)
+            {
+                return false;
+            }
+
+            MethodInfo? method = FindCompatibleMethod(target.GetType(), methodName, args);
+            if (method == null)
+            {
+                log.Error($"Type {target.GetType().FullName} has no method '{methodName}' accepting "
+                    + $"({string.Join(", ", Array.ConvertAll(args, a => a?.GetType().Name ?? "null"))}).");
+                return false;
+            }
+
+            try
+            {
+                result = method.Invoke(target, args);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                log.Error($"Invoking '{methodName}' on {target.GetType().Name} failed.", exception);
+                return false;
+            }
+        }
+
+        private static MethodInfo? FindCompatibleMethod(Type declaringType, string methodName, object?[] args)
+        {
+            for (Type? type = declaringType; type != null; type = type.BaseType)
+            {
+                foreach (MethodInfo candidate in type.GetMethods(InstanceMembers | BindingFlags.DeclaredOnly))
+                {
+                    if (candidate.Name != methodName)
+                    {
+                        continue;
+                    }
+
+                    ParameterInfo[] parameters = candidate.GetParameters();
+                    if (parameters.Length != args.Length)
+                    {
+                        continue;
+                    }
+
+                    bool compatible = true;
+                    for (int i = 0; i < parameters.Length && compatible; i++)
+                    {
+                        Type parameterType = parameters[i].ParameterType;
+                        compatible = args[i] == null
+                            ? !parameterType.IsValueType
+                            : parameterType.IsInstanceOfType(args[i]);
+                    }
+
+                    if (compatible)
+                    {
+                        return candidate;
+                    }
+                }
+            }
+
+            return null;
+        }
+
         internal static bool InvokeParameterlessMethod(object? target, string? methodName, LogService log)
         {
             if (target == null || methodName == null)

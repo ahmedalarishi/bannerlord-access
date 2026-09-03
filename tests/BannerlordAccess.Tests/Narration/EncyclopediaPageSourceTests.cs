@@ -10,7 +10,8 @@ namespace BannerlordAccess.Tests.Narration
     /// Field round 59: encyclopedia pages were missing what the sighted page shows —
     /// a hero's skills and traits, a troop's fact rows and skills. New page-section
     /// shapes: "skill" (SkillId camel-split + SkillValue), "trait" (TraitId + Value),
-    /// "text" (a plain Text row, masked "???" spoken as "unknown").
+    /// "text" (a plain Text row, masked "???" spoken as "unknown"). Round 68: every
+    /// page opens with the bar's bookmark toggle as its first row.
     /// </summary>
     public class EncyclopediaPageSourceTests
     {
@@ -50,6 +51,16 @@ namespace BannerlordAccess.Tests.Narration
             public string Text { get; }
         }
 
+        private sealed class FakeHint
+        {
+            public FakeHint(string text)
+            {
+                HintText = text;
+            }
+
+            public string HintText { get; }
+        }
+
         private sealed class FakePage
         {
             public List<FakeSkill> Skills { get; } = new List<FakeSkill>();
@@ -57,6 +68,12 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeTrait> Traits { get; } = new List<FakeTrait>();
 
             public List<FakeTextRow> PropertiesList { get; } = new List<FakeTextRow>();
+
+            public bool IsBookmarked { get; private set; }
+
+            public FakeHint BookmarkHint => new FakeHint(IsBookmarked ? "Remove From Bookmarks" : "Add To Bookmarks");
+
+            public void ExecuteSwitchBookmarkedState() => IsBookmarked = !IsBookmarked;
         }
 
         private readonly LogService _log = new LogService(new FakeLogSink());
@@ -71,9 +88,9 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreateEncyclopediaPageSource(
                 page, _log, new[] { ("Skills", "Skills", "skill", false) });
 
-            Assert.Equal(2, source.Count());
-            Assert.Equal("Skills: One Handed 25", source.TextAt(0));
-            Assert.Equal("Bow 40", source.TextAt(1));
+            Assert.Equal(3, source.Count());
+            Assert.Equal("Skills: One Handed 25", source.TextAt(1));
+            Assert.Equal("Bow 40", source.TextAt(2));
         }
 
         [Fact]
@@ -85,7 +102,7 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreateEncyclopediaPageSource(
                 page, _log, new[] { ("Traits", "Traits", "trait", false) });
 
-            Assert.Equal("Traits: Mercy -1", source.TextAt(0));
+            Assert.Equal("Traits: Mercy -1", source.TextAt(1));
         }
 
         [Fact]
@@ -98,8 +115,36 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreateEncyclopediaPageSource(
                 page, _log, new[] { ("Facts", "PropertiesList", "text", false) });
 
-            Assert.Equal("Facts: Tier: 3", source.TextAt(0));
-            Assert.Equal("unknown", source.TextAt(1));
+            Assert.Equal("Facts: Tier: 3", source.TextAt(1));
+            Assert.Equal("unknown", source.TextAt(2));
+        }
+
+        [Fact]
+        public void TheBookmarkRowReadsTheGamesLabelAndTogglesWithASpokenOutcome()
+        {
+            var page = new FakePage();
+            var source = KnownScreens.CreateEncyclopediaPageSource(page, _log, new (string, string, string, bool)[0]);
+
+            Assert.Equal(1, source.Count());
+            Assert.Equal("Add To Bookmarks", source.TextAt(0));
+
+            Assert.Equal("Bookmarked.", source.ActivateForResultAt!(0));
+            Assert.True(page.IsBookmarked);
+            Assert.Equal("Remove From Bookmarks", source.TextAt(0));
+
+            Assert.Equal("Bookmark removed.", source.ActivateForResultAt(0));
+            Assert.False(page.IsBookmarked);
+        }
+
+        [Fact]
+        public void LinkRowsKeepThePlainActivationPath()
+        {
+            var page = new FakePage();
+            page.Skills.Add(new FakeSkill("Bow", 40));
+            var source = KnownScreens.CreateEncyclopediaPageSource(
+                page, _log, new[] { ("Skills", "Skills", "skill", false) });
+
+            Assert.Null(source.ActivateForResultAt!(1));
         }
     }
 }
