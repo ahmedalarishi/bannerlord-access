@@ -2,6 +2,7 @@
 bin/
 obj/
 artifacts/
+dist/
 
 # User/IDE state
 .vs/

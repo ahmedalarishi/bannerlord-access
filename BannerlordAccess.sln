@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BannerlordAccess", "src\Ban
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BannerlordAccess.Tests", "tests\BannerlordAccess.Tests\BannerlordAccess.Tests.csproj", "{66B9055A-AC32-43A5-A2AA-76D79A27DC6F}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BannerlordAccess.Setup", "src\BannerlordAccess.Setup\BannerlordAccess.Setup.csproj", "{F96DC2E2-611C-4702-A114-FF8AA308B737}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -43,6 +45,18 @@ Global
 		{66B9055A-AC32-43A5-A2AA-76D79A27DC6F}.Release|x64.Build.0 = Release|Any CPU
 		{66B9055A-AC32-43A5-A2AA-76D79A27DC6F}.Release|x86.ActiveCfg = Release|Any CPU
 		{66B9055A-AC32-43A5-A2AA-76D79A27DC6F}.Release|x86.Build.0 = Release|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Debug|x64.Build.0 = Debug|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Debug|x86.Build.0 = Debug|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Release|x64.ActiveCfg = Release|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Release|x64.Build.0 = Release|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Release|x86.ActiveCfg = Release|Any CPU
+		{F96DC2E2-611C-4702-A114-FF8AA308B737}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -50,5 +64,6 @@ Global
 	GlobalSection(NestedProjects) = preSolution
 		{DCC764B4-F013-4885-A147-4B54D3DE8528} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{66B9055A-AC32-43A5-A2AA-76D79A27DC6F} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
+		{F96DC2E2-611C-4702-A114-FF8AA308B737} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 	EndGlobalSection
 EndGlobal

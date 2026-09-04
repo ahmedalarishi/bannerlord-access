@@ -12,12 +12,20 @@ Requirements:
 - The "Harmony Updated" mod from the Steam Workshop (item 3740878109). The original Harmony item only supports game versions up to 1.3.9, so use the updated one.
 - NVDA running, or nothing: the mod falls back to a SAPI voice automatically.
 
-Installing from this repository:
+Installing from a download (experimental):
+
+1. Unpack the download and run BannerlordAccess.Setup.exe. It speaks its menu, and NVDA reads its window too.
+2. Press 1. It finds your Steam copy of Bannerlord, installs the mod, and keeps Harmony current.
+3. Press 3. It makes the Play button in Steam start the game with the mod. Steam has to be closed for that one change, so it asks, closes Steam, makes the change, and starts Steam again.
+4. From then on, just press Play in Steam. You hear "Starting Bannerlord with Bannerlord Access." and the game starts. Nothing else to click. Press 4 in the setup program if you ever want the normal launcher back.
+5. Press 2 any time to check for updates. When a newer version exists, it says so and asks whether to install it; press Y for yes or N for no.
+
+Installing from this repository instead:
 
 1. Build and deploy: `powershell -ExecutionPolicy Bypass -File tools\deploy.ps1`
 2. Launch: `powershell -ExecutionPolicy Bypass -File tools\run-bannerlord.ps1`
 
-The run script starts the game directly with the mod enabled, completely bypassing the game's own launcher, which is not screen reader accessible.
+Both ways start the game directly with the mod enabled, completely bypassing the game's own launcher, which is not screen reader accessible.
 
 At startup you should hear "Bannerlord Access ready." followed by "Main menu" once the menu appears. If you hear nothing, see Troubleshooting at the end.
 

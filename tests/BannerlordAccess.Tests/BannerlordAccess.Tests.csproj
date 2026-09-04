@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\BannerlordAccess\BannerlordAccess.csproj" />
+    <ProjectReference Include="..\..\src\BannerlordAccess.Setup\BannerlordAccess.Setup.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -42,11 +42,18 @@ if (Test-Path $workshopRoot) {
     } | Select-Object -First 1
 }
 
+function ConvertTo-ComparableVersion($text) {
+    # "v2.4.2.227" -> [version]2.4.2.227; anything unparsable compares as 0.0.
+    try { [version](($text -replace '^[vV]', '') -replace '[^0-9.].*$', '') } catch { [version]"0.0" }
+}
+
 if ($workshopHarmony) {
     $sourceVersion = Get-ModuleVersion (Join-Path $workshopHarmony.FullName "SubModule.xml")
     $destManifest = Join-Path $harmonyDest "SubModule.xml"
     $destVersion = if (Test-Path $destManifest) { Get-ModuleVersion $destManifest } else { $null }
-    if ($sourceVersion -ne $destVersion) {
+    # Only a NEWER Workshop copy replaces the installed one — the same rule the setup
+    # program applies, so a bundled newer Harmony is never downgraded here.
+    if (-not $destVersion -or ((ConvertTo-ComparableVersion $sourceVersion) -gt (ConvertTo-ComparableVersion $destVersion))) {
         if (Test-Path $harmonyDest) { Remove-Item $harmonyDest -Recurse -Force }
         Copy-Item $workshopHarmony.FullName $harmonyDest -Recurse -Force
         Write-Host "Synced Bannerlord.Harmony $sourceVersion from the Workshop into Modules\."

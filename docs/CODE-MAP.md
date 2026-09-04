@@ -51,9 +51,17 @@ cached.
   player's location, and the lock sentry.
 - `src/BannerlordAccess/Services/`: the speech pipeline, logging, and pure composers
   that turn numbers into sentences.
+- `src/BannerlordAccess.Setup/`: the player-facing setup program, a second small
+  executable. `Core/` is pure and tested (`VdfScanner` reads Steam's key-value files
+  with offsets, `SteamLibraries` finds the game, `SteamLocalConfig` edits one launch
+  option, `LaunchCommand` composes the launcher's argument line, `ModuleManifest`,
+  `ReleaseFeed`); `SteamClient`, `GameInstall`, `GameLauncher`, `UpdateChecker` and
+  `Program` touch the machine. The `play` verb is what Steam's Play button runs.
 - `tests/BannerlordAccess.Tests/`: offline xunit tests, about one second, no game.
+  `Setup/` covers the setup program's pure core.
 - `tools/`: `deploy.ps1` builds and copies into the game; `run-bannerlord.ps1`
-  launches the game past its inaccessible launcher.
+  launches the game past its inaccessible launcher; `package.ps1` builds the
+  release download into `dist/`.
 
 ## Screen families
 

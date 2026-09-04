@@ -1,0 +1,81 @@
+<#
+.SYNOPSIS
+Builds a release download: the setup program at the root, the mod under Modules\,
+and Harmony under Modules\ when it can be fetched from BUTR's public GitHub release
+(MIT) — the layout the setup program installs from. Output: dist\BannerlordAccess-v<version>.zip
+#>
+param(
+    [string]$Configuration = "Release",
+    [string]$HarmonyReleaseUrl = "https://github.com/BUTR/Bannerlord.Harmony/releases/latest/download/Bannerlord.Harmony.7z"
+)
+
+$ErrorActionPreference = "Stop"
+$repoRoot = Split-Path $PSScriptRoot -Parent
+
+Write-Host "Building ($Configuration)..."
+dotnet build (Join-Path $repoRoot "BannerlordAccess.sln") -c $Configuration --nologo -v minimal
+if ($LASTEXITCODE -ne 0) { throw "Build failed." }
+
+$manifest = Join-Path $repoRoot "_Module\SubModule.xml"
+$version = ([xml](Get-Content $manifest)).Module.Version.value
+$distRoot = Join-Path $repoRoot "dist"
+$stage = Join-Path $distRoot "BannerlordAccess-$version"
+if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+New-Item -ItemType Directory -Force $stage | Out-Null
+
+# The mod.
+$modDir = Join-Path $stage "Modules\BannerlordAccess"
+$modBin = Join-Path $modDir "bin\Win64_Shipping_Client"
+New-Item -ItemType Directory -Force $modBin | Out-Null
+Copy-Item $manifest $modDir -Force
+$buildOut = Join-Path $repoRoot "src\BannerlordAccess\bin\$Configuration"
+Copy-Item (Join-Path $buildOut "BannerlordAccess.dll") $modBin -Force
+if (Test-Path (Join-Path $buildOut "BannerlordAccess.pdb")) { Copy-Item (Join-Path $buildOut "BannerlordAccess.pdb") $modBin -Force }
+Copy-Item (Join-Path $repoRoot "libs\tolk\x64\*.dll") $modBin -Force
+
+# The setup program, at the root of the download.
+$setupOut = Join-Path $repoRoot "src\BannerlordAccess.Setup\bin\$Configuration"
+foreach ($name in @("BannerlordAccess.Setup.exe", "BannerlordAccess.Setup.pdb", "BannerlordAccess.Setup.exe.config", "Tolk.dll", "nvdaControllerClient64.dll", "SAAPI64.dll")) {
+    $file = Join-Path $setupOut $name
+    if (Test-Path $file) { Copy-Item $file $stage -Force }
+}
+
+# Harmony from BUTR's public release (MIT), when 7-Zip is available to unpack it.
+$sevenZip = "C:\Program Files\7-Zip\7z.exe"
+$harmonyDir = Join-Path $stage "Modules\Bannerlord.Harmony"
+try {
+    $archive = Join-Path $distRoot "Bannerlord.Harmony.7z"
+    Write-Host "Fetching Harmony from $HarmonyReleaseUrl"
+    Invoke-WebRequest -Uri $HarmonyReleaseUrl -OutFile $archive -UseBasicParsing
+    if (-not (Test-Path $sevenZip)) { throw "7-Zip is not installed at $sevenZip; Harmony is not bundled." }
+    $unpack = Join-Path $distRoot "harmony-unpacked"
+    if (Test-Path $unpack) { Remove-Item $unpack -Recurse -Force }
+    & $sevenZip x $archive "-o$unpack" -y | Out-Null
+    $harmonyManifest = Get-ChildItem $unpack -Recurse -Filter SubModule.xml | Where-Object {
+        (Select-String -Path $_.FullName -Pattern 'Id\s+value\s*=\s*"Bannerlord\.Harmony"' -Quiet)
+    } | Select-Object -First 1
+    if (-not $harmonyManifest) { throw "The Harmony archive has no Bannerlord.Harmony module." }
+    Copy-Item $harmonyManifest.Directory.FullName $harmonyDir -Recurse -Force
+    $harmonyVersion = ([xml](Get-Content $harmonyManifest.FullName)).Module.Version.value
+    Write-Host "Bundled Harmony $harmonyVersion."
+} catch {
+    Write-Warning "Harmony was not bundled: $($_.Exception.Message) The setup program will mirror it from the Steam Workshop instead."
+}
+
+# A short text for sighted helpers.
+@"
+Bannerlord Access $version, experimental download.
+
+1. Run BannerlordAccess.Setup.exe. It speaks its menu and NVDA reads the window.
+2. Press 1 to install the mod into your Steam copy of Bannerlord.
+3. Press 3 so that Steam's Play button starts the game with the mod.
+Then just press Play in Steam.
+
+Keys inside the game are described in PLAYING.md on the project page.
+"@ | Set-Content (Join-Path $stage "README.txt") -Encoding UTF8
+
+$zip = Join-Path $distRoot "BannerlordAccess-$version.zip"
+if (Test-Path $zip) { Remove-Item $zip -Force }
+Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip
+Write-Host "Packaged $zip"
+Get-ChildItem $stage -Recurse -File | ForEach-Object { Write-Host ("  " + $_.FullName.Substring($stage.Length + 1)) }
