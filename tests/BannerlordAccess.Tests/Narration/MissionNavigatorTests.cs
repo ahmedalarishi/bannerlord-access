@@ -50,6 +50,20 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void SelectedTargetIsTheLiveSelection_OrNullWithoutOne()
+        {
+            AddThreeTargets();
+            var navigator = CreateNavigator();
+            Assert.Null(navigator.SelectedTarget);
+
+            navigator.CycleNext();
+            Assert.Equal("near", navigator.SelectedTarget?.Id);
+
+            _source.Targets.RemoveAll(t => t.Id == "near"); // the selection vanished from the scene
+            Assert.Null(navigator.SelectedTarget);
+        }
+
+        [Fact]
         public void FirstCycleSelectsNearestTarget()
         {
             AddThreeTargets();

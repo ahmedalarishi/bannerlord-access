@@ -120,7 +120,7 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 
 - Right bracket: select the next target, nearest first. When the route to it bends, the announcement gives the turn first and then the walking total, for example "Ranged Training, path: right, 40 degrees, 8 meters to the turn, 62 meters to go, 2 of 4." When the route is a straight shot, it sounds the classic way: "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4." If no walkable route exists, it says "No walkable path found" after the straight-line reading.
 - Left bracket: previous target.
-- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", a seat someone is sitting on says "occupied", and one someone is walking to says "reserved"), Items (weapons lying in the world, by name), and Characters (people nearby, by name).
+- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", a seat someone is sitting on says "occupied", and one someone is walking to says "reserved"), Items (weapons lying in the world, by name), and Characters (people nearby, by name, with what they are doing when the game knows: "Game Host, playing a board game", "Townsman, walking", "Guard, patrolling", "Sarkan, sitting", or "Tavern Keeper, busy" for someone working at a cooking fire or the like).
 - Quest markers: in towns, villages and castles, the game floats quest icons over the people and places a quest involves, the same icons sighted players see when they hold Alt. Those become the Quest markers category, first in the list, each read with its meaning: "Headman Ruvis, your quest giver", "Gate, part of your quest", "Tavern keeper, quest available", or "main story quest". The category is empty (and skipped) when nothing in the scene has a quest marker.
 - M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again.
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming.
@@ -141,7 +141,8 @@ Your character moves with W A S D relative to where the camera faces, so turning
 
 ## Missions: items and equipment
 
-- When you look straight at an item, an interactable object, or a person, its name is announced. F is the game's own interact key. When the game will not let you interact right now, the name carries the reason the sighted player sees as a missing prompt: a person reads "Sarkan, busy" and a seat "Chair, not available". Pressing F on them says what is going on, for example "Sarkan is busy, playing a board game." or "Townsman is busy, talking."; a person the game has no words for is just "busy". F with nothing in focus says "Nothing to interact."
+- When you look straight at an item, an interactable object, or a person, its name is announced. F is the game's own interact key. The game talks to a person only within two meters, and while they sit or work at something only when you face them rather than stand behind them. When that rule would refuse from where you stand, the name reads "Sarkan, busy"; a seat the game will not give you reads "Chair, not available". F on a refused person says why: "Tavern Keeper is too far to talk to, 4 meters.", "Sarkan is busy, sitting. Come around to face them.", or "cannot be talked to right now" for the rare cases the game forbids outright. When F is about to start the conversation, nothing extra is said.
+- F with nothing in focus sits you on the nearest seat within reach, the seat you navigated to first, without having to look down at it. "The seat is taken." and "The seat is out of reach. Step closer." are the refusals; with no seat near at all F says "Nothing to interact." Standing up is F again, as the game has it.
 - P: pick up the nearest item within reach, about 3 meters. No aiming needed.
 - B: wield the next weapon you are carrying. Use this after picking things up, because picked weapons go to your back or belt, not your hands.
 - Q: read your hands and inventory, for example "Wielding Practice Sword. Offhand: Board Shield. Carrying: Wooden Sword."
@@ -357,11 +358,12 @@ Every tavern has a game host who plays the local board game for a bet (the "In a
 Out" quest asks you to play one). Talk to the host and agree to a game. The host
 walks to their chair, and you must take the seat across the board: press Shift plus
 right bracket until you hear "Objects", right bracket to "Board game seat", M to
-face the path, walk up to it, and press F when "Chair" is announced. "Sitting."
-confirms it, and F again gets you up ("Standing up."). If the host reads "busy,
-playing a board game" when you look at them, the game is already on and only
-waiting for you to sit. Once both of you are seated, the board screen opens on its
-own, and the board itself is under the arrow keys:
+face the path, walk up to it until "Reached Board game seat", and press F. You do
+not need to look down at the seat: F takes the seat you navigated to when it is
+within reach. "Sitting." confirms it, and F again gets you up ("Standing up."). If
+the host reads "playing a board game" in the Characters list, the game is already
+on and only waiting for you to sit. Once both of you are seated, the board screen
+opens on its own, and the board itself is under the arrow keys:
 
 - The board is a grid named like chess: columns are letters from A on the left,
   rows are numbers from 1 at the bottom, so C4 is the third column, fourth row.

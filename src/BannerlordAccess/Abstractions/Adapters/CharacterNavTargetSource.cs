@@ -7,8 +7,11 @@ namespace BannerlordAccess.Abstractions.Adapters
 {
     /// <summary>
     /// Living humans in the mission (trainers, the brother, soldiers) as "Characters"
-    /// navigation targets, named by the game's own agent names. Radius-limited; the
-    /// player's own agent is excluded. Re-queries live per call.
+    /// navigation targets, named by the game's own agent names and, since round 79,
+    /// carrying what they are doing — "Game Host, playing a board game", "Townsman,
+    /// walking", "Tavern Keeper, busy" — so a blind player knows before walking over
+    /// whether a talk is likely (the user's ask). Radius-limited; the player's own
+    /// agent is excluded. Re-queries live per call.
     /// </summary>
     public sealed class CharacterNavTargetSource : IMissionNavTargetSource
     {
@@ -50,9 +53,10 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name = "Character";
                 }
 
+                string? status = AgentStatusReader.DescribeStatus(agent, _log);
                 into.Add(new NavTarget(
                     $"agent:{agent.Index}",
-                    name,
+                    AgentActivityWords.WithStatus(name, status),
                     position.x, position.y, position.z,
                     NavTargetCategories.Characters));
             }

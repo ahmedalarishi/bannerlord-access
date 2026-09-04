@@ -173,6 +173,25 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>
+        /// The selected target as it stands right now (re-queried live), or null when
+        /// nothing is selected or the selection has vanished. Lets a key act on "the
+        /// seat I navigated to" (round 79: F sits on the selected seat first).
+        /// </summary>
+        public NavTarget? SelectedTarget
+        {
+            get
+            {
+                if (_currentId == null)
+                {
+                    return null;
+                }
+
+                NavPlayerState? player = ReadPlayerSafely();
+                return player == null ? null : QueryTargets(player.Value).FirstOrDefault(t => t.Id == _currentId);
+            }
+        }
+
         public void CycleNext() => Cycle(+1);
 
         public void CyclePrevious() => Cycle(-1);

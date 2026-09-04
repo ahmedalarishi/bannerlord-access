@@ -1,0 +1,151 @@
+using System;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using TaleWorlds.Library;
+using TaleWorlds.MountAndBlade;
+
+namespace BannerlordAccess.Abstractions.Adapters
+{
+    /// <summary>
+    /// What a character is doing, and why the game refuses to talk to them (round
+    /// 79). The game's own rule (SandBox MissionConversationLogic.IsThereAgentAction,
+    /// decompile-verified v1.4.8, run for the player through Agent.CanInteractWithAgent):
+    /// a human, active, not an enemy, between 0.2 and 2 meters, not a dancer, and — when
+    /// their current animation carries the enforce flags (sitting, working at an
+    /// animation point) — only while your look direction differs from theirs by more
+    /// than 45 degrees, in practice from the front. The focus system never reports any
+    /// of this (it flags every focused person interactable), so the verdict is asked
+    /// for here, at focus time and on the F press. The activity comes from the campaign
+    /// agent component's navigator (SandBox, reached by name — zero SandBox references)
+    /// and the sitting and object-use state of the agent. Never cached.
+    /// </summary>
+    public static class AgentStatusReader
+    {
+        /// <summary>anf_enforce_lowerbody | anf_enforce_all | anf_enforce_root_rotation — the game's talk-rule mask.</summary>
+        private const ulong EnforcedAnimationMask = 0xB000000000UL;
+
+        private const float FacingRuleDegrees = 45f;
+
+        public enum TalkVerdict
+        {
+            /// <summary>The game will start the conversation on F.</summary>
+            Possible,
+            TooFar,
+            /// <summary>Sitting or working, and you are not facing them from the front.</summary>
+            BusyFromBehind,
+            Unavailable,
+        }
+
+        /// <summary>The game's own verdict for F right now, classified for the spoken explanation.</summary>
+        public static TalkVerdict Judge(Agent player, Agent other, float cameraElevation, out float meters)
+        {
+            meters = other.Position.Distance(player.Position);
+            if (player.CanInteractWithAgent(other, cameraElevation))
+            {
+                return TalkVerdict.Possible;
+            }
+
+            if (meters >= AgentActivityWords.TalkRangeMeters)
+            {
+                return TalkVerdict.TooFar;
+            }
+
+            if (HasEnforcedAnimation(other) && !LookDirectionsDiverge(player, other))
+            {
+                return TalkVerdict.BusyFromBehind;
+            }
+
+            return TalkVerdict.Unavailable;
+        }
+
+        /// <summary>
+        /// The status a navigation list or a focus announcement carries: the navigator's
+        /// active behavior in words, else "sitting", else "busy" while using a scene
+        /// object (cooking, sweeping — the game gives the point no words; the animation
+        /// and held items are logged so wording can follow the field), else nothing.
+        /// </summary>
+        public static string? DescribeStatus(Agent agent, LogService log)
+        {
+            string? activity = DescribeActivity(agent, log);
+            if (activity != null)
+            {
+                return activity;
+            }
+
+            if (agent.IsSitting())
+            {
+                return "sitting";
+            }
+
+            if (agent.IsUsingGameObject)
+            {
+                LogUsedObject(agent, log);
+                return "busy";
+            }
+
+            return null;
+        }
+
+        /// <summary>The active behavior of the campaign agent component's navigator, in words; null when unworded or absent.</summary>
+        public static string? DescribeActivity(Agent agent, LogService log)
+        {
+            try
+            {
+                foreach (AgentComponent component in agent.Components)
+                {
+                    if (component.GetType().Name != "CampaignAgentComponent")
+                    {
+                        continue;
+                    }
+
+                    object? navigator = ReflectionAccess.ReadProperty<object>(component, "AgentNavigator", log);
+                    object? behavior = navigator == null
+                        ? null
+                        : ReflectionAccess.InvokeParameterlessFunction(navigator, "GetActiveBehavior", log);
+                    string? words = AgentActivityWords.Describe(behavior?.GetType().Name);
+                    if (words == null && behavior != null && behavior.GetType().Name != "IdleAgentBehavior")
+                    {
+                        log.Debug($"Character '{agent.Name}' has an unworded behavior: {behavior.GetType().Name}.");
+                    }
+
+                    return words;
+                }
+
+                return null;
+            }
+            catch (Exception exception)
+            {
+                log.Error("Reading a character's activity failed.", exception);
+                return null;
+            }
+        }
+
+        public static bool HasEnforcedAnimation(Agent agent)
+        {
+            return ((ulong)agent.GetCurrentAnimationFlag(0) & EnforcedAnimationMask) != 0;
+        }
+
+        /// <summary>The game's facing test: true when the two look directions differ by more than 45 degrees.</summary>
+        public static bool LookDirectionsDiverge(Agent player, Agent other)
+        {
+            Vec2 playerLook = player.LookDirection.AsVec2;
+            Vec2 otherLook = other.LookDirection.AsVec2;
+            return Math.Abs(playerLook.AngleBetween(otherLook) * (180f / (float)Math.PI)) > FacingRuleDegrees;
+        }
+
+        private static void LogUsedObject(Agent agent, LogService log)
+        {
+            UsableMissionObject? used = agent.CurrentlyUsedGameObject;
+            if (used == null)
+            {
+                return;
+            }
+
+            string kind = used.GetType().Name;
+            string loop = ReflectionAccess.ReadProperty<string>(used, "LoopStartAction", log) ?? string.Empty;
+            string right = ReflectionAccess.ReadProperty<string>(used, "RightHandItem", log) ?? string.Empty;
+            string left = ReflectionAccess.ReadProperty<string>(used, "LeftHandItem", log) ?? string.Empty;
+            log.Debug($"Character '{agent.Name}' is using {kind} (animation '{loop}', right hand '{right}', left hand '{left}').");
+        }
+    }
+}
