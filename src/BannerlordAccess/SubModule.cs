@@ -76,7 +76,18 @@ namespace BannerlordAccess
                     location,
                     new Hooks.PortraitLockSentryGate(Log));
 
-                new Harmony(HarmonyId).PatchAll(typeof(SubModule).Assembly);
+                var harmony = new Harmony(HarmonyId);
+                harmony.PatchAll(typeof(SubModule).Assembly);
+                // Opt-in only: the achievement patches never ride PatchAll.
+                ModSettings settings = ModSettings.Load(Path.Combine(moduleRoot, ModSettings.FileName));
+                if (settings.EnableAchievements)
+                {
+                    Hooks.HarmonyPatches.AchievementPatches.TryApply(harmony, Log);
+                }
+                else
+                {
+                    Log.Debug("Achievement patches not requested (settings.txt EnableAchievements is off).");
+                }
                 // Screens that close without ReleaseMovie (Options) leave a dead context;
                 // the pop event triggers a purge + restore announcement one tick later,
                 // after the popped screen's layers have actually been finalized.

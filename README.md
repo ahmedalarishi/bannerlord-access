@@ -54,6 +54,11 @@ log in the window:
    (Library, right-click the game, Properties, General), which applies without a restart.
 3. **Check for updates**: asks GitHub for the latest release and, when one is newer than what
    is installed, says so and offers to download and install it on a yes.
+4. **Enable Steam achievements** (a checkbox, off by default): the game disables Steam
+   achievements whenever any unofficial module is loaded. Checked, the mod skips that one
+   check and nothing else; cheat detection stays the game's own. Unofficial, and the player's
+   decision. It is written to `Modules\BannerlordAccess\settings.txt` (`EnableAchievements=true`)
+   and read when the game starts.
 
 Quiet verbs for scripts: `BannerlordAccess.Setup.exe install`, `check`, `status`.
 `tools\package.ps1` builds the download into `dist\` (it fetches BUTR's Harmony release and

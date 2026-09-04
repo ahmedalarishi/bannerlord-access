@@ -42,7 +42,7 @@ namespace BannerlordAccess.Setup
                         // No console and no redirection: speech alone.
                     }
 
-                    return RunVerb(args[0]);
+                    return RunVerb(args);
                 }
 
                 Application.EnableVisualStyles();
@@ -56,10 +56,11 @@ namespace BannerlordAccess.Setup
             }
         }
 
-        private static int RunVerb(string verb)
+        private static int RunVerb(string[] args)
         {
             var actions = new SetupActions(ProgramDirectory, new ConsoleInterface());
-            switch (verb.ToLowerInvariant())
+            string verb = args[0].ToLowerInvariant();
+            switch (verb)
             {
                 case "install":
                     return actions.Install() ? 0 : 1;
@@ -67,8 +68,16 @@ namespace BannerlordAccess.Setup
                     return actions.CheckForUpdates(askToInstall: false) ? 0 : 1;
                 case "status":
                     return actions.Status() ? 0 : 1;
+                case "achievements":
+                    if (args.Length < 2 || (args[1] != "on" && args[1] != "off"))
+                    {
+                        Console.WriteLine("Use: achievements on, or achievements off. Currently " + (actions.AchievementsEnabled() ? "on" : "off") + ".");
+                        return 1;
+                    }
+
+                    return actions.SetAchievements(args[1] == "on") ? 0 : 1;
                 default:
-                    Console.WriteLine("Unknown option: " + verb + ". Use install, check, status, or play.");
+                    Console.WriteLine("Unknown option: " + verb + ". Use install, check, status, achievements, or play.");
                     return 1;
             }
         }

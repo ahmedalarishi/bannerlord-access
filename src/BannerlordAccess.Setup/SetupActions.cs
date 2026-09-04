@@ -153,6 +153,45 @@ namespace BannerlordAccess.Setup
             }
         }
 
+        /// <summary>The mod's achievement switch as written in its settings file; false when not installed.</summary>
+        public bool AchievementsEnabled()
+        {
+            GameInstall? game = GameInstall.FromProgramLocation(_programDirectory) ?? GameInstall.FromSteam();
+            return game != null && game.IsModInstalled && game.LoadSettings().EnableAchievements;
+        }
+
+        /// <summary>Writes the achievement switch; it takes effect the next time the game starts.</summary>
+        public bool SetAchievements(bool enabled)
+        {
+            GameInstall? game = FindGame();
+            if (game == null)
+            {
+                return false;
+            }
+
+            if (!game.IsModInstalled)
+            {
+                _ui.Say("Install the mod first.");
+                return false;
+            }
+
+            try
+            {
+                Services.ModSettings settings = game.LoadSettings();
+                settings.EnableAchievements = enabled;
+                game.SaveSettings(settings);
+                _ui.Say(enabled
+                    ? "Steam achievements enabled. The mod will skip the game's unofficial-modules check the next time the game starts. Cheats still disable achievements."
+                    : "Steam achievements left to the game's own rules, which turn them off while the mod is loaded.");
+                return true;
+            }
+            catch (Exception exception)
+            {
+                _ui.Say("The setting could not be saved: " + exception.Message);
+                return false;
+            }
+        }
+
         /// <summary>The exact launch-options line, for pasting into Steam's own dialog.</summary>
         public string? SteamSettingText()
         {

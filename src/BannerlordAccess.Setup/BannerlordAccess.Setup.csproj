@@ -25,8 +25,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The same Tolk binding the mod uses, shared as source so there is one copy. -->
+    <!-- The same Tolk binding and settings file code the mod uses, shared as source so there is one copy. -->
     <Compile Include="..\BannerlordAccess\Services\TolkNative.cs" Link="Speech\TolkNative.cs" />
+    <Compile Include="..\BannerlordAccess\Services\ModSettings.cs" Link="Core\ModSettings.cs" />
   </ItemGroup>
 
   <ItemGroup>

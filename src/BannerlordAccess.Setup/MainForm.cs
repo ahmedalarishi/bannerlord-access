@@ -63,6 +63,35 @@ namespace BannerlordAccess.Setup
                 layout.Controls.Add(button);
             }
 
+            _achievements = new CheckBox
+            {
+                Text = "Enable Steam achievements (unofficial, off by default)",
+                AutoSize = true,
+                Margin = new Padding(0, 8, 0, 4),
+                AccessibleDescription = "Skips the game's unofficial-modules achievement check. Cheats still disable achievements.",
+            };
+            _achievements.CheckedChanged += OnAchievementsToggled;
+            layout.Controls.Add(_achievements);
+
+            layout.Controls.Add(new Label
+            {
+                Text = "By default the game turns Steam achievements off whenever an unofficial module is loaded, and this mod is one. "
+                    + "With this box checked, the mod skips that single check, so achievements work as in an unmodified game. "
+                    + "Cheat detection is untouched: using cheats still disables them, as the game intends.",
+                AutoSize = true,
+                MaximumSize = new Size(600, 0),
+                Margin = new Padding(0, 0, 0, 4),
+            });
+            layout.Controls.Add(new Label
+            {
+                Text = "Warning: this is not an official TaleWorlds feature. It changes how the game applies its own achievement policy, "
+                    + "and turning it on is the player's own decision. Uncheck it and the game's normal rule returns. "
+                    + "Changes take effect the next time the game starts.",
+                AutoSize = true,
+                MaximumSize = new Size(600, 0),
+                Margin = new Padding(0, 0, 0, 10),
+            });
+
             var exit = new Button { Text = "Exit", AutoSize = true, Margin = new Padding(0, 0, 0, 10), MinimumSize = new Size(600, 32) };
             exit.Click += (_, __) => Close();
             layout.Controls.Add(exit);
@@ -82,9 +111,39 @@ namespace BannerlordAccess.Setup
 
             Load += (_, __) =>
             {
+                _settingCheckbox = true;
+                _achievements.Checked = _actions.AchievementsEnabled();
+                _settingCheckbox = false;
                 _buttons[0].Focus();
                 Say("Bannerlord Access setup. Tab moves between the buttons, Enter presses one.");
             };
+        }
+
+        private readonly CheckBox _achievements;
+        private bool _settingCheckbox;
+
+        private void OnAchievementsToggled(object? sender, EventArgs e)
+        {
+            if (_settingCheckbox)
+            {
+                return;
+            }
+
+            bool wanted = _achievements.Checked;
+            if (wanted && !Ask("Enable Steam achievements while the mod is loaded? This skips the game's unofficial-modules check only; cheats still disable achievements. It is not an official feature and is your own decision."))
+            {
+                _settingCheckbox = true;
+                _achievements.Checked = false;
+                _settingCheckbox = false;
+                return;
+            }
+
+            if (!_actions.SetAchievements(wanted))
+            {
+                _settingCheckbox = true;
+                _achievements.Checked = !wanted;
+                _settingCheckbox = false;
+            }
         }
 
         public void Say(string text)

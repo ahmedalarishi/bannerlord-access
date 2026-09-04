@@ -73,6 +73,12 @@ namespace BannerlordAccess.Setup
 
         public bool IsModInstalled => File.Exists(Path.Combine(ModDirectory, "SubModule.xml"));
 
+        public string SettingsPath => Path.Combine(ModDirectory, Services.ModSettings.FileName);
+
+        public Services.ModSettings LoadSettings() => Services.ModSettings.Load(SettingsPath);
+
+        public void SaveSettings(Services.ModSettings settings) => settings.Save(SettingsPath);
+
         public string? InstalledVersion()
         {
             string manifest = Path.Combine(ModDirectory, "SubModule.xml");

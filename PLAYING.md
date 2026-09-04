@@ -19,6 +19,7 @@ Installing from a download (experimental):
 3. Press "Make Steam's Play button start the game with the mod". Steam reads that setting only when it starts, so the program asks, closes Steam by itself, makes the change, and starts Steam again, about half a minute, once. If you would rather keep Steam open, press "Copy the Steam setting to the clipboard" instead and paste it into Steam yourself: in your Library, right-click the game, Properties, General, Launch Options.
 4. From then on, just press Play in Steam. You hear "Starting Bannerlord with Bannerlord Access." and the game starts. Nothing else to click. "Use the normal launcher again" in the setup program puts things back.
 5. Press "Check for updates" any time. When a newer version exists, it says so and asks whether to install it, with Yes and No buttons.
+6. The "Enable Steam achievements" checkbox, off by default. The game turns Steam achievements off whenever an unofficial module is loaded, and this mod is one. Checking the box makes the mod skip that single check, so achievements work as in an unmodified game; cheat detection stays exactly as the game has it, so using cheats still disables them. This is not an official TaleWorlds feature, and turning it on is your own decision. The setting takes effect the next time the game starts; uncheck it and the game's normal rule returns.
 
 Installing from this repository instead:
 

@@ -1,0 +1,127 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+
+namespace BannerlordAccess.Services
+{
+    /// <summary>
+    /// The mod's few settings, kept as a plain key=value text file in the module folder
+    /// (Modules\BannerlordAccess\settings.txt) so the setup program can write it and a
+    /// player can read or edit it by hand. Unknown keys are kept and rewritten; a
+    /// missing or unreadable file means the defaults. No game references, shared with
+    /// the setup program as source.
+    /// </summary>
+    internal sealed class ModSettings
+    {
+        public const string FileName = "settings.txt";
+
+        public const string EnableAchievementsKey = "EnableAchievements";
+
+        private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Skip the game's unofficial-modules achievement check (and nothing else).
+        /// Off by default: it is the player's own decision.
+        /// </summary>
+        public bool EnableAchievements
+        {
+            get => ReadBool(EnableAchievementsKey, false);
+            set => _values[EnableAchievementsKey] = value ? "true" : "false";
+        }
+
+        public static ModSettings Parse(string? text)
+        {
+            var settings = new ModSettings();
+            if (text == null)
+            {
+                return settings;
+            }
+
+            foreach (string rawLine in text.Split('\n'))
+            {
+                string line = rawLine.Trim();
+                if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal) || line.StartsWith(";", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                int split = line.IndexOf('=');
+                if (split <= 0)
+                {
+                    continue;
+                }
+
+                string key = line.Substring(0, split).Trim();
+                string value = line.Substring(split + 1).Trim();
+                if (key.Length > 0)
+                {
+                    settings._values[key] = value;
+                }
+            }
+
+            return settings;
+        }
+
+        public string Serialize()
+        {
+            var builder = new StringBuilder();
+            builder.AppendLine("# Bannerlord Access settings. One setting per line, key=value.");
+            builder.AppendLine("# EnableAchievements: true skips the game's unofficial-modules achievement check; cheats still disable achievements.");
+            foreach (KeyValuePair<string, string> entry in _values)
+            {
+                builder.Append(entry.Key).Append('=').AppendLine(entry.Value);
+            }
+
+            return builder.ToString();
+        }
+
+        /// <summary>The settings in a file, or the defaults when it is missing or unreadable.</summary>
+        public static ModSettings Load(string path)
+        {
+            try
+            {
+                return File.Exists(path) ? Parse(File.ReadAllText(path)) : new ModSettings();
+            }
+            catch (Exception)
+            {
+                return new ModSettings();
+            }
+        }
+
+        public void Save(string path)
+        {
+            string? directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(path, Serialize(), new UTF8Encoding(false));
+        }
+
+        private bool ReadBool(string key, bool fallback)
+        {
+            if (!_values.TryGetValue(key, out string value))
+            {
+                return fallback;
+            }
+
+            switch (value.Trim().ToLowerInvariant())
+            {
+                case "true":
+                case "1":
+                case "yes":
+                case "on":
+                    return true;
+                case "false":
+                case "0":
+                case "no":
+                case "off":
+                    return false;
+                default:
+                    return fallback;
+            }
+        }
+    }
+}
