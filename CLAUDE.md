@@ -6,7 +6,62 @@ This file is the ground truth for the project: the user's own operating principl
 
 ## Start here (handoff pointer, added 2026-09-03)
 
-This file is long because it is the project's memory: everything below "Who's building this" through the round-by-round sections is chronological history, oldest first, and stays as the record of what was verified and why. **The live status lives in one place: the section titled "CURRENT STATE" (search for that heading). It is refreshed every round and carries the works/awaiting-field-test/open-items/next-priorities lists, the deploy loop, and a handoff checklist.** Read the principles and architecture sections first, then jump to CURRENT STATE, then read history sections only as needed for a specific screen. The player-facing manual is `PLAYING.md`; the build/deploy/run commands are in `README.md`.
+This file is long because it is the project's memory: everything below "Who's building this" through the round-by-round sections is chronological history, oldest first, and stays as the record of what was verified and why. **The live status lives in one place: the section titled "CURRENT STATE" (search for that heading). It is refreshed every round and carries the works/awaiting-field-test/open-items/next-priorities lists, the deploy loop, and a handoff checklist.** Read the principles and architecture sections first, then jump to CURRENT STATE, then read history sections only as needed for a specific screen. The player-facing manual is `PLAYING.md`; the build/deploy/run commands are in `README.md`. **The file inventory is the "Current layout" section right below this one: every source file, the screen-family files, the coordinator partials, every seam with its adapter and fake, and the test layout. `docs/CODE-MAP.md` says how to add a screen and where to look for common problems.**
+
+## Current layout (2026-09-04) — where every file lives, for agents and contributors
+
+`src/BannerlordAccess/` (91 files, 17,125 lines) builds one `net472` assembly; `tests/BannerlordAccess.Tests/` (74 files, 10,660 lines, 598 tests, about one second, no game process). Rule of thumb: a screen lives in its `KnownScreens.<Family>.cs` file, a gesture in a key table under `Input/`, a game read in an adapter under `Abstractions/Adapters/`, a pure sentence builder under `Services/`, and anything that needs the running game under `Hooks/`.
+
+### Narration (the generic engine)
+
+- `NarrationCoordinator.cs` — the root: the context stack, `OnMovieLoaded`/`OnMovieReleased`/`OnScreenPopped`, `Top`/`AvailableTop`, the purge, attach and restore announcements. Its partials by responsibility: `.Navigation.cs` (arrows, Home/End, Left/Right, companion back, Period, the alternate action, Ctrl+Period, panel focus), `.Activation.cs` (Enter, Space, digits, the suppression flags, embedded popups), `.Overlays.cs` (overlays, companions, modal Enter, Ctrl+O), `.Changes.cs` (property-change routing, typed-text echo), `.Search.cs` (the encyclopedia search session), `.Tabs.cs` (tab switching).
+- `KnownScreens.cs` — the catalog root: `RegisterAll` calls one `Register<Family>` per family file. The families: `Menus` (main menu, notices, options, pause menu, campaign options, banner editor, dialogs), `CharacterCreation` (culture, story, clan naming, review, options stages), `Appearance`, `Conversations` (scene and map, persuasion), `Trade` (inventory in trade/loot/stash modes, barter), `Settlement` (people panel with stats, recruitment, encounter panel, arena leaderboard), `Journal` (quests, save/load), `Clan`, `Encyclopedia` (home, lists, pages, bookmarks, search descriptor), `CharacterSheet`, `Party`, `Missions` (deployment, tournament lobby, board game, scoreboard, orders, name markers), `Campaign` (game menus, map incidents, scene and news notifications, tutorial hints, training objectives), `Kingdom` (kingdom screen, elections, gift fief, army management). Each family file holds that family's registrations AND the `Create...Source` list builders they need.
+- `ScreenDescriptor.cs` — every registration option, documented inline, plus `Validate()`. `ScreenDescriptorRegistry.cs` — type-name keys with the base-type walk; refuses invalid descriptors; `RegisteredTypeNames`/`Find` for the guards.
+- `ListSource.cs` (the delegate contract a list satisfies), `ListNavigator.cs` (the cursor: header position, "N of M", disabled reasons), `PanelRow.cs` (delegate rows and `PanelRow.ToSource`), `ViewModelListSourceFactory.cs` (a list from descriptor names alone), `OptionCategorySourceFactory.cs` and `OptionItemReader.cs` (the options screen), `ReflectionAccess.cs` (every read, write and invoke; dotted paths; field fallback; `ReadList`; `Guard`), `TooltipReader.cs` (BasicTooltipViewModel delegates and tooltip rows), `NarrationScheduler.cs` (the dedup window), `ActivationResult.cs`, `BoardGameNarration.cs` (board rows, the drill, snapshots), `MissionNavigator.cs` (targets, categories, path guidance, turn-assist), `MapTravelNavigator.cs` (destinations, categories, travel, time-state feedback).
+
+### Input (the key tables — all under the offline tests since rounds 73 and 74)
+
+- `Key.cs` (our key enum, values equal to the game's codes), `IInputSource.cs` (edge and level polling), `GameInputSource.cs` (the game adapter and the only `InputKey` reference).
+- `NavigationHotkeys.cs` (screens), `MapTravelHotkeys.cs` (brackets, M, G, the time keys, the sentry), `MapStatusHotkeys.cs` (F6 to F9), `HoldRepeatTracker.cs` (hold-to-repeat timing for the mission look keys).
+
+### Abstractions (the seams: interface, game adapter, test fake)
+
+| Seam | Game adapter | Test fake |
+|---|---|---|
+| `IInputSource` (in Input/) | `Input/GameInputSource` | `FakeInputSource` |
+| `IGameLocation` | `Adapters/GameLocation` (holds the map screen and creation state names) | `FakeGameLocation` |
+| `IStuckLockSentry` | `Hooks/PortraitLockSentryGate` over the static `Hooks/PortraitLockSentry` | `FakeStuckLockSentry` |
+| `ICampaignStatusProvider` | `Adapters/CampaignStatusAdapter` | test-local fake |
+| `IMapTravelProvider` | `Adapters/MapTravelAdapter` | `FakeMapTravelProvider` |
+| `IMissionNavTargetSource` | `Adapters/TrainingFieldNavTargetSource`, `ItemNavTargetSource`, `CharacterNavTargetSource`, `PassageNavTargetSource`, `QuestMarkerNavTargetSource` | test-local fakes |
+| `IMissionPathSource` | `Adapters/ScenePathSource` | test-local fake |
+| `IScreenReaderService`, `ISpeechProvider` | `Services/ScreenReaderService`, `Services/TolkSpeechProvider` with `TolkNative` | `FakeScreenReader`, `FakeSpeechProvider` |
+| `ILogSink`, `IClock` | `Services/FileLogSink`, `Services/SystemClock` | `FakeLogSink`, `FakeClock` |
+| no interface yet | `Adapters/ItemStatsAdapter` (the game's item tooltip generator), `Adapters/BoardGameAdapter` (board reads by reflection; its one game lookup is `FindLogic`) | none |
+
+### Hooks (game-facing, manual-test territory)
+
+- `HarmonyPatches/GauntletLayerMoviePatches.cs` — the two movie patches (LoadMovie and ReleaseMovie) feeding the coordinator and the change routing. `HarmonyPatches/CombatInputPatches.cs` — attack and block flags.
+- `AccessMissionBehavior.cs` — our presence in every mission: navigation keys, look control, pickup, equipment readouts, order and formation readouts, death narration, item events. `EncyclopediaSearchFieldFocus.cs` — real widget focus for search. `PortraitLockSentry.cs` — the time-lock sentry.
+- `SubModule.cs` (at the root) wires everything: services, the coordinator, the key tables with their seams, event subscriptions.
+
+### Services (the speech pipeline and pure composers, all tested)
+
+- Pipeline: `ScreenReaderService` (sanitize, dedup, speak) to `SpeechController` to `TolkSpeechProvider`; `TextSanitizer`; `LogService`; `AnnouncementPriority`.
+- Composers: `CampaignStatusComposer`, `MapTravelComposer`, `NavBearingComposer`, `PathGuide`, `AppearanceComposer`, `ColorNameClassifier`, `TextEchoComposer`, `BoardGameComposer`, `QuestMarkerWords`, `CamelCase`.
+
+### Tests (`tests/BannerlordAccess.Tests/`)
+
+- `Fakes/` — the shared fakes above plus `FakeCultureStage`, `FakeMenuViewModel`, `FakeNoticeViewModel`, and `GameOptions/` for the options screen.
+- `Input/` — the three key tables and the hold-repeat tracker. `Narration/` — the coordinator suites (one file per mechanic: popups, auto popups, search, echo, stack priority, companions, header, overlays, item inspect, panel focus...), the navigators, the list sources with fake ViewModels (trade, barter, party, deployment, tournament, encyclopedia pages), the factories, reflection, and the two catalog guards: `KnownScreensCatalogTests` (count, spot checks, validation) and `KnownScreensContractTests` (every declared name checked against the game's reference assemblies, copied beside the tests into `GameReferenceAssemblies/`). `Services/` — one file per composer.
+
+### Everything else
+
+- `tools/deploy.ps1` (build and copy into the game), `tools/run-bannerlord.ps1` (the launcher-bypassing start). `docs/CODE-MAP.md` (how to add a screen, where to look). `PLAYING.md` (the player manual), `README.md` (build, deploy, run), `Directory.Build.props` (the `GameVersion` pin), `libs/tolk` (vendored speech binaries).
+
+### The refactor rounds that produced this layout (details in their round sections)
+
+Round 71 the registry split (one file per family, `PanelRow`, `ReflectionAccess.ReadList`); 72 `ScreenDescriptor.Validate` and the contract test; 73 the input seam; 74 the location and sentry seams; 75 the coordinator split; 76 one `CamelCase` splitter. Rule since round 73: refactors go through a `refactor/<topic>` branch, get deployed, get an in-game check, then merge.
 
 ## Who's building this and how they want to work
 
@@ -70,7 +125,7 @@ This is the direct answer to the user's requirement that everything be dynamic, 
 
 **The variant/mod-compatibility seam, adapted for our stack:** Bannerlord mods are managed .NET assemblies loaded and patched at runtime via Harmony, not separately compiled engine forks — there is no VC9-vs-clang toolchain split waiting for us. So we can adopt Civ V Access's "one named-intent seam, gated by runtime capability probes" idea via a single `IGameDataProvider` interface — the only place in the codebase that ever asks "is this total-conversion mod / DLC feature present" (via reflection/type checks) — **without** the binary-fork cost that made it only a partial win for them. One assembly, one build, runtime feature-detection.
 
-## Proposed project structure
+## Original proposed structure (2026-07-15) — superseded by the "Current layout" section above; kept as the design record
 
 ```
 BannerlordAccess/
@@ -1014,7 +1069,7 @@ Round 75 merged after a clean session on its build (zero warnings; the encyclope
 
 ## CURRENT STATE (refreshed 2026-09-04, through round 76 on its branch) — read this first in a new session
 
-**Everything below this section is history/detail; this is the live snapshot. 598 offline tests green. Code navigation starts at `docs/CODE-MAP.md`. Every registration validates itself at registration time and is contract-checked against the game's reference assemblies on every build (round 72). Game: v1.4.8 (changeset 119303); compile pin bumped to the matching 1.4.8.119303 reference assemblies (2026-09-01 — restored, built warnings-as-errors clean, all tests green: zero breaking API changes in our surface). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
+**Everything below this section is history/detail; this is the live snapshot. 598 offline tests green. Code navigation starts at the "Current layout" section near the top of this file and `docs/CODE-MAP.md`. Every registration validates itself at registration time and is contract-checked against the game's reference assemblies on every build (round 72). Game: v1.4.8 (changeset 119303); compile pin bumped to the matching 1.4.8.119303 reference assemblies (2026-09-01 — restored, built warnings-as-errors clean, all tests green: zero breaking API changes in our surface). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
 
 **The two headline arcs since the last snapshot**: (1) **DYNAMIC NAVIGATION (rounds 46-48, field-confirmed "working perfectly")** — mission guidance follows the game's own navmesh paths: announcements speak the next turn and true walking distance, M snaps the player onto the route with automatic next-leg announcements at reached corners, Comma keeps the straight-line aiming turn, and the seven-week arrow-key mirror was found and fixed (our words were right; the arrows turned the wrong way — see the self-consistent-mirror cautionary tale). Auto-walk is REJECTED on principle: guide, don't handhold. (2) **FULL MANAGEMENT DEPTH** — the kingdom screen with elections, trade with selling/filters/equipping/item stats, clan party roles, troop upgrades and prisoner recruitment, settlement stats with hover breakdowns, plus the ambient layer (news banners, the message log, scene notifications, map incidents) and the encounter/conversation stacking fix.
 
