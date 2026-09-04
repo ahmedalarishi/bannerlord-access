@@ -1,5 +1,4 @@
 using BannerlordAccess.Narration;
-using TaleWorlds.InputSystem;
 
 namespace BannerlordAccess.Input
 {
@@ -8,34 +7,39 @@ namespace BannerlordAccess.Input
     /// Enter activates, Left/Right adjust the focused option's value, and Tab/Shift+Tab
     /// switch option categories (mirrors Civ V Access, per user preference). Bannerlord's
     /// own menus are mouse-first, so these keys are free at the screens we narrate;
-    /// collisions get documented here as they are discovered.
+    /// collisions get documented here as they are discovered. Keys are read through
+    /// IInputSource, so every rule in this table runs under the offline tests.
     /// </summary>
     public sealed class NavigationHotkeys
     {
         private readonly NarrationCoordinator _coordinator;
+        private readonly IInputSource _input;
 
         /// <summary>Widget focus is deferred one tick past the opening keypress.</summary>
         private bool _pendingSearchFocus;
 
-        public NavigationHotkeys(NarrationCoordinator coordinator)
+        public NavigationHotkeys(NarrationCoordinator coordinator, IInputSource input)
         {
             _coordinator = coordinator;
+            _input = input;
         }
+
+        private bool CtrlHeld() => _input.IsKeyDown(Key.LeftControl) || _input.IsKeyDown(Key.RightControl);
+
+        private bool ShiftHeld() => _input.IsKeyDown(Key.LeftShift) || _input.IsKeyDown(Key.RightShift);
 
         /// <summary>
         /// Left/Right step size on screens that opt into magnitudes (barter gold,
         /// round 66, user design): Ctrl thousands, Shift hundreds, bare ones.
         /// </summary>
-        private static int AdjustMagnitude(bool ctrlHeld)
+        private int AdjustMagnitude(bool ctrlHeld)
         {
             if (ctrlHeld)
             {
                 return 1000;
             }
 
-            bool shiftHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift)
-                             || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightShift);
-            return shiftHeld ? 100 : 1;
+            return ShiftHeld() ? 100 : 1;
         }
 
         public void Tick()
@@ -43,9 +47,8 @@ namespace BannerlordAccess.Input
             // Ctrl+O: review objectives/hints on demand — works everywhere, including
             // missions where no navigation context exists (modifier combo per keybind
             // convention; O is unbound with Ctrl held in the game's key categories).
-            bool ctrlHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftControl)
-                            || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightControl);
-            if (ctrlHeld && TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.O))
+            bool ctrlHeld = CtrlHeld();
+            if (ctrlHeld && _input.IsKeyPressed(Key.O))
             {
                 _coordinator.AnnounceOverlays();
                 return;
@@ -54,8 +57,7 @@ namespace BannerlordAccess.Input
             // Full-screen story notifications are modal and sit above everything, but never
             // own a context (their host loads once at boot) — a showing one gets Enter
             // first, regardless of what else is on the stack (the game wants a mouse click).
-            if ((TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Enter)
-                    || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.NumpadEnter))
+            if ((_input.IsKeyPressed(Key.Enter) || _input.IsKeyPressed(Key.NumpadEnter))
                 && _coordinator.TryActivateModalOverlay())
             {
                 return;
@@ -87,7 +89,7 @@ namespace BannerlordAccess.Input
                 _coordinator.PollSearchEcho();
                 if (_coordinator.IsSearchNativeTyping)
                 {
-                    if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Escape))
+                    if (_input.IsKeyPressed(Key.Escape))
                     {
                         _coordinator.CloseSearch();
                         return;
@@ -95,13 +97,13 @@ namespace BannerlordAccess.Input
                 }
                 else
                 {
-                    if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash))
+                    if (_input.IsKeyPressed(Key.Slash))
                     {
                         _coordinator.CloseSearch();
                         return;
                     }
 
-                    if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.BackSpace))
+                    if (_input.IsKeyPressed(Key.BackSpace))
                     {
                         _coordinator.RemoveLastSearchCharacter();
                         return;
@@ -114,7 +116,7 @@ namespace BannerlordAccess.Input
                     }
                 }
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash))
+            else if (_input.IsKeyPressed(Key.Slash))
             {
                 if (_coordinator.TryOpenCompanionSearch("EncyclopediaBar", KnownScreens.EncyclopediaSearch))
                 {
@@ -131,7 +133,7 @@ namespace BannerlordAccess.Input
                 return;
             }
 
-            if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period))
+            if (_input.IsKeyPressed(Key.Period))
             {
                 if (ctrlHeld)
                 {
@@ -147,7 +149,7 @@ namespace BannerlordAccess.Input
                 // inspector (the trade screen); silent elsewhere.
                 _coordinator.InspectCurrentItem();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.U))
+            else if (_input.IsKeyPressed(Key.U))
             {
                 // The alternate per-item action (equip/unequip on the trade screen);
                 // silent elsewhere. U is unbound on panel layers (verified: the
@@ -159,37 +161,35 @@ namespace BannerlordAccess.Input
                     _coordinator.AlternateActivateCurrentItem();
                 }
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Down))
+            else if (_input.IsKeyPressed(Key.Down))
             {
                 _coordinator.MoveNext();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Up))
+            else if (_input.IsKeyPressed(Key.Up))
             {
                 _coordinator.MovePrevious();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Left))
+            else if (_input.IsKeyPressed(Key.Left))
             {
                 _coordinator.AdjustCurrent(-1, AdjustMagnitude(ctrlHeld));
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Right))
+            else if (_input.IsKeyPressed(Key.Right))
             {
                 _coordinator.AdjustCurrent(+1, AdjustMagnitude(ctrlHeld));
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Home))
+            else if (_input.IsKeyPressed(Key.Home))
             {
                 // Jump to the screen's text above the first item (re-listen to the
                 // title/question/article); Down from there enters the list at item one.
                 _coordinator.FocusHeader();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.End))
+            else if (_input.IsKeyPressed(Key.End))
             {
                 _coordinator.FocusLast();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Tab))
+            else if (_input.IsKeyPressed(Key.Tab))
             {
-                bool shiftHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift)
-                                 || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightShift);
-                if (shiftHeld)
+                if (ShiftHeld())
                 {
                     _coordinator.PreviousTab();
                 }
@@ -198,7 +198,7 @@ namespace BannerlordAccess.Input
                     _coordinator.NextTab();
                 }
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Space))
+            else if (_input.IsKeyPressed(Key.Space))
             {
                 if (ctrlHeld)
                 {
@@ -218,33 +218,32 @@ namespace BannerlordAccess.Input
             {
                 _coordinator.ActivateItemAtPosition(digit);
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Enter)
-                     || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.NumpadEnter))
+            else if (_input.IsKeyPressed(Key.Enter) || _input.IsKeyPressed(Key.NumpadEnter))
             {
                 _coordinator.Activate();
             }
         }
 
-        private static readonly (InputKey Key, char Character)[] TypableKeys =
+        private static readonly (Key Key, char Character)[] TypableKeys =
         {
-            (InputKey.A, 'a'), (InputKey.B, 'b'), (InputKey.C, 'c'), (InputKey.D, 'd'),
-            (InputKey.E, 'e'), (InputKey.F, 'f'), (InputKey.G, 'g'), (InputKey.H, 'h'),
-            (InputKey.I, 'i'), (InputKey.J, 'j'), (InputKey.K, 'k'), (InputKey.L, 'l'),
-            (InputKey.M, 'm'), (InputKey.N, 'n'), (InputKey.O, 'o'), (InputKey.P, 'p'),
-            (InputKey.Q, 'q'), (InputKey.R, 'r'), (InputKey.S, 's'), (InputKey.T, 't'),
-            (InputKey.U, 'u'), (InputKey.V, 'v'), (InputKey.W, 'w'), (InputKey.X, 'x'),
-            (InputKey.Y, 'y'), (InputKey.Z, 'z'),
-            (InputKey.D0, '0'), (InputKey.D1, '1'), (InputKey.D2, '2'), (InputKey.D3, '3'),
-            (InputKey.D4, '4'), (InputKey.D5, '5'), (InputKey.D6, '6'), (InputKey.D7, '7'),
-            (InputKey.D8, '8'), (InputKey.D9, '9'),
-            (InputKey.Space, ' '), (InputKey.Apostrophe, '\''), (InputKey.Minus, '-'),
+            (Key.A, 'a'), (Key.B, 'b'), (Key.C, 'c'), (Key.D, 'd'),
+            (Key.E, 'e'), (Key.F, 'f'), (Key.G, 'g'), (Key.H, 'h'),
+            (Key.I, 'i'), (Key.J, 'j'), (Key.K, 'k'), (Key.L, 'l'),
+            (Key.M, 'm'), (Key.N, 'n'), (Key.O, 'o'), (Key.P, 'p'),
+            (Key.Q, 'q'), (Key.R, 'r'), (Key.S, 's'), (Key.T, 't'),
+            (Key.U, 'u'), (Key.V, 'v'), (Key.W, 'w'), (Key.X, 'x'),
+            (Key.Y, 'y'), (Key.Z, 'z'),
+            (Key.D0, '0'), (Key.D1, '1'), (Key.D2, '2'), (Key.D3, '3'),
+            (Key.D4, '4'), (Key.D5, '5'), (Key.D6, '6'), (Key.D7, '7'),
+            (Key.D8, '8'), (Key.D9, '9'),
+            (Key.Space, ' '), (Key.Apostrophe, '\''), (Key.Minus, '-'),
         };
 
-        private static bool TryGetTypedCharacter(out char character)
+        private bool TryGetTypedCharacter(out char character)
         {
-            foreach ((InputKey key, char mapped) in TypableKeys)
+            foreach ((Key key, char mapped) in TypableKeys)
             {
-                if (TaleWorlds.InputSystem.Input.IsKeyPressed(key))
+                if (_input.IsKeyPressed(key))
                 {
                     character = mapped;
                     return true;
@@ -255,16 +254,16 @@ namespace BannerlordAccess.Input
             return false;
         }
 
-        private static bool TryGetPressedDigit(out int digit)
+        private static readonly Key[] DigitKeys =
         {
-            InputKey[] digitKeys =
+            Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9,
+        };
+
+        private bool TryGetPressedDigit(out int digit)
+        {
+            for (int i = 0; i < DigitKeys.Length; i++)
             {
-                InputKey.D1, InputKey.D2, InputKey.D3, InputKey.D4, InputKey.D5,
-                InputKey.D6, InputKey.D7, InputKey.D8, InputKey.D9,
-            };
-            for (int i = 0; i < digitKeys.Length; i++)
-            {
-                if (TaleWorlds.InputSystem.Input.IsKeyPressed(digitKeys[i]))
+                if (_input.IsKeyPressed(DigitKeys[i]))
                 {
                     digit = i + 1;
                     return true;

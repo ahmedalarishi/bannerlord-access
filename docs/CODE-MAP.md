@@ -33,6 +33,9 @@ cached.
   wires everything; `AccessMissionBehavior.cs` is our presence inside every mission;
   `HarmonyPatches/` holds the two movie patches and the combat input patch.
 - `src/BannerlordAccess/Input/`: key polling for screens, the map, and status keys.
+  `NavigationHotkeys` reads keys through the `IInputSource` seam (`Key` mirrors the
+  game's key codes; `GameInputSource` is the game adapter), so its gesture rules are
+  tested in `tests/.../Input/NavigationHotkeysTests.cs` with a scripted keyboard.
 - `src/BannerlordAccess/Abstractions/`: interfaces and the adapters that read the
   game for the navigators, paths, board games, tooltips, and campaign status.
 - `src/BannerlordAccess/Services/`: the speech pipeline, logging, and pure composers
@@ -78,8 +81,8 @@ cached.
 ## Where to look for
 
 - A key that does nothing or does the wrong thing: `Input/NavigationHotkeys.cs` for
-  screens, `Hooks/AccessMissionBehavior.cs` for missions, `Input/MapTravelHotkeys.cs`
-  for the map.
+  screens (write the failing gesture in `NavigationHotkeysTests` first),
+  `Hooks/AccessMissionBehavior.cs` for missions, `Input/MapTravelHotkeys.cs` for the map.
 - Something spoken twice or cut off: `Services/NarrationScheduler.cs` (dedup) and the
   announcement priority at the call site.
 - A screen that stays silent after it opens: the context stack rules in

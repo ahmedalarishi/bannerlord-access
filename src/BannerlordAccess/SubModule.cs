@@ -61,7 +61,7 @@ namespace BannerlordAccess
                     // (the very call the menu overlay's Encyclopedia action makes).
                     openEncyclopediaLink: link =>
                         TaleWorlds.CampaignSystem.Campaign.Current?.EncyclopediaManager?.GoToLink(link));
-                _hotkeys = new NavigationHotkeys(Coordinator);
+                _hotkeys = new NavigationHotkeys(Coordinator, new GameInputSource());
                 _mapStatusHotkeys = new MapStatusHotkeys(
                     new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader);
                 _mapTravelHotkeys = new MapTravelHotkeys(
