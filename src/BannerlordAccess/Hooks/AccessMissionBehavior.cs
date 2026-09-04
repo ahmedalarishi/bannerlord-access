@@ -425,28 +425,12 @@ namespace BannerlordAccess.Hooks
                     continue;
                 }
 
-                parts.Add($"{SpellCamelCase(formation.FormationIndex.ToString())} {formation.CountOfUnits}");
+                parts.Add($"{CamelCase.Split(formation.FormationIndex.ToString())} {formation.CountOfUnits}");
             }
 
             _screenReader.Announce(
                 parts.Count == 0 ? "No formation selected." : $"Commanding: {string.Join(", ", parts)}.",
                 AnnouncementPriority.Interrupt);
-        }
-
-        private static string SpellCamelCase(string name)
-        {
-            var builder = new System.Text.StringBuilder(name.Length + 4);
-            for (int i = 0; i < name.Length; i++)
-            {
-                if (i > 0 && char.IsUpper(name[i]))
-                {
-                    builder.Append(' ');
-                }
-
-                builder.Append(name[i]);
-            }
-
-            return builder.ToString();
         }
 
         public override void OnAgentControllerSetToPlayer(Agent agent)

@@ -259,7 +259,7 @@ namespace BannerlordAccess.Narration
 
                 string? raw = ReflectionAccess.ReadProperty<string>(
                     formation, "FormationClassSelector.SelectedItem.StringItem", log);
-                return string.IsNullOrWhiteSpace(raw) ? "no troop type" : SplitCamelCase(raw!);
+                return string.IsNullOrWhiteSpace(raw) ? "no troop type" : Services.CamelCase.Split(raw!);
             }
 
             string FormationText(object formation)
@@ -404,7 +404,7 @@ namespace BannerlordAccess.Narration
             // unlocking a share that could never move.
             PanelRow ClassRow(object classVm)
             {
-                string Name() => SplitCamelCase(ReflectionAccess.ReadProperty<object>(classVm, "Class", log)
+                string Name() => Services.CamelCase.Split(ReflectionAccess.ReadProperty<object>(classVm, "Class", log)
                     ?.ToString() ?? "Troops");
 
                 bool Locked() => ReflectionAccess.ReadProperty<bool>(classVm, "IsLocked", log);

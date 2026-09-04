@@ -299,7 +299,7 @@ namespace BannerlordAccess.Narration
                         if (!string.IsNullOrWhiteSpace(id))
                         {
                             int level = ReflectionAccess.ReadProperty<int>(skill, "SkillValue", log);
-                            skillParts.Add($"{SplitCamelCase(id!)} {level}");
+                            skillParts.Add($"{Services.CamelCase.Split(id!)} {level}");
                         }
                     }
 
@@ -319,7 +319,7 @@ namespace BannerlordAccess.Narration
                         if (!string.IsNullOrWhiteSpace(id))
                         {
                             int value = ReflectionAccess.ReadProperty<int>(trait, "Value", log);
-                            traitParts.Add($"{SplitCamelCase(id!)} {value}");
+                            traitParts.Add($"{Services.CamelCase.Split(id!)} {value}");
                         }
                     }
 

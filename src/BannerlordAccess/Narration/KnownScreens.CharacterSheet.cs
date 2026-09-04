@@ -100,7 +100,7 @@ namespace BannerlordAccess.Narration
                 {
                     string id = ReflectionAccess.ReadProperty<string>(perk, "PerkId", log) ?? "Perk";
                     int cut = id.LastIndexOfAny(new[] { '\\', '/' });
-                    name = SplitCamelCase(cut >= 0 ? id.Substring(cut + 1) : id);
+                    name = Services.CamelCase.Split(cut >= 0 ? id.Substring(cut + 1) : id);
                 }
 
                 int level = ReflectionAccess.ReadProperty<int>(perk, "Level", log);
@@ -234,7 +234,7 @@ namespace BannerlordAccess.Narration
                     if (!string.IsNullOrWhiteSpace(id))
                     {
                         int value = ReflectionAccess.ReadProperty<int>(trait, "Value", log);
-                        string row = $"{SplitCamelCase(id!)} {value}";
+                        string row = $"{Services.CamelCase.Split(id!)} {value}";
                         // The trait tooltip is a real readable hint (unlike the
                         // delegate-based stat hints) — sighted players hover for it.
                         string? tooltip = ReflectionAccess.ReadPropertyAsText(trait, "Hint.HintText", log);

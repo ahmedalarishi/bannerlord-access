@@ -12,23 +12,6 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
-        /// <summary>"OneHanded" → "One Handed" for skill/trait ids spoken as words.</summary>
-        private static string SplitCamelCase(string identifier)
-        {
-            var builder = new System.Text.StringBuilder(identifier.Length + 4);
-            for (int i = 0; i < identifier.Length; i++)
-            {
-                if (i > 0 && char.IsUpper(identifier[i]) && !char.IsUpper(identifier[i - 1]))
-                {
-                    builder.Append(' ');
-                }
-
-                builder.Append(identifier[i]);
-            }
-
-            return builder.ToString();
-        }
-
         /// <summary>Registers every screen family, each from its own partial file.</summary>
         public static void RegisterAll(ScreenDescriptorRegistry registry)
         {
