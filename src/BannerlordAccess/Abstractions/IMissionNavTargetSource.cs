@@ -11,6 +11,9 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>People and places carrying a quest marker in this scene (round 68).</summary>
         public const string Quests = "Quest markers";
+
+        /// <summary>Sittable objects the player can use — chairs, benches, the board game's seat (round 77).</summary>
+        public const string Objects = "Objects";
     }
 
     /// <summary>

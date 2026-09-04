@@ -288,6 +288,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Points of interest: 3 targets.", _reader.Announced.Last().Text);
         }
 
+        // Round 77: chairs and benches (the board game's seat among them) get their own
+        // category, ranked after points of interest and before items.
+        [Fact]
+        public void ObjectsRankBetweenPointsOfInterestAndItems()
+        {
+            AddThreeTargets();
+            AddTwoItems();
+            _source.Targets.Add(new NavTarget("chair", "Board game seat", 0f, 4f, 0f, NavTargetCategories.Objects));
+            var navigator = CreateNavigator();
+
+            navigator.CycleCategoryNext();
+            Assert.Equal("Objects: 1 target.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryNext();
+            Assert.Equal("Items: 2 targets.", _reader.Announced.Last().Text);
+        }
+
         [Fact]
         public void CategoryCyclePreviousWrapsBackward()
         {

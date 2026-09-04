@@ -40,6 +40,10 @@ namespace BannerlordAccess.Hooks
 
         private const float PickupReachMeters = 3f;
 
+        // The SandBox chair's standing point (ChairUsePoint : AnimationPoint), matched by
+        // name so the mod keeps zero SandBox references.
+        private const string ChairUsePointTypeName = "ChairUsePoint";
+
         // The game's own camera pitch limits (decompile: MissionScreen clamps to these).
         private const float MinElevationRadians = -1.3659099f;
         private const float MaxElevationRadians = 1.1219974f;
@@ -60,6 +64,7 @@ namespace BannerlordAccess.Hooks
         private bool _tickFailureLogged;
         private bool _focusFailureLogged;
         private bool _pickupFailureLogged;
+        private bool _objectUseFailureLogged;
         private bool _cameraFailureLogged;
         private bool _itemEventsSubscribed;
         private Agent? _wieldSubscribedAgent;
@@ -173,6 +178,7 @@ namespace BannerlordAccess.Hooks
                 {
                     new TrainingFieldNavTargetSource(_log),
                     new PassageNavTargetSource(_log),
+                    new ChairNavTargetSource(_log),
                     new ItemNavTargetSource(_log),
                     new CharacterNavTargetSource(_log),
                     new QuestMarkerNavTargetSource(
@@ -253,6 +259,53 @@ namespace BannerlordAccess.Hooks
             if (agent == Agent.Main && ReferenceEquals(_focusedObject, focusableObject))
             {
                 _focusedObject = null;
+            }
+        }
+
+        /// <summary>
+        /// The player started using a scene object. Chairs get spoken feedback: the sighted
+        /// player sees the sit-down animation, and the tavern board game starts on its own
+        /// once both seats are fully taken (MissionBoardGameLogic, decompile-verified).
+        /// Other usables already narrate through their own channels — item pickups via the
+        /// item events, doors via the scene that follows, racks via the training
+        /// objectives. Every use is Debug-logged so an unnamed object can be identified
+        /// from the field log.
+        /// </summary>
+        public override void OnObjectUsed(Agent userAgent, UsableMissionObject usedObject)
+        {
+            base.OnObjectUsed(userAgent, usedObject);
+            AnnounceObjectUse(userAgent, usedObject, starting: true);
+        }
+
+        public override void OnObjectStoppedBeingUsed(Agent userAgent, UsableMissionObject usedObject)
+        {
+            base.OnObjectStoppedBeingUsed(userAgent, usedObject);
+            AnnounceObjectUse(userAgent, usedObject, starting: false);
+        }
+
+        private void AnnounceObjectUse(Agent? userAgent, UsableMissionObject? usedObject, bool starting)
+        {
+            try
+            {
+                if (userAgent == null || usedObject == null || userAgent != Agent.Main)
+                {
+                    return;
+                }
+
+                string kind = usedObject.GetType().Name;
+                _log.Debug($"Object {(starting ? "used" : "released")}: {kind}.");
+                if (kind == ChairUsePointTypeName)
+                {
+                    _screenReader.Announce(starting ? "Sitting." : "Standing up.", AnnouncementPriority.Normal);
+                }
+            }
+            catch (Exception exception)
+            {
+                if (!_objectUseFailureLogged)
+                {
+                    _objectUseFailureLogged = true;
+                    _log.Error("Object-use narration failed (further failures suppressed).", exception);
+                }
             }
         }
 

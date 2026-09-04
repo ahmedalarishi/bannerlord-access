@@ -467,9 +467,10 @@ namespace BannerlordAccess.Narration
                 // first-appearance — the target list is distance-sorted).
                 case NavTargetCategories.Quests: return 0;
                 case NavTargetCategories.PointsOfInterest: return 1;
-                case NavTargetCategories.Items: return 2;
-                case NavTargetCategories.Characters: return 3;
-                default: return 4;
+                case NavTargetCategories.Objects: return 2;
+                case NavTargetCategories.Items: return 3;
+                case NavTargetCategories.Characters: return 4;
+                default: return 5;
             }
         }
 

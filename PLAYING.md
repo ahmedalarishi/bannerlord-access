@@ -120,7 +120,7 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 
 - Right bracket: select the next target, nearest first. When the route to it bends, the announcement gives the turn first and then the walking total, for example "Ranged Training, path: right, 40 degrees, 8 meters to the turn, 62 meters to go, 2 of 4." When the route is a straight shot, it sounds the classic way: "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4." If no walkable route exists, it says "No walkable path found" after the straight-line reading.
 - Left bracket: previous target.
-- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination), Items (weapons lying in the world, by name), and Characters (people nearby, by name).
+- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", and an occupied seat says so), Items (weapons lying in the world, by name), and Characters (people nearby, by name).
 - Quest markers: in towns, villages and castles, the game floats quest icons over the people and places a quest involves, the same icons sighted players see when they hold Alt. Those become the Quest markers category, first in the list, each read with its meaning: "Headman Ruvis, your quest giver", "Gate, part of your quest", "Tavern keeper, quest available", or "main story quest". The category is empty (and skipped) when nothing in the scene has a quest marker.
 - M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again.
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming.
@@ -354,8 +354,12 @@ and the winner announcement plus the prize are read.
 ## Board games in taverns
 
 Every tavern has a game host who plays the local board game for a bet (the "In and
-Out" quest asks you to play one). Talk to the host, agree to a game, and the board
-screen opens as a list:
+Out" quest asks you to play one). Talk to the host and agree to a game. The host
+walks to their chair, and you must take the seat across the board: press Shift plus
+right bracket until you hear "Objects", right bracket to "Board game seat", M to
+face the path, walk up to it, and press F when "Chair" is announced. "Sitting."
+confirms it, and F again gets you up ("Standing up."). Once the host is seated too,
+the board screen opens on its own as a list:
 
 - The first line is the state: whose turn it is, which game ("Tablut against Sarkan,
   bet 50 denars"). In games with dice, a "Roll the dice" line follows; Space rolls,
