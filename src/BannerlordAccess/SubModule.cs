@@ -97,6 +97,7 @@ namespace BannerlordAccess
         protected override void OnBeforeInitialModuleScreenSetAsRoot()
         {
             base.OnBeforeInitialModuleScreenSetAsRoot();
+            SetPlainWindowTitle();
             if (_speechInitialized)
             {
                 return; // Fires again whenever the game returns to the initial menu.
@@ -112,6 +113,31 @@ namespace BannerlordAccess
             catch (Exception exception)
             {
                 Log.Error("Speech initialization failed.", exception);
+            }
+        }
+
+        /// <summary>
+        /// The game titles its window "Mount and Blade II Bannerlord - Singleplayer" and
+        /// the engine appends the process id, the build folder, the compiler and the
+        /// modules path (Module.SetWindowTitle → Utilities.ProcessWindowTitle,
+        /// decompile-verified; every player sees it). A screen reader announces that
+        /// whole string on every Alt+Tab, so the mod sets the game's own application
+        /// name instead (user request, round 82). Re-applied on every return to the
+        /// main menu in case the window was recreated.
+        /// </summary>
+        private static void SetPlainWindowTitle()
+        {
+            try
+            {
+                string name = TaleWorlds.Engine.Utilities.GetApplicationName();
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    TaleWorlds.Engine.Utilities.SetWindowTitle(name);
+                }
+            }
+            catch (Exception exception)
+            {
+                Log.Error("Setting the window title failed.", exception);
             }
         }
 

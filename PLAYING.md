@@ -27,7 +27,7 @@ Installing from this repository instead:
 
 Both ways start the game directly with the mod enabled, completely bypassing the game's own launcher, which is not screen reader accessible.
 
-At startup you should hear "Bannerlord Access ready." followed by "Main menu" once the menu appears. If you hear nothing, see Troubleshooting at the end.
+At startup you should hear "Bannerlord Access ready." followed by "Main menu" once the menu appears. If you hear nothing, see Troubleshooting at the end. The game window is titled plainly "Mount and Blade II Bannerlord" while the mod runs; the game's own title adds a process number and file paths, which every player sees but which is a mouthful on every Alt plus Tab.
 
 ## Recommended game setting for combat
 
