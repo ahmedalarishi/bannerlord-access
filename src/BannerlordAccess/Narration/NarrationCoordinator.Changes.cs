@@ -1,0 +1,225 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Property-change routing: which ViewModels the movie patches subscribe, re-announcing declared changes, overlay changes, auto popups, and typed-text echo.
+    /// </summary>
+    public sealed partial class NarrationCoordinator
+    {
+        /// <summary>True when this ViewModel's screen wants live property-change events routed in.</summary>
+        public bool WantsPropertyChanges(object? dataSource)
+        {
+            if (dataSource == null)
+            {
+                return false;
+            }
+
+            ScreenDescriptor? descriptor = _registry.Resolve(dataSource.GetType());
+            return descriptor != null
+                && (descriptor.ReannounceOnPropertyChange.Count > 0
+                    || descriptor.TextEchoProperty != null
+                    || descriptor.AutoPopups != null);
+        }
+
+        /// <summary>
+        /// Properties holding child ViewModels whose change events should route to this
+        /// ViewModel as well (children created once and mutated in place fire no events on
+        /// their host).
+        /// </summary>
+        public IReadOnlyList<string> GetChildSubscriptionProperties(object? dataSource)
+        {
+            if (dataSource == null)
+            {
+                return Array.Empty<string>();
+            }
+
+            ScreenDescriptor? descriptor = _registry.Resolve(dataSource.GetType());
+            return descriptor?.ChildViewModelProperties ?? (IReadOnlyList<string>)Array.Empty<string>();
+        }
+
+        /// <summary>
+        /// A property changed on a live ViewModel (routed from the typed
+        /// PropertyChangedWithValue events by the game-facing layer). If it belongs to the
+        /// top context and is declared in ReannounceOnPropertyChange, the screen re-announces
+        /// with live content; the dedup window absorbs multi-property refresh storms.
+        /// </summary>
+        public void OnViewModelPropertyChanged(object? viewModel, string? propertyName)
+        {
+            if (viewModel == null || propertyName == null)
+            {
+                return;
+            }
+
+            PurgeDeadContexts();
+            foreach (OverlayEntry overlay in _overlays)
+            {
+                if (!ReferenceEquals(overlay.ViewModel, viewModel))
+                {
+                    continue;
+                }
+
+                if (IsDeclaredChange(overlay.Descriptor, propertyName))
+                {
+                    AnnounceOverlay(overlay, propertyName);
+                }
+
+                return;
+            }
+
+            // Auto popups open on the game's own schedule: any routed change on a host
+            // that declares them — top or buried — re-checks visibility. A popup already
+            // on top re-announces on the changes its own descriptor declares (a follow-up
+            // decision swaps content on the same popup ViewModel; child routing reports
+            // those events as the host's).
+            NarrationContext? autoPopupHost = null;
+            foreach (NarrationContext candidate in _contexts)
+            {
+                if (ReferenceEquals(candidate.ViewModel, viewModel) && candidate.Descriptor.AutoPopups != null)
+                {
+                    autoPopupHost = candidate;
+                    break;
+                }
+            }
+
+            if (autoPopupHost != null)
+            {
+                if (CheckAutoPopups(autoPopupHost))
+                {
+                    return; // the popup announced itself
+                }
+
+                NarrationContext? currentTop = Top;
+                if (currentTop != null
+                    && !ReferenceEquals(currentTop, autoPopupHost)
+                    && IsAutoPopupOf(autoPopupHost, currentTop)
+                    && IsDeclaredChange(currentTop.Descriptor, propertyName))
+                {
+                    _screenReader.Announce(
+                        ComposeParts(BuildAttachParts(currentTop, includeHint: false)), AnnouncementPriority.High);
+                    return;
+                }
+            }
+
+            NarrationContext? context = Top;
+            if (context == null
+                || !ReferenceEquals(context.ViewModel, viewModel)
+                || !context.IsAvailable())
+            {
+                return; // Buried or unknown screens stay silent; the top context owns speech.
+            }
+
+            if (context.Descriptor.TextEchoProperty != null
+                && string.Equals(context.Descriptor.TextEchoProperty, propertyName, StringComparison.Ordinal))
+            {
+                AnnounceTextEcho(context);
+                return;
+            }
+
+            if (IsDeclaredChange(context.Descriptor, propertyName))
+            {
+                // Live content re-read; the usage hint spoke at attach and would be noise here.
+                _screenReader.Announce(
+                    ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.High);
+            }
+        }
+
+        /// <summary>Seed the echo diff base so pre-filled default text is not replayed as typing.</summary>
+        private void SeedTextEchoState(NarrationContext context)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            if (descriptor.TextEchoProperty == null)
+            {
+                return;
+            }
+
+            context.LastEchoText = ReflectionAccess.ReadProperty<string>(
+                context.ViewModel, descriptor.TextEchoProperty, _log);
+            context.LastEchoReason = descriptor.TextEchoValidationProperty == null
+                ? null
+                : ReflectionAccess.ReadPropertyAsText(
+                    context.ViewModel, descriptor.TextEchoValidationProperty, _log);
+        }
+
+        /// <summary>
+        /// The echo property changed on the focused text field: speak the diff (the typed
+        /// or deleted characters) at Interrupt priority — fast typing preempts itself and
+        /// repeated characters bypass the dedup window. The validator's failure reason
+        /// rides along the first time it appears.
+        /// </summary>
+        private void AnnounceTextEcho(NarrationContext context)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            string? newText = ReflectionAccess.ReadProperty<string>(
+                context.ViewModel, descriptor.TextEchoProperty, _log);
+            bool obfuscated = descriptor.TextEchoObfuscatedProperty != null
+                && ReflectionAccess.ReadProperty<bool>(
+                    context.ViewModel, descriptor.TextEchoObfuscatedProperty, _log);
+            string? echo = TextEchoComposer.ComposeChange(context.LastEchoText, newText, obfuscated);
+            context.LastEchoText = newText;
+
+            string? reasonNow = descriptor.TextEchoValidationProperty == null
+                ? null
+                : ReflectionAccess.ReadPropertyAsText(
+                    context.ViewModel, descriptor.TextEchoValidationProperty, _log);
+            string? reasonAnnouncement = TextEchoComposer.ComposeValidationChange(
+                context.LastEchoReason, reasonNow);
+            context.LastEchoReason = reasonNow;
+
+            if (echo == null && reasonAnnouncement == null)
+            {
+                return;
+            }
+
+            var parts = new List<string>();
+            if (echo != null)
+            {
+                parts.Add(echo);
+            }
+
+            if (reasonAnnouncement != null)
+            {
+                parts.Add(reasonAnnouncement);
+            }
+
+            _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>Is this context one of the host's declared auto popups? (Descriptors are registered instances.)</summary>
+        private static bool IsAutoPopupOf(NarrationContext host, NarrationContext candidate)
+        {
+            var entries = host.Descriptor.AutoPopups;
+            if (entries == null)
+            {
+                return false;
+            }
+
+            foreach ((_, _, ScreenDescriptor popupDescriptor) in entries)
+            {
+                if (ReferenceEquals(popupDescriptor, candidate.Descriptor))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsDeclaredChange(ScreenDescriptor descriptor, string propertyName)
+        {
+            foreach (string declaredName in descriptor.ReannounceOnPropertyChange)
+            {
+                if (string.Equals(declaredName, propertyName, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+    }
+}

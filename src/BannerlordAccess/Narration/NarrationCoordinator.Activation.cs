@@ -1,0 +1,272 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Activation: Enter, Space, digit answers, the suppression flags screens set, and the embedded popups an activation or a routed change can open.
+    /// </summary>
+    public sealed partial class NarrationCoordinator
+    {
+        /// <summary>
+        /// Enter. On tabbed options hosts this does nothing: the screen's own tick already
+        /// maps Enter to save-and-close and Escape to discard-and-close, and double-acting
+        /// would toggle an item in the same instant the screen closes.
+        /// </summary>
+        public void Activate()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null
+                || context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation)
+            {
+                return;
+            }
+
+            if (context.Navigator != null)
+            {
+                ActivateItemOn(context);
+                return;
+            }
+
+            if (context.Descriptor.ActivateMethod == null)
+            {
+                return;
+            }
+
+            bool invoked = ReflectionAccess.InvokeParameterlessMethod(
+                context.ViewModel, context.Descriptor.ActivateMethod, _log);
+            if (invoked)
+            {
+                _playActivationSound?.Invoke();
+            }
+
+            if (invoked && context.Descriptor.PopContextOnActivate)
+            {
+                _contexts.Remove(context);
+                _focusOffset = 0;
+                _log.Info($"Context popped after activation ('{context.Descriptor.ScreenName}', depth {_contexts.Count}).");
+                AnnounceRestoredTop();
+            }
+        }
+
+        /// <summary>
+        /// Space: activate the focused list item on any screen — the only activation path on
+        /// tabbed screens (where Enter belongs to the game), a secondary one elsewhere.
+        /// </summary>
+        public void ActivateCurrentItem()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null || context.Navigator == null)
+            {
+                return;
+            }
+
+            ActivateItemOn(context);
+        }
+
+        /// <summary>True while the top screen reserves bare Space for the game (conversations).</summary>
+        public bool BareSpaceActivationSuppressed
+        {
+            get
+            {
+                PurgeDeadContexts();
+                return Top?.Descriptor.SuppressBareSpaceActivation == true;
+            }
+        }
+
+        /// <summary>
+        /// True while the screen that owns the keys reserves bare U for the game (the
+        /// deployment screen, where U is the campaign fleet key); Ctrl+Space still works.
+        /// </summary>
+        public bool BareAlternateActionSuppressed
+        {
+            get
+            {
+                PurgeDeadContexts();
+                return AvailableTop()?.Descriptor.SuppressBareAlternateAction == true;
+            }
+        }
+
+        /// <summary>
+        /// Number key: activate the item at a one-based visible position — how conversation
+        /// answers are chosen, since Space and Enter are the game's continue keys there.
+        /// Only descriptors that opt in respond.
+        /// </summary>
+        public void ActivateItemAtPosition(int oneBasedPosition)
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null || context.Navigator == null
+                || !context.Descriptor.DigitItemActivation)
+            {
+                return;
+            }
+
+            if (context.Navigator.TryFocusVisiblePosition(oneBasedPosition - 1))
+            {
+                ActivateItemOn(context);
+            }
+        }
+
+        private void ActivateItemOn(NarrationContext context)
+        {
+            ActivationResult result = context.Navigator!.Activate();
+            if (!result.Activated)
+            {
+                _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            // Field diagnosability for EVERY source (factory, custom, delegate rows): an
+            // activation that visibly "does nothing" is attributable from the log alone.
+            // Round 69: the delegate-row screens (deployment, barter, kingdom...) had been
+            // invisible to the factory-level line this replaces.
+            _log.Debug($"Activated '{context.Descriptor.ScreenName}' row: {result.Announcement}");
+
+            // The mouse path plays button audio at the widget layer we bypass;
+            // this is the same call the game's views make (experimental).
+            _playActivationSound?.Invoke();
+
+            if (TryOpenActivationPopup(context))
+            {
+                return; // the popup announced itself; it owns the keys now
+            }
+
+            if (!ReferenceEquals(Top, context))
+            {
+                // The activation itself opened a new surface (a movie load, or an auto
+                // popup pushed by the change events it raised) — that surface announced
+                // itself and owns speech; re-reading the old row would talk over it.
+                return;
+            }
+
+            if (result.Speak)
+            {
+                // The row reported its own outcome (a bookmark toggled, a board move
+                // committed) — that IS the feedback; the row text would be stale.
+                _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            if (context.Descriptor.AnnounceCurrentAfterActivate)
+            {
+                // The item changed state in place — speak the new state (selected-item
+                // details included), plus any activate-only detail texts and the
+                // screen-level result of the action.
+                var parts = new List<string> { ComposeCurrentItemAnnouncement(context, context.Navigator.ReadCurrent()) };
+                AppendItemProperties(parts, context, context.Descriptor.ItemActivateAnnounceProperties);
+                AppendScreenProperties(parts, context);
+                _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.Interrupt);
+            }
+
+            // Otherwise stay silent on success: the incoming screen announces itself.
+        }
+
+        private void AppendScreenProperties(List<string> parts, NarrationContext context)
+        {
+            foreach (string propertyName in context.Descriptor.ActivateAnnounceScreenProperties)
+            {
+                string? value = ReflectionAccess.ReadProperty<string>(context.ViewModel, propertyName, _log);
+                if (!string.IsNullOrEmpty(value))
+                {
+                    parts.Add(value!);
+                }
+            }
+        }
+
+        /// <summary>
+        /// An activation may open an embedded popup (the clan card selection) — one that
+        /// never loads a movie of its own. If the declared popup is now visible, push a
+        /// synthetic context over it whose liveness IS the popup's visibility: the game
+        /// closing it (native Done or Escape) purges the context on the next action.
+        /// </summary>
+        private bool TryOpenActivationPopup(NarrationContext context)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            if (descriptor.ActivationPopupProperty == null || descriptor.ActivationPopupDescriptor == null)
+            {
+                return false;
+            }
+
+            return TryPushPopupContext(
+                context,
+                descriptor.ActivationPopupProperty,
+                descriptor.ActivationPopupVisibleProperty,
+                descriptor.ActivationPopupDescriptor);
+        }
+
+        /// <summary>
+        /// Auto popups declared by this context: embedded popups the game opens on its own
+        /// (the kingdom election, the gift-fief chooser). Checked at attach and on every
+        /// routed host change; a popup that turned visible pushes over the host.
+        /// </summary>
+        private bool CheckAutoPopups(NarrationContext hostContext)
+        {
+            var entries = hostContext.Descriptor.AutoPopups;
+            if (entries == null)
+            {
+                return false;
+            }
+
+            bool pushedAny = false;
+            foreach ((string popupProperty, string visibleProperty, ScreenDescriptor popupDescriptor) in entries)
+            {
+                if (TryPushPopupContext(hostContext, popupProperty, visibleProperty, popupDescriptor))
+                {
+                    pushedAny = true;
+                }
+            }
+
+            return pushedAny;
+        }
+
+        private bool TryPushPopupContext(
+            NarrationContext context, string popupProperty, string visibleProperty, ScreenDescriptor popupDescriptor)
+        {
+            object? popup = ReflectionAccess.ReadProperty<object>(context.ViewModel, popupProperty, _log);
+            if (popup == null || !ReflectionAccess.ReadProperty<bool>(popup, visibleProperty, _log))
+            {
+                return false;
+            }
+
+            foreach (NarrationContext existing in _contexts)
+            {
+                if (ReferenceEquals(existing.ViewModel, popup))
+                {
+                    return false; // already open
+                }
+            }
+
+            Func<bool> parentAlive = context.IsAlive;
+            bool PopupLive() =>
+                ReflectionAccess.Guard(_log, "popup parent liveness probe", false, parentAlive)
+                && ReflectionAccess.ReadProperty<bool>(popup, visibleProperty, _log);
+
+            var popupContext = new NarrationContext(popup, popupDescriptor, PopupLive, PopupLive);
+            ListSource? source;
+            if (popupDescriptor.CustomListSource != null)
+            {
+                source = ReflectionAccess.Guard<ListSource?>(_log, "popup list source", null,
+                    () => popupDescriptor.CustomListSource(popup, _log));
+            }
+            else
+            {
+                source = ViewModelListSourceFactory.TryCreate(popup, popupDescriptor, _log);
+            }
+
+            popupContext.Source = source;
+            popupContext.Navigator = source == null ? null : new ListNavigator(source);
+            SeedTextEchoState(popupContext);
+            _contexts.Add(popupContext);
+            _focusOffset = 0;
+            _log.Info($"Embedded popup opened: '{popupDescriptor.ScreenName}' ({popup.GetType().Name}).");
+            _screenReader.Announce(ComposeParts(BuildAttachParts(popupContext)), AnnouncementPriority.High);
+            return true;
+        }
+    }
+}

@@ -21,7 +21,11 @@ cached.
     per screen family. Each file holds that family's registrations and the list
     sources they need. `KnownScreens.cs` itself only calls each family's `Register`.
   - `ScreenDescriptor.cs`: every option a registration can set, documented inline.
-  - `NarrationCoordinator.cs`: the context stack, gestures, overlays, popups, search.
+  - `NarrationCoordinator.cs` and `NarrationCoordinator.*.cs`: the root holds the
+    context stack; `Navigation` the browsing and per-item gestures; `Activation`
+    Enter, Space, digits and embedded popups; `Overlays` overlays and companions;
+    `Changes` property-change routing and text echo; `Search` the encyclopedia
+    search session; `Tabs` tab switching.
   - `ListNavigator.cs` and `ListSource.cs`: the cursor over a live list and the
     delegate contract a list must satisfy.
   - `PanelRow.cs`: the delegate-row plumbing for hand-built lists.

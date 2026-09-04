@@ -1,0 +1,544 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Browsing and per-item gestures: arrows, Home and End, Left and Right adjustments, companion back, Period inspection, the alternate action, Ctrl+Period encyclopedia jumps, and panel focus cycling.
+    /// </summary>
+    public sealed partial class NarrationCoordinator
+    {
+        /// <summary>
+        /// Ctrl+Period: open the encyclopedia page of the focused person or troop
+        /// (round 63, user design — the sighted click-the-name affordance). A declared
+        /// ItemEncyclopediaMethod is invoked on the item; otherwise the unambiguous
+        /// ExecuteOpenEncyclopedia is tried tolerantly (the people panel has it), then
+        /// a declared link property opens through the game's own GoToLink. The opened
+        /// page announces itself; an item with no entry refuses audibly.
+        /// </summary>
+        public void OpenEncyclopediaForCurrentItem()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context?.Source?.ItemAt == null || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0)
+            {
+                return;
+            }
+
+            object? item = ReflectionAccess.Guard<object?>(
+                _log, "encyclopedia item read", null,
+                () => context.Source.ItemAt(context.Navigator.CurrentIndex));
+            if (item == null)
+            {
+                return;
+            }
+
+            // Declared hooks first (computed link, then static path), then the
+            // tolerant default method — so a screen's own wiring always wins.
+            if (_openEncyclopediaLink != null)
+            {
+                string? link = null;
+                if (context.Descriptor.ItemEncyclopediaLink != null)
+                {
+                    link = ReflectionAccess.Guard<string?>(_log, "encyclopedia link delegate", null,
+                        () => context.Descriptor.ItemEncyclopediaLink(item, _log));
+                }
+                else if (context.Descriptor.ItemEncyclopediaLinkProperty != null)
+                {
+                    link = ReflectionAccess.ReadProperty<string>(
+                        item, context.Descriptor.ItemEncyclopediaLinkProperty, _log);
+                }
+
+                if (!string.IsNullOrEmpty(link))
+                {
+                    _openEncyclopediaLink(link!);
+                    _playActivationSound?.Invoke();
+                    _log.Debug($"Encyclopedia opened via link on {item.GetType().Name}.");
+                    return;
+                }
+            }
+
+            string method = context.Descriptor.ItemEncyclopediaMethod ?? "ExecuteOpenEncyclopedia";
+            if (ReflectionAccess.TryInvokeParameterlessMethod(item, method, _log))
+            {
+                _playActivationSound?.Invoke();
+                _log.Debug($"Encyclopedia opened via {method} on {item.GetType().Name}.");
+                return;
+            }
+
+            _screenReader.Announce("No encyclopedia entry here.", AnnouncementPriority.Interrupt);
+        }
+
+        public void MoveNext() => MoveOrReread(navigator => navigator.MoveNext());
+
+        public void MovePrevious()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null)
+            {
+                return;
+            }
+
+            // The screen's own text is a real position ABOVE the first item (user
+            // design): Up from the first item — or from nowhere — lands on it and reads
+            // it; Down re-enters the list at item one. List-less screens keep their
+            // full re-read (hint included) on every arrow.
+            if (IsListUsable(context)
+                && (context.Navigator!.CurrentIndex < 0 || context.Navigator.IsAtStart))
+            {
+                context.Navigator.MoveToHeader();
+                _screenReader.Announce(
+                    ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            AnnounceMoveResult(context, navigator => navigator.MovePrevious());
+        }
+
+        /// <summary>
+        /// Home: jump to the header position and read the screen's text; on list-less
+        /// screens, the usual full re-read.
+        /// </summary>
+        public void FocusHeader()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null)
+            {
+                return;
+            }
+
+            if (IsListUsable(context))
+            {
+                context.Navigator!.MoveToHeader();
+                _screenReader.Announce(
+                    ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>End: jump to the last item; on list-less screens, the usual full re-read.</summary>
+        public void FocusLast()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null)
+            {
+                return;
+            }
+
+            AnnounceMoveResult(context, navigator => navigator.MoveToLast());
+        }
+
+        private bool IsListUsable(NarrationContext context)
+        {
+            return context.Navigator != null
+                && ReflectionAccess.Guard(_log, "list emptiness check", 0, () => context.Source?.Count() ?? 0) > 0;
+        }
+
+        public void ReadCurrent() => MoveOrReread(navigator => navigator.ReadCurrent());
+
+        /// <summary>
+        /// Left/Right: adjust the focused option's value and announce the new value.
+        /// On screens whose history lives in a companion bar (encyclopedia pages),
+        /// Left goes back a page instead.
+        /// </summary>
+        public void AdjustCurrent(int direction, int magnitude = 1)
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null)
+            {
+                return;
+            }
+
+            if (direction < 0 && TryCompanionBack(context))
+            {
+                return;
+            }
+
+            if (direction > 0 && context.Descriptor.RightActivatesItem && context.Navigator != null)
+            {
+                ActivateItemOn(context);
+                return;
+            }
+
+            if (context.AdjustAt == null || context.Navigator == null)
+            {
+                return;
+            }
+
+            // Drilling out of a group needs no focused item; value adjustment does.
+            if (context.Navigator.CurrentIndex < 0 && !context.Descriptor.AdjustRebuildsList)
+            {
+                return;
+            }
+
+            // Only screens that OPT IN see magnified steps (round 66: barter gold in
+            // hundreds and thousands) — everywhere else Shift/Ctrl leave Left/Right
+            // exactly as they were.
+            int step = context.Descriptor.AdjustMagnitudes ? direction * magnitude : direction;
+            string? newValueText = context.AdjustAt(context.Navigator.CurrentIndex, step);
+            if (newValueText != null)
+            {
+                if (context.Descriptor.AdjustRebuildsList && context.Source != null)
+                {
+                    // The list now shows a different level; browsing restarts fresh.
+                    context.Navigator = new ListNavigator(context.Source);
+                }
+
+                _screenReader.Announce(newValueText, AnnouncementPriority.Interrupt);
+            }
+        }
+
+        /// <summary>
+        /// Left on a screen that declares a back companion: invoke its back method.
+        /// True when this press was handled (even as an honest refusal).
+        /// </summary>
+        private bool TryCompanionBack(NarrationContext context)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            if (descriptor.BackCompanionName == null || descriptor.BackMethod == null)
+            {
+                return false;
+            }
+
+            if (_companions.TryGetValue(descriptor.BackCompanionName, out CompanionEntry companion)
+                && ReflectionAccess.Guard(_log, "companion liveness probe", false, companion.IsAlive))
+            {
+                if (descriptor.BackEnabledProperty != null
+                    && !ReflectionAccess.ReadProperty<bool>(
+                        companion.ViewModel, descriptor.BackEnabledProperty, _log))
+                {
+                    _screenReader.Announce("Nothing to go back to.", AnnouncementPriority.Interrupt);
+                    return true;
+                }
+
+                if (ReflectionAccess.InvokeParameterlessMethod(
+                        companion.ViewModel, descriptor.BackMethod, _log))
+                {
+                    // Silent on success: the restored page announces itself via the
+                    // movie swap; the click confirms the press.
+                    _playActivationSound?.Invoke();
+                    return true;
+                }
+            }
+            else
+            {
+                _log.Warn($"Back requested but companion '{descriptor.BackCompanionName}' is not available.");
+            }
+
+            _screenReader.Announce("Nothing to go back to.", AnnouncementPriority.Interrupt);
+            return true;
+        }
+
+        /// <summary>
+        /// Prepends companion control entries to a page's list source. Entry state is
+        /// read live per call: a dead or missing companion, or a false enabled flag,
+        /// reads as disabled and refuses activation.
+        /// </summary>
+        private ListSource WrapWithCompanionEntries(
+            (string Label, string Companion, string Method, string? EnabledProperty)[] entries,
+            ListSource? inner)
+        {
+            int prefix = entries.Length;
+
+            bool TryGetCompanion(string name, out object viewModel)
+            {
+                viewModel = null!;
+                if (_companions.TryGetValue(name, out CompanionEntry companion)
+                    && ReflectionAccess.Guard(_log, "companion liveness probe", false, companion.IsAlive))
+                {
+                    viewModel = companion.ViewModel;
+                    return true;
+                }
+
+                return false;
+            }
+
+            bool IsEntryDisabled(int index)
+            {
+                var entry = entries[index];
+                if (!TryGetCompanion(entry.Companion, out object companionVm))
+                {
+                    return true;
+                }
+
+                return entry.EnabledProperty != null
+                    && !ReflectionAccess.ReadProperty<bool>(companionVm, entry.EnabledProperty, _log);
+            }
+
+            return new ListSource(
+                count: () => prefix + (inner == null
+                    ? 0
+                    : ReflectionAccess.Guard(_log, "inner list count", 0, () => inner.Count())),
+                textAt: index => index < prefix ? entries[index].Label : inner!.TextAt(index - prefix),
+                isDisabledAt: index => index < prefix
+                    ? ReflectionAccess.Guard(_log, "companion entry state", true, () => IsEntryDisabled(index))
+                    : inner!.IsDisabledAt(index - prefix),
+                isHiddenAt: index => index >= prefix && inner!.IsHiddenAt(index - prefix),
+                activateAt: index =>
+                {
+                    if (index >= prefix)
+                    {
+                        inner!.ActivateAt(index - prefix);
+                        return;
+                    }
+
+                    var entry = entries[index];
+                    if (TryGetCompanion(entry.Companion, out object companionVm))
+                    {
+                        ReflectionAccess.InvokeParameterlessMethod(companionVm, entry.Method, _log);
+                    }
+                },
+                itemAt: index => index < prefix ? null : inner?.ItemAt?.Invoke(index - prefix),
+                adjustAt: null,
+                disabledReasonAt: index => index < prefix ? null : inner?.DisabledReasonAt?.Invoke(index - prefix),
+                alternateAt: index => index < prefix ? null : inner?.AlternateAt?.Invoke(index - prefix),
+                activateForResultAt: index => index < prefix ? null : inner?.ActivateForResultAt?.Invoke(index - prefix));
+        }
+
+        /// <summary>
+        /// Period: read the focused item's full inspection — the hover tooltip a
+        /// sighted player gets (item stats on the trade screen). Screens without an
+        /// inspector ignore the key.
+        /// </summary>
+        public void InspectCurrentItem()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null
+                || context.Descriptor.ItemInspect == null
+                || context.Source?.ItemAt == null || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0)
+            {
+                return;
+            }
+
+            object? item = ReflectionAccess.Guard<object?>(
+                _log, "inspect item read", null, () => context.Source.ItemAt(context.Navigator.CurrentIndex));
+            if (item == null)
+            {
+                return;
+            }
+
+            string? inspection = ReflectionAccess.Guard<string?>(_log, "item inspection", null,
+                () => context.Descriptor.ItemInspect(item, _log));
+            _screenReader.Announce(inspection ?? "No details.", AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// U: the screen's alternate per-item action beyond Space (equip/unequip on
+        /// the trade screen). Screens without one ignore the key.
+        /// </summary>
+        public void AlternateActivateCurrentItem()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null || context.Source == null || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0)
+            {
+                return;
+            }
+
+            // The source's own per-row handler wins — rows built in a source closure
+            // can consult the HOST (the trade screen's equipment-set mode, round 66);
+            // a null result falls through to the descriptor's per-item action.
+            if (context.Source.AlternateAt != null)
+            {
+                string? handled = ReflectionAccess.Guard<string?>(_log, "row alternate action", null,
+                    () => context.Source.AlternateAt(context.Navigator.CurrentIndex));
+                if (handled != null)
+                {
+                    _playActivationSound?.Invoke();
+                    _screenReader.Announce(handled, AnnouncementPriority.Interrupt);
+                    return;
+                }
+            }
+
+            if (context.Descriptor.ItemAlternateAction == null || context.Source.ItemAt == null)
+            {
+                return;
+            }
+
+            object? item = ReflectionAccess.Guard<object?>(
+                _log, "alternate action item read", null,
+                () => context.Source.ItemAt(context.Navigator.CurrentIndex));
+            if (item == null)
+            {
+                return;
+            }
+
+            string? announcement = ReflectionAccess.Guard<string?>(_log, "alternate item action", null,
+                () => context.Descriptor.ItemAlternateAction(item, _log));
+            if (announcement != null)
+            {
+                _playActivationSound?.Invoke();
+                _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+            }
+        }
+
+        /// <summary>
+        /// The dedicated panel-focus gesture (Slash): cycles focus across stacked
+        /// contexts even on screens that yield Tab to the game (settlement menus,
+        /// where Tab is the game's leave key).
+        /// </summary>
+        public void CyclePanelFocus(int direction)
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null)
+            {
+                return;
+            }
+
+            CycleContextFocus(direction);
+        }
+
+        private void CycleContextFocus(int direction)
+        {
+            if (_contexts.Count < 2)
+            {
+                return;
+            }
+
+            for (int step = 1; step <= _contexts.Count; step++)
+            {
+                int candidate = (((_focusOffset + (direction * step)) % _contexts.Count) + _contexts.Count)
+                    % _contexts.Count;
+                if (candidate == _focusOffset)
+                {
+                    continue; // full circle: nothing else focusable, stay put silently
+                }
+
+                NarrationContext context = _contexts[_contexts.Count - 1 - candidate];
+                // Skip panels with nothing to browse (the people panel after everyone
+                // leaves) — focusing them would strand the user on an empty list.
+                bool hasItems = context.Source != null
+                    && ReflectionAccess.Guard(_log, "focus item count", 0, () => context.Source.Count()) > 0;
+                if (context.IsAvailable() && hasItems)
+                {
+                    _focusOffset = candidate;
+                    // Entering a list always starts at the top (user rule): a panel
+                    // revisited via Tab must not resume at a stale position.
+                    context.Navigator?.MoveToHeader();
+                    // Auxiliary panels attach silently, so their hint speaks here instead.
+                    string announcement =
+                        context.Descriptor.IsAuxiliary && !string.IsNullOrEmpty(context.Descriptor.AttachHint)
+                            ? $"{context.Descriptor.ScreenName}. {context.Descriptor.AttachHint}"
+                            : $"{context.Descriptor.ScreenName}.";
+                    _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+                    return;
+                }
+            }
+        }
+
+        private void MoveOrReread(Func<ListNavigator, string> navigatorAction)
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null)
+            {
+                return;
+            }
+
+            AnnounceMoveResult(context, navigatorAction);
+        }
+
+        private void AnnounceMoveResult(NarrationContext context, Func<ListNavigator, string> navigatorAction)
+        {
+            // A list-less screen, or one whose list is currently empty (a conversation line
+            // with no choices), re-reads its live content instead of saying "Menu is empty".
+            // The hint stays included here: arrows are a deliberate review gesture and the
+            // hint says how to proceed.
+            bool listUsable = IsListUsable(context);
+            string announcement;
+            if (listUsable)
+            {
+                string moveText = navigatorAction(context.Navigator!);
+                InvokeItemFocusMethod(context);
+                announcement = ComposeCurrentItemAnnouncement(context, moveText);
+            }
+            else
+            {
+                announcement = ComposeParts(BuildAttachParts(context));
+            }
+
+            _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// Descriptors can bind a per-item method to focus (a save's ExecuteSelection), so
+        /// the game's own selection follows our browsing and its native keys act on the
+        /// focused row. Items without the method are skipped quietly (group headers).
+        /// </summary>
+        private void InvokeItemFocusMethod(NarrationContext context)
+        {
+            string? method = context.Descriptor.ItemFocusMethod;
+            if (method == null || context.Source?.ItemAt == null || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0)
+            {
+                return;
+            }
+
+            object? item = ReflectionAccess.Guard<object?>(
+                _log, "focus item read", null, () => context.Source.ItemAt(context.Navigator.CurrentIndex));
+            if (item != null)
+            {
+                ReflectionAccess.TryInvokeParameterlessMethod(item, method, _log);
+            }
+        }
+
+        /// <summary>
+        /// Appends the focused item's detail properties when it is the current selection —
+        /// the spoken equivalent of detail text that stays visible for a selected option.
+        /// </summary>
+        private string ComposeCurrentItemAnnouncement(NarrationContext context, string baseText)
+        {
+            if (context.Descriptor.ItemDetailProperties.Count == 0
+                || context.Descriptor.ItemSelectedProperty == null
+                || context.Source?.ItemAt == null
+                || context.Navigator == null
+                || context.Navigator.CurrentIndex < 0)
+            {
+                return baseText;
+            }
+
+            object? item = context.Source.ItemAt(context.Navigator.CurrentIndex);
+            if (item == null
+                || !ReflectionAccess.ReadProperty<bool>(item, context.Descriptor.ItemSelectedProperty, _log))
+            {
+                return baseText;
+            }
+
+            var parts = new List<string> { baseText };
+            AppendItemProperties(parts, context, context.Descriptor.ItemDetailProperties);
+            return ComposeParts(parts);
+        }
+
+        private void AppendItemProperties(List<string> parts, NarrationContext context, IReadOnlyList<string> propertyNames)
+        {
+            if (propertyNames.Count == 0 || context.Source?.ItemAt == null || context.Navigator == null)
+            {
+                return;
+            }
+
+            object? item = context.Source.ItemAt(context.Navigator.CurrentIndex);
+            foreach (string propertyName in propertyNames)
+            {
+                string? detail = ReflectionAccess.ReadProperty<string>(item, propertyName, _log);
+                if (!string.IsNullOrEmpty(detail))
+                {
+                    parts.Add(detail!);
+                }
+            }
+        }
+    }
+}

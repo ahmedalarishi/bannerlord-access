@@ -1,0 +1,123 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// Overlays and companions: floating narration that never enters the stack (hints, objectives, notices, news), the modal Enter, Ctrl+O review, and the silent companion ViewModels.
+    /// </summary>
+    public sealed partial class NarrationCoordinator
+    {
+        /// <summary>Is an overlay with this screen name currently live? (e.g. "Orders".)</summary>
+        public bool HasLiveOverlayNamed(string screenName)
+        {
+            PurgeDeadContexts();
+            foreach (OverlayEntry overlay in _overlays)
+            {
+                if (overlay.Descriptor.ScreenName == screenName)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Enter pressed with no navigable context: a modal overlay (a full-screen story
+        /// notification demanding a click) that declares a modal flag and a dismiss method
+        /// gets activated. Returns true when one was.
+        /// </summary>
+        public bool TryActivateModalOverlay()
+        {
+            PurgeDeadContexts();
+            foreach (OverlayEntry overlay in _overlays)
+            {
+                ScreenDescriptor descriptor = overlay.Descriptor;
+                if (descriptor.OverlayModalProperty == null || descriptor.OverlayActivateMethod == null)
+                {
+                    continue;
+                }
+
+                if (!ReflectionAccess.ReadProperty<bool>(overlay.ViewModel, descriptor.OverlayModalProperty, _log))
+                {
+                    continue;
+                }
+
+                if (ReflectionAccess.InvokeParameterlessMethod(
+                        overlay.ViewModel, descriptor.OverlayActivateMethod, _log))
+                {
+                    _log.Info($"Modal overlay '{descriptor.ScreenName}' dismissed via Enter.");
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void AnnounceOverlay(
+            OverlayEntry overlay, string changedProperty, Func<object, LogService, string?>? preferredComposer = null)
+        {
+            Func<object, LogService, string?>? composer = preferredComposer ?? overlay.Descriptor.OverlayComposer;
+            string? text = composer != null
+                ? ReflectionAccess.Guard<string?>(_log, "overlay composition", null,
+                    () => composer(overlay.ViewModel, _log))
+                : null;
+            if (!string.IsNullOrEmpty(text))
+            {
+                // Normal priority: overlays inform without cutting off active navigation speech.
+                _screenReader.Announce(text!, AnnouncementPriority.Normal);
+            }
+            else
+            {
+                _log.Debug($"Overlay '{overlay.Descriptor.ScreenName}' stayed silent on '{changedProperty}' (composer returned empty).");
+            }
+        }
+
+        /// <summary>
+        /// On-demand review of every live overlay's full state (objectives, hints) — bound
+        /// to a hotkey. Speaks "No objectives." when nothing composes, so the key always
+        /// gives feedback.
+        /// </summary>
+        public void AnnounceOverlays()
+        {
+            PurgeDeadContexts();
+            bool announcedAny = false;
+            foreach (OverlayEntry overlay in _overlays)
+            {
+                Func<object, LogService, string?>? composer =
+                    overlay.Descriptor.OverlayAttachComposer ?? overlay.Descriptor.OverlayComposer;
+                string? text = composer == null
+                    ? null
+                    : ReflectionAccess.Guard<string?>(_log, "overlay review composition", null,
+                        () => composer(overlay.ViewModel, _log));
+                if (!string.IsNullOrEmpty(text))
+                {
+                    _screenReader.Announce(text!, AnnouncementPriority.Interrupt);
+                    announcedAny = true;
+                }
+            }
+
+            if (!announcedAny)
+            {
+                _screenReader.Announce("No objectives.", AnnouncementPriority.Interrupt);
+            }
+        }
+
+        /// <summary>
+        /// The live ViewModel behind a named companion, or null when none is registered
+        /// or its layer has finalized — for game-side readers that need a movie-bound
+        /// VM the mod never navigates (the mission name markers behind quest targets).
+        /// </summary>
+        public object? TryGetCompanionViewModel(string companionName)
+        {
+            PurgeDeadContexts();
+            return _companions.TryGetValue(companionName, out CompanionEntry companion)
+                ? companion.ViewModel
+                : null;
+        }
+    }
+}
