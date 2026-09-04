@@ -10,39 +10,9 @@ namespace BannerlordAccess.Tests.Narration
 {
     public class MapTravelNavigatorTests
     {
-        private sealed class FakeTravelProvider : IMapTravelProvider
-        {
-            public readonly List<MapDestination> Destinations = new List<MapDestination>();
-            public MapPartyState? Party = new MapPartyState(0f, 0f, speedPerHour: 10f, isTimePaused: false);
-            public readonly List<string> TravelRequests = new List<string>();
-            public bool TravelSucceeds = true;
-            public int StopCalls;
-            public bool ThrowOnCollect;
-
-            public MapPartyState? ReadParty() => Party;
-
-            public void CollectDestinations(List<MapDestination> into)
-            {
-                if (ThrowOnCollect)
-                {
-                    throw new System.InvalidOperationException("boom");
-                }
-
-                into.AddRange(Destinations);
-            }
-
-            public bool TryTravelTo(string destinationId)
-            {
-                TravelRequests.Add(destinationId);
-                return TravelSucceeds;
-            }
-
-            public void Stop() => StopCalls++;
-        }
-
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly FakeLogSink _logSink = new FakeLogSink();
-        private readonly FakeTravelProvider _provider = new FakeTravelProvider();
+        private readonly FakeMapTravelProvider _provider = new FakeMapTravelProvider();
 
         private MapTravelNavigator CreateNavigator()
         {

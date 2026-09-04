@@ -1,7 +1,6 @@
 using System;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
-using TaleWorlds.InputSystem;
-using TaleWorlds.ScreenSystem;
 
 namespace BannerlordAccess.Input
 {
@@ -9,26 +8,32 @@ namespace BannerlordAccess.Input
     /// Keyboard travel keys, active only on the campaign map and quiet while any narration
     /// context (menu, dialog) is up. Brackets cycle destinations, Shift+brackets switch
     /// categories, M repeats the selection, G travels, Shift+G stops the party. All base
-    /// keys verified unbound in MapHotKeyCategory.
+    /// keys verified unbound in MapHotKeyCategory. Keys, location, and the lock sentry
+    /// come through seams, so the table runs under the offline tests.
     /// </summary>
     public sealed class MapTravelHotkeys
     {
         private readonly MapTravelNavigator _navigator;
         private readonly Func<bool> _narrationContextActive;
-        private readonly Services.LogService _log;
+        private readonly IInputSource _input;
+        private readonly IGameLocation _location;
+        private readonly IStuckLockSentry _sentry;
         private bool _timeAnnouncePending;
 
         public MapTravelHotkeys(
-            MapTravelNavigator navigator, Func<bool> narrationContextActive, Services.LogService log)
+            MapTravelNavigator navigator, Func<bool> narrationContextActive,
+            IInputSource input, IGameLocation location, IStuckLockSentry sentry)
         {
             _navigator = navigator;
             _narrationContextActive = narrationContextActive;
-            _log = log;
+            _input = input;
+            _location = location;
+            _sentry = sentry;
         }
 
         public void Tick()
         {
-            if (ScreenManager.TopScreen?.GetType().FullName != MapStatusHotkeys.MapScreenTypeFullName)
+            if (!_location.IsOnCampaignMap)
             {
                 _timeAnnouncePending = false;
                 return;
@@ -44,7 +49,7 @@ namespace BannerlordAccess.Input
             // The sentry tracks the portrait popup events — the only writers of the
             // campaign time lock — and heals a leaked lock through the game's own
             // Closed event the moment a time key finds it stuck.
-            Hooks.PortraitLockSentry.EnsureSubscribed(_log);
+            _sentry.EnsureSubscribed();
 
             // The game's own time keys: announce the RESULTING state one tick later —
             // including the honest "locked" reason when the game refuses the change
@@ -55,12 +60,12 @@ namespace BannerlordAccess.Input
                 _navigator.AnnounceTimeState();
             }
 
-            if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Space)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.D1)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.D2)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.D3))
+            if (_input.IsKeyPressed(Key.Space)
+                || _input.IsKeyPressed(Key.D1)
+                || _input.IsKeyPressed(Key.D2)
+                || _input.IsKeyPressed(Key.D3))
             {
-                if (Hooks.PortraitLockSentry.TryClearStuckLock())
+                if (_sentry.TryClearStuckLock())
                 {
                     _navigator.AnnounceStuckLockCleared();
                 }
@@ -68,10 +73,9 @@ namespace BannerlordAccess.Input
                 _timeAnnouncePending = true;
             }
 
-            bool shiftHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift)
-                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightShift);
+            bool shiftHeld = _input.IsKeyDown(Key.LeftShift) || _input.IsKeyDown(Key.RightShift);
 
-            if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.CloseBraces))
+            if (_input.IsKeyPressed(Key.CloseBraces))
             {
                 if (shiftHeld)
                 {
@@ -82,7 +86,7 @@ namespace BannerlordAccess.Input
                     _navigator.CycleNext();
                 }
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.OpenBraces))
+            else if (_input.IsKeyPressed(Key.OpenBraces))
             {
                 if (shiftHeld)
                 {
@@ -93,11 +97,11 @@ namespace BannerlordAccess.Input
                     _navigator.CyclePrevious();
                 }
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M))
+            else if (_input.IsKeyPressed(Key.M))
             {
                 _navigator.AnnounceCurrent();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.G))
+            else if (_input.IsKeyPressed(Key.G))
             {
                 if (shiftHeld)
                 {

@@ -1,8 +1,5 @@
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
-using TaleWorlds.Core;
-using TaleWorlds.InputSystem;
-using TaleWorlds.ScreenSystem;
 
 namespace BannerlordAccess.Input
 {
@@ -11,45 +8,46 @@ namespace BannerlordAccess.Input
     /// creation (the hero exists there, so cumulative attributes are readable while
     /// making story choices). F6 date/time, F7 gold and party, F8 location, F9 character
     /// stats. F5 is bound by the map (verified from MapHotKeyCategory); F6-F9 are free.
-    /// Not active in missions: F-keys carry battle orders there.
+    /// Not active in missions: F-keys carry battle orders there. Keys and location come
+    /// through seams, so the table runs under the offline tests.
     /// </summary>
     public sealed class MapStatusHotkeys
     {
-        internal const string MapScreenTypeFullName = "SandBox.View.Map.MapScreen";
-        internal const string CharacterCreationStateName = "CharacterCreationState";
-
         private readonly ICampaignStatusProvider _status;
         private readonly IScreenReaderService _screenReader;
+        private readonly IInputSource _input;
+        private readonly IGameLocation _location;
 
-        public MapStatusHotkeys(ICampaignStatusProvider status, IScreenReaderService screenReader)
+        public MapStatusHotkeys(
+            ICampaignStatusProvider status, IScreenReaderService screenReader,
+            IInputSource input, IGameLocation location)
         {
             _status = status;
             _screenReader = screenReader;
+            _input = input;
+            _location = location;
         }
 
         public void Tick()
         {
-            bool onMap = ScreenManager.TopScreen?.GetType().FullName == MapScreenTypeFullName;
-            bool inCharacterCreation =
-                GameStateManager.Current?.ActiveState?.GetType().Name == CharacterCreationStateName;
-            if (!onMap && !inCharacterCreation)
+            if (!_location.IsOnCampaignMap && !_location.IsInCharacterCreation)
             {
                 return;
             }
 
-            if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F6))
+            if (_input.IsKeyPressed(Key.F6))
             {
                 Announce(_status.ReadDateAndTime());
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F7))
+            else if (_input.IsKeyPressed(Key.F7))
             {
                 Announce(_status.ReadResources());
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F8))
+            else if (_input.IsKeyPressed(Key.F8))
             {
                 Announce(_status.ReadLocation());
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F9))
+            else if (_input.IsKeyPressed(Key.F9))
             {
                 Announce(_status.ReadCharacterStats());
             }

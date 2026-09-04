@@ -61,14 +61,20 @@ namespace BannerlordAccess
                     // (the very call the menu overlay's Encyclopedia action makes).
                     openEncyclopediaLink: link =>
                         TaleWorlds.CampaignSystem.Campaign.Current?.EncyclopediaManager?.GoToLink(link));
-                _hotkeys = new NavigationHotkeys(Coordinator, new GameInputSource());
+                // The seams the key tables read through: keys, where the player is, and
+                // the portrait-lock sentry — all faked under the offline tests.
+                var input = new GameInputSource();
+                var location = new Abstractions.Adapters.GameLocation();
+                _hotkeys = new NavigationHotkeys(Coordinator, input);
                 _mapStatusHotkeys = new MapStatusHotkeys(
-                    new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader);
+                    new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader, input, location);
                 _mapTravelHotkeys = new MapTravelHotkeys(
                     new MapTravelNavigator(
                         _screenReader, new Abstractions.Adapters.MapTravelAdapter(Log), Log),
                     () => Coordinator?.HasFocusedNavigation == true,
-                    Log);
+                    input,
+                    location,
+                    new Hooks.PortraitLockSentryGate(Log));
 
                 new Harmony(HarmonyId).PatchAll(typeof(SubModule).Assembly);
                 // Screens that close without ReleaseMovie (Options) leave a dead context;
@@ -157,7 +163,7 @@ namespace BannerlordAccess
 
         private void OnScreenPushed(ScreenBase pushedScreen)
         {
-            if (pushedScreen?.GetType().FullName == MapStatusHotkeys.MapScreenTypeFullName)
+            if (pushedScreen?.GetType().FullName == Abstractions.Adapters.GameLocation.MapScreenTypeFullName)
             {
                 _mapArrivalPending = true; // announced next tick, once the screen settles
             }
