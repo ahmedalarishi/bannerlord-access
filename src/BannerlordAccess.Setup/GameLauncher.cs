@@ -22,7 +22,7 @@ namespace BannerlordAccess.Setup
             GameInstall? game = GameInstall.FromProgramLocation(programDirectory) ?? GameInstall.FromSteam();
             if (game == null)
             {
-                Speech.Say("Bannerlord was not found. Run the Bannerlord Access setup program to install the mod.");
+                Speech.Speak("Bannerlord was not found. Run the Bannerlord Access setup program to install the mod.");
                 return 2;
             }
 
@@ -38,18 +38,18 @@ namespace BannerlordAccess.Setup
             var order = game.PresentLoadOrder();
             if (!order.Contains(LaunchCommand.ModId))
             {
-                Speech.Say("Bannerlord Access is not installed in this game folder. Run the setup program to install it.");
+                Speech.Speak("Bannerlord Access is not installed in this game folder. Run the setup program to install it.");
                 return 3;
             }
 
             if (!order.Contains(LaunchCommand.HarmonyId))
             {
-                Speech.Say("Harmony is missing, so Bannerlord Access cannot load. Subscribe to Harmony on the Steam Workshop, then try again.");
+                Speech.Speak("Harmony is missing, so Bannerlord Access cannot load. Subscribe to Harmony on the Steam Workshop, then try again.");
                 return 4;
             }
 
             string arguments = LaunchCommand.SingleplayerFlag + " " + LaunchCommand.ModulesArgument(order);
-            Speech.Say("Starting Bannerlord with Bannerlord Access.");
+            Speech.Speak("Starting Bannerlord with Bannerlord Access.");
             Log(programDirectory, "Starting: " + game.GameExe + " " + arguments);
             try
             {
@@ -62,7 +62,7 @@ namespace BannerlordAccess.Setup
                 {
                     if (process == null)
                     {
-                        Speech.Say("Bannerlord could not be started.");
+                        Speech.Speak("Bannerlord could not be started.");
                         return 5;
                     }
 
@@ -73,7 +73,7 @@ namespace BannerlordAccess.Setup
             catch (Exception exception)
             {
                 Log(programDirectory, "Start failed: " + exception);
-                Speech.Say("Bannerlord could not be started: " + exception.Message);
+                Speech.Speak("Bannerlord could not be started: " + exception.Message);
                 return 5;
             }
         }

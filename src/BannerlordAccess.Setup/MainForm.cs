@@ -1,0 +1,183 @@
+using System;
+using System.Drawing;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+
+namespace BannerlordAccess.Setup
+{
+    /// <summary>
+    /// The setup window: a column of buttons and a message log. Standard Windows
+    /// controls, so a screen reader reads each button as Tab reaches it, the Yes/No
+    /// questions are ordinary message boxes, and every message is also spoken through
+    /// Tolk and appended to the log, which Tab reaches too for re-reading. Actions run
+    /// on a worker thread with the buttons disabled; speech and questions come back to
+    /// the window's own thread.
+    /// </summary>
+    internal sealed class MainForm : Form, IUserInterface
+    {
+        private readonly SetupActions _actions;
+        private readonly TextBox _log;
+        private readonly Button[] _buttons;
+
+        public MainForm(string programDirectory)
+        {
+            _actions = new SetupActions(programDirectory, this);
+
+            Text = "Bannerlord Access setup";
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            Font = SystemFonts.MessageBoxFont ?? Font;
+            ClientSize = new Size(640, 520);
+
+            var layout = new TableLayoutPanel
+            {
+                Dock = DockStyle.Fill,
+                ColumnCount = 1,
+                Padding = new Padding(12),
+            };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
+            Controls.Add(layout);
+
+            var heading = new Label
+            {
+                Text = "Bannerlord Access setup, experimental version " + SetupActions.Version + ". Tab moves between the buttons; Enter presses one.",
+                AutoSize = true,
+                MaximumSize = new Size(600, 0),
+                Margin = new Padding(0, 0, 0, 10),
+            };
+            layout.Controls.Add(heading);
+
+            _buttons = new[]
+            {
+                MakeButton("Install or repair the mod", "Copies the mod into your Steam copy of Bannerlord and keeps Harmony current.", () => _actions.Install()),
+                MakeButton("Check for updates", "Asks GitHub for a newer version and offers to install it.", () => _actions.CheckForUpdates(askToInstall: true)),
+                MakeButton("Make Steam's Play button start the game with the mod", "Changes one Steam setting for Bannerlord. Steam closes and reopens by itself once.", () => _actions.SetUpSteamPlay()),
+                MakeButton("Copy the Steam setting to the clipboard", "For pasting into Steam yourself: Library, right-click Bannerlord, Properties, General, Launch Options.", CopySteamSetting),
+                MakeButton("Use the normal launcher again", "Removes the Steam setting; the Play button opens the game's own launcher.", () => _actions.UndoSteamPlay()),
+                MakeButton("Show what is installed", "Reports the installed version, Harmony, and the Play button.", () => _actions.Status()),
+            };
+            foreach (Button button in _buttons)
+            {
+                layout.Controls.Add(button);
+            }
+
+            var exit = new Button { Text = "Exit", AutoSize = true, Margin = new Padding(0, 0, 0, 10), MinimumSize = new Size(600, 32) };
+            exit.Click += (_, __) => Close();
+            layout.Controls.Add(exit);
+
+            _log = new TextBox
+            {
+                Multiline = true,
+                ReadOnly = true,
+                ScrollBars = ScrollBars.Vertical,
+                AccessibleName = "Messages",
+                AccessibleDescription = "Everything the setup program has said, newest at the bottom.",
+                Size = new Size(600, 150),
+                MinimumSize = new Size(600, 150),
+                TabStop = true,
+            };
+            layout.Controls.Add(_log);
+
+            Load += (_, __) =>
+            {
+                _buttons[0].Focus();
+                Say("Bannerlord Access setup. Tab moves between the buttons, Enter presses one.");
+            };
+        }
+
+        public void Say(string text)
+        {
+            if (InvokeRequired)
+            {
+                Invoke(new Action<string>(Say), text);
+                return;
+            }
+
+            _log.AppendText(text + Environment.NewLine);
+            Speech.Speak(text);
+        }
+
+        public bool Ask(string question)
+        {
+            if (InvokeRequired)
+            {
+                return (bool)Invoke(new Func<string, bool>(Ask), question);
+            }
+
+            _log.AppendText(question + Environment.NewLine);
+            Speech.Speak(question);
+            DialogResult answer = MessageBox.Show(this, question, "Bannerlord Access setup", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+            bool yes = answer == DialogResult.Yes;
+            _log.AppendText((yes ? "Yes." : "No.") + Environment.NewLine);
+            return yes;
+        }
+
+        private Button MakeButton(string text, string description, Func<bool> action)
+        {
+            var button = new Button
+            {
+                Text = text,
+                AccessibleDescription = description,
+                AutoSize = true,
+                MinimumSize = new Size(600, 32),
+                Margin = new Padding(0, 0, 0, 6),
+                TextAlign = ContentAlignment.MiddleLeft,
+            };
+            button.Click += (_, __) => Run(button, action);
+            return button;
+        }
+
+        private void Run(Button pressed, Func<bool> action)
+        {
+            SetBusy(true);
+            Task.Run(() =>
+            {
+                try
+                {
+                    action();
+                }
+                catch (Exception exception)
+                {
+                    Say("Something went wrong: " + exception.Message);
+                }
+            }).ContinueWith(_ =>
+            {
+                SetBusy(false);
+                pressed.Focus();
+            }, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+
+        private void SetBusy(bool busy)
+        {
+            foreach (Button button in _buttons)
+            {
+                button.Enabled = !busy;
+            }
+
+            UseWaitCursor = busy;
+        }
+
+        private bool CopySteamSetting()
+        {
+            string? setting = _actions.SteamSettingText();
+            if (setting == null)
+            {
+                return false;
+            }
+
+            if (InvokeRequired)
+            {
+                Invoke(new Action(() => Clipboard.SetText(setting)));
+            }
+            else
+            {
+                Clipboard.SetText(setting);
+            }
+
+            Say("Copied. In Steam, open your Library, right-click Mount and Blade II Bannerlord, choose Properties, then General, and paste it into Launch Options. The Play button then starts the game with the mod, without closing Steam.");
+            return true;
+        }
+    }
+}

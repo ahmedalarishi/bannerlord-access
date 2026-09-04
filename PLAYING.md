@@ -14,11 +14,11 @@ Requirements:
 
 Installing from a download (experimental):
 
-1. Unpack the download and run BannerlordAccess.Setup.exe. It speaks its menu, and NVDA reads its window too.
-2. Press 1. It finds your Steam copy of Bannerlord, installs the mod, and keeps Harmony current.
-3. Press 3. It makes the Play button in Steam start the game with the mod. Steam has to be closed for that one change, so it asks, closes Steam, makes the change, and starts Steam again.
-4. From then on, just press Play in Steam. You hear "Starting Bannerlord with Bannerlord Access." and the game starts. Nothing else to click. Press 4 in the setup program if you ever want the normal launcher back.
-5. Press 2 any time to check for updates. When a newer version exists, it says so and asks whether to install it; press Y for yes or N for no.
+1. Unpack the download and run BannerlordAccess.Setup.exe. It is a small window of buttons: Tab moves between them, Enter presses one, and everything it says is spoken and kept in a message box you can Tab to and read.
+2. Press "Install or repair the mod". It finds your Steam copy of Bannerlord, installs the mod, and keeps Harmony current.
+3. Press "Make Steam's Play button start the game with the mod". Steam reads that setting only when it starts, so the program asks, closes Steam by itself, makes the change, and starts Steam again, about half a minute, once. If you would rather keep Steam open, press "Copy the Steam setting to the clipboard" instead and paste it into Steam yourself: in your Library, right-click the game, Properties, General, Launch Options.
+4. From then on, just press Play in Steam. You hear "Starting Bannerlord with Bannerlord Access." and the game starts. Nothing else to click. "Use the normal launcher again" in the setup program puts things back.
+5. Press "Check for updates" any time. When a newer version exists, it says so and asks whether to install it, with Yes and No buttons.
 
 Installing from this repository instead:
 

@@ -5,19 +5,16 @@ using BannerlordAccess.Services;
 namespace BannerlordAccess.Setup
 {
     /// <summary>
-    /// Everything the setup program says goes to the console (NVDA reads console text
-    /// as it appears) and through Tolk to the running screen reader, with SAPI as the
-    /// fallback when none runs — the same speech path as the mod. Speech failing
-    /// never stops the program: the console text remains.
+    /// Speech through Tolk to the running screen reader, with SAPI as the fallback when
+    /// none runs — the same speech path as the mod. Speech failing never stops the
+    /// program: the window's message log and the console text remain.
     /// </summary>
     internal static class Speech
     {
         private static bool _loaded;
-        private static bool _consoleAvailable;
 
-        public static void Initialize(string nativeDirectory, bool consoleAvailable)
+        public static void Initialize(string nativeDirectory)
         {
-            _consoleAvailable = consoleAvailable;
             try
             {
                 Preload(nativeDirectory, "nvdaControllerClient64.dll");
@@ -37,23 +34,20 @@ namespace BannerlordAccess.Setup
             }
         }
 
-        public static void Say(string text)
+        public static void Speak(string text)
         {
-            if (_consoleAvailable)
+            if (!_loaded)
             {
-                Console.WriteLine(text);
+                return;
             }
 
-            if (_loaded)
+            try
             {
-                try
-                {
-                    TolkNative.Tolk_Output(text, true);
-                }
-                catch (Exception)
-                {
-                    // The console line stands on its own.
-                }
+                TolkNative.Tolk_Output(text, true);
+            }
+            catch (Exception)
+            {
+                // The visible text stands on its own.
             }
         }
 

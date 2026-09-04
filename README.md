@@ -34,20 +34,26 @@ keymap reference, written to be read with a screen reader.
 ## Installing as a player (experimental)
 
 A release download unpacks to `BannerlordAccess.Setup.exe` with a `Modules` folder beside
-it. The setup program speaks its menu through your screen reader (or a SAPI voice) and NVDA
-reads its window:
+it. The setup program is a small window of buttons (standard Windows controls, so screen
+readers read them), and everything it says is also spoken through Tolk and kept in a message
+log in the window:
 
-1. Press 1: it finds your Steam copy of Bannerlord, copies the mod into `Modules\`, keeps
-   Harmony current (a newer Steam Workshop copy wins; a copy bundled with the download is used
-   only when none is installed), and places a copy of itself inside the module folder.
-2. Press 3: it points Steam's per-game launch options for Bannerlord at that copy. Steam has
-   to be closed for the change, so it asks, closes Steam, writes the setting, and starts Steam
-   again. From then on **the Play button in Steam starts the game with the mod**: Steam runs
-   the setup program's `play` verb invisibly, which starts `Bannerlord.exe` with the same
-   argument line the official launcher would pass, and waits for the game so playtime, the
-   overlay and achievements attach as usual. Press 4 to undo it.
-3. Press 2: it asks GitHub for the latest release and, when one is newer than what is
-   installed, says so and offers to download and install it on a yes.
+1. **Install or repair the mod**: finds your Steam copy of Bannerlord, copies the mod into
+   `Modules\`, keeps Harmony current (a newer Steam Workshop copy wins; a copy bundled with
+   the download is used only when none is installed), and places a copy of itself inside the
+   module folder.
+2. **Make Steam's Play button start the game with the mod**: points Steam's per-game launch
+   options for Bannerlord at that copy. Steam reads that setting only when it starts, so the
+   program asks, closes Steam gracefully, writes the setting, and starts Steam again, about
+   half a minute in all, once. From then on **the Play button in Steam starts the game with
+   the mod**: Steam runs the setup program's `play` verb invisibly, which starts
+   `Bannerlord.exe` with the same argument line the official launcher would pass, and waits
+   for the game so playtime, the overlay and achievements attach as usual. **Use the normal
+   launcher again** undoes it. Players who would rather keep Steam open can press **Copy the
+   Steam setting to the clipboard** and paste it into Steam's own Launch Options field
+   (Library, right-click the game, Properties, General), which applies without a restart.
+3. **Check for updates**: asks GitHub for the latest release and, when one is newer than what
+   is installed, says so and offers to download and install it on a yes.
 
 Quiet verbs for scripts: `BannerlordAccess.Setup.exe install`, `check`, `status`.
 `tools\package.ps1` builds the download into `dist\` (it fetches BUTR's Harmony release and
