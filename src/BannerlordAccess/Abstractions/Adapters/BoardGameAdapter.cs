@@ -52,14 +52,28 @@ namespace BannerlordAccess.Abstractions.Adapters
         private const string LogicTypeName = "MissionBoardGameLogic";
 
         private readonly LogService _log;
+        private readonly Func<object?> _findLogic;
 
         public BoardGameAdapter(LogService log)
+            : this(log, null)
+        {
+        }
+
+        /// <param name="findLogic">
+        /// Where the board-game logic comes from; null means the running mission. The
+        /// offline tests hand in a fake logic object here, so every read and the move
+        /// commit run through the real reflection code against plain objects.
+        /// </param>
+        public BoardGameAdapter(LogService log, Func<object?>? findLogic)
         {
             _log = log;
+            _findLogic = findLogic ?? FindLogicInMission;
         }
 
         /// <summary>The mission's board-game logic behavior, or null outside a board game mission.</summary>
-        public object? FindLogic()
+        public object? FindLogic() => _findLogic();
+
+        private object? FindLogicInMission()
         {
             Mission? mission = Mission.Current;
             if (mission == null)
@@ -89,8 +103,9 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         public int BetAmount(object logic) => ReflectionAccess.ReadProperty<int>(logic, "BetAmount", _log);
 
+        /// <summary>The host's name (OpposingAgent.Name); null before the opponent is seated.</summary>
         public string? OpponentName(object logic) =>
-            (ReflectionAccess.ReadProperty<object>(logic, "OpposingAgent", _log) as Agent)?.Name;
+            ReflectionAccess.ReadProperty<string>(logic, "OpposingAgent.Name", _log);
 
         public bool IsReady(object board) => ReflectionAccess.ReadProperty<bool>(board, "IsReady", _log);
 

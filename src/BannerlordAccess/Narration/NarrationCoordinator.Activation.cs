@@ -26,6 +26,11 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            if (TryGridGesture(context, grid => grid.Enter()))
+            {
+                return;
+            }
+
             if (context.Navigator != null)
             {
                 ActivateItemOn(context);
@@ -61,7 +66,17 @@ namespace BannerlordAccess.Narration
         {
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
-            if (context == null || context.Navigator == null)
+            if (context == null)
+            {
+                return;
+            }
+
+            if (TryGridGesture(context, grid => grid.Activate()))
+            {
+                return;
+            }
+
+            if (context.Navigator == null)
             {
                 return;
             }

@@ -1,4 +1,3 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -8,53 +7,51 @@ using BannerlordAccess.Services;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// The tavern board games as a browsable list (round 68): status and dice rows, your
-    /// pawns with their live move counts (Right drills into a pawn's moves, Space commits
-    /// one through the game's own move path, Left returns), the opponent's pawns, the
-    /// rules, and forfeit. Between turns the announce body speaks what changed on the
-    /// board — the opponent's move made audible. Everything is re-read from the live
-    /// board on every access; only the drill choice and the last snapshot are state,
-    /// kept per ViewModel so a new game starts clean.
+    /// The tavern board games as a grid (round 78, user design; round 68's list before
+    /// it): arrows move over the squares like a chess board — letters left to right,
+    /// numbers bottom to top — and every square says what stands on it, so empty
+    /// squares are audible and a move can be planned. Space on your own pawn selects it
+    /// and names its moves; the squares it can reach then read "move here", and Space
+    /// on one commits the move through the game's own select-then-move path. Placement
+    /// stages mark "place here", Konane's opening marks "removable". Enter rolls the
+    /// dice in dice games. The controls (status, dice, rules, forfeit) are a separate
+    /// list reached with Slash. Between turns the announce body speaks what changed on
+    /// the board — the opponent's move made audible. Everything is re-read from the
+    /// live board on every access; the selection and the last announced board are the
+    /// only state, kept per ViewModel so a new game starts clean.
     /// </summary>
     internal static class BoardGameNarration
     {
         public const string Hint =
-            "Up and down browse the board. Right on one of your pawns lists its moves, "
-            + "Space makes a move, Left returns to the pawns. Period reads the whole board. "
-            + "Escape forfeits the game.";
+            "Arrows move over the board, each square says what is on it. "
+            + "Space on your pawn selects it and names its moves, Space on one of those squares makes the move. "
+            + "Enter rolls the dice in dice games. Period reads the whole board, Home reads the status. "
+            + "Slash switches to the controls: dice, rules, forfeit. Escape forfeits the game.";
 
         private const string NoDice = "-";
+        private const int MaxNamedMoves = 12;
 
         private sealed class State
         {
-            /// <summary>The pawn whose moves are listed, or null at the pawn level.</summary>
-            public object? DrillPawn;
+            /// <summary>The game pawn Space selected, or null.</summary>
+            public object? SelectedPawn;
 
             /// <summary>The board as last announced, for the between-turn diff.</summary>
             public List<BoardPawn>? LastPawns;
         }
 
-        private sealed class Row
+        /// <summary>One live read of the board: the game object and its snapshot.</summary>
+        private sealed class Live
         {
-            public Row(
-                string text,
-                Func<string?>? activateForResult = null,
-                Action? activate = null,
-                Func<int, string?>? adjust = null)
+            public Live(object board, BoardSnapshot snapshot)
             {
-                Text = text;
-                ActivateForResult = activateForResult;
-                Activate = activate;
-                Adjust = adjust;
+                Board = board;
+                Snapshot = snapshot;
             }
 
-            public string Text { get; }
+            public object Board { get; }
 
-            public Func<string?>? ActivateForResult { get; }
-
-            public Action? Activate { get; }
-
-            public Func<int, string?>? Adjust { get; }
+            public BoardSnapshot Snapshot { get; }
         }
 
         private static readonly ConditionalWeakTable<object, State> States =
@@ -96,7 +93,7 @@ namespace BannerlordAccess.Narration
             return parts.Count == 0 ? null : string.Join(" ", parts);
         }
 
-        /// <summary>Period on any row: the whole board, row by row.</summary>
+        /// <summary>Period: the whole board, row by row.</summary>
         public static string? Inspect(object viewModel, LogService log)
         {
             var adapter = new BoardGameAdapter(log);
@@ -110,27 +107,55 @@ namespace BannerlordAccess.Narration
             return BoardGameComposer.DescribeBoard(snapshot.Pawns, snapshot.Width, snapshot.Height, snapshot.OneDimensional);
         }
 
+        /// <summary>The board as a grid over the running mission's game.</summary>
+        public static GridSource CreateGrid(object viewModel, LogService log) =>
+            CreateGrid(viewModel, log, new BoardGameAdapter(log));
+
+        internal static GridSource CreateGrid(object viewModel, LogService log, BoardGameAdapter adapter)
+        {
+            State state = States.GetOrCreateValue(viewModel);
+
+            Live? Read()
+            {
+                object? board = FindBoard(adapter);
+                return board == null ? null : new Live(board, adapter.ReadSnapshot(board));
+            }
+
+            return new GridSource(
+                width: () => Read()?.Snapshot.Width ?? 0,
+                height: () => Read()?.Snapshot.Height ?? 0,
+                cellText: (x, y) =>
+                {
+                    Live? live = Read();
+                    return live == null ? "No board found." : DescribeCell(adapter, live, state, x, y);
+                },
+                activateCell: (x, y) =>
+                {
+                    Live? live = Read();
+                    return live == null ? "No board game is running." : ActivateCell(adapter, live, state, x, y, log);
+                },
+                enter: () => RollDice(viewModel, log));
+        }
+
+        /// <summary>The controls behind Slash: status, the dice, the rules, forfeit.</summary>
         public static ListSource CreateSource(object viewModel, LogService log)
         {
             var adapter = new BoardGameAdapter(log);
-            State state = States.GetOrCreateValue(viewModel);
-
-            List<Row> BuildRows()
+            return PanelRow.ToSource(() =>
             {
-                var rows = new List<Row>();
+                var rows = new List<PanelRow>();
                 object? logic = adapter.FindLogic();
                 object? board = logic == null ? null : adapter.Board(logic);
                 if (logic == null || board == null)
                 {
-                    rows.Add(new Row("No board game is running."));
+                    rows.Add(new PanelRow(() => "No board game is running.", item: () => viewModel));
                     return rows;
                 }
 
-                rows.Add(new Row(StatusText(viewModel, adapter, logic, log)));
+                rows.Add(new PanelRow(() => StatusText(viewModel, adapter, logic, log), item: () => viewModel));
                 if (!adapter.IsReady(board))
                 {
-                    rows.Add(new Row("The board is being set up."));
-                    return rows;
+                    rows.Add(new PanelRow(() => "The board is being set up.", item: () => viewModel));
                 }
 
                 if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsGameUsingDice", log))
@@ -138,71 +163,258 @@ namespace BannerlordAccess.Narration
                     rows.Add(DiceRow(viewModel, log));
                 }
 
-                BoardSnapshot snapshot = adapter.ReadSnapshot(board);
-                bool placementStage = adapter.InPlacementStage(board);
-                List<object> removable = placementStage ? adapter.RemovablePawns(board) : new List<object>();
-                if (removable.Count > 0)
-                {
-                    // Konane's opening: a pawn comes off the board before any moves.
-                    AppendRemovalRows(rows, adapter, board, snapshot, removable);
-                }
-                else if (state.DrillPawn != null)
-                {
-                    AppendMoveRows(rows, adapter, board, snapshot, state, log);
-                }
-                else
-                {
-                    AppendPawnRows(rows, adapter, board, snapshot, state, placementStage);
-                }
-
-                foreach (BoardPawn pawn in snapshot.Pawns)
-                {
-                    if (!pawn.Mine && pawn.OnBoard)
-                    {
-                        rows.Add(new Row($"Opponent pawn at {BoardGameComposer.TileName(pawn.X, pawn.Y, snapshot.OneDimensional)}"));
-                    }
-                }
-
-                rows.Add(new Row("How to play", activateForResult: () => Instructions(viewModel, log)));
-                rows.Add(new Row("Forfeit the game",
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteForfeit", log)));
+                rows.Add(new PanelRow(
+                    () => "How to play",
+                    activateForResult: () => Instructions(viewModel, log),
+                    item: () => viewModel));
+                rows.Add(new PanelRow(
+                    () => "Forfeit the game",
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteForfeit", log),
+                    item: () => viewModel));
                 return rows;
-            }
-
-            return new ListSource(
-                count: () => BuildRows().Count,
-                textAt: index =>
-                {
-                    var rows = BuildRows();
-                    return index >= 0 && index < rows.Count ? rows[index].Text : "Unnamed item";
-                },
-                isDisabledAt: _ => false,
-                isHiddenAt: _ => false,
-                activateAt: index =>
-                {
-                    var rows = BuildRows();
-                    if (index >= 0 && index < rows.Count)
-                    {
-                        rows[index].Activate?.Invoke();
-                    }
-                },
-                itemAt: _ => viewModel,
-                adjustAt: (index, direction) =>
-                {
-                    var rows = BuildRows();
-                    return index >= 0 && index < rows.Count ? rows[index].Adjust?.Invoke(direction) : null;
-                },
-                activateForResultAt: index =>
-                {
-                    var rows = BuildRows();
-                    return index >= 0 && index < rows.Count ? rows[index].ActivateForResult?.Invoke() : null;
-                });
+            });
         }
 
         private static object? FindBoard(BoardGameAdapter adapter)
         {
             object? logic = adapter.FindLogic();
             return logic == null ? null : adapter.Board(logic);
+        }
+
+        private static string DescribeCell(BoardGameAdapter adapter, Live live, State state, int x, int y)
+        {
+            BoardSnapshot snapshot = live.Snapshot;
+            BoardPawn? occupant = PawnAt(snapshot, x, y);
+            object? tile = TileAt(snapshot, x, y);
+            object? selected = ResolveSelection(state, snapshot);
+            bool placement = adapter.InPlacementStage(live.Board);
+
+            int moveCount = occupant != null && occupant.Mine && occupant.Handle != null
+                ? adapter.ValidMoveTiles(live.Board, occupant.Handle).Count
+                : 0;
+            bool isSelected = occupant?.Handle != null && ReferenceEquals(occupant.Handle, selected);
+            bool moveTarget = selected != null && tile != null && !isSelected
+                && adapter.ValidMoveTiles(live.Board, selected).Contains(tile);
+            bool placementTarget = occupant == null && selected == null && placement && tile != null
+                && FindPlacer(adapter, live, tile) != null;
+            bool removable = occupant?.Handle != null && placement
+                && adapter.RemovablePawns(live.Board).Contains(occupant.Handle);
+            return BoardGameComposer.DescribeCell(
+                x, y, snapshot.OneDimensional, occupant, moveCount, isSelected, moveTarget, placementTarget, removable);
+        }
+
+        private static string ActivateCell(BoardGameAdapter adapter, Live live, State state, int x, int y, LogService log)
+        {
+            if (!adapter.IsReady(live.Board))
+            {
+                return "The board is not ready yet.";
+            }
+
+            if (!adapter.IsPlayersTurn(live.Board))
+            {
+                return "Not your turn.";
+            }
+
+            BoardSnapshot snapshot = live.Snapshot;
+            object? tile = TileAt(snapshot, x, y);
+            if (tile == null)
+            {
+                return "No such square.";
+            }
+
+            BoardPawn? occupant = PawnAt(snapshot, x, y);
+            string tileName = BoardGameComposer.TileName(x, y, snapshot.OneDimensional);
+            bool placement = adapter.InPlacementStage(live.Board);
+            if (placement)
+            {
+                // Konane's opening: a pawn comes off the board before any moves.
+                List<object> removable = adapter.RemovablePawns(live.Board);
+                if (removable.Count > 0)
+                {
+                    if (occupant?.Handle != null && removable.Contains(occupant.Handle))
+                    {
+                        return adapter.RemovePawn(live.Board, occupant.Handle)
+                            ? $"Removed the pawn at {tileName}."
+                            : "The pawn could not be removed.";
+                    }
+
+                    return "Choose one of the removable pawns.";
+                }
+            }
+
+            object? selected = ResolveSelection(state, snapshot);
+            if (selected != null)
+            {
+                if (occupant?.Handle != null && ReferenceEquals(occupant.Handle, selected))
+                {
+                    state.SelectedPawn = null;
+                    return "Selection cleared.";
+                }
+
+                // Re-validate against the live board: the marker was read a keypress ago.
+                if (adapter.ValidMoveTiles(live.Board, selected).Contains(tile))
+                {
+                    if (!adapter.CommitMove(live.Board, selected, tile))
+                    {
+                        return "The move could not be made.";
+                    }
+
+                    state.SelectedPawn = null;
+                    log.Debug($"Board game move committed to {tileName}.");
+                    return $"Moved to {tileName}.";
+                }
+
+                if (occupant != null && occupant.Mine && occupant.Handle != null)
+                {
+                    return Select(adapter, live, state, occupant, tileName);
+                }
+
+                return "Not a move for the selected pawn.";
+            }
+
+            if (occupant == null)
+            {
+                if (placement)
+                {
+                    object? placer = FindPlacer(adapter, live, tile);
+                    if (placer != null)
+                    {
+                        if (!adapter.CommitMove(live.Board, placer, tile))
+                        {
+                            return "The pawn could not be placed.";
+                        }
+
+                        log.Debug($"Board game pawn placed at {tileName}.");
+                        return $"Placed a pawn at {tileName}.";
+                    }
+                }
+
+                return "Empty square.";
+            }
+
+            if (!occupant.Mine)
+            {
+                return "Opponent's pawn.";
+            }
+
+            return occupant.Handle == null ? "This pawn cannot be selected." : Select(adapter, live, state, occupant, tileName);
+        }
+
+        private static string Select(BoardGameAdapter adapter, Live live, State state, BoardPawn pawn, string tileName)
+        {
+            List<object> goals = adapter.ValidMoveTiles(live.Board, pawn.Handle!);
+            if (goals.Count == 0)
+            {
+                return "This pawn has no moves.";
+            }
+
+            state.SelectedPawn = pawn.Handle;
+            var names = new List<string>();
+            foreach (object goal in goals)
+            {
+                if (names.Count == MaxNamedMoves)
+                {
+                    names.Add($"and {goals.Count - MaxNamedMoves} more");
+                    break;
+                }
+
+                (int X, int Y) at = live.Snapshot.Locate(goal);
+                names.Add(BoardGameComposer.TileName(at.X, at.Y, live.Snapshot.OneDimensional));
+            }
+
+            string count = goals.Count == 1 ? "1 move" : $"{goals.Count} moves";
+            return $"Selected {tileName}, {count}: {string.Join(", ", names)}.";
+        }
+
+        /// <summary>The selected pawn while it is still yours and on the board; a captured or vanished one clears the selection.</summary>
+        private static object? ResolveSelection(State state, BoardSnapshot snapshot)
+        {
+            object? selected = state.SelectedPawn;
+            if (selected == null)
+            {
+                return null;
+            }
+
+            foreach (BoardPawn pawn in snapshot.Pawns)
+            {
+                if (ReferenceEquals(pawn.Handle, selected))
+                {
+                    if (pawn.Mine && !pawn.Captured)
+                    {
+                        return selected;
+                    }
+
+                    break;
+                }
+            }
+
+            state.SelectedPawn = null;
+            return null;
+        }
+
+        /// <summary>During a placement stage: the first of your off-board pawns the game lets you put on this tile.</summary>
+        private static object? FindPlacer(BoardGameAdapter adapter, Live live, object tile)
+        {
+            foreach (BoardPawn pawn in live.Snapshot.Pawns)
+            {
+                if (!pawn.Mine || pawn.Captured || pawn.OnBoard || pawn.Handle == null)
+                {
+                    continue;
+                }
+
+                if (adapter.ValidMoveTiles(live.Board, pawn.Handle).Contains(tile))
+                {
+                    return pawn.Handle;
+                }
+            }
+
+            return null;
+        }
+
+        private static BoardPawn? PawnAt(BoardSnapshot snapshot, int x, int y)
+        {
+            foreach (BoardPawn pawn in snapshot.Pawns)
+            {
+                if (pawn.OnBoard && pawn.X == x && pawn.Y == y)
+                {
+                    return pawn;
+                }
+            }
+
+            return null;
+        }
+
+        private static object? TileAt(BoardSnapshot snapshot, int x, int y)
+        {
+            foreach (KeyValuePair<object, (int X, int Y)> entry in snapshot.Tiles)
+            {
+                if (entry.Value.X == x && entry.Value.Y == y)
+                {
+                    return entry.Key;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Enter: roll when the game uses dice; null (fall through to the cell) otherwise.</summary>
+        private static string? RollDice(object viewModel, LogService log)
+        {
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsGameUsingDice", log))
+            {
+                return null;
+            }
+
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CanRoll", log))
+            {
+                return "You cannot roll now.";
+            }
+
+            // The dice value arrives through DiceResult once the animation ends —
+            // announced by the property change, not here.
+            return ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteRoll", log)
+                ? "Rolling."
+                : "Rolling failed.";
         }
 
         private static string StatusText(object viewModel, BoardGameAdapter adapter, object logic, LogService log)
@@ -216,183 +428,20 @@ namespace BannerlordAccess.Narration
             return string.IsNullOrWhiteSpace(turn) ? status : $"{turn.TrimEnd('.')}. {status}";
         }
 
-        private static Row DiceRow(object viewModel, LogService log)
+        private static PanelRow DiceRow(object viewModel, LogService log)
         {
-            string label = ReflectionAccess.ReadProperty<string>(viewModel, "RollDiceText", log) ?? "Roll the dice";
-            bool canRoll = ReflectionAccess.ReadProperty<bool>(viewModel, "CanRoll", log);
-            string dice = ReflectionAccess.ReadProperty<string>(viewModel, "DiceResult", log) ?? NoDice;
-            string text = canRoll
-                ? $"{label}, needed before you can move"
-                : dice == NoDice ? $"{label}, not now" : $"{label}, rolled {dice}";
-            return new Row(text, activateForResult: () =>
-            {
-                if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CanRoll", log))
+            return new PanelRow(
+                () =>
                 {
-                    return "You cannot roll now.";
-                }
-
-                // The dice value arrives through DiceResult once the animation ends —
-                // announced by the property change, not here.
-                return ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteRoll", log)
-                    ? "Rolling."
-                    : "Rolling failed.";
-            });
-        }
-
-        private static void AppendPawnRows(
-            List<Row> rows, BoardGameAdapter adapter, object board, BoardSnapshot snapshot, State state, bool placementStage)
-        {
-            foreach (BoardPawn pawn in snapshot.Pawns)
-            {
-                if (!pawn.Mine || pawn.Captured || pawn.Handle == null)
-                {
-                    continue;
-                }
-
-                // Off-board pawns only matter while placing; in play they are gone or stacked.
-                if (!pawn.OnBoard && !placementStage)
-                {
-                    continue;
-                }
-
-                object handle = pawn.Handle;
-                int moveCount = adapter.ValidMoveTiles(board, handle).Count;
-                string text = BoardGameComposer.DescribePawn(pawn, moveCount, placementStage, snapshot.OneDimensional);
-                rows.Add(new Row(
-                    text,
-                    activateForResult: () => "Press Right to list this pawn's moves.",
-                    adjust: direction =>
-                    {
-                        if (direction <= 0)
-                        {
-                            return null;
-                        }
-
-                        int moves = adapter.ValidMoveTiles(board, handle).Count;
-                        if (moves == 0)
-                        {
-                            return "No moves for this pawn.";
-                        }
-
-                        state.DrillPawn = handle;
-                        return $"{text}. Down lists the moves, Left returns.";
-                    }));
-            }
-        }
-
-        private static void AppendMoveRows(
-            List<Row> rows, BoardGameAdapter adapter, object board, BoardSnapshot snapshot, State state, LogService log)
-        {
-            object pawnHandle = state.DrillPawn!;
-            BoardPawn? pawn = null;
-            foreach (BoardPawn candidate in snapshot.Pawns)
-            {
-                if (ReferenceEquals(candidate.Handle, pawnHandle))
-                {
-                    pawn = candidate;
-                    break;
-                }
-            }
-
-            if (pawn == null || pawn.Captured)
-            {
-                state.DrillPawn = null;
-                rows.Add(new Row("That pawn is gone. Left returns to your pawns.",
-                    adjust: direction => direction < 0 ? LeaveDrill(state) : null));
-                return;
-            }
-
-            string where = pawn.OnBoard
-                ? $"the pawn at {BoardGameComposer.TileName(pawn.X, pawn.Y, snapshot.OneDimensional)}"
-                : "the pawn off the board";
-            rows.Add(new Row($"Moves for {where}. Left returns to your pawns.",
-                adjust: direction => direction < 0 ? LeaveDrill(state) : null));
-
-            foreach (object tile in adapter.ValidMoveTiles(board, pawnHandle))
-            {
-                (int X, int Y) at = snapshot.Locate(tile);
-                string tileName = BoardGameComposer.TileName(at.X, at.Y, snapshot.OneDimensional);
-                object goal = tile;
-                rows.Add(new Row(
-                    $"Move to {tileName}",
-                    activateForResult: () => Commit(adapter, board, pawnHandle, goal, tileName, state, log),
-                    adjust: direction => direction < 0 ? LeaveDrill(state) : null));
-            }
-        }
-
-        private static string LeaveDrill(State state)
-        {
-            state.DrillPawn = null;
-            return "Your pawns.";
-        }
-
-        private static string Commit(
-            BoardGameAdapter adapter, object board, object pawn, object tile, string tileName, State state, LogService log)
-        {
-            if (!adapter.IsReady(board))
-            {
-                return "The board is not ready yet.";
-            }
-
-            if (!adapter.IsPlayersTurn(board))
-            {
-                return "Not your turn.";
-            }
-
-            // Re-validate against the live board: the list was built a keypress ago.
-            if (!adapter.ValidMoveTiles(board, pawn).Contains(tile))
-            {
-                state.DrillPawn = null;
-                return "That move is no longer available.";
-            }
-
-            if (!adapter.CommitMove(board, pawn, tile))
-            {
-                return "The move could not be made.";
-            }
-
-            state.DrillPawn = null;
-            log.Debug($"Board game move committed to {tileName}.");
-            return $"Moved to {tileName}.";
-        }
-
-        private static void AppendRemovalRows(
-            List<Row> rows, BoardGameAdapter adapter, object board, BoardSnapshot snapshot, List<object> removable)
-        {
-            rows.Add(new Row("Choose a pawn to remove from the board."));
-            foreach (object handle in removable)
-            {
-                BoardPawn? pawn = null;
-                foreach (BoardPawn candidate in snapshot.Pawns)
-                {
-                    if (ReferenceEquals(candidate.Handle, handle))
-                    {
-                        pawn = candidate;
-                        break;
-                    }
-                }
-
-                if (pawn == null)
-                {
-                    continue;
-                }
-
-                string tileName = BoardGameComposer.TileName(pawn.X, pawn.Y, snapshot.OneDimensional);
-                string side = pawn.Mine ? "yours" : "theirs";
-                rows.Add(new Row(
-                    $"Remove the pawn at {tileName}, {side}",
-                    activateForResult: () =>
-                    {
-                        if (!adapter.IsPlayersTurn(board))
-                        {
-                            return "Not your turn.";
-                        }
-
-                        return adapter.RemovePawn(board, handle)
-                            ? $"Removed the pawn at {tileName}."
-                            : "The pawn could not be removed.";
-                    }));
-            }
+                    string label = ReflectionAccess.ReadProperty<string>(viewModel, "RollDiceText", log) ?? "Roll the dice";
+                    bool canRoll = ReflectionAccess.ReadProperty<bool>(viewModel, "CanRoll", log);
+                    string dice = ReflectionAccess.ReadProperty<string>(viewModel, "DiceResult", log) ?? NoDice;
+                    return canRoll
+                        ? $"{label}, needed before you can move"
+                        : dice == NoDice ? $"{label}, not now" : $"{label}, rolled {dice}";
+                },
+                activateForResult: () => RollDice(viewModel, log) ?? "This game has no dice.",
+                item: () => viewModel);
         }
 
         private static string Instructions(object viewModel, LogService log)

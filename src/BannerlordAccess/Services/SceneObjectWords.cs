@@ -1,11 +1,13 @@
 namespace BannerlordAccess.Services
 {
     /// <summary>
-    /// Words for sittable scene objects as navigation targets (round 77). The seat's own
-    /// word comes from the game ("Chair", "Sofa", "Log", "Ground" by the chair's type);
-    /// the tavern board game's player seat is named for what it is for, since the sighted
-    /// player tells it apart by the board on the table; an occupied seat says so, as the
-    /// sighted player sees the occupant.
+    /// Words for sittable scene objects as navigation targets (rounds 77 and 78). The
+    /// seat's own word comes from the game ("Chair", "Sofa", "Log", "Ground" by the
+    /// chair's type); the tavern board game's player seat is named for what it is for,
+    /// since the sighted player tells it apart by the board on the table; an occupied
+    /// seat says so, as the sighted player sees the occupant; a seat a character is
+    /// walking to says "reserved" — the sighted player sees them heading for it, and
+    /// the game refuses the seat once they arrive.
     /// </summary>
     public static class SceneObjectWords
     {
@@ -15,12 +17,19 @@ namespace BannerlordAccess.Services
 
         public const string Occupied = "occupied";
 
-        public static string DescribeChair(string? description, bool boardGameSeat, bool occupied)
+        public const string Reserved = "reserved";
+
+        public static string DescribeChair(string? description, bool boardGameSeat, bool occupied, bool reserved)
         {
             string name = boardGameSeat
                 ? BoardGameSeat
                 : string.IsNullOrWhiteSpace(description) ? DefaultSeat : description!.Trim();
-            return occupied ? $"{name}, {Occupied}" : name;
+            if (occupied)
+            {
+                return $"{name}, {Occupied}";
+            }
+
+            return reserved ? $"{name}, {Reserved}" : name;
         }
     }
 }

@@ -24,7 +24,7 @@ namespace BannerlordAccess.Narration
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
             if (context?.Source?.ItemAt == null || context.Navigator == null
-                || context.Navigator.CurrentIndex < 0)
+                || context.Navigator.CurrentIndex < 0 || IsGridActive(context))
             {
                 return;
             }
@@ -73,13 +73,33 @@ namespace BannerlordAccess.Narration
             _screenReader.Announce("No encyclopedia entry here.", AnnouncementPriority.Interrupt);
         }
 
-        public void MoveNext() => MoveOrReread(navigator => navigator.MoveNext());
+        public void MoveNext()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null)
+            {
+                return;
+            }
+
+            if (TryGridGesture(context, grid => grid.MoveDown()))
+            {
+                return;
+            }
+
+            AnnounceMoveResult(context, navigator => navigator.MoveNext());
+        }
 
         public void MovePrevious()
         {
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
             if (context == null)
+            {
+                return;
+            }
+
+            if (TryGridGesture(context, grid => grid.MoveUp()))
             {
                 return;
             }
@@ -129,7 +149,7 @@ namespace BannerlordAccess.Narration
         {
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
-            if (context == null)
+            if (context == null || IsGridActive(context))
             {
                 return;
             }
@@ -143,7 +163,42 @@ namespace BannerlordAccess.Narration
                 && ReflectionAccess.Guard(_log, "list emptiness check", 0, () => context.Source?.Count() ?? 0) > 0;
         }
 
-        public void ReadCurrent() => MoveOrReread(navigator => navigator.ReadCurrent());
+        private static bool IsGridActive(NarrationContext context) => context.Grid != null && context.GridActive;
+
+        /// <summary>
+        /// A gesture that belongs to the context's grid cursor (round 78): when the
+        /// screen has a grid and the board, not its control list, holds focus, the
+        /// grid's spoken result is announced and the list is left alone.
+        /// </summary>
+        private bool TryGridGesture(NarrationContext context, Func<GridNavigator, string> gesture)
+        {
+            if (!IsGridActive(context))
+            {
+                return false;
+            }
+
+            string result = ReflectionAccess.Guard(
+                _log, "grid gesture", "The board could not be read.", () => gesture(context.Grid!));
+            _screenReader.Announce(result, AnnouncementPriority.Interrupt);
+            return true;
+        }
+
+        public void ReadCurrent()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null)
+            {
+                return;
+            }
+
+            if (TryGridGesture(context, grid => grid.Read()))
+            {
+                return;
+            }
+
+            AnnounceMoveResult(context, navigator => navigator.ReadCurrent());
+        }
 
         /// <summary>
         /// Left/Right: adjust the focused option's value and announce the new value.
@@ -155,6 +210,11 @@ namespace BannerlordAccess.Narration
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
             if (context == null)
+            {
+                return;
+            }
+
+            if (TryGridGesture(context, grid => direction < 0 ? grid.MoveLeft() : grid.MoveRight()))
             {
                 return;
             }
@@ -314,19 +374,31 @@ namespace BannerlordAccess.Narration
         {
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
-            if (context == null
-                || context.Descriptor.ItemInspect == null
-                || context.Source?.ItemAt == null || context.Navigator == null
-                || context.Navigator.CurrentIndex < 0)
+            if (context == null || context.Descriptor.ItemInspect == null)
             {
                 return;
             }
 
-            object? item = ReflectionAccess.Guard<object?>(
-                _log, "inspect item read", null, () => context.Source.ItemAt(context.Navigator.CurrentIndex));
-            if (item == null)
+            object? item;
+            if (IsGridActive(context))
             {
-                return;
+                // A board inspects as a whole (round 78): the screen's ViewModel is the item.
+                item = context.ViewModel;
+            }
+            else
+            {
+                if (context.Source?.ItemAt == null || context.Navigator == null
+                    || context.Navigator.CurrentIndex < 0)
+                {
+                    return;
+                }
+
+                item = ReflectionAccess.Guard<object?>(
+                    _log, "inspect item read", null, () => context.Source.ItemAt(context.Navigator.CurrentIndex));
+                if (item == null)
+                {
+                    return;
+                }
             }
 
             string? inspection = ReflectionAccess.Guard<string?>(_log, "item inspection", null,
@@ -343,7 +415,7 @@ namespace BannerlordAccess.Narration
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
             if (context == null || context.Source == null || context.Navigator == null
-                || context.Navigator.CurrentIndex < 0)
+                || context.Navigator.CurrentIndex < 0 || IsGridActive(context))
             {
                 return;
             }
@@ -396,6 +468,24 @@ namespace BannerlordAccess.Narration
             NarrationContext? context = AvailableTop();
             if (context == null)
             {
+                return;
+            }
+
+            if (context.Grid != null && IsListUsable(context))
+            {
+                // A board with a control list (round 78): Slash toggles between the two
+                // surfaces of the same screen before it cycles across stacked contexts.
+                context.GridActive = !context.GridActive;
+                if (context.GridActive)
+                {
+                    _screenReader.Announce("Board.", AnnouncementPriority.Interrupt);
+                }
+                else
+                {
+                    context.Navigator!.MoveToHeader();
+                    _screenReader.Announce("Controls. Down browses them.", AnnouncementPriority.Interrupt);
+                }
+
                 return;
             }
 

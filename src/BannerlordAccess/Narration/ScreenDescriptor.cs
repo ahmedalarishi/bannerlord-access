@@ -90,6 +90,15 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public Func<object, LogService, ListSource?>? CustomListSource { get; set; }
 
+        /// <summary>
+        /// Builds a two-dimensional surface for the screen (round 78, the tavern board
+        /// games): arrows move a cell cursor instead of a list, Space and Enter act on
+        /// the cell, Period inspects with the ViewModel as the item, and Slash switches
+        /// to the screen's control list (CustomListSource) and back when it has one.
+        /// The delegates re-read the live game per call.
+        /// </summary>
+        public Func<object, LogService, GridSource?>? CustomGridSource { get; set; }
+
         /// <summary>Optional bool property marking an item as the current selection, spoken as ", selected".</summary>
         public string? ItemSelectedProperty { get; set; }
 
@@ -429,7 +438,7 @@ namespace BannerlordAccess.Narration
         {
             void Problem(string text) => problems.Add(prefix + text);
 
-            bool hasList = ListPropertyName != null || CustomListSource != null
+            bool hasList = ListPropertyName != null || CustomListSource != null || CustomGridSource != null
                 || CompanionListEntries != null || TabbedOptions != null;
             bool hasItemOptions = ItemTextProperty != null || ItemDisabledProperty != null
                 || ItemEnabledProperty != null || ItemHiddenProperty != null

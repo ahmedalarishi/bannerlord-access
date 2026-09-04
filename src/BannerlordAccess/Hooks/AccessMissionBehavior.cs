@@ -69,6 +69,7 @@ namespace BannerlordAccess.Hooks
         private bool _itemEventsSubscribed;
         private Agent? _wieldSubscribedAgent;
         private IFocusable? _focusedObject;
+        private bool _focusedInteractable;
         private bool _stanceAnnouncePending;
         private bool _orderEventsSubscribed;
         private OrderController? _subscribedOrderController;
@@ -146,11 +147,20 @@ namespace BannerlordAccess.Hooks
                 }
 
                 _focusedObject = focusableObject;
+                _focusedInteractable = isInteractable;
 
-                // The game's own "you are looking at an interactable" moment.
+                // The game's own "you are looking at an interactable" moment. When the
+                // game itself judges the target non-interactable (a character mid-
+                // activity, a seat someone else holds) the sighted player sees no prompt;
+                // the word here is that missing prompt (round 78, the user's ask).
                 string? text = DescribeFocusable(focusableObject);
                 if (!string.IsNullOrWhiteSpace(text))
                 {
+                    if (!isInteractable)
+                    {
+                        text = focusableObject is Agent ? $"{text}, busy" : $"{text}, not available";
+                    }
+
                     _screenReader.Announce(text!, AnnouncementPriority.Normal);
                 }
             }
@@ -259,6 +269,7 @@ namespace BannerlordAccess.Hooks
             if (agent == Agent.Main && ReferenceEquals(_focusedObject, focusableObject))
             {
                 _focusedObject = null;
+                _focusedInteractable = false;
             }
         }
 
@@ -890,6 +901,11 @@ namespace BannerlordAccess.Hooks
                 {
                     _screenReader.Announce("Nothing to interact.", AnnouncementPriority.Normal);
                 }
+                else if (!_focusedInteractable)
+                {
+                    // The game ignores F on a non-interactable focus; say why (round 78).
+                    _screenReader.Announce(DescribeUnavailable(_focusedObject), AnnouncementPriority.Normal);
+                }
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X))
             {
@@ -1110,6 +1126,69 @@ namespace BannerlordAccess.Hooks
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Why F does nothing on the focused target: a character is busy — with what,
+        /// when the game's own agent behavior says (the tavern host bent over a board,
+        /// a patrolling guard, two townsfolk talking) — or an object is not available
+        /// (a seat someone else holds).
+        /// </summary>
+        private string DescribeUnavailable(IFocusable focusable)
+        {
+            string name = DescribeFocusable(focusable) ?? "That";
+            if (focusable is Agent agent)
+            {
+                return AgentActivityWords.DescribeBusy(name, DescribeAgentActivity(agent));
+            }
+
+            return $"{name} is not available.";
+        }
+
+        /// <summary>
+        /// The activity behind a busy character: the active behavior of the campaign
+        /// agent component's navigator (SandBox.CampaignAgentComponent.AgentNavigator
+        /// .GetActiveBehavior(), decompile-verified v1.4.8 — both public, reached by
+        /// name so the mod keeps zero SandBox references), then plain sitting.
+        /// </summary>
+        private string? DescribeAgentActivity(Agent agent)
+        {
+            try
+            {
+                foreach (AgentComponent component in agent.Components)
+                {
+                    if (component.GetType().Name != "CampaignAgentComponent")
+                    {
+                        continue;
+                    }
+
+                    object? navigator = BannerlordAccess.Narration.ReflectionAccess.ReadProperty<object>(
+                        component, "AgentNavigator", _log);
+                    object? behavior = navigator == null
+                        ? null
+                        : BannerlordAccess.Narration.ReflectionAccess.InvokeParameterlessFunction(
+                            navigator, "GetActiveBehavior", _log);
+                    string? words = AgentActivityWords.Describe(behavior?.GetType().Name);
+                    if (words != null)
+                    {
+                        return words;
+                    }
+
+                    if (behavior != null)
+                    {
+                        _log.Debug($"Busy character '{agent.Name}' has an unworded behavior: {behavior.GetType().Name}.");
+                    }
+
+                    break;
+                }
+
+                return agent.IsSitting() ? "sitting" : null;
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Reading a character's activity failed.", exception);
+                return null;
+            }
         }
 
         private static NavPlayerState? ReadPlayerState()

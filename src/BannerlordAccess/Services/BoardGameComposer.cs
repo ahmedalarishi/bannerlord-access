@@ -99,6 +99,55 @@ namespace BannerlordAccess.Services
             return $"{where}, {moves}";
         }
 
+        /// <summary>
+        /// A square under the grid cursor (round 78): its name, what stands on it, your
+        /// pawn's live move count, and the markers that make a move plannable — the
+        /// selected pawn, the squares it can reach, a placement square, a removable
+        /// pawn in Konane's opening. "C4, your pawn, 3 moves, selected"; "C5, empty,
+        /// move here".
+        /// </summary>
+        public static string DescribeCell(
+            int x, int y, bool oneDimensional, BoardPawn? occupant, int moveCount,
+            bool selected, bool moveTarget, bool placementTarget, bool removable)
+        {
+            var parts = new List<string> { TileName(x, y, oneDimensional) };
+            if (occupant == null)
+            {
+                parts.Add("empty");
+            }
+            else if (occupant.Mine)
+            {
+                parts.Add("your pawn");
+                parts.Add(moveCount == 0 ? "no moves" : moveCount == 1 ? "1 move" : $"{moveCount} moves");
+            }
+            else
+            {
+                parts.Add("opponent's pawn");
+            }
+
+            if (selected)
+            {
+                parts.Add("selected");
+            }
+
+            if (moveTarget)
+            {
+                parts.Add("move here");
+            }
+
+            if (placementTarget)
+            {
+                parts.Add("place here");
+            }
+
+            if (removable)
+            {
+                parts.Add("removable");
+            }
+
+            return string.Join(", ", parts);
+        }
+
         /// <summary>Row by row ("Row 1: A1 yours, E1 theirs. Row 2: empty.") or space by space for tracks.</summary>
         public static string DescribeBoard(IReadOnlyList<BoardPawn> pawns, int width, int height, bool oneDimensional)
         {

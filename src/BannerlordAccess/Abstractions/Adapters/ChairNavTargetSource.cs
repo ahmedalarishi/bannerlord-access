@@ -14,8 +14,10 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// "Ground" by ChairType — decompile-verified). The board game's player seat is the
     /// chair under the entity tagged "gambler_player" (MissionBoardGameLogic.AfterStart);
     /// the host's seat under "gambler_npc" has its standing points disabled for players
-    /// and is skipped like any other seat a player cannot use. Occupied seats say so.
-    /// Re-scans live per query.
+    /// and is skipped like any other seat a player cannot use. Occupied seats say so
+    /// (a standing point with a user), and a seat a character is walking to says
+    /// "reserved" (UsableMissionObject.HasAIMovingTo — the game refuses the seat to the
+    /// player once they arrive; round 78, the user's ask). Re-scans live per query.
     /// </summary>
     public sealed class ChairNavTargetSource : IMissionNavTargetSource
     {
@@ -66,7 +68,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                     string name = SceneObjectWords.DescribeChair(
                         machine.GetDescriptionText(default)?.ToString(),
                         HasTagInAncestry(entity, BoardGamePlayerSeatTag),
-                        IsOccupied(machine));
+                        IsOccupied(machine),
+                        IsReserved(machine));
                     into.Add(new NavTarget(
                         $"chair:{origin.x:F0}:{origin.y:F0}:{origin.z:F0}",
                         name,
@@ -98,6 +101,20 @@ namespace BannerlordAccess.Abstractions.Adapters
             foreach (StandingPoint point in machine.StandingPoints)
             {
                 if (point.HasUser)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>A character is on the way to sit here (the game's own AI reservation on the standing point).</summary>
+        private static bool IsReserved(UsableMachine machine)
+        {
+            foreach (StandingPoint point in machine.StandingPoints)
+            {
+                if (point.HasAIMovingTo)
                 {
                     return true;
                 }

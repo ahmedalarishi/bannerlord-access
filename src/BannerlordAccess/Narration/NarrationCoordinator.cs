@@ -54,6 +54,15 @@ namespace BannerlordAccess.Narration
             /// <summary>(index, direction) → new value text; present only for adjustable option lists.</summary>
             public Func<int, int, string?>? AdjustAt { get; set; }
 
+            /// <summary>The cell cursor of a screen with a grid (round 78, the board games).</summary>
+            public GridNavigator? Grid { get; set; }
+
+            /// <summary>
+            /// True while the grid, not the control list, owns the arrows; Slash toggles
+            /// it on screens that have both.
+            /// </summary>
+            public bool GridActive { get; set; }
+
             /// <summary>Extra announce parts describing the active tab, refreshed on switches.</summary>
             public List<string> TabParts { get; } = new List<string>();
 
@@ -321,6 +330,20 @@ namespace BannerlordAccess.Narration
                 if (source?.AdjustAt != null)
                 {
                     context.AdjustAt = source.AdjustAt; // custom Left/Right semantics (drilling)
+                }
+
+                if (descriptor.CustomGridSource != null)
+                {
+                    // A board (round 78): the grid takes the arrows first; the control
+                    // list, when there is one, is a Slash away.
+                    GridSource? grid = ReflectionAccess.Guard<GridSource?>(
+                        _log, $"grid source for '{descriptor.ScreenName}'", null,
+                        () => descriptor.CustomGridSource(dataSource, _log));
+                    if (grid != null)
+                    {
+                        context.Grid = new GridNavigator(grid);
+                        context.GridActive = true;
+                    }
                 }
             }
 

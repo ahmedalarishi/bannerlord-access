@@ -28,7 +28,12 @@ cached.
     search session; `Tabs` tab switching.
   - `ListNavigator.cs` and `ListSource.cs`: the cursor over a live list and the
     delegate contract a list must satisfy.
+  - `GridNavigator.cs` and `GridSource.cs`: the same pair for two-dimensional
+    surfaces (the board games): arrows move a cell cursor, Space and Enter act on
+    the cell, Slash switches to the screen's control list and back.
   - `PanelRow.cs`: the delegate-row plumbing for hand-built lists.
+  - `BoardGameNarration.cs`: the board games' grid and control list over
+    `BoardGameAdapter`.
   - `ViewModelListSourceFactory.cs`: builds a list source from descriptor names alone.
   - `ReflectionAccess.cs`: every reflection read, write, and invoke, always logged.
   - `MissionNavigator.cs` and `MapTravelNavigator.cs`: target cycling in missions
@@ -76,7 +81,8 @@ cached.
 2. Decompile the ViewModel and verify every property and method name you plan to use.
 3. Add a `registry.Register("<type full name>", new ScreenDescriptor("<spoken name>") { ... })`
    to the family file it belongs to. Prefer the declarative options; write a
-   `Create...Source` with `PanelRow` rows only for shapes the factory cannot express.
+   `Create...Source` with `PanelRow` rows only for shapes the factory cannot express,
+   and a `CustomGridSource` only for a genuinely two-dimensional surface.
 4. Add a test for any composition logic, then bump the count in
    `KnownScreensCatalogTests`. Two guards run on every build: the registry refuses a
    half-configured descriptor (`ScreenDescriptor.Validate` says what is wrong), and

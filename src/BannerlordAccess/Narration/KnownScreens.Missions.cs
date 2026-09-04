@@ -654,9 +654,13 @@ namespace BannerlordAccess.Narration
             // turn, dice and rules; the board itself is read live from the mission's
             // MissionBoardGameLogic, and a move commits through the game's own
             // SelectedUnit + MovePawnToTile sequence — exactly what the mouse handler
-            // and the AI run (decompile-verified). The turn text re-announces on every
-            // switch with the board changes since the last announcement (the opponent's
-            // move made audible); Escape is the game's forfeit, with its confirm inquiry.
+            // and the AI run (decompile-verified). Round 78 (user design): the board is
+            // a GRID — arrows walk the squares chess-style, every square says what is on
+            // it, Space selects a pawn and then a marked square to move — and the
+            // controls (status, dice, rules, forfeit) are the list behind Slash. The
+            // turn text re-announces on every switch with the board changes since the
+            // last announcement (the opponent's move made audible); Escape is the
+            // game's forfeit, with its confirm inquiry.
             registry.Register(
                 "SandBox.ViewModelCollection.BoardGame.BoardGameVM",
                 new ScreenDescriptor("Board game")
@@ -665,8 +669,8 @@ namespace BannerlordAccess.Narration
                     AnnounceBody = BoardGameNarration.AnnounceBody,
                     ReannounceOnPropertyChange = new[] { "TurnOwnerText", "DiceResult" },
                     AttachHint = BoardGameNarration.Hint,
+                    CustomGridSource = BoardGameNarration.CreateGrid,
                     CustomListSource = BoardGameNarration.CreateSource,
-                    AdjustRebuildsList = true,
                     ItemInspect = BoardGameNarration.Inspect,
                 });
 

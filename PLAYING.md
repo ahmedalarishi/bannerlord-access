@@ -120,7 +120,7 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 
 - Right bracket: select the next target, nearest first. When the route to it bends, the announcement gives the turn first and then the walking total, for example "Ranged Training, path: right, 40 degrees, 8 meters to the turn, 62 meters to go, 2 of 4." When the route is a straight shot, it sounds the classic way: "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4." If no walkable route exists, it says "No walkable path found" after the straight-line reading.
 - Left bracket: previous target.
-- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", and an occupied seat says so), Items (weapons lying in the world, by name), and Characters (people nearby, by name).
+- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", a seat someone is sitting on says "occupied", and one someone is walking to says "reserved"), Items (weapons lying in the world, by name), and Characters (people nearby, by name).
 - Quest markers: in towns, villages and castles, the game floats quest icons over the people and places a quest involves, the same icons sighted players see when they hold Alt. Those become the Quest markers category, first in the list, each read with its meaning: "Headman Ruvis, your quest giver", "Gate, part of your quest", "Tavern keeper, quest available", or "main story quest". The category is empty (and skipped) when nothing in the scene has a quest marker.
 - M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again.
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming.
@@ -141,7 +141,7 @@ Your character moves with W A S D relative to where the camera faces, so turning
 
 ## Missions: items and equipment
 
-- When you look straight at an item or an interactable object, its name is announced. F is the game's own interact key.
+- When you look straight at an item, an interactable object, or a person, its name is announced. F is the game's own interact key. When the game will not let you interact right now, the name carries the reason the sighted player sees as a missing prompt: a person reads "Sarkan, busy" and a seat "Chair, not available". Pressing F on them says what is going on, for example "Sarkan is busy, playing a board game." or "Townsman is busy, talking."; a person the game has no words for is just "busy". F with nothing in focus says "Nothing to interact."
 - P: pick up the nearest item within reach, about 3 meters. No aiming needed.
 - B: wield the next weapon you are carrying. Use this after picking things up, because picked weapons go to your back or belt, not your hands.
 - Q: read your hands and inventory, for example "Wielding Practice Sword. Offhand: Board Shield. Carrying: Wooden Sword."
@@ -358,31 +358,41 @@ Out" quest asks you to play one). Talk to the host and agree to a game. The host
 walks to their chair, and you must take the seat across the board: press Shift plus
 right bracket until you hear "Objects", right bracket to "Board game seat", M to
 face the path, walk up to it, and press F when "Chair" is announced. "Sitting."
-confirms it, and F again gets you up ("Standing up."). Once the host is seated too,
-the board screen opens on its own as a list:
+confirms it, and F again gets you up ("Standing up."). If the host reads "busy,
+playing a board game" when you look at them, the game is already on and only
+waiting for you to sit. Once both of you are seated, the board screen opens on its
+own, and the board itself is under the arrow keys:
 
-- The first line is the state: whose turn it is, which game ("Tablut against Sarkan,
-  bet 50 denars"). In games with dice, a "Roll the dice" line follows; Space rolls,
-  and the result is announced when it lands ("Dice 3").
-- Then your pawns, one per line, with their square and how many moves the game
-  allows them right now: "Pawn at C4, 3 moves". Squares are named like chess:
-  columns are letters from A, rows are numbers from 1, so C4 is the third column,
-  fourth row. On the one-line track games (Puluc, MuTorere) squares are "space 1",
-  "space 2" and so on. In games that start by placing pawns (Seega, BaghChal), an
-  unplaced pawn reads "Pawn off the board, 12 placements".
-- Right on one of your pawns lists its moves: "Move to C5", "Move to D4". Space
-  makes the move ("Moved to C5"). Left returns to your pawns without moving.
-- The opponent's pawns follow yours, read-only: "Opponent pawn at E5".
-- "How to play": Space reads the game's own rules pages.
-- "Forfeit the game": Space asks for confirmation (Escape does the same).
-- Period on any line reads the whole board, row by row: "Row 1: A1 yours, E1 theirs.
-  Row 2: empty."
+- The board is a grid named like chess: columns are letters from A on the left,
+  rows are numbers from 1 at the bottom, so C4 is the third column, fourth row.
+  Right and Left move along a row, Up and Down move between rows, and every square
+  you land on says what is there: "C4, your pawn, 3 moves", "D4, empty", "E5,
+  opponent's pawn". The first arrow press reads the square you start on, A1. At an
+  edge the square repeats with "edge", so the board's size is easy to feel out. The
+  one-line track games (Puluc, MuTorere) use Right and Left only, with squares
+  named "space 1", "space 2" and so on.
+- Space on one of your pawns selects it and names its moves: "Selected C4, 2 moves:
+  C5, D4." Walk to one of those squares (it now reads "move here") and press Space
+  again to make the move ("Moved to C5"). Space on the selected pawn again clears
+  the selection; Space on another of your pawns selects that one instead. A wrong
+  square says "Not a move for the selected pawn."
+- In games that start by placing pawns (Seega, BaghChal), empty squares you may use
+  read "place here" and Space places a pawn there. In Konane's opening, where a pawn
+  comes off the board before any move, the removable pawns read "removable" and
+  Space removes one.
+- Enter rolls the dice in games with dice; the result is announced when it lands
+  ("Dice 3"). Your pawns show no moves until you have rolled.
+- Period reads the whole board, row by row: "Row 1: A1 yours, E1 theirs. Row 2:
+  empty." Home reads the state: whose turn it is and which game ("Your turn. Tablut
+  against Sarkan, bet 50 denars").
+- Slash switches to the controls list: the state line, the dice line, "How to play"
+  (Space reads the game's own rules pages) and "Forfeit the game" (Space, with the
+  game's confirmation; Escape does the same from anywhere). Slash again returns to
+  the board, where your square is remembered.
 
 After each turn the screen re-announces itself with what changed on the board, so
 the opponent's move is never silent: "Board game. Your turn. Opponent moved from B2
 to B3." Captures are announced the same way ("Your pawn at C3 was captured").
-Konane's opening, where a pawn is removed before any move, lists the removable pawns
-instead; Space removes one.
 
 Not covered yet: Seega's blocked-pawn stage (when you have no legal move the game
 lets you remove a pawn of the opponent's by clicking it), and stacked pawns in
