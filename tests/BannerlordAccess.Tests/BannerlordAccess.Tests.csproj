@@ -17,4 +17,26 @@
     <ProjectReference Include="..\..\src\BannerlordAccess\BannerlordAccess.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The catalog contract test inspects the game's reference assemblies (metadata only,
+         pinned to the same GameVersion as the mod) through MetadataLoadContext: every
+         property, field, and method name a registration declares must exist on the real
+         ViewModel type. A game update that renames a member then fails a test here instead
+         of a play session in the field. -->
+    <PackageReference Include="System.Reflection.MetadataLoadContext" Version="8.0.1" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Core" Version="$(GameVersion)" GeneratePathProperty="true" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.Native" Version="$(GameVersion)" GeneratePathProperty="true" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.SandBox" Version="$(GameVersion)" GeneratePathProperty="true" PrivateAssets="all" />
+    <PackageReference Include="Bannerlord.ReferenceAssemblies.StoryMode" Version="$(GameVersion)" GeneratePathProperty="true" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Reference assemblies are compile-only assets; copy them beside the tests so the
+         contract test can open them by path. They are never loaded for execution. -->
+    <None Include="$(PkgBannerlord_ReferenceAssemblies_Core)\ref\net472\*.dll;$(PkgBannerlord_ReferenceAssemblies_Native)\ref\net472\*.dll;$(PkgBannerlord_ReferenceAssemblies_SandBox)\ref\net472\*.dll;$(PkgBannerlord_ReferenceAssemblies_StoryMode)\ref\net472\*.dll"
+          Link="GameReferenceAssemblies\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          Visible="false" />
+  </ItemGroup>
+
 </Project>

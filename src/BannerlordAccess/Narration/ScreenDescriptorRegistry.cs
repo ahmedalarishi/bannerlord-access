@@ -15,6 +15,16 @@ namespace BannerlordAccess.Narration
 
         public void Register(string viewModelTypeFullName, ScreenDescriptor descriptor, bool overwrite = false)
         {
+            // Half-configured descriptors used to register fine and stay inert in the game;
+            // now they fail here — and the catalog test registers every screen per build.
+            IReadOnlyList<string> problems = descriptor.Validate();
+            if (problems.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"Descriptor '{descriptor.ScreenName}' for '{viewModelTypeFullName}' is invalid: "
+                    + string.Join(" ", problems));
+            }
+
             if (!overwrite && _descriptorsByTypeFullName.ContainsKey(viewModelTypeFullName))
             {
                 throw new InvalidOperationException(

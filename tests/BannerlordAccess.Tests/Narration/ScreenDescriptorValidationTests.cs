@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using BannerlordAccess.Narration;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// A descriptor is data, and half-configured data used to be silently inert: a
+    /// detail property without a selected-property, a popup descriptor without its
+    /// property, a back method without a companion. Validation names every dead or
+    /// contradictory combination, and the registry refuses such a descriptor at
+    /// registration time — which the catalog test runs on every build, so an invalid
+    /// screen can never reach the game.
+    /// </summary>
+    public class ScreenDescriptorValidationTests
+    {
+        private static IReadOnlyList<string> Problems(ScreenDescriptor descriptor) => descriptor.Validate();
+
+        private static ScreenDescriptor ListScreen() => new ScreenDescriptor("List")
+        {
+            ListPropertyName = "Items",
+            ItemTextProperty = "Name",
+        };
+
+        [Fact]
+        public void AWellFormedListScreenHasNoProblems()
+        {
+            var descriptor = new ScreenDescriptor("Menu")
+            {
+                AnnounceProperties = new[] { "Title" },
+                AttachHint = "Up and down browse.",
+                ListPropertyName = "MenuItems",
+                ItemTextProperty = "ActionText",
+                ItemDisabledProperty = "IsDisabled",
+                ItemActivateMethod = "ExecuteAction",
+                ItemSelectedProperty = "IsSelected",
+                ItemDetailProperties = new[] { "DescriptionText" },
+                AnnounceCurrentAfterActivate = true,
+            };
+
+            Assert.Empty(Problems(descriptor));
+        }
+
+        [Fact]
+        public void AWellFormedPopupAndOverlayHaveNoProblems()
+        {
+            var popup = new ScreenDescriptor("Notice")
+            {
+                AnnounceProperties = new[] { "NoticeContentText" },
+                ActivateMethod = "ExecuteCloseNotice",
+                PopContextOnActivate = true,
+            };
+            var overlay = new ScreenDescriptor("Objective")
+            {
+                IsOverlay = true,
+                ReannounceOnPropertyChange = new[] { "Text" },
+                OverlayComposer = (vm, log) => "Objective.",
+                OverlayModalProperty = "IsShown",
+                OverlayActivateMethod = "ExecuteClose",
+            };
+            var companion = new ScreenDescriptor("Bar") { CompanionName = "Bar" };
+
+            Assert.Empty(Problems(popup));
+            Assert.Empty(Problems(overlay));
+            Assert.Empty(Problems(companion));
+        }
+
+        [Fact]
+        public void DetailPropertiesNeedASelectedProperty()
+        {
+            var descriptor = ListScreen();
+            descriptor.ItemDetailProperties = new[] { "DescriptionText" };
+
+            Assert.Contains(Problems(descriptor), p => p.Contains("ItemDetailProperties") && p.Contains("ItemSelectedProperty"));
+        }
+
+        [Fact]
+        public void AnActivationPopupNeedsBothItsPropertyAndItsDescriptor()
+        {
+            var propertyOnly = ListScreen();
+            propertyOnly.ActivationPopupProperty = "CardSelectionPopup";
+            var descriptorOnly = ListScreen();
+            descriptorOnly.ActivationPopupDescriptor = new ScreenDescriptor("Selection") { ListPropertyName = "Items", ItemTextProperty = "Title" };
+
+            Assert.Contains(Problems(propertyOnly), p => p.Contains("ActivationPopupDescriptor"));
+            Assert.Contains(Problems(descriptorOnly), p => p.Contains("ActivationPopupProperty"));
+        }
+
+        [Fact]
+        public void BackNeedsACompanion_AndTheCompanionNeedsAMethod()
+        {
+            var methodOnly = ListScreen();
+            methodOnly.BackMethod = "ExecuteBack";
+            var companionOnly = ListScreen();
+            companionOnly.BackCompanionName = "Bar";
+            var enabledOnly = ListScreen();
+            enabledOnly.BackEnabledProperty = "IsBackEnabled";
+
+            Assert.Contains(Problems(methodOnly), p => p.Contains("BackCompanionName"));
+            Assert.Contains(Problems(companionOnly), p => p.Contains("BackMethod"));
+            Assert.Contains(Problems(enabledOnly), p => p.Contains("BackEnabledProperty"));
+        }
+
+        [Fact]
+        public void OverlayOptionsBelongToOverlays()
+        {
+            var composerOnNonOverlay = new ScreenDescriptor("X") { OverlayComposer = (vm, log) => null };
+            var modalHalf = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null, OverlayModalProperty = "IsShown" };
+            var mute = new ScreenDescriptor("X") { IsOverlay = true };
+            var overlayWithList = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null, ListPropertyName = "Items" };
+            var auxiliaryOverlay = new ScreenDescriptor("X") { IsOverlay = true, IsAuxiliary = true, OverlayComposer = (vm, log) => null };
+
+            Assert.Contains(Problems(composerOnNonOverlay), p => p.Contains("IsOverlay"));
+            Assert.Contains(Problems(modalHalf), p => p.Contains("OverlayActivateMethod"));
+            Assert.Contains(Problems(mute), p => p.Contains("composer"));
+            Assert.Contains(Problems(overlayWithList), p => p.Contains("ListPropertyName"));
+            Assert.Contains(Problems(auxiliaryOverlay), p => p.Contains("IsAuxiliary"));
+        }
+
+        [Fact]
+        public void TabMethodsComeInPairs_AndExcludeTheOptionsHost()
+        {
+            var nextOnly = ListScreen();
+            nextOnly.TabNextMethod = "SelectNextTab";
+            var announceOnly = ListScreen();
+            announceOnly.TabAnnounce = (vm, log) => "Body";
+            var both = ListScreen();
+            both.TabbedOptions = new TabbedOptionsDescriptor();
+            both.TabNextMethod = "SelectNextTab";
+            both.TabPreviousMethod = "SelectPreviousTab";
+
+            Assert.Contains(Problems(nextOnly), p => p.Contains("TabPreviousMethod"));
+            Assert.Contains(Problems(announceOnly), p => p.Contains("TabAnnounce"));
+            Assert.Contains(Problems(both), p => p.Contains("TabbedOptions"));
+        }
+
+        [Fact]
+        public void EchoModifiersNeedAnEchoProperty()
+        {
+            var descriptor = new ScreenDescriptor("Dialog") { TextEchoObfuscatedProperty = "IsInputObfuscated" };
+
+            Assert.Contains(Problems(descriptor), p => p.Contains("TextEchoProperty"));
+        }
+
+        [Fact]
+        public void ContradictoryPairsAreRefused()
+        {
+            var twoActivations = ListScreen();
+            twoActivations.ItemActivateMethod = "Execute";
+            twoActivations.ItemActivateToggleProperty = "IsSelected";
+            var twoSources = ListScreen();
+            twoSources.CustomListSource = (vm, log) => null;
+            var twoFlags = ListScreen();
+            twoFlags.ItemDisabledProperty = "IsDisabled";
+            twoFlags.ItemEnabledProperty = "IsEnabled";
+            var twoHints = ListScreen();
+            twoHints.AttachHint = "Fixed.";
+            twoHints.DynamicAttachHint = (vm, log) => "Live.";
+
+            Assert.Contains(Problems(twoActivations), p => p.Contains("ItemActivateToggleProperty"));
+            Assert.Contains(Problems(twoSources), p => p.Contains("CustomListSource"));
+            Assert.Contains(Problems(twoFlags), p => p.Contains("ItemEnabledProperty"));
+            Assert.Contains(Problems(twoHints), p => p.Contains("DynamicAttachHint"));
+        }
+
+        [Fact]
+        public void ItemOptionsNeedAList()
+        {
+            var textOnly = new ScreenDescriptor("X") { ItemTextProperty = "Name" };
+            var digits = new ScreenDescriptor("X") { DigitItemActivation = true };
+            var right = new ScreenDescriptor("X") { RightActivatesItem = true };
+            var focus = new ScreenDescriptor("X") { ItemFocusMethod = "ExecuteSelection" };
+            var inspect = new ScreenDescriptor("X") { ItemInspect = (item, log) => null };
+            var reread = new ScreenDescriptor("X") { AnnounceCurrentAfterActivate = true };
+
+            foreach (ScreenDescriptor descriptor in new[] { textOnly, digits, right, focus, inspect, reread })
+            {
+                Assert.Contains(Problems(descriptor), p => p.Contains("no list"));
+            }
+        }
+
+        [Fact]
+        public void ListsSatisfyTheItemOptions_ThroughEveryListShape()
+        {
+            var custom = new ScreenDescriptor("X") { CustomListSource = (vm, log) => null, ItemFocusMethod = "OnSelect" };
+            var companions = new ScreenDescriptor("X")
+            {
+                CompanionListEntries = new[] { ("Forward", "Bar", "ExecuteForward", (string?)"IsForwardEnabled") },
+                RightActivatesItem = true,
+            };
+            var tabbed = new ScreenDescriptor("X") { TabbedOptions = new TabbedOptionsDescriptor(), AnnounceCurrentAfterActivate = true };
+
+            Assert.Empty(Problems(custom));
+            Assert.Empty(Problems(companions));
+            Assert.Empty(Problems(tabbed));
+        }
+
+        [Fact]
+        public void ScreenLevelActivationAndListsAreExclusive()
+        {
+            var popWithoutMethod = new ScreenDescriptor("X") { PopContextOnActivate = true };
+            var methodWithList = ListScreen();
+            methodWithList.ActivateMethod = "ExecuteClose";
+
+            Assert.Contains(Problems(popWithoutMethod), p => p.Contains("ActivateMethod"));
+            Assert.Contains(Problems(methodWithList), p => p.Contains("ActivateMethod"));
+        }
+
+        [Fact]
+        public void ACompanionCarriesNothingElse()
+        {
+            var descriptor = new ScreenDescriptor("Bar") { CompanionName = "Bar", AttachHint = "Never spoken." };
+
+            Assert.Contains(Problems(descriptor), p => p.Contains("CompanionName"));
+        }
+
+        [Fact]
+        public void ChildRoutingNeedsAConsumer()
+        {
+            var descriptor = ListScreen();
+            descriptor.ChildViewModelProperties = new[] { "DialogController" };
+
+            Assert.Contains(Problems(descriptor), p => p.Contains("ChildViewModelProperties"));
+
+            descriptor.ReannounceOnPropertyChange = new[] { "DialogText" };
+            Assert.Empty(Problems(descriptor));
+        }
+
+        [Fact]
+        public void NestedPopupDescriptorsAreValidatedToo()
+        {
+            var host = ListScreen();
+            host.ActivationPopupProperty = "Popup";
+            host.ActivationPopupDescriptor = new ScreenDescriptor("Popup") { ItemTextProperty = "Title" };
+            var kingdom = ListScreen();
+            kingdom.AutoPopups = new[] { ("Decision", "IsActive", new ScreenDescriptor("Decision") { BackMethod = "ExecuteBack" }) };
+            kingdom.ChildViewModelProperties = new[] { "Decision" };
+
+            Assert.Contains(Problems(host), p => p.Contains("ActivationPopupDescriptor") && p.Contains("no list"));
+            Assert.Contains(Problems(kingdom), p => p.Contains("AutoPopups") && p.Contains("BackCompanionName"));
+        }
+
+        [Fact]
+        public void TheRegistryRefusesAnInvalidDescriptor_NamingTheScreen()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            var invalid = new ScreenDescriptor("Broken") { ItemTextProperty = "Name" };
+
+            var error = Assert.Throws<InvalidOperationException>(
+                () => registry.Register("Game.BrokenVM", invalid));
+
+            Assert.Contains("Game.BrokenVM", error.Message);
+            Assert.Contains("no list", error.Message);
+        }
+    }
+}

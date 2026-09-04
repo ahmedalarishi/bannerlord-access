@@ -409,6 +409,189 @@ namespace BannerlordAccess.Narration
         /// row). Quietly skipped for items without the method (group headers).
         /// </summary>
         public string? ItemFocusMethod { get; set; }
+
+        /// <summary>
+        /// Names every dead or contradictory combination of options — a detail property
+        /// without a selected-property, a popup descriptor without its property, a back
+        /// method without a companion, item options on a screen with no list. Such
+        /// descriptors used to be silently inert. The registry refuses one with problems,
+        /// and the catalog test registers every screen on every build, so an invalid
+        /// screen fails a test instead of staying quiet in the game.
+        /// </summary>
+        public IReadOnlyList<string> Validate()
+        {
+            var problems = new List<string>();
+            Validate(problems, string.Empty);
+            return problems;
+        }
+
+        private void Validate(List<string> problems, string prefix)
+        {
+            void Problem(string text) => problems.Add(prefix + text);
+
+            bool hasList = ListPropertyName != null || CustomListSource != null
+                || CompanionListEntries != null || TabbedOptions != null;
+            bool hasItemOptions = ItemTextProperty != null || ItemDisabledProperty != null
+                || ItemEnabledProperty != null || ItemHiddenProperty != null
+                || ItemDisabledDetailProperty != null || ItemActivateMethod != null
+                || ItemActivateToggleProperty != null || ItemTextSecondaryProperty != null
+                || ItemTextExtraParts != null || ItemFlagSuffixes != null
+                || ItemSelectedProperty != null || ItemDetailProperties.Count > 0
+                || ItemActivateAnnounceProperties.Count > 0 || ItemFocusMethod != null
+                || ItemInspect != null || ItemAlternateAction != null
+                || ItemEncyclopediaMethod != null || ItemEncyclopediaLinkProperty != null
+                || ItemEncyclopediaLink != null || DigitItemActivation || RightActivatesItem
+                || AnnounceCurrentAfterActivate || AdjustRebuildsList || AdjustMagnitudes
+                || ActivateAnnounceScreenProperties.Count > 0
+                || ActivationPopupProperty != null || ActivationPopupDescriptor != null;
+
+            if (CompanionName != null)
+            {
+                // A companion never speaks or navigates: everything else is dead.
+                if (hasList || hasItemOptions || IsOverlay || IsAuxiliary
+                    || AnnounceProperties.Count > 0 || AttachHint != null || DynamicAttachHint != null
+                    || ActivateMethod != null || ReannounceOnPropertyChange.Count > 0
+                    || TextEchoProperty != null || BackCompanionName != null || AutoPopups != null
+                    || TabNextMethod != null || OverlayComposer != null || OverlayAttachComposer != null)
+                {
+                    Problem("CompanionName makes this a silent companion; every other option is dead.");
+                }
+
+                return;
+            }
+
+            if (hasItemOptions && !hasList)
+            {
+                Problem("Item options are set but the screen has no list "
+                    + "(ListPropertyName, CustomListSource, CompanionListEntries, or TabbedOptions).");
+            }
+
+            if (ListPropertyName != null && CustomListSource != null)
+            {
+                Problem("ListPropertyName and CustomListSource are both set; CustomListSource wins and ListPropertyName is dead.");
+            }
+
+            if (ItemActivateMethod != null && ItemActivateToggleProperty != null)
+            {
+                Problem("ItemActivateMethod and ItemActivateToggleProperty are both set; the toggle wins and the method is dead.");
+            }
+
+            if (ItemDisabledProperty != null && ItemEnabledProperty != null)
+            {
+                Problem("ItemDisabledProperty and ItemEnabledProperty contradict each other.");
+            }
+
+            if (ItemDetailProperties.Count > 0 && ItemSelectedProperty == null)
+            {
+                Problem("ItemDetailProperties need ItemSelectedProperty; details speak only for the selected item.");
+            }
+
+            if ((ActivationPopupProperty == null) != (ActivationPopupDescriptor == null))
+            {
+                Problem("ActivationPopupProperty and ActivationPopupDescriptor must be set together.");
+            }
+
+            if (BackMethod != null && BackCompanionName == null)
+            {
+                Problem("BackMethod needs BackCompanionName.");
+            }
+
+            if (BackCompanionName != null && BackMethod == null)
+            {
+                Problem("BackCompanionName needs BackMethod.");
+            }
+
+            if (BackEnabledProperty != null && BackCompanionName == null)
+            {
+                Problem("BackEnabledProperty needs BackCompanionName.");
+            }
+
+            if (!IsOverlay
+                && (OverlayComposer != null || OverlayAttachComposer != null
+                    || OverlayModalProperty != null || OverlayActivateMethod != null))
+            {
+                Problem("Overlay options need IsOverlay.");
+            }
+
+            if (IsOverlay)
+            {
+                if (OverlayComposer == null && OverlayAttachComposer == null)
+                {
+                    Problem("An overlay with no composer can never speak (OverlayComposer or OverlayAttachComposer).");
+                }
+
+                if ((OverlayModalProperty == null) != (OverlayActivateMethod == null))
+                {
+                    Problem("OverlayModalProperty and OverlayActivateMethod must be set together.");
+                }
+
+                if (hasList || hasItemOptions)
+                {
+                    Problem("An overlay never navigates; ListPropertyName and item options are dead on it.");
+                }
+
+                if (IsAuxiliary)
+                {
+                    Problem("IsOverlay and IsAuxiliary contradict each other.");
+                }
+
+                if (ActivateMethod != null)
+                {
+                    Problem("ActivateMethod is dead on an overlay; use OverlayActivateMethod.");
+                }
+            }
+
+            if ((TabNextMethod == null) != (TabPreviousMethod == null))
+            {
+                Problem("TabNextMethod and TabPreviousMethod must be set together.");
+            }
+
+            if (TabAnnounce != null && TabNextMethod == null)
+            {
+                Problem("TabAnnounce needs TabNextMethod and TabPreviousMethod.");
+            }
+
+            if (TabbedOptions != null && TabNextMethod != null)
+            {
+                Problem("TabbedOptions and TabNextMethod are exclusive tab mechanisms.");
+            }
+
+            if (TextEchoProperty == null && (TextEchoObfuscatedProperty != null || TextEchoValidationProperty != null))
+            {
+                Problem("TextEchoObfuscatedProperty and TextEchoValidationProperty need TextEchoProperty.");
+            }
+
+            if (AttachHint != null && DynamicAttachHint != null)
+            {
+                Problem("AttachHint and DynamicAttachHint are both set; DynamicAttachHint wins and AttachHint is dead.");
+            }
+
+            if (PopContextOnActivate && ActivateMethod == null)
+            {
+                Problem("PopContextOnActivate needs ActivateMethod.");
+            }
+
+            if (ActivateMethod != null && hasList)
+            {
+                Problem("ActivateMethod is dead on a screen with a list; Enter activates the focused item instead.");
+            }
+
+            if (ChildViewModelProperties.Count > 0 && ReannounceOnPropertyChange.Count == 0
+                && TextEchoProperty == null && AutoPopups == null)
+            {
+                Problem("ChildViewModelProperties route change events, but nothing consumes them "
+                    + "(ReannounceOnPropertyChange, TextEchoProperty, or AutoPopups).");
+            }
+
+            ActivationPopupDescriptor?.Validate(problems, prefix + "ActivationPopupDescriptor: ");
+            if (AutoPopups != null)
+            {
+                foreach ((_, _, ScreenDescriptor popup) in AutoPopups)
+                {
+                    popup.Validate(problems, prefix + "AutoPopups: ");
+                }
+            }
+        }
     }
 
     /// <summary>

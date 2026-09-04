@@ -249,13 +249,15 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(before, _screenReader.Announced.Count);
         }
 
+        // A static AttachHint beside a DynamicAttachHint is refused at registration now
+        // (the dynamic one always won, leaving the static text dead — see
+        // ScreenDescriptorValidationTests); the live hint alone is the contract.
         [Fact]
-        public void DynamicAttachHint_ReadsLiveState_AndOverridesStaticHint()
+        public void DynamicAttachHint_ReadsLiveState()
         {
             _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Dialog")
             {
                 AnnounceProperties = new[] { "NoticeContentText" },
-                AttachHint = "Static hint that must not be used.",
                 DynamicAttachHint = (vm, log) => "Press Enter for Yes, or Escape for No.",
             });
             var coordinator = CreateCoordinator();

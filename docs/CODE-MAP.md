@@ -69,7 +69,10 @@ cached.
    to the family file it belongs to. Prefer the declarative options; write a
    `Create...Source` with `PanelRow` rows only for shapes the factory cannot express.
 4. Add a test for any composition logic, then bump the count in
-   `KnownScreensCatalogTests`.
+   `KnownScreensCatalogTests`. Two guards run on every build: the registry refuses a
+   half-configured descriptor (`ScreenDescriptor.Validate` says what is wrong), and
+   `KnownScreensContractTests` checks every declared name against the game's
+   reference assemblies, so a typo or a renamed game member fails a test.
 5. Document keys and behavior in `PLAYING.md`.
 
 ## Where to look for

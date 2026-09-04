@@ -1,0 +1,488 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using BannerlordAccess.Narration;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// The contract between the screen catalog and the game: every property, field, and
+    /// method name a registration declares must exist on the real ViewModel type. The
+    /// game's reference assemblies (metadata only, pinned to the mod's GameVersion, private
+    /// members included) are opened through MetadataLoadContext — nothing is executed. A
+    /// game update that renames a member fails here, on the build after the version bump,
+    /// instead of surfacing as warnings in a field log. Names inside hand-built list
+    /// sources are beyond this test; the declarative surface is what it covers.
+    /// </summary>
+    public sealed class KnownScreensContractTests : IDisposable
+    {
+        private const BindingFlags Declared =
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+
+        private readonly MetadataLoadContext _context;
+        private readonly List<Assembly> _gameAssemblies = new List<Assembly>();
+        private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
+        private readonly Dictionary<string, string> _companionTypeNames = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        public KnownScreensContractTests()
+        {
+            string directory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "GameReferenceAssemblies");
+            Assert.True(Directory.Exists(directory), $"Reference assemblies were not copied beside the tests: {directory}");
+
+            // One path per simple assembly name: the game's set first, then the framework's
+            // (mscorlib and friends) for the base types the ViewModels derive from.
+            var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string path in Directory.GetFiles(directory, "*.dll"))
+            {
+                paths[Path.GetFileName(path)] = path;
+            }
+
+            foreach (string path in Directory.GetFiles(RuntimeEnvironment.GetRuntimeDirectory(), "*.dll"))
+            {
+                if (!paths.ContainsKey(Path.GetFileName(path)))
+                {
+                    paths[Path.GetFileName(path)] = path;
+                }
+            }
+
+            _context = new MetadataLoadContext(new PathAssemblyResolver(paths.Values), "mscorlib");
+            foreach (string path in Directory.GetFiles(directory, "*.dll"))
+            {
+                try
+                {
+                    _gameAssemblies.Add(_context.LoadFromAssemblyPath(path));
+                }
+                catch (BadImageFormatException)
+                {
+                    // Not a managed assembly; nothing to inspect.
+                }
+            }
+
+            KnownScreens.RegisterAll(_registry);
+            foreach (string typeName in _registry.RegisteredTypeNames)
+            {
+                string? companion = _registry.Find(typeName)?.CompanionName;
+                if (companion != null)
+                {
+                    _companionTypeNames[companion] = typeName;
+                }
+            }
+        }
+
+        public void Dispose() => _context.Dispose();
+
+        [Fact]
+        public void TheCheckerCatchesAMissingMember()
+        {
+            var problems = new List<string>();
+            Type host = FindType("TaleWorlds.MountAndBlade.ViewModelCollection.InitialMenu.InitialMenuVM")!;
+
+            CheckDescriptor(host, new ScreenDescriptor("Probe")
+            {
+                AnnounceProperties = new[] { "NoSuchProperty" },
+                ListPropertyName = "MenuOptions",
+                ItemTextProperty = "NameText",
+                ItemActivateMethod = "NoSuchMethod",
+            }, problems);
+
+            Assert.Contains(problems, p => p.Contains("NoSuchProperty"));
+            Assert.Contains(problems, p => p.Contains("NoSuchMethod"));
+            Assert.Equal(2, problems.Count);
+        }
+
+        [Fact]
+        public void EveryDeclaredMemberExistsOnTheRealViewModel()
+        {
+            var problems = new List<string>();
+            foreach (string typeName in _registry.RegisteredTypeNames.OrderBy(n => n, StringComparer.Ordinal))
+            {
+                Type? host = FindType(typeName);
+                if (host == null)
+                {
+                    problems.Add($"{typeName}: type not found in the reference assemblies.");
+                    continue;
+                }
+
+                CheckDescriptor(host, _registry.Find(typeName)!, problems);
+            }
+
+            // The search session runs over the encyclopedia bar's ViewModel.
+            Type? bar = FindType(_companionTypeNames["EncyclopediaBar"]);
+            Assert.NotNull(bar);
+            CheckDescriptor(bar!, KnownScreens.EncyclopediaSearch, problems);
+
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+
+        private Type? FindType(string fullName)
+        {
+            foreach (Assembly assembly in _gameAssemblies)
+            {
+                Type? type = assembly.GetType(fullName, throwOnError: false);
+                if (type != null)
+                {
+                    return type;
+                }
+            }
+
+            return null;
+        }
+
+        private void CheckDescriptor(Type host, ScreenDescriptor descriptor, List<string> problems)
+        {
+            string screen = $"{descriptor.ScreenName} ({host.Name})";
+            void Missing(string what, string name) => problems.Add($"{screen}: {what} '{name}' not found.");
+
+            // Change events routed from child ViewModels report as the host's, so a declared
+            // change may name a member of the host or of any child.
+            var changeHosts = new List<Type> { host };
+            foreach (string childPath in descriptor.ChildViewModelProperties)
+            {
+                Type? child = ResolvePath(host, childPath, out bool childVerifiable);
+                if (child == null && childVerifiable)
+                {
+                    Missing("child property", childPath);
+                }
+                else if (child != null)
+                {
+                    changeHosts.Add(child);
+                }
+            }
+
+            foreach (string declared in descriptor.ReannounceOnPropertyChange)
+            {
+                if (!changeHosts.Any(type => HasMember(type, declared)))
+                {
+                    Missing("re-announce property", declared);
+                }
+            }
+
+            foreach (string entry in descriptor.AnnounceProperties)
+            {
+                int gate = entry.IndexOf('?');
+                if (gate > 0)
+                {
+                    CheckPath(host, entry.Substring(0, gate), "gate property", Missing);
+                    CheckPath(host, entry.Substring(gate + 1), "announce property", Missing);
+                }
+                else
+                {
+                    CheckPath(host, entry, "announce property", Missing);
+                }
+            }
+
+            foreach (string property in descriptor.ActivateAnnounceScreenProperties)
+            {
+                CheckPath(host, property, "screen property", Missing);
+            }
+
+            CheckPath(host, descriptor.TextEchoProperty, "echo property", Missing);
+            CheckPath(host, descriptor.TextEchoObfuscatedProperty, "echo flag", Missing);
+            CheckPath(host, descriptor.TextEchoValidationProperty, "echo validation", Missing);
+            CheckPath(host, descriptor.OverlayModalProperty, "modal property", Missing);
+            CheckMethod(host, descriptor.ActivateMethod, "activate method", Missing);
+            CheckMethod(host, descriptor.OverlayActivateMethod, "overlay method", Missing);
+            CheckMethod(host, descriptor.TabNextMethod, "tab method", Missing);
+            CheckMethod(host, descriptor.TabPreviousMethod, "tab method", Missing);
+
+            if (descriptor.TabbedOptions != null)
+            {
+                TabbedOptionsDescriptor tabs = descriptor.TabbedOptions;
+                CheckMethod(host, tabs.NextTabMethod, "tab method", Missing);
+                CheckMethod(host, tabs.PreviousTabMethod, "tab method", Missing);
+                MethodInfo? active = FindMethod(host, tabs.ActiveCategoryMethod);
+                if (active == null)
+                {
+                    Missing("category method", tabs.ActiveCategoryMethod);
+                }
+                else if (!HasMember(active.ReturnType, tabs.CategoryNameProperty))
+                {
+                    Missing("category name property", tabs.CategoryNameProperty);
+                }
+            }
+
+            CheckCompanion(descriptor.BackCompanionName, descriptor.BackMethod, descriptor.BackEnabledProperty, Missing);
+            if (descriptor.CompanionListEntries != null)
+            {
+                foreach ((string label, string companion, string method, string? enabled) in descriptor.CompanionListEntries)
+                {
+                    CheckCompanion(companion, method, enabled, Missing);
+                }
+            }
+
+            if (descriptor.ActivationPopupProperty != null && descriptor.ActivationPopupDescriptor != null)
+            {
+                CheckPopup(host, descriptor.ActivationPopupProperty, descriptor.ActivationPopupVisibleProperty,
+                    descriptor.ActivationPopupDescriptor, problems, Missing);
+            }
+
+            if (descriptor.AutoPopups != null)
+            {
+                foreach ((string property, string visible, ScreenDescriptor popup) in descriptor.AutoPopups)
+                {
+                    CheckPopup(host, property, visible, popup, problems, Missing);
+                }
+            }
+
+            if (descriptor.ListPropertyName != null)
+            {
+                Type? list = ResolvePath(host, descriptor.ListPropertyName, out bool verifiable);
+                if (list == null)
+                {
+                    if (verifiable)
+                    {
+                        Missing("list property", descriptor.ListPropertyName);
+                    }
+
+                    return;
+                }
+
+                Type? item = ElementType(list);
+                if (item != null)
+                {
+                    CheckItem(item, descriptor, Missing);
+                }
+            }
+        }
+
+        private void CheckItem(Type item, ScreenDescriptor descriptor, Action<string, string> missing)
+        {
+            CheckPath(item, descriptor.ItemTextProperty, "item text", missing);
+            CheckPath(item, descriptor.ItemDisabledProperty, "item flag", missing);
+            CheckPath(item, descriptor.ItemEnabledProperty, "item flag", missing);
+            CheckPath(item, descriptor.ItemHiddenProperty, "item flag", missing);
+            CheckPath(item, descriptor.ItemDisabledDetailProperty, "item reason", missing);
+            CheckPath(item, descriptor.ItemActivateToggleProperty, "item toggle", missing);
+            CheckPath(item, descriptor.ItemTextSecondaryProperty, "item text", missing);
+            CheckPath(item, descriptor.ItemSelectedProperty, "item flag", missing);
+            CheckPath(item, descriptor.ItemEncyclopediaLinkProperty, "item link", missing);
+            CheckMethod(item, descriptor.ItemActivateMethod, "item method", missing);
+            CheckMethod(item, descriptor.ItemFocusMethod, "item focus method", missing);
+            CheckMethod(item, descriptor.ItemEncyclopediaMethod, "item method", missing);
+            foreach (string property in descriptor.ItemDetailProperties)
+            {
+                CheckPath(item, property, "item detail", missing);
+            }
+
+            foreach (string property in descriptor.ItemActivateAnnounceProperties)
+            {
+                CheckPath(item, property, "item detail", missing);
+            }
+
+            if (descriptor.ItemTextExtraParts != null)
+            {
+                foreach ((string label, string property, bool skip) in descriptor.ItemTextExtraParts)
+                {
+                    CheckPath(item, property, "item part", missing);
+                }
+            }
+
+            if (descriptor.ItemFlagSuffixes != null)
+            {
+                foreach ((string property, string word) in descriptor.ItemFlagSuffixes)
+                {
+                    CheckPath(item, property, "item flag", missing);
+                }
+            }
+        }
+
+        private void CheckPopup(
+            Type host, string property, string visibleProperty, ScreenDescriptor popup,
+            List<string> problems, Action<string, string> missing)
+        {
+            Type? popupType = ResolvePath(host, property, out bool verifiable);
+            if (popupType == null)
+            {
+                if (verifiable)
+                {
+                    missing("popup property", property);
+                }
+
+                return;
+            }
+
+            if (!HasMember(popupType, visibleProperty))
+            {
+                missing("popup visibility", $"{property}.{visibleProperty}");
+            }
+
+            CheckDescriptor(popupType, popup, problems);
+        }
+
+        private void CheckCompanion(string? companion, string? method, string? enabledProperty, Action<string, string> missing)
+        {
+            if (companion == null)
+            {
+                return;
+            }
+
+            if (!_companionTypeNames.TryGetValue(companion, out string typeName))
+            {
+                missing("companion", companion);
+                return;
+            }
+
+            Type? type = FindType(typeName);
+            if (type == null)
+            {
+                missing("companion type", typeName);
+                return;
+            }
+
+            CheckMethod(type, method, $"companion '{companion}' method", missing);
+            CheckPath(type, enabledProperty, $"companion '{companion}' property", missing);
+        }
+
+        private void CheckPath(Type type, string? path, string what, Action<string, string> missing)
+        {
+            if (path == null)
+            {
+                return;
+            }
+
+            if (ResolvePath(type, path, out bool verifiable) == null && verifiable)
+            {
+                missing(what, path);
+            }
+        }
+
+        private void CheckMethod(Type type, string? name, string what, Action<string, string> missing)
+        {
+            if (name != null && FindMethod(type, name) == null)
+            {
+                missing(what, name);
+            }
+        }
+
+        /// <summary>
+        /// Walks a dotted path through property and field types. Null with verifiable=true
+        /// means a segment is genuinely missing; null with verifiable=false means the walk
+        /// hit a type that cannot be inspected further (object, an interface, or a type
+        /// from an assembly outside the reference set).
+        /// </summary>
+        private Type? ResolvePath(Type type, string path, out bool verifiable)
+        {
+            verifiable = true;
+            Type current = type;
+            foreach (string segment in path.Split('.'))
+            {
+                if (current.FullName == "System.Object" || current.IsInterface)
+                {
+                    verifiable = false;
+                    return null;
+                }
+
+                MemberInfo? member = FindMember(current, segment);
+                if (member == null)
+                {
+                    return null;
+                }
+
+                try
+                {
+                    current = member is PropertyInfo property ? property.PropertyType : ((FieldInfo)member).FieldType;
+                }
+                catch (FileNotFoundException)
+                {
+                    verifiable = false;
+                    return null;
+                }
+            }
+
+            return current;
+        }
+
+        private bool HasMember(Type type, string name) => FindMember(type, name) != null;
+
+        /// <summary>
+        /// A declared type is a LOWER bound on what the game hands the mod at runtime
+        /// (OptionsVM.GetActiveCategory is typed to the base category while it returns
+        /// the grouped subtype that carries Name), so a member found on the type, its
+        /// bases, or any subtype in the reference set counts as present.
+        /// </summary>
+        private MemberInfo? FindMember(Type type, string name)
+        {
+            return FindInHierarchy(type, current => (MemberInfo?)current.GetProperty(name, Declared) ?? current.GetField(name, Declared));
+        }
+
+        private MethodInfo? FindMethod(Type type, string name)
+        {
+            return (MethodInfo?)FindInHierarchy(type, current => current.GetMethods(Declared).FirstOrDefault(m => m.Name == name));
+        }
+
+        private MemberInfo? FindInHierarchy(Type type, Func<Type, MemberInfo?> lookup)
+        {
+            for (Type? current = type; current != null; current = current.BaseType)
+            {
+                MemberInfo? member = lookup(current);
+                if (member != null)
+                {
+                    return member;
+                }
+            }
+
+            foreach (Type derived in DerivedTypes(type))
+            {
+                MemberInfo? member = lookup(derived);
+                if (member != null)
+                {
+                    return member;
+                }
+            }
+
+            return null;
+        }
+
+        private IEnumerable<Type> DerivedTypes(Type baseType)
+        {
+            foreach (Assembly assembly in _gameAssemblies)
+            {
+                Type[] types;
+                try
+                {
+                    types = assembly.GetTypes();
+                }
+                catch (ReflectionTypeLoadException partial)
+                {
+                    types = partial.Types.Where(t => t != null).ToArray()!;
+                }
+
+                foreach (Type candidate in types)
+                {
+                    bool derives;
+                    try
+                    {
+                        derives = candidate != baseType && baseType.IsAssignableFrom(candidate);
+                    }
+                    catch (FileNotFoundException)
+                    {
+                        derives = false; // a base somewhere outside the reference set
+                    }
+
+                    if (derives)
+                    {
+                        yield return candidate;
+                    }
+                }
+            }
+        }
+
+        /// <summary>The item type of a generic list property (MBBindingList, List, IList of T); null when not generic.</summary>
+        private static Type? ElementType(Type listType)
+        {
+            for (Type? current = listType; current != null; current = current.BaseType)
+            {
+                if (current.IsGenericType)
+                {
+                    return current.GetGenericArguments()[0];
+                }
+            }
+
+            return null;
+        }
+    }
+}
