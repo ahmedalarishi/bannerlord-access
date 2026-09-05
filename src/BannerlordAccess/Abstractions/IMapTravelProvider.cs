@@ -86,9 +86,26 @@ namespace BannerlordAccess.Abstractions
         public bool IsTimeLocked { get; }
     }
 
+    /// <summary>The game's answer to "go to this point on the map" (round 85).</summary>
+    public enum PointTravelVerdict
+    {
+        /// <summary>The travel command was issued.</summary>
+        Accepted,
+
+        /// <summary>The game's navigation check refuses the point (open sea without a ship, a mountain wall).</summary>
+        Unreachable,
+
+        /// <summary>The party is in a map event (battle, siege, encounter); the map click does nothing then.</summary>
+        InEncounter,
+
+        /// <summary>No map, no party, a menu up, or the camera not accepting input.</summary>
+        Unavailable,
+    }
+
     /// <summary>
     /// The seam to the campaign for keyboard travel: destination catalog, the game's own
-    /// go-to-settlement command, and stopping. Every read re-queries live state.
+    /// go-to-settlement command, the map click's go-to-point command, and stopping.
+    /// Every read re-queries live state.
     /// </summary>
     public interface IMapTravelProvider
     {
@@ -98,6 +115,9 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>Issue the game's own travel command; false when the game refuses.</summary>
         bool TryTravelTo(string destinationId);
+
+        /// <summary>Issue the game's own map-click travel to a point (round 85).</summary>
+        PointTravelVerdict TryTravelToPoint(float x, float y);
 
         void Stop();
     }

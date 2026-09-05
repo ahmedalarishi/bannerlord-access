@@ -5,46 +5,82 @@ using Xunit;
 namespace BannerlordAccess.Tests.Services
 {
     /// <summary>
-    /// The map lookup line (round 84): terrain, the nearest settlement from the camera
-    /// point with compass and travel time, and where the party is from there.
+    /// The map lookup lines (round 84, reshaped in round 85 on the user's design): the
+    /// glance the resting camera speaks is one short line — terrain, compass from the
+    /// party, travel time; Period's details add the terrain's travel penalty, the
+    /// nearest settlement, and on the party its own speed breakdown. Zoom reads as a
+    /// camera height.
     /// </summary>
     public class MapLookupComposerTests
     {
         private static readonly MapDestination Poros = new MapDestination("poros", "Poros", 12f, 20f, MapDestinationCategories.Towns);
 
         [Fact]
-        public void ReadsTerrainNearestSettlementAndTheParty()
+        public void TheGlanceIsTerrainCompassAndTravelTime()
         {
-            // The camera sits 12 units east of the party; Poros is 20 units north of the camera; speed 10 per hour.
+            // The camera sits 20 units east of the party; speed 10 per hour.
             Assert.Equal(
-                "Steppe. Nearest: Poros, north, about 2 hours away. Your party: west, about 1 hour away.",
-                MapLookupComposer.ComposeLookup("Steppe", 12f, 0f, 0f, 0f, 10f, Poros));
+                "Plain, east, about 2 hours away.",
+                MapLookupComposer.ComposeGlance("Plain", 20f, 0f, 0f, 0f, 10f));
         }
 
         [Fact]
-        public void OnThePartyItSaysSo()
+        public void TheGlanceOnThePartySaysSo_AndOffTheMapIsAllThatIsSaid()
         {
-            Assert.Equal(
-                "Forest. Nearest: Poros, northeast, about 2 hours away. Your party is here.",
-                MapLookupComposer.ComposeLookup("Forest", 0.5f, 0f, 0f, 0f, 10f, Poros));
+            Assert.Equal("Forest, your party is here.", MapLookupComposer.ComposeGlance("Forest", 0.5f, 0f, 0f, 0f, 10f));
+            Assert.Equal("Off the map.", MapLookupComposer.ComposeGlance(null, 900f, 900f, 0f, 0f, 10f));
+            Assert.Equal("Off the map.", MapLookupComposer.ComposeGlance("  ", 900f, 900f, 0f, 0f, 10f));
         }
 
         [Fact]
-        public void WithoutASpeedTheCompassStandsAlone_AndWithoutSettlementsOnlyThePartySpeaks()
+        public void TheGlanceWithoutASpeedKeepsTheCompass()
         {
-            Assert.Equal(
-                "Plain. Nearest: Poros, north. Your party: west.",
-                MapLookupComposer.ComposeLookup("Plain", 12f, 0f, 0f, 0f, 0f, Poros));
-            Assert.Equal(
-                "Plain. Your party: west, about 1 hour away.",
-                MapLookupComposer.ComposeLookup("Plain", 12f, 0f, 0f, 0f, 10f, null));
+            Assert.Equal("Plain, east.", MapLookupComposer.ComposeGlance("Plain", 20f, 0f, 0f, 0f, 0f));
         }
 
         [Fact]
-        public void OffTheMapIsAllThatIsSaid()
+        public void TheDetailsAddThePenaltyAndTheNearestSettlement()
         {
-            Assert.Equal("Off the map.", MapLookupComposer.ComposeLookup(null, 900f, 900f, 0f, 0f, 10f, Poros));
-            Assert.Equal("Off the map.", MapLookupComposer.ComposeLookup("  ", 900f, 900f, 0f, 0f, 10f, Poros));
+            // 12 units east of the party; Poros 20 north of the camera point.
+            Assert.Equal(
+                "Forest, east, about 1 hour away. Slows travel by up to 30 percent. Nearest settlement: Poros, north, about 2 hours away.",
+                MapLookupComposer.ComposeDetails(
+                    new MapTerrain("Forest", 30), 12f, 0f, 0f, 0f, 10f, Poros, partySpeed: null));
+        }
+
+        [Fact]
+        public void TheDetailsSkipAMissingPenaltyAndAMissingSettlement()
+        {
+            Assert.Equal(
+                "Plain, east, about 1 hour away.",
+                MapLookupComposer.ComposeDetails(new MapTerrain("Plain"), 12f, 0f, 0f, 0f, 10f, null, partySpeed: null));
+        }
+
+        [Fact]
+        public void OnThePartyTheDetailsSpeakItsOwnSpeedBreakdownInsteadOfThePenalty()
+        {
+            // The party's tooltip already names the terrain line ("Forest: -1.38"), so
+            // the general penalty sentence would only repeat it.
+            Assert.Equal(
+                "Forest, your party is here. Party Speed. Base: 4.6. Forest: -1.38. Total: 3.2. Nearest settlement: Poros, northeast, about 2 hours away.",
+                MapLookupComposer.ComposeDetails(
+                    new MapTerrain("Forest", 30), 0.5f, 0f, 0f, 0f, 10f, Poros,
+                    partySpeed: "Party Speed. Base: 4.6. Forest: -1.38. Total: 3.2"));
+        }
+
+        [Fact]
+        public void OnThePartyWithoutABreakdownThePenaltyStillSpeaks()
+        {
+            Assert.Equal(
+                "Forest, your party is here. Slows travel by up to 30 percent.",
+                MapLookupComposer.ComposeDetails(
+                    new MapTerrain("Forest", 30), 0.5f, 0f, 0f, 0f, 10f, null, partySpeed: null));
+        }
+
+        [Fact]
+        public void DetailsOffTheMapAreAllThatIsSaid()
+        {
+            Assert.Equal("Off the map.", MapLookupComposer.ComposeDetails(null, 900f, 900f, 0f, 0f, 10f, Poros, null));
         }
 
         [Fact]
@@ -61,6 +97,22 @@ namespace BannerlordAccess.Tests.Services
 
             Assert.Equal("Tevea", MapLookupComposer.Nearest(destinations, 0f, 0f)?.Name);
             Assert.Null(MapLookupComposer.Nearest(new MapDestination[0], 0f, 0f));
+        }
+
+        [Fact]
+        public void ZoomReadsAsCameraHeight_WithTheEndsNamed()
+        {
+            Assert.Equal("Camera height 50 percent.", MapLookupComposer.DescribeZoom(51.25f, 2.5f, 100f));
+            Assert.Equal("Closest view.", MapLookupComposer.DescribeZoom(2.5f, 2.5f, 100f));
+            Assert.Equal("Farthest view.", MapLookupComposer.DescribeZoom(100f, 2.5f, 100f));
+            Assert.Equal("Camera height 5 percent.", MapLookupComposer.DescribeZoom(7.5f, 2.5f, 100f));
+        }
+
+        [Fact]
+        public void ZoomWithoutARangeSaysOnlyTheDirectionOfChange()
+        {
+            Assert.Equal("Closer.", MapLookupComposer.DescribeZoom(20f, 2.5f, 2.5f, zoomingIn: true));
+            Assert.Equal("Farther.", MapLookupComposer.DescribeZoom(20f, 2.5f, 2.5f, zoomingIn: false));
         }
     }
 }

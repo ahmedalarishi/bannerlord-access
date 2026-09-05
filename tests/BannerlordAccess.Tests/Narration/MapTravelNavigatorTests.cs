@@ -152,6 +152,46 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void TravelToAPointIssuesTheClickCommandAndSaysThere()
+        {
+            // Round 85: Enter on the point the camera reads — 20 units north at speed 10.
+            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: true);
+
+            Assert.True(CreateNavigator().TravelToPoint(0f, 20f));
+
+            Assert.Equal((0f, 20f), Assert.Single(_provider.PointTravelRequests));
+            Assert.Equal(
+                "Traveling there, about 2 hours away. Time is paused, press Space to start.",
+                _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void TravelToAPointSpeaksEachRefusal()
+        {
+            var navigator = CreateNavigator();
+
+            _provider.PointVerdict = PointTravelVerdict.Unreachable;
+            Assert.False(navigator.TravelToPoint(0f, 20f));
+            Assert.Equal("Cannot travel there.", _reader.Announced.Last().Text);
+
+            _provider.PointVerdict = PointTravelVerdict.InEncounter;
+            Assert.False(navigator.TravelToPoint(0f, 20f));
+            Assert.Equal("Your party is in an encounter.", _reader.Announced.Last().Text);
+
+            _provider.PointVerdict = PointTravelVerdict.Unavailable;
+            Assert.False(navigator.TravelToPoint(0f, 20f));
+            Assert.Equal("Travel unavailable.", _reader.Announced.Last().Text);
+
+            _provider.PointVerdict = PointTravelVerdict.Accepted;
+            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: false, isTimeLocked: false, isMovementForced: true);
+            Assert.False(navigator.TravelToPoint(0f, 20f));
+            Assert.Equal(
+                "Your party is not under your control right now. Try again when it moves freely.",
+                _reader.Announced.Last().Text);
+            Assert.Equal(3, _provider.PointTravelRequests.Count); // the forced case never reaches the game
+        }
+
+        [Fact]
         public void StopAnnouncesHolding()
         {
             CreateNavigator().StopParty();

@@ -6,10 +6,13 @@ namespace BannerlordAccess.Services
 {
     /// <summary>
     /// What a sighted player sees when they pan the campaign map camera, in words
-    /// (round 84, the user's map lookup): the terrain under the camera, the nearest
-    /// settlement from that point with its compass direction and travel time at the
-    /// party's speed, and where the party is from there. Distances use the same
-    /// eight-way compass and the same "about N hours away" as travel announcements.
+    /// (round 84; reshaped in round 85 on the user's design). The glance the resting
+    /// camera speaks is one short line — the terrain under the camera, its compass
+    /// direction from the party, and the travel time at the party's speed: "Plain,
+    /// east, about 2 hours away." Period's details add what the game's speed rule says
+    /// about the terrain, the nearest settlement from that point, and on the party
+    /// its own speed breakdown. Distances use the same eight-way compass and the same
+    /// "about N hours away" as travel announcements.
     /// </summary>
     public static class MapLookupComposer
     {
@@ -20,28 +23,54 @@ namespace BannerlordAccess.Services
 
         public const string BackOnParty = "Camera back on your party.";
 
-        public static string ComposeLookup(
-            string? terrainName,
-            float x, float y,
-            float partyX, float partyY, float speedPerHour,
-            MapDestination? nearest)
+        public const string PartyIsHere = "Your party is here.";
+
+        /// <summary>The short line a resting camera speaks: terrain, compass from the party, travel time.</summary>
+        public static string ComposeGlance(
+            string? terrainName, float x, float y, float partyX, float partyY, float speedPerHour)
         {
             if (string.IsNullOrWhiteSpace(terrainName))
             {
                 return OffTheMap;
             }
 
-            var parts = new List<string> { terrainName!.Trim() };
-            if (nearest != null)
+            return Glance(terrainName!.Trim(), x, y, partyX, partyY, speedPerHour) + ".";
+        }
+
+        /// <summary>
+        /// Period's fuller readout: the glance, then the terrain's travel penalty (the
+        /// game's rule, "up to" because perks and culture only ever reduce it), the
+        /// nearest settlement from the point, and — on the party — the party's own speed
+        /// breakdown in place of the general penalty (its tooltip already names the
+        /// terrain line).
+        /// </summary>
+        public static string ComposeDetails(
+            MapTerrain? terrain,
+            float x, float y,
+            float partyX, float partyY, float speedPerHour,
+            MapDestination? nearest,
+            string? partySpeed)
+        {
+            if (terrain == null || string.IsNullOrWhiteSpace(terrain.Value.Name))
             {
-                parts.Add("Nearest: " + Relation(nearest.Name, nearest.X - x, nearest.Y - y, speedPerHour));
+                return OffTheMap;
             }
 
-            float toPartyX = partyX - x;
-            float toPartyY = partyY - y;
-            parts.Add(Math.Sqrt(toPartyX * toPartyX + toPartyY * toPartyY) <= HereRadius
-                ? "Your party is here"
-                : "Your party: " + Relation(null, toPartyX, toPartyY, speedPerHour));
+            bool onParty = IsHere(x, y, partyX, partyY);
+            var parts = new List<string> { Glance(terrain.Value.Name.Trim(), x, y, partyX, partyY, speedPerHour) };
+            if (onParty && !string.IsNullOrWhiteSpace(partySpeed))
+            {
+                parts.Add(partySpeed!.Trim().TrimEnd('.'));
+            }
+            else if (terrain.Value.SlowsTravelByPercent is int percent && percent > 0)
+            {
+                parts.Add($"Slows travel by up to {percent} percent");
+            }
+
+            if (nearest != null)
+            {
+                parts.Add("Nearest settlement: " + Relation(nearest.Name, nearest.X - x, nearest.Y - y, speedPerHour));
+            }
 
             return string.Join(". ", parts) + ".";
         }
@@ -69,6 +98,52 @@ namespace BannerlordAccess.Services
             }
 
             return best;
+        }
+
+        /// <summary>
+        /// The camera's zoom as a height above the map, from the closest view (0) to the
+        /// farthest (100); the ends are named. Without a usable range only the direction
+        /// of the change is spoken.
+        /// </summary>
+        public static string DescribeZoom(float distance, float minDistance, float maxDistance, bool zoomingIn = true)
+        {
+            float range = maxDistance - minDistance;
+            if (float.IsNaN(range) || range <= 0.001f)
+            {
+                return zoomingIn ? "Closer." : "Farther.";
+            }
+
+            const float edge = 0.01f;
+            if (distance <= minDistance + edge)
+            {
+                return "Closest view.";
+            }
+
+            if (distance >= maxDistance - edge)
+            {
+                return "Farthest view.";
+            }
+
+            int percent = (int)Math.Round((distance - minDistance) / range * 100.0, MidpointRounding.AwayFromZero);
+            return $"Camera height {percent} percent.";
+        }
+
+        public static bool IsHere(float x, float y, float partyX, float partyY)
+        {
+            float dx = partyX - x;
+            float dy = partyY - y;
+            return Math.Sqrt(dx * dx + dy * dy) <= HereRadius;
+        }
+
+        private static string Glance(string terrainName, float x, float y, float partyX, float partyY, float speedPerHour)
+        {
+            if (IsHere(x, y, partyX, partyY))
+            {
+                return $"{terrainName}, your party is here";
+            }
+
+            // The point as a travel destination reads: where it lies FROM the party.
+            return $"{terrainName}, {Relation(null, x - partyX, y - partyY, speedPerHour)}";
         }
 
         private static bool IsSettlementCategory(string category)

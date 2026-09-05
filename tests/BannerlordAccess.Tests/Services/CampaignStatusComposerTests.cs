@@ -51,6 +51,18 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void Resources_WithSpeed_ReportsTheMapBarNumber()
+        {
+            // Round 85 (user 1.1): the party's speed as the map bar shows it, one decimal.
+            Assert.Equal(
+                "Gold 50. Influence 0. Party 5 of 20. Morale 67. Speed 4.3.",
+                CampaignStatusComposer.ComposeResources(50, 0, 5, 5, 20, morale: 67, speed: 4.26f));
+            Assert.Equal(
+                "Gold 50. Influence 0. Party 5 of 20. Speed 0.0.",
+                CampaignStatusComposer.ComposeResources(50, 0, 5, 5, 20, speed: 0f));
+        }
+
+        [Fact]
         public void Location_Settlement_Traveling_Holding()
         {
             Assert.Equal("At Pravend.", CampaignStatusComposer.ComposeLocation("Pravend", isMoving: false));

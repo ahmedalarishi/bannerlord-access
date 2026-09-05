@@ -76,18 +76,28 @@ namespace BannerlordAccess.Services
         public static string ComposeTravelStarted(
             string name, string? eta, bool timePaused, bool timeLocked = false)
         {
-            string etaPart = eta == null ? string.Empty : $", {eta}";
-            string pausePart = string.Empty;
+            return $"Traveling to {name}{EtaPart(eta)}.{PausePart(timePaused, timeLocked)}";
+        }
+
+        /// <summary>
+        /// Travel to the point under the map camera (round 85): the player just heard
+        /// the point read, so "there" is exact and short.
+        /// </summary>
+        public static string ComposeTravelStartedToPoint(string? eta, bool timePaused, bool timeLocked = false)
+        {
+            return $"Traveling there{EtaPart(eta)}.{PausePart(timePaused, timeLocked)}";
+        }
+
+        private static string EtaPart(string? eta) => eta == null ? string.Empty : $", {eta}";
+
+        private static string PausePart(bool timePaused, bool timeLocked)
+        {
             if (timeLocked)
             {
-                pausePart = " Time is locked by the game.";
-            }
-            else if (timePaused)
-            {
-                pausePart = " Time is paused, press Space to start.";
+                return " Time is locked by the game.";
             }
 
-            return $"Traveling to {name}{etaPart}.{pausePart}";
+            return timePaused ? " Time is paused, press Space to start." : string.Empty;
         }
     }
 }

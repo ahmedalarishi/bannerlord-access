@@ -13,10 +13,16 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         public const string CharacterCreationStateName = "CharacterCreationState";
 
-        public bool IsOnCampaignMap =>
-            ScreenManager.TopScreen?.GetType().FullName == MapScreenTypeFullName;
+        public bool IsOnCampaignMap => TopMapScreen() != null;
 
         public bool IsInCharacterCreation =>
             GameStateManager.Current?.ActiveState?.GetType().Name == CharacterCreationStateName;
+
+        /// <summary>The campaign map screen when it is the top screen, as an object (its type stays unreferenced); null otherwise.</summary>
+        internal static object? TopMapScreen()
+        {
+            ScreenBase? top = ScreenManager.TopScreen;
+            return top != null && top.GetType().FullName == MapScreenTypeFullName ? top : null;
+        }
     }
 }

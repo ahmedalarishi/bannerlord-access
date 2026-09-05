@@ -102,6 +102,82 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// Travel to a point on the map — the keyboard's map click (round 85): the same
+        /// honesty rules as G (forced movement, the game's own refusals), then
+        /// "Traveling there" with the travel time. Returns true when the game took it.
+        /// </summary>
+        public bool TravelToPoint(float x, float y)
+        {
+            MapPartyState? partyState = ReadPartySafely();
+            if (partyState == null)
+            {
+                _screenReader.Announce("Travel unavailable.", AnnouncementPriority.Interrupt);
+                return false;
+            }
+
+            MapPartyState party = partyState.Value;
+            if (party.IsMovementForced)
+            {
+                _screenReader.Announce(
+                    "Your party is not under your control right now. Try again when it moves freely.",
+                    AnnouncementPriority.Interrupt);
+                return false;
+            }
+
+            PointTravelVerdict verdict;
+            try
+            {
+                verdict = _provider.TryTravelToPoint(x, y);
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Travel to a map point failed.", exception);
+                verdict = PointTravelVerdict.Unavailable;
+            }
+
+            switch (verdict)
+            {
+                case PointTravelVerdict.Unreachable:
+                    _screenReader.Announce("Cannot travel there.", AnnouncementPriority.Interrupt);
+                    return false;
+                case PointTravelVerdict.InEncounter:
+                    _screenReader.Announce("Your party is in an encounter.", AnnouncementPriority.Interrupt);
+                    return false;
+                case PointTravelVerdict.Unavailable:
+                    _screenReader.Announce("Travel unavailable.", AnnouncementPriority.Interrupt);
+                    return false;
+            }
+
+            float dx = x - party.X;
+            float dy = y - party.Y;
+            float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
+            _screenReader.Announce(
+                MapTravelComposer.ComposeTravelStartedToPoint(
+                    MapTravelComposer.DescribeEta(distance, party.SpeedPerHour), party.IsTimePaused, party.IsTimeLocked),
+                AnnouncementPriority.Interrupt);
+            return true;
+        }
+
+        /// <summary>The live party state, guarded; null without a campaign (shared with the map lookup keys).</summary>
+        public MapPartyState? ReadParty() => ReadPartySafely();
+
+        /// <summary>Every destination the map offers right now, unsorted, guarded (shared with the map lookup keys).</summary>
+        public List<MapDestination> ReadDestinations()
+        {
+            var collected = new List<MapDestination>();
+            try
+            {
+                _provider.CollectDestinations(collected);
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Collecting map destinations failed.", exception);
+            }
+
+            return collected;
+        }
+
+        /// <summary>
         /// Feedback for the game's own time keys (Space, 1-3): the resulting state, read
         /// a tick after the press — and the honest reason when the game refuses changes.
         /// </summary>
@@ -257,17 +333,7 @@ namespace BannerlordAccess.Narration
 
         private List<MapDestination> QueryDestinations(MapPartyState party)
         {
-            var collected = new List<MapDestination>();
-            try
-            {
-                _provider.CollectDestinations(collected);
-            }
-            catch (Exception exception)
-            {
-                _log.Error("Collecting map destinations failed.", exception);
-            }
-
-            return collected
+            return ReadDestinations()
                 .OrderBy(d => DistanceSquared(party, d))
                 .ThenBy(d => d.Id, StringComparer.Ordinal)
                 .ToList();

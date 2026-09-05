@@ -15,6 +15,8 @@ namespace BannerlordAccess.Input
         Right = (int)TaleWorlds.InputSystem.InputKey.Right,
         Home = (int)TaleWorlds.InputSystem.InputKey.Home,
         End = (int)TaleWorlds.InputSystem.InputKey.End,
+        PageUp = (int)TaleWorlds.InputSystem.InputKey.PageUp,
+        PageDown = (int)TaleWorlds.InputSystem.InputKey.PageDown,
         Enter = (int)TaleWorlds.InputSystem.InputKey.Enter,
         NumpadEnter = (int)TaleWorlds.InputSystem.InputKey.NumpadEnter,
         Escape = (int)TaleWorlds.InputSystem.InputKey.Escape,

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 
 namespace BannerlordAccess.Services
@@ -52,7 +53,7 @@ namespace BannerlordAccess.Services
 
         public static string ComposeResources(
             int gold, int influence, int partyHealthy, int partyTotal, int partyLimit,
-            int morale = -1)
+            int morale = -1, float speed = -1f)
         {
             var builder = new StringBuilder();
             builder.Append($"Gold {gold}. Influence {influence}. Party {partyTotal} of {partyLimit}");
@@ -65,6 +66,12 @@ namespace BannerlordAccess.Services
             if (morale >= 0)
             {
                 builder.Append($". Morale {morale}");
+            }
+
+            if (speed >= 0f && !float.IsNaN(speed))
+            {
+                // The map bar's own number (one decimal, CampaignUIHelper.FloatToString).
+                builder.Append($". Speed {speed.ToString("F1", CultureInfo.InvariantCulture)}");
             }
 
             builder.Append('.');

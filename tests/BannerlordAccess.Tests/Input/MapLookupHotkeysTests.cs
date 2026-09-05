@@ -1,6 +1,7 @@
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
+using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -8,10 +9,12 @@ using Xunit;
 namespace BannerlordAccess.Tests.Input
 {
     /// <summary>
-    /// Map lookup through the real key table (round 84): a camera panned away from the
-    /// party and at rest reads its point; a following camera stays quiet; Period reads
-    /// on demand, on the party too; Home returns the camera through the game's own
-    /// move; nothing happens off the map or while a screen owns the keys.
+    /// Map lookup through the real key table (rounds 84 and 85): a camera panned away
+    /// from the party and at rest speaks one short line; a following camera stays
+    /// quiet; Period reads the details, on the party too; Enter travels to the point
+    /// like a map click; PageUp and PageDown zoom with tap-or-hold; Home returns the
+    /// camera through the game's own move; nothing happens off the map or while a
+    /// screen owns the keys.
     /// </summary>
     public class MapLookupHotkeysTests
     {
@@ -25,8 +28,9 @@ namespace BannerlordAccess.Tests.Input
         private MapLookupHotkeys Create()
         {
             _travel.Destinations.Add(new MapDestination("poros", "Poros", 12f, 20f, MapDestinationCategories.Towns));
+            var log = new LogService(new FakeLogSink());
             return new MapLookupHotkeys(
-                _reader, _lookup, _travel, () => _screenOwnsTheKeys, _input, _location, new LogService(new FakeLogSink()));
+                _reader, _lookup, new MapTravelNavigator(_reader, _travel, log), () => _screenOwnsTheKeys, _input, _location, log);
         }
 
         private void Tick(MapLookupHotkeys hotkeys, float dt, params Key[] keys)
@@ -36,15 +40,17 @@ namespace BannerlordAccess.Tests.Input
             _input.ReleaseAll();
         }
 
+        private string Last => _reader.Announced.Last().Text;
+
         [Fact]
-        public void APannedCameraAtRestReadsItsPoint()
+        public void APannedCameraAtRestSpeaksOneShortLine()
         {
             MapLookupHotkeys hotkeys = Create();
             _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
             Tick(hotkeys, 0.016f);
             _lookup.Camera = new MapCameraPoint(6f, 0f, isLockedToParty: false);
             Tick(hotkeys, 0.016f);
-            _lookup.Camera = new MapCameraPoint(12f, 0f, isLockedToParty: false);
+            _lookup.Camera = new MapCameraPoint(20f, 0f, isLockedToParty: false);
             Tick(hotkeys, 0.016f);
             Assert.Empty(_reader.Announced);
 
@@ -53,7 +59,7 @@ namespace BannerlordAccess.Tests.Input
             Tick(hotkeys, 0.2f);
 
             var announcement = Assert.Single(_reader.Announced);
-            Assert.Equal("Steppe. Nearest: Poros, north, about 2 hours away. Your party: west, about 1 hour away.", announcement.Text);
+            Assert.Equal("Steppe, east, about 2 hours away.", announcement.Text);
 
             Tick(hotkeys, 1f); // still resting: no repeat
             Assert.Single(_reader.Announced);
@@ -74,16 +80,128 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void PeriodReadsThePointOnDemand_OnThePartyToo()
+        public void PeriodReadsTheDetails_WithThePenaltyAndTheNearestSettlement()
         {
             MapLookupHotkeys hotkeys = Create();
-            _lookup.Camera = new MapCameraPoint(0f, 0f, isLockedToParty: true);
+            _lookup.Terrain = (_, __) => new MapTerrain("Forest", 30);
+            _lookup.Camera = new MapCameraPoint(12f, 0f, isLockedToParty: false);
 
             Tick(hotkeys, 0.016f, Key.Period);
 
             Assert.Equal(
-                "Steppe. Nearest: Poros, northeast, about 2 hours away. Your party is here.",
-                _reader.Announced.Last().Text);
+                "Forest, east, about 1 hour away. Slows travel by up to 30 percent. Nearest settlement: Poros, north, about 2 hours away.",
+                Last);
+        }
+
+        [Fact]
+        public void PeriodOnThePartyReadsItsSpeedBreakdown_EvenWhenTheFollowingCameraLags()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.PartySpeed = "Party Speed. Base: 4.6. Total: 4.3";
+            // The camera follows the party but its point lags a few units behind.
+            _lookup.Camera = new MapCameraPoint(-4f, 0f, isLockedToParty: true);
+
+            Tick(hotkeys, 0.016f, Key.Period);
+
+            Assert.Equal(
+                "Steppe, your party is here. Party Speed. Base: 4.6. Total: 4.3. Nearest settlement: Poros, northeast, about 2 hours away.",
+                Last);
+        }
+
+        [Fact]
+        public void EnterTravelsToThePointLikeAMapClick_AndTheCameraFollowsThePartyAgain()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _travel.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: true);
+            _lookup.Camera = new MapCameraPoint(0f, 20f, isLockedToParty: false);
+
+            Tick(hotkeys, 0.016f, Key.Enter);
+
+            Assert.Equal((0f, 20f), Assert.Single(_travel.PointTravelRequests));
+            Assert.Equal("Traveling there, about 2 hours away. Time is paused, press Space to start.", Last);
+            Assert.Equal(1, _lookup.FollowCalls);
+        }
+
+        [Fact]
+        public void EnterOnThePartySaysSoAndTravelsNowhere()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(0.5f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f, Key.NumpadEnter);
+            Assert.Equal("Your party is here.", Last);
+
+            _lookup.Camera = new MapCameraPoint(30f, 0f, isLockedToParty: true);
+            Tick(hotkeys, 0.016f, Key.Enter);
+            Assert.Equal("Your party is here.", Last);
+
+            Assert.Empty(_travel.PointTravelRequests);
+            Assert.Equal(0, _lookup.FollowCalls);
+        }
+
+        [Fact]
+        public void ARefusedPointTravelLeavesTheCameraWhereItIs()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _travel.PointVerdict = PointTravelVerdict.Unreachable;
+            _lookup.Camera = new MapCameraPoint(0f, 20f, isLockedToParty: false);
+
+            Tick(hotkeys, 0.016f, Key.Enter);
+
+            Assert.Equal("Cannot travel there.", Last);
+            Assert.Equal(0, _lookup.FollowCalls);
+        }
+
+        [Fact]
+        public void PageUpZoomsInByOneNotch_PageDownOut_AndSpeaksTheHeight()
+        {
+            // Distance 38: one notch is a tenth of 58 = 5.8 (the game's wheel step).
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(0f, 0f, isLockedToParty: true);
+
+            Tick(hotkeys, 0.016f, Key.PageUp);
+            Assert.Equal(32.2f, Assert.Single(_lookup.ZoomTargets), 2);
+            Assert.Equal("Camera height 15 percent.", Last);
+
+            Tick(hotkeys, 0.016f, Key.PageDown);
+            Assert.Equal(37.42f, _lookup.ZoomTargets.Last(), 2);
+            Assert.Equal("Camera height 17 percent.", Last);
+        }
+
+        [Fact]
+        public void ZoomStopsAtTheGamesLimits()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Zoom = new MapCameraZoom(4f, 4f, 2.5f, 202.5f);
+
+            Tick(hotkeys, 0.016f, Key.PageUp);
+
+            Assert.Equal(2.5f, _lookup.ZoomTargets.Last(), 3);
+            Assert.Equal("Closest view.", Last);
+        }
+
+        [Fact]
+        public void AHeldZoomKeyKeepsGoingAndSpeaksOnceOnRelease()
+        {
+            MapLookupHotkeys hotkeys = Create();
+
+            _input.Press(Key.PageDown);
+            hotkeys.Tick(0.016f); // the tap: one notch, spoken
+            Assert.Single(_reader.Announced);
+            float afterTap = _lookup.ZoomTargets.Last();
+
+            _input.Press();
+            _input.Hold(Key.PageDown);
+            hotkeys.Tick(0.2f); // still inside the hold delay
+            Assert.Equal(afterTap, _lookup.ZoomTargets.Last());
+            hotkeys.Tick(0.2f); // past the delay: continuous
+            hotkeys.Tick(0.2f);
+            Assert.True(_lookup.ZoomTargets.Last() > afterTap);
+            Assert.Single(_reader.Announced); // no chatter while held
+
+            _input.ReleaseAll();
+            hotkeys.Tick(0.016f);
+            Assert.Equal(2, _reader.Announced.Count);
+            Assert.StartsWith("Camera height", Last);
         }
 
         [Fact]
@@ -95,7 +213,7 @@ namespace BannerlordAccess.Tests.Input
             Tick(hotkeys, 0.016f, Key.Home);
 
             Assert.Equal(1, _lookup.ReturnCalls);
-            Assert.Equal("Camera back on your party.", _reader.Announced.Last().Text);
+            Assert.Equal("Camera back on your party.", Last);
         }
 
         [Fact]
@@ -107,7 +225,7 @@ namespace BannerlordAccess.Tests.Input
 
             Tick(hotkeys, 0.016f, Key.Period);
 
-            Assert.Equal("Off the map.", _reader.Announced.Last().Text);
+            Assert.Equal("Off the map.", Last);
         }
 
         [Fact]
@@ -119,14 +237,20 @@ namespace BannerlordAccess.Tests.Input
             _location.IsOnCampaignMap = false;
             Tick(hotkeys, 0.016f, Key.Period);
             Tick(hotkeys, 0.016f, Key.Home);
+            Tick(hotkeys, 0.016f, Key.Enter);
+            Tick(hotkeys, 0.016f, Key.PageUp);
 
             _location.IsOnCampaignMap = true;
             _screenOwnsTheKeys = true;
             Tick(hotkeys, 0.016f, Key.Period);
             Tick(hotkeys, 0.016f, Key.Home);
+            Tick(hotkeys, 0.016f, Key.Enter);
+            Tick(hotkeys, 0.016f, Key.PageDown);
 
             Assert.Empty(_reader.Announced);
             Assert.Equal(0, _lookup.ReturnCalls);
+            Assert.Empty(_travel.PointTravelRequests);
+            Assert.Empty(_lookup.ZoomTargets);
         }
     }
 }

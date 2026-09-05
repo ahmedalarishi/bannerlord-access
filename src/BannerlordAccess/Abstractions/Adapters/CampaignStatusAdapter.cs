@@ -45,13 +45,20 @@ namespace BannerlordAccess.Abstractions.Adapters
             return GuardedRead("resources", () =>
             {
                 MobileParty party = MobileParty.MainParty;
+                // The map bar's speed number (MapInfoVM.UpdatePlayerInfo, decompile-verified
+                // v1.4.8): the army leader's speed when in an army, zero without a valid face.
+                MobileParty speedParty = party.Army?.LeaderParty ?? party;
+                float speed = speedParty.IsActive && speedParty.CurrentNavigationFace.IsValid()
+                    ? speedParty.Speed
+                    : 0f;
                 return CampaignStatusComposer.ComposeResources(
                     Hero.MainHero.Gold,
                     (int)Clan.PlayerClan.Influence,
                     party.MemberRoster.TotalHealthyCount,
                     party.MemberRoster.TotalManCount,
                     party.Party.PartySizeLimit,
-                    (int)party.Morale);
+                    (int)party.Morale,
+                    speed);
             });
         }
 

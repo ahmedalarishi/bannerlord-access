@@ -253,6 +253,23 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void ModalOverlay_ReportsWhetherItIsShowing()
+        {
+            // Round 85: the map's Enter (travel to the point under the camera) yields
+            // while a story notice waits for its Enter.
+            RegisterModalOverlay();
+            var modal = new FakeModalOverlayViewModel { IsShown = true, TitleText = "You found the artifact." };
+            var coordinator = CreateCoordinator();
+            Assert.False(coordinator.IsModalOverlayShowing);
+
+            coordinator.OnMovieLoaded("SceneNotification", modal);
+            Assert.True(coordinator.IsModalOverlayShowing);
+
+            modal.IsShown = false;
+            Assert.False(coordinator.IsModalOverlayShowing);
+        }
+
+        [Fact]
         public void NonModalOverlays_NeverActivate()
         {
             RegisterObjectiveOverlay();

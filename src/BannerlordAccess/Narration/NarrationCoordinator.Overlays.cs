@@ -33,6 +33,31 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public bool TryActivateModalOverlay()
         {
+            OverlayEntry? overlay = FindShowingModalOverlay();
+            if (overlay == null)
+            {
+                return false;
+            }
+
+            ScreenDescriptor descriptor = overlay.Descriptor;
+            if (ReflectionAccess.InvokeParameterlessMethod(overlay.ViewModel, descriptor.OverlayActivateMethod, _log))
+            {
+                _log.Info($"Modal overlay '{descriptor.ScreenName}' dismissed via Enter.");
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Is a modal overlay (a story notification waiting for its click) showing right
+        /// now? Map keys that share Enter with the modal's dismissal ask this first
+        /// (round 85), so one press never both dismisses a notice and travels.
+        /// </summary>
+        public bool IsModalOverlayShowing => FindShowingModalOverlay() != null;
+
+        private OverlayEntry? FindShowingModalOverlay()
+        {
             PurgeDeadContexts();
             foreach (OverlayEntry overlay in _overlays)
             {
@@ -42,20 +67,13 @@ namespace BannerlordAccess.Narration
                     continue;
                 }
 
-                if (!ReflectionAccess.ReadProperty<bool>(overlay.ViewModel, descriptor.OverlayModalProperty, _log))
+                if (ReflectionAccess.ReadProperty<bool>(overlay.ViewModel, descriptor.OverlayModalProperty, _log))
                 {
-                    continue;
-                }
-
-                if (ReflectionAccess.InvokeParameterlessMethod(
-                        overlay.ViewModel, descriptor.OverlayActivateMethod, _log))
-                {
-                    _log.Info($"Modal overlay '{descriptor.ScreenName}' dismissed via Enter.");
-                    return true;
+                    return overlay;
                 }
             }
 
-            return false;
+            return null;
         }
 
         private void AnnounceOverlay(

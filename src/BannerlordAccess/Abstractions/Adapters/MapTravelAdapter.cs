@@ -357,6 +357,75 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
+        /// The map click on open terrain, mirrored (MapScreen.HandleLeftMouseButtonClick
+        /// and MapState.ProcessTravel, decompile-verified v1.4.8): no menu up, the raft
+        /// state and the camera's input gate as the click checks them, the point taken as
+        /// land first and sea second (the screen's own rule for a clicked point), the
+        /// navigation model's own verdict, no map event — then ProcessTravel, which
+        /// clears arrow steering, handles embarking, and issues SetMoveGoToPoint.
+        /// </summary>
+        public PointTravelVerdict TryTravelToPoint(float x, float y)
+        {
+            if (Campaign.Current == null || MobileParty.MainParty == null)
+            {
+                return PointTravelVerdict.Unavailable;
+            }
+
+            object? screen = GameLocation.TopMapScreen();
+            if (screen == null)
+            {
+                return PointTravelVerdict.Unavailable;
+            }
+
+            if (!(Narration.ReflectionAccess.ReadProperty<object>(screen, "MapState", _log)
+                is TaleWorlds.CampaignSystem.GameState.MapState mapState) || mapState.AtMenu)
+            {
+                _log.Info("Travel to point refused: no map state or a menu is up.");
+                return PointTravelVerdict.Unavailable;
+            }
+
+            if (Narration.ReflectionAccess.ReadProperty<bool>(screen, "IsInRaftState", _log))
+            {
+                _log.Info("Travel to point refused: the party is in the raft state.");
+                return PointTravelVerdict.Unavailable;
+            }
+
+            object? cameraView = Narration.ReflectionAccess.ReadProperty<object>(screen, "MapCameraView", _log);
+            if (cameraView == null || !Narration.ReflectionAccess.ReadProperty<bool>(cameraView, "ProcessCameraInput", _log))
+            {
+                _log.Info("Travel to point refused: the map camera is not taking input.");
+                return PointTravelVerdict.Unavailable;
+            }
+
+            var point = new CampaignVec2(new Vec2(x, y), true);
+            if (!point.Face.IsValid())
+            {
+                point = new CampaignVec2(new Vec2(x, y), false);
+                if (!point.Face.IsValid())
+                {
+                    _log.Info($"Travel to point refused: ({x:F1}, {y:F1}) is off the navigation mesh.");
+                    return PointTravelVerdict.Unreachable;
+                }
+            }
+
+            if (!NavigationHelper.CanPlayerNavigateToPosition(point, out MobileParty.NavigationType navigationType))
+            {
+                _log.Info($"Travel to point refused by the navigation check: ({x:F1}, {y:F1}), land={point.IsOnLand} ({DescribeCommandState()}).");
+                return PointTravelVerdict.Unreachable;
+            }
+
+            if (MobileParty.MainParty.MapEvent != null)
+            {
+                _log.Info($"Travel to point refused: the party is in a map event ({DescribeCommandState()}).");
+                return PointTravelVerdict.InEncounter;
+            }
+
+            mapState.ProcessTravel(point);
+            _log.Info($"Travel to point issued: ({x:F1}, {y:F1}), land={point.IsOnLand} ({navigationType}; {DescribeCommandState()}).");
+            return PointTravelVerdict.Accepted;
+        }
+
+        /// <summary>
         /// Campaign state that decides whether an accepted move command actually moves the
         /// party — logged with every command so "G did nothing" reports are diagnosable.
         /// </summary>

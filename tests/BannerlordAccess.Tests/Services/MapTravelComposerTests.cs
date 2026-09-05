@@ -118,6 +118,19 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void TravelToAPointSaysThere()
+        {
+            // Round 85: Enter on the point the camera just read.
+            Assert.Equal(
+                "Traveling there, about 2 hours away. Time is paused, press Space to start.",
+                MapTravelComposer.ComposeTravelStartedToPoint("about 2 hours away", timePaused: true));
+            Assert.Equal(
+                "Traveling there. Time is locked by the game.",
+                MapTravelComposer.ComposeTravelStartedToPoint(null, timePaused: true, timeLocked: true));
+            Assert.Equal("Traveling there.", MapTravelComposer.ComposeTravelStartedToPoint(null, timePaused: false));
+        }
+
+        [Fact]
         public void TravelStartedWarnsWhenTimeIsLocked()
         {
             // The game's TimeControlMode setter refuses changes while TimeControlModeLock

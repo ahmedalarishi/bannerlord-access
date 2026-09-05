@@ -69,19 +69,22 @@ namespace BannerlordAccess
                 _hotkeys = new NavigationHotkeys(Coordinator, input);
                 _mapStatusHotkeys = new MapStatusHotkeys(
                     new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader, input, location);
-                var travelAdapter = new Abstractions.Adapters.MapTravelAdapter(Log);
+                var travelNavigator = new MapTravelNavigator(
+                    _screenReader, new Abstractions.Adapters.MapTravelAdapter(Log), Log);
                 _mapTravelHotkeys = new MapTravelHotkeys(
-                    new MapTravelNavigator(_screenReader, travelAdapter, Log),
+                    travelNavigator,
                     () => Coordinator?.HasFocusedNavigation == true,
                     input,
                     location,
                     new Hooks.PortraitLockSentryGate(Log));
-                // Map lookup (round 84): the panned camera reads the point under it.
+                // Map lookup (rounds 84-85): the panned camera reads the point under it,
+                // Enter travels there, PageUp/PageDown zoom. Enter also dismisses a
+                // showing story notice, so the lookup yields while one is up.
                 _mapLookupHotkeys = new MapLookupHotkeys(
                     _screenReader,
                     new Abstractions.Adapters.MapLookupAdapter(Log),
-                    travelAdapter,
-                    () => Coordinator?.HasFocusedNavigation == true,
+                    travelNavigator,
+                    () => Coordinator?.HasFocusedNavigation == true || Coordinator?.IsModalOverlayShowing == true,
                     input,
                     location,
                     Log);
@@ -236,10 +239,14 @@ namespace BannerlordAccess
                         AnnouncementPriority.High);
                 }
 
+                // The map lookup ticks BEFORE the screen keys: both react to Enter, and
+                // the screen keys dismiss a showing story notice on it. Ticking the lookup
+                // first lets it see the notice still up and yield, so one press never
+                // dismisses the notice and travels.
+                _mapLookupHotkeys?.Tick(dt);
                 _hotkeys?.Tick();
                 _mapStatusHotkeys?.Tick();
                 _mapTravelHotkeys?.Tick();
-                _mapLookupHotkeys?.Tick(dt);
             }
             catch (Exception exception)
             {

@@ -9,7 +9,9 @@ namespace BannerlordAccess.Tests.Fakes
         public readonly List<MapDestination> Destinations = new List<MapDestination>();
         public MapPartyState? Party = new MapPartyState(0f, 0f, speedPerHour: 10f, isTimePaused: false);
         public readonly List<string> TravelRequests = new List<string>();
+        public readonly List<(float X, float Y)> PointTravelRequests = new List<(float X, float Y)>();
         public bool TravelSucceeds = true;
+        public PointTravelVerdict PointVerdict = PointTravelVerdict.Accepted;
         public int StopCalls;
         public bool ThrowOnCollect;
 
@@ -29,6 +31,12 @@ namespace BannerlordAccess.Tests.Fakes
         {
             TravelRequests.Add(destinationId);
             return TravelSucceeds;
+        }
+
+        public PointTravelVerdict TryTravelToPoint(float x, float y)
+        {
+            PointTravelRequests.Add((x, y));
+            return PointVerdict;
         }
 
         public void Stop() => StopCalls++;

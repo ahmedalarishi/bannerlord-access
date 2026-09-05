@@ -82,7 +82,7 @@ On the map, these status keys are always available:
 - F5: the game's own quicksave, an instant save with no menu. It appears in
   Saved Games like any other save. F1 through F4 do nothing on the map; they
   are battle-order keys inside missions only.
-- F7: gold, influence, party size and wounded, and party morale.
+- F7: gold, influence, party size and wounded, party morale, and your party's speed (the number the map bar shows).
 - F8: current location.
 - F9: your character's level, attributes, and top skills. Also works during character creation.
 - Ctrl plus O: re-read current objectives and tutorial hints anywhere.
@@ -107,12 +107,14 @@ Travel by keyboard:
 
 Looking around the map:
 
-Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys. W, A, S and D pan the camera (hold Shift to pan faster), Q and E rotate it. Each time the camera comes to rest after a pan, the point under it is read: the terrain there, the nearest settlement from that point with its direction and travel time at your current speed, and where your party is from there, for example "Steppe. Nearest: Poros, north, about 2 hours away. Your party: west, about 1 hour away." Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain, Swamp, Dune, Lake, River, Fording, Bridge, Beach, Cliff, Canyon, Water, Coastal Sea, Open Sea. Beyond the map's edge you hear "Off the map." While the camera follows your party, nothing is read, since it moves with every step.
+Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys. W, A, S and D pan the camera (hold Shift to pan faster), Q and E rotate it. Each time the camera comes to rest after a pan, the point under it is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed, for example "Plain, east, about 2 hours away." Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain, Swamp, Dune, Lake, River, Fording, Bridge, Beach, Cliff, Canyon, Water, Coastal Sea, Open Sea. Beyond the map's edge you hear "Off the map." While the camera follows your party, nothing is read, since it moves with every step.
 
-- Period: read the point under the camera on demand. On your party it says "Your party is here" and names the nearest settlement, so it doubles as a "what is around me" key.
+- Period: the point's details. After the short line come the terrain's effect on travel (see below) and the nearest settlement from that point with its direction and travel time, for example "Forest, east, about 1 hour away. Slows travel by up to 30 percent. Nearest settlement: Poros, north, about 2 hours away." On your party ("Plain, your party is here") it reads your party's own speed breakdown instead, the same hover tooltip sighted players get on the map bar's speed number: the base speed, then every bonus and penalty by name (cavalry, cargo, wounded, forest, night, and so on), then the total.
+- Enter: travel to the point under the camera, the keyboard's map click. "Traveling there, about 2 hours away." follows the same rules as G: the pause reminder, and the game's own refusals ("Cannot travel there." for open sea without a ship or ground no party can cross, "Your party is in an encounter." during one). Afterwards the camera goes back to following your party, as it does after a sighted click. On your party, Enter just says "Your party is here."
+- PageUp and PageDown: zoom in and out. A tap is one notch of the mouse wheel; holding the key keeps zooming. The result is read as a height between the closest and the farthest view the game allows ("Camera height 40 percent.", "Closest view.", "Farthest view."). Zoomed out, W A S D cover more ground per second; zoomed in, fine positioning is easier.
 - Home: bring the camera back to your party, with the game's own camera move ("Camera back on your party.").
 
-Zoom has no keyboard key in the game itself (only the mouse wheel), so the lookup describes a point rather than a wider area for now.
+Terrain and travel speed: the game's speed rule slows a party in forest by 30 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". Snow on the ground costs nothing by itself, but snowy weather slows everyone by 10 percent, and night by 25 percent. Sighted players do not see a number for a distant spot either; they see their current speed on the map bar, which F7 reads, and its breakdown on hover, which Period reads on your party.
 
 Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
 
