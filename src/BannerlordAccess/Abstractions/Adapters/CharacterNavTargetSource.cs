@@ -53,12 +53,12 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name = "Character";
                 }
 
-                string? status = AgentStatusReader.DescribeStatus(agent, _log);
                 into.Add(new NavTarget(
                     $"agent:{agent.Index}",
-                    AgentActivityWords.WithStatus(name, status),
+                    name,
                     position.x, position.y, position.z,
-                    NavTargetCategories.Characters));
+                    NavTargetCategories.Characters,
+                    status: AgentStatusReader.DescribeStatus(agent, _log)));
             }
         }
 

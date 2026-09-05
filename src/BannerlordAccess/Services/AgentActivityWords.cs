@@ -77,11 +77,5 @@ namespace BannerlordAccess.Services
 
         /// <summary>Every other refusal (a dancer, a mission that forbids talk).</summary>
         public static string Unavailable(string name) => $"{name} cannot be talked to right now.";
-
-        /// <summary>The status suffix for a character in the navigation list: ", sitting", ", busy".</summary>
-        public static string WithStatus(string name, string? status)
-        {
-            return string.IsNullOrWhiteSpace(status) ? name : $"{name}, {status}";
-        }
     }
 }

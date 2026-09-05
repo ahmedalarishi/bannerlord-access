@@ -45,12 +45,5 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Dancer cannot be talked to right now.", AgentActivityWords.Unavailable("Dancer"));
         }
 
-        [Fact]
-        public void TheNavigationListCarriesTheStatusAsASuffix()
-        {
-            Assert.Equal("Game Host, sitting", AgentActivityWords.WithStatus("Game Host", "sitting"));
-            Assert.Equal("Townsman", AgentActivityWords.WithStatus("Townsman", null));
-            Assert.Equal("Townsman", AgentActivityWords.WithStatus("Townsman", " "));
-        }
     }
 }

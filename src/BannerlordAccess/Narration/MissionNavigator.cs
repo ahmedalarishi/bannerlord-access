@@ -359,7 +359,7 @@ namespace BannerlordAccess.Narration
         private string ComposeSelection(NavTarget target, NavPlayerState player, int position, int total)
         {
             string classic = NavBearingComposer.ComposeTarget(
-                target.Name,
+                target.DisplayName,
                 player.X, player.Y, player.Z,
                 player.FacingX, player.FacingY,
                 target.X, target.Y, target.Z,
@@ -387,7 +387,7 @@ namespace BannerlordAccess.Narration
             _guidedCorner = (cornerX, cornerY);
             float remaining = PathGuide.RemainingDistance(player.X, player.Y, corners, next);
             return PathGuide.ComposePathTarget(
-                target.Name,
+                target.DisplayName,
                 player.X, player.Y, player.FacingX, player.FacingY,
                 cornerX, cornerY, remaining, position, total);
         }

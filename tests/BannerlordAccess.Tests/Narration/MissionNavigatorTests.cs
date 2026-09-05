@@ -64,6 +64,28 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void AStatusRidesTheSelectionLine_NeverTheWalkingGuidance()
+        {
+            _source.Targets.Add(new NavTarget("t", "Townsman", 0f, 10f, 0f, NavTargetCategories.Characters, status: "walking"));
+            var navigator = CreateNavigator();
+
+            navigator.CycleNext();
+            Assert.Equal("Townsman, walking, straight ahead, 10 meters, 1 of 1.", _reader.Announced.Last().Text);
+
+            navigator.TurnToPath();
+            Assert.Equal("Facing Townsman, 10 meters.", _reader.Announced.Last().Text);
+            navigator.TurnToTarget();
+            Assert.Equal("Facing Townsman, 10 meters.", _reader.Announced.Last().Text);
+
+            _player = new NavPlayerState(0f, 9f, 0f, 0f, 1f);
+            navigator.Tick();
+            Assert.Equal("Reached Townsman.", _reader.Announced.Last().Text);
+
+            navigator.AnnounceCurrent();
+            Assert.Equal("Townsman, walking, straight ahead, 1 meter, 1 of 1.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
         public void FirstCycleSelectsNearestTarget()
         {
             AddThreeTargets();

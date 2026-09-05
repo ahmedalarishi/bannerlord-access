@@ -30,6 +30,7 @@ namespace BannerlordAccess
         private NavigationHotkeys? _hotkeys;
         private MapStatusHotkeys? _mapStatusHotkeys;
         private MapTravelHotkeys? _mapTravelHotkeys;
+        private MapLookupHotkeys? _mapLookupHotkeys;
         private bool _speechInitialized;
         private bool _tickFailureLogged;
         private bool _screenPopPending;
@@ -68,13 +69,22 @@ namespace BannerlordAccess
                 _hotkeys = new NavigationHotkeys(Coordinator, input);
                 _mapStatusHotkeys = new MapStatusHotkeys(
                     new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader, input, location);
+                var travelAdapter = new Abstractions.Adapters.MapTravelAdapter(Log);
                 _mapTravelHotkeys = new MapTravelHotkeys(
-                    new MapTravelNavigator(
-                        _screenReader, new Abstractions.Adapters.MapTravelAdapter(Log), Log),
+                    new MapTravelNavigator(_screenReader, travelAdapter, Log),
                     () => Coordinator?.HasFocusedNavigation == true,
                     input,
                     location,
                     new Hooks.PortraitLockSentryGate(Log));
+                // Map lookup (round 84): the panned camera reads the point under it.
+                _mapLookupHotkeys = new MapLookupHotkeys(
+                    _screenReader,
+                    new Abstractions.Adapters.MapLookupAdapter(Log),
+                    travelAdapter,
+                    () => Coordinator?.HasFocusedNavigation == true,
+                    input,
+                    location,
+                    Log);
 
                 var harmony = new Harmony(HarmonyId);
                 harmony.PatchAll(typeof(SubModule).Assembly);
@@ -229,6 +239,7 @@ namespace BannerlordAccess
                 _hotkeys?.Tick();
                 _mapStatusHotkeys?.Tick();
                 _mapTravelHotkeys?.Tick();
+                _mapLookupHotkeys?.Tick(dt);
             }
             catch (Exception exception)
             {

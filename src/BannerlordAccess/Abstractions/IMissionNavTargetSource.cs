@@ -24,7 +24,8 @@ namespace BannerlordAccess.Abstractions
     {
         public NavTarget(
             string id, string name, float x, float y, float z,
-            string category = NavTargetCategories.PointsOfInterest)
+            string category = NavTargetCategories.PointsOfInterest,
+            string? status = null)
         {
             Id = id;
             Name = name;
@@ -32,12 +33,24 @@ namespace BannerlordAccess.Abstractions
             Y = y;
             Z = z;
             Category = category;
+            Status = status;
         }
 
         /// <summary>Stable identity across re-queries (selection survives list reordering).</summary>
         public string Id { get; }
 
         public string Name { get; }
+
+        /// <summary>
+        /// What the target is doing right now, when it is a person ("walking", "standing
+        /// guard"): spoken when cycling and reading the selection, never in the walking
+        /// guidance (round 84, the user's ask) — a status is for choosing whom to
+        /// approach; a route line is for walking.
+        /// </summary>
+        public string? Status { get; }
+
+        /// <summary>The name with its status, for the selection line.</summary>
+        public string DisplayName => string.IsNullOrWhiteSpace(Status) ? Name : $"{Name}, {Status}";
 
         public float X { get; }
 
