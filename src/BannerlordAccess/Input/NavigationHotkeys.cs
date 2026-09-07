@@ -1,4 +1,5 @@
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Input
 {
@@ -14,14 +15,16 @@ namespace BannerlordAccess.Input
     {
         private readonly NarrationCoordinator _coordinator;
         private readonly IInputSource _input;
+        private readonly LogService? _log;
 
         /// <summary>Widget focus is deferred one tick past the opening keypress.</summary>
         private bool _pendingSearchFocus;
 
-        public NavigationHotkeys(NarrationCoordinator coordinator, IInputSource input)
+        public NavigationHotkeys(NarrationCoordinator coordinator, IInputSource input, LogService? log = null)
         {
             _coordinator = coordinator;
             _input = input;
+            _log = log;
         }
 
         private bool CtrlHeld() => _input.IsKeyDown(Key.LeftControl) || _input.IsKeyDown(Key.RightControl);
@@ -48,6 +51,7 @@ namespace BannerlordAccess.Input
             // missions where no navigation context exists (modifier combo per keybind
             // convention; O is unbound with Ctrl held in the game's key categories).
             bool ctrlHeld = CtrlHeld();
+            LogModifierDiagnostics(ctrlHeld);
             if (ctrlHeld && _input.IsKeyPressed(Key.O))
             {
                 _coordinator.AnnounceOverlays();
@@ -221,6 +225,31 @@ namespace BannerlordAccess.Input
             else if (_input.IsKeyPressed(Key.Enter) || _input.IsKeyPressed(Key.NumpadEnter))
             {
                 _coordinator.Activate();
+            }
+        }
+
+        /// <summary>
+        /// Field diagnostics (round 86): a Ctrl+Space report where the game itself saw
+        /// no Ctrl (the party screen transferred single troops, and the game's own
+        /// whole-stack modifier is Ctrl). Every Control press and every Space press
+        /// logs the modifier state the game reports, so the next report says whether
+        /// Ctrl reached the game at all.
+        /// </summary>
+        private void LogModifierDiagnostics(bool ctrlHeld)
+        {
+            if (_log == null)
+            {
+                return;
+            }
+
+            if (_input.IsKeyPressed(Key.LeftControl) || _input.IsKeyPressed(Key.RightControl))
+            {
+                _log.Debug("Control key pressed.");
+            }
+
+            if (_input.IsKeyPressed(Key.Space))
+            {
+                _log.Debug($"Space pressed: ctrl={ctrlHeld}, shift={ShiftHeld()}.");
             }
         }
 

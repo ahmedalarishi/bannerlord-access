@@ -101,6 +101,29 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
+        public void SpaceAndControlPressesLogTheModifierStateTheGameReports()
+        {
+            // Round 86 field diagnostic: a Ctrl+Space report where the game itself saw
+            // no Ctrl. The log names the modifier state at every Space press.
+            var sink = new FakeLogSink();
+            _registry.Register(typeof(FakeListScreen).FullName!, new ScreenDescriptor("List")
+            {
+                CustomListSource = (vm, log) => ThreeItems(),
+            });
+            NarrationCoordinator coordinator = NewCoordinator();
+            coordinator.OnMovieLoaded("List", new FakeListScreen());
+            var hotkeys = new NavigationHotkeys(coordinator, _input, new LogService(sink));
+            Tick(hotkeys, Key.Down);
+
+            Tick(hotkeys, Key.LeftControl);
+            _input.Hold(Key.LeftControl);
+            Tick(hotkeys, Key.Space);
+
+            Assert.Contains(sink.Entries, e => e.Message == "Control key pressed.");
+            Assert.Contains(sink.Entries, e => e.Message == "Space pressed: ctrl=True, shift=False.");
+        }
+
+        [Fact]
         public void SpaceActivates_AndCtrlSpaceRunsTheAlternateAction()
         {
             NavigationHotkeys hotkeys = OpenListScreen();

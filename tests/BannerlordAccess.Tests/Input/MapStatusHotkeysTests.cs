@@ -7,9 +7,10 @@ using Xunit;
 namespace BannerlordAccess.Tests.Input
 {
     /// <summary>
-    /// The status key table through the input and location seams: F6 to F9 read the
-    /// four campaign lines on the map and during character creation, and nothing
-    /// anywhere else (missions bind the F-keys to battle orders).
+    /// The status key table through the input and location seams: F1 to F4 read the
+    /// four campaign lines on the map and during character creation (round 86 moved
+    /// them down from F6 to F9), and nothing anywhere else (missions bind the F-keys
+    /// to battle orders).
     /// </summary>
     public class MapStatusHotkeysTests
     {
@@ -44,35 +45,25 @@ namespace BannerlordAccess.Tests.Input
         private string Last => _reader.Announced.Last().Text;
 
         [Fact]
-        public void OnTheMap_F6ToF9ReadTheFourStatusLines()
+        public void OnTheMap_F1ToF4ReadTheFourStatusLines()
         {
             _location.IsOnCampaignMap = true;
             MapStatusHotkeys hotkeys = Create();
 
-            Tick(hotkeys, Key.F6);
+            Tick(hotkeys, Key.F1);
             Assert.Equal("Day 12 of Summer, year 1084. Paused.", Last);
-            Tick(hotkeys, Key.F7);
+            Tick(hotkeys, Key.F2);
             Assert.Equal("Gold 1200. Influence 15. Party 34 of 40. Morale 67", Last);
-            Tick(hotkeys, Key.F8);
+            Tick(hotkeys, Key.F3);
             Assert.Equal("At Pravend.", Last);
-            Tick(hotkeys, Key.F9);
+            Tick(hotkeys, Key.F4);
             Assert.Equal("Aldric, level 5.", Last);
         }
 
         [Fact]
-        public void AnUnavailableReadSaysSo()
+        public void TheOldF6ToF9ClusterIsRetired()
         {
             _location.IsOnCampaignMap = true;
-            _status.Resources = null;
-
-            Tick(Create(), Key.F7);
-
-            Assert.Equal("Status not available.", Last);
-        }
-
-        [Fact]
-        public void SilentAwayFromTheMapAndCreation()
-        {
             MapStatusHotkeys hotkeys = Create();
 
             Tick(hotkeys, Key.F6);
@@ -82,11 +73,33 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
+        public void AnUnavailableReadSaysSo()
+        {
+            _location.IsOnCampaignMap = true;
+            _status.Resources = null;
+
+            Tick(Create(), Key.F2);
+
+            Assert.Equal("Status not available.", Last);
+        }
+
+        [Fact]
+        public void SilentAwayFromTheMapAndCreation()
+        {
+            MapStatusHotkeys hotkeys = Create();
+
+            Tick(hotkeys, Key.F1);
+            Tick(hotkeys, Key.F4);
+
+            Assert.Empty(_reader.Announced);
+        }
+
+        [Fact]
         public void DuringCharacterCreation_TheKeysWork()
         {
             _location.IsInCharacterCreation = true;
 
-            Tick(Create(), Key.F9);
+            Tick(Create(), Key.F4);
 
             Assert.Equal("Aldric, level 5.", Last);
         }

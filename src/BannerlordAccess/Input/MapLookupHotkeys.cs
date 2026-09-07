@@ -13,10 +13,12 @@ namespace BannerlordAccess.Input
     /// the party, travel time. A camera following the party stays quiet (it moves
     /// constantly while traveling). Period reads the point's details: the terrain's
     /// travel penalty, the nearest settlement, and on the party its speed breakdown.
-    /// Enter is the map click: travel to the point under the camera. PageUp and
-    /// PageDown zoom (tap for one wheel notch, hold to keep going). Home runs the
-    /// game's own fast move back onto the party. The game's own Q and E rotate and
-    /// Shift speeds the pan, untouched.
+    /// Shift+G is the map click where the camera looks (round 86, the user's key: the
+    /// game itself clicks only with the mouse): on open terrain it travels there, and
+    /// on the party it is the click on your own party, which the game treats as hold
+    /// position. PageUp and PageDown zoom (tap for one wheel notch, hold to keep
+    /// going). Home runs the game's own fast move back onto the party. The game's own
+    /// Q and E rotate and Shift speeds the pan, untouched.
     /// </summary>
     public sealed class MapLookupHotkeys
     {
@@ -105,9 +107,9 @@ namespace BannerlordAccess.Input
                     return;
                 }
 
-                if (_input.IsKeyPressed(Key.Enter) || _input.IsKeyPressed(Key.NumpadEnter))
+                if (_input.IsKeyPressed(Key.G) && ShiftHeld())
                 {
-                    TravelToCameraPoint();
+                    ClickWhereTheCameraLooks();
                     return;
                 }
 
@@ -207,8 +209,13 @@ namespace BannerlordAccess.Input
                 AnnouncementPriority.Interrupt);
         }
 
-        /// <summary>Enter: the map click — travel to the point under the camera.</summary>
-        private void TravelToCameraPoint()
+        /// <summary>
+        /// Shift+G: the map click where the camera looks. On the party it is the click
+        /// on your own party, which the game answers with hold position
+        /// (MapScreen.HandleLeftMouseButtonClick, decompile-verified v1.4.8); on open
+        /// terrain it travels there.
+        /// </summary>
+        private void ClickWhereTheCameraLooks()
         {
             MapCameraPoint? camera = _lookup.ReadCameraPoint();
             if (camera == null)
@@ -220,7 +227,7 @@ namespace BannerlordAccess.Input
             if (camera.Value.IsLockedToParty
                 || (party != null && MapLookupComposer.IsHere(camera.Value.X, camera.Value.Y, party.Value.X, party.Value.Y)))
             {
-                _screenReader.Announce(MapLookupComposer.PartyIsHere, AnnouncementPriority.Interrupt);
+                _travel.StopParty();
                 return;
             }
 
@@ -231,6 +238,8 @@ namespace BannerlordAccess.Input
                 _panned = false;
             }
         }
+
+        private bool ShiftHeld() => _input.IsKeyDown(Key.LeftShift) || _input.IsKeyDown(Key.RightShift);
 
         /// <summary>
         /// The camera's point with its terrain and the party's state. A camera that

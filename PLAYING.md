@@ -78,14 +78,15 @@ Text dialogs (your family name after the hideout, save names) echo your typing: 
 
 On the map, these status keys are always available:
 
-- F6: date, time, and whether time is paused.
+- F1: date, time, and whether time is paused.
+- F2: gold, influence, party size and wounded, party morale, and your party's speed (the number the map bar shows).
+- F3: current location.
+- F4: your character's level, attributes, and top skills. Also works during character creation.
 - F5: the game's own quicksave, an instant save with no menu. It appears in
-  Saved Games like any other save. F1 through F4 do nothing on the map; they
-  are battle-order keys inside missions only.
-- F7: gold, influence, party size and wounded, party morale, and your party's speed (the number the map bar shows).
-- F8: current location.
-- F9: your character's level, attributes, and top skills. Also works during character creation.
+  Saved Games like any other save.
 - Ctrl plus O: re-read current objectives and tutorial hints anywhere.
+
+The game binds nothing to F1 through F4 on the map or in character creation; inside missions they are battle-order keys, and these status keys stay silent there.
 
 A discovery worth knowing: on the campaign map, the arrow keys are the game's own
 direct party steering. Holding an arrow drives your party in that direction (relative to
@@ -103,18 +104,18 @@ Travel by keyboard:
   - Quest targets are every objective your active quests are pointing at (settlements, people, parties), each read with its quest's name, for example "Radagos' Hideout, northeast, about 2 hours away, for Find the Hideout of Radagos' Gang". Toggling a quest's tracking with Space in the quest journal adds or removes its targets here. Tip: from Towns, Shift plus Left bracket reaches Quest targets in one press. A quest person who is nowhere on the map right now (not in any settlement or traveling party) is not listed, the same way the sighted map shows no marker for them; check the quest journal with J for what the quest wants instead.
 - M: repeat the selected destination from your current position.
 - G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused (press Space to let time flow; 1, 2, 3 set the time speed). After some battles the game briefly force-marches your party away; G then says "Your party is not under your control right now" until the escape ends, usually after an in-game hour or two.
-- Shift plus G: stop the party and hold position.
+- Shift plus G: the map click, described under looking around the map below. On your own party it holds position ("Holding position."), on a spot you panned to it travels there.
 
 Looking around the map:
 
 Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys. W, A, S and D pan the camera (hold Shift to pan faster), Q and E rotate it. Each time the camera comes to rest after a pan, the point under it is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed, for example "Plain, east, about 2 hours away." Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain, Swamp, Dune, Lake, River, Fording, Bridge, Beach, Cliff, Canyon, Water, Coastal Sea, Open Sea. Beyond the map's edge you hear "Off the map." While the camera follows your party, nothing is read, since it moves with every step.
 
 - Period: the point's details. After the short line come the terrain's effect on travel (see below) and the nearest settlement from that point with its direction and travel time, for example "Forest, east, about 1 hour away. Slows travel by up to 30 percent. Nearest settlement: Poros, north, about 2 hours away." On your party ("Plain, your party is here") it reads your party's own speed breakdown instead, the same hover tooltip sighted players get on the map bar's speed number: the base speed, then every bonus and penalty by name (cavalry, cargo, wounded, forest, night, and so on), then the total.
-- Enter: travel to the point under the camera, the keyboard's map click. "Traveling there, about 2 hours away." follows the same rules as G: the pause reminder, and the game's own refusals ("Cannot travel there." for open sea without a ship or ground no party can cross, "Your party is in an encounter." during one). Afterwards the camera goes back to following your party, as it does after a sighted click. On your party, Enter just says "Your party is here."
+- Shift plus G: the map click, on whatever the camera looks at. On a spot you panned to it travels there: "Traveling there, about 2 hours away." follows the same rules as G, the pause reminder and the game's own refusals ("Cannot travel there." for open sea without a ship or ground no party can cross, "Your party is in an encounter." during one), and afterwards the camera goes back to following your party, as it does after a sighted click. On your own party it is the click on your party, which the game treats as an order to stop: "Holding position." The game itself has no keyboard key for the click, so this one is the mod's.
 - PageUp and PageDown: zoom in and out. A tap is one notch of the mouse wheel; holding the key keeps zooming. The result is read as a height between the closest and the farthest view the game allows ("Camera height 40 percent.", "Closest view.", "Farthest view."). Zoomed out, W A S D cover more ground per second; zoomed in, fine positioning is easier.
 - Home: bring the camera back to your party, with the game's own camera move ("Camera back on your party.").
 
-Terrain and travel speed: the game's speed rule slows a party in forest by 30 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". Snow on the ground costs nothing by itself, but snowy weather slows everyone by 10 percent, and night by 25 percent. Sighted players do not see a number for a distant spot either; they see their current speed on the map bar, which F7 reads, and its breakdown on hover, which Period reads on your party.
+Terrain and travel speed: the game's speed rule slows a party in forest by 30 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". Snow on the ground costs nothing by itself, but snowy weather slows everyone by 10 percent, and night by 25 percent. Sighted players do not see a number for a distant spot either; they see their current speed on the map bar, which F2 reads, and its breakdown on hover, which Period reads on your party.
 
 Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
 
@@ -251,6 +252,15 @@ the other side's goods under a header with the merchant's name, then "Your items
 merchant row reads "Grain, cost 12, stock 40"; your rows read "Grain, price 12, you
 have 3".
 
+Sighted players see some prices in green or red, and the same cue reads here as words
+at the end of the row. It is a game mechanic tied to Trade perks, not a free feature:
+with the Caravan Master or Market Dealer perk, a merchant's row adds "cheap here",
+"very cheap here", "expensive here" or "very expensive here" (this market against the
+average you have seen); with the Appraiser or Whole Seller perk, your own rows add
+"sells at a profit", "sells at a big profit", "sells at a loss" or "sells at a big
+loss" (the price here against what you paid). Without those perks the game shows no
+colour and nothing extra is spoken.
+
 - Space transfers one in the row's own direction: it buys one from a merchant row and
   sells one from your row.
 - Right always moves one item toward you: buy one on their row, or buy back on your
@@ -286,8 +296,15 @@ mount armor, each naming the item or saying "empty".
 
 Two more keys work on any focused item in this screen:
 
-- Period reads the item's full stats, the same tooltip sighted players hover for:
+- Period reads the item's full stats, the same popup sighted players hover for:
   armor values, weapon damage and speed and reach, requirements, weight, and price.
+  On trade goods it ends with the popup's trade rumors, when there are any: "Trade
+  rumors: Can buy at Poros for: 9. Can sell at Ortysia for: 30." A rumor is a price
+  you saw yourself; every market you enter records its prices for ten days (the
+  Traveling Rumors perk adds what your caravans see), and a rumor is only read when
+  buying there is at least a tenth cheaper, or selling there pays at least a tenth
+  more, than here. Rumors are old news by the time you arrive, so treat them as
+  leads, not promises.
 - U equips the focused item from your items list, and unequips it from an equipped
   slot, always on the character shown in the Equipping row. The game routes it to
   the right slot on its own, exactly like a double click. On a merchant's item it
@@ -444,11 +461,21 @@ Left comes back. Space toggles tracking on a quest. Escape closes.
 
 After defeating the raider parties and rescuing the traveller, the story reveals Radagos' hideout on the map. Switch the travel category to Hideouts (or Quest targets) with Shift plus a bracket, select "Radagos' Hideout" with the brackets, and press G.
 
-Before attacking, make sure your party has at least four members; F7 reads your party size. With fewer, the Attack option is disabled and says why. Recruit in the village if needed.
+Before attacking, make sure your party has at least four members; F2 reads your party size. With fewer, the Attack option is disabled and says why. Recruit in the village if needed.
 
 At the hideout, the arrival menu offers Attack and Leave. Attack starts a normal mission: use the mission navigation and combat keys, with your brother and troops fighting beside you. The assault ends in a conversation with Radagos himself. Choose by number: duel him one on one, or send your men in together. Losing here is safe by design; the story rescues you, heals everyone, and lets you attack again once you are ready.
 
 After the victory conversations, a chest menu continues the story, your brother asks you to choose a family name (a text dialog with typing echoed), and then the banner editor opens. It is a visual design screen, so just press Enter to accept the default banner and continue. The campaign proper begins there.
+
+## Choosing who comes along: the Manage Troops popup
+
+Some missions take only part of your party. Attacking a hideout, for instance, lets a handful of troops in, and the game opens a "Manage Troops" popup before the assault. It announces the crew so far against the limit, for example "Chosen crew 15 of 15", and lists your troop stacks as "Imperial Archer, 6 of 6" (chosen of available). The game pre-selects your strongest troops, which is why pressing Enter straight away has always worked; now you can hear that choice and change it.
+
+- Right or Space adds one of the focused troop, Left removes one, and every change re-reads the row and the crew total. Hold Shift for five at a time, or Ctrl for the whole stack, the game's own modifiers.
+- Wounded troops cannot come, and a stack that cannot be changed (you yourself, for one) reads as locked.
+- The first row, "Clear Selection", empties the crew so you can build it from scratch.
+- Ctrl plus Period opens the focused troop's encyclopedia page.
+- Enter confirms; the game only accepts it while the crew is within the limits, and the opening announcement carries its reason when it is not ("You must select at least 5 troops"). If room is left, a yes-or-no dialog asks whether to proceed anyway. Escape cancels.
 
 ## The appearance screen
 
@@ -741,8 +768,13 @@ How shares work, in the game's own model:
 The party screen (P on the map, and automatically after battles for prisoners and
 rescued troops) reads all four rosters as one list: their troops, their prisoners, your
 troops, your prisoners, each section announced as you reach it. Space moves one member
-of the focused stack to the other side. Enter confirms and closes, Escape cancels. The
-"leave them behind?" confirmation reads itself.
+of the focused stack to the other side; the game's own modifiers apply, so Shift plus
+Space moves five and Ctrl plus Space moves the whole stack. Enter confirms and closes,
+Escape cancels. The "leave them behind?" confirmation reads itself.
+
+Because Ctrl and Shift change what a transfer does on this screen, use U here for the
+upgrade and recruit actions described below rather than Ctrl plus Space; U is free on
+the party screen, which is not inside a mission.
 
 Troop rows tell you everything without extra key presses. Troops ready to advance
 name their next rank, for example "Imperial Recruit, 12, 5 ready to upgrade to
@@ -813,7 +845,7 @@ the parts to try first, newest first:
   starting the battle with Enter.
 - Equipment set refusals ("cannot go in the civilian set"), a travel event arriving
   together with a settlement menu, the barter table's offer appeal and its Shift and
-  Ctrl gold steps, and party morale in F7.
+  Ctrl gold steps, and party morale on the status key (F7 then, F2 now).
 - "Your quest here" and "part of your quest" on a village with an accepted quest.
 - The tournament lobby, and trading with a merchant met in a town scene.
 - Right on a settlement panel stat for its breakdown.

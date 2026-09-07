@@ -6,9 +6,11 @@ namespace BannerlordAccess.Input
     /// <summary>
     /// On-demand campaign status keys, active on the campaign map and during character
     /// creation (the hero exists there, so cumulative attributes are readable while
-    /// making story choices). F6 date/time, F7 gold and party, F8 location, F9 character
-    /// stats. F5 is bound by the map (verified from MapHotKeyCategory); F6-F9 are free.
-    /// Not active in missions: F-keys carry battle orders there. Keys and location come
+    /// making story choices). F1 date/time, F2 gold and party, F3 location, F4 character
+    /// stats (round 86, the user's choice: the cluster moved down from F6 to F9). F1 to
+    /// F4 are bound nowhere on the map or in character creation — every key category
+    /// was checked (v1.4.8): the map binds only F5 for quick save, and the order keys
+    /// F1 to F9 live in missions, where this table is inactive. Keys and location come
     /// through seams, so the table runs under the offline tests.
     /// </summary>
     public sealed class MapStatusHotkeys
@@ -35,19 +37,19 @@ namespace BannerlordAccess.Input
                 return;
             }
 
-            if (_input.IsKeyPressed(Key.F6))
+            if (_input.IsKeyPressed(Key.F1))
             {
                 Announce(_status.ReadDateAndTime());
             }
-            else if (_input.IsKeyPressed(Key.F7))
+            else if (_input.IsKeyPressed(Key.F2))
             {
                 Announce(_status.ReadResources());
             }
-            else if (_input.IsKeyPressed(Key.F8))
+            else if (_input.IsKeyPressed(Key.F3))
             {
                 Announce(_status.ReadLocation());
             }
-            else if (_input.IsKeyPressed(Key.F9))
+            else if (_input.IsKeyPressed(Key.F4))
             {
                 Announce(_status.ReadCharacterStats());
             }

@@ -66,7 +66,7 @@ namespace BannerlordAccess
                 // the portrait-lock sentry — all faked under the offline tests.
                 var input = new GameInputSource();
                 var location = new Abstractions.Adapters.GameLocation();
-                _hotkeys = new NavigationHotkeys(Coordinator, input);
+                _hotkeys = new NavigationHotkeys(Coordinator, input, Log);
                 _mapStatusHotkeys = new MapStatusHotkeys(
                     new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader, input, location);
                 var travelNavigator = new MapTravelNavigator(
@@ -77,9 +77,9 @@ namespace BannerlordAccess
                     input,
                     location,
                     new Hooks.PortraitLockSentryGate(Log));
-                // Map lookup (rounds 84-85): the panned camera reads the point under it,
-                // Enter travels there, PageUp/PageDown zoom. Enter also dismisses a
-                // showing story notice, so the lookup yields while one is up.
+                // Map lookup (rounds 84-86): the panned camera reads the point under it,
+                // Shift+G clicks where it looks, PageUp/PageDown zoom. A showing story
+                // notice owns the map (it waits for Enter), so the lookup yields to it.
                 _mapLookupHotkeys = new MapLookupHotkeys(
                     _screenReader,
                     new Abstractions.Adapters.MapLookupAdapter(Log),
@@ -234,19 +234,15 @@ namespace BannerlordAccess
                 {
                     _mapArrivalPending = false;
                     _screenReader?.Announce(
-                        "Campaign map. F6 date, F7 gold and party, F8 location, F9 character. "
+                        "Campaign map. F1 date, F2 gold and party, F3 location, F4 character. "
                         + "Brackets choose destinations, G travels.",
                         AnnouncementPriority.High);
                 }
 
-                // The map lookup ticks BEFORE the screen keys: both react to Enter, and
-                // the screen keys dismiss a showing story notice on it. Ticking the lookup
-                // first lets it see the notice still up and yield, so one press never
-                // dismisses the notice and travels.
-                _mapLookupHotkeys?.Tick(dt);
                 _hotkeys?.Tick();
                 _mapStatusHotkeys?.Tick();
                 _mapTravelHotkeys?.Tick();
+                _mapLookupHotkeys?.Tick(dt);
             }
             catch (Exception exception)
             {

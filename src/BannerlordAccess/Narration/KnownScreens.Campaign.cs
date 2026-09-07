@@ -117,9 +117,129 @@ namespace BannerlordAccess.Narration
             return null;
         }
 
+        /// <summary>
+        /// The "Manage Troops" popup a game menu opens when only part of the party may
+        /// come along — a hideout assault takes a handful, and the game pre-selects the
+        /// strongest (MobilePartyHelper.GetStrongestAndPriorTroops, decompile-verified
+        /// v1.4.8; round 86). One row per troop stack reading "{name}, chosen of
+        /// available"; Right/Space add one, Left removes one, through the rows' own
+        /// ExecuteAdd/ExecuteRemove, which honour the game's own Shift (five) and Ctrl
+        /// (the whole stack) modifiers. Every change re-reads the crew total against
+        /// the limit; the limits themselves live in the ViewModel's private fields.
+        /// A "Clear Selection" control row leads, with the game's own label.
+        /// </summary>
+        internal static ListSource? CreateTroopSelectionSource(object viewModel, Services.LogService log)
+        {
+            int Total() => ReflectionAccess.ReadProperty<int>(viewModel, "_currentTotalSelectedTroopCount", log);
+            int Limit() => ReflectionAccess.ReadProperty<int>(viewModel, "_maxSelectableTroopCount", log);
+            string Crew() => $"Chosen crew {Total()} of {Limit()}";
+
+            PanelRow TroopRow(object troop)
+            {
+                string Name() => ReflectionAccess.ReadProperty<string>(troop, "Name", log) ?? "Troop";
+                int Current() => ReflectionAccess.ReadProperty<int>(troop, "CurrentAmount", log);
+                int Max() => ReflectionAccess.ReadProperty<int>(troop, "MaxAmount", log);
+                bool Locked() => ReflectionAccess.ReadProperty<bool>(troop, "IsLocked", log);
+
+                string Line()
+                {
+                    string text = $"{Name()}, {Current()} of {Max()}";
+                    if (ReflectionAccess.ReadProperty<bool>(troop, "IsTroopHero", log))
+                    {
+                        int health = ReflectionAccess.ReadProperty<int>(troop, "HeroHealthPercent", log);
+                        text += $", health {health} percent";
+                    }
+
+                    return text;
+                }
+
+                string? Change(int direction)
+                {
+                    if (Locked())
+                    {
+                        return $"{Name()} cannot be changed.";
+                    }
+
+                    int before = Current();
+                    ReflectionAccess.InvokeParameterlessMethod(
+                        troop, direction > 0 ? "ExecuteAdd" : "ExecuteRemove", log);
+                    if (Current() == before)
+                    {
+                        if (direction < 0)
+                        {
+                            return $"None chosen. {Crew()}.";
+                        }
+
+                        return before >= Max()
+                            ? $"All {Max()} chosen already. {Crew()}."
+                            : $"The crew is full. {Crew()}.";
+                    }
+
+                    return $"{Line()}. {Crew()}.";
+                }
+
+                return new PanelRow(
+                    text: Line,
+                    adjust: Change,
+                    activateForResult: () => Change(+1),
+                    disabled: Locked,
+                    disabledReason: () => "locked, cannot be changed",
+                    item: () => troop);
+            }
+
+            List<PanelRow> Rows()
+            {
+                var rows = new List<PanelRow>();
+                string clearLabel = ReflectionAccess.ReadProperty<string>(viewModel, "ClearSelectionText", log)
+                    ?? "Clear Selection";
+                rows.Add(new PanelRow(
+                    text: () => clearLabel,
+                    activateForResult: () =>
+                    {
+                        ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteClearSelection", log);
+                        return $"Selection cleared. {Crew()}.";
+                    }));
+                foreach (object troop in ReflectionAccess.ReadList(viewModel, "Troops", log))
+                {
+                    rows.Add(TroopRow(troop));
+                }
+
+                return rows;
+            }
+
+            return PanelRow.ToSource(Rows);
+        }
+
         /// <summary>Campaign ambience: game menus, map incidents, notifications, tutorial hints, and training objectives.</summary>
         private static void RegisterCampaign(ScreenDescriptorRegistry registry)
         {
+            // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
+            // when a mission takes only part of the party — the hideout assault. The
+            // view maps Enter to Done only while the selection is within the limits
+            // (the game's DoneHint says why not), Escape to cancel; both stay native.
+            // The game pre-selects the strongest troops, which is why Enter alone has
+            // always worked; browsing shows what that choice is and changes it.
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TroopSelection.GameMenuTroopSelectionVM",
+                new ScreenDescriptor("Manage troops")
+                {
+                    DynamicAttachHint = (vm, log) =>
+                    {
+                        int total = ReflectionAccess.ReadProperty<int>(vm, "_currentTotalSelectedTroopCount", log);
+                        int limit = ReflectionAccess.ReadProperty<int>(vm, "_maxSelectableTroopCount", log);
+                        string reason = ReflectionAccess.ReadProperty<bool>(vm, "IsDoneEnabled", log)
+                            ? string.Empty
+                            : " " + (ReflectionAccess.ReadPropertyAsText(vm, "DoneHint.HintText", log) ?? string.Empty);
+                        return $"Chosen crew {total} of {limit}. Up and down browse your troops. "
+                            + "Right adds one of a troop, Left removes one, Space adds one; hold Shift for "
+                            + "five at a time or Ctrl for the whole stack. Enter confirms, Escape cancels."
+                            + reason.TrimEnd();
+                    },
+                    CustomListSource = CreateTroopSelectionSource,
+                    ItemEncyclopediaMethod = "ExecuteLink",
+                    SuppressEnterActivation = true,
+                });
+
             // Settlement/encounter text menus (movie 'GameMenu') — the campaign's main
             // interaction surface (villages, towns, encounters, waiting). One VM swaps
             // TitleText/ContextText/ItemList in place as menus change; the display text

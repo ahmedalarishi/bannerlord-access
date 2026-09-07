@@ -36,6 +36,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsStealthItem { get; set; }
 
+            /// <summary>The game's price colour (SPItemVM.ProfitType); zero without the Trade perks.</summary>
+            public int ProfitType { get; set; }
+
             public int Bought { get; private set; }
 
             public int Sold { get; private set; }
@@ -121,6 +124,20 @@ namespace BannerlordAccess.Tests.Narration
             trade.RightItemListVM.Add(new FakeTradeItem("Grain", 12, 3));
             trade.RightItemListVM.Add(new FakeTradeItem("Hunting Bow", 190, 1));
             return trade;
+        }
+
+        [Fact]
+        public void PriceColoursSpeakAsWords_OnEachSide()
+        {
+            // Round 86: the green/red price cue the Trade perks paint, in words.
+            var trade = TradeWithGrainBothSides();
+            trade.LeftItemListVM[0].ProfitType = 2;
+            trade.RightItemListVM[1].ProfitType = -2;
+            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+
+            Assert.Equal("Grain, cost 12, stock 40, very cheap here", source.TextAt(4));
+            Assert.Equal("Grain, price 12, you have 3", source.TextAt(6));
+            Assert.Equal("Hunting Bow, price 190, you have 1, sells at a big loss", source.TextAt(7));
         }
 
         // The list layout: [0] filter row, [1] equipment set row, [2] equipping row,

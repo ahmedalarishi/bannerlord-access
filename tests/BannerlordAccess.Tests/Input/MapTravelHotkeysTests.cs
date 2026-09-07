@@ -11,8 +11,9 @@ namespace BannerlordAccess.Tests.Input
     /// <summary>
     /// The map travel key table through the input, location, and sentry seams, driving
     /// the real navigator over a scripted map: brackets cycle, Shift+brackets switch
-    /// categories, M repeats, G travels, Shift+G stops, and the game's own time keys
-    /// report the resulting state a tick later — healing a stuck lock first.
+    /// categories, M repeats, G travels (Shift+G belongs to the lookup table since
+    /// round 86), and the game's own time keys report the resulting state a tick
+    /// later — healing a stuck lock first.
     /// </summary>
     public class MapTravelHotkeysTests
     {
@@ -80,10 +81,14 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(new[] { "poros" }, _provider.TravelRequests);
             Assert.StartsWith("Traveling to Poros", Last);
 
+            // Shift+G is the lookup table's key (the click where the camera looks):
+            // this table neither travels nor stops on it.
+            int spoken = _reader.Announced.Count;
             _input.Hold(Key.LeftShift);
             Tick(hotkeys, Key.G);
-            Assert.Equal(1, _provider.StopCalls);
-            Assert.Equal("Holding position.", Last);
+            Assert.Equal(0, _provider.StopCalls);
+            Assert.Single(_provider.TravelRequests);
+            Assert.Equal(spoken, _reader.Announced.Count);
         }
 
         [Fact]

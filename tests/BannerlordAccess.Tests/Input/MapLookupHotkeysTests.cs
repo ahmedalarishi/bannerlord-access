@@ -11,10 +11,10 @@ namespace BannerlordAccess.Tests.Input
     /// <summary>
     /// Map lookup through the real key table (rounds 84 and 85): a camera panned away
     /// from the party and at rest speaks one short line; a following camera stays
-    /// quiet; Period reads the details, on the party too; Enter travels to the point
-    /// like a map click; PageUp and PageDown zoom with tap-or-hold; Home returns the
-    /// camera through the game's own move; nothing happens off the map or while a
-    /// screen owns the keys.
+    /// quiet; Period reads the details, on the party too; Shift+G clicks where the
+    /// camera looks (travel there, or hold position on the party); PageUp and
+    /// PageDown zoom with tap-or-hold; Home returns the camera through the game's own
+    /// move; nothing happens off the map or while a screen owns the keys.
     /// </summary>
     public class MapLookupHotkeysTests
     {
@@ -41,6 +41,12 @@ namespace BannerlordAccess.Tests.Input
         }
 
         private string Last => _reader.Announced.Last().Text;
+
+        private void ShiftG(MapLookupHotkeys hotkeys)
+        {
+            _input.Hold(Key.LeftShift);
+            Tick(hotkeys, 0.016f, Key.G);
+        }
 
         [Fact]
         public void APannedCameraAtRestSpeaksOneShortLine()
@@ -109,13 +115,13 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void EnterTravelsToThePointLikeAMapClick_AndTheCameraFollowsThePartyAgain()
+        public void ShiftGTravelsToThePointLikeAMapClick_AndTheCameraFollowsThePartyAgain()
         {
             MapLookupHotkeys hotkeys = Create();
             _travel.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: true);
             _lookup.Camera = new MapCameraPoint(0f, 20f, isLockedToParty: false);
 
-            Tick(hotkeys, 0.016f, Key.Enter);
+            ShiftG(hotkeys);
 
             Assert.Equal((0f, 20f), Assert.Single(_travel.PointTravelRequests));
             Assert.Equal("Traveling there, about 2 hours away. Time is paused, press Space to start.", Last);
@@ -123,19 +129,33 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void EnterOnThePartySaysSoAndTravelsNowhere()
+        public void ShiftGOnThePartyIsTheClickOnYourOwnParty_HoldPosition()
         {
             MapLookupHotkeys hotkeys = Create();
             _lookup.Camera = new MapCameraPoint(0.5f, 0f, isLockedToParty: false);
-            Tick(hotkeys, 0.016f, Key.NumpadEnter);
-            Assert.Equal("Your party is here.", Last);
+            ShiftG(hotkeys);
+            Assert.Equal("Holding position.", Last);
+            Assert.Equal(1, _travel.StopCalls);
 
             _lookup.Camera = new MapCameraPoint(30f, 0f, isLockedToParty: true);
-            Tick(hotkeys, 0.016f, Key.Enter);
-            Assert.Equal("Your party is here.", Last);
+            ShiftG(hotkeys);
+            Assert.Equal(2, _travel.StopCalls);
 
             Assert.Empty(_travel.PointTravelRequests);
             Assert.Equal(0, _lookup.FollowCalls);
+        }
+
+        [Fact]
+        public void BareGIsTheTravelTablesKey_NotTheLookups()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(0f, 20f, isLockedToParty: false);
+
+            Tick(hotkeys, 0.016f, Key.G);
+
+            Assert.Empty(_travel.PointTravelRequests);
+            Assert.Equal(0, _travel.StopCalls);
+            Assert.Empty(_reader.Announced);
         }
 
         [Fact]
@@ -145,7 +165,7 @@ namespace BannerlordAccess.Tests.Input
             _travel.PointVerdict = PointTravelVerdict.Unreachable;
             _lookup.Camera = new MapCameraPoint(0f, 20f, isLockedToParty: false);
 
-            Tick(hotkeys, 0.016f, Key.Enter);
+            ShiftG(hotkeys);
 
             Assert.Equal("Cannot travel there.", Last);
             Assert.Equal(0, _lookup.FollowCalls);
@@ -237,19 +257,20 @@ namespace BannerlordAccess.Tests.Input
             _location.IsOnCampaignMap = false;
             Tick(hotkeys, 0.016f, Key.Period);
             Tick(hotkeys, 0.016f, Key.Home);
-            Tick(hotkeys, 0.016f, Key.Enter);
+            ShiftG(hotkeys);
             Tick(hotkeys, 0.016f, Key.PageUp);
 
             _location.IsOnCampaignMap = true;
             _screenOwnsTheKeys = true;
             Tick(hotkeys, 0.016f, Key.Period);
             Tick(hotkeys, 0.016f, Key.Home);
-            Tick(hotkeys, 0.016f, Key.Enter);
+            ShiftG(hotkeys);
             Tick(hotkeys, 0.016f, Key.PageDown);
 
             Assert.Empty(_reader.Announced);
             Assert.Equal(0, _lookup.ReturnCalls);
             Assert.Empty(_travel.PointTravelRequests);
+            Assert.Equal(0, _travel.StopCalls);
             Assert.Empty(_lookup.ZoomTargets);
         }
     }

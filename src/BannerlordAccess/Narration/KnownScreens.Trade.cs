@@ -39,11 +39,16 @@ namespace BannerlordAccess.Narration
             {
                 string RowText()
                 {
+                    // The price colour, in words (round 86): the game's ProfitType,
+                    // non-zero only with the Trade perks that colour prices.
+                    string? cue = Services.TradeWords.DescribeProfit(
+                        ReflectionAccess.ReadProperty<int>(item, "ProfitType", log), theirSide);
+                    string cuePart = cue == null ? string.Empty : $", {cue}";
                     return theirSide
                         ? $"{Text(item, "ItemDescription")}, cost {Text(item, "ItemCost")}, "
-                            + $"stock {Text(item, "ItemCount")}"
+                            + $"stock {Text(item, "ItemCount")}{cuePart}"
                         : $"{Text(item, "ItemDescription")}, price {Text(item, "ItemCost")}, "
-                            + $"you have {Text(item, "ItemCount")}";
+                            + $"you have {Text(item, "ItemCount")}{cuePart}";
                 }
 
                 string? TransferTowardYou()
@@ -466,10 +471,21 @@ namespace BannerlordAccess.Narration
                             + "Enter completes the trade, Escape cancels it.";
                     },
                     CustomListSource = CreateTradeSource,
-                    // Period: the sighted hover tooltip — the game's own stat generator
+                    // Period: the sighted hover popup — the game's own stat generator
                     // (armor, damage, speed, reach, requirements) via the boxed
-                    // EquipmentElement.
-                    ItemInspect = Abstractions.Adapters.ItemStatsAdapter.ReadItemStats,
+                    // EquipmentElement, then the popup's trade rumors (round 86): the
+                    // better prices seen in other markets.
+                    ItemInspect = (item, log) =>
+                    {
+                        string? stats = Abstractions.Adapters.ItemStatsAdapter.ReadItemStats(item, log);
+                        string? rumors = Abstractions.Adapters.TradeRumorAdapter.DescribeRumors(item, log);
+                        if (stats == null)
+                        {
+                            return rumors;
+                        }
+
+                        return rumors == null ? stats : $"{stats}. {rumors}";
+                    },
                     // U: equip from your items, unequip from the equipped slots —
                     // ItemVM.ExecuteEquipItem/ExecuteUnequipItem, the double-click
                     // paths SPInventoryVM wires while the screen is open

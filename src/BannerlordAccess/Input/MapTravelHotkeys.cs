@@ -7,7 +7,8 @@ namespace BannerlordAccess.Input
     /// <summary>
     /// Keyboard travel keys, active only on the campaign map and quiet while any narration
     /// context (menu, dialog) is up. Brackets cycle destinations, Shift+brackets switch
-    /// categories, M repeats the selection, G travels, Shift+G stops the party. All base
+    /// categories, M repeats the selection, G travels. Shift+G is the map lookup's key
+    /// (the click where the camera looks, round 86) and is left alone here. All base
     /// keys verified unbound in MapHotKeyCategory. Keys, location, and the lock sentry
     /// come through seams, so the table runs under the offline tests.
     /// </summary>
@@ -101,16 +102,9 @@ namespace BannerlordAccess.Input
             {
                 _navigator.AnnounceCurrent();
             }
-            else if (_input.IsKeyPressed(Key.G))
+            else if (_input.IsKeyPressed(Key.G) && !shiftHeld)
             {
-                if (shiftHeld)
-                {
-                    _navigator.StopParty();
-                }
-                else
-                {
-                    _navigator.TravelToSelected();
-                }
+                _navigator.TravelToSelected();
             }
         }
     }
