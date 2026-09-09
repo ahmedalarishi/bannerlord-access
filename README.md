@@ -16,13 +16,17 @@ targets), conversations, settlement menus with a stats-and-people panel, trade w
 selling, filters, equipping and spoken item stats, recruitment, party management with troop
 upgrades and prisoner recruitment, save screens, the quest journal, the clan screen with
 management actions and party roles, the character sheet with perk choices, the encyclopedia as
-a fully linked browsable graph with typed search, random map events, path-aware mission 3D
-navigation, personal combat (letters or numpad), battle orders, and the scoreboard. The
-tutorial storyline is completable blind end to end.
+a fully linked browsable graph with typed search, random map events, bartering, persuasion
+odds, path-aware mission 3D navigation with quest markers and tavern seats as targets,
+personal combat (letters or numpad), battle orders, the deployment screen's basics, the
+scoreboard, and the opt-in Steam achievements switch. The tutorial storyline is completable
+blind end to end.
 
-Built and awaiting in-game verification: the kingdom screen with elections, tournaments,
-bartering, the battle deployment screen, tavern board games, in-scene quest markers,
-encyclopedia bookmarks, and persuasion odds. The exact list, what to test, and the next
+Built and awaiting in-game verification: the map lookup in its latest shape (terrain under
+a panned camera, Shift+G as the map click, zoom, the status keys on F1 to F4), the Manage
+Troops popup before a hideout assault, trade rumors and price cues, the tavern talk rule and
+F to sit, tavern board games, encyclopedia bookmarks, the deployment screen's finer controls,
+tournaments, and the kingdom screen with elections. The exact list, what to test, and the next
 priorities are kept in the "CURRENT STATE" section of [CLAUDE.md](CLAUDE.md).
 
 ## Playing
@@ -124,11 +128,12 @@ Start with `docs/CODE-MAP.md`: it says where things live, which file holds which
 
 | Path | What |
 |---|---|
-| `src/BannerlordAccess/Services` | Speech pipeline, sanitizer, logging, pure composers (travel, appearance, colors, echo, path guidance, board games, quest wording) |
+| `src/BannerlordAccess/Services` | Speech pipeline, sanitizer, logging, the settings file, pure composers (travel, map lookup, appearance, colors, echo, path guidance, board games, quest wording, trade words) |
 | `src/BannerlordAccess/Narration` | Generic engine: descriptors, registry, navigators, coordinator, reflection access, tooltip reader, and the screen catalog as one `KnownScreens.*.cs` file per screen family |
-| `src/BannerlordAccess/Hooks` | Harmony patches (movie bind/release, combat input), the mission behavior, search-field focus, the portrait-lock sentry |
-| `src/BannerlordAccess/Abstractions` | Game-data seams and adapters (campaign status, map travel, mission targets, item stats, board games, quest markers) |
-| `src/BannerlordAccess/Input` | Keyboard navigation polling (menus, map travel, status keys) |
+| `src/BannerlordAccess/Hooks` | Harmony patches (movie bind/release, combat input, the opt-in achievement prefixes), the mission behavior, search-field focus, the portrait-lock sentry |
+| `src/BannerlordAccess/Abstractions` | Game-data seams and adapters (campaign status, map travel and the map lookup, mission targets, item stats, trade rumors, board games, quest markers, the talk verdict) |
+| `src/BannerlordAccess/Input` | Keyboard polling through the input seam (screens, map travel, status keys, the map lookup) |
+| `src/BannerlordAccess.Setup` | The player setup program (install, updates, Steam's Play button, the achievements switch); its pure core is tested |
 | `tests/` | Offline unit tests — no game process required |
 | `libs/tolk` | Vendored Tolk binaries + licenses + provenance |
-| `tools/` | deploy / run scripts |
+| `tools/` | deploy / run / package scripts |

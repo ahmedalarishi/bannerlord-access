@@ -40,16 +40,24 @@ cached.
     and on the campaign map.
 - `src/BannerlordAccess/Hooks/`: the game-facing layer. `SubModule.cs` at the root
   wires everything; `AccessMissionBehavior.cs` is our presence inside every mission;
-  `HarmonyPatches/` holds the two movie patches and the combat input patch.
-- `src/BannerlordAccess/Input/`: key polling for screens, the map, and status keys.
-  All three tables read keys through the `IInputSource` seam (`Key` mirrors the game's
-  key codes; `GameInputSource` is the game adapter) and where-am-I through
-  `IGameLocation`; the travel table reaches the lock sentry through `IStuckLockSentry`.
-  Their gesture rules are tested in `tests/.../Input/` with a scripted keyboard and fakes.
+  `HarmonyPatches/` holds the two movie patches, the combat input patch, and the
+  opt-in achievement prefixes (applied by hand only when `settings.txt` says so);
+  `EncyclopediaSearchFieldFocus.cs` gives the search box real widget focus and
+  `PortraitLockSentry.cs` heals a leaked campaign time lock.
+- `src/BannerlordAccess/Input/`: key polling for screens, map travel, the status keys,
+  and the map lookup (the panned camera's point, Shift+G as the map click, zoom). All
+  four tables read keys through the `IInputSource` seam (`Key` mirrors the game's key
+  codes; `GameInputSource` is the game adapter) and where-am-I through `IGameLocation`;
+  the travel table reaches the lock sentry through `IStuckLockSentry`, the lookup table
+  the camera through `IMapLookupProvider`. Their gesture rules are tested in
+  `tests/.../Input/` with a scripted keyboard and fakes; `HoldRepeatTracker` is the
+  tap-or-hold timing the mission look keys and the zoom keys share.
 - `src/BannerlordAccess/Abstractions/`: interfaces and the adapters that read the
-  game for the navigators, paths, board games, tooltips, campaign status, the
-  player's location, and the lock sentry.
-- `src/BannerlordAccess/Services/`: the speech pipeline, logging, and pure composers
+  game for the navigators, paths, board games, tooltips, trade rumors, campaign
+  status, the map camera and terrain, the player's location, the talk verdict, and
+  the lock sentry.
+- `src/BannerlordAccess/Services/`: the speech pipeline, logging, the settings file
+  (`ModSettings`, shared with the setup program as linked source), and pure composers
   that turn numbers into sentences.
 - `src/BannerlordAccess.Setup/`: the player-facing setup program, a second small
   executable. `Core/` is pure and tested (`VdfScanner` reads Steam's key-value files
@@ -79,7 +87,7 @@ cached.
 | `KnownScreens.CharacterSheet.cs` | Character sheet and perk choice |
 | `KnownScreens.Party.cs` | Party screen, upgrades, prisoners |
 | `KnownScreens.Missions.cs` | Deployment, tournament lobby, board games, scoreboard, orders, name markers |
-| `KnownScreens.Campaign.cs` | Game menus, map incidents, notifications, tutorial hints, training objectives |
+| `KnownScreens.Campaign.cs` | Game menus, the Manage Troops popup, map incidents, notifications, tutorial hints, training objectives |
 | `KnownScreens.Kingdom.cs` | Kingdom screen, elections, gift fief, army management |
 
 ## How to add a screen
@@ -102,8 +110,9 @@ cached.
 
 - A key that does nothing or does the wrong thing: `Input/NavigationHotkeys.cs` for
   screens (write the failing gesture in `NavigationHotkeysTests` first),
-  `Hooks/AccessMissionBehavior.cs` for missions, `Input/MapTravelHotkeys.cs` and
-  `Input/MapStatusHotkeys.cs` for the map (both have tests beside the navigation ones).
+  `Hooks/AccessMissionBehavior.cs` for missions, `Input/MapTravelHotkeys.cs`,
+  `Input/MapStatusHotkeys.cs` and `Input/MapLookupHotkeys.cs` for the map (all have
+  tests beside the navigation ones).
 - Something spoken twice or cut off: `Services/NarrationScheduler.cs` (dedup) and the
   announcement priority at the call site.
 - A screen that stays silent after it opens: the context stack rules in

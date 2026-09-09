@@ -2,7 +2,7 @@
 
 A screen-reader accessibility mod for Mount and Blade II: Bannerlord on Windows (Steam). It speaks through NVDA, JAWS, and other screen readers via Tolk, with a Windows SAPI voice as the fallback when no screen reader is running.
 
-This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets) and direct party steering, random travel events, conversations everywhere including party encounters and persuasion with its odds, settlement menus with a stats-and-people panel, full trading with buying, selling, filters, equipping, and spoken item stats, bartering, recruitment, troop upgrades and prisoner recruitment on the party screen, the save screens, the quest journal, the clan screen with management actions and party roles, the character sheet with perk choices, the kingdom screen with elections, the full encyclopedia with typed search and bookmarks, typing with echo in every text dialog, walking through towns and dungeons with turn-by-turn path guidance along the game's own walkable routes and quest markers as navigation targets, tavern board games, tournaments, the full training field, field battles with troop orders and a pre-battle deployment screen, personal melee and ranged combat on letters or the numpad, the battle scoreboard, and automatic reading of the game's news banners and message log. Which of these are still waiting for their first in-game check, and the remaining gaps, are listed at the end of this guide.
+This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets), direct party steering, and a lookup that speaks the terrain as you pan the camera, with zoom and a keyboard map click, random travel events, conversations everywhere including party encounters and persuasion with its odds, settlement menus with a stats-and-people panel, full trading with buying, selling, filters, equipping, spoken item stats, price cues and trade rumors, bartering, recruitment, troop upgrades and prisoner recruitment on the party screen, the crew choice before a hideout assault, the save screens, the quest journal, the clan screen with management actions and party roles, the character sheet with perk choices, the kingdom screen with elections, the full encyclopedia with typed search and bookmarks, typing with echo in every text dialog, walking through towns and dungeons with turn-by-turn path guidance along the game's own walkable routes and quest markers as navigation targets, tavern board games, tournaments, the full training field, field battles with troop orders and a pre-battle deployment screen, personal melee and ranged combat on letters or the numpad, the battle scoreboard, and automatic reading of the game's news banners and message log. Which of these are still waiting for their first in-game check, and the remaining gaps, are listed at the end of this guide.
 
 ## Setup
 
@@ -836,19 +836,25 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
-- Tavern board games: a whole game against a host, including the between-turn
+- The map lookup's newest shape: the one-line readout after a pan, Period's details
+  (the terrain's travel penalty, the nearest settlement, your party's speed
+  breakdown), Shift plus G on a spot and on your party, PageUp and PageDown zoom,
+  and the status keys on F1 to F4.
+- The Manage Troops popup before a hideout assault.
+- Trade rumors on Period, and the price cue words once a Trade perk colours prices.
+- In taverns: the busy and too-far explanations on F, sitting with F, "reserved"
+  seats, and then a whole board game against a host, including the between-turn
   announcements, a dice game, and Konane's removal opening.
-- Quest markers as a navigation category inside a town with an active quest.
 - The encyclopedia's bookmark row and the "bookmarked" flag on category pages.
-- Persuasion odds on an argument's line and the hint's verdict.
-- The battle deployment screen: captaining, hero troops, troop types and shares, and
-  starting the battle with Enter.
-- Equipment set refusals ("cannot go in the civilian set"), a travel event arriving
-  together with a settlement menu, the barter table's offer appeal and its Shift and
-  Ctrl gold steps, and party morale on the status key (F7 then, F2 now).
-- "Your quest here" and "part of your quest" on a village with an accepted quest.
-- The tournament lobby, and trading with a merchant met in a town scene.
-- Right on a settlement panel stat for its breakdown.
+- The battle deployment screen's finer controls: the per-row hints, Ctrl plus Space
+  for hero troops and captain removal, troop shares when two formations hold the
+  same type, and Period on rows. Its basics (selecting, captaining, Ready) are
+  confirmed.
+- A travel event arriving together with a settlement menu, the "prisoners cannot
+  upgrade" explanation on Left or Right, and the barter table's Shift gold steps.
+- The tournament lobby.
+- The setup program's Steam button on your own Steam, and its update check once a
+  release is published.
 - The kingdom screen, elections, and army management, once your character joins a
   kingdom.
 
@@ -865,6 +871,10 @@ Everything else in this guide has been played through and confirmed.
 - The clan screen's remaining extras: renaming, the banner button, creating a new
   party, and warehouse controls.
 - Spectator controls after falling in battle.
+- Terrain inside missions (slopes, water, footing) is not read yet; the map lookup
+  covers the campaign map only.
+- Board games with special pieces name none of them yet (Tablut's king reads as a
+  pawn).
 - The banner editor announces itself but its design controls are not narrated; Enter
   accepts the default banner.
 - Audio beacons for moving enemies in combat, planned as a spatial audio feature.

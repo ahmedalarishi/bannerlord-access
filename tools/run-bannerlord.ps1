@@ -2,7 +2,7 @@
 .SYNOPSIS
 Starts Bannerlord with the accessibility mod enabled, bypassing the launcher UI entirely.
 The argument format (/singleplayer + _MODULES_*Id*..*_MODULES_) is exactly what the official
-launcher passes to Bannerlord.exe (verified from the decompiled launcher, v1.4.7).
+launcher passes to Bannerlord.exe (verified from the decompiled launcher, v1.4.7; re-verified on v1.4.8 in round 80).
 #>
 param(
     [string]$GameDir = "E:\Games\steamapps\common\Mount & Blade II Bannerlord"

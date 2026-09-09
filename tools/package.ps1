@@ -66,9 +66,11 @@ try {
 @"
 Bannerlord Access $version, experimental download.
 
-1. Run BannerlordAccess.Setup.exe. It speaks its menu and NVDA reads the window.
-2. Press 1 to install the mod into your Steam copy of Bannerlord.
-3. Press 3 so that Steam's Play button starts the game with the mod.
+1. Run BannerlordAccess.Setup.exe. It is a window of buttons; NVDA reads them and
+   everything it says is spoken and kept in its message box.
+2. Press "Install or repair the mod" to install into your Steam copy of Bannerlord.
+3. Press "Make Steam's Play button start the game with the mod" (Steam restarts once),
+   or "Copy the Steam setting to the clipboard" and paste it into Steam's Launch Options.
 Then just press Play in Steam.
 
 Keys inside the game are described in PLAYING.md on the project page.
