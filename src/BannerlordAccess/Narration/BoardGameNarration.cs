@@ -104,7 +104,8 @@ namespace BannerlordAccess.Narration
             }
 
             BoardSnapshot snapshot = adapter.ReadSnapshot(board);
-            return BoardGameComposer.DescribeBoard(snapshot.Pawns, snapshot.Width, snapshot.Height, snapshot.OneDimensional);
+            return BoardGameComposer.DescribeBoard(
+                snapshot.Pawns, snapshot.Width, snapshot.Height, snapshot.OneDimensional, snapshot.Center);
         }
 
         /// <summary>The board as a grid over the running mission's game.</summary>
@@ -199,8 +200,9 @@ namespace BannerlordAccess.Narration
                 && FindPlacer(adapter, live, tile) != null;
             bool removable = occupant?.Handle != null && placement
                 && adapter.RemovablePawns(live.Board).Contains(occupant.Handle);
+            bool center = snapshot.Center.HasValue && snapshot.Center.Value.X == x && snapshot.Center.Value.Y == y;
             return BoardGameComposer.DescribeCell(
-                x, y, snapshot.OneDimensional, occupant, moveCount, isSelected, moveTarget, placementTarget, removable);
+                x, y, snapshot.OneDimensional, occupant, moveCount, isSelected, moveTarget, placementTarget, removable, center);
         }
 
         private static string ActivateCell(BoardGameAdapter adapter, Live live, State state, int x, int y, LogService log)

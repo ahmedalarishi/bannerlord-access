@@ -55,9 +55,30 @@ namespace BannerlordAccess.Narration
 
                 if (!string.IsNullOrEmpty(link))
                 {
-                    _openEncyclopediaLink(link!);
+                    // The page the game loads attaches synchronously (LoadMovie inside
+                    // GoToLink); a jump the game took without a page following is
+                    // reported, never left silent (round 87, the prisoner rows).
+                    NarrationContext? topBefore = _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
+                    string? refusal = ReflectionAccess.Guard<string?>(
+                        _log, "encyclopedia link", null, () => _openEncyclopediaLink(link!));
+                    if (refusal != null)
+                    {
+                        _log.Debug($"Encyclopedia link refused: {refusal} ({link}).");
+                        _screenReader.Announce(refusal, AnnouncementPriority.Interrupt);
+                        return;
+                    }
+
+                    PurgeDeadContexts();
+                    NarrationContext? topAfter = _contexts.Count > 0 ? _contexts[_contexts.Count - 1] : null;
+                    if (ReferenceEquals(topBefore, topAfter))
+                    {
+                        _log.Warn($"Encyclopedia link taken by the game but no page attached: {link}.");
+                        _screenReader.Announce("The encyclopedia did not open.", AnnouncementPriority.Interrupt);
+                        return;
+                    }
+
                     _playActivationSound?.Invoke();
-                    _log.Debug($"Encyclopedia opened via link on {item.GetType().Name}.");
+                    _log.Debug($"Encyclopedia opened via link on {item.GetType().Name}: {link}.");
                     return;
                 }
             }

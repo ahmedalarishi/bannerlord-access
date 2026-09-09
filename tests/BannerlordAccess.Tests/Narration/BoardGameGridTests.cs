@@ -33,6 +33,30 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void MuTorereReadsAsAThreeByThree_WithTheCentreInTheMiddle()
+        {
+            // The star board (round 87): tile 0 is the centre, tiles 1 to 8 the ring —
+            // spoken as a three-by-three whose perimeter follows the ring.
+            var board = new FakeMuTorereBoard();
+            FakePawn mine = board.Place(new FakePawn("mine"), mine: true, tile: 1);
+            board.Place(new FakePawn("theirs"), mine: false, tile: 8);
+            board.Moves[mine] = new System.Collections.Generic.List<TileMuTorere> { board.Tiles[0] };
+            var adapter = new BoardGameAdapter(_log, () => new FakeBoardLogic(board));
+            GridSource grid = BoardGameNarration.CreateGrid(_viewModel, _log, adapter);
+
+            Assert.Equal(3, grid.Width());
+            Assert.Equal(3, grid.Height());
+            Assert.Equal("A1, your pawn, 1 move", grid.CellText(0, 0));
+            Assert.Equal("A2, opponent's pawn", grid.CellText(0, 1));
+            Assert.Equal("B2, center, empty", grid.CellText(1, 1));
+
+            Assert.Equal("Selected A1, 1 move: B2.", grid.ActivateCell(0, 0));
+            Assert.Equal("B2, center, empty, move here", grid.CellText(1, 1));
+            Assert.Equal("Moved to B2.", grid.ActivateCell(1, 1));
+            Assert.Same(board.Tiles[0], System.Linq.Enumerable.Single(board.Committed).Tile);
+        }
+
+        [Fact]
         public void CellsReadTheLiveBoard()
         {
             MyPawnAtA1WithAMoveToA2();

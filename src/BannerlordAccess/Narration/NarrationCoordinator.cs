@@ -129,7 +129,11 @@ namespace BannerlordAccess.Narration
         private readonly Func<bool>? _tryFocusSearchField;
         private readonly Action? _releaseSearchField;
 
-        private readonly Action<string>? _openEncyclopediaLink;
+        /// <summary>
+        /// The game's encyclopedia jump for a link: returns the refusal to speak, or
+        /// null once the game has taken the link (round 87 — the gates checked first).
+        /// </summary>
+        private readonly Func<string, string?>? _openEncyclopediaLink;
 
         public NarrationCoordinator(
             IScreenReaderService screenReader,
@@ -138,7 +142,7 @@ namespace BannerlordAccess.Narration
             Action? playActivationSound = null,
             Func<bool>? tryFocusSearchField = null,
             Action? releaseSearchField = null,
-            Action<string>? openEncyclopediaLink = null)
+            Func<string, string?>? openEncyclopediaLink = null)
         {
             _screenReader = screenReader;
             _registry = registry;

@@ -110,7 +110,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>A character is on the way to sit here (the game's own AI reservation on the standing point).</summary>
-        private static bool IsReserved(UsableMachine machine)
+        internal static bool IsReserved(UsableMachine machine)
         {
             foreach (StandingPoint point in machine.StandingPoints)
             {
@@ -124,7 +124,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>The chair script may sit on a child of the tagged entity; walk up a few levels.</summary>
-        private static bool HasTagInAncestry(GameEntity entity, string tag)
+        internal static bool HasTagInAncestry(GameEntity entity, string tag)
         {
             GameEntity? current = entity;
             for (int depth = 0; current != null && depth < TagSearchDepth; depth++)

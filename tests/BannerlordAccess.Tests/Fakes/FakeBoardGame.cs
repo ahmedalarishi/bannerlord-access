@@ -131,14 +131,117 @@ namespace BannerlordAccess.Tests.Fakes
         public void EndTurn() => EndedTurns++;
     }
 
+    /// <summary>Mu Torere's tile, matched by NAME like the game's TileMuTorere: X only, with the ring neighbours (0 = the centre).</summary>
+    public sealed class TileMuTorere
+    {
+        public TileMuTorere(int x, int xLeft, int xRight)
+        {
+            X = x;
+            XLeftTile = xLeft;
+            XRightTile = xRight;
+        }
+
+        public int X { get; }
+
+        public int XLeftTile { get; }
+
+        public int XRightTile { get; }
+
+        public object? PawnOnTile { get; set; }
+    }
+
+    public sealed class FakeMuTorereMove
+    {
+        public FakeMuTorereMove(FakePawn unit, TileMuTorere goalTile)
+        {
+            Unit = unit;
+            GoalTile = goalTile;
+        }
+
+        public FakePawn Unit { get; }
+
+        public TileMuTorere GoalTile { get; }
+    }
+
+    /// <summary>The star board with the game's own layout: tile 0 the centre, tiles 1 to 8 the ring.</summary>
+    public sealed class FakeMuTorereBoard
+    {
+        public FakeMuTorereBoard()
+        {
+            Tiles.Add(new TileMuTorere(0, -1, -1));
+            for (int x = 1; x <= 8; x++)
+            {
+                Tiles.Add(new TileMuTorere(x, x == 1 ? 8 : x - 1, x == 8 ? 1 : x + 1));
+            }
+        }
+
+        public List<TileMuTorere> Tiles { get; } = new List<TileMuTorere>();
+
+        public List<FakePawn> PlayerOneUnits { get; } = new List<FakePawn>();
+
+        public List<FakePawn> PlayerTwoUnits { get; } = new List<FakePawn>();
+
+        public bool IsReady { get; set; } = true;
+
+        public bool InPreMovementStage { get; set; }
+
+        public string PlayerTurn { get; set; } = "PlayerOne";
+
+        public object? SelectedUnit { get; set; }
+
+        public Dictionary<FakePawn, List<TileMuTorere>> Moves { get; } = new Dictionary<FakePawn, List<TileMuTorere>>();
+
+        public List<object> RemovablePawns { get; } = new List<object>();
+
+        public List<(FakePawn Pawn, TileMuTorere Tile)> Committed { get; } = new List<(FakePawn, TileMuTorere)>();
+
+        public FakePawn Place(FakePawn pawn, bool mine, int tile)
+        {
+            (mine ? PlayerOneUnits : PlayerTwoUnits).Add(pawn);
+            Tiles[tile].PawnOnTile = pawn;
+            return pawn;
+        }
+
+        public List<FakeMuTorereMove> CalculateValidMoves(FakePawn pawn)
+        {
+            return Moves.TryGetValue(pawn, out List<TileMuTorere> goals)
+                ? goals.Select(goal => new FakeMuTorereMove(pawn, goal)).ToList()
+                : new List<FakeMuTorereMove>();
+        }
+
+        public void MovePawnToTile(FakePawn pawn, TileMuTorere tile, bool instant, bool message)
+        {
+            Committed.Add((pawn, tile));
+            TileMuTorere? from = Tiles.FirstOrDefault(t => ReferenceEquals(t.PawnOnTile, pawn));
+            if (from != null)
+            {
+                from.PawnOnTile = null;
+            }
+
+            tile.PawnOnTile = pawn;
+        }
+
+        public void SetPawnCaptured(FakePawn pawn, bool fake)
+        {
+        }
+
+        public void UnFocusRemovablePawns()
+        {
+        }
+
+        public void EndTurn()
+        {
+        }
+    }
+
     public sealed class FakeBoardLogic
     {
-        public FakeBoardLogic(FakeBoard board)
+        public FakeBoardLogic(object board)
         {
             Board = board;
         }
 
-        public FakeBoard Board { get; }
+        public object Board { get; }
 
         public bool IsGameInProgress => true;
 

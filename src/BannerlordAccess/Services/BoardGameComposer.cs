@@ -41,7 +41,8 @@ namespace BannerlordAccess.Services
     /// Pure wording for the board games: tile names, pawn lines, the whole-board readout
     /// and the between-turns diff that tells a blind player what the opponent just did.
     /// Two-dimensional boards use chess-style names (column letter + row number, "C4");
-    /// one-dimensional tracks (Puluc, MuTorere) use "space N". The sighted board shows
+    /// one-dimensional tracks (Puluc) use "space N"; Mu Torere's star is spoken as a
+    /// three-by-three with the centre at B2 (round 87). The sighted board shows
     /// no coordinates at all — this vocabulary is the mod's, kept minimal and stable.
     /// </summary>
     public static class BoardGameComposer
@@ -108,9 +109,14 @@ namespace BannerlordAccess.Services
         /// </summary>
         public static string DescribeCell(
             int x, int y, bool oneDimensional, BoardPawn? occupant, int moveCount,
-            bool selected, bool moveTarget, bool placementTarget, bool removable)
+            bool selected, bool moveTarget, bool placementTarget, bool removable, bool center = false)
         {
             var parts = new List<string> { TileName(x, y, oneDimensional) };
+            if (center)
+            {
+                parts.Add("center");
+            }
+
             if (occupant == null)
             {
                 parts.Add("empty");
@@ -149,7 +155,8 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>Row by row ("Row 1: A1 yours, E1 theirs. Row 2: empty.") or space by space for tracks.</summary>
-        public static string DescribeBoard(IReadOnlyList<BoardPawn> pawns, int width, int height, bool oneDimensional)
+        public static string DescribeBoard(
+            IReadOnlyList<BoardPawn> pawns, int width, int height, bool oneDimensional, (int X, int Y)? center = null)
         {
             if (width <= 0 || (height <= 0 && !oneDimensional))
             {
@@ -180,7 +187,8 @@ namespace BannerlordAccess.Services
                     BoardPawn? occupant = PawnAt(pawns, x, y);
                     if (occupant != null)
                     {
-                        occupied.Add($"{TileName(x, y, false)} {Side(occupant)}");
+                        bool isCenter = center.HasValue && center.Value.X == x && center.Value.Y == y;
+                        occupied.Add($"{TileName(x, y, false)}{(isCenter ? " center" : string.Empty)} {Side(occupant)}");
                     }
                 }
 

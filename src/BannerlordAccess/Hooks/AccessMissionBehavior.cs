@@ -86,6 +86,12 @@ namespace BannerlordAccess.Hooks
         private readonly BannerlordAccess.Input.HoldRepeatTracker _upArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
         private readonly BannerlordAccess.Input.HoldRepeatTracker _downArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
         private bool _verticalHoldActive;
+        private readonly StandUpGrace _standUpGrace = new StandUpGrace();
+        private NearbyInteractableRing? _ring;
+        private Func<NearbyInteractable?>? _choiceProvider;
+        private IFocusable? _handoffFocusable;
+        private string? _lostChoiceName;
+        private bool _ringFailureLogged;
 
         public AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, Func<bool> narrationContextActive)
@@ -111,6 +117,7 @@ namespace BannerlordAccess.Hooks
                 // OnBehaviorInitialize is skipped for behaviors added outside the
                 // expected phase; recover visibly rather than staying silent.
                 MissionNavigator navigator = _navigator ?? EnsureNavigator(lateInitialization: true);
+                EnsureRing();
                 if (Agent.Main == null || !Agent.Main.IsActive())
                 {
                     AnnounceDeadKeyPresses();
@@ -155,6 +162,14 @@ namespace BannerlordAccess.Hooks
 
                 _focusedObject = focusableObject;
                 _focusedInteractable = isInteractable;
+
+                if (_handoffFocusable != null && ReferenceEquals(focusableObject, _handoffFocusable))
+                {
+                    // The ring's choice handed to the game's own F: spoken when chosen.
+                    _handoffFocusable = null;
+                    RememberAnnouncedFocus(focusableObject);
+                    return;
+                }
 
                 // A focus that flaps between two things every frame (a door and a person
                 // behind it, a chair and its occupant — the field log showed twenty
@@ -332,6 +347,13 @@ namespace BannerlordAccess.Hooks
 
                 string kind = usedObject.GetType().Name;
                 _log.Debug($"Object {(starting ? "used" : "released")}: {kind}.");
+                if (!starting)
+                {
+                    // The press that released it is still this frame's F: the mod's own
+                    // F paths yield for a moment (round 87, the re-sit).
+                    _standUpGrace.Note(Mission.Current?.CurrentTime ?? 0f);
+                }
+
                 if (kind == ChairUsePointTypeName)
                 {
                     _screenReader.Announce(starting ? "Sitting." : "Standing up.", AnnouncementPriority.Normal);
@@ -367,6 +389,12 @@ namespace BannerlordAccess.Hooks
             {
                 _subscribedOrderController.OnSelectedFormationsChanged -= HandleFormationsChanged;
                 _subscribedOrderController = null;
+            }
+
+            if (_choiceProvider != null
+                && ReferenceEquals(HarmonyPatches.InteractionFocusPatches.ChoiceProvider, _choiceProvider))
+            {
+                HarmonyPatches.InteractionFocusPatches.ChoiceProvider = null;
             }
 
             UnsubscribeWieldChanges();
@@ -668,6 +696,14 @@ namespace BannerlordAccess.Hooks
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.B))
             {
                 WieldNextWeapon();
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Apostrophe))
+            {
+                AnnounceRingStep(next: true);
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.SemiColon))
+            {
+                AnnounceRingStep(next: false);
             }
 
             AnnounceSilentGameKeys();
@@ -1160,6 +1196,25 @@ namespace BannerlordAccess.Hooks
         /// </summary>
         private void AnnounceInteractKey()
         {
+            Agent? player = Agent.Main;
+            if (player != null && player.IsUsingGameObject)
+            {
+                return; // the game's own F: standing up, or acting from the seat
+            }
+
+            if (_standUpGrace.Blocks(Mission.Current?.CurrentTime ?? 0f))
+            {
+                return; // this very press stood the player up (round 87, the re-sit)
+            }
+
+            if (_lostChoiceName != null)
+            {
+                string lost = _lostChoiceName;
+                _lostChoiceName = null;
+                _screenReader.Announce($"{lost} is no longer in reach.", AnnouncementPriority.Normal);
+                return;
+            }
+
             if (_focusedObject is Agent focusedAgent)
             {
                 string? refusal = ExplainTalkRefusal(focusedAgent);
@@ -1190,6 +1245,88 @@ namespace BannerlordAccess.Hooks
                 string name = DescribeFocusable(_focusedObject) ?? "That";
                 _screenReader.Announce($"{name} is not available.", AnnouncementPriority.Normal);
             }
+        }
+
+        /// <summary>
+        /// The nearby-interactables ring (round 87, user design): Apostrophe steps to
+        /// the next thing F could act on, SemiColon to the previous — people within
+        /// talking distance, seats and doors within reach, nearest first, re-gathered
+        /// live. The choice is handed to the game's own F handler by the focus prefix
+        /// (InteractionFocusPatches), so the game sits, talks or uses through its own
+        /// code; a choice that has left reach lapses and F says so instead.
+        /// </summary>
+        private void EnsureRing()
+        {
+            if (_ring != null)
+            {
+                return;
+            }
+
+            _ring = new NearbyInteractableRing(GatherNearbyInteractables);
+            _choiceProvider = TakeChoiceForInteractKey;
+            HarmonyPatches.InteractionFocusPatches.ChoiceProvider = _choiceProvider;
+        }
+
+        private IReadOnlyList<NearbyInteractable> GatherNearbyInteractables()
+        {
+            try
+            {
+                Agent? player = Agent.Main;
+                Mission? mission = Mission.Current;
+                if (player == null || !player.IsActive() || mission?.Scene == null)
+                {
+                    return Array.Empty<NearbyInteractable>();
+                }
+
+                float elevation = ScreenManager.TopScreen is MissionScreen screen ? screen.CameraElevation : 0f;
+                return NearbyInteractableSource.Gather(player, mission, elevation, _log);
+            }
+            catch (Exception exception)
+            {
+                if (!_ringFailureLogged)
+                {
+                    _ringFailureLogged = true;
+                    _log.Error("Gathering nearby interactables failed (further failures suppressed).", exception);
+                }
+
+                return Array.Empty<NearbyInteractable>();
+            }
+        }
+
+        private void AnnounceRingStep(bool next)
+        {
+            if (_ring == null)
+            {
+                return;
+            }
+
+            string line = next ? _ring.Next() : _ring.Previous();
+            _screenReader.Announce(line, AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// The focus prefix's read on the F press: the live choice, consumed, or null —
+        /// a choice that has since left reach is remembered for the spoken explanation.
+        /// </summary>
+        private NearbyInteractable? TakeChoiceForInteractKey()
+        {
+            if (_ring == null || !_ring.HasChoice)
+            {
+                return null;
+            }
+
+            string? name = _ring.ChosenName;
+            NearbyInteractable? choice = _ring.Selected;
+            _ring.Clear();
+            if (choice == null)
+            {
+                _lostChoiceName = name;
+                return null;
+            }
+
+            _handoffFocusable = choice.Focusable as IFocusable;
+            _log.Debug($"F acts on the chosen interactable: {choice.Name} ({choice.Meters:F1} m).");
+            return choice;
         }
 
         private AgentStatusReader.TalkVerdict JudgeTalk(Agent other, out float meters)

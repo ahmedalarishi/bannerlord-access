@@ -66,6 +66,22 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void TheCentreOfAStarBoardSaysSo()
+        {
+            var occupant = new BoardPawn(0, mine: false, x: 1, y: 1, captured: false);
+
+            Assert.Equal(
+                "B2, center, opponent's pawn",
+                BoardGameComposer.DescribeCell(
+                    1, 1, oneDimensional: false, occupant, moveCount: 0, selected: false,
+                    moveTarget: false, placementTarget: false, removable: false, center: true));
+            Assert.Equal(
+                "Row 1: empty. Row 2: B2 center theirs. Row 3: empty.",
+                BoardGameComposer.DescribeBoard(
+                    new List<BoardPawn> { occupant }, width: 3, height: 3, oneDimensional: false, center: (1, 1)));
+        }
+
+        [Fact]
         public void ATrackReadsSpaceBySpace()
         {
             var pawns = new List<BoardPawn>

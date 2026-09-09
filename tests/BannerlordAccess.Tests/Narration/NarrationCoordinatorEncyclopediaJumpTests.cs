@@ -86,10 +86,21 @@ namespace BannerlordAccess.Tests.Narration
                 ItemTextProperty = "ItemText",
                 ItemEncyclopediaLinkProperty = "EncyclopediaLink",
             });
+            _registry.Register(typeof(FakePeopleScreen).FullName!, new ScreenDescriptor("Page")
+            {
+                ListPropertyName = "ItemList",
+                ItemTextProperty = "ItemText",
+            });
             var openedLinks = new List<string>();
-            var coordinator = new NarrationCoordinator(
+            NarrationCoordinator coordinator = null!;
+            coordinator = new NarrationCoordinator(
                 _reader, _registry, new LogService(new FakeLogSink()),
-                openEncyclopediaLink: openedLinks.Add);
+                openEncyclopediaLink: link =>
+                {
+                    openedLinks.Add(link);
+                    coordinator.OnMovieLoaded("EncyclopediaHeroPage", new FakePeopleScreen()); // the page the game loads
+                    return null;
+                });
             var screen = new FakeLeaderboard();
             screen.ItemList.Add(new FakeChampion("Bakhtos", "event:hero:bakhtos"));
             coordinator.OnMovieLoaded("GameMenuTournamentLeaderboard", screen);
@@ -118,6 +129,45 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.OpenEncyclopediaForCurrentItem();
 
             Assert.Equal("No encyclopedia entry here.", _reader.Announced.Last().Text);
+        }
+
+        private NarrationCoordinator LeaderboardWithLink(System.Func<string, string?> openLink)
+        {
+            _registry.Register(typeof(FakeLeaderboard).FullName!, new ScreenDescriptor("Leaderboard")
+            {
+                ListPropertyName = "ItemList",
+                ItemTextProperty = "ItemText",
+                ItemEncyclopediaLinkProperty = "EncyclopediaLink",
+            });
+            var coordinator = new NarrationCoordinator(
+                _reader, _registry, new LogService(new FakeLogSink()), openEncyclopediaLink: openLink);
+            var screen = new FakeLeaderboard();
+            screen.ItemList.Add(new FakeChampion("Sea Raider Chief", "Unit-sea_raiders_chief"));
+            coordinator.OnMovieLoaded("GameMenuTournamentLeaderboard", screen);
+            coordinator.MoveNext();
+            return coordinator;
+        }
+
+        [Fact]
+        public void ALinkTheGameRefuses_SpeaksTheReason()
+        {
+            // Round 87: the party screen's prisoner rows — the jump ran and nothing
+            // followed. The game-facing gates now return a reason to speak.
+            NarrationCoordinator coordinator = LeaderboardWithLink(_ => "No encyclopedia page for this entry.");
+
+            coordinator.OpenEncyclopediaForCurrentItem();
+
+            Assert.Equal("No encyclopedia page for this entry.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ALinkTheGameTookWithoutAPageFollowing_IsReportedNotSwallowed()
+        {
+            NarrationCoordinator coordinator = LeaderboardWithLink(_ => null);
+
+            coordinator.OpenEncyclopediaForCurrentItem();
+
+            Assert.Equal("The encyclopedia did not open.", _reader.Announced.Last().Text);
         }
     }
 }

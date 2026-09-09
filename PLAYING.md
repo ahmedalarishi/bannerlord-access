@@ -2,7 +2,7 @@
 
 A screen-reader accessibility mod for Mount and Blade II: Bannerlord on Windows (Steam). It speaks through NVDA, JAWS, and other screen readers via Tolk, with a Windows SAPI voice as the fallback when no screen reader is running.
 
-This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets), direct party steering, and a lookup that speaks the terrain as you pan the camera, with zoom and a keyboard map click, random travel events, conversations everywhere including party encounters and persuasion with its odds, settlement menus with a stats-and-people panel, full trading with buying, selling, filters, equipping, spoken item stats, price cues and trade rumors, bartering, recruitment, troop upgrades and prisoner recruitment on the party screen, the crew choice before a hideout assault, the save screens, the quest journal, the clan screen with management actions and party roles, the character sheet with perk choices, the kingdom screen with elections, the full encyclopedia with typed search and bookmarks, typing with echo in every text dialog, walking through towns and dungeons with turn-by-turn path guidance along the game's own walkable routes and quest markers as navigation targets, tavern board games, tournaments, the full training field, field battles with troop orders and a pre-battle deployment screen, personal melee and ranged combat on letters or the numpad, the battle scoreboard, and automatic reading of the game's news banners and message log. Which of these are still waiting for their first in-game check, and the remaining gaps, are listed at the end of this guide.
+This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets), direct party steering, and a lookup that speaks the terrain as you pan the camera, with zoom and a keyboard map click, random travel events, conversations everywhere including party encounters and persuasion with its odds, settlement menus with a stats-and-people panel, full trading with buying, selling, filters, equipping, spoken item stats, price cues and trade rumors, bartering, recruitment, troop upgrades and prisoner recruitment on the party screen, the crew choice before a hideout assault, the save screens, the quest journal, the clan screen with management actions and party roles, the character sheet with perk choices, the kingdom screen with elections, the full encyclopedia with typed search and bookmarks, typing with echo in every text dialog, walking through towns and dungeons with turn-by-turn path guidance along the game's own walkable routes and quest markers as navigation targets, a chooser for what the F key acts on among the people, seats and doors around you, tavern board games, tournaments, the full training field, field battles with troop orders and a pre-battle deployment screen, personal melee and ranged combat on letters or the numpad, the battle scoreboard, and automatic reading of the game's news banners and message log. Which of these are still waiting for their first in-game check, and the remaining gaps, are listed at the end of this guide.
 
 ## Setup
 
@@ -163,7 +163,8 @@ Your character moves with W A S D relative to where the camera faces, so turning
 ## Missions: items and equipment
 
 - When you look straight at an item, an interactable object, or a person, its name is announced. F is the game's own interact key. The game talks to a person only within two meters, and while they sit or work at something only when you face them rather than stand behind them. When that rule would refuse from where you stand, the name reads "Sarkan, busy"; a seat the game will not give you reads "Chair, not available". F on a refused person says why: "Tavern Keeper is too far to talk to, 4 meters.", "Sarkan is busy, sitting. Come around to face them.", or "cannot be talked to right now" for the rare cases the game forbids outright. When F is about to start the conversation, nothing extra is said.
-- F with nothing in focus sits you on the nearest seat within reach, the seat you navigated to first, without having to look down at it. "The seat is taken." and "The seat is out of reach. Step closer." are the refusals; with no seat near at all F says "Nothing to interact." Standing up is F again, as the game has it.
+- F with nothing in focus sits you on the nearest seat within reach, the seat you navigated to first, without having to look down at it. "The seat is taken." and "The seat is out of reach. Step closer." are the refusals; with no seat near at all F says "Nothing to interact." Standing up is F again, as the game has it, and that press only stands you up: it no longer sits you straight back down.
+- Apostrophe and Semicolon: choose what F acts on. They cycle through everything within reach right now, nearest first: people close enough to talk to (with what they are doing), seats, and doors: "Chair, 1 of 3", "Game Host, sitting, 2 of 3", "To the town, 3 of 3". F then acts on the chosen one through the game's own interaction: you sit on that seat, talk to that person, or walk through that door, whatever the camera happens to look at. With nothing chosen, F is the game's normal key as above. If the chosen thing is out of reach by the time you press F, it says "Chair is no longer in reach."; when nothing is near, "Nothing to interact with nearby." Items are not in this list: P picks them up.
 - P: pick up the nearest item within reach, about 3 meters. No aiming needed.
 - B: wield the next weapon you are carrying. Use this after picking things up, because picked weapons go to your back or belt, not your hands.
 - Q: read your hands and inventory, for example "Wielding Practice Sword. Offhand: Board Shield. Carrying: Wooden Sword."
@@ -408,8 +409,11 @@ opens on its own, and the board itself is under the arrow keys:
   you land on says what is there: "C4, your pawn, 3 moves", "D4, empty", "E5,
   opponent's pawn". The first arrow press reads the square you start on, A1. At an
   edge the square repeats with "edge", so the board's size is easy to feel out. The
-  one-line track games (Puluc, MuTorere) use Right and Left only, with squares
-  named "space 1", "space 2" and so on.
+  one-line track game (Puluc) uses Right and Left only, with squares named "space
+  1", "space 2" and so on. Mu Torere, the star board with eight points around a
+  center, is read as a three by three: the eight points run around the outside (A1,
+  B1, C1, C2, C3, B3, A3, A2, so neighbours on the star are neighbours on the grid)
+  and the center is "B2, center".
 - Space on one of your pawns selects it and names its moves: "Selected C4, 2 moves:
   C5, D4." Walk to one of those squares (it now reads "move here") and press Space
   again to make the move ("Moved to C5"). Space on the selected pawn again clears
@@ -694,7 +698,9 @@ works like pages:
 
 A hero's page lists their traits ("Traits: Mercy 1") and all their skills ("Skills:
 One Handed 25, Bow 40...") among its rows. A troop's page lists its facts (tier,
-class) and its skills the same way.
+class) and its skills the same way, then "Upgrades to" rows naming the troops it
+grows into (with the perk needed for an alternative upgrade) and an "Upgrades
+from" row for the troop it came from; Enter or Right opens them.
 
 The encyclopedia only tells you what your character actually knows. A hero you have
 not met announces the reason ("You haven't met this hero yet") after their name, and
@@ -703,8 +709,8 @@ them; the game withholds their skills and traits entirely. The same applies to
 settlements you know little about: their numbers read as "unknown" until you learn
 them. A dead hero's page announces their death notice.
 
-Not narrated yet inside the encyclopedia: filters and sorting, troop upgrade trees,
-and troop equipment sets.
+Not narrated yet inside the encyclopedia: filters and sorting, the full troop tree
+beyond a troop's direct neighbours, and troop equipment sets.
 
 ## Battle deployment
 
@@ -789,6 +795,12 @@ Upgrading is a browse-then-commit flow, so you can compare paths before spending
   page, its tier, class, and full skills, the real deciding factors. (Sighted
   players get these from the encyclopedia too; the hover tooltip only shows
   costs.) Left arrow walks back out of the encyclopedia as usual.
+- Prisoner rows: Left and Right say "Prisoners cannot upgrade. Recruit them into
+  your party first.", the game's rule (their stacks hold no experience). To see what
+  a prisoner troop grows into, press Ctrl plus Period on the row for its
+  encyclopedia page, where the "Upgrades to" rows list the paths; sighted players
+  get there the same way, by a right-click on the card. If the page does not open,
+  the mod now says why.
 - Period reads the paths' cost tooltips: experience, gold, and any required
   items or perks.
 - U upgrades one troop along the previewed path and confirms it by name:
@@ -836,15 +848,19 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
+- In taverns: Apostrophe and Semicolon cycling what F can act on, then F on the
+  chosen seat, person or door; standing up with F and staying up; "The seat is
+  taken." beside an occupied seat and ", reserved" on a seat someone is walking to;
+  Mu Torere as a three by three with "B2, center"; a two dimensional board with
+  edges on both axes; a dice game; and Konane's removal opening.
+- A troop's encyclopedia page: the "Upgrades to" and "Upgrades from" rows, and
+  Ctrl plus Period on a prisoner row (the page opens, or the mod says why not).
 - The map lookup's newest shape: the one-line readout after a pan, Period's details
   (the terrain's travel penalty, the nearest settlement, your party's speed
-  breakdown), Shift plus G on a spot and on your party, PageUp and PageDown zoom,
-  and the status keys on F1 to F4.
+  breakdown), Shift plus G on a spot and on your party, and PageUp and PageDown
+  zoom.
 - The Manage Troops popup before a hideout assault.
-- Trade rumors on Period, and the price cue words once a Trade perk colours prices.
-- In taverns: the busy and too-far explanations on F, sitting with F, "reserved"
-  seats, and then a whole board game against a host, including the between-turn
-  announcements, a dice game, and Konane's removal opening.
+- The price cue words once a Trade perk colours prices.
 - The encyclopedia's bookmark row and the "bookmarked" flag on category pages.
 - The battle deployment screen's finer controls: the per-row hints, Ctrl plus Space
   for hero troops and captain removal, troop shares when two formations hold the
@@ -864,7 +880,8 @@ Everything else in this guide has been played through and confirmed.
 
 - The deployment screen's per-formation troop filters (shield users, spearmen,
   thrown weapons, heavy armor); everything else on that screen is narrated.
-- The encyclopedia's filters and sorting, and troop upgrade trees on its pages.
+- The encyclopedia's filters and sorting, and the full troop tree beyond a troop's
+  direct neighbours.
 - In board games: Seega's blocked-pawn removal stage and Puluc's stacked pawns.
 - Persuasion's progress pips (how many arguments have landed) are not counted yet;
   the per-argument chances and the last verdict are.

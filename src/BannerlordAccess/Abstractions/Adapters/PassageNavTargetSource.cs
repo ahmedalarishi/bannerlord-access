@@ -43,7 +43,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     continue;
                 }
 
-                string? name = DescribePassage(machine);
+                string? name = DescribePassage(machine, _log);
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     continue;
@@ -65,14 +65,14 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// "Door". ToLocation is read by reflection because the passage classes live in
         /// SandBox, while the Location type itself is CampaignSystem and typed directly.
         /// </summary>
-        private string? DescribePassage(UsableMachine machine)
+        internal static string? DescribePassage(UsableMachine machine, Services.LogService log)
         {
             try
             {
                 object? standingPoint = machine.PilotStandingPoint;
                 if (standingPoint != null && standingPoint.GetType().Name == "PassageUsePoint")
                 {
-                    object? toLocation = ReflectionAccess.ReadProperty<object>(standingPoint, "ToLocation", _log);
+                    object? toLocation = ReflectionAccess.ReadProperty<object>(standingPoint, "ToLocation", log);
                     if (toLocation is Location location)
                     {
                         string? doorName = location.DoorName?.ToString();
@@ -87,7 +87,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
             catch (System.Exception exception)
             {
-                _log.Error("Reading passage name failed.", exception);
+                log.Error("Reading passage name failed.", exception);
                 return null;
             }
         }

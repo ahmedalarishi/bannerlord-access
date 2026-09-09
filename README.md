@@ -24,8 +24,9 @@ blind end to end.
 
 Built and awaiting in-game verification: the map lookup in its latest shape (terrain under
 a panned camera, Shift+G as the map click, zoom, the status keys on F1 to F4), the Manage
-Troops popup before a hideout assault, trade rumors and price cues, the tavern talk rule and
-F to sit, tavern board games, encyclopedia bookmarks, the deployment screen's finer controls,
+Troops popup before a hideout assault, the price cues, the F key's nearby-things chooser and the
+stand-up fix, Mu Torere as a three-by-three and the other board games, the troop pages' upgrade
+rows, encyclopedia bookmarks, the deployment screen's finer controls,
 tournaments, and the kingdom screen with elections. The exact list, what to test, and the next
 priorities are kept in the "CURRENT STATE" section of [CLAUDE.md](CLAUDE.md).
 

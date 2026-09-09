@@ -13,13 +13,16 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// </summary>
     public sealed class BoardSnapshot
     {
-        public BoardSnapshot(List<BoardPawn> pawns, int width, int height, bool oneDimensional, Dictionary<object, (int X, int Y)> tiles)
+        public BoardSnapshot(
+            List<BoardPawn> pawns, int width, int height, bool oneDimensional,
+            Dictionary<object, (int X, int Y)> tiles, (int X, int Y)? center = null)
         {
             Pawns = pawns;
             Width = width;
             Height = height;
             OneDimensional = oneDimensional;
             Tiles = tiles;
+            Center = center;
         }
 
         public List<BoardPawn> Pawns { get; }
@@ -29,6 +32,9 @@ namespace BannerlordAccess.Abstractions.Adapters
         public int Height { get; }
 
         public bool OneDimensional { get; }
+
+        /// <summary>The centre point of a star board (Mu Torere), spoken as such; null on other boards.</summary>
+        public (int X, int Y)? Center { get; }
 
         /// <summary>Tile object → coordinates, for naming the goal tiles of a pawn's valid moves.</summary>
         public Dictionary<object, (int X, int Y)> Tiles { get; }
@@ -50,6 +56,23 @@ namespace BannerlordAccess.Abstractions.Adapters
     public sealed class BoardGameAdapter
     {
         private const string LogicTypeName = "MissionBoardGameLogic";
+
+        /// <summary>
+        /// Mu Torere's board is a star: tile 0 the centre, tiles 1 to 8 a ring with
+        /// explicit left and right neighbours (BoardGameMuTorere.InitializeTiles,
+        /// decompile-verified v1.4.8). Spoken as a three-by-three (round 87, user
+        /// design — rows and cells even for the star): the ring runs around the
+        /// perimeter in tile order, so ring neighbours stay grid neighbours, and the
+        /// centre is B2.
+        /// </summary>
+        private const string MuTorereTileTypeName = "TileMuTorere";
+        private static readonly (int X, int Y)[] MuTorereRing =
+        {
+            (0, 0), (1, 0), (2, 0), (2, 1), (2, 2), (1, 2), (0, 2), (0, 1),
+        };
+
+        internal static (int X, int Y) MuTorereCell(int tileIndex) =>
+            tileIndex <= 0 ? (1, 1) : MuTorereRing[(tileIndex - 1) % MuTorereRing.Length];
 
         private readonly LogService _log;
         private readonly Func<object?> _findLogic;
@@ -125,6 +148,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             int width = 0;
             int height = 0;
             bool oneDimensional = true;
+            bool muTorere = false;
             if (ReflectionAccess.ReadProperty<object>(board, "Tiles", _log) is IList tileList)
             {
                 foreach (object? tile in tileList)
@@ -134,9 +158,20 @@ namespace BannerlordAccess.Abstractions.Adapters
                         continue;
                     }
 
-                    bool hasY = tile.GetType().GetProperty("Y") != null;
+                    bool star = tile.GetType().Name == MuTorereTileTypeName;
+                    bool hasY = star || tile.GetType().GetProperty("Y") != null;
                     int x = ReflectionAccess.ReadProperty<int>(tile, "X", _log);
-                    int y = hasY ? ReflectionAccess.ReadProperty<int>(tile, "Y", _log) : 0;
+                    int y = 0;
+                    if (star)
+                    {
+                        muTorere = true;
+                        (x, y) = MuTorereCell(x);
+                    }
+                    else if (hasY)
+                    {
+                        y = ReflectionAccess.ReadProperty<int>(tile, "Y", _log);
+                    }
+
                     oneDimensional &= !hasY;
                     width = Math.Max(width, x + 1);
                     height = Math.Max(height, y + 1);
@@ -153,7 +188,13 @@ namespace BannerlordAccess.Abstractions.Adapters
             var pawns = new List<BoardPawn>();
             AppendSide(board, "PlayerOneUnits", mine: true, occupancy, pawns);
             AppendSide(board, "PlayerTwoUnits", mine: false, occupancy, pawns);
-            return new BoardSnapshot(pawns, width, height, oneDimensional, tiles);
+            if (muTorere)
+            {
+                width = 3;
+                height = 3;
+            }
+
+            return new BoardSnapshot(pawns, width, height, oneDimensional, tiles, muTorere ? (1, 1) : ((int, int)?)null);
         }
 
         /// <summary>The goal tiles the game itself allows for this pawn right now (empty before a needed dice roll).</summary>

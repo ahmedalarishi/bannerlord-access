@@ -40,10 +40,11 @@ cached.
     and on the campaign map.
 - `src/BannerlordAccess/Hooks/`: the game-facing layer. `SubModule.cs` at the root
   wires everything; `AccessMissionBehavior.cs` is our presence inside every mission;
-  `HarmonyPatches/` holds the two movie patches, the combat input patch, and the
-  opt-in achievement prefixes (applied by hand only when `settings.txt` says so);
-  `EncyclopediaSearchFieldFocus.cs` gives the search box real widget focus and
-  `PortraitLockSentry.cs` heals a leaked campaign time lock.
+  `HarmonyPatches/` holds the two movie patches, the combat input patch, the
+  opt-in achievement prefixes (applied by hand only when `settings.txt` says so),
+  and the interaction-focus prefix that hands the F key's chosen nearby thing to
+  the game's own handler; `EncyclopediaSearchFieldFocus.cs` gives the search box
+  real widget focus and `PortraitLockSentry.cs` heals a leaked campaign time lock.
 - `src/BannerlordAccess/Input/`: key polling for screens, map travel, the status keys,
   and the map lookup (the panned camera's point, Shift+G as the map click, zoom). All
   four tables read keys through the `IInputSource` seam (`Key` mirrors the game's key
@@ -54,8 +55,8 @@ cached.
   tap-or-hold timing the mission look keys and the zoom keys share.
 - `src/BannerlordAccess/Abstractions/`: interfaces and the adapters that read the
   game for the navigators, paths, board games, tooltips, trade rumors, campaign
-  status, the map camera and terrain, the player's location, the talk verdict, and
-  the lock sentry.
+  status, the map camera and terrain, the player's location, the talk verdict, the
+  nearby interactables (what F could act on), and the lock sentry.
 - `src/BannerlordAccess/Services/`: the speech pipeline, logging, the settings file
   (`ModSettings`, shared with the setup program as linked source), and pure composers
   that turn numbers into sentences.

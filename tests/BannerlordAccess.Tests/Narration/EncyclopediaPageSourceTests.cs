@@ -78,6 +78,67 @@ namespace BannerlordAccess.Tests.Narration
 
         private readonly LogService _log = new LogService(new FakeLogSink());
 
+        private sealed class FakeUnit
+        {
+            public FakeUnit(string name)
+            {
+                NameText = name;
+            }
+
+            public string NameText { get; }
+
+            public int Opened { get; private set; }
+
+            public void ExecuteLink() => Opened++;
+        }
+
+        private sealed class FakeTreeNode
+        {
+            public FakeTreeNode(string name, bool active, params FakeTreeNode[] branch)
+            {
+                Unit = new FakeUnit(name);
+                IsActiveUnit = active;
+                Branch = new List<FakeTreeNode>(branch);
+            }
+
+            public FakeUnit Unit { get; }
+
+            public bool IsActiveUnit { get; }
+
+            public bool IsAlternativeUpgrade { get; set; }
+
+            public object? AlternativeUpgradeTooltip => null;
+
+            public List<FakeTreeNode> Branch { get; }
+        }
+
+        private sealed class FakeUnitPage
+        {
+            public FakeTreeNode? Tree { get; set; }
+
+            public bool IsBookmarked { get; set; }
+        }
+
+        [Fact]
+        public void TheTroopTreeGivesUpgradesToAndFrom_AndTheRowsLinkToThoseTroops()
+        {
+            // Round 87: the unit page's tree (the sighted troop tree), read as the
+            // active troop's direct upgrades and the troop it grows from.
+            var chief = new FakeTreeNode("Sea Raider Chief", active: false);
+            var warrior = new FakeTreeNode("Sea Raider Warrior", active: true, chief);
+            var page = new FakeUnitPage { Tree = new FakeTreeNode("Sea Raider", active: false, warrior) };
+
+            var source = KnownScreens.CreateEncyclopediaPageSource(
+                page, _log, new[] { ("Upgrades to", "Tree", "upgrade", false), ("Upgrades from", "Tree", "upgradefrom", false) });
+
+            Assert.Equal(3, source.Count());
+            Assert.Equal("Upgrades to: Sea Raider Chief", source.TextAt(1));
+            Assert.Equal("Upgrades from: Sea Raider", source.TextAt(2));
+
+            source.ActivateAt(1);
+            Assert.Equal(1, chief.Unit.Opened);
+        }
+
         [Fact]
         public void SkillRowsReadSplitNameAndValueWithSectionLabelFirst()
         {

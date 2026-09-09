@@ -60,8 +60,7 @@ namespace BannerlordAccess
                     releaseSearchField: Hooks.EncyclopediaSearchFieldFocus.Release,
                     // Ctrl+Period's link route: the game's own encyclopedia jump
                     // (the very call the menu overlay's Encyclopedia action makes).
-                    openEncyclopediaLink: link =>
-                        TaleWorlds.CampaignSystem.Campaign.Current?.EncyclopediaManager?.GoToLink(link));
+                    openEncyclopediaLink: OpenEncyclopediaLink);
                 // The seams the key tables read through: keys, where the player is, and
                 // the portrait-lock sentry — all faked under the offline tests.
                 var input = new GameInputSource();
@@ -187,6 +186,69 @@ namespace BannerlordAccess
             {
                 Log.Error("OnBeforeMissionBehaviorInitialize failed.", exception);
             }
+        }
+
+        /// <summary>
+        /// Ctrl+Period's link route with the game's own gates checked first (round 87: on
+        /// prisoner rows the jump was invoked and nothing followed, silently). A link is
+        /// "{page identifier}-{string id}" (CharacterObject.EncyclopediaLink,
+        /// decompile-verified); the page must know the identifier, the object must exist
+        /// and pass the page's IsValidEncyclopediaItem (the same check the party card's
+        /// own right-click makes), and the manager must hold the navigator bar's link
+        /// callback. Returns the refusal to speak, or null once the game's GoToLink ran.
+        /// </summary>
+        private static string? OpenEncyclopediaLink(string link)
+        {
+            TaleWorlds.CampaignSystem.Encyclopedia.EncyclopediaManager? manager =
+                TaleWorlds.CampaignSystem.Campaign.Current?.EncyclopediaManager;
+            if (manager == null)
+            {
+                return "The encyclopedia is not available here.";
+            }
+
+            int dash = link.IndexOf('-');
+            if (dash <= 0 || dash == link.Length - 1)
+            {
+                Log.Warn($"Encyclopedia link without a page part: '{link}'.");
+                return "No encyclopedia entry here.";
+            }
+
+            string pageType = link.Substring(0, dash);
+            string stringId = link.Substring(dash + 1);
+            TaleWorlds.CampaignSystem.Encyclopedia.EncyclopediaPage? page = null;
+            foreach (TaleWorlds.CampaignSystem.Encyclopedia.EncyclopediaPage candidate in manager.GetEncyclopediaPages())
+            {
+                if (Array.IndexOf(candidate.GetIdentifierNames(), pageType) >= 0)
+                {
+                    page = candidate;
+                    break;
+                }
+            }
+
+            if (page == null)
+            {
+                Log.Warn($"Encyclopedia link names an unknown page: '{link}'.");
+                return "No encyclopedia entry here.";
+            }
+
+            TaleWorlds.ObjectSystem.MBObjectBase? target = page.GetObject(pageType, stringId);
+            if (target == null || !page.IsValidEncyclopediaItem(target))
+            {
+                Log.Debug($"Encyclopedia link refused by its page: '{link}' ({(target == null ? "no such object" : "not a valid entry")}).");
+                return "No encyclopedia page for this entry.";
+            }
+
+            if (Narration.ReflectionAccess.ReadProperty<object>(manager, "_executeLink", Log) == null)
+            {
+                Log.Warn($"The encyclopedia's link callback is not set; '{link}' cannot open from here.");
+                return "The encyclopedia cannot open from here.";
+            }
+
+            Log.Debug(
+                $"Encyclopedia link '{link}' from state {TaleWorlds.Core.GameStateManager.Current?.ActiveState?.GetType().Name ?? "none"}, "
+                + $"top screen {TaleWorlds.ScreenSystem.ScreenManager.TopScreen?.GetType().Name ?? "none"}.");
+            manager.GoToLink(pageType, stringId);
+            return null;
         }
 
         /// <summary>

@@ -33,6 +33,20 @@ namespace BannerlordAccess.Narration
                 };
                 foreach ((string label, string path, string shape, bool scalar) in sections)
                 {
+                    if (shape == "upgrade" || shape == "upgradefrom")
+                    {
+                        // The troop tree (round 87): the active troop's own branch and
+                        // the troop it grows from, read live from the page's Tree.
+                        bool firstTree = true;
+                        foreach (object node in TroopTreeNeighbours(viewModel, path, shape == "upgrade", log))
+                        {
+                            flat.Add((node, label, shape, firstTree));
+                            firstTree = false;
+                        }
+
+                        continue;
+                    }
+
                     object? value = ReflectionAccess.ReadProperty<object>(viewModel, path, log);
                     if (value == null)
                     {
@@ -151,6 +165,24 @@ namespace BannerlordAccess.Narration
                         break;
                     }
 
+                    case "upgrade":
+                    case "upgradefrom":
+                    {
+                        // A troop tree node: its unit's name, plus the perk requirement
+                        // the sighted tree shows as an icon with a hover sentence.
+                        string name = ReflectionAccess.ReadProperty<string>(entry.Item, "Unit.NameText", log) ?? "Troop";
+                        string? requirement = null;
+                        if (entry.Shape == "upgrade"
+                            && ReflectionAccess.ReadProperty<bool>(entry.Item, "IsAlternativeUpgrade", log))
+                        {
+                            object? hint = ReflectionAccess.ReadProperty<object>(entry.Item, "AlternativeUpgradeTooltip", log);
+                            requirement = TooltipReader.ReadBasicTooltip(hint, log) ?? "needs a perk";
+                        }
+
+                        text = requirement == null ? name : $"{name}, {requirement}";
+                        break;
+                    }
+
                     default:
                         text = ReflectionAccess.ReadProperty<string>(entry.Item, "NameText", log) ?? "Entry";
                         break;
@@ -181,6 +213,14 @@ namespace BannerlordAccess.Narration
                     {
                         // Opens that entity's page; the movie swap announces it.
                         ReflectionAccess.InvokeParameterlessMethod(entry.Item, "ExecuteLink", log);
+                    }
+                    else if (entry.Shape == "upgrade" || entry.Shape == "upgradefrom")
+                    {
+                        object? unit = ReflectionAccess.ReadProperty<object>(entry.Item, "Unit", log);
+                        if (unit != null)
+                        {
+                            ReflectionAccess.InvokeParameterlessMethod(unit, "ExecuteLink", log);
+                        }
                     }
                 },
                 itemAt: index =>
@@ -230,6 +270,50 @@ namespace BannerlordAccess.Narration
             }
 
             return "unknown";
+        }
+
+        /// <summary>
+        /// The troop tree the sighted unit page draws (EncyclopediaUnitPageVM.Tree: nested
+        /// EncyclopediaTroopTreeNodeVM nodes with Branch, IsActiveUnit and a linking Unit
+        /// — decompile-verified v1.4.8): the active troop's direct upgrades, or the troop
+        /// it upgrades from. Read live; empty when the page carries no tree.
+        /// </summary>
+        internal static List<object> TroopTreeNeighbours(object viewModel, string treePath, bool upgrades, Services.LogService log)
+        {
+            var result = new List<object>();
+            object? root = ReflectionAccess.ReadProperty<object>(viewModel, treePath, log);
+            if (root == null)
+            {
+                return result;
+            }
+
+            var pending = new Stack<(object Node, object? Parent)>();
+            pending.Push((root, null));
+            int visited = 0;
+            while (pending.Count > 0 && visited++ < 512)
+            {
+                (object node, object? parent) = pending.Pop();
+                if (ReflectionAccess.ReadProperty<bool>(node, "IsActiveUnit", log))
+                {
+                    if (upgrades)
+                    {
+                        result.AddRange(ReflectionAccess.ReadList(node, "Branch", log));
+                    }
+                    else if (parent != null)
+                    {
+                        result.Add(parent);
+                    }
+
+                    return result;
+                }
+
+                foreach (object child in ReflectionAccess.ReadList(node, "Branch", log))
+                {
+                    pending.Push((child, node));
+                }
+            }
+
+            return result;
         }
 
         private static readonly (string, string, string, string?)[] EncyclopediaForwardEntry =
@@ -302,10 +386,12 @@ namespace BannerlordAccess.Narration
         private static readonly (string, string, string, bool)[] EncyclopediaUnitSections =
         {
             // PropertiesList rows arrive pre-formatted (tier, formation class...);
-            // Skills is the troop's skill grid (both verified v1.4.8). The upgrade
-            // tree and equipment-set selector remain future work.
+            // Skills is the troop's skill grid (both verified v1.4.8); the troop tree's
+            // neighbours since round 87. The equipment-set selector remains future work.
             ("Facts", "PropertiesList", "text", false),
             ("Skills", "Skills", "skill", false),
+            ("Upgrades to", "Tree", "upgrade", false),
+            ("Upgrades from", "Tree", "upgradefrom", false),
         };
 
         private static readonly (string, string, string, bool)[] EncyclopediaSettlementSections =
