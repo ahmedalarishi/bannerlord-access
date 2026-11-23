@@ -24,13 +24,14 @@ namespace BannerlordAccess.Tests.Narration
         {
             var registry = Registered();
 
-            Assert.Equal(54, registry.RegisteredTypeNames.Count);
+            Assert.Equal(55, registry.RegisteredTypeNames.Count);
             Assert.Equal(registry.RegisteredTypeNames.Count, registry.RegisteredTypeNames.Distinct().Count());
         }
 
         [Theory]
         [InlineData("TaleWorlds.MountAndBlade.ViewModelCollection.InitialMenu.InitialMenuVM", "Main menu")]
         [InlineData("TaleWorlds.MountAndBlade.ViewModelCollection.GameOptions.OptionsVM", "Options")]
+        [InlineData("SandBox.ViewModelCollection.CampaignStartingOptions.CampaignStartingOptionsVM", "Campaign start")]
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationCultureStageVM", "Character creation")]
         [InlineData("TaleWorlds.MountAndBlade.ViewModelCollection.FaceGenerator.FaceGenVM", "Appearance")]
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.Conversation.MissionConversationVM", "Conversation")]

@@ -43,7 +43,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     continue;
                 }
 
-                string? name = DescribePassage(machine, _log);
+                string? name = DescribePassage(machine, Agent.Main, _log);
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     continue;
@@ -64,8 +64,10 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// PassageUsePoint); the standing point's own description is just the generic
         /// "Door". ToLocation is read by reflection because the passage classes live in
         /// SandBox, while the Location type itself is CampaignSystem and typed directly.
+        /// Since v1.5.7 the game passes the asking agent to GetDescriptionText (the focus
+        /// information provider hands it the player); the caller supplies the same.
         /// </summary>
-        internal static string? DescribePassage(UsableMachine machine, Services.LogService log)
+        internal static string? DescribePassage(UsableMachine machine, Agent? requester, Services.LogService log)
         {
             try
             {
@@ -83,7 +85,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     }
                 }
 
-                return machine.GetDescriptionText(default)?.ToString();
+                return machine.GetDescriptionText(default, requester)?.ToString();
             }
             catch (System.Exception exception)
             {

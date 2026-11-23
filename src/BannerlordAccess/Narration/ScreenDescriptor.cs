@@ -161,6 +161,15 @@ namespace BannerlordAccess.Narration
         public IReadOnlyList<string> ReannounceOnPropertyChange { get; set; } = Array.Empty<string>();
 
         /// <summary>
+        /// A declared change swaps the WHOLE screen in place (v1.5.7's campaign start
+        /// screen turns from choosing a start into the advanced option list on one
+        /// ViewModel): the re-announcement speaks as at attach, usage hint included, and
+        /// browsing restarts at the top instead of landing mid-list on an unrelated row.
+        /// Requires ReannounceOnPropertyChange.
+        /// </summary>
+        public bool ReannounceRestartsScreen { get; set; }
+
+        /// <summary>
         /// Leave Enter entirely to the game on this screen (it already maps Confirm to
         /// something like stage-advance); item activation then lives on Space only.
         /// </summary>
@@ -583,6 +592,11 @@ namespace BannerlordAccess.Narration
             if (ActivateMethod != null && hasList)
             {
                 Problem("ActivateMethod is dead on a screen with a list; Enter activates the focused item instead.");
+            }
+
+            if (ReannounceRestartsScreen && ReannounceOnPropertyChange.Count == 0)
+            {
+                Problem("ReannounceRestartsScreen needs ReannounceOnPropertyChange; no change would ever restart the screen.");
             }
 
             if (ChildViewModelProperties.Count > 0 && ReannounceOnPropertyChange.Count == 0

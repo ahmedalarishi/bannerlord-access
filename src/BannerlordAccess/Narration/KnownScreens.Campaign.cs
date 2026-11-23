@@ -211,6 +211,75 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Campaign ambience: game menus, map incidents, notifications, tutorial hints, and training objectives.</summary>
+        /// <summary>
+        /// The traveling-event choices (v1.5.7): an option's Hint is no longer a string but
+        /// a MapIncidentHintVM tree (Text with a bullet, ChanceText beside select branches,
+        /// ChildHints; decompile-verified), read through IncidentHintWords in the order the
+        /// hint panel draws it. A row leads with the choice and its selection, then the
+        /// outcomes; Space selects through the option's own ExecuteSelect.
+        /// </summary>
+        internal static ListSource? CreateIncidentSource(object viewModel, Services.LogService log)
+        {
+            List<object> Options() => ReflectionAccess.ReadList(viewModel, "Options", log);
+
+            Services.IncidentHintLine? ReadHint(object? hint)
+            {
+                if (hint == null)
+                {
+                    return null;
+                }
+
+                var children = new List<Services.IncidentHintLine>();
+                foreach (object child in ReflectionAccess.ReadList(hint, "ChildHints", log))
+                {
+                    Services.IncidentHintLine? line = ReadHint(child);
+                    if (line != null)
+                    {
+                        children.Add(line);
+                    }
+                }
+
+                return new Services.IncidentHintLine(
+                    ReflectionAccess.ReadProperty<string>(hint, "Text", log),
+                    ReflectionAccess.ReadProperty<string>(hint, "ChanceText", log),
+                    children);
+            }
+
+            object? OptionAt(int index)
+            {
+                List<object> options = Options();
+                return index >= 0 && index < options.Count ? options[index] : null;
+            }
+
+            string TextAt(int index)
+            {
+                object? option = OptionAt(index);
+                if (option == null)
+                {
+                    return "Unnamed choice";
+                }
+
+                string text = (ReflectionAccess.ReadProperty<string>(option, "Description", log) ?? string.Empty)
+                    .Trim().TrimEnd('.', ' ');
+                if (ReflectionAccess.ReadProperty<bool>(option, "IsSelected", log))
+                {
+                    text += ", selected";
+                }
+
+                string outcomes = Services.IncidentHintWords.Describe(
+                    ReadHint(ReflectionAccess.ReadProperty<object>(option, "Hint", log)));
+                return outcomes.Length == 0 ? text : $"{text}. {outcomes}";
+            }
+
+            return new ListSource(
+                count: () => Options().Count,
+                textAt: TextAt,
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index => ReflectionAccess.InvokeParameterlessMethod(OptionAt(index), "ExecuteSelect", log),
+                itemAt: OptionAt);
+        }
+
         private static void RegisterCampaign(ScreenDescriptorRegistry registry)
         {
             // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
@@ -350,10 +419,11 @@ namespace BannerlordAccess.Narration
             // with a choice list that MUST be answered (no cancel path; the view locks
             // campaign time and blocks the escape menu while up, decompile-verified in
             // GauntletMapIncidentView). Field round 59: one sat invisible over the map
-            // (the game got stuck after 100 gold were paid). Options carry their effects in
-            // Hint; Space selects (ExecuteSelect), and the view's own tick maps Enter to
-            // ExecuteConfirm once a choice is selected, so Enter stays native. Outcome
-            // texts arrive through the already-narrated banner and message channels.
+            // (the game got stuck after 100 gold were paid). Each option reads its outcomes
+            // (since v1.5.7 a hint TREE, read by CreateIncidentSource); Space selects
+            // (ExecuteSelect), and the view's own tick maps Enter to ExecuteConfirm once a
+            // choice is selected, so Enter stays native. Outcome texts arrive through the
+            // already-narrated banner and message channels.
             registry.Register(
                 "SandBox.ViewModelCollection.Map.Incidents.MapIncidentVM",
                 new ScreenDescriptor("Event")
@@ -361,12 +431,10 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "Title", "Description" },
                     AttachHint = "Up and down browse the choices. "
                         + "Space chooses one, then Enter confirms.",
-                    ListPropertyName = "Options",
-                    ItemTextProperty = "Description",
-                    // The option's effects ("Lose 100 denars...") — the sighted hover.
-                    ItemTextExtraParts = new[] { (string.Empty, "Hint", false) },
-                    ItemSelectedProperty = "IsSelected",
-                    ItemActivateMethod = "ExecuteSelect",
+                    // The option, its selection, then its outcomes ("Lose 100
+                    // denars", chances, "one of the following happens") — the panel the
+                    // sighted player sees for the hovered option.
+                    CustomListSource = CreateIncidentSource,
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
                     // An incident's layer takes real input focus and must be answered;

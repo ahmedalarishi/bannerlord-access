@@ -8,7 +8,7 @@ This guide covers everything the mod can do today and how to play with it. The p
 
 Requirements:
 
-- Mount and Blade II: Bannerlord v1.4.8 on Steam (the version the mod is built against; v1.4.7 worked until August 2026 and has not been retested since)
+- Mount and Blade II: Bannerlord v1.5.7 on Steam (the version the mod is built against since November 2026; this build no longer runs on v1.4.8 or earlier)
 - The "Harmony Updated" mod from the Steam Workshop (item 3740878109). The original Harmony item only supports game versions up to 1.3.9, so use the updated one.
 - NVDA running, or nothing: the mod falls back to a SAPI voice automatically.
 
@@ -19,7 +19,7 @@ Installing from a download (experimental):
 3. Press "Make Steam's Play button start the game with the mod". Steam reads that setting only when it starts, so the program asks, closes Steam by itself, makes the change, and starts Steam again, about half a minute, once. If you would rather keep Steam open, press "Copy the Steam setting to the clipboard" instead and paste it into Steam yourself: in your Library, right-click the game, Properties, General, Launch Options.
 4. From then on, just press Play in Steam. You hear "Starting Bannerlord with Bannerlord Access." and the game starts. Nothing else to click. "Use the normal launcher again" in the setup program puts things back.
 5. Press "Check for updates" any time. When a newer version exists, it says so and asks whether to install it, with Yes and No buttons.
-6. The "Enable Steam achievements" checkbox, off by default. The game turns Steam achievements off whenever an unofficial module is loaded, and this mod is one. Checking the box makes the mod skip that single check, so achievements work as in an unmodified game; cheat detection stays exactly as the game has it, so using cheats still disables them. This is not an official TaleWorlds feature, and turning it on is your own decision. The setting takes effect the next time the game starts; uncheck it and the game's normal rule returns.
+6. The "Enable Steam achievements" checkbox, off by default. The game turns Steam achievements off whenever an unofficial module is loaded, and this mod is one. Checking the box makes the mod skip that single check, so achievements work as in an unmodified game; cheat detection stays exactly as the game has it, so using cheats still disables them. This is not an official TaleWorlds feature, and turning it on is your own decision. The setting takes effect the next time the game starts; uncheck it and the game's normal rule returns. Since game version 1.5.7 the game also turns achievements off for a campaign started with the advanced starting options; the switch leaves that rule to the game.
 
 Installing from this repository instead:
 
@@ -62,6 +62,8 @@ With this set, holding the block key automatically blocks in the direction of th
   game's fleet key, and the game answers it with "Can't access fleet menu right
   now!".
 
+Starting a Sandbox campaign: since game version 1.5.7, Sandbox on the main menu first opens the campaign start screen. See "Starting a Sandbox campaign" below.
+
 Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gameplay and so on). Left and Right adjust the focused setting and speak the new value. Space toggles or presses the focused item. Enter saves and closes, Escape discards and closes.
 
 Dialogs and popups read themselves out loud, including their buttons. A hint tells you which keys work, for example "Press Enter for Ok."
@@ -73,6 +75,34 @@ Persuasion: when you try to persuade someone, each argument reads with the same 
 ## Typing text
 
 Text dialogs (your family name after the hideout, save names) echo your typing: each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters, digits, and punctuation speak by name. If the game rejects the current text, the reason is spoken once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
+
+## Starting a Sandbox campaign
+
+Since game version 1.5.7, choosing Sandbox from the main menu opens the campaign start
+screen before character creation. It reads "Campaign start" and offers two ways to
+start: Default Start, the game's handcrafted starting state, and Advanced Starting
+Options, which lets you tailor the start (the game warns that balance may be affected).
+
+Neither start is chosen when the screen opens, so Enter does nothing at first. Browse
+with Up and Down, press Space on the start you want, then press Enter: the default
+start begins the game right away, the advanced one opens its option list. Escape
+returns to the main menu.
+
+The advanced options come in the game's own groups (General Options, Campaign
+Scenario, Player Start, Modifiers), each group's name first, then its options. Each
+option reads its name, its kind and its value, the way the Options screen does: "Fast
+Mode, toggle, off", "Scenario, selector, None, 1 of 6", "Seed, number, 1234567".
+
+- Left and Right: change the focused option. A selector also reads the chosen item's
+  description, for example what a campaign scenario does.
+- Space: switch a toggle, or pick a random world seed.
+- Period: the option's description. On a group's name it reads the game's summary of
+  what that group currently changes.
+- Enter: start the game with your options. Escape: back to choosing a start.
+
+Options that do not apply to your current choices are hidden or read as disabled,
+exactly as the game shows them; picking a scenario, for example, reveals its faction
+choices. The world seed can be randomized but not typed in yet.
 
 ## Campaign map
 
@@ -115,7 +145,7 @@ Sighted players pan the map camera away from their party to study the land, and 
 - PageUp and PageDown: zoom in and out. A tap is one notch of the mouse wheel; holding the key keeps zooming. The result is read as a height between the closest and the farthest view the game allows ("Camera height 40 percent.", "Closest view.", "Farthest view."). Zoomed out, W A S D cover more ground per second; zoomed in, fine positioning is easier.
 - Home: bring the camera back to your party, with the game's own camera move ("Camera back on your party.").
 
-Terrain and travel speed: the game's speed rule slows a party in forest by 30 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". Snow on the ground costs nothing by itself, but snowy weather slows everyone by 10 percent, and night by 25 percent. Sighted players do not see a number for a distant spot either; they see their current speed on the map bar, which F2 reads, and its breakdown on hover, which Period reads on your party.
+Terrain and travel speed: the game's speed rule (as of v1.5.7) slows a party in forest by 20 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". The lookup reads these numbers from the game itself, so they stay right when an update changes them. Snow on the ground costs nothing by itself, but snowy weather slows everyone by 12.5 percent, and night on land by 25 percent. Sighted players do not see a number for a distant spot either; they see their current speed on the map bar, which F2 reads, and its breakdown on hover, which Period reads on your party.
 
 Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
 
@@ -127,8 +157,11 @@ Each plays its own short sound, announces itself ("Event", then its story), and
 pauses time until you answer; there is no way to dismiss one without choosing.
 
 Browse the choices with Up and Down; every choice reads its consequences with it,
-for example "Give them 100 denars. Lose 100 denars. Gain Compassionate reputation."
-Press Space to choose, then Enter to confirm. The outcome lines ("You paid 100")
+in the order the event's outcome panel lists them, for example "Give them 100 denars.
+Lose 100 denars. Gain 1 Mercy." Chances read the way the panel shows them: "Refuse.
+One of the following happens: 70%: Nothing happens, 30%: Lose 5 health." The choice
+you have selected says "selected" right after its name. Press Space to choose, then
+Enter to confirm. The outcome lines ("You paid 100")
 read automatically afterwards. An event keeps the keyboard even when it fires just
 as you arrive somewhere and the settlement menu opens underneath — answer the
 event first, and the menu takes over when it closes.
@@ -546,18 +579,24 @@ Space acts on the focused entry where the game offers an action:
 - On a fief: send clan members there.
 - On a workshop or alley: manage it.
 
+The game's clan actions work on the entry selected on screen, so Space first selects
+the entry you are on, just as clicking it would, then acts.
+
 Under each of your own parties, its role rows follow: quartermaster, scout, engineer,
-and surgeon, each read as "Scout: Ellea" with the role's current effects, or "not
-assigned". Press Left or Right on a role row to walk through the candidates; each
-assignment announces the new holder, the role's effects recalculated for them (their
-healing rate as surgeon, spotting as scout, and so on), and their relevant skill,
-for example "Scout: Ellea, Scouting 45". One of the candidates is always "not
-assigned" to clear the role.
+and surgeon, each read as "Scout: Ellea" with the role's current effects. A role no
+one holds is covered by the party leader, and reads that way: "Surgeon: not assigned,
+Polmarc by default". Press Space on a role row to open the game's list of candidates
+for it (this replaced the old Left and Right cycling when the game changed in version
+1.5.7; Left and Right now just remind you). Each candidate reads their relevant skill
+and what they would do in the role, for example "Gudra, Medicine 62. Effects: +6%
+healing rate. Perks: No perks"; "No Assignee" clears the role. Space selects, Enter
+assigns, Escape cancels; the role row then reads its new holder.
 
 Actions that need a choice open the game's selection popup, which reads its question
-and browses as a list of candidates. Space selects a candidate and reads what the
-selection will do; Enter confirms it, Escape cancels. When nothing happens on Space,
-the action is not available for that entry right now.
+and browses as a list of candidates, each with what the game shows on its card.
+Space selects a candidate and reads what the selection will do; Enter confirms it,
+Escape cancels. When nothing happens on Space, the action is not available for that
+entry right now; a disabled candidate says why.
 
 Enter or Escape closes the clan screen itself.
 
@@ -652,7 +691,7 @@ browses as one list:
   every perk with its unlock level, state (locked, ready to choose, active, or not
   chosen), and description. Left goes back to the main list.
 - The Character section (age and other facts) and your Traits, each trait read with
-  its explanation.
+  the hover text sighted players get: its level name, its explanation, and its effects.
 
 When a perk reads "ready to choose", press Space on it: the game's own chooser opens
 and reads each candidate with its full name, role, and description. Space picks one,
@@ -848,6 +887,13 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
+- After the game's update to version 1.5.7: the campaign start screen (Sandbox from
+  the main menu: Space on a start, Enter, the advanced options with Left, Right,
+  Space and Period); party roles on the clan screen (Space on a role row, the
+  candidates with their skills and effects, Enter to assign); talking to a clan
+  member and changing a party's leader with Space; a travel event's outcomes with
+  their chances; and your traits on the character sheet.
+
 - In taverns: Apostrophe and Semicolon cycling what F can act on, then F on the
   chosen seat, person or door; standing up with F and staying up; "The seat is
   taken." beside an occupied seat and ", reserved" on a seat someone is walking to;
@@ -895,3 +941,4 @@ Everything else in this guide has been played through and confirmed.
 - The banner editor announces itself but its design controls are not narrated; Enter
   accepts the default banner.
 - Audio beacons for moving enemies in combat, planned as a spatial audio feature.
+- On the campaign start screen, typing a world seed (it can be randomized with Space).

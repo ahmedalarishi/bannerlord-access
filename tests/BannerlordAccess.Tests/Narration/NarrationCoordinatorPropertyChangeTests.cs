@@ -71,6 +71,70 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void ARestartingScreen_SpeaksItsHintAgain_AndBrowsingStartsOverAtTheTop()
+        {
+            // The campaign start screen (v1.5.7) swaps its whole list in place when it
+            // moves from choosing a start to the advanced options: the cursor must not
+            // land mid-list on an unrelated row, and the new stage needs its usage hint.
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Campaign start")
+            {
+                AnnounceProperties = new[] { "Title" },
+                AttachHint = "Space chooses.",
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ReannounceOnPropertyChange = new[] { "Title" },
+                ReannounceRestartsScreen = true,
+            });
+            var stage = new FakeCultureStage { Title = "Choose a start" };
+            stage.Cultures.Add(new FakeCulture("Default", string.Empty));
+            stage.Cultures.Add(new FakeCulture("Advanced", string.Empty));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("CampaignStartingOptionsScreen", stage);
+            coordinator.MoveNext();
+            coordinator.MoveNext(); // on "Advanced", the second row
+
+            stage.Title = "Advanced Starting Options";
+            stage.Cultures.Clear();
+            stage.Cultures.Add(new FakeCulture("General", string.Empty));
+            stage.Cultures.Add(new FakeCulture("Fast Mode", string.Empty));
+            stage.Cultures.Add(new FakeCulture("Seed", string.Empty));
+            coordinator.OnViewModelPropertyChanged(stage, "Title");
+
+            Assert.Equal(
+                "Campaign start. Advanced Starting Options. Space chooses.",
+                _screenReader.Announced.Last().Text);
+
+            coordinator.MoveNext();
+            Assert.Equal("General, 1 of 3", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void WithoutRestart_ADeclaredChangeKeepsTheCursor()
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Hero")
+            {
+                AnnounceProperties = new[] { "Title" },
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ReannounceOnPropertyChange = new[] { "Title" },
+            });
+            var stage = new FakeCultureStage { Title = "Polmarc" };
+            stage.Cultures.Add(new FakeCulture("Vigor", string.Empty));
+            stage.Cultures.Add(new FakeCulture("Control", string.Empty));
+            stage.Cultures.Add(new FakeCulture("Endurance", string.Empty));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("CharacterDeveloper", stage);
+            coordinator.MoveNext();
+            coordinator.MoveNext();
+
+            stage.Title = "Gudra";
+            coordinator.OnViewModelPropertyChanged(stage, "Title");
+            coordinator.MoveNext();
+
+            Assert.Equal("Endurance, 3 of 3", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
         public void EmptyAnswerList_ArrowsRereadTheDialog()
         {
             // First tutorial line has no choices: arrows must re-read the dialog, not say

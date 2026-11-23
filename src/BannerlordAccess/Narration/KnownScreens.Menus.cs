@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// Main menu, notices, the options screen, the pause menu, campaign options, the banner editor, and the standard dialogs.
+    /// Main menu, the campaign start screen, notices, the options screen, the pause menu, campaign options, the banner editor, and the standard dialogs.
     /// </summary>
     public static partial class KnownScreens
     {
@@ -34,7 +34,281 @@ namespace BannerlordAccess.Narration
             return cancelShown ? $"Press Escape for {cancel}." : null;
         }
 
-        /// <summary>Main menu, notices, the options screen, the pause menu, campaign options, the banner editor, and the standard dialogs.</summary>
+        /// <summary>
+        /// The campaign start screen (v1.5.7; SandBox's CampaignStartingOptionsVM, movie
+        /// 'CampaignStartingOptionsScreen', a focus-taking global layer the main menu's
+        /// Sandbox entry opens — SandBoxViewSubModule.StartGame, decompile-verified). Two
+        /// stages on one ViewModel: choosing the default or the advanced start (neither is
+        /// chosen at first, so the game's Enter does nothing until Space picks one), then,
+        /// for the advanced start, the option list by category. Options read per type
+        /// (StartingOptionVM.OptionType: 0 toggle, 1 slider, 2 selector, 3 number), worded
+        /// like the Options screen; hidden options are skipped as the panel skips them.
+        /// </summary>
+        internal static ListSource? CreateStartingOptionsSource(object viewModel, Services.LogService log)
+        {
+            bool Advanced() => ReflectionAccess.ReadProperty<bool>(viewModel, "IsASOShown", log);
+
+            string Text(object? target, string property) =>
+                (ReflectionAccess.ReadProperty<string>(target, property, log) ?? string.Empty).Trim();
+
+            // Stage two: each category's header row, then its visible options.
+            List<(object Category, object? Option)> Rows()
+            {
+                var rows = new List<(object, object?)>();
+                foreach (object category in ReflectionAccess.ReadList(viewModel, "Categories", log))
+                {
+                    rows.Add((category, null));
+                    foreach (object option in ReflectionAccess.ReadList(category, "Options", log))
+                    {
+                        if (!ReflectionAccess.ReadProperty<bool>(option, "IsHidden", log))
+                        {
+                            rows.Add((category, option));
+                        }
+                    }
+                }
+
+                return rows;
+            }
+
+            object? OptionAt(int index)
+            {
+                if (!Advanced())
+                {
+                    return null;
+                }
+
+                var rows = Rows();
+                return index >= 0 && index < rows.Count ? rows[index].Option : null;
+            }
+
+            string StartText(string titleProperty, string selectedProperty, params string[] descriptionProperties)
+            {
+                string text = Text(viewModel, titleProperty);
+                if (ReflectionAccess.ReadProperty<bool>(viewModel, selectedProperty, log))
+                {
+                    text += ", selected";
+                }
+
+                var description = new List<string>();
+                foreach (string property in descriptionProperties)
+                {
+                    string part = Text(viewModel, property);
+                    if (part.Length > 0)
+                    {
+                        description.Add(part);
+                    }
+                }
+
+                return description.Count == 0 ? text : $"{text}. {string.Join(" ", description)}";
+            }
+
+            string SelectorValue(object option)
+            {
+                object? selector = ReflectionAccess.ReadProperty<object>(option, "Selector", log);
+                string chosen = Text(ReflectionAccess.ReadProperty<object>(selector, "SelectedItem", log), "StringItem");
+                int index = ReflectionAccess.ReadProperty<int>(selector, "SelectedIndex", log);
+                int count = ReflectionAccess.ReadList(selector, "ItemList", log).Count;
+                return count > 0 ? $"{chosen}, {index + 1} of {count}" : chosen;
+            }
+
+            string OptionText(object option)
+            {
+                string name = Text(option, "Name");
+                switch (ReflectionAccess.ReadProperty<int>(option, "OptionType", log))
+                {
+                    case 0:
+                        return $"{name}, toggle, {(ReflectionAccess.ReadProperty<bool>(option, "ValueAsBoolean", log) ? "on" : "off")}";
+                    case 1:
+                        return $"{name}, slider, {Text(option, "ValueAsString")}";
+                    case 2:
+                        return $"{name}, selector, {SelectorValue(option)}";
+                    case 3:
+                        return $"{name}, number, {ReflectionAccess.ReadProperty<int>(option, "ValueAsInt", log)}";
+                    default:
+                        return name;
+                }
+            }
+
+            string TextAt(int index)
+            {
+                if (!Advanced())
+                {
+                    return index == 0
+                        ? StartText("DefaultStartTitle", "IsDefaultStartSelected", "DefaultStartDescription")
+                        : StartText("AdvancedStartTitle", "IsAdvancedStartSelected",
+                            "AdvancedStartDescription", "AdvancedStartSecondaryDescription");
+                }
+
+                var rows = Rows();
+                if (index < 0 || index >= rows.Count)
+                {
+                    return "Unnamed option";
+                }
+
+                return rows[index].Option == null ? Text(rows[index].Category, "Name") : OptionText(rows[index].Option!);
+            }
+
+            // Left and Right through the option's own setters (each commits to the staged
+            // options and refreshes every option's state, as the widgets do); the slider
+            // steps a tenth of its range, like the Options screen, or one when discrete.
+            string? Adjust(int index, int direction)
+            {
+                object? option = OptionAt(index);
+                if (option == null)
+                {
+                    return null;
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(option, "IsDisabled", log))
+                {
+                    return "Not available right now.";
+                }
+
+                switch (ReflectionAccess.ReadProperty<int>(option, "OptionType", log))
+                {
+                    case 0:
+                    {
+                        bool value = !ReflectionAccess.ReadProperty<bool>(option, "ValueAsBoolean", log);
+                        ReflectionAccess.WriteProperty(option, "ValueAsBoolean", value, log);
+                        return value ? "on" : "off";
+                    }
+
+                    case 1:
+                    {
+                        float value = ReflectionAccess.ReadProperty<float>(option, "ValueAsFloat", log);
+                        float min = ReflectionAccess.ReadProperty<float>(option, "MinRange", log);
+                        float max = ReflectionAccess.ReadProperty<float>(option, "MaxRange", log);
+                        bool discrete = ReflectionAccess.ReadProperty<bool>(option, "IsDiscrete", log);
+                        float target = value + direction * (discrete ? 1f : (max - min) / 10f);
+                        if (discrete)
+                        {
+                            target = (float)Math.Round(target);
+                        }
+
+                        target = Math.Max(min, Math.Min(max, target));
+                        ReflectionAccess.WriteProperty(option, "ValueAsFloat", target, log);
+                        return Text(option, "ValueAsString");
+                    }
+
+                    case 2:
+                    {
+                        object? selector = ReflectionAccess.ReadProperty<object>(option, "Selector", log);
+                        ReflectionAccess.InvokeParameterlessMethod(
+                            selector, direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem", log);
+                        string value = SelectorValue(option);
+                        string? description = ComposedStartingOptionDescription(option, log);
+                        return string.IsNullOrWhiteSpace(description) ? value : $"{value}. {description}";
+                    }
+
+                    case 3:
+                        // The game sets randomization only on the world seed; typing a
+                        // number into the field is not narrated yet.
+                        return ReflectionAccess.ReadProperty<bool>(option, "AllowRandomization", log)
+                            ? "Space picks a random seed."
+                            : null;
+
+                    default:
+                        return null;
+                }
+            }
+
+            void Activate(int index)
+            {
+                if (!Advanced())
+                {
+                    ReflectionAccess.InvokeParameterlessMethod(
+                        viewModel, index == 0 ? "ExecuteSelectDefaultStart" : "ExecuteSelectAdvancedStart", log);
+                    return;
+                }
+
+                object? option = OptionAt(index);
+                if (option == null)
+                {
+                    return;
+                }
+
+                int type = ReflectionAccess.ReadProperty<int>(option, "OptionType", log);
+                if (type == 0)
+                {
+                    bool value = !ReflectionAccess.ReadProperty<bool>(option, "ValueAsBoolean", log);
+                    ReflectionAccess.WriteProperty(option, "ValueAsBoolean", value, log);
+                }
+                else if (type == 3 && ReflectionAccess.ReadProperty<bool>(option, "AllowRandomization", log))
+                {
+                    ReflectionAccess.InvokeParameterlessMethod(option, "ExecuteRandomize", log);
+                }
+            }
+
+            return new ListSource(
+                count: () => Advanced() ? Rows().Count : 2,
+                textAt: TextAt,
+                isDisabledAt: index => ReflectionAccess.ReadProperty<bool>(OptionAt(index), "IsDisabled", log),
+                isHiddenAt: _ => false,
+                activateAt: Activate,
+                itemAt: index =>
+                {
+                    if (!Advanced())
+                    {
+                        return null;
+                    }
+
+                    var rows = Rows();
+                    return index >= 0 && index < rows.Count ? rows[index].Option ?? rows[index].Category : null;
+                },
+                adjustAt: Adjust);
+        }
+
+        /// <summary>The selected choice's description of a selector option (the panel's summary text), or null.</summary>
+        private static string? ComposedStartingOptionDescription(object option, Services.LogService log)
+        {
+            string? text = ReflectionAccess.InvokeParameterlessFunction(option, "GetComposedDescription", log)?.ToString();
+            return string.IsNullOrWhiteSpace(text) ? null : text!.Trim();
+        }
+
+        /// <summary>
+        /// Period on the campaign start screen: a selector reads its chosen item's
+        /// description, other options their hover hint, and a category header the game's
+        /// summary of what it currently changes (the sighted side panel's text).
+        /// </summary>
+        internal static string? InspectStartingOption(object item, Services.LogService log)
+        {
+            if (item.GetType().GetProperty("OptionType") == null)
+            {
+                string summary = JoinLines(ReflectionAccess.ReadProperty<string>(item, "DescriptionText", log));
+                return summary.Length == 0 ? null : summary;
+            }
+
+            if (ReflectionAccess.ReadProperty<int>(item, "OptionType", log) == 2)
+            {
+                string? composed = ComposedStartingOptionDescription(item, log);
+                if (composed != null)
+                {
+                    return composed;
+                }
+            }
+
+            return ReflectionAccess.ReadPropertyAsText(item, "DescriptionHint.HintText", log);
+        }
+
+        /// <summary>The keys of the campaign start screen's current stage.</summary>
+        private static string? DescribeStartingOptionsKeys(object viewModel, Services.LogService log)
+        {
+            if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsASOShown", log))
+            {
+                return "Up and down browse the options by category. Left and Right change the focused option, "
+                    + "Space switches a toggle or picks a random seed, Period reads its description. "
+                    + "Enter starts the game, Escape goes back to choosing a start.";
+            }
+
+            string next = ReflectionAccess.ReadProperty<bool>(viewModel, "IsDefaultStartSelected", log)
+                ? "Enter starts the game."
+                : ReflectionAccess.ReadProperty<bool>(viewModel, "IsAdvancedStartSelected", log)
+                    ? "Enter opens the advanced options."
+                    : "Then Enter continues.";
+            return $"Up and down browse the two ways to start. Space chooses one. {next} Escape returns to the main menu.";
+        }
+
+        /// <summary>Main menu, the campaign start screen, notices, the options screen, the pause menu, campaign options, the banner editor, and the standard dialogs.</summary>
         private static void RegisterMenus(ScreenDescriptorRegistry registry)
         {
             // GauntletInitialScreen.OnInitialize: LoadMovie("InitialScreen", new InitialMenuVM(...))
@@ -47,6 +321,28 @@ namespace BannerlordAccess.Narration
                     ItemDisabledProperty = "IsDisabled",
                     ItemHiddenProperty = "IsHidden",
                     ItemActivateMethod = "ExecuteAction",
+                });
+
+            // The campaign start screen (v1.5.7): the main menu's Sandbox entry opens it
+            // over the menu as a focus-taking global layer (torn down without
+            // ReleaseMovie; the dead-layer purge drops our context). Enter and Escape stay
+            // the view's own: Confirm runs ExecuteConfirm once a start is chosen (always
+            // on the advanced stage) and Exit runs ExecuteCancel (back a stage, or close);
+            // R randomizes only the mouse-hovered option, so Space does it here.
+            registry.Register(
+                "SandBox.ViewModelCollection.CampaignStartingOptions.CampaignStartingOptionsVM",
+                new ScreenDescriptor("Campaign start")
+                {
+                    // The advanced stage's own title; the first stage shows none.
+                    AnnounceProperties = new[] { "IsASOShown?TitleLabel" },
+                    DynamicAttachHint = DescribeStartingOptionsKeys,
+                    CustomListSource = CreateStartingOptionsSource,
+                    ItemInspect = InspectStartingOption,
+                    AnnounceCurrentAfterActivate = true,
+                    SuppressEnterActivation = true,
+                    // The two stages share one ViewModel: the flip restarts the screen.
+                    ReannounceOnPropertyChange = new[] { "IsASOShown" },
+                    ReannounceRestartsScreen = true,
                 });
 
             // GauntletFullScreenNoticeView (a GlobalLayer over the main menu): the one-time

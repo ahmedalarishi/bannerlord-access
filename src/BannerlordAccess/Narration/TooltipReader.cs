@@ -7,7 +7,7 @@ namespace BannerlordAccess.Narration
     /// <summary>
     /// Reads a BasicTooltipViewModel — the hover tooltips sighted players see on stat
     /// icons, hints, and buttons. The content lives in private DELEGATE fields
-    /// (_hintProperty / _tooltipProperties, decompile-verified v1.4.8) that the game
+    /// (_hintProperty / _tooltipProperties, decompile-verified v1.4.8, unchanged in v1.5.7) that the game
     /// invokes on hover; invoking the same delegates yields the same tooltip (user
     /// parity rule: if sighted players can see it, the mod reads it). Rows marked
     /// extended-only are skipped, matching the tooltip's default view.

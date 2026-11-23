@@ -66,7 +66,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     }
 
                     string name = SceneObjectWords.DescribeChair(
-                        machine.GetDescriptionText(default)?.ToString(),
+                        machine.GetDescriptionText(default, player)?.ToString(),
                         HasTagInAncestry(entity, BoardGamePlayerSeatTag),
                         IsOccupied(machine),
                         IsReserved(machine));

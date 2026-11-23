@@ -76,7 +76,7 @@ cached.
 
 | File | Screens |
 |---|---|
-| `KnownScreens.Menus.cs` | Main menu, notices, options, pause menu, campaign options, banner editor, dialogs |
+| `KnownScreens.Menus.cs` | Main menu, the campaign start screen, notices, options, pause menu, campaign options, banner editor, dialogs |
 | `KnownScreens.CharacterCreation.cs` | Culture, story, clan naming, review, options stages |
 | `KnownScreens.Appearance.cs` | The appearance screen, both surfaces |
 | `KnownScreens.Conversations.cs` | Scene and map conversations, persuasion |
@@ -120,3 +120,8 @@ cached.
   `NarrationCoordinator.OnMovieLoaded` and the family file's registration.
 - A field report: the game log at `Modules/BannerlordAccess/Logs/` inside the game
   folder; every spoken line and every activation is logged.
+- A game update: bump `GameVersion` in `Directory.Build.props` and run the tests; the
+  compiler and the contract test catch changed signatures and declared names. Names
+  read inside hand-built list sources (`Create...Source`) are outside both nets: follow
+  the method in `CLAUDE.md`'s round 88 (the v1.5.7 update) for those, for behavior
+  changes, new screens and new key bindings.

@@ -235,9 +235,12 @@ namespace BannerlordAccess.Narration
                     {
                         int value = ReflectionAccess.ReadProperty<int>(trait, "Value", log);
                         string row = $"{Services.CamelCase.Split(id!)} {value}";
-                        // The trait tooltip is a real readable hint (unlike the
-                        // delegate-based stat hints) — sighted players hover for it.
-                        string? tooltip = ReflectionAccess.ReadPropertyAsText(trait, "Hint.HintText", log);
+                        // The trait's hover tooltip: v1.5.7 made it a delegate-based
+                        // tooltip (the level's name, the description, then each effect
+                        // with its bonus — CampaignUIHelper.GetTraitEffectTooltip), read
+                        // through the game's own delegate like every other tooltip.
+                        string? tooltip = TooltipReader.ReadBasicTooltip(
+                            ReflectionAccess.ReadProperty<object>(trait, "Hint", log), log);
                         flat.Add((string.IsNullOrWhiteSpace(tooltip) ? row : $"{row}. {tooltip}",
                             null, "info"));
                     }

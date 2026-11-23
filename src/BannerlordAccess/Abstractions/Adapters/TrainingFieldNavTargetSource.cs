@@ -169,8 +169,9 @@ namespace BannerlordAccess.Abstractions.Adapters
         {
             try
             {
-                // TrainingIcon's implementation ignores the entity argument.
-                string? name = icon.GetDescriptionText(default).ToString();
+                // TrainingIcon's implementation ignores the entity argument; the
+                // requester (v1.5.7) is the player, as the game's focus provider passes.
+                string? name = icon.GetDescriptionText(default, Agent.Main)?.ToString();
                 if (!string.IsNullOrWhiteSpace(name))
                 {
                     return name!;

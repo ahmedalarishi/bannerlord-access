@@ -228,6 +228,18 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void RestartingOnAChangeNeedsDeclaredChanges()
+        {
+            var descriptor = ListScreen();
+            descriptor.ReannounceRestartsScreen = true;
+
+            Assert.Contains(Problems(descriptor), p => p.Contains("ReannounceRestartsScreen"));
+
+            descriptor.ReannounceOnPropertyChange = new[] { "IsASOShown" };
+            Assert.Empty(Problems(descriptor));
+        }
+
+        [Fact]
         public void NestedPopupDescriptorsAreValidatedToo()
         {
             var host = ListScreen();

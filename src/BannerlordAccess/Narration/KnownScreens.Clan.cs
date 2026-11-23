@@ -15,39 +15,45 @@ namespace BannerlordAccess.Narration
         /// Space action (gated on the item's own visible/enabled flags; a failing gate is
         /// a quiet no-op). Actions that open the embedded card popup are handled by the
         /// descriptor's ActivationPopup mechanics. Read live per call.
+        /// SelectMethod: v1.5.7's clan actions act on the tab's CURRENT selection, not on
+        /// the row whose button was pressed (ClanMembersVM.OnTalkWithMember reads
+        /// CurrentSelectedMember; the parties tab's leader and role popups read
+        /// CurrentSelectedParty; Send Members reads CurrentSelectedFief — decompile-
+        /// verified), so Space first selects the row the way the sighted click on it does.
+        /// Workshops and alleys act on themselves and need no selection.
         /// </summary>
         private static readonly
             (string Label, string ListPath, string HeaderPath, string[] ExtraProps,
-             string? ActivateMethod, string? VisibleGate, string? EnabledGate)[] ClanSections =
+             string? ActivateMethod, string? VisibleGate, string? EnabledGate, string? SelectMethod)[] ClanSections =
         {
             ("Family", "ClanMembers.Family", "ClanMembers.FamilyText",
                 new[] { "LocationText", "CurrentActionText", "RelationToMainHeroText", "GovernorOfText" },
-                "ExecuteTalk", "IsTalkVisible", "IsTalkEnabled"),
+                "ExecuteTalk", "IsTalkVisible", "IsTalkEnabled", "OnCharacterSelect"),
             ("Companions", "ClanMembers.Companions", "ClanMembers.CompanionsText",
                 new[] { "LocationText", "CurrentActionText", "RelationToMainHeroText", "GovernorOfText" },
-                "ExecuteTalk", "IsTalkVisible", "IsTalkEnabled"),
+                "ExecuteTalk", "IsTalkVisible", "IsTalkEnabled", "OnCharacterSelect"),
             ("Parties", "ClanParties.Parties", "ClanParties.PartiesText",
                 new[] { "PartySizeText", "PartyLocationText", "InArmyText" },
-                "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled"),
+                "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled", "OnPartySelection"),
             ("Caravans", "ClanParties.Caravans", "ClanParties.CaravansText",
                 new[] { "PartySizeText", "PartyLocationText" },
-                "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled"),
+                "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled", "OnPartySelection"),
             ("Garrisons", "ClanParties.Garrisons", "ClanParties.GarrisonsText",
                 new[] { "PartySizeText", "PartyLocationText" },
-                "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled"),
+                "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled", "OnPartySelection"),
             ("Fiefs", "ClanFiefs.Settlements", "ClanFiefs.TownsText", new string[0],
-                "ExecuteSendMembers", null, "IsSendMembersEnabled"),
+                "ExecuteSendMembers", null, "IsSendMembersEnabled", "OnSettlementSelection"),
             ("Castles", "ClanFiefs.Castles", "ClanFiefs.CastlesText", new string[0],
-                "ExecuteSendMembers", null, "IsSendMembersEnabled"),
+                "ExecuteSendMembers", null, "IsSendMembersEnabled", "OnSettlementSelection"),
             ("Workshops", "ClanIncome.Incomes", "ClanIncome.WorkshopText",
                 new[] { "Location", "IncomeValueText" },
-                "ExecuteManageWorkshop", null, null),
+                "ExecuteManageWorkshop", null, null, null),
             ("Supporters", "ClanIncome.SupporterGroups", "ClanIncome.SupportersText",
                 new[] { "TotalInfluence" },
-                null, null, null),
+                null, null, null, null),
             ("Alleys", "ClanIncome.Alleys", "ClanIncome.AlleysText",
                 new[] { "Location", "IncomeValueText" },
-                "ExecuteManageAlley", null, null),
+                "ExecuteManageAlley", null, null, null),
         };
 
         /// <summary>
@@ -89,76 +95,71 @@ namespace BannerlordAccess.Narration
             ("IncomeText", "Income", 7, 9),
         };
 
-        /// <summary>Marks a clan party ROLE row in the flattened clan list (Left/Right assign).</summary>
+        /// <summary>Marks a clan party ROLE row in the flattened clan list (Space opens its candidates).</summary>
         private const int RoleSection = -2;
 
-        private static ListSource? CreateClanSource(object viewModel, Services.LogService log)
+        /// <summary>
+        /// Lines of a multi-line game text (role effects, card properties) as one comma
+        /// list: blank lines dropped, each line's closing period trimmed.
+        /// </summary>
+        private static string JoinLines(string? text)
         {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return string.Empty;
+            }
+
+            var lines = new List<string>();
+            foreach (string line in text!.Split('\n'))
+            {
+                string trimmed = line.Trim().TrimEnd('.', ' ');
+                if (trimmed.Length > 0)
+                {
+                    lines.Add(trimmed);
+                }
+            }
+
+            return string.Join(", ", lines);
+        }
+
+        internal static ListSource? CreateClanSource(object viewModel, Services.LogService log)
+        {
+            // v1.5.7: EffectiveOwner is the party member VM itself (its Name), and an
+            // unassigned role is covered by the party leader — the sighted row shows the
+            // leader's portrait dimmed under a crown whose hover says "Party leader is
+            // default for unassigned roles" (ClanPartiesRightPanel prefab, verified).
             string RoleText(object role)
             {
                 string name = ReflectionAccess.ReadProperty<string>(role, "Name", log) ?? "Role";
-                string? owner = ReflectionAccess.ReadProperty<string>(role, "EffectiveOwner.Member.Name", log);
-                string text = $"{name}: {(string.IsNullOrWhiteSpace(owner) ? "not assigned" : owner)}";
-                string? effects = ReflectionAccess.ReadProperty<string>(role, "AssignedMemberEffects", log);
-                if (!string.IsNullOrWhiteSpace(effects))
+                string? owner = ReflectionAccess.ReadProperty<string>(role, "EffectiveOwner.Name", log);
+                bool unassigned = ReflectionAccess.ReadProperty<bool>(role, "IsNotAssigned", log);
+                string text;
+                if (string.IsNullOrWhiteSpace(owner))
                 {
-                    text += $", {effects}";
+                    text = $"{name}: not assigned";
+                }
+                else
+                {
+                    text = unassigned ? $"{name}: not assigned, {owner} by default" : $"{name}: {owner}";
                 }
 
-                return text;
+                string effects = JoinLines(ReflectionAccess.ReadProperty<string>(role, "AssignedMemberEffects", log));
+                return effects.Length == 0 ? text : $"{text}, {effects}";
             }
 
-            // Left/Right on a role row walks the game's own candidate list and assigns
-            // through ExecuteAssignHeroToRole — exactly what the sighted dropdown does.
-            // The "remove assignee" candidate reads as "not assigned".
-            string? AdjustRole(object role, int direction)
+            string? RoleDisabledReason(object role)
             {
-                if (!ReflectionAccess.ReadProperty<bool>(role, "IsEnabled", log))
+                if (ReflectionAccess.ReadProperty<bool>(role, "IsEnabled", log))
                 {
-                    string? reason = ReflectionAccess.ReadPropertyAsText(role, "DisabledHint.HintText", log);
-                    return reason ?? "This role cannot be changed.";
+                    return null;
                 }
 
-                var candidates = ReflectionAccess.ReadList(role, "Members", log);
-                if (candidates.Count == 0)
-                {
-                    return "No one is available for this role.";
-                }
-
-                object? currentOwner = ReflectionAccess.ReadProperty<object>(role, "EffectiveOwner.Member", log);
-                int currentIndex = -1;
-                for (int i = 0; i < candidates.Count; i++)
-                {
-                    object? member = ReflectionAccess.ReadProperty<object>(candidates[i], "Member", log);
-                    if (member != null && ReferenceEquals(member, currentOwner))
-                    {
-                        currentIndex = i;
-                        break;
-                    }
-                }
-
-                int target = ((currentIndex + direction) % candidates.Count + candidates.Count)
-                    % candidates.Count;
-                object chosen = candidates[target];
-                ReflectionAccess.InvokeParameterlessMethod(chosen, "ExecuteAssignHeroToRole", log);
-                // The game's OnRoleAssigned refreshes EffectiveOwner but NOT the
-                // effects text — only RefreshValues recomputes AssignedMemberEffects
-                // (decompile-verified; field round 62: fresh holder, stale healing
-                // rates). Run the game's own recompute before speaking.
-                ReflectionAccess.InvokeParameterlessMethod(role, "RefreshValues", log);
-                string announcement = RoleText(role);
-                string? skillName = ReflectionAccess.ReadPropertyAsText(chosen, "RelevantSkill.Name", log);
-                if (skillName != null)
-                {
-                    int skillValue = ReflectionAccess.ReadProperty<int>(chosen, "RelevantSkillValue", log);
-                    announcement += $", {skillName} {skillValue}";
-                }
-
-                return announcement;
+                return ReflectionAccess.ReadPropertyAsText(role, "DisabledHint.HintText", log)
+                    ?? "This role cannot be changed.";
             }
 
             void AddSummaryRows(
-                List<(string?, object?, int, bool)> flat,
+                List<(string?, object?, int, object?)> flat,
                 (string LabelProperty, string Fallback, string ValueProperty, bool LabelIncludesValue)[] rows)
             {
                 foreach ((string labelProperty, string fallback, string valueProperty, bool labelIncludesValue)
@@ -169,7 +170,7 @@ namespace BannerlordAccess.Narration
                         : ReflectionAccess.ReadProperty<string>(viewModel, labelProperty, log);
                     if (labelIncludesValue && !string.IsNullOrWhiteSpace(label))
                     {
-                        flat.Add((label!.Trim(), null, -1, false));
+                        flat.Add((label!.Trim(), null, -1, null));
                         continue;
                     }
 
@@ -179,7 +180,7 @@ namespace BannerlordAccess.Narration
                     }
 
                     int value = ReflectionAccess.ReadProperty<int>(viewModel, valueProperty, log);
-                    flat.Add(($"{label}: {value}", null, -1, false));
+                    flat.Add(($"{label}: {value}", null, -1, null));
                 }
             }
 
@@ -189,9 +190,9 @@ namespace BannerlordAccess.Narration
                 return string.IsNullOrWhiteSpace(label) ? fallback : label!.Trim();
             }
 
-            List<(string? FixedText, object? Item, int Section, bool First)> Flatten()
+            List<(string? FixedText, object? Item, int Section, object? Owner)> Flatten()
             {
-                var flat = new List<(string?, object?, int, bool)>();
+                var flat = new List<(string?, object?, int, object?)>();
 
                 // The identity strip, as the sighted top bar shows it: the game excludes
                 // the player from the Family list and shows them as the leader card
@@ -200,7 +201,7 @@ namespace BannerlordAccess.Narration
                 string? leaderName = ReflectionAccess.ReadProperty<string>(leader, "NameText", log);
                 if (!string.IsNullOrWhiteSpace(leaderName))
                 {
-                    flat.Add(($"Leader: {leaderName}", null, -1, false));
+                    flat.Add(($"Leader: {leaderName}", null, -1, null));
                 }
 
                 AddSummaryRows(flat, ClanIdentityRows);
@@ -213,17 +214,17 @@ namespace BannerlordAccess.Narration
                 int nextTier = ReflectionAccess.ReadProperty<int>(viewModel, "NextTierRenown", log);
                 flat.Add((topTier || nextTier <= 0
                     ? $"Renown: {renown}, highest tier reached"
-                    : $"Renown: {renown} of {nextTier} for the next tier", null, -1, false));
+                    : $"Renown: {renown} of {nextTier} for the next tier", null, -1, null));
 
                 // The money rows sit under the game's own Finance header (user design:
                 // announce the visual grouping so browsing always says where you are).
-                flat.Add((HostLabel("FinanceText", "Finances"), null, -1, false));
+                flat.Add((HostLabel("FinanceText", "Finances"), null, -1, null));
                 AddSummaryRows(flat, ClanFinanceRows);
 
                 foreach ((string mainLabelProperty, string mainFallback, int firstSection, int lastSection)
                     in ClanMainHeaders)
                 {
-                    flat.Add((HostLabel(mainLabelProperty, mainFallback), null, -1, false));
+                    flat.Add((HostLabel(mainLabelProperty, mainFallback), null, -1, null));
 
                     for (int sectionIndex = firstSection; sectionIndex <= lastSection; sectionIndex++)
                     {
@@ -252,7 +253,7 @@ namespace BannerlordAccess.Narration
                             headerText += ", none";
                         }
 
-                        flat.Add((headerText, null, sectionIndex, false));
+                        flat.Add((headerText, null, sectionIndex, null));
 
                         if (items == null)
                         {
@@ -263,16 +264,17 @@ namespace BannerlordAccess.Narration
                         {
                             if (item != null)
                             {
-                                flat.Add((null, item, sectionIndex, false));
+                                flat.Add((null, item, sectionIndex, null));
                                 if (sectionIndex == 2)
                                 {
                                     // The player's own parties carry assignable ROLES
-                                    // (quartermaster, scout, engineer, surgeon — the
-                                    // sighted dropdowns; user request). Section -2 marks
-                                    // a role row; Left/Right cycle the candidates.
+                                    // (quartermaster, scout, engineer, surgeon; user
+                                    // request). Section -2 marks a role row, which
+                                    // remembers its party: the role button acts on the
+                                    // tab's selected party, so Space selects it first.
                                     foreach (object role in ReflectionAccess.ReadList(item, "Roles", log))
                                     {
-                                        flat.Add((null, role, RoleSection, false));
+                                        flat.Add((null, role, RoleSection, item));
                                     }
                                 }
                             }
@@ -332,7 +334,7 @@ namespace BannerlordAccess.Narration
                 return parts.Count == 0 ? string.Empty : ", " + string.Join(", ", parts);
             }
 
-            string TextFor((string? FixedText, object? Item, int Section, bool First) entry)
+            string TextFor((string? FixedText, object? Item, int Section, object? Owner) entry)
             {
                 if (entry.FixedText != null || entry.Item == null)
                 {
@@ -406,10 +408,21 @@ namespace BannerlordAccess.Narration
                         return;
                     }
 
-                    (string? fixedText, object? item, int sectionIndex, _) = flat[index];
-                    if (fixedText != null || item == null || sectionIndex == RoleSection)
+                    (string? fixedText, object? item, int sectionIndex, object? owner) = flat[index];
+                    if (fixedText != null || item == null)
                     {
-                        return; // summary and role rows act on Left/Right, not Space
+                        return; // summary and header rows have no action
+                    }
+
+                    if (sectionIndex == RoleSection)
+                    {
+                        // v1.5.7: the role button opens the game's card popup of
+                        // candidates for the parties tab's SELECTED party
+                        // (ClanPartiesVM.OnShowChangeRolePopup); the descriptor's
+                        // activation popup then takes the keys.
+                        ReflectionAccess.TryInvokeParameterlessMethod(owner, "OnPartySelection", log);
+                        ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteToggleRoleSelection", log);
+                        return;
                     }
 
                     var section = ClanSections[sectionIndex];
@@ -432,6 +445,11 @@ namespace BannerlordAccess.Narration
                         return;
                     }
 
+                    if (section.SelectMethod != null)
+                    {
+                        ReflectionAccess.TryInvokeParameterlessMethod(item, section.SelectMethod, log);
+                    }
+
                     ReflectionAccess.InvokeParameterlessMethod(item, section.ActivateMethod, log);
                 },
                 itemAt: index =>
@@ -448,28 +466,115 @@ namespace BannerlordAccess.Narration
                     }
 
                     (_, object? item, int sectionIndex, _) = flat[index];
-                    return sectionIndex == RoleSection && item != null
-                        ? AdjustRole(item, direction)
-                        : null;
+                    if (sectionIndex != RoleSection || item == null)
+                    {
+                        return null;
+                    }
+
+                    // Left and Right used to cycle the candidates; v1.5.7 assigns roles
+                    // only through the candidate popup, which Space opens.
+                    return RoleDisabledReason(item) ?? "Space opens the candidates for this role.";
+                },
+                disabledReasonAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return null;
+                    }
+
+                    (_, object? item, int sectionIndex, _) = flat[index];
+                    return sectionIndex == RoleSection && item != null ? RoleDisabledReason(item) : null;
                 });
         }
 
         /// <summary>
-        /// The clan screen's embedded card selection (new party leader, members to send,
-        /// workshop and alley management): Space selects a card, the popup's live
-        /// ActionResult describes what the selection will do, and the clan screen's own
-        /// Confirm/Exit are the popup's Done and Cancel while it is visible
+        /// The clan screen's card popup rows (party leader, role candidates, members to
+        /// send, workshop and alley choices). A card reads its title, or for a special
+        /// action card (No Assignee, Disband Party, Abandon Alley) its action text, which
+        /// lives in SpecialAction while Title stays empty (ClanCardSelectionItemInfo's
+        /// second constructor, decompile-verified); a skill badge reads as "Medicine 62";
+        /// then the selection, then the card's properties ("Effects: ...", "Perks: ...").
+        /// Disabled cards speak the game's reason; Space selects through ExecuteSelect.
+        /// </summary>
+        internal static ListSource? CreateClanCardSource(object viewModel, Services.LogService log)
+        {
+            List<object> Cards() => ReflectionAccess.ReadList(viewModel, "Items", log);
+
+            object? CardAt(int index)
+            {
+                List<object> cards = Cards();
+                return index >= 0 && index < cards.Count ? cards[index] : null;
+            }
+
+            string TextAt(int index)
+            {
+                object? card = CardAt(index);
+                if (card == null)
+                {
+                    return "Unnamed choice";
+                }
+
+                string? title = ReflectionAccess.ReadProperty<bool>(card, "IsSpecialActionItem", log)
+                    ? ReflectionAccess.ReadProperty<string>(card, "SpecialAction", log)
+                    : ReflectionAccess.ReadProperty<string>(card, "Title", log);
+                string text = string.IsNullOrWhiteSpace(title) ? "Unnamed choice" : title!.Trim();
+                if (ReflectionAccess.ReadProperty<string>(card, "SpriteType", log) == "Skill")
+                {
+                    string? skill = ReflectionAccess.ReadProperty<string>(card, "SpriteName", log);
+                    string? value = ReflectionAccess.ReadProperty<string>(card, "SpriteLabel", log);
+                    if (!string.IsNullOrWhiteSpace(skill))
+                    {
+                        text += string.IsNullOrWhiteSpace(value) ? $", {skill}" : $", {skill} {value}";
+                    }
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(card, "IsSelected", log))
+                {
+                    text += ", selected";
+                }
+
+                var properties = new List<string>();
+                foreach (object property in ReflectionAccess.ReadList(card, "Properties", log))
+                {
+                    string propertyTitle = (ReflectionAccess.ReadProperty<string>(property, "Title", log) ?? string.Empty)
+                        .Trim().TrimEnd('.', ' ');
+                    string propertyValue = JoinLines(ReflectionAccess.ReadProperty<string>(property, "Value", log));
+                    if (propertyTitle.Length > 0 && propertyValue.Length > 0)
+                    {
+                        properties.Add($"{propertyTitle}: {propertyValue}");
+                    }
+                    else if (propertyTitle.Length > 0 || propertyValue.Length > 0)
+                    {
+                        properties.Add(propertyTitle.Length > 0 ? propertyTitle : propertyValue);
+                    }
+                }
+
+                return properties.Count == 0 ? text : $"{text}. {string.Join(". ", properties)}";
+            }
+
+            return new ListSource(
+                count: () => Cards().Count,
+                textAt: TextAt,
+                isDisabledAt: index => ReflectionAccess.ReadProperty<bool>(CardAt(index), "IsDisabled", log),
+                isHiddenAt: _ => false,
+                activateAt: index => ReflectionAccess.InvokeParameterlessMethod(CardAt(index), "ExecuteSelect", log),
+                itemAt: CardAt,
+                disabledReasonAt: index => ReflectionAccess.ReadPropertyAsText(CardAt(index), "DisabledHint.HintText", log));
+        }
+
+        /// <summary>
+        /// The clan screen's embedded card selection (new party leader, role candidates,
+        /// members to send, workshop and alley management): Space selects a card, the
+        /// popup's live ActionResult describes what the selection will do, and the clan
+        /// screen's own Confirm/Exit are the popup's Done and Cancel while it is visible
         /// (decompile-verified in GauntletClanScreen).
         /// </summary>
         private static readonly ScreenDescriptor ClanCardSelection = new ScreenDescriptor("Selection")
         {
             AnnounceProperties = new[] { "Title" },
             AttachHint = "Up and down browse choices, Space selects, Enter confirms, Escape cancels.",
-            ListPropertyName = "Items",
-            ItemTextProperty = "Title",
-            ItemDisabledProperty = "IsDisabled",
-            ItemSelectedProperty = "IsSelected",
-            ItemActivateMethod = "ExecuteSelect",
+            CustomListSource = CreateClanCardSource,
             AnnounceCurrentAfterActivate = true,
             ActivateAnnounceScreenProperties = new[] { "ActionResult" },
             SuppressEnterActivation = true,
@@ -497,7 +602,7 @@ namespace BannerlordAccess.Narration
                     AttachHint = "Up and down browse the clan's members, parties, fiefs, and income. "
                         + "Space acts on the focused entry where an action exists: talk to a member, "
                         + "change a party's leader, send members to a fief, manage a workshop. "
-                        + "On a party's role rows, Left and Right change who holds the role. "
+                        + "On a party's role rows, Space opens the game's list of candidates for the role. "
                         + "Enter or Escape closes.",
                     CustomListSource = CreateClanSource,
                     SuppressEnterActivation = true,

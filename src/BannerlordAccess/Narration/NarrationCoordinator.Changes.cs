@@ -120,6 +120,19 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            if (IsDeclaredChange(context.Descriptor, propertyName) && context.Descriptor.ReannounceRestartsScreen)
+            {
+                // The whole screen swapped in place: browsing restarts at the top (a fresh
+                // navigator stands on the header) and the new content's hint is news.
+                if (context.Source != null)
+                {
+                    context.Navigator = new ListNavigator(context.Source);
+                }
+
+                _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
+                return;
+            }
+
             if (IsDeclaredChange(context.Descriptor, propertyName))
             {
                 // Live content re-read; the usage hint spoke at attach and would be noise here.

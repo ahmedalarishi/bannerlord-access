@@ -358,8 +358,8 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         /// <summary>
         /// The map click on open terrain, mirrored (MapScreen.HandleLeftMouseButtonClick
-        /// and MapState.ProcessTravel, decompile-verified v1.4.8): no menu up, the raft
-        /// state and the camera's input gate as the click checks them, the point taken as
+        /// and MapState.ProcessTravel, decompile-verified v1.5.7): no menu up, no naval
+        /// auto travel and the camera's input gate as the click checks them, the point taken as
         /// land first and sea second (the screen's own rule for a clicked point), the
         /// navigation model's own verdict, no map event — then ProcessTravel, which
         /// clears arrow steering, handles embarking, and issues SetMoveGoToPoint.
@@ -384,9 +384,12 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return PointTravelVerdict.Unavailable;
             }
 
-            if (Narration.ReflectionAccess.ReadProperty<bool>(screen, "IsInRaftState", _log))
+            // The click ignores open terrain while the party sails on naval auto travel
+            // (v1.5.7). The earlier mirror read a raft flag from the map screen, which
+            // never had one; the flag lives on the party and the click checks this one.
+            if (MobileParty.MainParty.IsInNavalAutoTravel)
             {
-                _log.Info("Travel to point refused: the party is in the raft state.");
+                _log.Info("Travel to point refused: the party is on naval auto travel.");
                 return PointTravelVerdict.Unavailable;
             }
 
@@ -552,12 +555,14 @@ namespace BannerlordAccess.Abstractions.Adapters
 
             if (settlement.IsHideout)
             {
-                // The game's own reveal state (IsSpotted + IsVisible): unspotted hideouts
-                // exist all over the map, and offering them would leak what a sighted
-                // player cannot see. Sighted players hunt the spotted ones by hovering
-                // rocks near a text label — this category is that hunt, solved.
+                // The game's own reveal state: unrevealed hideouts exist all over the
+                // map, and offering them would leak what a sighted player cannot see.
+                // v1.5.7 dropped Hideout.IsSpotted; the nameplate now shows a hideout
+                // exactly while Settlement.IsVisible (SettlementNameplateVM, decompile-
+                // verified). Sighted players hunt the shown ones by hovering rocks near
+                // a text label — this category is that hunt, solved.
                 Hideout? hideout = settlement.Hideout;
-                return hideout != null && hideout.IsSpotted && settlement.IsVisible
+                return hideout != null && settlement.IsVisible
                     ? MapDestinationCategories.Hideouts
                     : null;
             }

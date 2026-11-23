@@ -1157,7 +1157,7 @@ namespace BannerlordAccess.Hooks
 
         private static string? DescribeFocusable(IFocusable focusable)
         {
-            string? text = focusable.GetDescriptionText(default)?.ToString();
+            string? text = focusable.GetDescriptionText(default, Agent.Main)?.ToString();
             if (!string.IsNullOrWhiteSpace(text))
             {
                 return text;
@@ -1445,7 +1445,7 @@ namespace BannerlordAccess.Hooks
                 {
                     bestScore = score;
                     bestPoint = point;
-                    bestName = machine.GetDescriptionText(default)?.ToString() ?? SceneObjectWords.DefaultSeat;
+                    bestName = machine.GetDescriptionText(default, player)?.ToString() ?? SceneObjectWords.DefaultSeat;
                 }
             }
 

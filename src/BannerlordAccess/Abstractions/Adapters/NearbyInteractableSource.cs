@@ -106,7 +106,7 @@ namespace BannerlordAccess.Abstractions.Adapters
 
                     found.Add(new NearbyInteractable(
                         $"object:{origin.x:F1}:{origin.y:F1}:{origin.z:F1}",
-                        DescribeMachine(machine, entity, log),
+                        DescribeMachine(machine, entity, player, log),
                         meters,
                         point,
                         machine));
@@ -119,13 +119,13 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>Seats by the round-77 wording, doors by their destination, anything else by its own description.</summary>
-        private static string DescribeMachine(UsableMachine machine, GameEntity entity, LogService log)
+        private static string DescribeMachine(UsableMachine machine, GameEntity entity, Agent player, LogService log)
         {
             string typeName = machine.GetType().Name;
             if (typeName == ChairTypeName)
             {
                 return SceneObjectWords.DescribeChair(
-                    machine.GetDescriptionText(default)?.ToString(),
+                    machine.GetDescriptionText(default, player)?.ToString(),
                     ChairNavTargetSource.HasTagInAncestry(entity, BoardGamePlayerSeatTag),
                     occupied: false,
                     reserved: ChairNavTargetSource.IsReserved(machine));
@@ -133,14 +133,14 @@ namespace BannerlordAccess.Abstractions.Adapters
 
             if (typeName == PassageTypeName)
             {
-                string? door = PassageNavTargetSource.DescribePassage(machine, log);
+                string? door = PassageNavTargetSource.DescribePassage(machine, player, log);
                 if (!string.IsNullOrWhiteSpace(door))
                 {
                     return door!;
                 }
             }
 
-            string? description = machine.GetDescriptionText(default)?.ToString();
+            string? description = machine.GetDescriptionText(default, player)?.ToString();
             return string.IsNullOrWhiteSpace(description) ? CamelCase.Split(typeName) : description!;
         }
     }

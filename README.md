@@ -72,9 +72,8 @@ repository or a releases repository is public it reports that honestly.
 
 ## Requirements
 
-- Mount & Blade II: Bannerlord v1.4.8 (Steam). The mod is built against the 1.4.8 reference
-  assemblies; v1.4.7 was the development target until August 2026 and has not been retested
-  since.
+- Mount & Blade II: Bannerlord v1.5.7 (Steam). The mod is built against the 1.5.7 reference
+  assemblies since November 2026; this build no longer runs on v1.4.8 or earlier.
 - [Harmony Updated](https://steamcommunity.com/sharedfiles/filedetails/?id=3740878109) from the
   Steam Workshop (the original BUTR Harmony only supports up to game v1.3.9)
 - A screen reader (NVDA recommended) — or none: Windows SAPI voice is the fallback
