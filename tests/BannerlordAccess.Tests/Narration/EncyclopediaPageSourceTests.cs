@@ -166,6 +166,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Traits: Mercy -1", source.TextAt(1));
         }
 
+        private sealed class FakePair
+        {
+            public FakePair(string definition, string value)
+            {
+                Definition = definition;
+                Value = value;
+            }
+
+            public string Definition { get; }
+
+            public string Value { get; }
+        }
+
+        private sealed class FakeStatsPage
+        {
+            public List<FakePair> Stats { get; } = new List<FakePair>();
+        }
+
+        /// <summary>
+        /// Round 89, from the field log (and the 1.4.8 log before it): "Culture:: Khuzait".
+        /// The hero page's own definitions end in a colon already.
+        /// </summary>
+        [Fact]
+        public void PairRowsJoinTheGamesLabelWithOneColon_AndMaskedValuesReadUnknown()
+        {
+            var page = new FakeStatsPage();
+            page.Stats.Add(new FakePair("Culture:", "Khuzait"));
+            page.Stats.Add(new FakePair("Age:", "???"));
+
+            var source = KnownScreens.CreateEncyclopediaPageSource(
+                page, _log, new[] { ("Stats", "Stats", "pair", false) });
+
+            Assert.Equal("Stats: Culture: Khuzait", source.TextAt(1));
+            Assert.Equal("Age: unknown", source.TextAt(2));
+        }
+
         [Fact]
         public void TextRowsReadPlainTextAndSpeakMaskedValuesAsUnknown()
         {

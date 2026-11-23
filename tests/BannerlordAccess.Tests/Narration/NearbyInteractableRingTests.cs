@@ -79,6 +79,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Game Host", ring.ChosenName);
         }
 
+        /// <summary>
+        /// Round 89, from the field log: "Game Host, walking is no longer in reach." The
+        /// status belongs to the browsing line only; explanations use the bare name.
+        /// </summary>
+        [Fact]
+        public void TheStatusReadsWhileBrowsing_ButTheLapseUsesTheBareName()
+        {
+            _nearby = new List<NearbyInteractable> { new NearbyInteractable("host", "Game Host", 1.5f, status: "sitting") };
+            NearbyInteractableRing ring = Ring();
+
+            Assert.Equal("Game Host, sitting, 1 of 1", ring.Next());
+
+            _nearby = new List<NearbyInteractable>();
+            Assert.Null(ring.Selected);
+            Assert.Equal("Game Host", ring.ChosenName);
+        }
+
         [Fact]
         public void ClearDropsTheChoice()
         {

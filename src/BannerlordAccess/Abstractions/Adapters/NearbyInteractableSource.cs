@@ -54,9 +54,10 @@ namespace BannerlordAccess.Abstractions.Adapters
                     string? status = AgentStatusReader.DescribeStatus(agent, log);
                     found.Add(new NearbyInteractable(
                         $"agent:{agent.Index}",
-                        status == null ? name : $"{name}, {status}",
+                        name,
                         meters,
-                        agent));
+                        agent,
+                        status: status));
                 }
                 catch (Exception exception)
                 {

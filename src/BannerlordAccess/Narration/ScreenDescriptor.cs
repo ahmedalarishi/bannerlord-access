@@ -370,6 +370,14 @@ namespace BannerlordAccess.Narration
         public string? OverlayActivateMethod { get; set; }
 
         /// <summary>
+        /// The overlay stays quiet when a change composes the same text it last spoke
+        /// (round 89, the tutorial hints: the game hides a hint on every screen change and
+        /// shows it again on return — "Overburdened" spoke seven times in four minutes). A
+        /// different text speaks and becomes the new last one; Ctrl+O always reads.
+        /// </summary>
+        public bool OverlayQuietOnRepeat { get; set; }
+
+        /// <summary>
         /// A side panel that coexists with a primary surface (the settlement menu's
         /// people panel): it attaches BELOW the current top context without announcing,
         /// so the primary keeps the arrows; Tab cycles focus onto it.
@@ -529,6 +537,11 @@ namespace BannerlordAccess.Narration
                     || OverlayModalProperty != null || OverlayActivateMethod != null))
             {
                 Problem("Overlay options need IsOverlay.");
+            }
+
+            if (!IsOverlay && OverlayQuietOnRepeat)
+            {
+                Problem("OverlayQuietOnRepeat needs IsOverlay; only an overlay speaks on its own.");
             }
 
             if (IsOverlay)

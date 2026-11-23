@@ -104,6 +104,50 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(AnnouncementPriority.Normal, last.Priority);
         }
 
+        /// <summary>
+        /// Round 89, from the field log: the tutorial's "Overburdened" hint spoke seven
+        /// times in four minutes and the encyclopedia's search hint eight times — the game
+        /// hides each hint on every screen change and shows it again on return. A hint
+        /// overlay stays quiet when it shows the same text it last spoke; a different hint
+        /// speaks, after which the first one counts as new again; Ctrl+O still reads it.
+        /// </summary>
+        [Fact]
+        public void AQuietOnRepeatOverlay_DoesNotRepeatItsLastText_ButCtrlOStillReadsIt()
+        {
+            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Hint")
+            {
+                IsOverlay = true,
+                OverlayQuietOnRepeat = true,
+                ReannounceOnPropertyChange = new[] { "NoticeContentText" },
+                OverlayComposer = (vm, log) =>
+                {
+                    string? text = (vm as FakeNoticeViewModel)?.NoticeContentText;
+                    return string.IsNullOrEmpty(text) ? null : $"Hint. {text}";
+                },
+            });
+            var hint = new FakeNoticeViewModel { NoticeContentText = "Overburdened." };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("TutorialScreen", hint);
+            Assert.Single(_screenReader.Announced);
+
+            hint.NoticeContentText = string.Empty; // a menu opened: the hint hides
+            coordinator.OnViewModelPropertyChanged(hint, "NoticeContentText");
+            hint.NoticeContentText = "Overburdened."; // back on the map: the same hint again
+            coordinator.OnViewModelPropertyChanged(hint, "NoticeContentText");
+            Assert.Single(_screenReader.Announced);
+
+            hint.NoticeContentText = "Search."; // a different hint speaks
+            coordinator.OnViewModelPropertyChanged(hint, "NoticeContentText");
+            hint.NoticeContentText = "Overburdened."; // and the first counts as new again
+            coordinator.OnViewModelPropertyChanged(hint, "NoticeContentText");
+            Assert.Equal(
+                new[] { "Hint. Overburdened.", "Hint. Search.", "Hint. Overburdened." },
+                _screenReader.Announced.Select(a => a.Text).ToArray());
+
+            coordinator.AnnounceOverlays();
+            Assert.Equal(("Hint. Overburdened.", AnnouncementPriority.Interrupt), _screenReader.Announced.Last());
+        }
+
         [Fact]
         public void OverlayComposerReturningNull_StaysSilent()
         {

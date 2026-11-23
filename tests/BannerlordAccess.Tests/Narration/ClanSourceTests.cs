@@ -79,13 +79,21 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsChangeLeaderEnabled { get; set; } = true;
 
+            public FakeHint ChangeLeaderHint { get; } = new FakeHint { HintText = "Change the party leader" };
+
             public List<FakeRole> Roles { get; } = new List<FakeRole>();
 
             public FakeParty? SelectedAtChangeLeader { get; private set; }
 
+            public int ChangeLeaderCalls { get; private set; }
+
             public void OnPartySelection() => Tab.CurrentSelectedParty = this;
 
-            public void ExecuteChangeLeader() => SelectedAtChangeLeader = Tab.CurrentSelectedParty;
+            public void ExecuteChangeLeader()
+            {
+                ChangeLeaderCalls++;
+                SelectedAtChangeLeader = Tab.CurrentSelectedParty;
+            }
         }
 
         private sealed class FakePartiesTab
@@ -113,15 +121,29 @@ namespace BannerlordAccess.Tests.Narration
 
             public string Name { get; }
 
+            public string LocationText { get; set; } = string.Empty;
+
+            public string CurrentActionText { get; set; } = string.Empty;
+
+            public string RelationToMainHeroText { get; set; } = string.Empty;
+
             public bool IsTalkVisible { get; set; } = true;
 
             public bool IsTalkEnabled { get; set; } = true;
 
+            public FakeHint TalkHint { get; } = new FakeHint { HintText = "Talk" };
+
             public FakeLord? SelectedAtTalk { get; private set; }
+
+            public int TalkCalls { get; private set; }
 
             public void OnCharacterSelect() => _tab.CurrentSelectedMember = this;
 
-            public void ExecuteTalk() => SelectedAtTalk = _tab.CurrentSelectedMember;
+            public void ExecuteTalk()
+            {
+                TalkCalls++;
+                SelectedAtTalk = _tab.CurrentSelectedMember;
+            }
         }
 
         private sealed class FakeMembersTab
@@ -142,6 +164,10 @@ namespace BannerlordAccess.Tests.Narration
             public FakeMembersTab ClanMembers { get; } = new FakeMembersTab();
 
             public FakePartiesTab ClanParties { get; } = new FakePartiesTab();
+
+            public string TotalExpensesText { get; set; } = "Total Expenses ";
+
+            public int TotalExpenses { get; set; } = -188;
         }
 
         private sealed class FakeCardProperty
@@ -296,6 +322,81 @@ namespace BannerlordAccess.Tests.Narration
             source.ActivateAt(IndexOf(source, "Brother Mar"));
 
             Assert.Same(brother, brother.SelectedAtTalk);
+        }
+
+        /// <summary>
+        /// Round 89, from the field log: Space on the player's own party said nothing
+        /// ("Clan action 'ExecuteChangeLeader' not offered here." in the log only) — the
+        /// game shows no Change Leader button for the main party (ClanPartyItemWithPartyVM:
+        /// visible for member and caravan parties only, decompile-verified v1.5.7). A row
+        /// without a button says so; a button the game disables speaks the game's reason.
+        /// </summary>
+        [Fact]
+        public void SpaceWhereTheGameShowsNoButton_SaysThereIsNoAction()
+        {
+            var (clan, main, _, _, _) = PartyClan();
+            main.IsChangeLeaderVisible = false;
+            ListSource source = KnownScreens.CreateClanSource(clan, _log)!;
+
+            int mainRow = IndexOf(source, "Polmarc's Party");
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(mainRow));
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(IndexOf(source, "Parties (2/3)")));
+            Assert.Null(source.ActivationRefusalAt!(IndexOf(source, "Gudra's Party")));
+            Assert.Null(source.ActivationRefusalAt!(IndexOf(source, "Surgeon")));
+            Assert.Equal(0, main.ChangeLeaderCalls);
+        }
+
+        [Fact]
+        public void ADisabledButtonSpeaksTheGameReason()
+        {
+            var (clan, _, other, _, _) = PartyClan();
+            other.IsChangeLeaderEnabled = false;
+            other.ChangeLeaderHint.HintText = "You cannot do this during a conversation.";
+            ListSource source = KnownScreens.CreateClanSource(clan, _log)!;
+
+            Assert.Equal(
+                "You cannot do this during a conversation.",
+                source.ActivationRefusalAt!(IndexOf(source, "Gudra's Party")));
+        }
+
+        [Fact]
+        public void ThePlayersOwnFamilyRowHasNoTalkButton()
+        {
+            var clan = new FakeClan();
+            var player = new FakeLord(clan.ClanMembers, "Polmarc") { IsTalkVisible = false };
+            clan.ClanMembers.Family.Add(player);
+            ListSource source = KnownScreens.CreateClanSource(clan, _log)!;
+
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(IndexOf(source, "Polmarc")));
+            Assert.Equal(0, player.TalkCalls);
+        }
+
+        /// <summary>
+        /// v1.5.7 sets a member's LocationText to the same text as CurrentActionText
+        /// (ClanLordItemVM.RefreshValues), which read "In your party, In your party".
+        /// </summary>
+        [Fact]
+        public void AMemberDetailSaidTwiceIsSpokenOnce()
+        {
+            var clan = new FakeClan();
+            var gudra = new FakeLord(clan.ClanMembers, "Gudra")
+            {
+                LocationText = "In your party",
+                CurrentActionText = "In your party",
+                RelationToMainHeroText = "Companion of Polmarc",
+            };
+            clan.ClanMembers.Companions.Add(gudra);
+            ListSource source = KnownScreens.CreateClanSource(clan, _log)!;
+
+            Assert.Equal("Gudra, In your party, Companion of Polmarc", source.TextAt(IndexOf(source, "Gudra")));
+        }
+
+        [Fact]
+        public void AFinanceLabelWithATrailingSpaceJoinsCleanly()
+        {
+            ListSource source = KnownScreens.CreateClanSource(new FakeClan(), _log)!;
+
+            Assert.Equal("Total Expenses: -188", source.TextAt(IndexOf(source, "Total Expenses")));
         }
 
         [Fact]

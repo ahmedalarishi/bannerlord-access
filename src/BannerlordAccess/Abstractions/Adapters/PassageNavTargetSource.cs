@@ -8,10 +8,10 @@ using TaleWorlds.MountAndBlade;
 namespace BannerlordAccess.Abstractions.Adapters
 {
     /// <summary>
-    /// Doors and passages in settlement scenes ("Door to the tavern", town gates) as
+    /// Doors and passages in settlement scenes ("Tavern, door", "Center, door") as
     /// points of interest. Passage is a SandBox script type; it is matched by type name
     /// on the core UsableMachine base so the mod keeps zero SandBox references, and its
-    /// name comes through IFocusable.GetDescriptionText (decompile-verified: Passage
+    /// kind comes through IFocusable.GetDescriptionText (decompile-verified: Passage
     /// forwards its standing point's DescriptionMessage). Re-scans live per query.
     /// </summary>
     public sealed class PassageNavTargetSource : IMissionNavTargetSource
@@ -59,33 +59,37 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// Prefer the destination label the sighted player's door prompt shows
-        /// (ToLocation.DoorName, e.g. "To the tavern" — decompile-verified from
-        /// PassageUsePoint); the standing point's own description is just the generic
-        /// "Door". ToLocation is read by reflection because the passage classes live in
-        /// SandBox, while the Location type itself is CampaignSystem and typed directly.
-        /// Since v1.5.7 the game passes the asking agent to GetDescriptionText (the focus
-        /// information provider hands it the player); the caller supplies the same.
+        /// The sighted door prompt's two lines, destination first: "Center, door". The
+        /// destination is ToLocation.DoorName (decompile-verified from PassageUsePoint;
+        /// the location templates give every location its own name as its door name, so
+        /// "Center", "Tavern"); the other line is the passage's own description, "Door",
+        /// or "Exit" for a mission exit. ToLocation is read by reflection because the
+        /// passage classes live in SandBox, while the Location type itself is
+        /// CampaignSystem and typed directly. Since v1.5.7 the game passes the asking agent
+        /// to GetDescriptionText (the focus information provider hands it the player); the
+        /// caller supplies the same.
         /// </summary>
         internal static string? DescribePassage(UsableMachine machine, Agent? requester, Services.LogService log)
         {
             try
             {
+                // The sighted prompt's two lines: the passage's own description ("Door",
+                // or "Exit" for a mission exit) and the destination, which is the
+                // location's door name — its plain name ("Center", "Tavern") in the
+                // game's location templates (round 89).
+                string? doorName = null;
                 object? standingPoint = machine.PilotStandingPoint;
                 if (standingPoint != null && standingPoint.GetType().Name == "PassageUsePoint")
                 {
                     object? toLocation = ReflectionAccess.ReadProperty<object>(standingPoint, "ToLocation", log);
                     if (toLocation is Location location)
                     {
-                        string? doorName = location.DoorName?.ToString();
-                        if (!string.IsNullOrWhiteSpace(doorName))
-                        {
-                            return doorName;
-                        }
+                        doorName = location.DoorName?.ToString();
                     }
                 }
 
-                return machine.GetDescriptionText(default, requester)?.ToString();
+                return Services.SceneObjectWords.DescribeDoor(
+                    doorName, machine.GetDescriptionText(default, requester)?.ToString());
             }
             catch (System.Exception exception)
             {

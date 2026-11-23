@@ -6,17 +6,20 @@ namespace BannerlordAccess.Abstractions
     /// lists it (round 87, user design). Focusable is the game object the F key acts
     /// on (an agent or a usable standing point) and Machine the usable machine that
     /// owns a standing point; both are plain objects here so the pure ring and its
-    /// tests never see a game type.
+    /// tests never see a game type. Status ("sitting") reads only while browsing;
+    /// explanations use the bare Name (round 89).
     /// </summary>
     public sealed class NearbyInteractable
     {
-        public NearbyInteractable(string id, string name, float meters, object? focusable = null, object? machine = null)
+        public NearbyInteractable(
+            string id, string name, float meters, object? focusable = null, object? machine = null, string? status = null)
         {
             Id = id;
             Name = name;
             Meters = meters;
             Focusable = focusable;
             Machine = machine;
+            Status = string.IsNullOrWhiteSpace(status) ? null : status;
         }
 
         public string Id { get; }
@@ -28,5 +31,10 @@ namespace BannerlordAccess.Abstractions
         public object? Focusable { get; }
 
         public object? Machine { get; }
+
+        public string? Status { get; }
+
+        /// <summary>The browsing line's name: "Game Host, sitting".</summary>
+        public string DisplayName => Status == null ? Name : $"{Name}, {Status}";
     }
 }

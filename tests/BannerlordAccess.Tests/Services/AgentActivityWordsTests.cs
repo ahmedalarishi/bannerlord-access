@@ -38,12 +38,48 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal("Sarkan is busy, playing a board game.", AgentActivityWords.DescribeBusy("Sarkan", "playing a board game"));
             Assert.Equal("Townsman is busy.", AgentActivityWords.DescribeBusy("Townsman", null));
-            Assert.Equal("Tavern Keeper is too far to talk to, 4 meters.", AgentActivityWords.TooFar("Tavern Keeper", 3.6f));
-            Assert.Equal("Tavern Keeper is too far to talk to, 1 meter.", AgentActivityWords.TooFar("Tavern Keeper", 0.4f));
             Assert.Equal("Tavern Keeper is busy. Come around to face them.", AgentActivityWords.BusyFromBehind("Tavern Keeper", null));
             Assert.Equal("Sarkan is busy, sitting. Come around to face them.", AgentActivityWords.BusyFromBehind("Sarkan", "sitting"));
             Assert.Equal("Dancer cannot be talked to right now.", AgentActivityWords.Unavailable("Dancer"));
         }
 
+        /// <summary>
+        /// Round 89, from the field log: "Game Host is too far to talk to, 2 meters." when
+        /// the game's limit IS two meters. Close by, the tenth decides, so it is spoken.
+        /// </summary>
+        [Theory]
+        [InlineData(2.3f, "Game Host is too far to talk to, 2.3 meters.")]
+        [InlineData(3.6f, "Game Host is too far to talk to, 3.6 meters.")]
+        [InlineData(3.0f, "Game Host is too far to talk to, 3 meters.")]
+        [InlineData(12.4f, "Game Host is too far to talk to, 12 meters.")]
+        public void TooFarSpeaksTheTenthWhileItMatters(float meters, string expected)
+        {
+            Assert.Equal(expected, AgentActivityWords.TooFar("Game Host", meters));
+        }
+
+        /// <summary>
+        /// Round 89, from the field log: everyone in the tavern read "walking", the game
+        /// host sitting at his own board included. The game's WalkingBehavior is its
+        /// generic wander-between-spots behavior (SandBox, decompile-verified v1.5.7): it
+        /// stays active while the character sits or works at a spot, so for it (and for
+        /// idle or no behavior) what the body is doing decides; only moving reads walking.
+        /// A specific behavior keeps its own words.
+        /// </summary>
+        [Theory]
+        [InlineData("WalkingBehavior", true, false, false, "sitting")]
+        [InlineData("WalkingBehavior", false, true, false, "busy")]
+        [InlineData("WalkingBehavior", false, false, true, "walking")]
+        [InlineData("WalkingBehavior", false, false, false, null)]
+        [InlineData("IdleAgentBehavior", true, false, false, "sitting")]
+        [InlineData(null, false, true, false, "busy")]
+        [InlineData(null, false, false, true, null)]
+        [InlineData("BoardGameAgentBehavior", true, false, false, "playing a board game")]
+        [InlineData("FollowAgentBehavior", false, false, true, "following")]
+        [InlineData("ScriptBehavior", true, false, false, "sitting")]
+        public void TheBodyDecidesForWanderingCharacters(
+            string? behavior, bool sitting, bool usingObject, bool moving, string? expected)
+        {
+            Assert.Equal(expected, AgentActivityWords.DescribeState(behavior, sitting, usingObject, moving));
+        }
     }
 }

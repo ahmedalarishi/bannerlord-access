@@ -114,7 +114,10 @@ On the map, these status keys are always available:
 - F4: your character's level, attributes, and top skills. Also works during character creation.
 - F5: the game's own quicksave, an instant save with no menu. It appears in
   Saved Games like any other save.
-- Ctrl plus O: re-read current objectives and tutorial hints anywhere.
+- Ctrl plus O: re-read current objectives and tutorial hints anywhere. The game hides
+  a tutorial hint on every screen change and shows it again when you return; the mod
+  speaks a hint once and stays quiet while the same hint comes back, until a different
+  hint has been spoken. Ctrl plus O always reads the current one.
 
 The game binds nothing to F1 through F4 on the map or in character creation; inside missions they are battle-order keys, and these status keys stay silent there.
 
@@ -174,7 +177,7 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 
 - Right bracket: select the next target, nearest first. When the route to it bends, the announcement gives the turn first and then the walking total, for example "Ranged Training, path: right, 40 degrees, 8 meters to the turn, 62 meters to go, 2 of 4." When the route is a straight shot, it sounds the classic way: "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4." If no walkable route exists, it says "No walkable path found" after the straight-line reading.
 - Left bracket: previous target.
-- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", a seat someone is sitting on says "occupied", and one someone is walking to says "reserved"), Items (weapons lying in the world, by name), and Characters (people nearby, by name, with what they are doing when the game knows: "Game Host, playing a board game", "Townsman, walking", "Guard, patrolling", "Sarkan, sitting", or "Tavern Keeper, busy" for someone working at a cooking fire or the like). The status is spoken while you cycle and choose; the walking guidance from M, the next-turn announcements and "Reached" use the bare name.
+- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination, such as "Tavern, door"), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", a seat someone is sitting on says "occupied", and one someone is walking to says "reserved"), Items (weapons lying in the world, by name), and Characters (people nearby, by name, with what they are doing when the game knows: "Game Host, playing a board game", "Townsman, walking" only while they are actually moving, "Guard, patrolling", "Sarkan, sitting", or "Tavern Keeper, busy" for someone working at a cooking fire or the like; someone just standing about has no status). The status is spoken while you cycle and choose; the walking guidance from M, the next-turn announcements and "Reached" use the bare name.
 - Quest markers: in towns, villages and castles, the game floats quest icons over the people and places a quest involves, the same icons sighted players see when they hold Alt. Those become the Quest markers category, first in the list, each read with its meaning: "Headman Ruvis, your quest giver", "Gate, part of your quest", "Tavern keeper, quest available", or "main story quest". The category is empty (and skipped) when nothing in the scene has a quest marker.
 - M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again.
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming.
@@ -195,9 +198,9 @@ Your character moves with W A S D relative to where the camera faces, so turning
 
 ## Missions: items and equipment
 
-- When you look straight at an item, an interactable object, or a person, its name is announced. F is the game's own interact key. The game talks to a person only within two meters, and while they sit or work at something only when you face them rather than stand behind them. When that rule would refuse from where you stand, the name reads "Sarkan, busy"; a seat the game will not give you reads "Chair, not available". F on a refused person says why: "Tavern Keeper is too far to talk to, 4 meters.", "Sarkan is busy, sitting. Come around to face them.", or "cannot be talked to right now" for the rare cases the game forbids outright. When F is about to start the conversation, nothing extra is said.
+- When you look straight at an item, an interactable object, or a person, its name is announced. F is the game's own interact key. The game talks to a person only within two meters, and while they sit or work at something only when you face them rather than stand behind them. When that rule would refuse from where you stand, the name reads "Sarkan, busy"; a seat the game will not give you reads "Chair, not available". F on a refused person says why: "Tavern Keeper is too far to talk to, 2.4 meters." (the limit is two meters, so the tenth is spoken while it matters), "Sarkan is busy, sitting. Come around to face them.", or "cannot be talked to right now" for the rare cases the game forbids outright. When F is about to start the conversation, nothing extra is said.
 - F with nothing in focus sits you on the nearest seat within reach, the seat you navigated to first, without having to look down at it. "The seat is taken." and "The seat is out of reach. Step closer." are the refusals; with no seat near at all F says "Nothing to interact." Standing up is F again, as the game has it, and that press only stands you up: it no longer sits you straight back down.
-- Apostrophe and Semicolon: choose what F acts on. They cycle through everything within reach right now, nearest first: people close enough to talk to (with what they are doing), seats, and doors: "Chair, 1 of 3", "Game Host, sitting, 2 of 3", "To the town, 3 of 3". F then acts on the chosen one through the game's own interaction: you sit on that seat, talk to that person, or walk through that door, whatever the camera happens to look at. With nothing chosen, F is the game's normal key as above. If the chosen thing is out of reach by the time you press F, it says "Chair is no longer in reach."; when nothing is near, "Nothing to interact with nearby." Items are not in this list: P picks them up.
+- Apostrophe and Semicolon: choose what F acts on. They cycle through everything within reach right now, nearest first: people close enough to talk to (with what they are doing), seats, and doors: "Chair, 1 of 3", "Game Host, sitting, 2 of 3", "Center, door, 3 of 3". A door says where it leads first, then that it is a door. F then acts on the chosen one through the game's own interaction: you sit on that seat, talk to that person, or walk through that door, whatever the camera happens to look at. With nothing chosen, F is the game's normal key as above. While you sit in a chair, the list holds the people around you, and F with one of them chosen talks to them from the seat (the game allows that from chairs, and the tavern board game needs it); with nobody chosen, F stands you up. If the chosen thing is out of reach by the time you press F, it says "Chair is no longer in reach."; when nothing is near, "Nothing to interact with nearby." Items are not in this list: P picks them up.
 - P: pick up the nearest item within reach, about 3 meters. No aiming needed.
 - B: wield the next weapon you are carrying. Use this after picking things up, because picked weapons go to your back or belt, not your hands.
 - Q: read your hands and inventory, for example "Wielding Practice Sword. Offhand: Board Shield. Carrying: Wooden Sword."
@@ -426,15 +429,25 @@ and the winner announcement plus the prize are read.
 ## Board games in taverns
 
 Every tavern has a game host who plays the local board game for a bet (the "In and
-Out" quest asks you to play one). Talk to the host and agree to a game. The host
-walks to their chair, and you must take the seat across the board: press Shift plus
-right bracket until you hear "Objects", right bracket to "Board game seat", M to
-face the path, walk up to it until "Reached Board game seat", and press F. You do
-not need to look down at the seat: F takes the seat you navigated to when it is
-within reach. "Sitting." confirms it, and F again gets you up ("Standing up."). If
-the host reads "playing a board game" in the Characters list, the game is already
-on and only waiting for you to sit. Once both of you are seated, the board screen
-opens on its own, and the board itself is under the arrow keys:
+Out" quest asks you to play one). The host sits at the board, and the game only
+starts when you talk to them from the seat across the board. Talking to the host
+while you stand only gets "take a seat and we'll start".
+
+1. Take the board's seat: press Shift plus right bracket until you hear "Objects",
+   right bracket to "Board game seat", M to face the path, walk up to it until
+   "Reached Board game seat", and press F. You do not need to look down at the seat:
+   F takes the seat you navigated to when it is within reach, and Apostrophe offers
+   it too once you stand beside it. "Sitting." confirms it.
+2. Talk to the host from the seat: press Apostrophe until you hear the host's name,
+   then F. From a chair, F with a person chosen talks to them instead of standing
+   you up; with nothing chosen (or a seat or door chosen), F stands you up as usual.
+   If the game will not talk ("busy", "too far"), the reason is spoken.
+3. In the conversation, choose "That looks good, let's play!" (the other answers
+   change the difficulty or the bet first), then your side, then "Great, let's
+   begin!". The board screen opens when the conversation ends.
+
+A lord who agreed to a game in conversation starts it once you both sit. The board
+itself is under the arrow keys:
 
 - The board is a grid named like chess: columns are letters from A on the left,
   rows are numbers from 1 at the bottom, so C4 is the third column, fourth row.
@@ -580,7 +593,12 @@ Space acts on the focused entry where the game offers an action:
 - On a workshop or alley: manage it.
 
 The game's clan actions work on the entry selected on screen, so Space first selects
-the entry you are on, just as clicking it would, then acts.
+the entry you are on, just as clicking it would, then acts. Where the game shows no
+button, Space says "No action here.": your own party has no Change Leader button
+(you always lead it; only parties led by companions, and caravans, get one), you
+cannot talk to yourself, and headers and money rows have no action. Where the game
+shows a button but disables it, Space speaks the game's reason. Since version 1.5.7
+you are listed in the Family section yourself.
 
 Under each of your own parties, its role rows follow: quartermaster, scout, engineer,
 and surgeon, each read as "Scout: Ellea" with the role's current effects. A role no
@@ -595,8 +613,8 @@ assigns, Escape cancels; the role row then reads its new holder.
 Actions that need a choice open the game's selection popup, which reads its question
 and browses as a list of candidates, each with what the game shows on its card.
 Space selects a candidate and reads what the selection will do; Enter confirms it,
-Escape cancels. When nothing happens on Space, the action is not available for that
-entry right now; a disabled candidate says why.
+Escape cancels; this is the game's own Done and Cancel. A disabled candidate says
+why.
 
 Enter or Escape closes the clan screen itself.
 
@@ -887,12 +905,19 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
+- In a tavern: the board game from the seat (sit in the board game seat, Apostrophe
+  to the host, F, then "That looks good, let's play!"); Characters statuses
+  ("walking" only for people moving, "sitting" for the seated host); doors read as
+  "Center, door". On the clan screen: Space on your own party or your own name says
+  "No action here.". Elsewhere: encyclopedia facts read "Culture: Khuzait", saves
+  read "Level: 2, Day: 1", the character sheet's role row reads "Surgeon", and a
+  skill's details say "Governed by Vigor".
+
 - After the game's update to version 1.5.7: the campaign start screen (Sandbox from
   the main menu: Space on a start, Enter, the advanced options with Left, Right,
-  Space and Period); party roles on the clan screen (Space on a role row, the
-  candidates with their skills and effects, Enter to assign); talking to a clan
-  member and changing a party's leader with Space; a travel event's outcomes with
-  their chances; and your traits on the character sheet.
+  Space and Period), and talking to a clan member who is not selected with Space.
+  (Party roles through the candidate list, a travel event's outcomes with their
+  chances, and traits with their effects were confirmed in the field.)
 
 - In taverns: Apostrophe and Semicolon cycling what F can act on, then F on the
   chosen seat, person or door; standing up with F and staying up; "The seat is

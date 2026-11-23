@@ -88,7 +88,7 @@ namespace BannerlordAccess.Hooks
         private bool _verticalHoldActive;
         private readonly StandUpGrace _standUpGrace = new StandUpGrace();
         private NearbyInteractableRing? _ring;
-        private Func<NearbyInteractable?>? _choiceProvider;
+        private Func<bool, NearbyInteractable?>? _choiceProvider;
         private IFocusable? _handoffFocusable;
         private string? _lostChoiceName;
         private bool _ringFailureLogged;
@@ -317,8 +317,10 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>
         /// The player started using a scene object. Chairs get spoken feedback: the sighted
-        /// player sees the sit-down animation, and the tavern board game starts on its own
-        /// once both seats are fully taken (MissionBoardGameLogic, decompile-verified).
+        /// player sees the sit-down animation. A tavern board game starts only after the
+        /// player, already seated at the board, talks the host into a game (the host's
+        /// seated dialog, BoardGameCampaignBehavior, decompile-verified v1.5.7); a lord who
+        /// agreed to play starts once both seats are fully taken (MissionBoardGameLogic).
         /// Other usables already narrate through their own channels — item pickups via the
         /// item events, doors via the scene that follows, racks via the training
         /// objectives. Every use is Debug-logged so an unnamed object can be identified
@@ -1199,20 +1201,28 @@ namespace BannerlordAccess.Hooks
             Agent? player = Agent.Main;
             if (player != null && player.IsUsingGameObject)
             {
-                return; // the game's own F: standing up, or acting from the seat
+                // The game's own F: standing up — or, from a chair with a person in
+                // focus (the crosshair's, or the ring's choice handed over by the focus
+                // prefix), talking from the seat (round 89). A lapsed choice and a talk
+                // the game refuses are explained; the stand-up speaks for itself.
+                AnnounceSeatedInteractKey(player);
+                return;
             }
 
-            if (_standUpGrace.Blocks(Mission.Current?.CurrentTime ?? 0f))
-            {
-                return; // this very press stood the player up (round 87, the re-sit)
-            }
-
+            // Before the stand-up grace: a seated F whose ring choice had lapsed stands the
+            // player up in the game's own tick, ahead of this one — the explanation still
+            // belongs to this press, not the next.
             if (_lostChoiceName != null)
             {
                 string lost = _lostChoiceName;
                 _lostChoiceName = null;
                 _screenReader.Announce($"{lost} is no longer in reach.", AnnouncementPriority.Normal);
                 return;
+            }
+
+            if (_standUpGrace.Blocks(Mission.Current?.CurrentTime ?? 0f))
+            {
+                return; // this very press stood the player up (round 87, the re-sit)
             }
 
             if (_focusedObject is Agent focusedAgent)
@@ -1244,6 +1254,37 @@ namespace BannerlordAccess.Hooks
             {
                 string name = DescribeFocusable(_focusedObject) ?? "That";
                 _screenReader.Announce($"{name} is not available.", AnnouncementPriority.Normal);
+            }
+        }
+
+        /// <summary>
+        /// F while seated (round 89). The game stands the player up unless the seat lets
+        /// them talk and a person is in focus; then F talks from the seat — the tavern
+        /// board game's host offers a game only to a seated player. A ring choice that left
+        /// reach is explained; a person the game will not talk to right now gets the same
+        /// explanation as standing (a conversation already starting is left alone).
+        /// </summary>
+        private void AnnounceSeatedInteractKey(Agent player)
+        {
+            if (_lostChoiceName != null)
+            {
+                string lost = _lostChoiceName;
+                _lostChoiceName = null;
+                _screenReader.Announce($"{lost} is no longer in reach.", AnnouncementPriority.Normal);
+                return;
+            }
+
+            if (Mission.Current?.Mode == MissionMode.Conversation
+                || !HarmonyPatches.InteractionFocusPatches.SeatAllowsTalking(player)
+                || !(_focusedObject is Agent focusedAgent))
+            {
+                return;
+            }
+
+            string? refusal = ExplainTalkRefusal(focusedAgent);
+            if (refusal != null)
+            {
+                _screenReader.Announce(refusal, AnnouncementPriority.Normal);
             }
         }
 
@@ -1307,8 +1348,10 @@ namespace BannerlordAccess.Hooks
         /// <summary>
         /// The focus prefix's read on the F press: the live choice, consumed, or null —
         /// a choice that has since left reach is remembered for the spoken explanation.
+        /// Seated (peopleOnly), only a person is handed over; any other choice stays
+        /// standing and the press is the game's own stand-up (round 89).
         /// </summary>
-        private NearbyInteractable? TakeChoiceForInteractKey()
+        private NearbyInteractable? TakeChoiceForInteractKey(bool peopleOnly)
         {
             if (_ring == null || !_ring.HasChoice)
             {
@@ -1317,6 +1360,11 @@ namespace BannerlordAccess.Hooks
 
             string? name = _ring.ChosenName;
             NearbyInteractable? choice = _ring.Selected;
+            if (choice != null && peopleOnly && !(choice.Focusable is Agent))
+            {
+                return null;
+            }
+
             _ring.Clear();
             if (choice == null)
             {

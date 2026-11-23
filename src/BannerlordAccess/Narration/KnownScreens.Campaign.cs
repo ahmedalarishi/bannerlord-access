@@ -392,6 +392,10 @@ namespace BannerlordAccess.Narration
                         "IsEnabled", "TitleText", "DescriptionText", "StepCountText",
                     },
                     OverlayComposer = ComposeTutorialHint,
+                    // The game hides a hint on every screen change and shows it again on
+                    // return; a hint already spoken stays quiet until another one speaks
+                    // (round 89: "Overburdened" seven times, the search hint eight).
+                    OverlayQuietOnRepeat = true,
                 });
 
             // Full-screen story notifications ("You found the artifact... Click to

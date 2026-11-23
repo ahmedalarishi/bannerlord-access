@@ -97,13 +97,19 @@ namespace BannerlordAccess.Narration
             int position = visible.IndexOf(_currentAbsoluteIndex);
             if (position < 0)
             {
-                return new ActivationResult(false, NothingFocusedAnnouncement);
+                return new ActivationResult(false, NothingFocusedAnnouncement, nothingToActivate: true);
             }
 
             string text = _source.TextAt(_currentAbsoluteIndex);
             if (_source.IsDisabledAt(_currentAbsoluteIndex))
             {
                 return new ActivationResult(false, text + DescribeDisabled(_currentAbsoluteIndex));
+            }
+
+            string? refusal = _source.ActivationRefusalAt?.Invoke(_currentAbsoluteIndex);
+            if (!string.IsNullOrWhiteSpace(refusal))
+            {
+                return new ActivationResult(false, refusal!);
             }
 
             if (_source.ActivateForResultAt != null)

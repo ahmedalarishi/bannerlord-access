@@ -31,5 +31,23 @@ namespace BannerlordAccess.Services
 
             return reserved ? $"{name}, {Reserved}" : name;
         }
+
+        /// <summary>
+        /// A door as the sighted prompt shows it (round 89): the destination ("Center",
+        /// the location's own name, which the game uses as its door name) and the
+        /// prompt's other line ("Door", or "Exit" for a mission exit), destination first.
+        /// The field log read a bare "Center", which said nothing about being a door.
+        /// </summary>
+        public static string? DescribeDoor(string? destination, string? kind)
+        {
+            string place = destination?.Trim() ?? string.Empty;
+            string what = kind?.Trim() ?? string.Empty;
+            if (place.Length == 0)
+            {
+                return what.Length == 0 ? null : what;
+            }
+
+            return what.Length == 0 ? place : $"{place}, {what.ToLowerInvariant()}";
+        }
     }
 }

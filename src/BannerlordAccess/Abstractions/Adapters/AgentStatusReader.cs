@@ -58,36 +58,34 @@ namespace BannerlordAccess.Abstractions.Adapters
             return TalkVerdict.Unavailable;
         }
 
+        /// <summary>Faster than this on the ground counts as moving (meters per second).</summary>
+        private const float MovingSpeed = 0.3f;
+
         /// <summary>
-        /// The status a navigation list or a focus announcement carries: the navigator's
-        /// active behavior in words, else "sitting", else "busy" while using a scene
-        /// object (cooking, sweeping — the game gives the point no words; the animation
-        /// and held items are logged so wording can follow the field), else nothing.
+        /// The status a navigation list or a focus announcement carries, decided by
+        /// AgentActivityWords.DescribeState (round 89): a specific behavior in words
+        /// ("playing a board game", "following"); for the game's generic wander behavior,
+        /// the idle one and none, what the body is doing — sitting, busy at a scene object
+        /// (cooking, sweeping — the game gives the point no words; the animation and held
+        /// items are logged so wording can follow the field), walking only while moving,
+        /// else nothing. The field log had read a seated game host as "walking".
         /// </summary>
         public static string? DescribeStatus(Agent agent, LogService log)
         {
-            string? activity = DescribeActivity(agent, log);
-            if (activity != null)
-            {
-                return activity;
-            }
-
-            if (agent.IsSitting())
-            {
-                return "sitting";
-            }
-
-            if (agent.IsUsingGameObject)
+            bool sitting = agent.IsSitting();
+            bool usingObject = agent.IsUsingGameObject;
+            bool moving = agent.Velocity.AsVec2.Length > MovingSpeed;
+            string? state = AgentActivityWords.DescribeState(ActiveBehaviorName(agent, log), sitting, usingObject, moving);
+            if (state == "busy" && !sitting && usingObject)
             {
                 LogUsedObject(agent, log);
-                return "busy";
             }
 
-            return null;
+            return state;
         }
 
-        /// <summary>The active behavior of the campaign agent component's navigator, in words; null when unworded or absent.</summary>
-        public static string? DescribeActivity(Agent agent, LogService log)
+        /// <summary>The type name of the campaign agent component's active navigator behavior; null when absent.</summary>
+        private static string? ActiveBehaviorName(Agent agent, LogService log)
         {
             try
             {
@@ -102,13 +100,14 @@ namespace BannerlordAccess.Abstractions.Adapters
                     object? behavior = navigator == null
                         ? null
                         : ReflectionAccess.InvokeParameterlessFunction(navigator, "GetActiveBehavior", log);
-                    string? words = AgentActivityWords.Describe(behavior?.GetType().Name);
-                    if (words == null && behavior != null && behavior.GetType().Name != "IdleAgentBehavior")
+                    string? name = behavior?.GetType().Name;
+                    if (name != null && name != "IdleAgentBehavior" && name != "WalkingBehavior"
+                        && AgentActivityWords.Describe(name) == null)
                     {
-                        log.Debug($"Character '{agent.Name}' has an unworded behavior: {behavior.GetType().Name}.");
+                        log.Debug($"Character '{agent.Name}' has an unworded behavior: {name}.");
                     }
 
-                    return words;
+                    return name;
                 }
 
                 return null;

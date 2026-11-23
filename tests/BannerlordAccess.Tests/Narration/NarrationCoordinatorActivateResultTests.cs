@@ -75,6 +75,63 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Board game. Opponent moved from B2 to B3. Arrows browse.", _reader.Announced.Last().Text);
         }
 
+        /// <summary>
+        /// Round 89: a row the source refuses ("No action here.", or the game's own
+        /// disabled reason) speaks the refusal at once and plays no activation click —
+        /// the click means something happened.
+        /// </summary>
+        [Fact]
+        public void ARefusedRowSpeaksItsReason_WithoutTheActivationClick()
+        {
+            int clicks = 0;
+            _registry.Register(typeof(FakeScreen).FullName!, new ScreenDescriptor("Screen")
+            {
+                CustomListSource = (vm, log) => new ListSource(
+                    count: () => 1,
+                    textAt: _ => "Polmarc's Party",
+                    isDisabledAt: _ => false,
+                    isHiddenAt: _ => false,
+                    activateAt: _ => _plainActivations++,
+                    activationRefusalAt: _ => "No action here."),
+            });
+            var coordinator = new NarrationCoordinator(
+                _reader, _registry, new LogService(new FakeLogSink()), playActivationSound: () => clicks++);
+            coordinator.OnMovieLoaded("Movie", new FakeScreen());
+            coordinator.MoveNext();
+
+            coordinator.ActivateCurrentItem();
+
+            Assert.Equal(("No action here.", AnnouncementPriority.Interrupt), _reader.Announced.Last());
+            Assert.Equal(0, _plainActivations);
+            Assert.Equal(0, clicks);
+        }
+
+        /// <summary>
+        /// Round 89, from the field log: a map event arrived just as the player pressed
+        /// Space, and "Nothing focused" cut the event's description off. With nothing
+        /// focused, the answer waits its turn instead of interrupting.
+        /// </summary>
+        [Fact]
+        public void SpaceWithNothingFocused_DoesNotInterruptTheScreen()
+        {
+            _registry.Register(typeof(FakeScreen).FullName!, new ScreenDescriptor("Event")
+            {
+                CustomListSource = (vm, log) => new ListSource(
+                    count: () => 1,
+                    textAt: _ => "Sound the hunting horn",
+                    isDisabledAt: _ => false,
+                    isHiddenAt: _ => false,
+                    activateAt: _ => _plainActivations++),
+            });
+            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
+            coordinator.OnMovieLoaded("Movie", new FakeScreen());
+
+            coordinator.ActivateCurrentItem();
+
+            Assert.Equal(("Nothing focused", AnnouncementPriority.Normal), _reader.Announced.Last());
+            Assert.Equal(0, _plainActivations);
+        }
+
         [Fact]
         public void ACompanionViewModelIsReachableByNameWhileLive()
         {

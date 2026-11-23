@@ -133,7 +133,9 @@ namespace BannerlordAccess.Narration
             ActivationResult result = context.Navigator!.Activate();
             if (!result.Activated)
             {
-                _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(
+                    result.Announcement,
+                    result.NothingToActivate ? AnnouncementPriority.Normal : AnnouncementPriority.Interrupt);
                 return;
             }
 

@@ -138,7 +138,39 @@ namespace BannerlordAccess.Tests.Narration
             var navigator = CreateNavigator(items);
             var result = navigator.Activate();
             Assert.False(result.Activated);
+            Assert.True(result.NothingToActivate);
             Assert.Equal(0, items.Sum(i => i.Activations));
+        }
+
+        /// <summary>
+        /// Round 89, from the field: Space on the player's own party in the clan screen
+        /// did nothing and said nothing — the game shows no button there. A source can
+        /// say why an enabled row has no action right now; the row is not run, and the
+        /// refusal is not mistaken for an activation.
+        /// </summary>
+        [Fact]
+        public void Activate_OnARowTheSourceRefuses_DoesNotInvoke_AndSpeaksTheReason()
+        {
+            var items = MainMenuItems();
+            var navigator = new ListNavigator(new ListSource(
+                count: () => items.Count,
+                textAt: i => items[i].Text,
+                isDisabledAt: i => items[i].Disabled,
+                isHiddenAt: i => items[i].Hidden,
+                activateAt: i => items[i].Activations++,
+                activationRefusalAt: i => i == 0 ? "No action here." : null));
+
+            navigator.MoveNext(); // Campaign, refused
+            var refused = navigator.Activate();
+            navigator.MoveNext(); // Custom Battle, allowed
+            var allowed = navigator.Activate();
+
+            Assert.False(refused.Activated);
+            Assert.False(refused.NothingToActivate);
+            Assert.Equal("No action here.", refused.Announcement);
+            Assert.Equal(0, items[0].Activations);
+            Assert.True(allowed.Activated);
+            Assert.Equal(1, items[1].Activations);
         }
 
         private static ListNavigator CreateNavigatorWithReasons(List<Item> items)

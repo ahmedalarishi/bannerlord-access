@@ -89,7 +89,7 @@ namespace BannerlordAccess.Narration
                 : ((current + direction) % nearby.Count + nearby.Count) % nearby.Count;
             _chosenId = nearby[next].Id;
             ChosenName = nearby[next].Name;
-            return $"{nearby[next].Name}, {next + 1} of {nearby.Count}";
+            return $"{nearby[next].DisplayName}, {next + 1} of {nearby.Count}";
         }
     }
 }

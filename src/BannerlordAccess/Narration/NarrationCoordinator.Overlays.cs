@@ -86,7 +86,15 @@ namespace BannerlordAccess.Narration
                 : null;
             if (!string.IsNullOrEmpty(text))
             {
+                if (overlay.Descriptor.OverlayQuietOnRepeat
+                    && string.Equals(text, overlay.LastSpokenText, StringComparison.Ordinal))
+                {
+                    _log.Debug($"Overlay '{overlay.Descriptor.ScreenName}' stayed quiet on '{changedProperty}': same text as last time.");
+                    return;
+                }
+
                 // Normal priority: overlays inform without cutting off active navigation speech.
+                overlay.LastSpokenText = text;
                 _screenReader.Announce(text!, AnnouncementPriority.Normal);
             }
             else

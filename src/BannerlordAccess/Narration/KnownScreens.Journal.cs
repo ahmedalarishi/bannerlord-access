@@ -224,34 +224,13 @@ namespace BannerlordAccess.Narration
 
             string SaveText(object save)
             {
-                var parts = new List<string>();
-                string? name = ReflectionAccess.ReadProperty<string>(save, "NameText", log);
-                parts.Add(string.IsNullOrWhiteSpace(name) ? "Save" : name!);
-                string? level = ReflectionAccess.ReadProperty<string>(save, "LevelText", log);
-                if (!string.IsNullOrWhiteSpace(level))
-                {
-                    parts.Add($"level {level}");
-                }
-
-                string? gameTime = ReflectionAccess.ReadProperty<string>(save, "GameTimeText", log);
-                if (!string.IsNullOrWhiteSpace(gameTime))
-                {
-                    parts.Add(gameTime!);
-                }
-
-                string real = $"{ReflectionAccess.ReadProperty<string>(save, "RealTimeText1", log)} "
-                    + $"{ReflectionAccess.ReadProperty<string>(save, "RealTimeText2", log)}";
-                if (!string.IsNullOrWhiteSpace(real.Trim()))
-                {
-                    parts.Add($"saved {real.Trim()}");
-                }
-
-                if (ReflectionAccess.ReadProperty<bool>(save, "IsCorrupted", log))
-                {
-                    parts.Add("corrupted");
-                }
-
-                return string.Join(", ", parts);
+                return ComposeSaveLine(
+                    ReflectionAccess.ReadProperty<string>(save, "NameText", log),
+                    ReflectionAccess.ReadProperty<string>(save, "LevelText", log),
+                    ReflectionAccess.ReadProperty<string>(save, "GameTimeText", log),
+                    $"{ReflectionAccess.ReadProperty<string>(save, "RealTimeText1", log)} "
+                        + $"{ReflectionAccess.ReadProperty<string>(save, "RealTimeText2", log)}",
+                    ReflectionAccess.ReadProperty<bool>(save, "IsCorrupted", log));
             }
 
             return new ListSource(
@@ -310,6 +289,37 @@ namespace BannerlordAccess.Narration
 
                     return null;
                 });
+        }
+
+        /// <summary>
+        /// One save's row: its name, the game's own level and day texts, when it was
+        /// saved, and a corrupted flag. SavedGameVM builds "Level : {PLAYER_LEVEL}" and
+        /// "Day : {DAY}" itself (decompile-verified v1.5.7), so they are read as they are,
+        /// tidied (round 89, from the field log: "level Level : 2").
+        /// </summary>
+        internal static string ComposeSaveLine(string? name, string? level, string? gameTime, string? realTime, bool corrupted)
+        {
+            var parts = new List<string> { string.IsNullOrWhiteSpace(name) ? "Save" : name!.Trim() };
+            foreach (string? text in new[] { level, gameTime })
+            {
+                string tidy = Services.LabelValue.Tidy(text);
+                if (tidy.Length > 0)
+                {
+                    parts.Add(tidy);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(realTime))
+            {
+                parts.Add($"saved {realTime!.Trim()}");
+            }
+
+            if (corrupted)
+            {
+                parts.Add("corrupted");
+            }
+
+            return string.Join(", ", parts);
         }
 
         /// <summary>The quest journal and the save/load screen: the Left/Right drill design.</summary>

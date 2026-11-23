@@ -240,6 +240,15 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void QuietOnRepeatIsAnOverlayOption()
+        {
+            var descriptor = ListScreen();
+            descriptor.OverlayQuietOnRepeat = true;
+
+            Assert.Contains(Problems(descriptor), p => p.Contains("OverlayQuietOnRepeat"));
+        }
+
+        [Fact]
         public void NestedPopupDescriptorsAreValidatedToo()
         {
             var host = ListScreen();

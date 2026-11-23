@@ -383,7 +383,8 @@ namespace BannerlordAccess.Narration
                 adjustAt: null,
                 disabledReasonAt: index => index < prefix ? null : inner?.DisabledReasonAt?.Invoke(index - prefix),
                 alternateAt: index => index < prefix ? null : inner?.AlternateAt?.Invoke(index - prefix),
-                activateForResultAt: index => index < prefix ? null : inner?.ActivateForResultAt?.Invoke(index - prefix));
+                activateForResultAt: index => index < prefix ? null : inner?.ActivateForResultAt?.Invoke(index - prefix),
+                activationRefusalAt: index => index < prefix ? null : inner?.ActivationRefusalAt?.Invoke(index - prefix));
         }
 
         /// <summary>

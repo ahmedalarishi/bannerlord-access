@@ -115,7 +115,13 @@ cached.
   `Input/MapStatusHotkeys.cs` and `Input/MapLookupHotkeys.cs` for the map (all have
   tests beside the navigation ones).
 - Something spoken twice or cut off: `Services/NarrationScheduler.cs` (dedup) and the
-  announcement priority at the call site.
+  announcement priority at the call site. An overlay that repeats itself on every screen
+  change (tutorial hints): `ScreenDescriptor.OverlayQuietOnRepeat`.
+- A key press that does nothing silently on a row: give the source an
+  `activationRefusalAt` (`ListSource`) that says why — "No action here." where the
+  sighted screen has no button, the game's own reason where it disables one.
+- A game label joined with a value ("Culture:: Khuzait", "Total Expenses : -188"):
+  `Services/LabelValue.Join`, never a hand-written `$"{label}: {value}"`.
 - A screen that stays silent after it opens: the context stack rules in
   `NarrationCoordinator.OnMovieLoaded` and the family file's registration.
 - A field report: the game log at `Modules/BannerlordAccess/Logs/` inside the game

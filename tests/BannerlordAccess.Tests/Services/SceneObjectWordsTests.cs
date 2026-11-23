@@ -37,5 +37,22 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal("Chair, reserved", SceneObjectWords.DescribeChair("Chair", boardGameSeat: false, occupied: false, reserved: true));
         }
+
+        /// <summary>
+        /// Round 89, from the field log: a door read just "Center". The game's door name
+        /// is the location's own name (location_complex_templates.xml; Location's door
+        /// name defaults to its name), shown under the prompt's "Door" line, so both
+        /// halves are on screen: destination first, then what it is.
+        /// </summary>
+        [Theory]
+        [InlineData("Center", "Door", "Center, door")]
+        [InlineData("Tavern", "Door", "Tavern, door")]
+        [InlineData(null, "Exit", "Exit")]
+        [InlineData("Lords Hall", null, "Lords Hall")]
+        [InlineData(" ", " ", null)]
+        public void ADoorSaysWhereItLeads_ThenThatItIsADoor(string? destination, string? kind, string? expected)
+        {
+            Assert.Equal(expected, SceneObjectWords.DescribeDoor(destination, kind));
+        }
     }
 }

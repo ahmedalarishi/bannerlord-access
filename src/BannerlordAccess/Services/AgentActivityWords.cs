@@ -51,18 +51,60 @@ namespace BannerlordAccess.Services
             }
         }
 
+        /// <summary>
+        /// What a character is doing, the way the sighted player sees it (round 89). The
+        /// game's WalkingBehavior is its generic "wander between spots and use them"
+        /// behavior (SandBox, decompile-verified v1.5.7) and stays active while the
+        /// character sits or works at a spot — the field log read a game host sitting at
+        /// his board as "walking". For it, for the idle behavior and for none, the body
+        /// decides: sitting, busy at an object, walking only while actually moving, else
+        /// nothing (standing, available). Any other behavior keeps its own words; an
+        /// unworded one falls back to the body as well.
+        /// </summary>
+        public static string? DescribeState(string? behaviorTypeName, bool sitting, bool usingObject, bool moving)
+        {
+            bool wanderOrIdle = behaviorTypeName == null
+                || behaviorTypeName == "WalkingBehavior"
+                || behaviorTypeName == "IdleAgentBehavior";
+            if (!wanderOrIdle)
+            {
+                string? words = Describe(behaviorTypeName);
+                if (words != null)
+                {
+                    return words;
+                }
+            }
+
+            if (sitting)
+            {
+                return "sitting";
+            }
+
+            if (usingObject)
+            {
+                return "busy";
+            }
+
+            return moving && behaviorTypeName == "WalkingBehavior" ? Describe(behaviorTypeName) : null;
+        }
+
         /// <summary>"Sarkan is busy, playing a board game." — or just "is busy" when the activity has no words.</summary>
         public static string DescribeBusy(string name, string? activity)
         {
             return string.IsNullOrWhiteSpace(activity) ? $"{name} is busy." : $"{name} is busy, {activity}.";
         }
 
-        /// <summary>The game only talks within two meters; the prompt vanishes beyond.</summary>
+        /// <summary>
+        /// The game only talks within two meters; the prompt vanishes beyond. Close by
+        /// the tenth decides (round 89: "too far, 2 meters" with a two-meter limit), so
+        /// it is spoken below ten meters, dropped when it is zero, rounded away beyond.
+        /// </summary>
         public static string TooFar(string name, float meters)
         {
-            int rounded = Math.Max(1, (int)Math.Round(meters));
-            string unit = rounded == 1 ? "meter" : "meters";
-            return $"{name} is too far to talk to, {rounded} {unit}.";
+            double shown = meters < 10f ? Math.Round(meters, 1) : Math.Round(meters);
+            string unit = shown == 1.0 ? "meter" : "meters";
+            string number = shown.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+            return $"{name} is too far to talk to, {number} {unit}.";
         }
 
         /// <summary>

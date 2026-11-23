@@ -23,6 +23,31 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The skill details' governing attribute row: "Governed by Vigor". The sighted
+        /// panel shows the abbreviation ("VIG"); attributes are spoken by their full names
+        /// (the user's round-44 ruling), with the game's abbreviation as the fallback when
+        /// no name reads (round 89, from the field log: the row read just "VIG").
+        /// </summary>
+        internal static string? DescribeGoverningAttributes(IEnumerable<string> names, string? abbreviations)
+        {
+            var full = new List<string>();
+            foreach (string name in names)
+            {
+                if (!string.IsNullOrWhiteSpace(name))
+                {
+                    full.Add(name.Trim());
+                }
+            }
+
+            if (full.Count > 0)
+            {
+                return "Governed by " + string.Join(", ", full);
+            }
+
+            return string.IsNullOrWhiteSpace(abbreviations) ? null : "Governed by " + abbreviations!.Trim();
+        }
+
+        /// <summary>
         /// The character sheet (movie 'CharacterDeveloper', C on the map). One list per
         /// hero (user design): the hero selector row first (Left/Right switch, and the
         /// game's own Q/E keys do the same), unspent-point rows, then Attributes,
@@ -131,9 +156,18 @@ namespace BannerlordAccess.Narration
                         flat.Add((description, null, "info"));
                     }
 
-                    string? governedBy = ReflectionAccess.ReadProperty<string>(
-                        drilledSkill, "AttributesText", log);
-                    if (!string.IsNullOrWhiteSpace(governedBy))
+                    // The panel shows the governing attribute's abbreviation ("VIG",
+                    // SkillVM.AttributesText); attributes are spoken by their full names
+                    // (the user's round-44 ruling), read from the skill's own attributes.
+                    var attributeNames = new List<string>();
+                    foreach (object attribute in ReflectionAccess.ReadList(drilledSkill, "Skill.Attributes", log))
+                    {
+                        attributeNames.Add(ReflectionAccess.ReadPropertyAsText(attribute, "Name", log) ?? string.Empty);
+                    }
+
+                    string? governedBy = DescribeGoverningAttributes(
+                        attributeNames, ReflectionAccess.ReadProperty<string>(drilledSkill, "AttributesText", log));
+                    if (governedBy != null)
                     {
                         flat.Add((governedBy, null, "info"));
                     }
@@ -222,8 +256,9 @@ namespace BannerlordAccess.Narration
                     string definition = ReflectionAccess.ReadProperty<string>(stat, "Definition", log)
                         ?? string.Empty;
                     string value = ReflectionAccess.ReadProperty<string>(stat, "Value", log) ?? string.Empty;
-                    flat.Add((string.IsNullOrWhiteSpace(definition) ? value : $"{definition}: {value}",
-                        null, "info"));
+                    // v1.5.7 puts whole texts in the definition with an empty value
+                    // ("Surgeon", "Governor of Furbec"); round 89 read "Surgeon: ".
+                    flat.Add((Services.LabelValue.Join(definition, value), null, "info"));
                 }
 
                 var traits = ItemsOf(hero, "Traits");

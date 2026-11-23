@@ -18,7 +18,8 @@ namespace BannerlordAccess.Narration
             Func<int, int, string?>? adjustAt = null,
             Func<int, string?>? disabledReasonAt = null,
             Func<int, string?>? alternateAt = null,
-            Func<int, string?>? activateForResultAt = null)
+            Func<int, string?>? activateForResultAt = null,
+            Func<int, string?>? activationRefusalAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -30,6 +31,7 @@ namespace BannerlordAccess.Narration
             DisabledReasonAt = disabledReasonAt;
             AlternateAt = alternateAt;
             ActivateForResultAt = activateForResultAt;
+            ActivationRefusalAt = activationRefusalAt;
         }
 
         public Func<int> Count { get; }
@@ -73,5 +75,14 @@ namespace BannerlordAccess.Narration
         /// move list collapsing back to its pawns), which the live navigator absorbs.
         /// </summary>
         public Func<int, string?>? ActivateForResultAt { get; }
+
+        /// <summary>
+        /// Why Space does nothing on this ENABLED row right now (round 89): no button for
+        /// it on the sighted screen ("No action here.", the clan screen's own party), or
+        /// the game's reason for a button it disables. Null lets the activation run. A
+        /// refusal is spoken at once, without the activation click, and nothing is run —
+        /// unlike a disabled row, the row itself stays a normal row while browsing.
+        /// </summary>
+        public Func<int, string?>? ActivationRefusalAt { get; }
     }
 }

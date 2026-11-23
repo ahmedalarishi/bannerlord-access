@@ -180,7 +180,7 @@ namespace BannerlordAccess.Narration
                     }
 
                     int value = ReflectionAccess.ReadProperty<int>(viewModel, valueProperty, log);
-                    flat.Add(($"{label}: {value}", null, -1, null));
+                    flat.Add((Services.LabelValue.Join(label, value.ToString()), null, -1, null));
                 }
             }
 
@@ -351,10 +351,13 @@ namespace BannerlordAccess.Narration
                 var parts = new List<string> { name };
                 foreach (string property in section.ExtraProps)
                 {
+                    // v1.5.7 sets a member's LocationText to its CurrentActionText
+                    // (ClanLordItemVM.RefreshValues): a detail said twice reads once.
                     string? value = ReflectionAccess.ReadProperty<string>(entry.Item, property, log);
-                    if (!string.IsNullOrWhiteSpace(value))
+                    if (!string.IsNullOrWhiteSpace(value)
+                        && !parts.Exists(part => string.Equals(part, value!.Trim(), StringComparison.OrdinalIgnoreCase)))
                     {
-                        parts.Add(value!);
+                        parts.Add(value!.Trim());
                     }
                 }
 
@@ -379,6 +382,45 @@ namespace BannerlordAccess.Narration
             }
 
             log.Debug($"Clan lists at open: {string.Join(", ", counts)}.");
+
+            // Round 89, from the field log: Space on the player's own party said nothing
+            // (the game shows no Change Leader button for the main party —
+            // ClanPartyItemWithPartyVM, decompile-verified v1.5.7). Rows without a button
+            // say so; a button the game disables speaks the game's own reason.
+            string? RefusalAt(int index)
+            {
+                var flat = Flatten();
+                if (index < 0 || index >= flat.Count)
+                {
+                    return null;
+                }
+
+                (string? fixedText, object? item, int sectionIndex, _) = flat[index];
+                if (fixedText != null || item == null)
+                {
+                    return NoActionHere;
+                }
+
+                if (sectionIndex == RoleSection)
+                {
+                    return null; // the role button acts; a disabled role is a disabled row
+                }
+
+                var section = ClanSections[sectionIndex];
+                if (section.ActivateMethod == null
+                    || (section.VisibleGate != null && !ReflectionAccess.ReadProperty<bool>(item, section.VisibleGate, log)))
+                {
+                    return NoActionHere;
+                }
+
+                if (section.EnabledGate != null && !ReflectionAccess.ReadProperty<bool>(item, section.EnabledGate, log))
+                {
+                    string? reason = ReflectionAccess.ReadPropertyAsText(item, ActionHintPath(section.ActivateMethod), log);
+                    return string.IsNullOrWhiteSpace(reason) ? "Not available right now." : reason!.Trim();
+                }
+
+                return null;
+            }
 
             return new ListSource(
                 count: () => Flatten().Count,
@@ -485,7 +527,23 @@ namespace BannerlordAccess.Narration
 
                     (_, object? item, int sectionIndex, _) = flat[index];
                     return sectionIndex == RoleSection && item != null ? RoleDisabledReason(item) : null;
-                });
+                },
+                activationRefusalAt: RefusalAt);
+        }
+
+        /// <summary>Space on a clan row the sighted screen offers no button for (round 89).</summary>
+        private const string NoActionHere = "No action here.";
+
+        /// <summary>The hint holding the game's reason when it disables a clan action's button.</summary>
+        private static string ActionHintPath(string activateMethod)
+        {
+            switch (activateMethod)
+            {
+                case "ExecuteTalk": return "TalkHint.HintText";
+                case "ExecuteChangeLeader": return "ChangeLeaderHint.HintText";
+                case "ExecuteSendMembers": return "SendMembersHint.HintText";
+                default: return "Hint.HintText";
+            }
         }
 
         /// <summary>

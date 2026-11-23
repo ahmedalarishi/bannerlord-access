@@ -112,7 +112,8 @@ namespace BannerlordAccess.Narration
                             ReflectionAccess.ReadProperty<string>(entry.Item, "Definition", log) ?? string.Empty;
                         string value = DescribeMaskedValue(
                             ReflectionAccess.ReadProperty<string>(entry.Item, "Value", log) ?? string.Empty);
-                        text = string.IsNullOrWhiteSpace(definition) ? value : $"{definition}: {value}";
+                        // The game's definitions end in a colon already ("Culture:").
+                        text = Services.LabelValue.Join(definition, value);
                         break;
                     }
 
@@ -122,7 +123,7 @@ namespace BannerlordAccess.Narration
                             entry.Item, "HistoryEventTimeText", log) ?? string.Empty;
                         string body = ReflectionAccess.ReadProperty<string>(
                             entry.Item, "HistoryEventText", log) ?? string.Empty;
-                        text = string.IsNullOrWhiteSpace(time) ? body : $"{time}: {body}";
+                        text = Services.LabelValue.Join(time, body);
                         break;
                     }
 
@@ -132,7 +133,7 @@ namespace BannerlordAccess.Narration
                             entry.Item, "TypeString", log) ?? string.Empty;
                         string stat = DescribeMaskedValue(ReflectionAccess.ReadProperty<string>(
                             entry.Item, "StatText", log) ?? string.Empty);
-                        text = string.IsNullOrWhiteSpace(type) ? stat : $"{type}: {stat}";
+                        text = Services.LabelValue.Join(type, stat);
                         break;
                     }
 

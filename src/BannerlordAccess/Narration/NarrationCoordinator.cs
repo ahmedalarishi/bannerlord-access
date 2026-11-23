@@ -97,6 +97,9 @@ namespace BannerlordAccess.Narration
             public ScreenDescriptor Descriptor { get; }
 
             public Func<bool> IsAlive { get; }
+
+            /// <summary>The text this overlay last spoke on its own (OverlayQuietOnRepeat).</summary>
+            public string? LastSpokenText { get; set; }
         }
 
         private sealed class CompanionEntry
