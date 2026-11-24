@@ -19,7 +19,9 @@ namespace BannerlordAccess.Narration
             Func<int, string?>? disabledReasonAt = null,
             Func<int, string?>? alternateAt = null,
             Func<int, string?>? activateForResultAt = null,
-            Func<int, string?>? activationRefusalAt = null)
+            Func<int, string?>? activationRefusalAt = null,
+            Action<int>? focusAt = null,
+            Func<int, int>? focusIndexAfterRebuild = null)
         {
             Count = count;
             TextAt = textAt;
@@ -32,6 +34,8 @@ namespace BannerlordAccess.Narration
             AlternateAt = alternateAt;
             ActivateForResultAt = activateForResultAt;
             ActivationRefusalAt = activationRefusalAt;
+            FocusAt = focusAt;
+            FocusIndexAfterRebuild = focusIndexAfterRebuild;
         }
 
         public Func<int> Count { get; }
@@ -84,5 +88,21 @@ namespace BannerlordAccess.Narration
         /// unlike a disabled row, the row itself stays a normal row while browsing.
         /// </summary>
         public Func<int, string?>? ActivationRefusalAt { get; }
+
+        /// <summary>
+        /// What landing on a row means to the game (round 90): the clan screen's rows
+        /// each select themselves through their own method (a member, a party, a fief),
+        /// so the game's selection follows the cursor the way a sighted click does. Runs
+        /// wherever the cursor lands on a row, beside the descriptor's ItemFocusMethod.
+        /// </summary>
+        public Action<int>? FocusAt { get; }
+
+        /// <summary>
+        /// Where the cursor stands after Left or Right rebuilds the list
+        /// (AdjustRebuildsList), given the index it stood on: the row a panel opened from
+        /// (Left out of a clan panel), the same index when a value changed in place (the
+        /// wage limit), or -1 for the header — the default when absent.
+        /// </summary>
+        public Func<int, int>? FocusIndexAfterRebuild { get; }
     }
 }

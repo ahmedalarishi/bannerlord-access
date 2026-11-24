@@ -17,7 +17,9 @@ namespace BannerlordAccess.Narration
             Func<string?>? disabledReason = null,
             Func<object?>? item = null,
             Func<string?>? alternate = null,
-            Func<string?>? activateForResult = null)
+            Func<string?>? activateForResult = null,
+            Func<string?>? refusal = null,
+            Action? focus = null)
         {
             Text = text;
             Adjust = adjust;
@@ -27,6 +29,8 @@ namespace BannerlordAccess.Narration
             Item = item;
             Alternate = alternate;
             ActivateForResult = activateForResult;
+            Refusal = refusal;
+            Focus = focus;
         }
 
         public Func<string> Text { get; }
@@ -50,8 +54,21 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public Func<string?>? ActivateForResult { get; }
 
-        /// <summary>Wraps a live row builder as a ListSource; rows are rebuilt on every access.</summary>
-        internal static ListSource ToSource(Func<List<PanelRow>> buildRows)
+        /// <summary>Why Space does nothing on this enabled row (ListSource.ActivationRefusalAt).</summary>
+        public Func<string?>? Refusal { get; }
+
+        /// <summary>What landing on this row means to the game (ListSource.FocusAt): a clan row selects itself.</summary>
+        public Action? Focus { get; }
+
+        /// <summary>
+        /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
+        /// A drill source passes where the cursor stands after it rebuilds, and what Left
+        /// and Right mean at the header position, where no row is focused.
+        /// </summary>
+        internal static ListSource ToSource(
+            Func<List<PanelRow>> buildRows,
+            Func<int, int>? focusIndexAfterRebuild = null,
+            Func<int, string?>? headerAdjust = null)
         {
             return new ListSource(
                 count: () => buildRows().Count,
@@ -82,7 +99,12 @@ namespace BannerlordAccess.Narration
                 adjustAt: (index, direction) =>
                 {
                     var rows = buildRows();
-                    return index >= 0 && index < rows.Count ? rows[index].Adjust?.Invoke(direction) : null;
+                    if (index >= 0 && index < rows.Count)
+                    {
+                        return rows[index].Adjust?.Invoke(direction);
+                    }
+
+                    return headerAdjust?.Invoke(direction);
                 },
                 disabledReasonAt: index =>
                 {
@@ -98,7 +120,21 @@ namespace BannerlordAccess.Narration
                 {
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].ActivateForResult?.Invoke() : null;
-                });
+                },
+                activationRefusalAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].Refusal?.Invoke() : null;
+                },
+                focusAt: index =>
+                {
+                    var rows = buildRows();
+                    if (index >= 0 && index < rows.Count)
+                    {
+                        rows[index].Focus?.Invoke();
+                    }
+                },
+                focusIndexAfterRebuild: focusIndexAfterRebuild);
         }
     }
 }

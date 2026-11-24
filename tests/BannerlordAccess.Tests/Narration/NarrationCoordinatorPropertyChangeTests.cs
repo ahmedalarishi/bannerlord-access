@@ -70,6 +70,38 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Conversation. Nogand. Second line.", _screenReader.Announced.Last().Text);
         }
 
+        /// <summary>
+        /// Round 90, the user's report from the board game: every turn switch re-announced
+        /// the screen's title ("Board game. Opponent's Turn. You moved from C2 to B2.", 65
+        /// times in one session). The title belongs to the attach announcement and to the
+        /// header the player asks for, not to every change of content.
+        /// </summary>
+        [Fact]
+        public void AScreenThatOmitsItsNameOnChanges_SpeaksOnlyTheNewContent_AndTheHeaderKeepsTheName()
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Board game")
+            {
+                AnnounceProperties = new[] { "Title" },
+                AttachHint = "Arrows move over the board.",
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ReannounceOnPropertyChange = new[] { "Title" },
+                ReannounceOmitsScreenName = true,
+            });
+            var stage = new FakeCultureStage { Title = "Your Turn" };
+            stage.Cultures.Add(new FakeCulture("Dice", string.Empty));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("BoardGame", stage);
+            Assert.Equal("Board game. Your Turn. Arrows move over the board.", _screenReader.Announced.Last().Text);
+
+            stage.Title = "Opponent's Turn";
+            coordinator.OnViewModelPropertyChanged(stage, "Title");
+            Assert.Equal("Opponent's Turn", _screenReader.Announced.Last().Text);
+
+            coordinator.FocusHeader();
+            Assert.Equal("Board game. Opponent's Turn", _screenReader.Announced.Last().Text);
+        }
+
         [Fact]
         public void ARestartingScreen_SpeaksItsHintAgain_AndBrowsingStartsOverAtTheTop()
         {

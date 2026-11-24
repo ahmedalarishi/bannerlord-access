@@ -74,6 +74,18 @@ namespace BannerlordAccess.Narration
             return true;
         }
 
+        /// <summary>Focus the item at an absolute index without announcing; false when it is not visible.</summary>
+        public bool TryFocusIndex(int absoluteIndex)
+        {
+            if (!GetVisibleIndices().Contains(absoluteIndex))
+            {
+                return false;
+            }
+
+            _currentAbsoluteIndex = absoluteIndex;
+            return true;
+        }
+
         public string ReadCurrent()
         {
             List<int> visible = GetVisibleIndices();

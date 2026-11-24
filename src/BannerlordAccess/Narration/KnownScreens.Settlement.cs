@@ -9,6 +9,21 @@ namespace BannerlordAccess.Narration
     public static partial class KnownScreens
     {
         /// <summary>
+        /// A stat's daily trend, the arrow beside its number on the sighted screen
+        /// (settlement panel, clan fief panel): ", up 2 daily", ", down 1 daily", or
+        /// nothing when flat.
+        /// </summary>
+        internal static string DailyChange(int change)
+        {
+            if (change > 0)
+            {
+                return $", up {change} daily";
+            }
+
+            return change < 0 ? $", down {-change} daily" : string.Empty;
+        }
+
+        /// <summary>
         /// The settlement menu's people panel: notables and parties at this location. Space
         /// on a person opens their portrait context menu and invokes its first action —
         /// Conversation (decompile-verified population order) — so Space means "talk".
@@ -39,15 +54,7 @@ namespace BannerlordAccess.Narration
                         string text = $"{label} {Val(valueProperty)}";
                         if (changeProperty != null)
                         {
-                            int change = ReflectionAccess.ReadProperty<int>(viewModel, changeProperty, log);
-                            if (change > 0)
-                            {
-                                text += $", up {change} daily";
-                            }
-                            else if (change < 0)
-                            {
-                                text += $", down {-change} daily";
-                            }
+                            text += DailyChange(ReflectionAccess.ReadProperty<int>(viewModel, changeProperty, log));
                         }
 
                         return text;

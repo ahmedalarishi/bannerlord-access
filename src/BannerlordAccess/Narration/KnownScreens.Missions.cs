@@ -660,7 +660,10 @@ namespace BannerlordAccess.Narration
             // controls (status, dice, rules, forfeit) are the list behind Slash. The
             // turn text re-announces on every switch with the board changes since the
             // last announcement (the opponent's move made audible); Escape is the
-            // game's forfeit, with its confirm inquiry.
+            // game's forfeit, with its confirm inquiry. Round 90 (user report): the turn
+            // switches no longer repeat the screen's title ("Board game. Opponent's Turn.
+            // You moved from C2 to B2."); the title stays at the start, on Home, and on
+            // the controls list's header.
             registry.Register(
                 "SandBox.ViewModelCollection.BoardGame.BoardGameVM",
                 new ScreenDescriptor("Board game")
@@ -668,6 +671,7 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "TurnOwnerText" },
                     AnnounceBody = BoardGameNarration.AnnounceBody,
                     ReannounceOnPropertyChange = new[] { "TurnOwnerText", "DiceResult" },
+                    ReannounceOmitsScreenName = true,
                     AttachHint = BoardGameNarration.Hint,
                     CustomGridSource = BoardGameNarration.CreateGrid,
                     CustomListSource = BoardGameNarration.CreateSource,

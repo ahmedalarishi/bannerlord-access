@@ -170,6 +170,17 @@ namespace BannerlordAccess.Narration
         public bool ReannounceRestartsScreen { get; set; }
 
         /// <summary>
+        /// A declared change speaks only the new content, without the screen's name: the
+        /// player never left the screen, so its title is noise on every change (round 90,
+        /// the board game's "Board game. Opponent's Turn. You moved from C2 to B2." on
+        /// every move). The name stays in the attach announcement, the header (Home, or Up
+        /// past the first row), and the restore after a popup closes. Requires
+        /// ReannounceOnPropertyChange; contradicts ReannounceRestartsScreen, which speaks
+        /// the whole screen as at attach.
+        /// </summary>
+        public bool ReannounceOmitsScreenName { get; set; }
+
+        /// <summary>
         /// Leave Enter entirely to the game on this screen (it already maps Confirm to
         /// something like stage-advance); item activation then lives on Space only.
         /// </summary>
@@ -610,6 +621,16 @@ namespace BannerlordAccess.Narration
             if (ReannounceRestartsScreen && ReannounceOnPropertyChange.Count == 0)
             {
                 Problem("ReannounceRestartsScreen needs ReannounceOnPropertyChange; no change would ever restart the screen.");
+            }
+
+            if (ReannounceOmitsScreenName && ReannounceOnPropertyChange.Count == 0)
+            {
+                Problem("ReannounceOmitsScreenName needs ReannounceOnPropertyChange; no change is ever re-announced.");
+            }
+
+            if (ReannounceOmitsScreenName && ReannounceRestartsScreen)
+            {
+                Problem("ReannounceOmitsScreenName contradicts ReannounceRestartsScreen, which speaks the whole screen as at attach.");
             }
 
             if (ChildViewModelProperties.Count > 0 && ReannounceOnPropertyChange.Count == 0

@@ -477,10 +477,18 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>Screen name, body properties (read live), tab state, then the usage hint.</summary>
-        private List<string> BuildAttachParts(NarrationContext context, bool includeHint = true)
+        /// <summary>
+        /// Screen name, body properties (read live), tab state, then the usage hint. A
+        /// re-announcement of changed content may leave the name out (ReannounceOmitsScreenName).
+        /// </summary>
+        private List<string> BuildAttachParts(NarrationContext context, bool includeHint = true, bool includeScreenName = true)
         {
-            var parts = new List<string> { context.Descriptor.ScreenName };
+            var parts = new List<string>();
+            if (includeScreenName)
+            {
+                parts.Add(context.Descriptor.ScreenName);
+            }
+
             foreach (string propertyName in context.Descriptor.AnnounceProperties)
             {
                 string name = propertyName;

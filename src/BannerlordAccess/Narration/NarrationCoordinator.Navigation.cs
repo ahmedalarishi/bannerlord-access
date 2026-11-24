@@ -271,8 +271,27 @@ namespace BannerlordAccess.Narration
             {
                 if (context.Descriptor.AdjustRebuildsList && context.Source != null)
                 {
-                    // The list now shows a different level; browsing restarts fresh.
-                    context.Navigator = new ListNavigator(context.Source);
+                    // The list now shows a different level; browsing restarts fresh, at
+                    // the header unless the source names the row to stand on (Left out
+                    // of a clan panel returns to the row it opened from).
+                    ListSource source = context.Source;
+                    int previous = context.Navigator.CurrentIndex;
+                    context.Navigator = new ListNavigator(source);
+                    int focus = source.FocusIndexAfterRebuild == null
+                        ? -1
+                        : ReflectionAccess.Guard(_log, "focus after rebuild", -1, () => source.FocusIndexAfterRebuild(previous));
+                    if (focus >= 0 && context.Navigator.TryFocusIndex(focus))
+                    {
+                        // A value changed in place speaks for itself; a return to another
+                        // row reads that row, after whatever the source said.
+                        string announcement = newValueText.Length == 0
+                            ? context.Navigator.ReadCurrent()
+                            : focus == previous
+                                ? newValueText
+                                : ComposeParts(new List<string> { newValueText, context.Navigator.ReadCurrent() });
+                        _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
+                        return;
+                    }
                 }
 
                 _screenReader.Announce(newValueText, AnnouncementPriority.Interrupt);
@@ -593,6 +612,17 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private void InvokeItemFocusMethod(NarrationContext context)
         {
+            if (context.Source?.FocusAt != null && context.Navigator != null && context.Navigator.CurrentIndex >= 0)
+            {
+                ListSource source = context.Source;
+                int index = context.Navigator.CurrentIndex;
+                ReflectionAccess.Guard(_log, "row focus", false, () =>
+                {
+                    source.FocusAt(index);
+                    return true;
+                });
+            }
+
             string? method = context.Descriptor.ItemFocusMethod;
             if (method == null || context.Source?.ItemAt == null || context.Navigator == null
                 || context.Navigator.CurrentIndex < 0)

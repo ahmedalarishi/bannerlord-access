@@ -83,7 +83,7 @@ cached.
 | `KnownScreens.Trade.cs` | Inventory in trade, loot, stash modes; barter |
 | `KnownScreens.Settlement.cs` | Settlement panel, recruitment, encounter panel, arena leaderboard |
 | `KnownScreens.Journal.cs` | Quest journal, save and load |
-| `KnownScreens.Clan.cs` | Clan screen and its card popup |
+| `KnownScreens.Clan.cs`, `KnownScreens.ClanPanels.cs` | Clan screen, each row's right-hand panel, and its card popup |
 | `KnownScreens.Encyclopedia.cs` | Home, lists, pages, bookmarks, search |
 | `KnownScreens.CharacterSheet.cs` | Character sheet and perk choice |
 | `KnownScreens.Party.cs` | Party screen, upgrades, prisoners |
@@ -116,7 +116,14 @@ cached.
   tests beside the navigation ones).
 - Something spoken twice or cut off: `Services/NarrationScheduler.cs` (dedup) and the
   announcement priority at the call site. An overlay that repeats itself on every screen
-  change (tutorial hints): `ScreenDescriptor.OverlayQuietOnRepeat`.
+  change (tutorial hints): `ScreenDescriptor.OverlayQuietOnRepeat`. A screen that repeats
+  its own title on every change of content (the board game's turns):
+  `ScreenDescriptor.ReannounceOmitsScreenName`.
+- A list with a second level (Right opens a row's details, Left comes back): set
+  `AdjustRebuildsList` and build the source with `PanelRow.ToSource`; its
+  `focusIndexAfterRebuild` returns the cursor to the row a panel opened from, and a
+  row's `Focus` selects it in the game as the cursor lands on it. The clan screen is
+  the full example.
 - A key press that does nothing silently on a row: give the source an
   `activationRefusalAt` (`ListSource`) that says why — "No action here." where the
   sighted screen has no button, the game's own reason where it disables one.

@@ -99,8 +99,7 @@ namespace BannerlordAccess.Narration
                     && IsAutoPopupOf(autoPopupHost, currentTop)
                     && IsDeclaredChange(currentTop.Descriptor, propertyName))
                 {
-                    _screenReader.Announce(
-                        ComposeParts(BuildAttachParts(currentTop, includeHint: false)), AnnouncementPriority.High);
+                    AnnounceChangedContent(currentTop);
                     return;
                 }
             }
@@ -135,9 +134,22 @@ namespace BannerlordAccess.Narration
 
             if (IsDeclaredChange(context.Descriptor, propertyName))
             {
-                // Live content re-read; the usage hint spoke at attach and would be noise here.
-                _screenReader.Announce(
-                    ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.High);
+                AnnounceChangedContent(context);
+            }
+        }
+
+        /// <summary>
+        /// A declared change re-reads the screen's live content. The usage hint spoke at
+        /// attach and would be noise here; so is the screen's name where the descriptor
+        /// says so (ReannounceOmitsScreenName: the board game's turn switches).
+        /// </summary>
+        private void AnnounceChangedContent(NarrationContext context)
+        {
+            string text = ComposeParts(BuildAttachParts(
+                context, includeHint: false, includeScreenName: !context.Descriptor.ReannounceOmitsScreenName));
+            if (text.Length > 0)
+            {
+                _screenReader.Announce(text, AnnouncementPriority.High);
             }
         }
 

@@ -265,19 +265,10 @@ namespace BannerlordAccess.Narration
                 flat.Add((traits.Count == 0 ? "Traits, none" : "Traits", null, "info"));
                 foreach (object trait in traits)
                 {
-                    string? id = ReflectionAccess.ReadProperty<string>(trait, "TraitId", log);
-                    if (!string.IsNullOrWhiteSpace(id))
+                    string? row = DescribeTrait(trait, log);
+                    if (row != null)
                     {
-                        int value = ReflectionAccess.ReadProperty<int>(trait, "Value", log);
-                        string row = $"{Services.CamelCase.Split(id!)} {value}";
-                        // The trait's hover tooltip: v1.5.7 made it a delegate-based
-                        // tooltip (the level's name, the description, then each effect
-                        // with its bonus — CampaignUIHelper.GetTraitEffectTooltip), read
-                        // through the game's own delegate like every other tooltip.
-                        string? tooltip = TooltipReader.ReadBasicTooltip(
-                            ReflectionAccess.ReadProperty<object>(trait, "Hint", log), log);
-                        flat.Add((string.IsNullOrWhiteSpace(tooltip) ? row : $"{row}. {tooltip}",
-                            null, "info"));
+                        flat.Add((row, null, "info"));
                     }
                 }
 
@@ -449,6 +440,28 @@ namespace BannerlordAccess.Narration
 
                     return null;
                 });
+        }
+
+        /// <summary>
+        /// One trait row (EncyclopediaTraitItemVM, shared by the character sheet, the clan
+        /// member panel and the encyclopedia): "Mercy 1", then the trait's hover tooltip —
+        /// v1.5.7 made it a delegate-based tooltip (the level's name, the description,
+        /// then each effect with its bonus — CampaignUIHelper.GetTraitEffectTooltip), read
+        /// through the game's own delegate like every other tooltip. Null without an id.
+        /// </summary>
+        internal static string? DescribeTrait(object trait, Services.LogService log)
+        {
+            string? id = ReflectionAccess.ReadProperty<string>(trait, "TraitId", log);
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                return null;
+            }
+
+            int value = ReflectionAccess.ReadProperty<int>(trait, "Value", log);
+            string row = $"{Services.CamelCase.Split(id!)} {value}";
+            string? tooltip = TooltipReader.ReadBasicTooltip(
+                ReflectionAccess.ReadProperty<object>(trait, "Hint", log), log);
+            return string.IsNullOrWhiteSpace(tooltip) ? row : $"{row}. {tooltip}";
         }
 
         /// <summary>

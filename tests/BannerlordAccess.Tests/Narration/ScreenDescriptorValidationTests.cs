@@ -240,6 +240,22 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void OmittingTheNameOnChangesNeedsDeclaredChanges_AndContradictsARestart()
+        {
+            var descriptor = ListScreen();
+            descriptor.ReannounceOmitsScreenName = true;
+
+            Assert.Contains(Problems(descriptor), p => p.Contains("ReannounceOmitsScreenName"));
+
+            descriptor.ReannounceOnPropertyChange = new[] { "TurnOwnerText" };
+            Assert.Empty(Problems(descriptor));
+
+            // A restart re-announces the whole screen as at attach, name included.
+            descriptor.ReannounceRestartsScreen = true;
+            Assert.Contains(Problems(descriptor), p => p.Contains("ReannounceOmitsScreenName"));
+        }
+
+        [Fact]
         public void QuietOnRepeatIsAnOverlayOption()
         {
             var descriptor = ListScreen();

@@ -132,6 +132,17 @@ namespace BannerlordAccess.Abstractions.Adapters
             return Math.Abs(playerLook.AngleBetween(otherLook) * (180f / (float)Math.PI)) > FacingRuleDegrees;
         }
 
+        /// <summary>
+        /// Each distinct "is using" line once per session (round 90: re-logged on every
+        /// half-second status read, it filled 26,323 of 27,732 lines of one session's log
+        /// and pushed the session before it out of rotation). Capped so a long session
+        /// cannot grow it without bound.
+        /// </summary>
+        private static readonly System.Collections.Generic.HashSet<string> LoggedUses =
+            new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
+
+        private const int LoggedUsesCap = 512;
+
         private static void LogUsedObject(Agent agent, LogService log)
         {
             UsableMissionObject? used = agent.CurrentlyUsedGameObject;
@@ -144,7 +155,13 @@ namespace BannerlordAccess.Abstractions.Adapters
             string loop = ReflectionAccess.ReadProperty<string>(used, "LoopStartAction", log) ?? string.Empty;
             string right = ReflectionAccess.ReadProperty<string>(used, "RightHandItem", log) ?? string.Empty;
             string left = ReflectionAccess.ReadProperty<string>(used, "LeftHandItem", log) ?? string.Empty;
-            log.Debug($"Character '{agent.Name}' is using {kind} (animation '{loop}', right hand '{right}', left hand '{left}').");
+            string line = $"Character '{agent.Name}' is using {kind} (animation '{loop}', right hand '{right}', left hand '{left}').";
+            if (LoggedUses.Count >= LoggedUsesCap || !LoggedUses.Add(line))
+            {
+                return;
+            }
+
+            log.Debug(line);
         }
     }
 }

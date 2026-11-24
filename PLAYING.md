@@ -479,9 +479,11 @@ itself is under the arrow keys:
   game's confirmation; Escape does the same from anywhere). Slash again returns to
   the board, where your square is remembered.
 
-After each turn the screen re-announces itself with what changed on the board, so
-the opponent's move is never silent: "Board game. Your turn. Opponent moved from B2
-to B3." Captures are announced the same way ("Your pawn at C3 was captured").
+After each turn the new turn is announced with what changed on the board, so the
+opponent's move is never silent: "Your turn. Opponent moved from B2 to B3." Captures
+are announced the same way ("Your pawn at C3 was captured"). The screen's title,
+"Board game", is said when the board opens, on Home, and at the top of the controls
+list, not on every turn.
 
 Not covered yet: Seega's blocked-pawn stage (when you have no legal move the game
 lets you remove a pawn of the opponent's by clicking it), and stacked pawns in
@@ -580,35 +582,60 @@ which part of the screen you are in:
   Caravans, and Garrisons; Fiefs holds Fiefs and Castles; Income holds Workshops,
   Supporters, and Alleys.
 
-Family members and companions read their full detail, including their skills and
-traits: "Polmarc, Near Hideout, skills: One Handed 25, Bow 40, traits: Mercy 1".
-Other entries read their name plus details, for example a party's size and
-whereabouts or a workshop's location and income.
+Each entry reads what the game's list shows for it: a family member or companion
+their name and what they are doing ("Gudra, In your party"), a party its size and
+whereabouts, a fief its profit, a workshop or alley its location and income, a
+supporter group its influence. Since version 1.5.7 you are listed in the Family
+section yourself. At the end of the Parties part, a "Create New Party" row opens the
+game's list of companions who could lead a new party.
 
-Space acts on the focused entry where the game offers an action:
+The screen works like the sighted one: the entry you are on is selected in the game,
+and its details and buttons sit in a panel of their own. Press Right to open the
+panel of the entry you are on, and Left to come back to the same entry. In a panel:
+
+- A family member or companion: their name with how they are related to you, any
+  fief they govern, where they are, the buttons the game shows for them (Talk when
+  they are in your party, Recall to your party when they are elsewhere, Show on map
+  when the map can show them, Change name for family members), then their traits
+  with what each does and all their skills.
+- A party, caravan, or garrison: its name and size, its troop types ("Infantry 8,
+  Ranged 3, Cavalry 1, Horse archers 0"), its heroes, the role rows, the wage, the
+  switches, and Change leader.
+- A town or castle: its governor, its stats with their daily trend ("Loyalty: 54,
+  down 1 daily"), its profit lines, its villages, notables and the clan members
+  there, then Send members and Assign or Change governor.
+- A workshop: its stats, inputs and outputs, the warehouse switch, the share of its
+  output it stores, the warehouse's capacity, and Manage workshop.
+- An alley: its stats and Manage alley. A supporter group: its influence bonus and
+  its members.
+
+Switches read "on" or "off"; Space flips them and says the new state. A party's
+switches are the game's: allow joining other armies, allow raiding villages, allow
+donating troops to garrisons, and for garrisons auto recruitment. On the wage limit
+row, Left and Right move the limit by 50 and Space switches it between a limit and
+unlimited; on the workshop's stored-output row, Left and Right change the share. On
+those two rows Left changes the value, so move to another row first to go back.
+
+Role rows (quartermaster, scout, engineer, and surgeon) read as "Scout: Ellea" with
+the role's current effects. A role no one holds is covered by the party leader, and
+reads that way: "Surgeon: not assigned, Polmarc by default". Press Space on a role
+row to open the game's list of candidates for it. Each candidate reads their relevant
+skill and what they would do in the role, for example "Gudra, Medicine 62. Effects:
++6% healing rate. Perks: No perks"; "No Assignee" clears the role. Space selects,
+Enter assigns, Escape cancels; the role row then reads its new holder.
+
+Space also works on the entries themselves, for the main button of each:
 
 - On a family member or companion: talk to them (when they are with you or nearby).
 - On a party, caravan, or garrison: change its leader.
 - On a fief: send clan members there.
 - On a workshop or alley: manage it.
 
-The game's clan actions work on the entry selected on screen, so Space first selects
-the entry you are on, just as clicking it would, then acts. Where the game shows no
-button, Space says "No action here.": your own party has no Change Leader button
-(you always lead it; only parties led by companions, and caravans, get one), you
-cannot talk to yourself, and headers and money rows have no action. Where the game
-shows a button but disables it, Space speaks the game's reason. Since version 1.5.7
-you are listed in the Family section yourself.
-
-Under each of your own parties, its role rows follow: quartermaster, scout, engineer,
-and surgeon, each read as "Scout: Ellea" with the role's current effects. A role no
-one holds is covered by the party leader, and reads that way: "Surgeon: not assigned,
-Polmarc by default". Press Space on a role row to open the game's list of candidates
-for it (this replaced the old Left and Right cycling when the game changed in version
-1.5.7; Left and Right now just remind you). Each candidate reads their relevant skill
-and what they would do in the role, for example "Gudra, Medicine 62. Effects: +6%
-healing rate. Perks: No perks"; "No Assignee" clears the role. Space selects, Enter
-assigns, Escape cancels; the role row then reads its new holder.
+Where the game shows no button, Space says "No action here.": your own party has no
+Change Leader button (you always lead it; only parties led by companions, and
+caravans, get one), you cannot talk to yourself, and headers, money rows and the
+details in a panel have no action. Where the game shows a button but disables it,
+Space speaks the game's reason.
 
 Actions that need a choice open the game's selection popup, which reads its question
 and browses as a list of candidates, each with what the game shows on its card.
@@ -905,13 +932,16 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
-- In a tavern: the board game from the seat (sit in the board game seat, Apostrophe
-  to the host, F, then "That looks good, let's play!"); Characters statuses
-  ("walking" only for people moving, "sitting" for the seated host); doors read as
-  "Center, door". On the clan screen: Space on your own party or your own name says
-  "No action here.". Elsewhere: encyclopedia facts read "Culture: Khuzait", saves
-  read "Level: 2, Day: 1", the character sheet's role row reads "Surgeon", and a
-  skill's details say "Governed by Vigor".
+- The clan screen's panels: Right on a member, a party, a fief, a workshop, an
+  alley or a supporter group, the buttons and switches in each, the wage limit, the
+  governor button, "Create New Party", and Left returning to the same entry.
+- In a board game: the turns announced without the "Board game" title. In a tavern,
+  your own seat no longer reads "occupied" once you sit in it.
+- From the round before: on the clan screen, Space on your own party or your own
+  name says "No action here."; encyclopedia facts read "Culture: Khuzait"; the
+  character sheet's role row reads "Surgeon" and a skill's details say "Governed by
+  Vigor". (The board game from the seat, the statuses while cycling, "Center, door"
+  and the new save line were confirmed in the field.)
 
 - After the game's update to version 1.5.7: the campaign start screen (Sandbox from
   the main menu: Space on a start, Enter, the advanced options with Left, Right,
@@ -956,8 +986,8 @@ Everything else in this guide has been played through and confirmed.
 - In board games: Seega's blocked-pawn removal stage and Puluc's stacked pawns.
 - Persuasion's progress pips (how many arguments have landed) are not counted yet;
   the per-argument chances and the last verdict are.
-- The clan screen's remaining extras: renaming, the banner button, creating a new
-  party, and warehouse controls.
+- The clan screen's remaining extras: renaming the clan and the banner button, the
+  party troop lists behind each troop type, and sorting the lists.
 - Spectator controls after falling in battle.
 - Terrain inside missions (slopes, water, footing) is not read yet; the map lookup
   covers the campaign map only.

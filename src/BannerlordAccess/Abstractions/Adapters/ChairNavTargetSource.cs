@@ -96,11 +96,15 @@ namespace BannerlordAccess.Abstractions.Adapters
             return false;
         }
 
+        /// <summary>
+        /// Someone else sits here. The player's own seat is not "occupied" (round 90, field
+        /// log: after sitting down the player heard "Reached Board game seat, occupied").
+        /// </summary>
         private static bool IsOccupied(UsableMachine machine)
         {
             foreach (StandingPoint point in machine.StandingPoints)
             {
-                if (point.HasUser)
+                if (point.HasUser && point.UserAgent?.IsMainAgent != true)
                 {
                     return true;
                 }
