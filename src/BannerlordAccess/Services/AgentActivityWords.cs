@@ -94,11 +94,30 @@ namespace BannerlordAccess.Services
             return moving && behaviorTypeName == "WalkingBehavior" ? Describe(behaviorTypeName) : null;
         }
 
-        /// <summary>"Sarkan is busy, playing a board game." — or just "is busy" when the activity has no words.</summary>
+        /// <summary>
+        /// "Sarkan is busy, playing a board game." — or just "is busy" when the activity has
+        /// no words, or when the activity itself is "busy" (round 92, from the field log:
+        /// "Tavern Keeper is busy, busy.").
+        /// </summary>
         public static string DescribeBusy(string name, string? activity)
         {
-            return string.IsNullOrWhiteSpace(activity) ? $"{name} is busy." : $"{name} is busy, {activity}.";
+            return string.IsNullOrWhiteSpace(activity) || IsBusy(activity)
+                ? $"{name} is busy."
+                : $"{name} is busy, {activity}.";
         }
+
+        /// <summary>
+        /// The Apostrophe list's status beside what F does (round 92, the user's choice): the
+        /// status "busy" (working at something) clashed with the talk note "busy" (not now),
+        /// so a person F can talk to drops it — "Tavern Keeper, Talk". Any other status stays,
+        /// and a person F cannot talk to keeps "busy".
+        /// </summary>
+        public static string? StatusBesideAction(string? status, bool talkable)
+        {
+            return talkable && IsBusy(status) ? null : status;
+        }
+
+        private static bool IsBusy(string? words) => string.Equals(words?.Trim(), Busy, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>
         /// The game only talks within two meters; the prompt vanishes beyond. Close by

@@ -81,5 +81,35 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal(expected, AgentActivityWords.DescribeState(behavior, sitting, usingObject, moving));
         }
+
+        /// <summary>
+        /// Round 92, from the field log: F at the tavern keeper said "Tavern Keeper is busy,
+        /// busy. Come around to face them." — her status IS "busy" (working at the bar), and
+        /// the refusal said it again.
+        /// </summary>
+        [Fact]
+        public void AStatusThatIsBusy_IsNotSaidTwice()
+        {
+            Assert.Equal("Tavern Keeper is busy.", AgentActivityWords.DescribeBusy("Tavern Keeper", "busy"));
+            Assert.Equal("Tavern Keeper is busy. Come around to face them.",
+                AgentActivityWords.BusyFromBehind("Tavern Keeper", "busy"));
+        }
+
+        /// <summary>
+        /// Round 92, the user's choice: in the Apostrophe list "busy" as a status (working at
+        /// something) clashed with "busy" as the talk note (not now) — "Tavern Keeper, busy,
+        /// Talk". A person F can talk to drops the status "busy"; other statuses stay, and a
+        /// person F cannot talk to keeps it.
+        /// </summary>
+        [Theory]
+        [InlineData("busy", true, null)]
+        [InlineData("Busy", true, null)]
+        [InlineData("sitting", true, "sitting")]
+        [InlineData("busy", false, "busy")]
+        [InlineData(null, true, null)]
+        public void BesideAnAction_TheStatusBusyGoes(string? status, bool talkable, string? expected)
+        {
+            Assert.Equal(expected, AgentActivityWords.StatusBesideAction(status, talkable));
+        }
     }
 }

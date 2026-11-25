@@ -138,7 +138,8 @@ cached.
 - What the player hears when looking at something in a scene, or in the Apostrophe
   and Semicolon list: the game's own prompt, read by `FocusPromptReader` and spoken by
   `FocusPromptComposer` (write the wording test there); seats and doors are named by
-  `SceneObjectIdentity`; ", busy" follows `TalkRule.ReadsBusy`.
+  `SceneObjectIdentity`; ", busy" follows `TalkRule.ReadsBusy`, and in the ring a
+  person F can talk to drops the status "busy" (`AgentActivityWords.StatusBesideAction`).
 - A long row whose disabled reason gets lost at the end: give the source a
   `detailsAt` (`ListSource.DetailsAt`); the list reads the name, the disabled reason,
   then the details, and Space on a disabled row says only the name and the reason.

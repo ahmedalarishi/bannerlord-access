@@ -203,7 +203,7 @@ Your character moves with W A S D relative to where the camera faces, so turning
 - When you look straight at an item, an interactable object, or a person, you hear the game's own prompt for it: what it is, then what F does, the two lines a sighted player sees over it. For example "Game Host, Talk", "Chair, Sit" (or "Get Up" while you sit in it), "Center, door" (a door's action is where it leads), "Bodkin Arrows, 23 of 30, Fill", "Hunting Bow, Equip, Hold F Select Item to Replace", "Horse, Mount" or "Horse, Riding Skill Not Adequate To Mount". F is the game's own interact key, so it is not repeated before each action; a held F still says "Hold F". A seat someone is in names them: "Chair, occupied by Townsman". While a screen is open (a conversation, the pause menu) the scene's prompts stay quiet.
 - The game talks to a person only within two meters, and while they sit or work at something only when you face them rather than stand behind them. A person you could talk to but not from where you stand reads "Sarkan, busy" instead of "Talk"; an enemy or someone in battle gets no "busy". A thing the game offers no action on right now reads "not available", for example "Center, door, not available" while you sit. F on a refused person says why: "Tavern Keeper is too far to talk to, 2.4 meters." (the limit is two meters, so the tenth is spoken while it matters), "Sarkan is busy, sitting. Come around to face them.", or "cannot be talked to right now" for the rare cases the game forbids outright. F on anything else that does nothing repeats its name with the game's own reason ("Bodkin Arrows, 23 of 30, Quiver is empty"), or "not available". When F is about to act, nothing extra is said.
 - F with nothing in focus sits you on the nearest seat within reach, the seat you navigated to first, without having to look down at it. "The seat is taken." and "The seat is out of reach. Step closer." are the refusals; with no seat near at all F says "Nothing to interact." Standing up is F again, as the game has it, and that press only stands you up: it no longer sits you straight back down.
-- Apostrophe and Semicolon: choose what F acts on. They cycle through everything within reach right now, nearest first: people close enough to talk to (with what they are doing), seats, and doors, each with what F does to it, from the game's own prompt: "Chair, Sit, 1 of 3", "Game Host, sitting, Talk, 2 of 3", "Center, door, 3 of 3". A door says where it leads first, then that it is a door. Someone sitting or working whom you are not facing is listed with the reason: "Tavern Keeper, busy, come around to face them". F then acts on the chosen one through the game's own interaction: you sit on that seat, talk to that person, or walk through that door, whatever the camera happens to look at. With nothing chosen, F is the game's normal key as above. While you sit in a chair, the list holds the people around you, and F with one of them chosen talks to them from the seat (the game allows that from chairs, and the tavern board game needs it); with nobody chosen, F stands you up. If the chosen thing is out of reach by the time you press F, it says "Chair is no longer in reach."; when nothing is near, "Nothing to interact with nearby." Items are not in this list: P picks them up.
+- Apostrophe and Semicolon: choose what F acts on. They cycle through everything within reach right now, nearest first: people close enough to talk to (with what they are doing), seats, and doors, each with what F does to it, from the game's own prompt: "Chair, Sit, 1 of 3", "Game Host, sitting, Talk, 2 of 3", "Center, door, 3 of 3". A door says where it leads first, then that it is a door. Someone sitting or working whom you are not facing is listed with the reason: "Tavern Keeper, busy, come around to face them"; once you face her she reads "Tavern Keeper, Talk", since "busy" in this list only ever means not now. F then acts on the chosen one through the game's own interaction: you sit on that seat, talk to that person, or walk through that door, whatever the camera happens to look at. With nothing chosen, F is the game's normal key as above. While you sit in a chair, the list holds the people around you, and F with one of them chosen talks to them from the seat (the game allows that from chairs, and the tavern board game needs it); with nobody chosen, F stands you up. If the chosen thing is out of reach by the time you press F, it says "Chair is no longer in reach."; when nothing is near, "Nothing to interact with nearby." Items are not in this list: P picks them up.
 - P: pick up the nearest item within reach, about 3 meters. No aiming needed.
 - B: wield the next weapon you are carrying. Use this after picking things up, because picked weapons go to your back or belt, not your hands.
 - Q: read your hands and inventory, for example "Wielding Practice Sword. Offhand: Board Shield. Carrying: Wooden Sword."
@@ -950,7 +950,10 @@ the parts to try first, newest first:
   reason; nothing spoken about the scene while a conversation or the pause menu is
   open.
 - Apostrophe and Semicolon saying what F does with each choice ("Chair, Sit",
-  "Game Host, sitting, Talk"), and the reason for someone busy from behind.
+  "Game Host, sitting, Talk", "Tavern Keeper, Talk" when you face her), and the
+  reason for someone busy from behind ("Tavern Keeper, busy, come around to face
+  them"); F at her from behind saying "Tavern Keeper is busy. Come around to face
+  them." once, not "busy, busy".
 - Escape in a conversation opening the pause menu, which speaks; closing it returns
   to the conversation.
 - A greyed-out candidate in the clan's selection popup saying "disabled" and the
@@ -975,11 +978,11 @@ the parts to try first, newest first:
   (Party roles through the candidate list, a travel event's outcomes with their
   chances, and traits with their effects were confirmed in the field.)
 
-- In taverns: Apostrophe and Semicolon cycling what F can act on, then F on the
-  chosen seat, person or door; standing up with F and staying up; "The seat is
-  taken." beside an occupied seat and ", reserved" on a seat someone is walking to;
-  Mu Torere as a three by three with "B2, center"; a two dimensional board with
-  edges on both axes; a dice game; and Konane's removal opening.
+- In taverns: F on a chosen door; "The seat is taken." beside an occupied seat and
+  ", reserved" on a seat someone is walking to; a two dimensional board with edges on
+  both axes; a dice game; and Konane's removal opening. (The list itself, F sitting
+  on a chosen seat and talking to a chosen person, standing up with F and staying up,
+  and Mu Torere as a three by three with "B2, center" were confirmed in the field.)
 - A troop's encyclopedia page: the "Upgrades to" and "Upgrades from" rows, and
   Ctrl plus Period on a prisoner row (the page opens, or the mod says why not).
 - The map lookup's newest shape: the one-line readout after a pan, Period's details

@@ -44,7 +44,6 @@ namespace BannerlordAccess.Hooks
         // The SandBox chair's standing point (ChairUsePoint : AnimationPoint), matched by
         // name so the mod keeps zero SandBox references.
         private const string ChairUsePointTypeName = "ChairUsePoint";
-        private const string ChairTypeName = "Chair";
         private const float SeatReachMeters = 2.5f;
         private static readonly TimeSpan FocusRepeatWindow = TimeSpan.FromSeconds(1.5);
 
@@ -1496,7 +1495,7 @@ namespace BannerlordAccess.Hooks
             foreach (GameEntity entity in entities)
             {
                 UsableMachine? machine = entity.GetFirstScriptOfType<UsableMachine>();
-                if (machine == null || machine.GetType().Name != ChairTypeName)
+                if (machine == null || !SceneObjectIdentity.IsChair(machine))
                 {
                     continue;
                 }

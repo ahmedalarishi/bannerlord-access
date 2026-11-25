@@ -52,15 +52,16 @@ namespace BannerlordAccess.Abstractions.Adapters
                     }
 
                     string name = string.IsNullOrWhiteSpace(agent.Name) ? "Someone" : agent.Name;
-                    string? action = verdict == TalkVerdict.BusyFromBehind
-                        ? AgentActivityWords.BusyReason
-                        : PromptAction(player, agent, interactKey, name, log);
+                    bool talkable = verdict == TalkVerdict.Possible;
+                    string? action = talkable
+                        ? PromptAction(player, agent, interactKey, name, log)
+                        : AgentActivityWords.BusyReason;
                     found.Add(new NearbyInteractable(
                         $"agent:{agent.Index}",
                         name,
                         meters,
                         agent,
-                        status: AgentStatusReader.DescribeStatus(agent, log),
+                        status: AgentActivityWords.StatusBesideAction(AgentStatusReader.DescribeStatus(agent, log), talkable),
                         action: action));
                 }
                 catch (Exception exception)
