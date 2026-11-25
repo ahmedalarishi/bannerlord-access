@@ -68,7 +68,9 @@ Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gamep
 
 Dialogs and popups read themselves out loud, including their buttons. A hint tells you which keys work, for example "Press Enter for Ok."
 
-Conversations: the speaker and their line are read automatically, and re-read as the dialog advances. Browse answers with Up and Down, then press the answer's number (1 through 9) to choose it. Enter or Space is the game's own "continue" when there is nothing to choose.
+Conversations: "Conversation" is said once, when the conversation opens. Every line after that is read automatically as the dialog advances, starting with the speaker's name, for example "Game Host. Greetings, traveler." The first line also ends with the keys that apply to it. Browse answers with Up and Down, then press the answer's number (1 through 9) to choose it. Enter or Space is the game's own "continue" when there is nothing to choose; Up and Down on such a line read it again.
+
+Settlement and encounter menus: "Menu" is said as the menu opens, then its text with the keys after it, for example "Town Center. Galend is governed by Derthert. Up and down browse options, Space selects."
 
 Persuasion: when you try to persuade someone, each argument reads with the same four numbers sighted players see next to it, for example "I can pay you well, success 45%, critical success 5%, failure 40%, critical failure 10%". The hint line says "Persuasion in progress" while an attempt is running, and after an argument it adds the game's verdict on it ("Ineffective!" and the like). Ordinary answers carry no numbers, so nothing changes outside persuasion.
 
@@ -177,7 +179,7 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 
 - Right bracket: select the next target, nearest first. When the route to it bends, the announcement gives the turn first and then the walking total, for example "Ranged Training, path: right, 40 degrees, 8 meters to the turn, 62 meters to go, 2 of 4." When the route is a straight shot, it sounds the classic way: "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4." If no walkable route exists, it says "No walkable path found" after the straight-line reading.
 - Left bracket: previous target.
-- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination, such as "Tavern, door"), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", a seat someone is sitting on says "occupied", and one someone is walking to says "reserved"), Items (weapons lying in the world, by name), and Characters (people nearby, by name, with what they are doing when the game knows: "Game Host, playing a board game", "Townsman, walking" only while they are actually moving, "Guard, patrolling", "Sarkan, sitting", or "Tavern Keeper, busy" for someone working at a cooking fire or the like; someone just standing about has no status). The status is spoken while you cycle and choose; the walking guidance from M, the next-turn announcements and "Reached" use the bare name.
+- Shift plus right or left bracket: switch target category. Categories are Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination, such as "Tavern, door"), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", a seat someone is sitting on names them, "Chair, occupied by Townsman", your own seat says "occupied by you", and one someone is walking to says "reserved"), Items (weapons lying in the world, by name), and Characters (people nearby, by name, with what they are doing when the game knows: "Game Host, playing a board game", "Townsman, walking" only while they are actually moving, "Guard, patrolling", "Sarkan, sitting", or "Tavern Keeper, busy" for someone working at a cooking fire or the like; someone just standing about has no status). The status is spoken while you cycle and choose; the walking guidance from M, the next-turn announcements and "Reached" use the bare name.
 - Quest markers: in towns, villages and castles, the game floats quest icons over the people and places a quest involves, the same icons sighted players see when they hold Alt. Those become the Quest markers category, first in the list, each read with its meaning: "Headman Ruvis, your quest giver", "Gate, part of your quest", "Tavern keeper, quest available", or "main story quest". The category is empty (and skipped) when nothing in the scene has a quest marker.
 - M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again.
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming.
@@ -622,7 +624,13 @@ reads that way: "Surgeon: not assigned, Polmarc by default". Press Space on a ro
 row to open the game's list of candidates for it. Each candidate reads their relevant
 skill and what they would do in the role, for example "Gudra, Medicine 62. Effects:
 +6% healing rate. Perks: No perks"; "No Assignee" clears the role. Space selects,
-Enter assigns, Escape cancels; the role row then reads its new holder.
+Enter assigns and says so, for example "Gudra the Shieldmaiden assigned as Scout.",
+and Escape says "Canceled."; the role row then reads its new holder.
+
+The game lets one hero hold at most two roles in a party. A candidate who already
+holds two reads as disabled, with the game's own reason at the end of the line:
+"This hero is already assigned to the maximum amount of roles allowed." Free one of
+their roles first (open that role and choose someone else or "No Assignee").
 
 Space also works on the entries themselves, for the main button of each:
 
@@ -640,8 +648,9 @@ Space speaks the game's reason.
 Actions that need a choice open the game's selection popup, which reads its question
 and browses as a list of candidates, each with what the game shows on its card.
 Space selects a candidate and reads what the selection will do; Enter confirms it,
-Escape cancels; this is the game's own Done and Cancel. A disabled candidate says
-why.
+Escape cancels; this is the game's own Done and Cancel. When the popup closes you
+hear what happened: "Done." after Enter (a role says who now holds it) and
+"Canceled." after Escape. A disabled candidate says why.
 
 Enter or Escape closes the clan screen itself.
 
@@ -932,12 +941,17 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
-- The clan screen's panels: Right on a member, a party, a fief, a workshop, an
-  alley or a supporter group, the buttons and switches in each, the wage limit, the
-  governor button, "Create New Party", and Left returning to the same entry.
-- In a board game: the turns announced without the "Board game" title. In a tavern,
-  your own seat no longer reads "occupied" once you sit in it.
-- From the round before: on the clan screen, Space on your own party or your own
+- Conversations saying "Conversation" once and then the speaker with each line, the
+  first line ending with its keys; game menus saying "Menu" and then their text.
+- The clan screen's role popup: Enter saying who was assigned, Escape saying
+  "Canceled."; the other selection popups saying "Done." or "Canceled.".
+- In a tavern: seats naming who sits on them ("Chair, occupied by Townsman"), and
+  yours saying "occupied by you".
+- From the round before: the clan screen's member, fief, workshop, alley and
+  supporter panels, the wage limit, and the governor button. (The party panel with
+  its roles, Left back to the same entry, "Create New Party" with its reason, and the
+  board game's turns without the title were confirmed in the field.)
+- Two rounds back: on the clan screen, Space on your own party or your own
   name says "No action here."; encyclopedia facts read "Culture: Khuzait"; the
   character sheet's role row reads "Surgeon" and a skill's details say "Governed by
   Vigor". (The board game from the seat, the statuses while cycling, "Center, door"

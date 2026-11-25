@@ -14,8 +14,8 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// "Ground" by ChairType — decompile-verified). The board game's player seat is the
     /// chair under the entity tagged "gambler_player" (MissionBoardGameLogic.AfterStart);
     /// the host's seat under "gambler_npc" has its standing points disabled for players
-    /// and is skipped like any other seat a player cannot use. Occupied seats say so
-    /// (a standing point with a user), and a seat a character is walking to says
+    /// and is skipped like any other seat a player cannot use. Occupied seats name who
+    /// sits there, "you" included (a standing point's user), and a seat a character is walking to says
     /// "reserved" (UsableMissionObject.HasAIMovingTo — the game refuses the seat to the
     /// player once they arrive; round 78, the user's ask). Re-scans live per query.
     /// </summary>
@@ -68,7 +68,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     string name = SceneObjectWords.DescribeChair(
                         machine.GetDescriptionText(default, player)?.ToString(),
                         HasTagInAncestry(entity, BoardGamePlayerSeatTag),
-                        IsOccupied(machine),
+                        Occupant(machine),
                         IsReserved(machine));
                     into.Add(new NavTarget(
                         $"chair:{origin.x:F0}:{origin.y:F0}:{origin.z:F0}",
@@ -97,20 +97,27 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// Someone else sits here. The player's own seat is not "occupied" (round 90, field
-        /// log: after sitting down the player heard "Reached Board game seat, occupied").
+        /// Who sits here: null when vacant, "you" for the player's own seat, otherwise the
+        /// game's name for the occupant (the standing point's user — the game tracks it
+        /// per point). Round 91, the user's ask: round 90 had left the player's own seat
+        /// out of "occupied"; among many chairs the player wants to know which is theirs.
         /// </summary>
-        private static bool IsOccupied(UsableMachine machine)
+        private static string? Occupant(UsableMachine machine)
         {
             foreach (StandingPoint point in machine.StandingPoints)
             {
-                if (point.HasUser && point.UserAgent?.IsMainAgent != true)
+                if (!point.HasUser)
                 {
-                    return true;
+                    continue;
                 }
+
+                Agent? user = point.UserAgent;
+                return user == null ? string.Empty
+                    : user.IsMainAgent ? SceneObjectWords.You
+                    : user.Name ?? string.Empty;
             }
 
-            return false;
+            return null;
         }
 
         /// <summary>A character is on the way to sit here (the game's own AI reservation on the standing point).</summary>

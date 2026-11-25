@@ -35,6 +35,27 @@ namespace BannerlordAccess.Narration
                 : $"Persuasion in progress, last argument: {verdict!.Trim()}";
         }
 
+        /// <summary>
+        /// Round 91 (field log and the user's ask): each line is read once the game has
+        /// finished building it. MissionConversationVM.Refresh sets IsLoadingOver false,
+        /// then the speaker and DialogText, then the answer list, then IsLoadingOver true
+        /// (decompile-verified, v1.5.7) — so a re-read on DialogText came BEFORE the
+        /// answers existed. The speaker and line are gated on IsLoadingOver and read when
+        /// it turns true; the hint then describes the line's real answers. The screen's
+        /// name is said once, when the conversation opens: every line after that starts
+        /// with the speaker's name.
+        /// </summary>
+        private static readonly string[] SceneConversationLine =
+        {
+            "IsLoadingOver?CurrentCharacterNameLbl", "IsLoadingOver?DialogText",
+        };
+
+        private static readonly string[] MapConversationLine =
+        {
+            "DialogController.IsLoadingOver?DialogController.CurrentCharacterNameLbl",
+            "DialogController.IsLoadingOver?DialogController.DialogText",
+        };
+
         /// <summary>NPC conversations in scenes and on the map, with digit answers and persuasion odds.</summary>
         private static void RegisterConversations(ScreenDescriptorRegistry registry)
         {
@@ -53,12 +74,11 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Map.MapConversation.MapConversationVM",
                 new ScreenDescriptor("Conversation")
                 {
-                    AnnounceProperties = new[]
-                    {
-                        "DialogController.CurrentCharacterNameLbl", "DialogController.DialogText",
-                    },
+                    AnnounceProperties = MapConversationLine,
                     ChildViewModelProperties = new[] { "DialogController" },
-                    ReannounceOnPropertyChange = new[] { "DialogText" },
+                    ReannounceOnPropertyChange = new[] { "IsLoadingOver" },
+                    ScreenNameSpeech = ScreenNameSpeech.OnOpenOnly,
+                    IntroductionWaitsForContent = true,
                     DynamicAttachHint = (viewModel, log) =>
                     {
                         var answers = ReflectionAccess.ReadProperty<object>(
@@ -99,8 +119,10 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Conversation.MissionConversationVM",
                 new ScreenDescriptor("Conversation")
                 {
-                    AnnounceProperties = new[] { "CurrentCharacterNameLbl", "DialogText" },
-                    ReannounceOnPropertyChange = new[] { "DialogText" },
+                    AnnounceProperties = SceneConversationLine,
+                    ReannounceOnPropertyChange = new[] { "IsLoadingOver" },
+                    ScreenNameSpeech = ScreenNameSpeech.OnOpenOnly,
+                    IntroductionWaitsForContent = true,
                     // Lines without choices just continue; Space AND Enter are both the
                     // game's continue keys (verified: ConversationHotKeyCategory), so answers
                     // are chosen by number — activating on Space would skip the voiced reply.

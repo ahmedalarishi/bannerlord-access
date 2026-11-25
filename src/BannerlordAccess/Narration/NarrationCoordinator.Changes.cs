@@ -141,12 +141,32 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// A declared change re-reads the screen's live content. The usage hint spoke at
         /// attach and would be noise here; so is the screen's name where the descriptor
-        /// says so (ReannounceOmitsScreenName: the board game's turn switches).
+        /// says so (ScreenNameSpeech: the board game's turn switches, every conversation
+        /// line). An introduction still waiting for its content (IntroductionWaitsForContent)
+        /// completes on the first change that brings some: the content, then the hint,
+        /// without the name the attach already spoke.
         /// </summary>
         private void AnnounceChangedContent(NarrationContext context)
         {
+            if (context.IntroductionPending)
+            {
+                List<string> content = BuildContentParts(context);
+                if (content.Count == 0)
+                {
+                    return; // still nothing to say; wait for the next change
+                }
+
+                context.IntroductionPending = false;
+                _screenReader.Announce(
+                    ComposeParts(AssembleParts(context, content, includeHint: true, includeScreenName: false)),
+                    AnnouncementPriority.High);
+                return;
+            }
+
             string text = ComposeParts(BuildAttachParts(
-                context, includeHint: false, includeScreenName: !context.Descriptor.ReannounceOmitsScreenName));
+                context,
+                includeHint: false,
+                includeScreenName: context.Descriptor.ScreenNameSpeech == ScreenNameSpeech.Always));
             if (text.Length > 0)
             {
                 _screenReader.Announce(text, AnnouncementPriority.High);

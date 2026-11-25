@@ -671,7 +671,10 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "TurnOwnerText" },
                     AnnounceBody = BoardGameNarration.AnnounceBody,
                     ReannounceOnPropertyChange = new[] { "TurnOwnerText", "DiceResult" },
-                    ReannounceOmitsScreenName = true,
+                    ScreenNameSpeech = ScreenNameSpeech.NotOnChanges,
+                    // Round 91: the turn text arrives after the board loads; the opening
+                    // says "Board game" and the first turn completes it with the hint.
+                    IntroductionWaitsForContent = true,
                     AttachHint = BoardGameNarration.Hint,
                     CustomGridSource = BoardGameNarration.CreateGrid,
                     CustomListSource = BoardGameNarration.CreateSource,

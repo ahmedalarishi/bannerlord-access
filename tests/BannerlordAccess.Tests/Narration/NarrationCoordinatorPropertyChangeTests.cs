@@ -86,7 +86,7 @@ namespace BannerlordAccess.Tests.Narration
                 ListPropertyName = "Cultures",
                 ItemTextProperty = "NameText",
                 ReannounceOnPropertyChange = new[] { "Title" },
-                ReannounceOmitsScreenName = true,
+                ScreenNameSpeech = ScreenNameSpeech.NotOnChanges,
             });
             var stage = new FakeCultureStage { Title = "Your Turn" };
             stage.Cultures.Add(new FakeCulture("Dice", string.Empty));
@@ -100,6 +100,135 @@ namespace BannerlordAccess.Tests.Narration
 
             coordinator.FocusHeader();
             Assert.Equal("Board game. Opponent's Turn", _screenReader.Announced.Last().Text);
+        }
+
+        private void RegisterConversationLike(bool introductionWaits)
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Conversation")
+            {
+                AnnounceProperties = new[] { "Title", "Description" },
+                AttachHint = "Press Enter to continue.",
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ReannounceOnPropertyChange = new[] { "Description" },
+                ScreenNameSpeech = ScreenNameSpeech.OnOpenOnly,
+                IntroductionWaitsForContent = introductionWaits,
+            });
+        }
+
+        /// <summary>
+        /// Round 91, the user's ask for conversations: the speaker's name and the line,
+        /// not "Conversation" before every line — the screen's name once, when it opens.
+        /// Unlike the board game, re-reads drop it too (the arrows on a line without
+        /// answers, and the line above the first answer).
+        /// </summary>
+        [Fact]
+        public void AScreenThatSpeaksItsNameOnlyWhenOpened_DropsItFromChangesAndRereads()
+        {
+            RegisterConversationLike(introductionWaits: false);
+            var line = new FakeCultureStage { Title = "Nogand", Description = "First line." };
+            line.Cultures.Add(new FakeCulture("Let us ride.", string.Empty));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", line);
+            Assert.Equal("Conversation. Nogand. First line. Press Enter to continue.", _screenReader.Announced.Last().Text);
+
+            line.Description = "Second line.";
+            coordinator.OnViewModelPropertyChanged(line, "Description");
+            Assert.Equal("Nogand. Second line.", _screenReader.Announced.Last().Text);
+
+            coordinator.FocusHeader();
+            Assert.Equal("Nogand. Second line.", _screenReader.Announced.Last().Text);
+
+            line.Cultures.Clear(); // a line without answers: the arrows re-read it
+            coordinator.MoveNext();
+            Assert.Equal("Nogand. Second line. Press Enter to continue.", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// Round 91, from the field log: a conversation's movie loads before the game
+        /// fills its first line, so the opening read "Conversation. Press Enter to
+        /// continue." — a hint composed for an answer list the game had not built yet —
+        /// and the line followed separately. The opening now speaks the name alone and
+        /// the first change that brings the line completes it, hint included.
+        /// </summary>
+        [Fact]
+        public void AnIntroductionThatWaitsForContent_SpeaksTheNameFirst_ThenTheContentWithTheHint()
+        {
+            RegisterConversationLike(introductionWaits: true);
+            var line = new FakeCultureStage { Title = string.Empty, Description = string.Empty };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", line);
+            Assert.Equal("Conversation", _screenReader.Announced.Last().Text);
+
+            line.Title = "Game Host";
+            line.Description = "Greetings, traveler.";
+            coordinator.OnViewModelPropertyChanged(line, "Description");
+            Assert.Equal("Game Host. Greetings, traveler. Press Enter to continue.", _screenReader.Announced.Last().Text);
+
+            line.Description = "Very well.";
+            coordinator.OnViewModelPropertyChanged(line, "Description");
+            Assert.Equal("Game Host. Very well.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void AWaitingIntroduction_StaysQuietUntilContentArrives()
+        {
+            RegisterConversationLike(introductionWaits: true);
+            var line = new FakeCultureStage { Title = string.Empty, Description = string.Empty };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", line);
+            int spoken = _screenReader.Announced.Count;
+
+            coordinator.OnViewModelPropertyChanged(line, "Description"); // still nothing to say
+            Assert.Equal(spoken, _screenReader.Announced.Count);
+
+            line.Title = "Game Host";
+            line.Description = "Greetings, traveler.";
+            coordinator.OnViewModelPropertyChanged(line, "Description");
+            Assert.Equal("Game Host. Greetings, traveler. Press Enter to continue.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void AMenuWhoseIntroductionWaits_KeepsItsNameOnLaterChanges()
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Menu")
+            {
+                AnnounceProperties = new[] { "Title", "Description" },
+                AttachHint = "Up and down browse options.",
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ReannounceOnPropertyChange = new[] { "Description" },
+                IntroductionWaitsForContent = true,
+            });
+            var menu = new FakeCultureStage { Title = string.Empty, Description = string.Empty };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", menu);
+            Assert.Equal("Menu", _screenReader.Announced.Last().Text);
+
+            menu.Title = "Town Center";
+            menu.Description = "Galend is governed by Derthert.";
+            coordinator.OnViewModelPropertyChanged(menu, "Description");
+            Assert.Equal(
+                "Town Center. Galend is governed by Derthert. Up and down browse options.",
+                _screenReader.Announced.Last().Text);
+
+            menu.Title = "Backstreet";
+            menu.Description = "You are in the backstreets.";
+            coordinator.OnViewModelPropertyChanged(menu, "Description");
+            Assert.Equal("Menu. Backstreet. You are in the backstreets.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void AScreenThatArrivesWithItsContent_IntroducesItselfWhole()
+        {
+            RegisterConversationLike(introductionWaits: true);
+            var line = new FakeCultureStage { Title = "Game Host", Description = "Greetings, traveler." };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", line);
+
+            Assert.Equal(
+                "Conversation. Game Host. Greetings, traveler. Press Enter to continue.",
+                _screenReader.Announced.Last().Text);
         }
 
         [Fact]

@@ -72,6 +72,10 @@ namespace BannerlordAccess.Input
                 return;
             }
 
+            // Upkeep every frame: a popup the game closed on a key's release is noticed
+            // here, and speaks what its close meant (round 91).
+            _coordinator.Tick();
+
             // Encyclopedia search: Slash opens a session on any encyclopedia page (bare
             // key, verified unbound in every context). Preferred mode gives the REAL
             // search box widget focus: the game consumes typing itself and mutes its
@@ -225,6 +229,12 @@ namespace BannerlordAccess.Input
             else if (_input.IsKeyPressed(Key.Enter) || _input.IsKeyPressed(Key.NumpadEnter))
             {
                 _coordinator.Activate();
+            }
+            else if (_input.IsKeyPressed(Key.Escape))
+            {
+                // Escape stays the game's everywhere (our polling is passive); a popup
+                // that says what its close means is told, to speak it once it closes.
+                _coordinator.NoteEscapePressed();
             }
         }
 

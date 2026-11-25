@@ -81,6 +81,29 @@ namespace BannerlordAccess.Narration
             /// the echo comes from polling the query property instead of key capture.
             /// </summary>
             public bool SearchNativeTyping { get; set; }
+
+            /// <summary>
+            /// The attach found no content yet and spoke only the name; the first declared
+            /// change that brings content completes the introduction (IntroductionWaitsForContent).
+            /// </summary>
+            public bool IntroductionPending { get; set; }
+
+            /// <summary>For an embedded popup: the screen it opened over (its liveness and its rows).</summary>
+            public NarrationContext? Opener { get; set; }
+
+            /// <summary>For an activation popup: the row it was opened from; -1 for auto popups.</summary>
+            public int OpenerIndex { get; set; } = -1;
+
+            /// <summary>What the popup's close will mean, armed by the key the game closes it on.</summary>
+            public PopupClose PendingClose { get; set; }
+        }
+
+        /// <summary>The key a popup's close is waiting on (the game acts on the release).</summary>
+        private enum PopupClose
+        {
+            None,
+            Confirmed,
+            Canceled,
         }
 
         private sealed class OverlayEntry
@@ -211,6 +234,19 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private NarrationContext? AvailableTop()
         {
+            NarrationContext? context = FindAvailableTop();
+            if (context != null)
+            {
+                // Every gesture comes through here: a popup's armed close is forgotten once
+                // the player does anything else on it (Enter and Escape re-arm right after).
+                context.PendingClose = PopupClose.None;
+            }
+
+            return context;
+        }
+
+        private NarrationContext? FindAvailableTop()
+        {
             NarrationContext? focused = Top;
             if (focused == null || focused.IsAvailable())
             {
@@ -236,6 +272,38 @@ namespace BannerlordAccess.Narration
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Per-frame upkeep (NavigationHotkeys calls it every tick while a screen is up):
+        /// contexts whose layer died are purged, which is when a closed popup's outcome
+        /// is spoken — the game closes popups on the key's release, a few frames after
+        /// the press we saw.
+        /// </summary>
+        public void Tick()
+        {
+            PurgeDeadContexts();
+        }
+
+        /// <summary>
+        /// Escape: always the game's own key. A popup that says what its close means
+        /// (PopupCanceledAnnouncement) arms it, to be spoken once the game closes it.
+        /// </summary>
+        public void NoteEscapePressed()
+        {
+            PurgeDeadContexts();
+
+            // The focused top only: an open popup always is, and a screen that attached
+            // silently beneath another must not introduce itself on the key closing it.
+            NarrationContext? context = Top;
+            if (context == null || !context.IsAvailable())
+            {
+                return;
+            }
+
+            context.PendingClose = context.Descriptor.PopupCanceledAnnouncement != null
+                ? PopupClose.Canceled
+                : PopupClose.None;
         }
 
         /// <param name="isNavigationAvailable">
@@ -393,7 +461,22 @@ namespace BannerlordAccess.Narration
 
             _log.Info($"Screen narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
             context.Announced = true;
-            _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
+            List<string> content = BuildContentParts(context);
+            if (descriptor.IntroductionWaitsForContent && content.Count == 0)
+            {
+                // The game fills this screen's text after its movie loads (a conversation's
+                // first line, a game menu's text): the name now, the content and the usage
+                // hint when the content arrives — a hint composed now would describe a
+                // screen the game has not built yet.
+                context.IntroductionPending = true;
+                _screenReader.Announce(descriptor.ScreenName, AnnouncementPriority.High);
+            }
+            else
+            {
+                _screenReader.Announce(
+                    ComposeParts(AssembleParts(context, content, includeHint: true, includeScreenName: true)),
+                    AnnouncementPriority.High);
+            }
 
             // An auto popup may already be showing when the screen opens (a map
             // notification opens the kingdom screen straight onto a decision).
@@ -479,9 +562,21 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Screen name, body properties (read live), tab state, then the usage hint. A
-        /// re-announcement of changed content may leave the name out (ReannounceOmitsScreenName).
+        /// re-announcement of changed content, or a re-read, may leave the name out
+        /// (ScreenNameSpeech).
         /// </summary>
         private List<string> BuildAttachParts(NarrationContext context, bool includeHint = true, bool includeScreenName = true)
+        {
+            return AssembleParts(context, BuildContentParts(context), includeHint, includeScreenName);
+        }
+
+        /// <summary>
+        /// The announcement around content read once by the caller: the announce body may
+        /// consume what it reports (the board game's moves since the last announcement),
+        /// so a caller that inspects the content first must not read it twice.
+        /// </summary>
+        private List<string> AssembleParts(
+            NarrationContext context, List<string> content, bool includeHint, bool includeScreenName)
         {
             var parts = new List<string>();
             if (includeScreenName)
@@ -489,6 +584,31 @@ namespace BannerlordAccess.Narration
                 parts.Add(context.Descriptor.ScreenName);
             }
 
+            parts.AddRange(content);
+            parts.AddRange(context.TabParts);
+            if (includeHint)
+            {
+                string? hint = context.Descriptor.DynamicAttachHint != null
+                    ? ReflectionAccess.Guard<string?>(_log, "dynamic hint", null,
+                        () => context.Descriptor.DynamicAttachHint(context.ViewModel, _log))
+                    : context.Descriptor.AttachHint;
+                if (!string.IsNullOrEmpty(hint))
+                {
+                    parts.Add(hint!);
+                }
+            }
+
+            return parts;
+        }
+
+        /// <summary>Whether a re-read of the screen text (Home, the header, a list-less screen's arrows) speaks the name.</summary>
+        private static bool RereadSpeaksName(NarrationContext context) =>
+            context.Descriptor.ScreenNameSpeech != ScreenNameSpeech.OnOpenOnly;
+
+        /// <summary>The screen's own content, read live: the announce properties (gates honored), then the announce body.</summary>
+        private List<string> BuildContentParts(NarrationContext context)
+        {
+            var parts = new List<string>();
             foreach (string propertyName in context.Descriptor.AnnounceProperties)
             {
                 string name = propertyName;
@@ -522,19 +642,6 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            parts.AddRange(context.TabParts);
-            if (includeHint)
-            {
-                string? hint = context.Descriptor.DynamicAttachHint != null
-                    ? ReflectionAccess.Guard<string?>(_log, "dynamic hint", null,
-                        () => context.Descriptor.DynamicAttachHint(context.ViewModel, _log))
-                    : context.Descriptor.AttachHint;
-                if (!string.IsNullOrEmpty(hint))
-                {
-                    parts.Add(hint!);
-                }
-            }
-
             return parts;
         }
 
@@ -544,9 +651,11 @@ namespace BannerlordAccess.Narration
             {
                 if (!ReflectionAccess.Guard(_log, "context liveness probe", true, _contexts[i].IsAlive))
                 {
-                    _log.Info($"Context purged (owning layer finalized without release): '{_contexts[i].Descriptor.ScreenName}'.");
+                    NarrationContext dead = _contexts[i];
+                    _log.Info($"Context purged (owning layer finalized without release): '{dead.Descriptor.ScreenName}'.");
                     _contexts.RemoveAt(i);
                     _focusOffset = 0;
+                    AnnouncePopupClose(dead);
                 }
             }
 

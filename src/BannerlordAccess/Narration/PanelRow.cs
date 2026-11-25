@@ -19,7 +19,8 @@ namespace BannerlordAccess.Narration
             Func<string?>? alternate = null,
             Func<string?>? activateForResult = null,
             Func<string?>? refusal = null,
-            Action? focus = null)
+            Action? focus = null,
+            Func<string?>? popupOutcome = null)
         {
             Text = text;
             Adjust = adjust;
@@ -31,6 +32,7 @@ namespace BannerlordAccess.Narration
             ActivateForResult = activateForResult;
             Refusal = refusal;
             Focus = focus;
+            PopupOutcome = popupOutcome;
         }
 
         public Func<string> Text { get; }
@@ -59,6 +61,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>What landing on this row means to the game (ListSource.FocusAt): a clan row selects itself.</summary>
         public Action? Focus { get; }
+
+        /// <summary>What happened after a popup this row opened closed on Enter (ListSource.PopupOutcomeAt).</summary>
+        public Func<string?>? PopupOutcome { get; }
 
         /// <summary>
         /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
@@ -134,7 +139,12 @@ namespace BannerlordAccess.Narration
                         rows[index].Focus?.Invoke();
                     }
                 },
-                focusIndexAfterRebuild: focusIndexAfterRebuild);
+                focusIndexAfterRebuild: focusIndexAfterRebuild,
+                popupOutcomeAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].PopupOutcome?.Invoke() : null;
+                });
         }
     }
 }

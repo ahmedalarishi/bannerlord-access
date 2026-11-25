@@ -306,6 +306,23 @@ namespace BannerlordAccess.Narration
                 ? null
                 : ClanText(role, "DisabledHint.HintText", log) ?? "This role cannot be changed.";
 
+            // Round 91, the user's ask: Enter in the candidate popup says who now holds
+            // the role — read after the close, when the game has assigned and refreshed it
+            // (ClanPartiesVM.AssignHeroToRole refreshes every role before closing).
+            string Outcome()
+            {
+                string name = ClanText(role, "Name", log) ?? "Role";
+                string? holder = ClanText(role, "EffectiveOwner.Name", log);
+                if (holder == null)
+                {
+                    return $"{name}: not assigned.";
+                }
+
+                return ReflectionAccess.ReadProperty<bool>(role, "IsNotAssigned", log)
+                    ? $"{name}: not assigned, {holder} by default."
+                    : $"{holder} assigned as {name}.";
+            }
+
             return new PanelRow(
                 Text,
                 adjust: direction => direction < 0 ? back() : DisabledReason() ?? "Space opens the candidates for this role.",
@@ -315,7 +332,8 @@ namespace BannerlordAccess.Narration
                     ReflectionAccess.InvokeParameterlessMethod(role, "ExecuteToggleRoleSelection", log);
                 },
                 disabled: () => !ReflectionAccess.ReadProperty<bool>(role, "IsEnabled", log),
-                disabledReason: DisabledReason);
+                disabledReason: DisabledReason,
+                popupOutcome: Outcome);
         }
 
         /// <summary>

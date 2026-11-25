@@ -134,7 +134,8 @@ namespace BannerlordAccess.Narration
             {
                 context.Navigator.MoveToHeader();
                 _screenReader.Announce(
-                    ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.Interrupt);
+                    ComposeParts(BuildAttachParts(context, includeHint: false, includeScreenName: RereadSpeaksName(context))),
+                    AnnouncementPriority.Interrupt);
                 return;
             }
 
@@ -158,11 +159,14 @@ namespace BannerlordAccess.Narration
             {
                 context.Navigator!.MoveToHeader();
                 _screenReader.Announce(
-                    ComposeParts(BuildAttachParts(context, includeHint: false)), AnnouncementPriority.Interrupt);
+                    ComposeParts(BuildAttachParts(context, includeHint: false, includeScreenName: RereadSpeaksName(context))),
+                    AnnouncementPriority.Interrupt);
                 return;
             }
 
-            _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.Interrupt);
+            _screenReader.Announce(
+                ComposeParts(BuildAttachParts(context, includeScreenName: RereadSpeaksName(context))),
+                AnnouncementPriority.Interrupt);
         }
 
         /// <summary>End: jump to the last item; on list-less screens, the usual full re-read.</summary>
@@ -599,7 +603,7 @@ namespace BannerlordAccess.Narration
             }
             else
             {
-                announcement = ComposeParts(BuildAttachParts(context));
+                announcement = ComposeParts(BuildAttachParts(context, includeScreenName: RereadSpeaksName(context)));
             }
 
             _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);

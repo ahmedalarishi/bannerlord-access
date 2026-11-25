@@ -117,8 +117,15 @@ cached.
 - Something spoken twice or cut off: `Services/NarrationScheduler.cs` (dedup) and the
   announcement priority at the call site. An overlay that repeats itself on every screen
   change (tutorial hints): `ScreenDescriptor.OverlayQuietOnRepeat`. A screen that repeats
-  its own title on every change of content (the board game's turns):
-  `ScreenDescriptor.ReannounceOmitsScreenName`.
+  its own title on every change of content: `ScreenDescriptor.ScreenNameSpeech`
+  (`NotOnChanges` for the board game's turns, `OnOpenOnly` for conversation lines). A
+  screen that opens before the game fills its text and speaks a hint for an empty
+  screen (conversations, game menus): `ScreenDescriptor.IntroductionWaitsForContent`.
+- An embedded popup that closes without saying what happened: give its descriptor
+  `PopupConfirmedAnnouncement` and `PopupCanceledAnnouncement` (Enter and Escape stay
+  the game's; the press arms the words, the close speaks them), and let the row that
+  opens it report the result from live state with `PanelRow`'s `popupOutcome`
+  (`ListSource.PopupOutcomeAt`). The clan role rows are the example.
 - A list with a second level (Right opens a row's details, Left comes back): set
   `AdjustRebuildsList` and build the source with `PanelRow.ToSource`; its
   `focusIndexAfterRebuild` returns the cursor to the row a panel opened from, and a

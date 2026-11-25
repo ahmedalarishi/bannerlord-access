@@ -243,5 +243,130 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.False(screen.CardSelectionPopup.Items[0].IsSelected);
         }
+
+        /// <summary>
+        /// Round 91, the user's ask: closing the role popup said nothing, so the player
+        /// could not tell whether Enter assigned the hero or Escape canceled. The game
+        /// closes the popup on the key's release (GauntletClanScreen: IsHotKeyReleased);
+        /// the press arms what to say, and the close speaks it.
+        /// </summary>
+        private (NarrationCoordinator Coordinator, FakeClanScreen Screen) LoadClanScreenWithCloseWords(
+            System.Func<int, string?>? rowOutcome)
+        {
+            ScreenDescriptor popup = CardPopupDescriptor();
+            popup.PopupConfirmedAnnouncement = "Done.";
+            popup.PopupCanceledAnnouncement = "Canceled.";
+            _registry.Register(typeof(FakeClanScreen).FullName!, new ScreenDescriptor("Clan")
+            {
+                CustomListSource = (viewModel, log) =>
+                {
+                    var screen = (FakeClanScreen)viewModel;
+                    return new ListSource(
+                        count: () => screen.Parties.Count,
+                        textAt: index => screen.Parties[index].Name,
+                        isDisabledAt: _ => false,
+                        isHiddenAt: _ => false,
+                        activateAt: index => screen.Parties[index].ExecuteChangeLeader(),
+                        popupOutcomeAt: rowOutcome);
+                },
+                ActivationPopupProperty = "CardSelectionPopup",
+                ActivationPopupDescriptor = popup,
+            });
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+            var clan = new FakeClanScreen();
+            clan.Parties.Add(new FakeParty(clan.CardSelectionPopup, "Garrison of Seonon"));
+            clan.CardSelectionPopup.Items.Add(new FakeCard("Aldric"));
+            clan.CardSelectionPopup.Items.Add(new FakeCard("Mared"));
+            coordinator.OnMovieLoaded("ClanScreen", clan);
+            coordinator.MoveNext();
+            coordinator.ActivateCurrentItem(); // the popup opens
+            return (coordinator, clan);
+        }
+
+        [Fact]
+        public void EscapeThatClosesThePopup_SaysCanceled()
+        {
+            var (coordinator, clan) = LoadClanScreenWithCloseWords(rowOutcome: null);
+
+            coordinator.NoteEscapePressed();
+            clan.CardSelectionPopup.IsVisible = false; // the game cancels on release
+            coordinator.Tick();
+
+            Assert.Equal(("Canceled.", AnnouncementPriority.Interrupt), _screenReader.Announced.Last());
+        }
+
+        [Fact]
+        public void EnterThatClosesThePopup_SpeaksWhatTheRowItOpenedFromSaysNow()
+        {
+            var (coordinator, clan) = LoadClanScreenWithCloseWords(
+                rowOutcome: index => index == 0 ? "Aldric assigned as Scout." : null);
+            coordinator.MoveNext();
+            coordinator.ActivateCurrentItem(); // Aldric selected
+
+            coordinator.Activate(); // Enter: the game's Done
+            clan.CardSelectionPopup.IsVisible = false;
+            coordinator.Tick();
+
+            Assert.Equal(("Aldric assigned as Scout.", AnnouncementPriority.Interrupt), _screenReader.Announced.Last());
+        }
+
+        [Fact]
+        public void EnterThatClosesThePopup_FallsBackToThePopupsOwnWord()
+        {
+            var (coordinator, clan) = LoadClanScreenWithCloseWords(rowOutcome: null);
+
+            coordinator.Activate();
+            clan.CardSelectionPopup.IsVisible = false;
+            coordinator.Tick();
+
+            Assert.Equal("Done.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void APopupStillOpenAfterEnter_SaysNothing_AndALaterEscapeIsWhatClosesIt()
+        {
+            // Done can be refused (nothing chosen) or interrupted by the game's own
+            // question (the "Maximum Roles Reached" Yes/No); the popup then stays up.
+            var (coordinator, clan) = LoadClanScreenWithCloseWords(rowOutcome: null);
+            coordinator.Activate();
+            int spoken = _screenReader.Announced.Count;
+            coordinator.Tick();
+            Assert.Equal(spoken, _screenReader.Announced.Count);
+
+            coordinator.NoteEscapePressed();
+            clan.CardSelectionPopup.IsVisible = false;
+            coordinator.Tick();
+
+            Assert.Equal("Canceled.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void BrowsingAfterEnter_ForgetsIt_SoAnUnrelatedCloseStaysQuiet()
+        {
+            var (coordinator, clan) = LoadClanScreenWithCloseWords(rowOutcome: null);
+            coordinator.Activate(); // refused by the game: the popup stays
+            coordinator.MoveNext(); // the player browses on
+            int spoken = _screenReader.Announced.Count;
+
+            clan.CardSelectionPopup.IsVisible = false; // closed some other way (a mouse click)
+            coordinator.Tick();
+
+            Assert.Equal(spoken, _screenReader.Announced.Count);
+        }
+
+        [Fact]
+        public void APopupWithoutCloseWords_ClosesSilentlyAsBefore()
+        {
+            var (coordinator, screen) = LoadClanScreen();
+            coordinator.MoveNext();
+            coordinator.ActivateCurrentItem(); // popup open
+            coordinator.NoteEscapePressed();
+            int spoken = _screenReader.Announced.Count;
+
+            screen.CardSelectionPopup.IsVisible = false;
+            coordinator.Tick();
+
+            Assert.Equal(spoken, _screenReader.Announced.Count);
+        }
     }
 }

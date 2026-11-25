@@ -530,7 +530,11 @@ namespace BannerlordAccess.Narration
         /// members to send, workshop and alley management, governors, a new party):
         /// Space selects a card, the popup's live ActionResult describes what the
         /// selection will do, and the clan screen's own Confirm/Exit are the popup's Done
-        /// and Cancel while it is visible (decompile-verified in GauntletClanScreen).
+        /// and Cancel while it is visible (decompile-verified in GauntletClanScreen; both
+        /// act on the key's release). Round 91, the user's ask: the close says what
+        /// happened — "Canceled." after Escape; after Enter, what the row it was opened
+        /// from says now (a role row: "Gudra the Shieldmaiden assigned as Scout."), else
+        /// "Done.", the game's own label for the button.
         /// </summary>
         private static readonly ScreenDescriptor ClanCardSelection = new ScreenDescriptor("Selection")
         {
@@ -540,6 +544,8 @@ namespace BannerlordAccess.Narration
             AnnounceCurrentAfterActivate = true,
             ActivateAnnounceScreenProperties = new[] { "ActionResult" },
             SuppressEnterActivation = true,
+            PopupConfirmedAnnouncement = "Done.",
+            PopupCanceledAnnouncement = "Canceled.",
         };
 
         /// <summary>The clan screen: identity and finance rows, tab headers, the tabs' rows, their panels, and the card popup.</summary>

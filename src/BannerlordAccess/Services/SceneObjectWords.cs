@@ -5,9 +5,10 @@ namespace BannerlordAccess.Services
     /// seat's own word comes from the game ("Chair", "Sofa", "Log", "Ground" by the
     /// chair's type); the tavern board game's player seat is named for what it is for,
     /// since the sighted player tells it apart by the board on the table; an occupied
-    /// seat says so, as the sighted player sees the occupant; a seat a character is
-    /// walking to says "reserved" — the sighted player sees them heading for it, and
-    /// the game refuses the seat once they arrive.
+    /// seat names who sits there, as the sighted player sees the occupant — "you" for
+    /// the player's own seat (round 91, the user's ask: among many chairs, which one is
+    /// mine); a seat a character is walking to says "reserved" — the sighted player sees
+    /// them heading for it, and the game refuses the seat once they arrive.
     /// </summary>
     public static class SceneObjectWords
     {
@@ -19,14 +20,23 @@ namespace BannerlordAccess.Services
 
         public const string Reserved = "reserved";
 
-        public static string DescribeChair(string? description, bool boardGameSeat, bool occupied, bool reserved)
+        /// <summary>The occupant word for the player's own seat.</summary>
+        public const string You = "you";
+
+        /// <param name="occupiedBy">
+        /// Null for a vacant seat; otherwise who sits there (the game's name for them, or
+        /// <see cref="You"/>); a blank name still reads "occupied".
+        /// </param>
+        public static string DescribeChair(string? description, bool boardGameSeat, string? occupiedBy, bool reserved)
         {
             string name = boardGameSeat
                 ? BoardGameSeat
                 : string.IsNullOrWhiteSpace(description) ? DefaultSeat : description!.Trim();
-            if (occupied)
+            if (occupiedBy != null)
             {
-                return $"{name}, {Occupied}";
+                return string.IsNullOrWhiteSpace(occupiedBy)
+                    ? $"{name}, {Occupied}"
+                    : $"{name}, {Occupied} by {occupiedBy.Trim()}";
             }
 
             return reserved ? $"{name}, {Reserved}" : name;

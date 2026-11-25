@@ -559,6 +559,30 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Same(main, surgeon.SelectedAtToggle);
         }
 
+        /// <summary>
+        /// Round 91, the user's ask: Enter in the role popup should say who was assigned.
+        /// The role row answers from the game's state AFTER the popup closed (the game
+        /// refreshes the role as it assigns), so the words match what actually happened.
+        /// </summary>
+        [Fact]
+        public void ARoleRowSaysWhoHoldsItNow_ForTheCloseOfItsCandidatePopup()
+        {
+            var (clan, _, _, surgeon, scout) = PartyClan();
+            ListSource source = KnownScreens.CreateClanSource(clan, _log)!;
+            Open(source, "Polmarc's Party");
+
+            Assert.Equal("Ellea assigned as Scout.", source.PopupOutcomeAt!(IndexOf(source, "Scout")));
+            Assert.Equal("Surgeon: not assigned, Polmarc by default.", source.PopupOutcomeAt!(IndexOf(source, "Surgeon")));
+
+            surgeon.IsNotAssigned = false;
+            surgeon.EffectiveOwner = new FakePartyMember { Name = "Ellea" };
+            Assert.Equal("Ellea assigned as Surgeon.", source.PopupOutcomeAt!(IndexOf(source, "Surgeon")));
+
+            scout.EffectiveOwner = null;
+            Assert.Equal("Scout: not assigned.", source.PopupOutcomeAt!(IndexOf(source, "Scout")));
+            Assert.Null(source.PopupOutcomeAt!(IndexOf(source, "Change leader")));
+        }
+
         [Fact]
         public void ADisabledRoleRowSpeaksTheGameReason_RightPointsToSpace_AndLeftGoesBack()
         {

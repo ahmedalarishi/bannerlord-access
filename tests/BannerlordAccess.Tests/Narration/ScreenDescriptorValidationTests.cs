@@ -243,16 +243,59 @@ namespace BannerlordAccess.Tests.Narration
         public void OmittingTheNameOnChangesNeedsDeclaredChanges_AndContradictsARestart()
         {
             var descriptor = ListScreen();
-            descriptor.ReannounceOmitsScreenName = true;
+            descriptor.ScreenNameSpeech = ScreenNameSpeech.NotOnChanges;
 
-            Assert.Contains(Problems(descriptor), p => p.Contains("ReannounceOmitsScreenName"));
+            Assert.Contains(Problems(descriptor), p => p.Contains("ScreenNameSpeech"));
 
             descriptor.ReannounceOnPropertyChange = new[] { "TurnOwnerText" };
             Assert.Empty(Problems(descriptor));
 
             // A restart re-announces the whole screen as at attach, name included.
             descriptor.ReannounceRestartsScreen = true;
-            Assert.Contains(Problems(descriptor), p => p.Contains("ReannounceOmitsScreenName"));
+            Assert.Contains(Problems(descriptor), p => p.Contains("ScreenNameSpeech"));
+        }
+
+        [Fact]
+        public void SpeakingTheNameOnlyOnOpening_ContradictsARestart()
+        {
+            var descriptor = ListScreen();
+            descriptor.ScreenNameSpeech = ScreenNameSpeech.OnOpenOnly;
+            Assert.Empty(Problems(descriptor)); // re-reads drop the name too, changes or not
+
+            descriptor.ReannounceOnPropertyChange = new[] { "DialogText" };
+            descriptor.ReannounceRestartsScreen = true;
+            Assert.Contains(Problems(descriptor), p => p.Contains("ScreenNameSpeech"));
+        }
+
+        [Fact]
+        public void AnIntroductionThatWaitsForContent_NeedsDeclaredChangesAndContent_AndContradictsARestart()
+        {
+            var descriptor = ListScreen();
+            descriptor.IntroductionWaitsForContent = true;
+            Assert.Contains(Problems(descriptor), p => p.Contains("IntroductionWaitsForContent"));
+
+            descriptor.ReannounceOnPropertyChange = new[] { "DialogText" };
+            Assert.Contains(Problems(descriptor), p => p.Contains("IntroductionWaitsForContent")); // no content declared
+
+            descriptor.AnnounceProperties = new[] { "DialogText" };
+            Assert.Empty(Problems(descriptor));
+
+            descriptor.ReannounceRestartsScreen = true;
+            Assert.Contains(Problems(descriptor), p => p.Contains("IntroductionWaitsForContent"));
+        }
+
+        [Fact]
+        public void APopupsConfirmedAnnouncement_NeedsEnterLeftToTheGame()
+        {
+            var descriptor = ListScreen();
+            descriptor.PopupConfirmedAnnouncement = "Done.";
+            Assert.Contains(Problems(descriptor), p => p.Contains("PopupConfirmedAnnouncement"));
+
+            descriptor.SuppressEnterActivation = true;
+            Assert.Empty(Problems(descriptor));
+
+            descriptor.PopupCanceledAnnouncement = "Canceled.";
+            Assert.Empty(Problems(descriptor)); // Escape is always the game's
         }
 
         [Fact]

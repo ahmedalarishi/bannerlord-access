@@ -21,7 +21,8 @@ namespace BannerlordAccess.Narration
             Func<int, string?>? activateForResultAt = null,
             Func<int, string?>? activationRefusalAt = null,
             Action<int>? focusAt = null,
-            Func<int, int>? focusIndexAfterRebuild = null)
+            Func<int, int>? focusIndexAfterRebuild = null,
+            Func<int, string?>? popupOutcomeAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -36,6 +37,7 @@ namespace BannerlordAccess.Narration
             ActivationRefusalAt = activationRefusalAt;
             FocusAt = focusAt;
             FocusIndexAfterRebuild = focusIndexAfterRebuild;
+            PopupOutcomeAt = popupOutcomeAt;
         }
 
         public Func<int> Count { get; }
@@ -104,5 +106,13 @@ namespace BannerlordAccess.Narration
         /// wage limit), or -1 for the header — the default when absent.
         /// </summary>
         public Func<int, int>? FocusIndexAfterRebuild { get; }
+
+        /// <summary>
+        /// What happened, read live after an embedded popup this row opened closed on the
+        /// game's Enter (round 91): the clan role row says "Gudra the Shieldmaiden assigned
+        /// as Scout." from the role's state after the game assigned it. Null falls back to
+        /// the popup descriptor's PopupConfirmedAnnouncement.
+        /// </summary>
+        public Func<int, string?>? PopupOutcomeAt { get; }
     }
 }

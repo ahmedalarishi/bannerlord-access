@@ -320,6 +320,10 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "TitleText", "ContextText" },
                     ReannounceOnPropertyChange = new[] { "ContextText" },
+                    // Round 91, from the field log: the menu loads before its text, so the
+                    // opening read the hint, then "Menu" again with the text. Now: "Menu",
+                    // then the text with the hint after it.
+                    IntroductionWaitsForContent = true,
                     AttachHint = "Up and down browse options, Space selects. "
                         + "Slash opens the settlement panel. Tab leaves the settlement.",
                     // Tab is the game's universal Leave key on menu screens (Generic game

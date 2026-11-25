@@ -170,15 +170,44 @@ namespace BannerlordAccess.Narration
         public bool ReannounceRestartsScreen { get; set; }
 
         /// <summary>
-        /// A declared change speaks only the new content, without the screen's name: the
-        /// player never left the screen, so its title is noise on every change (round 90,
-        /// the board game's "Board game. Opponent's Turn. You moved from C2 to B2." on
-        /// every move). The name stays in the attach announcement, the header (Home, or Up
-        /// past the first row), and the restore after a popup closes. Requires
-        /// ReannounceOnPropertyChange; contradicts ReannounceRestartsScreen, which speaks
-        /// the whole screen as at attach.
+        /// When the screen speaks its own name (rounds 90-91). The player never left the
+        /// screen, so its title can be noise: the board game's "Board game. Opponent's
+        /// Turn. You moved from C2 to B2." on every move (NotOnChanges), and conversations'
+        /// "Conversation" before every line (OnOpenOnly, the user's ask: the speaker and
+        /// the line, the screen's name once). NotOnChanges requires
+        /// ReannounceOnPropertyChange; both contradict ReannounceRestartsScreen, which
+        /// speaks the whole screen as at attach.
         /// </summary>
-        public bool ReannounceOmitsScreenName { get; set; }
+        public ScreenNameSpeech ScreenNameSpeech { get; set; } = ScreenNameSpeech.Always;
+
+        /// <summary>
+        /// The screen's movie loads before the game fills its text (round 91, from the
+        /// field log: conversations opened with "Conversation. Press Enter to continue." —
+        /// a hint composed for an answer list the game had not built yet — and the line
+        /// followed separately; game menus spoke their hint, then "Menu" again with the
+        /// text). When the attach finds no content yet (every announce property and the
+        /// announce body empty), only the name is spoken, and the first declared change
+        /// that brings content completes the introduction: the content, then the usage
+        /// hint, without repeating the name. Requires ReannounceOnPropertyChange and
+        /// declared content (AnnounceProperties or AnnounceBody); contradicts
+        /// ReannounceRestartsScreen.
+        /// </summary>
+        public bool IntroductionWaitsForContent { get; set; }
+
+        /// <summary>
+        /// For an embedded popup whose Enter belongs to the game (SuppressEnterActivation,
+        /// the clan card selection's Done): what to say when the popup closes after Enter
+        /// (round 91, the user's ask — the close was silent, so the player could not tell
+        /// whether the choice took). The row the popup was opened from may say it better
+        /// from the game's state after the close (ListSource.PopupOutcomeAt: "Gudra the
+        /// Shieldmaiden assigned as Scout."); this is the fallback. The game acts on the
+        /// key's release, so the press arms it and the close speaks it; any other gesture
+        /// on the popup disarms it.
+        /// </summary>
+        public string? PopupConfirmedAnnouncement { get; set; }
+
+        /// <summary>What to say when the popup closes after Escape ("Canceled.").</summary>
+        public string? PopupCanceledAnnouncement { get; set; }
 
         /// <summary>
         /// Leave Enter entirely to the game on this screen (it already maps Confirm to
@@ -623,14 +652,37 @@ namespace BannerlordAccess.Narration
                 Problem("ReannounceRestartsScreen needs ReannounceOnPropertyChange; no change would ever restart the screen.");
             }
 
-            if (ReannounceOmitsScreenName && ReannounceOnPropertyChange.Count == 0)
+            if (ScreenNameSpeech == ScreenNameSpeech.NotOnChanges && ReannounceOnPropertyChange.Count == 0)
             {
-                Problem("ReannounceOmitsScreenName needs ReannounceOnPropertyChange; no change is ever re-announced.");
+                Problem("ScreenNameSpeech.NotOnChanges needs ReannounceOnPropertyChange; no change is ever re-announced.");
             }
 
-            if (ReannounceOmitsScreenName && ReannounceRestartsScreen)
+            if (ScreenNameSpeech != ScreenNameSpeech.Always && ReannounceRestartsScreen)
             {
-                Problem("ReannounceOmitsScreenName contradicts ReannounceRestartsScreen, which speaks the whole screen as at attach.");
+                Problem("ScreenNameSpeech other than Always contradicts ReannounceRestartsScreen, which speaks the whole screen as at attach.");
+            }
+
+            if (IntroductionWaitsForContent)
+            {
+                if (ReannounceOnPropertyChange.Count == 0)
+                {
+                    Problem("IntroductionWaitsForContent needs ReannounceOnPropertyChange; no change would ever complete the introduction.");
+                }
+
+                if (AnnounceProperties.Count == 0 && AnnounceBody == null)
+                {
+                    Problem("IntroductionWaitsForContent needs declared content (AnnounceProperties or AnnounceBody) to wait for.");
+                }
+
+                if (ReannounceRestartsScreen)
+                {
+                    Problem("IntroductionWaitsForContent contradicts ReannounceRestartsScreen, which speaks the whole screen as at attach.");
+                }
+            }
+
+            if (PopupConfirmedAnnouncement != null && !SuppressEnterActivation)
+            {
+                Problem("PopupConfirmedAnnouncement needs SuppressEnterActivation: it speaks when the game's own Enter closes the popup.");
             }
 
             if (ChildViewModelProperties.Count > 0 && ReannounceOnPropertyChange.Count == 0
@@ -649,6 +701,26 @@ namespace BannerlordAccess.Narration
                 }
             }
         }
+    }
+
+    /// <summary>When a screen speaks its own name (ScreenDescriptor.ScreenNameSpeech).</summary>
+    public enum ScreenNameSpeech
+    {
+        /// <summary>When it opens, on every declared change, and on every re-read of the screen text.</summary>
+        Always,
+
+        /// <summary>
+        /// When it opens and on re-reads (Home, Up past the first row), never on a
+        /// declared change — the board game's turn switches (round 90).
+        /// </summary>
+        NotOnChanges,
+
+        /// <summary>
+        /// Only when it opens, or returns after something closed over it — never on a
+        /// change or a re-read: conversations (round 91), where the speaker's name
+        /// leads every line.
+        /// </summary>
+        OnOpenOnly,
     }
 
     /// <summary>

@@ -128,7 +128,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return SceneObjectWords.DescribeChair(
                     machine.GetDescriptionText(default, player)?.ToString(),
                     ChairNavTargetSource.HasTagInAncestry(entity, BoardGamePlayerSeatTag),
-                    occupied: false,
+                    occupiedBy: null,
                     reserved: ChairNavTargetSource.IsReserved(machine));
             }
 

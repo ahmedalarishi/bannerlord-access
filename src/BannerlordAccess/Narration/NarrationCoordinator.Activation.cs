@@ -20,9 +20,20 @@ namespace BannerlordAccess.Narration
         {
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
-            if (context == null
-                || context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation)
+            if (context == null)
             {
+                return;
+            }
+
+            if (context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation)
+            {
+                // Enter is the game's here. A popup that says what its close means arms
+                // that now: the game acts on the key's release, and the close speaks it.
+                if (context.Descriptor.PopupConfirmedAnnouncement != null)
+                {
+                    context.PendingClose = PopupClose.Confirmed;
+                }
+
                 return;
             }
 
@@ -214,7 +225,48 @@ namespace BannerlordAccess.Narration
                 context,
                 descriptor.ActivationPopupProperty,
                 descriptor.ActivationPopupVisibleProperty,
-                descriptor.ActivationPopupDescriptor);
+                descriptor.ActivationPopupDescriptor,
+                context.Navigator?.CurrentIndex ?? -1);
+        }
+
+        /// <summary>
+        /// A popup closed by the game after a key armed what its close means (round 91):
+        /// Escape speaks the popup's PopupCanceledAnnouncement; Enter speaks what the row
+        /// it was opened from says now (the game's state after the change, read live),
+        /// else the popup's PopupConfirmedAnnouncement. Nothing when the screen under it
+        /// went away too.
+        /// </summary>
+        private void AnnouncePopupClose(NarrationContext closed)
+        {
+            NarrationContext? opener = closed.Opener;
+            if (closed.PendingClose == PopupClose.None || opener == null
+                || !ReflectionAccess.Guard(_log, "popup opener liveness probe", false, opener.IsAlive))
+            {
+                return;
+            }
+
+            string? text = closed.PendingClose == PopupClose.Canceled
+                ? closed.Descriptor.PopupCanceledAnnouncement
+                : OpenerOutcome(closed, opener) ?? closed.Descriptor.PopupConfirmedAnnouncement;
+            _log.Debug($"Popup '{closed.Descriptor.ScreenName}' closed after {closed.PendingClose}: {text ?? "(nothing to say)"}.");
+            if (!string.IsNullOrWhiteSpace(text))
+            {
+                _screenReader.Announce(text!, AnnouncementPriority.Interrupt);
+            }
+        }
+
+        private string? OpenerOutcome(NarrationContext closed, NarrationContext opener)
+        {
+            ListSource? source = opener.Source;
+            int index = closed.OpenerIndex;
+            if (source?.PopupOutcomeAt == null || index < 0)
+            {
+                return null;
+            }
+
+            string? outcome = ReflectionAccess.Guard<string?>(
+                _log, "popup outcome", null, () => source.PopupOutcomeAt(index));
+            return string.IsNullOrWhiteSpace(outcome) ? null : outcome;
         }
 
         /// <summary>
@@ -233,7 +285,7 @@ namespace BannerlordAccess.Narration
             bool pushedAny = false;
             foreach ((string popupProperty, string visibleProperty, ScreenDescriptor popupDescriptor) in entries)
             {
-                if (TryPushPopupContext(hostContext, popupProperty, visibleProperty, popupDescriptor))
+                if (TryPushPopupContext(hostContext, popupProperty, visibleProperty, popupDescriptor, openerIndex: -1))
                 {
                     pushedAny = true;
                 }
@@ -243,7 +295,8 @@ namespace BannerlordAccess.Narration
         }
 
         private bool TryPushPopupContext(
-            NarrationContext context, string popupProperty, string visibleProperty, ScreenDescriptor popupDescriptor)
+            NarrationContext context, string popupProperty, string visibleProperty, ScreenDescriptor popupDescriptor,
+            int openerIndex)
         {
             object? popup = ReflectionAccess.ReadProperty<object>(context.ViewModel, popupProperty, _log);
             if (popup == null || !ReflectionAccess.ReadProperty<bool>(popup, visibleProperty, _log))
@@ -264,7 +317,11 @@ namespace BannerlordAccess.Narration
                 ReflectionAccess.Guard(_log, "popup parent liveness probe", false, parentAlive)
                 && ReflectionAccess.ReadProperty<bool>(popup, visibleProperty, _log);
 
-            var popupContext = new NarrationContext(popup, popupDescriptor, PopupLive, PopupLive);
+            var popupContext = new NarrationContext(popup, popupDescriptor, PopupLive, PopupLive)
+            {
+                Opener = context,
+                OpenerIndex = openerIndex,
+            };
             ListSource? source;
             if (popupDescriptor.CustomListSource != null)
             {

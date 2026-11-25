@@ -267,6 +267,79 @@ namespace BannerlordAccess.Tests.Input
             Assert.Empty(_activated);
         }
 
+        private sealed class FakePopup
+        {
+            public bool IsVisible { get; set; }
+
+            public string Title { get; } = "Assign as Scout";
+        }
+
+        private sealed class FakePopupHost
+        {
+            public FakePopup Popup { get; } = new FakePopup();
+        }
+
+        private NavigationHotkeys OpenPopupHost(FakePopupHost host)
+        {
+            _registry.Register(typeof(FakePopupHost).FullName!, new ScreenDescriptor("Clan")
+            {
+                CustomListSource = (vm, log) => new ListSource(
+                    count: () => 1,
+                    textAt: _ => "Scout: not assigned",
+                    isDisabledAt: _ => false,
+                    isHiddenAt: _ => false,
+                    activateAt: _ => host.Popup.IsVisible = true),
+                ActivationPopupProperty = "Popup",
+                ActivationPopupDescriptor = new ScreenDescriptor("Selection")
+                {
+                    AnnounceProperties = new[] { "Title" },
+                    CustomListSource = (vm, log) => ThreeItems(),
+                    SuppressEnterActivation = true,
+                    PopupConfirmedAnnouncement = "Done.",
+                    PopupCanceledAnnouncement = "Canceled.",
+                },
+            });
+            NarrationCoordinator coordinator = NewCoordinator();
+            coordinator.OnMovieLoaded("ClanScreen", host);
+            var hotkeys = new NavigationHotkeys(coordinator, _input);
+            Tick(hotkeys, Key.Down);
+            Tick(hotkeys, Key.Space); // opens the popup
+            Assert.StartsWith("Selection. Assign as Scout", Last);
+            return hotkeys;
+        }
+
+        /// <summary>
+        /// Round 91: Escape and Enter stay the game's keys on the clan card popup — the
+        /// game closes it on the release — so the press only tells the coordinator what
+        /// the coming close means, and a later frame notices the close.
+        /// </summary>
+        [Fact]
+        public void EscapeOnAPopup_ThenTheGameClosingIt_SaysCanceled()
+        {
+            var host = new FakePopupHost();
+            NavigationHotkeys hotkeys = OpenPopupHost(host);
+
+            Tick(hotkeys, Key.Escape);
+            host.Popup.IsVisible = false; // the release
+            Tick(hotkeys);
+
+            Assert.Equal("Canceled.", Last);
+        }
+
+        [Fact]
+        public void EnterOnAPopup_ThenTheGameClosingIt_SaysDone()
+        {
+            var host = new FakePopupHost();
+            NavigationHotkeys hotkeys = OpenPopupHost(host);
+
+            Tick(hotkeys, Key.Enter);
+            Assert.Empty(_activated); // Enter stayed the game's
+            host.Popup.IsVisible = false;
+            Tick(hotkeys);
+
+            Assert.Equal("Done.", Last);
+        }
+
         [Fact]
         public void EnterDismissesAShowingModalNotice_BeforeAnythingElse()
         {
