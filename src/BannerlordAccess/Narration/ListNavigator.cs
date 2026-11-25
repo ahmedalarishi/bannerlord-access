@@ -178,7 +178,9 @@ namespace BannerlordAccess.Narration
             string disabled = _source.IsDisabledAt(absoluteIndex)
                 ? DescribeDisabled(absoluteIndex)
                 : string.Empty;
-            return $"{text}{disabled}, {position + 1} of {visible.Count}";
+            string? details = _source.DetailsAt?.Invoke(absoluteIndex);
+            string rest = string.IsNullOrWhiteSpace(details) ? string.Empty : $", {details!.Trim()}";
+            return $"{text}{disabled}{rest}, {position + 1} of {visible.Count}";
         }
 
         /// <summary>

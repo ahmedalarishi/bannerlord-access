@@ -1,20 +1,22 @@
 using System;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
+using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
 namespace BannerlordAccess.Abstractions.Adapters
 {
     /// <summary>
-    /// What a character is doing, and why the game refuses to talk to them (round
-    /// 79). The game's own rule (SandBox MissionConversationLogic.IsThereAgentAction,
-    /// decompile-verified v1.4.8, run for the player through Agent.CanInteractWithAgent):
-    /// a human, active, not an enemy, between 0.2 and 2 meters, not a dancer, and — when
-    /// their current animation carries the enforce flags (sitting, working at an
-    /// animation point) — only while your look direction differs from theirs by more
-    /// than 45 degrees, in practice from the front. The focus system never reports any
-    /// of this (it flags every focused person interactable), so the verdict is asked
+    /// What a character is doing, and why the game refuses to talk to them (round 79;
+    /// the classification moved to the pure TalkRule in round 92). The game's own verdict
+    /// is Agent.CanInteractWithAgent (every mission logic's IsThereAgentAction); the rule
+    /// it runs for conversations is SandBox MissionConversationLogic.IsThereAgentAction,
+    /// decompile-verified v1.5.7, whose inputs are read here: whether the rule applies at
+    /// all (not a battle, duel or conversation; a human, active, not an enemy), the
+    /// distance, the enforce flags of their current animation (sitting, working at an
+    /// animation point) and the 45-degree facing test. The focus system never reports
+    /// any of this (it flags every focused person interactable), so the verdict is asked
     /// for here, at focus time and on the F press. The activity comes from the campaign
     /// agent component's navigator (SandBox, reached by name — zero SandBox references)
     /// and the sitting and object-use state of the agent. Never cached.
@@ -26,36 +28,27 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         private const float FacingRuleDegrees = 45f;
 
-        public enum TalkVerdict
-        {
-            /// <summary>The game will start the conversation on F.</summary>
-            Possible,
-            TooFar,
-            /// <summary>Sitting or working, and you are not facing them from the front.</summary>
-            BusyFromBehind,
-            Unavailable,
-        }
-
         /// <summary>The game's own verdict for F right now, classified for the spoken explanation.</summary>
         public static TalkVerdict Judge(Agent player, Agent other, float cameraElevation, out float meters)
         {
             meters = other.Position.Distance(player.Position);
-            if (player.CanInteractWithAgent(other, cameraElevation))
-            {
-                return TalkVerdict.Possible;
-            }
+            bool ruleApplies = TalkRuleApplies(player, other);
+            // The animation and facing reads only for someone the rule covers: the game
+            // itself reads them only after its own active-human checks.
+            return TalkRule.Classify(
+                player.CanInteractWithAgent(other, cameraElevation),
+                ruleApplies,
+                meters,
+                ruleApplies && HasEnforcedAnimation(other),
+                ruleApplies && LookDirectionsDiverge(player, other));
+        }
 
-            if (meters >= AgentActivityWords.TalkRangeMeters)
-            {
-                return TalkVerdict.TooFar;
-            }
-
-            if (HasEnforcedAnimation(other) && !LookDirectionsDiverge(player, other))
-            {
-                return TalkVerdict.BusyFromBehind;
-            }
-
-            return TalkVerdict.Unavailable;
+        /// <summary>The talk rule's conditions that no walking or turning changes (MissionConversationLogic.IsThereAgentAction).</summary>
+        private static bool TalkRuleApplies(Agent player, Agent other)
+        {
+            MissionMode? mode = Mission.Current?.Mode;
+            return other.IsHuman && other.IsActive() && !other.IsEnemyOf(player)
+                && mode != MissionMode.Battle && mode != MissionMode.Duel && mode != MissionMode.Conversation;
         }
 
         /// <summary>Faster than this on the ground counts as moving (meters per second).</summary>

@@ -20,7 +20,8 @@ namespace BannerlordAccess.Hooks
     /// (no Harmony needed). Hosts the mission navigator (bracket keys cycle targets, M repeats
     /// the bearing, N snaps facing — bare keys, verified unbound in missions), throttled
     /// arrival detection, and narration of focused interactables via the game's own
-    /// OnFocusGained event. Keys idle while a narration context (escape menu, dialogs) is up.
+    /// OnFocusGained event, spoken from the game's own interaction prompt (round 92).
+    /// Keys and focus speech idle while a narration context (escape menu, dialogs) is up.
     /// </summary>
     public sealed class AccessMissionBehavior : MissionBehavior
     {
@@ -171,6 +172,15 @@ namespace BannerlordAccess.Hooks
                     return;
                 }
 
+                // A screen owns the keys (the pause menu; a conversation opening on this
+                // very person, which the field log read as "Game Host" right after the
+                // conversation's first line): the scene's focus is not spoken. The focus
+                // itself is still tracked for F.
+                if (_narrationContextActive() || Mission.Current?.Mode == MissionMode.Conversation)
+                {
+                    return;
+                }
+
                 // A focus that flaps between two things every frame (a door and a person
                 // behind it, a chair and its occupant — the field log showed twenty
                 // alternations in one second) would flood speech: a thing announced
@@ -180,28 +190,13 @@ namespace BannerlordAccess.Hooks
                     return;
                 }
 
-                // The game's own "you are looking at something" moment. For objects the
-                // flag says whether the sighted prompt shows; for people it never does
-                // (the focus code marks every focused person interactable), so the
-                // game's talk rule is asked directly (round 79): a sitting or working
-                // character you are not facing reads ", busy".
-                string? text = DescribeFocusable(focusableObject);
+                // The game's own prompt (round 92): what it is and what F does — "Game
+                // Host, Talk", "Chair, Sit", "Bodkin Arrows, 23 of 30, Fill" — with the
+                // mod's ", busy" for a person the talk rule refuses right now and ", not
+                // available" for a thing the game offers nothing on.
+                string? text = ComposeFocusLine(focusableObject, isInteractable);
                 if (!string.IsNullOrWhiteSpace(text))
                 {
-                    if (focusableObject is Agent focusedAgent)
-                    {
-                        AgentStatusReader.TalkVerdict verdict = JudgeTalk(focusedAgent, out _);
-                        if (verdict == AgentStatusReader.TalkVerdict.BusyFromBehind
-                            || verdict == AgentStatusReader.TalkVerdict.Unavailable)
-                        {
-                            text = $"{text}, busy";
-                        }
-                    }
-                    else if (!isInteractable)
-                    {
-                        text = $"{text}, not available";
-                    }
-
                     RememberAnnouncedFocus(focusableObject);
                     _screenReader.Announce(text!, AnnouncementPriority.Normal);
                 }
@@ -1157,32 +1152,61 @@ namespace BannerlordAccess.Hooks
             }
         }
 
-        private static string? DescribeFocusable(IFocusable focusable)
+        /// <summary>
+        /// The focus line (round 92): the game's own prompt for the focusable, name first,
+        /// with the mod's seat and door names where they say more (SceneObjectIdentity),
+        /// and the mod's note — ", busy" for a person the talk rule refuses right now
+        /// (TalkRule.ReadsBusy; a mount's prompt carries its own reason), ", not
+        /// available" for a thing the game offers no action on. Where the game shows no
+        /// prompt at all, the thing's own name.
+        /// </summary>
+        private string? ComposeFocusLine(IFocusable focusable, bool isInteractable)
         {
-            string? text = focusable.GetDescriptionText(default, Agent.Main)?.ToString();
-            if (!string.IsNullOrWhiteSpace(text))
+            Agent? player = Agent.Main;
+            if (player == null)
             {
-                return text;
+                return null;
             }
 
-            // Weapon and item pickups return null from GetDescriptionText
-            // (decompile-verified); the item name lives on the spawned weapon.
-            if (focusable is SpawnedItemEntity spawnedItem)
+            FocusPromptReader.TryRead(player, focusable, isInteractable, _log, out string? identity, out string? action);
+            string? interactKey = FocusPromptReader.InteractKeyIcon(_log);
+            string? note;
+            if (focusable is Agent agent)
             {
-                string? itemName = spawnedItem.WeaponCopy.Item?.Name?.ToString();
-                if (!string.IsNullOrWhiteSpace(itemName))
-                {
-                    return itemName;
-                }
+                note = !agent.IsMount && TalkRule.ReadsBusy(JudgeTalk(agent, out _)) ? AgentActivityWords.Busy : null;
+            }
+            else
+            {
+                note = !isInteractable && !FocusPromptComposer.OffersAction(action, interactKey)
+                    ? FocusPromptComposer.NotAvailable
+                    : null;
             }
 
-            if (focusable is UsableMissionObject usable)
+            return FocusPromptComposer.Compose(FocusIdentity(focusable, player, identity), null, action, interactKey, note);
+        }
+
+        /// <summary>The line after F did nothing on a thing: what it is and the game's reason, else "not available".</summary>
+        private void AnnounceRefusal(IFocusable focusable)
+        {
+            Agent? player = Agent.Main;
+            if (player == null)
             {
-                string? description = usable.DescriptionMessage?.ToString();
-                return string.IsNullOrWhiteSpace(description) ? usable.ActionMessage?.ToString() : description;
+                return;
             }
 
-            return null;
+            FocusPromptReader.TryRead(player, focusable, isInteractable: false, _log, out string? identity, out string? action);
+            string? line = FocusPromptComposer.Refusal(
+                FocusIdentity(focusable, player, identity) ?? "That", action, FocusPromptReader.InteractKeyIcon(_log));
+            _screenReader.Announce(line ?? FocusPromptComposer.NotAvailable, AnnouncementPriority.Normal);
+        }
+
+        /// <summary>What a focusable is called: the mod's seat or door name, else the game's prompt, else its own name.</summary>
+        private string? FocusIdentity(IFocusable focusable, Agent player, string? promptIdentity)
+        {
+            UsableMachine? machine = SceneObjectIdentity.MachineOf(focusable);
+            return (machine == null ? null : SceneObjectIdentity.Describe(machine, player, _log))
+                ?? promptIdentity
+                ?? FocusPromptReader.OwnName(focusable, player);
         }
 
         /// <summary>
@@ -1193,8 +1217,10 @@ namespace BannerlordAccess.Hooks
         /// unavailable — and nothing when the conversation is about to start. No focus,
         /// or a seat focused as a whole (the game does nothing with that focus): sit on
         /// the nearest usable seat within reach through the game's own use path, the
-        /// way the P key picks up without aiming. Anything else the game refuses reads
-        /// "not available"; nothing at all reads "Nothing to interact."
+        /// way the P key picks up without aiming. A mount or a thing the game refuses
+        /// reads its name with the game's own reason from the prompt ("Quiver is empty",
+        /// "Riding Skill Not Adequate To Mount"), else "not available" (round 92);
+        /// nothing at all reads "Nothing to interact."
         /// </summary>
         private void AnnounceInteractKey()
         {
@@ -1227,6 +1253,19 @@ namespace BannerlordAccess.Hooks
 
             if (_focusedObject is Agent focusedAgent)
             {
+                if (focusedAgent.IsMount || !focusedAgent.IsActive())
+                {
+                    // A mount or a body: the game mounts, searches or drags when it can;
+                    // otherwise the prompt's own reason ("Riding Skill Not Adequate To
+                    // Mount"), else "not available". The talk rule is not theirs.
+                    if (!_focusedInteractable)
+                    {
+                        AnnounceRefusal(focusedAgent);
+                    }
+
+                    return;
+                }
+
                 string? refusal = ExplainTalkRefusal(focusedAgent);
                 if (refusal != null)
                 {
@@ -1252,8 +1291,7 @@ namespace BannerlordAccess.Hooks
 
             if (!_focusedInteractable)
             {
-                string name = DescribeFocusable(_focusedObject) ?? "That";
-                _screenReader.Announce($"{name} is not available.", AnnouncementPriority.Normal);
+                AnnounceRefusal(_focusedObject);
             }
         }
 
@@ -1377,13 +1415,13 @@ namespace BannerlordAccess.Hooks
             return choice;
         }
 
-        private AgentStatusReader.TalkVerdict JudgeTalk(Agent other, out float meters)
+        private TalkVerdict JudgeTalk(Agent other, out float meters)
         {
             meters = 0f;
             Agent? player = Agent.Main;
             if (player == null)
             {
-                return AgentStatusReader.TalkVerdict.Unavailable;
+                return TalkVerdict.Unavailable;
             }
 
             float elevation = ScreenManager.TopScreen is MissionScreen screen ? screen.CameraElevation : 0f;
@@ -1395,15 +1433,15 @@ namespace BannerlordAccess.Hooks
         {
             try
             {
-                AgentStatusReader.TalkVerdict verdict = JudgeTalk(other, out float meters);
-                string name = DescribeFocusable(other) ?? "This person";
+                TalkVerdict verdict = JudgeTalk(other, out float meters);
+                string name = string.IsNullOrWhiteSpace(other.Name) ? "This person" : other.Name;
                 switch (verdict)
                 {
-                    case AgentStatusReader.TalkVerdict.Possible:
+                    case TalkVerdict.Possible:
                         return null;
-                    case AgentStatusReader.TalkVerdict.TooFar:
+                    case TalkVerdict.TooFar:
                         return AgentActivityWords.TooFar(name, meters);
-                    case AgentStatusReader.TalkVerdict.BusyFromBehind:
+                    case TalkVerdict.BusyFromBehind:
                         return AgentActivityWords.BusyFromBehind(name, AgentStatusReader.DescribeStatus(other, _log));
                     default:
                         return AgentActivityWords.Unavailable(name);

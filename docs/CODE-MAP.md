@@ -56,10 +56,14 @@ cached.
 - `src/BannerlordAccess/Abstractions/`: interfaces and the adapters that read the
   game for the navigators, paths, board games, tooltips, trade rumors, campaign
   status, the map camera and terrain, the player's location, the talk verdict, the
-  nearby interactables (what F could act on), and the lock sentry.
+  nearby interactables (what F could act on), the game's own interaction prompt
+  (`FocusPromptReader`), the mod's names for seats and doors (`SceneObjectIdentity`,
+  shared by navigation, the ring and the focus line), and the lock sentry.
 - `src/BannerlordAccess/Services/`: the speech pipeline, logging, the settings file
   (`ModSettings`, shared with the setup program as linked source), and pure composers
-  that turn numbers into sentences.
+  that turn numbers into sentences: among them `FocusPromptComposer` (the game's
+  prompt as speech), `TalkRule` (why the game will or will not talk to someone) and
+  `SpokenCount` (the game's "N / M" as "N of M").
 - `src/BannerlordAccess.Setup/`: the player-facing setup program, a second small
   executable. `Core/` is pure and tested (`VdfScanner` reads Steam's key-value files
   with offsets, `SteamLibraries` finds the game, `SteamLocalConfig` edits one launch
@@ -131,6 +135,18 @@ cached.
   `focusIndexAfterRebuild` returns the cursor to the row a panel opened from, and a
   row's `Focus` selects it in the game as the cursor lands on it. The clan screen is
   the full example.
+- What the player hears when looking at something in a scene, or in the Apostrophe
+  and Semicolon list: the game's own prompt, read by `FocusPromptReader` and spoken by
+  `FocusPromptComposer` (write the wording test there); seats and doors are named by
+  `SceneObjectIdentity`; ", busy" follows `TalkRule.ReadsBusy`.
+- A long row whose disabled reason gets lost at the end: give the source a
+  `detailsAt` (`ListSource.DetailsAt`); the list reads the name, the disabled reason,
+  then the details, and Space on a disabled row says only the name and the reason.
+  The clan's card popup is the example.
+- A screen that opens and stays silent while another keeps the keys: check
+  `ScreenDescriptor.YieldsToHigherPriority`. Only a screen the game loads under the
+  surface that keeps the input (the game menu, under a conversation) sets it; every
+  other screen takes the top.
 - A key press that does nothing silently on a row: give the source an
   `activationRefusalAt` (`ListSource`) that says why — "No action here." where the
   sighted screen has no button, the game's own reason where it disables one.

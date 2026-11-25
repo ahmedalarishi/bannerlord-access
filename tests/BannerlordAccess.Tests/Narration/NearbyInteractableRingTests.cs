@@ -96,6 +96,31 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Game Host", ring.ChosenName);
         }
 
+        /// <summary>
+        /// Round 92, the user's ask: the ring says what F does with each choice — the
+        /// game's own prompt action — or, where F cannot, why; explanations still use
+        /// the bare name.
+        /// </summary>
+        [Fact]
+        public void TheBrowsingLineSaysWhatFDoes_OrWhyItCannot()
+        {
+            _nearby = new List<NearbyInteractable>
+            {
+                new NearbyInteractable("chair", "Chair", 0.8f, action: "Sit"),
+                new NearbyInteractable("host", "Game Host", 1.5f, status: "sitting", action: "Talk"),
+                new NearbyInteractable("keeper", "Tavern Keeper", 1.9f, status: "busy", action: "busy, come around to face them"),
+            };
+            NearbyInteractableRing ring = Ring();
+
+            Assert.Equal("Chair, Sit, 1 of 3", ring.Next());
+            Assert.Equal("Game Host, sitting, Talk, 2 of 3", ring.Next());
+            Assert.Equal("Tavern Keeper, busy, come around to face them, 3 of 3", ring.Next());
+
+            _nearby = new List<NearbyInteractable>();
+            Assert.Null(ring.Selected);
+            Assert.Equal("Tavern Keeper", ring.ChosenName);
+        }
+
         [Fact]
         public void ClearDropsTheChoice()
         {

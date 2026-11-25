@@ -14,26 +14,27 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// machine — seats, doors, anything with standing points — whose point the game
     /// itself would let the player take this instant (UsableMachine's own vacant-and-
     /// reachable lookup, then the interaction component's gates ObjectHasVacantPosition
-    /// and CanUseObject — decompile-verified v1.4.8). Nearest first. Items stay on P.
+    /// and CanUseObject — decompile-verified v1.4.8). Each entry says what F does with
+    /// it, from the game's own prompt ("Talk", "Sit"), or why it cannot yet ("busy,
+    /// come around to face them"; round 92, the user's ask). Nearest first. Items stay
+    /// on P.
     /// </summary>
     internal static class NearbyInteractableSource
     {
         public const float ScanMeters = 3f;
 
-        private const string ChairTypeName = "Chair";
-        private const string PassageTypeName = "Passage";
-        private const string BoardGamePlayerSeatTag = "gambler_player";
-
         public static List<NearbyInteractable> Gather(Agent player, Mission mission, float cameraElevation, LogService log)
         {
             var found = new List<NearbyInteractable>();
-            GatherPeople(player, mission, cameraElevation, log, found);
-            GatherMachines(player, mission, log, found);
+            string? interactKey = FocusPromptReader.InteractKeyIcon(log);
+            GatherPeople(player, mission, cameraElevation, interactKey, log, found);
+            GatherMachines(player, mission, interactKey, log, found);
             found.Sort((a, b) => a.Meters.CompareTo(b.Meters));
             return found;
         }
 
-        private static void GatherPeople(Agent player, Mission mission, float cameraElevation, LogService log, List<NearbyInteractable> found)
+        private static void GatherPeople(
+            Agent player, Mission mission, float cameraElevation, string? interactKey, LogService log, List<NearbyInteractable> found)
         {
             foreach (Agent agent in mission.Agents)
             {
@@ -44,20 +45,23 @@ namespace BannerlordAccess.Abstractions.Adapters
 
                 try
                 {
-                    AgentStatusReader.TalkVerdict verdict = AgentStatusReader.Judge(player, agent, cameraElevation, out float meters);
-                    if (verdict == AgentStatusReader.TalkVerdict.TooFar || verdict == AgentStatusReader.TalkVerdict.Unavailable)
+                    TalkVerdict verdict = AgentStatusReader.Judge(player, agent, cameraElevation, out float meters);
+                    if (verdict != TalkVerdict.Possible && verdict != TalkVerdict.BusyFromBehind)
                     {
                         continue;
                     }
 
                     string name = string.IsNullOrWhiteSpace(agent.Name) ? "Someone" : agent.Name;
-                    string? status = AgentStatusReader.DescribeStatus(agent, log);
+                    string? action = verdict == TalkVerdict.BusyFromBehind
+                        ? AgentActivityWords.BusyReason
+                        : PromptAction(player, agent, interactKey, name, log);
                     found.Add(new NearbyInteractable(
                         $"agent:{agent.Index}",
                         name,
                         meters,
                         agent,
-                        status: status));
+                        status: AgentStatusReader.DescribeStatus(agent, log),
+                        action: action));
                 }
                 catch (Exception exception)
                 {
@@ -66,7 +70,8 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
         }
 
-        private static void GatherMachines(Agent player, Mission mission, LogService log, List<NearbyInteractable> found)
+        private static void GatherMachines(
+            Agent player, Mission mission, string? interactKey, LogService log, List<NearbyInteractable> found)
         {
             if (mission.Scene == null || !mission.IsMainAgentObjectInteractionEnabled
                 || player.IsUsingGameObject || !player.IsAbleToUseMachine())
@@ -105,12 +110,20 @@ namespace BannerlordAccess.Abstractions.Adapters
                         continue;
                     }
 
+                    // The prompt the game shows for this very point once the crosshair
+                    // finds it (the focus picks the vacant reachable point the same way).
+                    FocusPromptReader.TryRead(player, point, isInteractable: true, log, out string? identity, out string? action);
+                    string name = SceneObjectIdentity.Describe(machine, player, log)
+                        ?? FocusPromptComposer.Speech(identity)
+                        ?? FocusPromptComposer.Speech(FocusPromptReader.OwnName(machine, player))
+                        ?? CamelCase.Split(machine.GetType().Name);
                     found.Add(new NearbyInteractable(
                         $"object:{origin.x:F1}:{origin.y:F1}:{origin.z:F1}",
-                        DescribeMachine(machine, entity, player, log),
+                        name,
                         meters,
                         point,
-                        machine));
+                        machine,
+                        action: FocusPromptComposer.Action(action, interactKey, name)));
                 }
                 catch (Exception exception)
                 {
@@ -119,30 +132,12 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
         }
 
-        /// <summary>Seats by the round-77 wording, doors by their destination, anything else by its own description.</summary>
-        private static string DescribeMachine(UsableMachine machine, GameEntity entity, Agent player, LogService log)
+        /// <summary>The game's prompt action for a person ("Talk"); null when it shows none.</summary>
+        private static string? PromptAction(Agent player, Agent agent, string? interactKey, string name, LogService log)
         {
-            string typeName = machine.GetType().Name;
-            if (typeName == ChairTypeName)
-            {
-                return SceneObjectWords.DescribeChair(
-                    machine.GetDescriptionText(default, player)?.ToString(),
-                    ChairNavTargetSource.HasTagInAncestry(entity, BoardGamePlayerSeatTag),
-                    occupiedBy: null,
-                    reserved: ChairNavTargetSource.IsReserved(machine));
-            }
-
-            if (typeName == PassageTypeName)
-            {
-                string? door = PassageNavTargetSource.DescribePassage(machine, player, log);
-                if (!string.IsNullOrWhiteSpace(door))
-                {
-                    return door!;
-                }
-            }
-
-            string? description = machine.GetDescriptionText(default, player)?.ToString();
-            return string.IsNullOrWhiteSpace(description) ? CamelCase.Split(typeName) : description!;
+            return FocusPromptReader.TryRead(player, agent, isInteractable: true, log, out _, out string? action)
+                ? FocusPromptComposer.Action(action, interactKey, name)
+                : null;
         }
     }
 }

@@ -833,13 +833,43 @@ namespace BannerlordAccess.Tests.Narration
             popup.Items.Add(none);
 
             ListSource source = KnownScreens.CreateClanCardSource(popup, _log)!;
+            var navigator = new ListNavigator(source);
 
             Assert.Equal(3, source.Count());
-            Assert.Equal("No Assignee", source.TextAt(0));
+            Assert.Equal("No Assignee, 1 of 3", navigator.MoveNext());
             Assert.Equal(
-                "Gudra the Shieldmaiden, Medicine 62, selected. Effects: +6% healing rate, +2 prisoner morale. Perks: No perks",
-                source.TextAt(1));
-            Assert.Equal("Polmarc, Medicine 4. No relevant perks/effects", source.TextAt(2));
+                "Gudra the Shieldmaiden, Medicine 62, selected. Effects: +6% healing rate, +2 prisoner morale. "
+                    + "Perks: No perks, 2 of 3",
+                navigator.MoveNext());
+            Assert.Equal("Polmarc, Medicine 4. No relevant perks/effects, 3 of 3", navigator.MoveNext());
+        }
+
+        /// <summary>
+        /// Round 92, the user's ask: a greyed-out card said why only at the end of its long
+        /// line. The reason now follows the name, and Space on it says the name and the
+        /// reason without the card's details again.
+        /// </summary>
+        [Fact]
+        public void ADisabledCardSaysWhyRightAfterItsName_AndSpaceRepeatsOnlyThat()
+        {
+            var popup = new FakeCardPopup();
+            var polmarc = new FakeCard
+            {
+                Title = "Polmarc", SpriteType = "Skill", SpriteName = "Medicine", SpriteLabel = "4", IsDisabled = true,
+            };
+            polmarc.DisabledHint.HintText = "This hero is already assigned to the maximum amount of roles allowed.";
+            polmarc.Properties.Add(new FakeCardProperty { Title = "No relevant perks/effects" });
+            popup.Items.Add(polmarc);
+            var navigator = new ListNavigator(KnownScreens.CreateClanCardSource(popup, _log)!);
+
+            Assert.Equal(
+                "Polmarc, disabled: This hero is already assigned to the maximum amount of roles allowed, "
+                    + "Medicine 4. No relevant perks/effects, 1 of 1",
+                navigator.MoveNext());
+            Assert.Equal(
+                "Polmarc, disabled: This hero is already assigned to the maximum amount of roles allowed",
+                navigator.Activate().Announcement);
+            Assert.Equal(0, polmarc.Selections);
         }
 
         [Fact]
@@ -853,13 +883,15 @@ namespace BannerlordAccess.Tests.Narration
             popup.Items.Add(workshop);
 
             ListSource source = KnownScreens.CreateClanCardSource(popup, _log)!;
+            var navigator = new ListNavigator(source);
 
             Assert.True(source.IsDisabledAt(0));
             Assert.Equal("This hero is not available right now.", source.DisabledReasonAt!(0));
-            Assert.Equal("Brewery", source.TextAt(1));
+            navigator.MoveNext();
+            Assert.Equal("Brewery, 2 of 2", navigator.MoveNext());
             source.ActivateAt(1);
             Assert.Equal(1, workshop.Selections);
-            Assert.Equal("Brewery, selected", source.TextAt(1));
+            Assert.Equal("Brewery, selected, 2 of 2", navigator.ReadCurrent());
         }
     }
 }

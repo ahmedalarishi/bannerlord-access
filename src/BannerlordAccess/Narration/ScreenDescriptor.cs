@@ -294,13 +294,25 @@ namespace BannerlordAccess.Narration
         public Func<object, LogService, string?>? AnnounceBody { get; set; }
 
         /// <summary>
-        /// Where this screen sits when surfaces stack: a context loading later slots
-        /// BENEATH any live context with a strictly higher priority. Map encounters
-        /// load the conversation first and the encounter menu over it while the
-        /// conversation remains the game's interactive surface — conversations carry
-        /// a high priority so they keep the keys until they end.
+        /// Where this screen sits when surfaces stack: a screen that yields
+        /// (<see cref="YieldsToHigherPriority"/>) slots BENEATH any live, interactive
+        /// context with a strictly higher priority. Map encounters load the conversation
+        /// first and the encounter menu over it while the conversation remains the
+        /// game's interactive surface — conversations carry a high priority so they
+        /// keep the keys until they end; a map incident outranks the settlement menu
+        /// that arrives with it.
         /// </summary>
         public int StackPriority { get; set; }
+
+        /// <summary>
+        /// This screen is one the game loads UNDER the surface that keeps the input (the
+        /// campaign's game menu, under a map encounter's conversation or a map incident),
+        /// so it slots beneath any live, interactive context of higher
+        /// <see cref="StackPriority"/> instead of taking the top. Every other screen takes
+        /// the top when it loads: round 92, from the field log, the pause menu opened
+        /// over a tavern conversation was filed beneath it and never spoke.
+        /// </summary>
+        public bool YieldsToHigherPriority { get; set; }
 
         /// <summary>
         /// String properties on the ViewModel itself, spoken (in order) right after the screen

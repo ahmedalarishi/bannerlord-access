@@ -68,7 +68,7 @@ Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gamep
 
 Dialogs and popups read themselves out loud, including their buttons. A hint tells you which keys work, for example "Press Enter for Ok."
 
-Conversations: "Conversation" is said once, when the conversation opens. Every line after that is read automatically as the dialog advances, starting with the speaker's name, for example "Game Host. Greetings, traveler." The first line also ends with the keys that apply to it. Browse answers with Up and Down, then press the answer's number (1 through 9) to choose it. Enter or Space is the game's own "continue" when there is nothing to choose; Up and Down on such a line read it again.
+Conversations: "Conversation" is said once, when the conversation opens. Every line after that is read automatically as the dialog advances, starting with the speaker's name, for example "Game Host. Greetings, traveler." The first line also ends with the keys that apply to it. Browse answers with Up and Down, then press the answer's number (1 through 9) to choose it. Enter or Space is the game's own "continue" when there is nothing to choose; Up and Down on such a line read it again. Escape opens the game's pause menu over the conversation, which speaks and takes the keys like anywhere else; closing it returns you to the conversation where you left it.
 
 Settlement and encounter menus: "Menu" is said as the menu opens, then its text with the keys after it, for example "Town Center. Galend is governed by Derthert. Up and down browse options, Space selects."
 
@@ -200,9 +200,10 @@ Your character moves with W A S D relative to where the camera faces, so turning
 
 ## Missions: items and equipment
 
-- When you look straight at an item, an interactable object, or a person, its name is announced. F is the game's own interact key. The game talks to a person only within two meters, and while they sit or work at something only when you face them rather than stand behind them. When that rule would refuse from where you stand, the name reads "Sarkan, busy"; a seat the game will not give you reads "Chair, not available". F on a refused person says why: "Tavern Keeper is too far to talk to, 2.4 meters." (the limit is two meters, so the tenth is spoken while it matters), "Sarkan is busy, sitting. Come around to face them.", or "cannot be talked to right now" for the rare cases the game forbids outright. When F is about to start the conversation, nothing extra is said.
+- When you look straight at an item, an interactable object, or a person, you hear the game's own prompt for it: what it is, then what F does, the two lines a sighted player sees over it. For example "Game Host, Talk", "Chair, Sit" (or "Get Up" while you sit in it), "Center, door" (a door's action is where it leads), "Bodkin Arrows, 23 of 30, Fill", "Hunting Bow, Equip, Hold F Select Item to Replace", "Horse, Mount" or "Horse, Riding Skill Not Adequate To Mount". F is the game's own interact key, so it is not repeated before each action; a held F still says "Hold F". A seat someone is in names them: "Chair, occupied by Townsman". While a screen is open (a conversation, the pause menu) the scene's prompts stay quiet.
+- The game talks to a person only within two meters, and while they sit or work at something only when you face them rather than stand behind them. A person you could talk to but not from where you stand reads "Sarkan, busy" instead of "Talk"; an enemy or someone in battle gets no "busy". A thing the game offers no action on right now reads "not available", for example "Center, door, not available" while you sit. F on a refused person says why: "Tavern Keeper is too far to talk to, 2.4 meters." (the limit is two meters, so the tenth is spoken while it matters), "Sarkan is busy, sitting. Come around to face them.", or "cannot be talked to right now" for the rare cases the game forbids outright. F on anything else that does nothing repeats its name with the game's own reason ("Bodkin Arrows, 23 of 30, Quiver is empty"), or "not available". When F is about to act, nothing extra is said.
 - F with nothing in focus sits you on the nearest seat within reach, the seat you navigated to first, without having to look down at it. "The seat is taken." and "The seat is out of reach. Step closer." are the refusals; with no seat near at all F says "Nothing to interact." Standing up is F again, as the game has it, and that press only stands you up: it no longer sits you straight back down.
-- Apostrophe and Semicolon: choose what F acts on. They cycle through everything within reach right now, nearest first: people close enough to talk to (with what they are doing), seats, and doors: "Chair, 1 of 3", "Game Host, sitting, 2 of 3", "Center, door, 3 of 3". A door says where it leads first, then that it is a door. F then acts on the chosen one through the game's own interaction: you sit on that seat, talk to that person, or walk through that door, whatever the camera happens to look at. With nothing chosen, F is the game's normal key as above. While you sit in a chair, the list holds the people around you, and F with one of them chosen talks to them from the seat (the game allows that from chairs, and the tavern board game needs it); with nobody chosen, F stands you up. If the chosen thing is out of reach by the time you press F, it says "Chair is no longer in reach."; when nothing is near, "Nothing to interact with nearby." Items are not in this list: P picks them up.
+- Apostrophe and Semicolon: choose what F acts on. They cycle through everything within reach right now, nearest first: people close enough to talk to (with what they are doing), seats, and doors, each with what F does to it, from the game's own prompt: "Chair, Sit, 1 of 3", "Game Host, sitting, Talk, 2 of 3", "Center, door, 3 of 3". A door says where it leads first, then that it is a door. Someone sitting or working whom you are not facing is listed with the reason: "Tavern Keeper, busy, come around to face them". F then acts on the chosen one through the game's own interaction: you sit on that seat, talk to that person, or walk through that door, whatever the camera happens to look at. With nothing chosen, F is the game's normal key as above. While you sit in a chair, the list holds the people around you, and F with one of them chosen talks to them from the seat (the game allows that from chairs, and the tavern board game needs it); with nobody chosen, F stands you up. If the chosen thing is out of reach by the time you press F, it says "Chair is no longer in reach."; when nothing is near, "Nothing to interact with nearby." Items are not in this list: P picks them up.
 - P: pick up the nearest item within reach, about 3 meters. No aiming needed.
 - B: wield the next weapon you are carrying. Use this after picking things up, because picked weapons go to your back or belt, not your hands.
 - Q: read your hands and inventory, for example "Wielding Practice Sword. Offhand: Board Shield. Carrying: Wooden Sword."
@@ -628,9 +629,11 @@ Enter assigns and says so, for example "Gudra the Shieldmaiden assigned as Scout
 and Escape says "Canceled."; the role row then reads its new holder.
 
 The game lets one hero hold at most two roles in a party. A candidate who already
-holds two reads as disabled, with the game's own reason at the end of the line:
-"This hero is already assigned to the maximum amount of roles allowed." Free one of
-their roles first (open that role and choose someone else or "No Assignee").
+holds two reads as disabled, with the game's own reason right after the name, then
+the rest of the card: "Polmarc, disabled: This hero is already assigned to the
+maximum amount of roles allowed, Medicine 4. No relevant perks/effects". Space on
+such a card repeats only the name and the reason. Free one of their roles first
+(open that role and choose someone else or "No Assignee").
 
 Space also works on the entries themselves, for the main button of each:
 
@@ -650,7 +653,7 @@ and browses as a list of candidates, each with what the game shows on its card.
 Space selects a candidate and reads what the selection will do; Enter confirms it,
 Escape cancels; this is the game's own Done and Cancel. When the popup closes you
 hear what happened: "Done." after Enter (a role says who now holds it) and
-"Canceled." after Escape. A disabled candidate says why.
+"Canceled." after Escape. A disabled candidate says why right after its name.
 
 Enter or Escape closes the clan screen itself.
 
@@ -941,17 +944,26 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
-- Conversations saying "Conversation" once and then the speaker with each line, the
-  first line ending with its keys; game menus saying "Menu" and then their text.
-- The clan screen's role popup: Enter saying who was assigned, Escape saying
-  "Canceled."; the other selection popups saying "Done." or "Canceled.".
-- In a tavern: seats naming who sits on them ("Chair, occupied by Townsman"), and
-  yours saying "occupied by you".
-- From the round before: the clan screen's member, fief, workshop, alley and
-  supporter panels, the wage limit, and the governor button. (The party panel with
-  its roles, Left back to the same entry, "Create New Party" with its reason, and the
-  board game's turns without the title were confirmed in the field.)
-- Two rounds back: on the clan screen, Space on your own party or your own
+- The game's own prompt when you look at things: "Game Host, Talk", "Chair, Sit",
+  "Center, door", an item's actions and amount, a horse; ", busy" only for people
+  you could talk to; F on an item or a horse the game refuses saying the game's
+  reason; nothing spoken about the scene while a conversation or the pause menu is
+  open.
+- Apostrophe and Semicolon saying what F does with each choice ("Chair, Sit",
+  "Game Host, sitting, Talk"), and the reason for someone busy from behind.
+- Escape in a conversation opening the pause menu, which speaks; closing it returns
+  to the conversation.
+- A greyed-out candidate in the clan's selection popup saying "disabled" and the
+  reason right after the name; Space on it saying only that.
+- From the round before: seats naming who sits on them ("Chair, occupied by
+  Townsman"), and yours saying "occupied by you"; the selection popups other than
+  roles saying "Done." or "Canceled." (Conversations saying "Conversation" once, and
+  the role popup's Enter and Escape words, were confirmed in the field.)
+- Two rounds back: the clan screen's member, fief, workshop, alley and supporter
+  panels, the wage limit, and the governor button. (The party panel with its roles,
+  Left back to the same entry, "Create New Party" with its reason, and the board
+  game's turns without the title were confirmed in the field.)
+- Three rounds back: on the clan screen, Space on your own party or your own
   name says "No action here."; encyclopedia facts read "Culture: Khuzait"; the
   character sheet's role row reads "Surgeon" and a skill's details say "Governed by
   Vigor". (The board game from the seat, the statuses while cycling, "Center, door"

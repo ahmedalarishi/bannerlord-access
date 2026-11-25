@@ -315,10 +315,6 @@ namespace BannerlordAccess.Narration
 
             bool General() => ReflectionAccess.ReadProperty<bool>(viewModel, "IsPlayerGeneral", log);
 
-            // Speech-friendly troop count: the game's str_LEFT_over_RIGHT reads "17 / 17".
-            string CountPhrase(string count) =>
-                System.Text.RegularExpressions.Regex.Replace(count, @"(\d+)\s*/\s*(\d+)", "$1 of $2");
-
             // Round 70 (user design): every control carries a short live hint saying
             // what it does, computed from the current selection — read on focus, never
             // cached.
@@ -418,7 +414,7 @@ namespace BannerlordAccess.Narration
                     string text = $"{Name()}: {weight} percent";
                     if (count.Length > 0)
                     {
-                        text += $", {CountPhrase(count)} troops";
+                        text += $", {Services.SpokenCount.Speak(count)} troops";
                     }
 
                     if (Locked())

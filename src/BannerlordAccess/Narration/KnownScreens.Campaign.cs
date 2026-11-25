@@ -339,6 +339,10 @@ namespace BannerlordAccess.Narration
                     ItemDisabledDetailProperty = "ItemHint.HintText",
                     ItemActivateMethod = "ExecuteAction",
                     SuppressEnterActivation = true,
+                    // The game loads its menu under the surface that keeps the input: a
+                    // map encounter's conversation, a map incident (rounds 56 and 66). The
+                    // menu steps aside for them; every other screen takes the top.
+                    YieldsToHigherPriority = true,
                 });
 
             // Training field objectives (StoryMode tutorial): overlay — each new instruction

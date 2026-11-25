@@ -22,7 +22,8 @@ namespace BannerlordAccess.Narration
             Func<int, string?>? activationRefusalAt = null,
             Action<int>? focusAt = null,
             Func<int, int>? focusIndexAfterRebuild = null,
-            Func<int, string?>? popupOutcomeAt = null)
+            Func<int, string?>? popupOutcomeAt = null,
+            Func<int, string?>? detailsAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -38,6 +39,7 @@ namespace BannerlordAccess.Narration
             FocusAt = focusAt;
             FocusIndexAfterRebuild = focusIndexAfterRebuild;
             PopupOutcomeAt = popupOutcomeAt;
+            DetailsAt = detailsAt;
         }
 
         public Func<int> Count { get; }
@@ -114,5 +116,13 @@ namespace BannerlordAccess.Narration
         /// the popup descriptor's PopupConfirmedAnnouncement.
         /// </summary>
         public Func<int, string?>? PopupOutcomeAt { get; }
+
+        /// <summary>
+        /// The rest of a long row, read after its name (TextAt) and after its disabled
+        /// reason (round 92, the user's ask: a role candidate's card buried "disabled"
+        /// behind its skill, effects and perks). Space on a disabled row says the name
+        /// and the reason only. Null or empty when the row has no details.
+        /// </summary>
+        public Func<int, string?>? DetailsAt { get; }
     }
 }

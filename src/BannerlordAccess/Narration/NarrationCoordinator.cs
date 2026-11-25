@@ -433,14 +433,16 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            // A lower-priority surface loading later slots BENEATH any live
-            // higher-priority one (the encounter menu loads over the conversation
-            // while the conversation stays the game's interactive surface) — but only
-            // while that surface is genuinely still interactive: a screen that COVERS
-            // the conversation deactivates its layer (round 61's trade-from-
-            // conversation), and the newcomer then belongs on top.
+            // A yielding surface loading later slots BENEATH any live higher-priority
+            // one (the encounter menu loads over the conversation while the
+            // conversation stays the game's interactive surface) — but only while that
+            // surface is genuinely still interactive: a screen that COVERS the
+            // conversation deactivates its layer (round 61's trade-from-conversation),
+            // and the newcomer then belongs on top. Any other screen takes the top
+            // (round 92: the pause menu over a conversation).
             int insertAt = _contexts.Count;
-            while (insertAt > 0
+            while (descriptor.YieldsToHigherPriority
+                && insertAt > 0
                 && _contexts[insertAt - 1].Descriptor.StackPriority > descriptor.StackPriority
                 && _contexts[insertAt - 1].IsAvailable())
             {

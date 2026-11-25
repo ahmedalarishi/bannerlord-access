@@ -407,7 +407,16 @@ namespace BannerlordAccess.Narration
                 disabledReasonAt: index => index < prefix ? null : inner?.DisabledReasonAt?.Invoke(index - prefix),
                 alternateAt: index => index < prefix ? null : inner?.AlternateAt?.Invoke(index - prefix),
                 activateForResultAt: index => index < prefix ? null : inner?.ActivateForResultAt?.Invoke(index - prefix),
-                activationRefusalAt: index => index < prefix ? null : inner?.ActivationRefusalAt?.Invoke(index - prefix));
+                activationRefusalAt: index => index < prefix ? null : inner?.ActivationRefusalAt?.Invoke(index - prefix),
+                focusAt: index =>
+                {
+                    if (index >= prefix)
+                    {
+                        inner?.FocusAt?.Invoke(index - prefix);
+                    }
+                },
+                popupOutcomeAt: index => index < prefix ? null : inner?.PopupOutcomeAt?.Invoke(index - prefix),
+                detailsAt: index => index < prefix ? null : inner?.DetailsAt?.Invoke(index - prefix));
         }
 
         /// <summary>

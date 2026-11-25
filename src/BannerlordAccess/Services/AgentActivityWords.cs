@@ -16,8 +16,14 @@ namespace BannerlordAccess.Services
     /// </summary>
     public static class AgentActivityWords
     {
-        /// <summary>The distance rule of the game's talk check, in meters.</summary>
-        public const float TalkRangeMeters = 2f;
+        /// <summary>The focus line's note for a person the talk rule refuses right now (round 79, kept in round 92).</summary>
+        public const string Busy = "busy";
+
+        /// <summary>What to do about the facing rule: the ring's reason (round 92) and the F explanation's advice.</summary>
+        public const string ComeAround = "come around to face them";
+
+        /// <summary>The interactables ring's reason for a person busy from behind: "busy, come around to face them".</summary>
+        public static string BusyReason => $"{Busy}, {ComeAround}";
 
         public static string? Describe(string? behaviorTypeName)
         {
@@ -114,7 +120,7 @@ namespace BannerlordAccess.Services
         public static string BusyFromBehind(string name, string? activity)
         {
             string busy = DescribeBusy(name, activity).TrimEnd('.');
-            return $"{busy}. Come around to face them.";
+            return $"{busy}. {char.ToUpperInvariant(ComeAround[0])}{ComeAround.Substring(1)}.";
         }
 
         /// <summary>Every other refusal (a dancer, a mission that forbids talk).</summary>

@@ -454,10 +454,11 @@ namespace BannerlordAccess.Narration
         /// send, workshop and alley choices, governors, a new party's leader). A card reads
         /// its title, or for a special action card (No Assignee, Disband Party, Abandon
         /// Alley) its action text, which lives in SpecialAction while Title stays empty
-        /// (ClanCardSelectionItemInfo's second constructor, decompile-verified); a skill
-        /// badge reads as "Medicine 62"; then the selection, then the card's properties
-        /// ("Effects: ...", "Perks: ..."). Disabled cards speak the game's reason; Space
-        /// selects through ExecuteSelect.
+        /// (ClanCardSelectionItemInfo's second constructor, decompile-verified). Its details
+        /// follow: a skill badge as "Medicine 62", the selection, then the card's properties
+        /// ("Effects: ...", "Perks: ..."). A disabled card speaks the game's reason between
+        /// its name and its details (round 92), and Space on it repeats only the name and
+        /// the reason; Space selects through ExecuteSelect.
         /// </summary>
         internal static ListSource? CreateClanCardSource(object viewModel, Services.LogService log)
         {
@@ -480,20 +481,34 @@ namespace BannerlordAccess.Narration
                 string? title = ReflectionAccess.ReadProperty<bool>(card, "IsSpecialActionItem", log)
                     ? ReflectionAccess.ReadProperty<string>(card, "SpecialAction", log)
                     : ReflectionAccess.ReadProperty<string>(card, "Title", log);
-                string text = string.IsNullOrWhiteSpace(title) ? "Unnamed choice" : title!.Trim();
+                return string.IsNullOrWhiteSpace(title) ? "Unnamed choice" : title!.Trim();
+            }
+
+            // Everything after the card's name (round 92, the user's ask: a greyed-out
+            // card said "disabled" only at the end of its long line). The list reads the
+            // disabled reason between the name and these details.
+            string? DetailsAt(int index)
+            {
+                object? card = CardAt(index);
+                if (card == null)
+                {
+                    return null;
+                }
+
+                var head = new List<string>();
                 if (ReflectionAccess.ReadProperty<string>(card, "SpriteType", log) == "Skill")
                 {
                     string? skill = ReflectionAccess.ReadProperty<string>(card, "SpriteName", log);
                     string? value = ReflectionAccess.ReadProperty<string>(card, "SpriteLabel", log);
                     if (!string.IsNullOrWhiteSpace(skill))
                     {
-                        text += string.IsNullOrWhiteSpace(value) ? $", {skill}" : $", {skill} {value}";
+                        head.Add(string.IsNullOrWhiteSpace(value) ? skill! : $"{skill} {value}");
                     }
                 }
 
                 if (ReflectionAccess.ReadProperty<bool>(card, "IsSelected", log))
                 {
-                    text += ", selected";
+                    head.Add("selected");
                 }
 
                 var properties = new List<string>();
@@ -512,7 +527,14 @@ namespace BannerlordAccess.Narration
                     }
                 }
 
-                return properties.Count == 0 ? text : $"{text}. {string.Join(". ", properties)}";
+                string badge = string.Join(", ", head);
+                string listed = string.Join(". ", properties);
+                if (badge.Length == 0)
+                {
+                    return listed.Length == 0 ? null : listed;
+                }
+
+                return listed.Length == 0 ? badge : $"{badge}. {listed}";
             }
 
             return new ListSource(
@@ -522,7 +544,8 @@ namespace BannerlordAccess.Narration
                 isHiddenAt: _ => false,
                 activateAt: index => ReflectionAccess.InvokeParameterlessMethod(CardAt(index), "ExecuteSelect", log),
                 itemAt: CardAt,
-                disabledReasonAt: index => ReflectionAccess.ReadPropertyAsText(CardAt(index), "DisabledHint.HintText", log));
+                disabledReasonAt: index => ReflectionAccess.ReadPropertyAsText(CardAt(index), "DisabledHint.HintText", log),
+                detailsAt: DetailsAt);
         }
 
         /// <summary>

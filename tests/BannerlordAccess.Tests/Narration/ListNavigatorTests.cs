@@ -236,6 +236,76 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Attack, disabled, 1 of 1", navigator.MoveNext());
         }
 
+        private static ListNavigator CreateNavigatorWithDetails(List<Item> items, Dictionary<int, string> details)
+        {
+            return new ListNavigator(new ListSource(
+                count: () => items.Count,
+                textAt: i => items[i].Text,
+                isDisabledAt: i => items[i].Disabled,
+                isHiddenAt: i => items[i].Hidden,
+                activateAt: i => items[i].Activations++,
+                disabledReasonAt: i => items[i].DisabledReason,
+                detailsAt: i => details.TryGetValue(i, out string? text) ? text : null));
+        }
+
+        /// <summary>
+        /// Round 92, the user's ask: a long row (a role candidate's card with its skill,
+        /// effects and perks) buried its disabled reason at the very end, where it was
+        /// easy to miss. A row's details now come after its name AND after
+        /// the disabled reason.
+        /// </summary>
+        [Fact]
+        public void ARowsDetails_FollowItsNameAndItsDisabledReason()
+        {
+            var items = new List<Item>
+            {
+                new Item { Text = "Gudra the Shieldmaiden" },
+                new Item
+                {
+                    Text = "Polmarc", Disabled = true,
+                    DisabledReason = "This hero is already assigned to the maximum amount of roles allowed.",
+                },
+                new Item { Text = "No Assignee" },
+            };
+            var details = new Dictionary<int, string>
+            {
+                [0] = "Medicine 62. Effects: +6% healing rate",
+                [1] = "Medicine 4. No relevant perks/effects",
+            };
+            var navigator = CreateNavigatorWithDetails(items, details);
+
+            Assert.Equal("Gudra the Shieldmaiden, Medicine 62. Effects: +6% healing rate, 1 of 3", navigator.MoveNext());
+            Assert.Equal(
+                "Polmarc, disabled: This hero is already assigned to the maximum amount of roles allowed, "
+                    + "Medicine 4. No relevant perks/effects, 2 of 3",
+                navigator.MoveNext());
+            Assert.Equal("No Assignee, 3 of 3", navigator.MoveNext());
+        }
+
+        [Fact]
+        public void SpaceOnADisabledRowWithDetails_SaysItsNameAndWhy_NotTheDetailsAgain()
+        {
+            var items = new List<Item>
+            {
+                new Item
+                {
+                    Text = "Polmarc", Disabled = true,
+                    DisabledReason = "This hero is already assigned to the maximum amount of roles allowed.",
+                },
+            };
+            var navigator = CreateNavigatorWithDetails(
+                items, new Dictionary<int, string> { [0] = "Medicine 4. No relevant perks/effects" });
+            navigator.MoveNext();
+
+            var result = navigator.Activate();
+
+            Assert.False(result.Activated);
+            Assert.Equal(
+                "Polmarc, disabled: This hero is already assigned to the maximum amount of roles allowed",
+                result.Announcement);
+            Assert.Equal(0, items[0].Activations);
+        }
+
         [Fact]
         public void ListShrinksUnderneath_MoveClampsToLiveState_NeverCachesStale()
         {

@@ -16,8 +16,6 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// </summary>
     public sealed class PassageNavTargetSource : IMissionNavTargetSource
     {
-        private const string PassageTypeName = "Passage";
-
         private readonly LogService _log;
 
         public PassageNavTargetSource(LogService log)
@@ -38,7 +36,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             foreach (GameEntity entity in entities)
             {
                 UsableMachine? machine = entity.GetFirstScriptOfType<UsableMachine>();
-                if (machine == null || machine.GetType().Name != PassageTypeName)
+                if (machine == null || !SceneObjectIdentity.IsPassage(machine))
                 {
                     continue;
                 }

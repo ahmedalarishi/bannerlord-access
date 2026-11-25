@@ -11,8 +11,10 @@ namespace BannerlordAccess.Tests.Narration
     /// Map encounters stack a conversation FIRST and the encounter menu OVER it, while
     /// the conversation stays the game's interactive surface (field round: arrows went
     /// to the menu, the looter's answers were unreachable). Descriptors carry a stack
-    /// priority: a lower-priority context loading later slots BENEATH any live
-    /// higher-priority one, so conversations keep the keys until they end.
+    /// priority, and a screen that yields to it (the game menu) slots BENEATH any live
+    /// higher-priority one, so conversations keep the keys until they end. Round 92,
+    /// from the field log: the pause menu opened over a conversation was slotted
+    /// beneath it too and never spoke — every other screen now takes the top.
     /// </summary>
     public class NarrationCoordinatorStackPriorityTests
     {
@@ -41,6 +43,11 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeAnswer> ItemList { get; } = new List<FakeAnswer> { new FakeAnswer("Attack!") };
         }
 
+        private sealed class FakePauseMenu
+        {
+            public List<FakeAnswer> MenuItems { get; } = new List<FakeAnswer> { new FakeAnswer("Return to the game") };
+        }
+
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
 
@@ -55,6 +62,12 @@ namespace BannerlordAccess.Tests.Narration
             _registry.Register(typeof(FakeEncounterMenu).FullName!, new ScreenDescriptor("Menu")
             {
                 ListPropertyName = "ItemList",
+                ItemTextProperty = "ItemText",
+                YieldsToHigherPriority = true,
+            });
+            _registry.Register(typeof(FakePauseMenu).FullName!, new ScreenDescriptor("Pause menu")
+            {
+                ListPropertyName = "MenuItems",
                 ItemTextProperty = "ItemText",
             });
             return new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
@@ -149,6 +162,36 @@ namespace BannerlordAccess.Tests.Narration
             // Announcing a surface that does not own the keys spoke over the live
             // conversation (round 61) — beneath-slotted attaches stay quiet.
             Assert.Equal(announcedBefore, _reader.Announced.Count);
+        }
+
+        // Round 92, the field log: Escape in a tavern conversation opened the game's
+        // pause menu, which was filed beneath the conversation and never spoke; the
+        // arrows kept browsing the answers under it.
+        [Fact]
+        public void APauseMenuOpeningOverAConversation_TakesTheTopAndIntroducesItself()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", new FakeConversation());
+
+            coordinator.OnMovieLoaded("EscapeMenu", new FakePauseMenu());
+            Assert.StartsWith("Pause menu", _reader.Announced.Last().Text);
+
+            coordinator.MoveNext();
+            Assert.Equal("Return to the game, 1 of 1", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ClosingThePauseMenu_HandsTheKeysBackToTheConversation()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("SPConversation", new FakeConversation());
+            var pauseMenu = new FakePauseMenu();
+            coordinator.OnMovieLoaded("EscapeMenu", pauseMenu);
+
+            coordinator.OnMovieReleased(pauseMenu);
+            coordinator.MoveNext();
+
+            Assert.Equal("Hand over your goods., 1 of 1", _reader.Announced.Last().Text);
         }
     }
 }
