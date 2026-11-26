@@ -670,9 +670,12 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Board game")
                 {
                     AnnounceProperties = new[] { "TurnOwnerText" },
-                    AnnounceBody = settings.BoardGameRepeatsMoves
-                        ? BoardGameNarration.AnnounceBodyRepeatingMoves
-                        : (Func<object, LogService, string?>)BoardGameNarration.AnnounceBody,
+                    // Round 95 (the user's ask): what happened comes first, then whose turn
+                    // it is ("Opponent moved from A2 to A1. Your Turn."), then the dice.
+                    AnnounceLead = settings.BoardGameRepeatsMoves
+                        ? BoardGameNarration.AnnounceLeadRepeatingMoves
+                        : (Func<object, LogService, string?>)BoardGameNarration.AnnounceLead,
+                    AnnounceBody = BoardGameNarration.AnnounceBody,
                     MutedMessageTextIds = settings.BoardGameRepeatsMoves
                         ? Array.Empty<string>()
                         : BoardGameNarration.MoveMessageTextIds,

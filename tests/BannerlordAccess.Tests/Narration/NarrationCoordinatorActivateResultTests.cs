@@ -18,6 +18,11 @@ namespace BannerlordAccess.Tests.Narration
         {
         }
 
+        private sealed class FakeTurnScreen
+        {
+            public string TurnOwnerText { get; set; } = "Your Turn";
+        }
+
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
         private int _plainActivations;
@@ -73,6 +78,34 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.OnMovieLoaded("Movie", new FakeScreen());
 
             Assert.Equal("Board game. Opponent moved from B2 to B3. Arrows browse.", _reader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// Round 95 (the user's ask, from their own board game: "Your Turn. Opponent moved
+        /// from A2 to A1." should say the move first): an announce lead is what just
+        /// happened, spoken before the screen's own text; the announce body stays after it.
+        /// </summary>
+        [Fact]
+        public void TheAnnounceLeadIsSpokenBeforeTheScreensOwnText()
+        {
+            string? lead = null;
+            _registry.Register(typeof(FakeTurnScreen).FullName!, new ScreenDescriptor("Board game")
+            {
+                AnnounceProperties = new[] { "TurnOwnerText" },
+                AnnounceLead = (vm, log) => lead,
+                AnnounceBody = (vm, log) => "Dice 3.",
+                ReannounceOnPropertyChange = new[] { "TurnOwnerText" },
+                ScreenNameSpeech = ScreenNameSpeech.NotOnChanges,
+            });
+            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
+            var screen = new FakeTurnScreen();
+            coordinator.OnMovieLoaded("Movie", screen);
+            Assert.Equal("Board game. Your Turn. Dice 3.", _reader.Announced.Last().Text);
+
+            lead = "Opponent moved from A2 to A1.";
+            coordinator.OnViewModelPropertyChanged(screen, "TurnOwnerText");
+
+            Assert.Equal("Opponent moved from A2 to A1. Your Turn. Dice 3.", _reader.Announced.Last().Text);
         }
 
         /// <summary>

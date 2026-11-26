@@ -307,6 +307,9 @@ namespace BannerlordAccess.Tests.Narration
         {
             var descriptor = ListScreen();
             descriptor.ScreenNameSpeech = ScreenNameSpeech.Never;
+            descriptor.AnnounceLead = (vm, log) => "Opponent moved.";
+            Assert.Contains(Problems(descriptor), p => p.Contains("AnnounceLead"));
+            descriptor.AnnounceLead = null;
             descriptor.AnnounceProperties = new string[0];
             Assert.Contains(Problems(descriptor), p => p.Contains("ScreenNameSpeech.Never"));
 

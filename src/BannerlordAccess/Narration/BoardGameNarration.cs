@@ -78,21 +78,21 @@ namespace BannerlordAccess.Narration
             new ConditionalWeakTable<object, State>();
 
         /// <summary>
-        /// Spoken after the turn text on attach and on every turn or dice change: the
-        /// board changes since the last announcement (moves, placements, captures) and
-        /// the current dice value. Null when nothing changed and no dice are showing.
+        /// Spoken before the turn text on every turn or dice change (round 95, the user
+        /// ask: the opponent move first, then whose turn it is): the board changes since
+        /// the last announcement (moves, placements, captures). Null when nothing changed.
         /// </summary>
-        public static string? AnnounceBody(object viewModel, LogService log) =>
-            AnnounceBody(viewModel, log, new BoardGameAdapter(log), repeatSpokenMoves: false);
+        public static string? AnnounceLead(object viewModel, LogService log) =>
+            AnnounceLead(viewModel, log, new BoardGameAdapter(log), repeatSpokenMoves: false);
 
         /// <summary>
-        /// The announce body as it was before round 94: the turn line says the player's
+        /// The changes as they were worded before round 94: the turn line says the player's
         /// own move again after Space announced it (settings.txt, BoardGameRepeatsMoves).
         /// </summary>
-        public static string? AnnounceBodyRepeatingMoves(object viewModel, LogService log) =>
-            AnnounceBody(viewModel, log, new BoardGameAdapter(log), repeatSpokenMoves: true);
+        public static string? AnnounceLeadRepeatingMoves(object viewModel, LogService log) =>
+            AnnounceLead(viewModel, log, new BoardGameAdapter(log), repeatSpokenMoves: true);
 
-        internal static string? AnnounceBody(
+        internal static string? AnnounceLead(
             object viewModel, LogService log, BoardGameAdapter adapter, bool repeatSpokenMoves)
         {
             object? board = FindBoard(adapter);
@@ -116,20 +116,16 @@ namespace BannerlordAccess.Narration
             }
 
             state.LastPawns = snapshot.Pawns;
+            return changes;
+        }
 
-            var parts = new List<string>();
-            if (changes != null)
-            {
-                parts.Add(changes);
-            }
-
+        /// <summary>The dice, after the turn text: the state the turn stands in.</summary>
+        public static string? AnnounceBody(object viewModel, LogService log)
+        {
             string dice = ReflectionAccess.ReadProperty<string>(viewModel, "DiceResult", log) ?? NoDice;
-            if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsGameUsingDice", log) && dice != NoDice && dice.Length > 0)
-            {
-                parts.Add($"Dice {dice}.");
-            }
-
-            return parts.Count == 0 ? null : string.Join(" ", parts);
+            return ReflectionAccess.ReadProperty<bool>(viewModel, "IsGameUsingDice", log) && dice != NoDice && dice.Length > 0
+                ? $"Dice {dice}."
+                : null;
         }
 
         /// <summary>Period: the whole board, row by row.</summary>

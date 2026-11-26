@@ -306,6 +306,16 @@ namespace BannerlordAccess.Narration
         public Func<object, LogService, string?>? AnnounceBody { get; set; }
 
         /// <summary>
+        /// What just happened, read live and spoken BEFORE the announce properties
+        /// (round 95, the user's ask): the board game says the opponent's move and then
+        /// whose turn it is ("Opponent moved from A2 to A1. Your Turn."). Null or empty
+        /// adds nothing. Not for a screen without a spoken name
+        /// (<see cref="ScreenNameSpeech.Never"/>): there the first part of the content
+        /// names the screen when the player comes back to it.
+        /// </summary>
+        public Func<object, LogService, string?>? AnnounceLead { get; set; }
+
+        /// <summary>
         /// Where this screen sits when surfaces stack: a screen that yields
         /// (<see cref="YieldsToHigherPriority"/>) slots BENEATH any live, interactive
         /// context with a strictly higher priority. Map encounters load the conversation
@@ -695,6 +705,11 @@ namespace BannerlordAccess.Narration
             if (ScreenNameSpeech == ScreenNameSpeech.Never && AnnounceProperties.Count == 0 && AnnounceBody == null)
             {
                 Problem("ScreenNameSpeech.Never needs AnnounceProperties or an AnnounceBody; a screen with no spoken name and no text of its own would open and return in silence.");
+            }
+
+            if (ScreenNameSpeech == ScreenNameSpeech.Never && AnnounceLead != null)
+            {
+                Problem("AnnounceLead contradicts ScreenNameSpeech.Never: the first part of such a screen's text names it when the player returns.");
             }
 
             if (IntroductionWaitsForContent)

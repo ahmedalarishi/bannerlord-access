@@ -485,8 +485,10 @@ itself is under the arrow keys:
   the board, where your square is remembered.
 
 After each turn the new turn is announced with what changed on the board, so the
-opponent's move is never silent: "Your turn. Opponent moved from B2 to B3." Captures
-are announced the same way ("Your pawn at C3 was captured"). The screen's title,
+opponent's move is never silent. What happened comes first and whose turn it is
+second: "Opponent moved from B2 to B3. Your Turn." Captures are announced the same
+way ("Your pawn at C3 was captured"), and in a dice game the dice follow the turn
+("Your Turn. Dice 3."). The screen's title,
 "Board game", is said when the board opens, on Home, and at the top of the controls
 list, not on every turn.
 
@@ -965,7 +967,7 @@ the parts to try first, newest first:
   or a seat with the brackets, walk there, and press F. F should act on the bracket
   target, not on the older Apostrophe choice.
 - The board game saying each move once: "Moved to B2.", then just "Opponent's Turn",
-  then "Your Turn. Opponent moved from A2 to A1." without the game's own "You move a
+  then "Opponent moved from A2 to A1. Your Turn." without the game's own "You move a
   pawn." lines.
 - Game menus without the word "Menu": a town ("Town Center. ..."), the tavern
   district ("Backstreet. ..."), an encounter (starting with its description), and

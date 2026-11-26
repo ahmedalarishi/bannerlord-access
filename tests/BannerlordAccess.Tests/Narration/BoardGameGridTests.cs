@@ -68,16 +68,16 @@ namespace BannerlordAccess.Tests.Narration
             FakePawn theirs = _board.Place(new FakePawn("theirs"), mine: false, 2, 2);
             var adapter = new BoardGameAdapter(_log, () => new FakeBoardLogic(_board));
             GridSource grid = BoardGameNarration.CreateGrid(_viewModel, _log, adapter);
-            Assert.Null(BoardGameNarration.AnnounceBody(_viewModel, _log, adapter, repeatSpokenMoves: false));
+            Assert.Null(BoardGameNarration.AnnounceLead(_viewModel, _log, adapter, repeatSpokenMoves: false));
 
             grid.ActivateCell(0, 0);
             Assert.Equal("Moved to A2.", grid.ActivateCell(0, 1));
-            Assert.Null(BoardGameNarration.AnnounceBody(_viewModel, _log, adapter, repeatSpokenMoves: false));
+            Assert.Null(BoardGameNarration.AnnounceLead(_viewModel, _log, adapter, repeatSpokenMoves: false));
 
             _board.MovePawnToTile(theirs, _board.TileAt(2, 1), instant: true, message: false);
             Assert.Equal(
                 "Opponent moved from C3 to C2.",
-                BoardGameNarration.AnnounceBody(_viewModel, _log, adapter, repeatSpokenMoves: false));
+                BoardGameNarration.AnnounceLead(_viewModel, _log, adapter, repeatSpokenMoves: false));
         }
 
         /// <summary>The setting that brings the old wording back (settings.txt, BoardGameRepeatsMoves=true).</summary>
@@ -87,14 +87,14 @@ namespace BannerlordAccess.Tests.Narration
             MyPawnAtA1WithAMoveToA2();
             var adapter = new BoardGameAdapter(_log, () => new FakeBoardLogic(_board));
             GridSource grid = BoardGameNarration.CreateGrid(_viewModel, _log, adapter);
-            BoardGameNarration.AnnounceBody(_viewModel, _log, adapter, repeatSpokenMoves: true);
+            BoardGameNarration.AnnounceLead(_viewModel, _log, adapter, repeatSpokenMoves: true);
 
             grid.ActivateCell(0, 0);
             grid.ActivateCell(0, 1);
 
             Assert.Equal(
                 "You moved from A1 to A2.",
-                BoardGameNarration.AnnounceBody(_viewModel, _log, adapter, repeatSpokenMoves: true));
+                BoardGameNarration.AnnounceLead(_viewModel, _log, adapter, repeatSpokenMoves: true));
         }
 
         [Fact]

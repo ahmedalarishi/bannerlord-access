@@ -745,10 +745,23 @@ namespace BannerlordAccess.Narration
         private static bool RereadSpeaksName(NarrationContext context) =>
             context.Descriptor.ScreenNameSpeech != ScreenNameSpeech.OnOpenOnly;
 
-        /// <summary>The screen's own content, read live: the announce properties (gates honored), then the announce body.</summary>
+        /// <summary>
+        /// The screen's own content, read live: the announce lead (what just happened),
+        /// the announce properties (gates honored), then the announce body.
+        /// </summary>
         private List<string> BuildContentParts(NarrationContext context)
         {
             var parts = new List<string>();
+            if (context.Descriptor.AnnounceLead != null)
+            {
+                string? lead = ReflectionAccess.Guard<string?>(_log, "announce lead", null,
+                    () => context.Descriptor.AnnounceLead(context.ViewModel, _log));
+                if (!string.IsNullOrEmpty(lead))
+                {
+                    parts.Add(lead!);
+                }
+            }
+
             foreach (string propertyName in context.Descriptor.AnnounceProperties)
             {
                 string name = propertyName;
