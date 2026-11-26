@@ -985,21 +985,19 @@ the parts to try first, newest first:
   Maid read "busy" before); a seat that is not a chair is named ("sitting on a
   log").
 - The board game's line order: the opponent's move first, then "Your Turn".
-- What people are doing, in place of "busy": cycle the Characters category in a
-  tavern and a town ("drinking", "tending the bar", "serving", "playing the oud",
-  "applauding", "sitting, reading", "standing", "talking"). Anyone who still reads
-  "busy" is doing something the mod has no word for yet; the log records it.
-- F after a bracket walk: choose someone with Apostrophe, then pick another person
-  or a seat with the brackets, walk there, and press F. F should act on the bracket
-  target, not on the older Apostrophe choice.
-- The board game saying each move once: "Moved to B2.", then just "Opponent's Turn",
-  then "Opponent moved from A2 to A1. Your Turn." without the game's own "You move a
-  pawn." lines.
-- Game menus without the word "Menu": a town ("Town Center. ..."), the tavern
-  district ("Backstreet. ..."), an encounter (starting with its description), and
-  coming back: close a panel or the pause menu over a menu, and walk out of the
-  tavern, each of which should say the menu's title.
-- A movement key while seated: "You are sitting. F stands you up."
+- The setup program as a single file: download it by itself, run it, and press
+  "Install or repair the mod" (it should say it is downloading, and if an
+  antivirus holds the file, that the download was interrupted and that it is
+  trying again), then "Check for updates". Making Steam's Play button start the
+  game with the mod has not had its first try on a player's own Steam either.
+- From the round before: F at a busy person from behind ("Tavern Keeper is busy,
+  cooking. Come around to face them."); closing the pause menu over a conversation,
+  which should say "Conversation"; coming back to a town menu after a walk through
+  the tavern, which should say its title; an encounter's menu starting straight
+  with its description. (What people are doing in place of "busy", F following your
+  latest choice from either list, the board game saying a move once, menus without
+  the word "Menu", and the notice when you press a movement key while seated were
+  confirmed in the field.)
 - The game's own prompt on what you have not looked at yet: an item's actions and
   amount ("Bodkin Arrows, 23 of 30, Fill"), a horse, "Get Up" on the seat you sit
   in, ", busy" on someone sitting or working whom you are not facing; F on an item
@@ -1071,6 +1069,9 @@ Everything else in this guide has been played through and confirmed.
 - The clan screen's remaining extras: renaming the clan and the banner button, the
   party troop lists behind each troop type, and sorting the lists.
 - Spectator controls after falling in battle.
+- Riding: mounting and dismounting are spoken and can be done from the nearby list,
+  and the game's own keys steer the horse, but nothing else about being on
+  horseback is narrated yet (the horse's speed and health, couching a lance).
 - Terrain inside missions (slopes, water, footing) is not read yet; the map lookup
   covers the campaign map only.
 - Board games with special pieces name none of them yet (Tablut's king reads as a
