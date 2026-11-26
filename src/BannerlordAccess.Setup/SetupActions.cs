@@ -50,26 +50,37 @@ namespace BannerlordAccess.Setup
 
             try
             {
-                // An unpacked package beside the program, or the game this program is
-                // installed in (a repair): no download needed.
-                string? payload = FindPayload();
-                if (payload != null)
+                // An unpacked package beside the program installs without a download.
+                // Otherwise the newest release is fetched, which is also what a repair
+                // is: the mod's files written afresh. With no release to fetch (no
+                // connection, or none published yet), a mod that is already installed
+                // is checked in place: Harmony and the setup program's own copy.
+                string? beside = FindPackageBesideProgram();
+                if (beside != null)
                 {
-                    game.InstallFrom(payload, RunningExe, _ui.Say);
+                    game.InstallFrom(beside, RunningExe, _ui.Say);
                 }
                 else
                 {
                     _ui.Say("Looking for the newest version of the mod.");
                     Release? latest = UpdateChecker.FetchLatest(_feedUrl, out string? error);
-                    if (latest == null)
+                    if (latest != null)
+                    {
+                        if (!DownloadAndInstall(game, latest))
+                        {
+                            return false;
+                        }
+                    }
+                    else
                     {
                         _ui.Say(error ?? "No release information came back.");
-                        return false;
-                    }
+                        if (!game.IsModInstalled)
+                        {
+                            return false;
+                        }
 
-                    if (!DownloadAndInstall(game, latest))
-                    {
-                        return false;
+                        _ui.Say("Checking what is already installed instead.");
+                        game.InstallFrom(game.GameDirectory, RunningExe, _ui.Say);
                     }
                 }
 
@@ -405,17 +416,12 @@ namespace BannerlordAccess.Setup
             return game;
         }
 
-        private string? FindPayload()
+        /// <summary>An unpacked mod package beside this program (an install without a download); null when there is none.</summary>
+        private string? FindPackageBesideProgram()
         {
-            // An unpacked mod package beside this program (an offline install). Running
-            // from inside the game (Modules\BannerlordAccess\Setup), the game itself holds
-            // the modules already there (a repair). Otherwise null: the mod is downloaded.
-            if (File.Exists(Path.Combine(_programDirectory, "Modules", LaunchCommand.ModId, "SubModule.xml")))
-            {
-                return _programDirectory;
-            }
-
-            return GameInstall.FromProgramLocation(_programDirectory)?.GameDirectory;
+            return File.Exists(Path.Combine(_programDirectory, "Modules", LaunchCommand.ModId, "SubModule.xml"))
+                ? _programDirectory
+                : null;
         }
 
         private static string? FindPayloadIn(string unpacked)

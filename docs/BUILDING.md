@@ -79,7 +79,8 @@ BannerlordAccess.Setup.exe achievements on
 ```
 
 `install` uses an unpacked mod package beside the program when there is one; otherwise it
-downloads the latest release. `--feed <address>` after a verb points the release lookup
+downloads the latest release, which is also what a repair is. With no release to fetch, a
+mod that is already installed is checked in place. `--feed <address>` after a verb points the release lookup
 somewhere else: another web address, or a release description file in a folder on this
 computer, whose downloads may be files there too. That is how a release is checked before
 it is published.
