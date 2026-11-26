@@ -2,7 +2,7 @@
 
 A screen-reader accessibility mod for Mount and Blade II: Bannerlord on Windows (Steam). It speaks through NVDA, JAWS, and other screen readers via Tolk, with a Windows SAPI voice as the fallback when no screen reader is running.
 
-This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets), direct party steering, and a lookup that speaks the terrain as you pan the camera, with zoom and a keyboard map click, random travel events, conversations everywhere including party encounters and persuasion with its odds, settlement menus with a stats-and-people panel, full trading with buying, selling, filters, equipping, spoken item stats, price cues and trade rumors, bartering, recruitment, troop upgrades and prisoner recruitment on the party screen, the crew choice before a hideout assault, the save screens, the quest journal, the clan screen with management actions and party roles, the character sheet with perk choices, the kingdom screen with elections, the full encyclopedia with typed search and bookmarks, typing with echo in every text dialog, walking through towns and dungeons with turn-by-turn path guidance along the game's own walkable routes and quest markers as navigation targets, a chooser for what the F key acts on among the people, seats and doors around you, tavern board games, tournaments, the full training field, field battles with troop orders and a pre-battle deployment screen, personal melee and ranged combat on letters or the numpad, the battle scoreboard, and automatic reading of the game's news banners and message log. Which of these are still waiting for their first in-game check, and the remaining gaps, are listed at the end of this guide.
+This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets), direct party steering, and a lookup that speaks the terrain as you pan the camera, with zoom and a keyboard map click, random travel events, conversations everywhere including party encounters and persuasion with its odds, settlement menus with a stats-and-people panel, full trading with buying, selling, filters, equipping, spoken item stats, price cues and trade rumors, bartering, recruitment, troop upgrades and prisoner recruitment on the party screen, the crew choice before a hideout assault, the save screens, the quest journal, the clan screen with management actions and party roles, the character sheet with perk choices, the kingdom screen with elections, the full encyclopedia with typed search and bookmarks, typing with echo in every text dialog, walking through towns and dungeons with turn-by-turn path guidance along the game's own walkable routes and quest markers as navigation targets, a chooser for what the F key acts on among the people, seats and doors around you, tavern board games, tournaments, the full training field, field battles with troop orders and a pre-battle deployment screen, personal melee and ranged combat on letters or the numpad, the battle scoreboard, automatic reading of the game's news banners and message log, the event log to read those messages back, a spoken mode when a weapon switches between its two uses, and a spoken "Loading." while the game loads. Which of these are still waiting for their first in-game check, and the remaining gaps, are listed at the end of this guide.
 
 ## Setup
 
@@ -51,7 +51,7 @@ With this set, holding the block key automatically blocks in the direction of th
 - Home: jump straight to that text line from anywhere in the list and hear it again. End: jump to the last item.
 - H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the deployment screen's hero pool, and the advanced options of the campaign start screen. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops: ..."), each team of a tournament, each formation of the deployment screen, each notable in the recruitment list, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first issue and the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
-- Enter: activate the focused item.
+- Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes).
 - Escape: the game's own back or cancel.
 - Ctrl plus Period: open the encyclopedia page of the focused person or troop,
@@ -946,8 +946,9 @@ a refused key repeatedly speaks the refusal once, not once per press.
 
 ### Reading the log back: the event log
 
-T, Y or Enter, on the campaign map or while you walk in a scene, opens that log in
-full. The game calls it the event log. You hear "Event log", and then:
+T, Y or either Enter key opens that log in full: on the campaign map, also while a
+settlement's or an encounter's menu is up there, and while you walk in a scene. The
+game calls it the event log. You hear "Event log", and then:
 
 - Down and Up read the messages, newest first. End jumps to the oldest, Home back to
   the top.
@@ -958,6 +959,9 @@ full. The game calls it the event log. You hear "Event log", and then:
 - Enter or Escape closes it. "Event log closed." tells you the keyboard is yours
   again: while the log is open the game ignores every other key, so your character
   does not move and the map does not respond.
+
+On a settlement menu, then, Enter is the game's key for this log and not a way to
+choose: Space chooses. Enter on one of the mod's own screens does not reach the log.
 
 Nothing can be typed there in a campaign. T and Y are the multiplayer chat keys, T
 for everyone and Y for your team; in single player both simply open the log, as Enter
@@ -996,27 +1000,32 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
-- The heading key: on the clan screen press H a few times ("Finances, heading",
-  then the tabs and the parts under them), Shift plus H to go back, and at the end
-  "No more headings."; then the same on the character sheet, the inventory and the
-  party screen (where H lands on the first entry of each roster). Typing a name
-  with an h in it (a clan name, a save name, the encyclopedia search) must not
-  speak anything extra.
-- "submenu" after entries that open another list: a party on the clan screen, a
-  quest in the journal, a campaign in the saved games list, a skill on the
-  character sheet.
-- The nearby list from a seat: Apostrophe should lead with your own seat ("Board
-  game seat, Get Up"), and F with it chosen stands you up even while you face the
-  Game Host.
+- The event log: on the campaign map with no screen open, press T. You should hear
+  "Event log" and its keys. Down reads the messages, newest first, after the "Combat
+  Log" row; Space on that row flips it; Enter or Escape closes it with "Event log
+  closed.", and the map keys answer again. Then the same with Y and with Enter, and
+  in a town scene, where your character does not move while it is open. Enter on a
+  town menu opens it too. It must not open by itself after you dismiss a story
+  notice with Enter, or leave the pause menu with Enter on "Return to the Game".
+- A weapon's mode: with a javelin, a throwing axe or a long sword in hand, press X
+  ("One Handed Polearm mode.", and X again "Javelin mode."), then a short press of
+  U; X on a weapon with one use ("No other mode.") and with empty hands.
+- "Loading." when you continue a campaign, enter a scene, and leave it.
+- A companion in the bracket list reading "following you".
+- The heading key beyond the clan screen: on the character sheet, the inventory and
+  the party screen (where H lands on the first entry of each roster), and typing a
+  name with an h in it (a clan name, a save name, the encyclopedia search), which
+  must not speak anything extra. (The key on the clan screen, "submenu" after
+  entries that open another list, people naming whom they do something with, your
+  own seat with "Get Up" in the nearby list, and the board game saying the
+  opponent's move before "Your Turn" were confirmed in the field.)
 - Horses: walk to one with the Mounts category of the bracket list, then
   Apostrophe ("Sumpter Horse, Mount") and F; "Mounted Sumpter Horse." While riding,
   Apostrophe on a moving horse ("stop to dismount"), then on a standing one
   ("Dismount") and F; "Dismounted."
-- What people are doing together: "talking with Townswoman", "arguing with
-  Townsman and Townswoman"; a person waiting at a spot reads "standing" (the Tavern
-  Maid read "busy" before); a seat that is not a chair is named ("sitting on a
-  log").
-- The board game's line order: the opponent's move first, then "Your Turn".
+- A person waiting at a spot reading "standing" (the Tavern Maid read "busy"
+  before), someone on the way into a seat reading "sitting down", and a seat that is
+  not a chair being named ("sitting on a log").
 - The setup program as a single file: download it by itself, run it, and press
   "Install or repair the mod" (it should say it is downloading, and if an
   antivirus holds the file, that the download was interrupted and that it is
@@ -1031,9 +1040,9 @@ the parts to try first, newest first:
   the word "Menu", and the notice when you press a movement key while seated were
   confirmed in the field.)
 - The game's own prompt on what you have not looked at yet: an item's actions and
-  amount ("Bodkin Arrows, 23 of 30, Fill"), a horse, "Get Up" on the seat you sit
-  in, ", busy" on someone sitting or working whom you are not facing; F on an item
-  or a horse the game refuses saying the game's reason. (People, seats and doors,
+  amount ("Bodkin Arrows, 23 of 30, Fill"), a horse, ", busy" on someone sitting
+  or working whom you are not facing; F on an item or a horse the game refuses
+  saying the game's reason. (People, seats and doors,
   and the Apostrophe list saying what F does with each choice, were confirmed in
   the field.)
 - The Apostrophe reason for someone busy from behind ("Tavern Keeper, busy, come

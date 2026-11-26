@@ -79,13 +79,15 @@ cached.
   `Setup/` covers the setup program's pure core.
 - `tools/`: `deploy.ps1` builds and copies into the game; `run-bannerlord.ps1`
   launches the game past its inaccessible launcher; `package.ps1` builds a
-  release's two files into `dist/` (the setup program and the mod's package).
+  release's two files into `dist/` (the setup program and the mod's package);
+  `compare-commits.ps1` compares a round's commits before a push (the files they
+  share, and added lines repeated in more than one place).
 
 ## Screen families
 
 | File | Screens |
 |---|---|
-| `KnownScreens.Menus.cs` | Main menu, the campaign start screen, notices, options, pause menu, campaign options, banner editor, dialogs |
+| `KnownScreens.Menus.cs` | Main menu, the campaign start screen, notices, options, pause menu, campaign options, banner editor, dialogs, the game's event log, the loading screen |
 | `KnownScreens.CharacterCreation.cs` | Culture, story, clan naming, review, options stages |
 | `KnownScreens.Appearance.cs` | The appearance screen, both surfaces |
 | `KnownScreens.Conversations.cs` | Scene and map conversations, persuasion |
@@ -105,6 +107,10 @@ cached.
 1. Find the ViewModel type and its movie name in the game log: an unregistered
    screen logs `No descriptor for <type> (movie '<name>')`.
 2. Decompile the ViewModel and verify every property and method name you plan to use.
+   Then open the screen's prefab (`Modules\<module>\GUI\Prefabs\<movie>.xml`) and
+   check what it actually shows: a view model says what could be on screen, the prefab
+   says what is. The chat view model has a text being typed; the single-player prefab
+   has no text field.
 3. Add a `registry.Register("<type full name>", new ScreenDescriptor("<spoken name>") { ... })`
    to the family file it belongs to. Prefer the declarative options; write a
    `Create...Source` with `PanelRow` rows only for shapes the factory cannot express,
@@ -123,6 +129,12 @@ cached.
   `Hooks/AccessMissionBehavior.cs` for missions, `Input/MapTravelHotkeys.cs`,
   `Input/MapStatusHotkeys.cs` and `Input/MapLookupHotkeys.cs` for the map (all have
   tests beside the navigation ones).
+- A key of the mod's that also does something in the game a moment later: the game
+  reads some keys when they come up (Enter opens its event log on the map and in a
+  scene), and a scene notes keys that went down while another surface held the
+  keyboard. The mod's Enter therefore acts at key-up, on what it went down on
+  (`NarrationCoordinator.NoteEnterPressed` and `NoteEnterReleased`, driven by
+  `NavigationHotkeys`). Do the same for any new key whose action closes a screen.
 - Something spoken twice or cut off: `Services/NarrationScheduler.cs` (dedup) and the
   announcement priority at the call site. An overlay that repeats itself on every screen
   change (tutorial hints): `ScreenDescriptor.OverlayQuietOnRepeat`. A screen that repeats
@@ -135,6 +147,16 @@ cached.
   the game's; the press arms the words, the close speaks them), and let the row that
   opens it report the result from live state with `PanelRow`'s `popupOutcome`
   (`ListSource.PopupOutcomeAt`). The clan role rows are the example.
+- A view model the game loads once and never puts on the screen stack, which owns the
+  keyboard for a while (the event log that T, Y and Enter open): register it as an
+  overlay with `ScreenDescriptor.OverlaySession`, the bool property that says it is
+  open and the descriptor of the screen it then is. The coordinator puts that screen
+  on the stack while the flag is up, and speaks its `SessionClosedAnnouncement` when
+  the flag drops. An overlay that only needs to say something when a flag changes (the
+  loading screen's "Loading.") is a plain overlay with a composer.
+- What X and U say about a weapon's mode: `Services/WeaponModeNotice` (pure, tested)
+  decides; `AccessMissionBehavior.AnnounceWeaponModeChange` looks at the weapon in
+  hand every tick and takes the mode's name from the game's own class text.
 - A heading the H key should stop at, or a row that should say "submenu": the row's
   marks (`RowMarks`). A hand-built list sets them per row: `PanelRow.Heading(...)`
   for a heading row, `marks: RowMarks.Submenu` for a row whose Right opens another
