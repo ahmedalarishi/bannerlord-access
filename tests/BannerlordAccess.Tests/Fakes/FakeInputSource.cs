@@ -4,20 +4,29 @@ using BannerlordAccess.Input;
 namespace BannerlordAccess.Tests.Fakes
 {
     /// <summary>
-    /// A scripted keyboard: Press marks the edge presses of the next tick (replacing the
-    /// previous tick's), Hold keeps modifiers down across ticks.
+    /// A scripted keyboard, one Press call per frame: the keys named go down in that
+    /// frame, and the keys of the frame before come up in it, as a tapped key does. Hold
+    /// keeps modifiers down across frames.
     /// </summary>
     public sealed class FakeInputSource : IInputSource
     {
         private readonly HashSet<Key> _pressed = new HashSet<Key>();
+        private readonly HashSet<Key> _released = new HashSet<Key>();
         private readonly HashSet<Key> _held = new HashSet<Key>();
 
         public void Press(params Key[] keys)
         {
+            _released.Clear();
+            foreach (Key key in _pressed)
+            {
+                _released.Add(key);
+            }
+
             _pressed.Clear();
             foreach (Key key in keys)
             {
                 _pressed.Add(key);
+                _released.Remove(key);
             }
         }
 
@@ -33,9 +42,12 @@ namespace BannerlordAccess.Tests.Fakes
         {
             _held.Clear();
             _pressed.Clear();
+            _released.Clear();
         }
 
         public bool IsKeyPressed(Key key) => _pressed.Contains(key);
+
+        public bool IsKeyReleased(Key key) => _released.Contains(key);
 
         public bool IsKeyDown(Key key) => _held.Contains(key) || _pressed.Contains(key);
     }

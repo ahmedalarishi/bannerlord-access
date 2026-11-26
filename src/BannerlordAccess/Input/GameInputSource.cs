@@ -10,6 +10,8 @@ namespace BannerlordAccess.Input
     {
         public bool IsKeyPressed(Key key) => TaleWorlds.InputSystem.Input.IsKeyPressed((InputKey)(int)key);
 
+        public bool IsKeyReleased(Key key) => TaleWorlds.InputSystem.Input.IsKeyReleased((InputKey)(int)key);
+
         public bool IsKeyDown(Key key) => TaleWorlds.InputSystem.Input.IsKeyDown((InputKey)(int)key);
     }
 }

@@ -5,7 +5,7 @@ namespace BannerlordAccess.Input
 {
     /// <summary>
     /// Frame-polled keyboard navigation: Up/Down move through the active screen's items,
-    /// Enter activates, Left/Right adjust the focused option's value, and Tab/Shift+Tab
+    /// Enter activates (when the key comes up), Left/Right adjust the focused option's value, and Tab/Shift+Tab
     /// switch option categories (mirrors Civ V Access, per user preference). Bannerlord's
     /// own menus are mouse-first, so these keys are free at the screens we narrate;
     /// collisions get documented here as they are discovered. Keys are read through
@@ -58,11 +58,27 @@ namespace BannerlordAccess.Input
                 return;
             }
 
-            // Full-screen story notifications are modal and sit above everything, but never
-            // own a context (their host loads once at boot) — a showing one gets Enter
-            // first, regardless of what else is on the stack (the game wants a mouse click).
-            if ((_input.IsKeyPressed(Key.Enter) || _input.IsKeyPressed(Key.NumpadEnter))
-                && _coordinator.TryActivateModalOverlay())
+            // Enter (round 96): the mod acts when the key comes up, on what it went down
+            // on. The game reads Enter's release too. On the campaign map and in a scene
+            // that release opens its event log (ChatLogHotKeyCategory "FinalizeChat"), and
+            // a scene layer notes every key that goes down while another layer holds the
+            // keyboard (SceneLayer is a focus layer; ScreenManager.EarlyUpdate and
+            // InputContext.IsGameKeyReleased, decompile-verified v1.5.7). So an Enter the
+            // mod acted on at key-down, where the action handed the keyboard back to the
+            // scene (a story notice dismissed, "Return to the Game" on the pause menu),
+            // came up in the scene and opened the log. At key-up the scene does not hold
+            // the keyboard yet in that frame, and the key's edge is spent by the next.
+            //
+            // Full-screen story notifications come first: they are modal and sit above
+            // everything, but never own a context (their host loads once at boot), and
+            // the game itself only takes a mouse click on them.
+            if (_input.IsKeyPressed(Key.Enter) || _input.IsKeyPressed(Key.NumpadEnter))
+            {
+                _coordinator.NoteEnterPressed();
+            }
+
+            if ((_input.IsKeyReleased(Key.Enter) || _input.IsKeyReleased(Key.NumpadEnter))
+                && _coordinator.NoteEnterReleased())
             {
                 return;
             }
@@ -241,10 +257,6 @@ namespace BannerlordAccess.Input
             else if (TryGetPressedDigit(out int digit))
             {
                 _coordinator.ActivateItemAtPosition(digit);
-            }
-            else if (_input.IsKeyPressed(Key.Enter) || _input.IsKeyPressed(Key.NumpadEnter))
-            {
-                _coordinator.Activate();
             }
             else if (_input.IsKeyPressed(Key.Escape))
             {

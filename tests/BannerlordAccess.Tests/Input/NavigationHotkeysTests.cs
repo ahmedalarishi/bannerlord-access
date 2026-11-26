@@ -60,8 +60,13 @@ namespace BannerlordAccess.Tests.Input
                 return $"Alternate {index + 1}";
             });
 
-        private NarrationCoordinator NewCoordinator() =>
-            new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+        private NarrationCoordinator? _coordinator;
+
+        private NarrationCoordinator NewCoordinator()
+        {
+            _coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+            return _coordinator;
+        }
 
         private NavigationHotkeys OpenListScreen(Action<ScreenDescriptor>? configure = null)
         {
@@ -77,10 +82,18 @@ namespace BannerlordAccess.Tests.Input
             return new NavigationHotkeys(coordinator, _input);
         }
 
+        /// <summary>One frame: the named keys go down, the keys of the frame before come up.</summary>
         private void Tick(NavigationHotkeys hotkeys, params Key[] keys)
         {
             _input.Press(keys);
             hotkeys.Tick();
+        }
+
+        /// <summary>A tapped key: down in one frame, up in the next.</summary>
+        private void Tap(NavigationHotkeys hotkeys, Key key)
+        {
+            Tick(hotkeys, key);
+            Tick(hotkeys);
         }
 
         [Fact]
@@ -221,12 +234,61 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(new[] { 1 }, _activated);
         }
 
+        /// <summary>
+        /// Round 96. The game reads Enter when the key comes up: on the campaign map and
+        /// in a scene that release opens its event log. An Enter the mod acted on at
+        /// key-down, where the action handed the keyboard back to the scene (a story
+        /// notice dismissed, "Return to the Game" on the pause menu), then came up in the
+        /// scene and opened the log. So the mod's own Enter acts at key-up, when the
+        /// scene does not hold the keyboard yet and the key's edge is spent.
+        /// </summary>
+        [Fact]
+        public void EnterActsWhenTheKeyComesUp()
+        {
+            NavigationHotkeys hotkeys = OpenListScreen();
+            Tick(hotkeys, Key.Down);
+
+            Tick(hotkeys, Key.Enter);
+            Assert.Empty(_activated); // down: nothing yet
+
+            Tick(hotkeys);
+            Assert.Equal(new[] { 0 }, _activated); // up: the row is activated, once
+
+            Tick(hotkeys);
+            Assert.Equal(new[] { 0 }, _activated);
+        }
+
+        /// <summary>
+        /// The other direction: an Enter that went down where it is the game's (a save
+        /// screen, a popup) closes that screen through the game, and comes up over the
+        /// screen underneath. That screen must not take it as its own.
+        /// </summary>
+        [Fact]
+        public void AnEnterThatWentDownOnAnotherScreen_DoesNotActivateTheOneUnderneath()
+        {
+            NavigationHotkeys hotkeys = OpenListScreen();
+            Tick(hotkeys, Key.Down);
+            _registry.Register(typeof(FakeTabbedScreen).FullName!, new ScreenDescriptor("Native")
+            {
+                CustomListSource = (vm, log) => ThreeItems(),
+                SuppressEnterActivation = true,
+            });
+            var native = new FakeTabbedScreen();
+            _coordinator!.OnMovieLoaded("Native", native);
+
+            Tick(hotkeys, Key.Enter);             // down on the screen whose Enter is the game's
+            _coordinator.OnMovieReleased(native); // the game closes it as the key comes up
+            Tick(hotkeys);                        // and the key comes up over the list screen
+
+            Assert.Empty(_activated);
+        }
+
         [Fact]
         public void EnterActivates_UnlessTheGameOwnsIt()
         {
             NavigationHotkeys hotkeys = OpenListScreen();
             Tick(hotkeys, Key.Down);
-            Tick(hotkeys, Key.Enter);
+            Tap(hotkeys, Key.Enter);
             Assert.Equal(new[] { 0 }, _activated);
 
             _activated.Clear();
@@ -239,7 +301,7 @@ namespace BannerlordAccess.Tests.Input
             coordinator.OnMovieLoaded("Native", new FakeListScreen());
             var native = new NavigationHotkeys(coordinator, _input);
             Tick(native, Key.Down);
-            Tick(native, Key.NumpadEnter);
+            Tap(native, Key.NumpadEnter);
             Assert.Empty(_activated);
         }
 
@@ -261,7 +323,7 @@ namespace BannerlordAccess.Tests.Input
 
             Tick(hotkeys, Key.Down);
             Tick(hotkeys, Key.Space);
-            Tick(hotkeys, Key.Enter);
+            Tap(hotkeys, Key.Enter);
 
             Assert.Empty(_screenReader.Announced);
             Assert.Empty(_activated);
@@ -396,7 +458,34 @@ namespace BannerlordAccess.Tests.Input
             var hotkeys = new NavigationHotkeys(coordinator, _input);
 
             Tick(hotkeys, Key.Enter);
+            Assert.Equal(0, notice.Closed); // down: the notice still owns the keyboard
 
+            Tick(hotkeys);
+            Assert.Equal(1, notice.Closed); // up: dismissed, and the scene never sees this Enter
+        }
+
+        /// <summary>A notice that appears while Enter is already down is not dismissed by that key coming up.</summary>
+        [Fact]
+        public void ANoticeThatAppearsWhileEnterIsDown_IsNotDismissedByThatKey()
+        {
+            var notice = new FakeNotice { IsShown = false };
+            _registry.Register(typeof(FakeNotice).FullName!, new ScreenDescriptor("Notice")
+            {
+                IsOverlay = true,
+                OverlayModalProperty = "IsShown",
+                OverlayActivateMethod = "ExecuteClose",
+                OverlayComposer = (vm, log) => "Notice. Press Enter to continue.",
+            });
+            NarrationCoordinator coordinator = NewCoordinator();
+            coordinator.OnMovieLoaded("SceneNotification", notice);
+            var hotkeys = new NavigationHotkeys(coordinator, _input);
+
+            Tick(hotkeys, Key.Enter);
+            notice.IsShown = true;
+            Tick(hotkeys);
+            Assert.Equal(0, notice.Closed);
+
+            Tap(hotkeys, Key.Enter);
             Assert.Equal(1, notice.Closed);
         }
     }

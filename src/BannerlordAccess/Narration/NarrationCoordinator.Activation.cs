@@ -11,10 +11,82 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public sealed partial class NarrationCoordinator
     {
+        /// <summary>What Enter went down on, until the key comes up: a screen, or the modal notice.</summary>
+        private object? _enterWentDownOn;
+
+        private static readonly object ModalNotice = new object();
+
+        private static bool EnterBelongsToTheGame(NarrationContext context) =>
+            context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation;
+
         /// <summary>
-        /// Enter. On tabbed options hosts this does nothing: the screen's own tick already
-        /// maps Enter to save-and-close and Escape to discard-and-close, and double-acting
-        /// would toggle an item in the same instant the screen closes.
+        /// Enter went down (round 96). The mod's own Enter acts when the key comes up, on
+        /// what it went down on: this remembers what that is. Where Enter is the game's,
+        /// the press only arms what the game's own Enter will mean (a popup's close
+        /// words), as before, and the release is nothing to the mod.
+        /// </summary>
+        public void NoteEnterPressed()
+        {
+            _enterWentDownOn = null;
+            if (IsModalOverlayShowing)
+            {
+                _enterWentDownOn = ModalNotice;
+                return;
+            }
+
+            PurgeDeadContexts();
+            NarrationContext? context = FindAvailableTop();
+            if (context == null)
+            {
+                return;
+            }
+
+            if (EnterBelongsToTheGame(context))
+            {
+                Activate();
+                return;
+            }
+
+            _enterWentDownOn = context;
+        }
+
+        /// <summary>
+        /// Enter came up: the mod's Enter action, when the key went down on the same
+        /// thing. A screen that came on top or was uncovered in between does not take
+        /// the key as its own (an Enter that closed a screen through the game must not
+        /// activate the one underneath). True when the release was the mod's to act on.
+        /// </summary>
+        public bool NoteEnterReleased()
+        {
+            object? wentDownOn = _enterWentDownOn;
+            _enterWentDownOn = null;
+            if (wentDownOn == null)
+            {
+                return false;
+            }
+
+            if (ReferenceEquals(wentDownOn, ModalNotice))
+            {
+                return TryActivateModalOverlay();
+            }
+
+            PurgeDeadContexts();
+            if (!ReferenceEquals(FindAvailableTop(), wentDownOn))
+            {
+                _log.Debug("Enter came up over another screen than it went down on; nothing activated.");
+                return false;
+            }
+
+            Activate();
+            return true;
+        }
+
+        /// <summary>
+        /// The Enter action itself, on the screen that owns the keys now. On tabbed options
+        /// hosts this does nothing: the screen's own tick already maps Enter to
+        /// save-and-close and Escape to discard-and-close, and double-acting would toggle
+        /// an item in the same instant the screen closes. The key table reaches it through
+        /// <see cref="NoteEnterPressed"/> and <see cref="NoteEnterReleased"/>.
         /// </summary>
         public void Activate()
         {
@@ -25,7 +97,7 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            if (context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation)
+            if (EnterBelongsToTheGame(context))
             {
                 // Enter is the game's here. A popup that says what its close means arms
                 // that now: the game acts on the key's release, and the close speaks it.
