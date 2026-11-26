@@ -1,139 +1,103 @@
 # Bannerlord Access
 
-Screen-reader accessibility mod for Mount & Blade II: Bannerlord (Windows/Steam), aiming for
-full playability for blind and low-vision players. Speech output goes through
-[Tolk](https://github.com/dkager/tolk) (NVDA, JAWS, and other screen readers, with SAPI fallback).
+Bannerlord Access is a screen reader accessibility mod for Mount and Blade II: Bannerlord on
+Windows and Steam. It makes the game playable without sight: menus, the campaign map, towns,
+conversations, trading, the clan and kingdom screens, and battles are spoken through NVDA, JAWS
+or another screen reader, and through Windows' own voice when no screen reader is running.
+Everything is driven from the keyboard.
 
-Project ground truth — architecture, verified game APIs, decisions, working agreements — lives
-in [CLAUDE.md](CLAUDE.md). Read that first.
+## Starting up
 
-## Status
+**[Download the mod installer: click here](https://github.com/ahmedalarishi/bannerlord-access/releases/latest/download/BannerlordAccess.Setup.exe)**
 
-Field-verified across the whole early game: menus, Options, every dialog type (including text
-input with typed echo), full character creation with complete appearance customization (named
-palette colors), campaign map travel by category (towns, villages, parties, hideouts, quest
-targets), conversations, settlement menus with a stats-and-people panel, trade with buying,
-selling, filters, equipping and spoken item stats, recruitment, party management with troop
-upgrades and prisoner recruitment, save screens, the quest journal, the clan screen with
-management actions and party roles, the character sheet with perk choices, the encyclopedia as
-a fully linked browsable graph with typed search, random map events, bartering, persuasion
-odds, path-aware mission 3D navigation with quest markers and tavern seats as targets,
-personal combat (letters or numpad), battle orders, the deployment screen's basics, the
-scoreboard, and the opt-in Steam achievements switch. The tutorial storyline is completable
-blind end to end.
+The installer is one small program, `BannerlordAccess.Setup.exe`. Run it from wherever you
+saved it. It is a window of ordinary buttons that a screen reader reads: Tab moves between
+them, Enter presses one, and everything the program says is spoken and kept in a message box
+you can Tab to.
 
-Built and awaiting in-game verification: the map lookup in its latest shape (terrain under
-a panned camera, Shift+G as the map click, zoom, the status keys on F1 to F4), the Manage
-Troops popup before a hideout assault, the price cues, the F key's nearby-things chooser and the
-stand-up fix, Mu Torere as a three-by-three and the other board games, the troop pages' upgrade
-rows, encyclopedia bookmarks, the deployment screen's finer controls,
-tournaments, and the kingdom screen with elections. The exact list, what to test, and the next
-priorities are kept in the "CURRENT STATE" section of [CLAUDE.md](CLAUDE.md).
+1. Press "Install or repair the mod". The program finds your Steam copy of Bannerlord,
+   downloads the mod and puts it in place. It also checks Harmony, a library the mod needs:
+   it installs or updates it, or tells you the one step to take in the Steam Workshop.
+2. Press "Make Steam's Play button start the game with the mod". Steam closes and opens again
+   by itself, once, which takes about half a minute.
+3. Press Play in Steam. You hear "Starting Bannerlord with Bannerlord Access.", then
+   "Bannerlord Access ready." and "Main menu".
+
+What you need:
+
+- Mount and Blade II: Bannerlord, version 1.5.7, on Steam.
+- Windows 10 or 11.
+- A screen reader such as NVDA, or none: the mod then speaks with a Windows voice.
+
+Good to know:
+
+- Windows may ask before running a program it does not know yet ("Windows protected your
+  PC"). Choose "More info", then "Run anyway".
+- An antivirus program may hold the download for a short while. The installer waits and
+  tries again by itself, and says so.
+- "Check for updates" in the same window finds newer versions later and installs them on a
+  Yes. "Use the normal launcher again" undoes the Steam change.
+- If the download link answers that nothing is there, no version has been published yet.
+  Until then the mod is built from this repository: see
+  [Building and running from source](docs/BUILDING.md).
 
 ## Playing
 
-**The complete player guide — every key, the combat system, the training field walkthrough,
-and known limitations — lives in [PLAYING.md](PLAYING.md).** That file is the canonical
-keymap reference, written to be read with a screen reader.
+[The player guide](PLAYING.md) is the manual: every key, how each screen reads, combat, the
+training field, a walkthrough of the tutorial, troubleshooting, and at its end the list of
+what still waits for its first check in the game and what is not done yet. It is written to
+be read with a screen reader, by headings.
 
-## Installing as a player (experimental)
+## What the mod covers today
 
-A release download unpacks to `BannerlordAccess.Setup.exe` with a `Modules` folder beside
-it. The setup program is a small window of buttons (standard Windows controls, so screen
-readers read them), and everything it says is also spoken through Tolk and kept in a message
-log in the window:
+- Menus, options, every dialog, typing with spoken echo, saving and loading.
+- Character creation, including the whole appearance screen with named colors.
+- The campaign map: travel to towns, villages, parties, hideouts and quest targets by
+  keyboard, a spoken look at the land under the camera, and the party's status.
+- Settlements: menus, a panel of the settlement's numbers and people, recruitment, trading
+  with prices, item details, equipping, and bartering.
+- People and scenes: walking guidance along the game's own paths, what the people around you
+  are doing, talking, sitting, doors, horses, tavern board games, tournaments.
+- Management: the party, clan, kingdom and character screens, the quest journal, and the
+  encyclopedia with typed search.
+- Battles: deployment, orders, personal combat on letters or the number pad, the scoreboard.
 
-1. **Install or repair the mod**: finds your Steam copy of Bannerlord, copies the mod into
-   `Modules\`, keeps Harmony current (a newer Steam Workshop copy wins; a copy bundled with
-   the download is used only when none is installed), and places a copy of itself inside the
-   module folder.
-2. **Make Steam's Play button start the game with the mod**: points Steam's per-game launch
-   options for Bannerlord at that copy. Steam reads that setting only when it starts, so the
-   program asks, closes Steam gracefully, writes the setting, and starts Steam again, about
-   half a minute in all, once. From then on **the Play button in Steam starts the game with
-   the mod**: Steam runs the setup program's `play` verb invisibly, which starts
-   `Bannerlord.exe` with the same argument line the official launcher would pass, and waits
-   for the game so playtime, the overlay and achievements attach as usual. **Use the normal
-   launcher again** undoes it. Players who would rather keep Steam open can press **Copy the
-   Steam setting to the clipboard** and paste it into Steam's own Launch Options field
-   (Library, right-click the game, Properties, General), which applies without a restart.
-3. **Check for updates**: asks GitHub for the latest release and, when one is newer than what
-   is installed, says so and offers to download and install it on a yes.
-4. **Enable Steam achievements** (a checkbox, off by default): the game disables Steam
-   achievements whenever any unofficial module is loaded. Checked, the mod skips that one
-   check and nothing else; cheat detection stays the game's own. Unofficial, and the player's
-   decision. It is written to `Modules\BannerlordAccess\settings.txt` (`EnableAchievements=true`)
-   and read when the game starts.
+## For developers and contributors
 
-Quiet verbs for scripts: `BannerlordAccess.Setup.exe install`, `check`, `status`.
-`tools\package.ps1` builds the download into `dist\` (it fetches BUTR's Harmony release and
-needs 7-Zip to bundle it). The update check needs a public release to look at; until the
-repository or a releases repository is public it reports that honestly.
+The documentation, and what each part is for:
 
-## Requirements
+- [Building and running from source](docs/BUILDING.md): what to install, how to build and
+  test (the tests need no game), how to put a build into the game and start it, how a
+  release is packaged, and where the log files are.
+- [The code map](docs/CODE-MAP.md): where things live, how to add a screen, and where to
+  look for common problems. Start here before reading code.
+- [The project record](CLAUDE.md): the working principles, every fact verified against the
+  game's own code, the architecture decisions with their reasons, a round-by-round history,
+  and the current state with what is next. It is long because it is the project's memory;
+  its "Start here" section says how to read it. It is named CLAUDE.md because it is also
+  the standing brief for the AI assistant the project is built with.
+- [The player guide](PLAYING.md) again, for its "Testing status" section: the parts built
+  but not yet checked in the game, newest first.
+- [The speech library's notes](libs/tolk/README.md): where the bundled Tolk files come from,
+  and their licenses.
 
-- Mount & Blade II: Bannerlord v1.5.7 (Steam). The mod is built against the 1.5.7 reference
-  assemblies since November 2026; this build no longer runs on v1.4.8 or earlier.
-- [Harmony Updated](https://steamcommunity.com/sharedfiles/filedetails/?id=3740878109) from the
-  Steam Workshop (the original BUTR Harmony only supports up to game v1.3.9)
-- A screen reader (NVDA recommended) — or none: Windows SAPI voice is the fallback
-- .NET SDK 8+ to build (the mod itself targets net472; the game hosts Mono)
+How it works, in short: the game's screens are built on view models that announce their own
+changes. Two small patches see every view model the game binds to a screen, a catalog says
+how each kind of screen speaks, and one engine turns key presses into speech for all of them.
+A new screen is an entry in the catalog, not new machinery. Everything is read from the game
+at the moment it is spoken; nothing is cached.
 
-## Build and test (no game needed)
+Contributions that need no programming are welcome too: testing with a screen reader and
+reporting what was said, or describing what a sighted player sees where the mod says nothing.
 
-```powershell
-dotnet test          # offline unit tests, no game process required
-```
+## Credits
 
-## Deploy to the game
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\deploy.ps1
-```
-
-Builds Release and copies the mod + Tolk binaries into
-`<game>\Modules\BannerlordAccess\`. This script is the only thing that ever writes into the
-game folder; the canonical source lives in this repo.
-
-## Run
-
-```powershell
-powershell -ExecutionPolicy Bypass -File tools\run-bannerlord.ps1
-```
-
-Starts Bannerlord with the mod enabled directly — no interaction with the (inaccessible)
-launcher UI. Uses the same `/singleplayer _MODULES_*...*_MODULES_` argument format the official
-launcher passes to `Bannerlord.exe` (verified against the decompiled v1.4.7 launcher).
-
-### What you should hear at the main menu
-
-1. "Bannerlord Access ready." — the speech pipeline is up.
-2. "Main menu" — the narration engine recognized the menu's ViewModel.
-3. Press Down/Up: each option speaks, e.g. "Campaign, 1 of 6", "Options, 4 of 6, disabled"
-   items say "disabled". Enter activates the focused option.
-
-## Troubleshooting
-
-Everything logs to `<game>\Modules\BannerlordAccess\Logs\BannerlordAccess.log` (fresh file per
-session; the previous session is kept as `BannerlordAccess.prev.log`). Silence at the menu →
-check the log: speech initialization, Harmony patching, screen attach/detach, every spoken line,
-and every travel or engage command are all recorded, and every failure is logged with context.
-No log file at all means the module did not load (check the Harmony subscription and the run
-script's warnings). If config or save writes fail silently, check the antivirus first: an antivirus
-can hold a file that the game wants to save.
-
-## Layout
-
-Start with `docs/CODE-MAP.md`: it says where things live, which file holds which screen family, and how to add a screen.
-
-| Path | What |
-|---|---|
-| `src/BannerlordAccess/Services` | Speech pipeline, sanitizer, logging, the settings file, pure composers (travel, map lookup, appearance, colors, echo, path guidance, board games, quest wording, trade words) |
-| `src/BannerlordAccess/Narration` | Generic engine: descriptors, registry, navigators, coordinator, reflection access, tooltip reader, and the screen catalog as one `KnownScreens.*.cs` file per screen family |
-| `src/BannerlordAccess/Hooks` | Harmony patches (movie bind/release, combat input, the opt-in achievement prefixes), the mission behavior, search-field focus, the portrait-lock sentry |
-| `src/BannerlordAccess/Abstractions` | Game-data seams and adapters (campaign status, map travel and the map lookup, mission targets, item stats, trade rumors, board games, quest markers, the talk verdict) |
-| `src/BannerlordAccess/Input` | Keyboard polling through the input seam (screens, map travel, status keys, the map lookup) |
-| `src/BannerlordAccess.Setup` | The player setup program (install, updates, Steam's Play button, the achievements switch); its pure core is tested |
-| `tests/` | Offline unit tests — no game process required |
-| `libs/tolk` | Vendored Tolk binaries + licenses + provenance |
-| `tools/` | deploy / run / package scripts |
+- [Tolk](https://github.com/dkager/tolk) by Davy Kager carries the speech to NVDA, JAWS and
+  other screen readers.
+- [Harmony](https://github.com/pardeike/Harmony) by Andreas Pardeike, in the Bannerlord
+  community's builds, lets the mod attach to the game.
+- [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access) and
+  [Terraria Access](https://github.com/ChipsAhoiMcCoy/TerrariaAccess) showed what a mod like
+  this can be, and several of this project's rules come from them.
+- Mount and Blade II: Bannerlord is made by TaleWorlds Entertainment. This project is not
+  affiliated with them.

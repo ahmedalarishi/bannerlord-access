@@ -12,14 +12,16 @@ Requirements:
 - The "Harmony Updated" mod from the Steam Workshop (item 3740878109). The original Harmony item only supports game versions up to 1.3.9, so use the updated one.
 - NVDA running, or nothing: the mod falls back to a SAPI voice automatically.
 
-Installing from a download (experimental):
+Installing with the setup program (experimental):
 
-1. Unpack the download and run BannerlordAccess.Setup.exe. It is a small window of buttons: Tab moves between them, Enter presses one, and everything it says is spoken and kept in a message box you can Tab to and read.
-2. Press "Install or repair the mod". It finds your Steam copy of Bannerlord, installs the mod, and keeps Harmony current.
+1. Download BannerlordAccess.Setup.exe and run it. It is a single file; the link is under "Starting up" on the project's front page. It is a small window of buttons: Tab moves between them, Enter presses one, and everything it says is spoken and kept in a message box you can Tab to and read. Windows may ask before running a program it does not know yet: choose "More info", then "Run anyway".
+2. Press "Install or repair the mod". It finds your Steam copy of Bannerlord, downloads the mod, installs it, and keeps Harmony current. If the download is interrupted (an antivirus program may hold a new file for a moment), the program says "The download was interrupted. Trying again." and carries on by itself.
 3. Press "Make Steam's Play button start the game with the mod". Steam reads that setting only when it starts, so the program asks, closes Steam by itself, makes the change, and starts Steam again, about half a minute, once. If you would rather keep Steam open, press "Copy the Steam setting to the clipboard" instead and paste it into Steam yourself: in your Library, right-click the game, Properties, General, Launch Options.
 4. From then on, just press Play in Steam. You hear "Starting Bannerlord with Bannerlord Access." and the game starts. Nothing else to click. "Use the normal launcher again" in the setup program puts things back.
-5. Press "Check for updates" any time. When a newer version exists, it says so and asks whether to install it, with Yes and No buttons.
+5. Press "Check for updates" any time. When a newer version exists, it says so and asks whether to install it, with Yes and No buttons. An update also brings the setup program itself up to date; the new one takes effect the next time it starts.
 6. The "Enable Steam achievements" checkbox, off by default. The game turns Steam achievements off whenever an unofficial module is loaded, and this mod is one. Checking the box makes the mod skip that single check, so achievements work as in an unmodified game; cheat detection stays exactly as the game has it, so using cheats still disables them. This is not an official TaleWorlds feature, and turning it on is your own decision. The setting takes effect the next time the game starts; uncheck it and the game's normal rule returns. Since game version 1.5.7 the game also turns achievements off for a campaign started with the advanced starting options; the switch leaves that rule to the game.
+
+Without an internet connection: the same release has the mod's package as a zip file. Unpack it, put BannerlordAccess.Setup.exe beside the unpacked Modules folder, and run it; "Install or repair the mod" then installs from there.
 
 Installing from this repository instead:
 

@@ -65,16 +65,21 @@ cached.
   prompt as speech), `TalkRule` (why the game will or will not talk to someone) and
   `SpokenCount` (the game's "N / M" as "N of M").
 - `src/BannerlordAccess.Setup/`: the player-facing setup program, a second small
-  executable. `Core/` is pure and tested (`VdfScanner` reads Steam's key-value files
-  with offsets, `SteamLibraries` finds the game, `SteamLocalConfig` edits one launch
-  option, `LaunchCommand` composes the launcher's argument line, `ModuleManifest`,
-  `ReleaseFeed`); `SteamClient`, `GameInstall`, `GameLauncher`, `UpdateChecker` and
-  `Program` touch the machine. The `play` verb is what Steam's Play button runs.
+  executable and a single file: the speech libraries ride inside it
+  (`EmbeddedNatives`). `Core/` is pure and tested (`VdfScanner` reads Steam's
+  key-value files with offsets, `SteamLibraries` finds the game, `SteamLocalConfig`
+  edits one launch option, `LaunchCommand` composes the launcher's argument line,
+  `ModuleManifest`, `ReleaseFeed` with a release's two files); `SteamClient`,
+  `GameInstall` (placing the mod, Harmony and the setup program, which can replace
+  itself while running), `GameLauncher`, `UpdateChecker` (the release lookup and the
+  verified, retried download) and `Program` touch the machine. The `play` verb is
+  what Steam's Play button runs. Building, the quiet verbs and how a release is
+  made are in `docs/BUILDING.md`.
 - `tests/BannerlordAccess.Tests/`: offline xunit tests, about one second, no game.
   `Setup/` covers the setup program's pure core.
 - `tools/`: `deploy.ps1` builds and copies into the game; `run-bannerlord.ps1`
-  launches the game past its inaccessible launcher; `package.ps1` builds the
-  release download into `dist/`.
+  launches the game past its inaccessible launcher; `package.ps1` builds a
+  release's two files into `dist/` (the setup program and the mod's package).
 
 ## Screen families
 
@@ -130,6 +135,23 @@ cached.
   the game's; the press arms the words, the close speaks them), and let the row that
   opens it report the result from live state with `PanelRow`'s `popupOutcome`
   (`ListSource.PopupOutcomeAt`). The clan role rows are the example.
+- A heading the H key should stop at, or a row that should say "submenu": the row's
+  marks (`RowMarks`). A hand-built list sets them per row: `PanelRow.Heading(...)`
+  for a heading row, `marks: RowMarks.Submenu` for a row whose Right opens another
+  list, `.Marked(RowMarks.SectionStart)` or `marksAt:` for a row that opens a part
+  while carrying data of its own (a roster's first troop). `ListNavigator` says the
+  word and does the stepping (`MoveToHeading`); the coordinator's `FocusNextHeading`
+  stays silent on a screen without headings, because H is also a typed letter.
+- What a character at a spot reads as ("tending the bar", "talking with Townswoman",
+  "sitting on a log"): `Services/AnimationActivityWords` holds the word table and the
+  rules (`DescribeAtSpot`, `WithPartners`); `Adapters/AgentStatusReader` reads the
+  animation, the spot, the partners and the seat from the game. An animation without
+  words is logged once: add its words to the table from that line.
+- What the F key acts on, and the nearby list's entries (people, seats, doors, the
+  seat you sit in with "Get Up", horses with "Mount" and "Dismount"):
+  `Adapters/NearbyInteractableSource` gathers them with the game's own gates,
+  `Narration/NearbyInteractableRing.TakeForInteractKey` decides (tested), and
+  `Hooks/HarmonyPatches/InteractionFocusPatches` hands the choice to the game's F.
 - A list with a second level (Right opens a row's details, Left comes back): set
   `AdjustRebuildsList` and build the source with `PanelRow.ToSource`; its
   `focusIndexAfterRebuild` returns the cursor to the row a panel opened from, and a
