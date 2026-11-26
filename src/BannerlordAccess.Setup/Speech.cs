@@ -6,31 +6,51 @@ namespace BannerlordAccess.Setup
 {
     /// <summary>
     /// Speech through Tolk to the running screen reader, with SAPI as the fallback when
-    /// none runs — the same speech path as the mod. Speech failing never stops the
-    /// program: the window's message log and the console text remain.
+    /// none runs — the same speech path as the mod. The libraries are carried inside
+    /// the program (EmbeddedNatives) and unpacked to the user's profile before loading,
+    /// so the program is a single file. Speech failing never stops the program: the
+    /// window's message log and the console text remain, and the reason is kept for
+    /// the window to show.
     /// </summary>
     internal static class Speech
     {
         private static bool _loaded;
 
-        public static void Initialize(string nativeDirectory)
+        /// <summary>Why speech is not available, for the message log; null while it works.</summary>
+        public static string? Unavailable { get; private set; }
+
+        public static void Initialize(string version)
         {
             try
             {
-                Preload(nativeDirectory, "nvdaControllerClient64.dll");
-                Preload(nativeDirectory, "SAAPI64.dll");
-                if (!Preload(nativeDirectory, "Tolk.dll"))
+                string? directory = EmbeddedNatives.ExtractTo(EmbeddedNatives.DefaultDirectory(version), out string? error);
+                if (directory == null)
                 {
+                    Unavailable = "The speech library could not be unpacked: " + error;
                     return;
+                }
+
+                foreach (string fileName in EmbeddedNatives.FileNames)
+                {
+                    if (TolkNative.LoadLibraryW(Path.Combine(directory, fileName)) == IntPtr.Zero)
+                    {
+                        Unavailable = "The speech library " + fileName + " could not be loaded.";
+                        return;
+                    }
                 }
 
                 TolkNative.Tolk_TrySAPI(true);
                 TolkNative.Tolk_Load();
                 _loaded = TolkNative.Tolk_IsLoaded();
+                if (!_loaded)
+                {
+                    Unavailable = "The speech library did not start.";
+                }
             }
-            catch (Exception)
+            catch (Exception exception)
             {
                 _loaded = false;
+                Unavailable = "Speech is not available: " + exception.Message;
             }
         }
 
@@ -65,12 +85,6 @@ namespace BannerlordAccess.Setup
 
                 _loaded = false;
             }
-        }
-
-        private static bool Preload(string directory, string fileName)
-        {
-            string path = Path.Combine(directory, fileName);
-            return File.Exists(path) && TolkNative.LoadLibraryW(path) != IntPtr.Zero;
         }
     }
 }

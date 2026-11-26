@@ -12,6 +12,9 @@ namespace BannerlordAccess.Setup
     /// Play button at the mod (one graceful Steam close and reopen, since Steam reads
     /// that setting only when it starts), undo that, report status, and hand the
     /// Steam setting over as text for players who prefer Steam's own dialog.
+    /// Round 95 (the user's ask): the program is one file to download. Installing
+    /// fetches the mod's package from the project's latest release; an unpacked
+    /// package beside the program is used instead when there is one (offline installs).
     /// </summary>
     internal sealed class SetupActions
     {
@@ -19,12 +22,17 @@ namespace BannerlordAccess.Setup
 
         private readonly string _programDirectory;
         private readonly IUserInterface _ui;
+        private readonly string _feedUrl;
 
-        public SetupActions(string programDirectory, IUserInterface ui)
+        public SetupActions(string programDirectory, IUserInterface ui, string? feedUrl = null)
         {
             _programDirectory = programDirectory;
             _ui = ui;
+            _feedUrl = string.IsNullOrWhiteSpace(feedUrl) ? UpdateChecker.DefaultFeedUrl : feedUrl!;
         }
+
+        /// <summary>This program's own file: what gets placed in the module folder when a release offers no newer one.</summary>
+        private string RunningExe => Path.Combine(_programDirectory, GameInstall.SetupExeName);
 
         public bool Install()
         {
@@ -40,16 +48,31 @@ namespace BannerlordAccess.Setup
                 return false;
             }
 
-            string? payload = FindPayload();
-            if (payload == null)
-            {
-                _ui.Say("The Modules folder that belongs beside this program is missing. Unpack the whole download and run the setup program from that folder.");
-                return false;
-            }
-
             try
             {
-                game.InstallFrom(payload, _programDirectory, _ui.Say);
+                // An unpacked package beside the program, or the game this program is
+                // installed in (a repair): no download needed.
+                string? payload = FindPayload();
+                if (payload != null)
+                {
+                    game.InstallFrom(payload, RunningExe, _ui.Say);
+                }
+                else
+                {
+                    _ui.Say("Looking for the newest version of the mod.");
+                    Release? latest = UpdateChecker.FetchLatest(_feedUrl, out string? error);
+                    if (latest == null)
+                    {
+                        _ui.Say(error ?? "No release information came back.");
+                        return false;
+                    }
+
+                    if (!DownloadAndInstall(game, latest))
+                    {
+                        return false;
+                    }
+                }
+
                 _ui.Say("Installed into " + game.GameDirectory + ". Next, make Steam's Play button start the game with the mod.");
                 return true;
             }
@@ -57,6 +80,64 @@ namespace BannerlordAccess.Setup
             {
                 _ui.Say("The installation failed: " + exception.Message);
                 return false;
+            }
+        }
+
+        /// <summary>
+        /// Downloads a release's mod package, unpacks it and installs from it; the setup
+        /// program placed in the module folder is the release's own when it carries one,
+        /// else this program. Says what it does; false when the release has no package.
+        /// </summary>
+        private bool DownloadAndInstall(GameInstall game, Release release)
+        {
+            if (release.ZipUrl == null)
+            {
+                _ui.Say("Version " + release.Tag + " has no download attached yet.");
+                return false;
+            }
+
+            string work = Path.Combine(Path.GetTempPath(), "BannerlordAccess-download");
+            if (Directory.Exists(work))
+            {
+                Directory.Delete(work, recursive: true);
+            }
+
+            Directory.CreateDirectory(work);
+            try
+            {
+                string zip = Path.Combine(work, release.ZipName ?? "mod.zip");
+                _ui.Say("Downloading Bannerlord Access " + release.Tag + ".");
+                UpdateChecker.Download(release.ZipUrl, zip, _ui.Say);
+                string unpacked = Path.Combine(work, "unpacked");
+                ZipFile.ExtractToDirectory(zip, unpacked);
+                string? payload = FindPayloadIn(unpacked);
+                if (payload == null)
+                {
+                    _ui.Say("The download has no Modules folder; nothing was installed.");
+                    return false;
+                }
+
+                string setup = RunningExe;
+                if (release.SetupUrl != null)
+                {
+                    string fetched = Path.Combine(work, GameInstall.SetupExeName);
+                    UpdateChecker.Download(release.SetupUrl, fetched, _ui.Say);
+                    setup = fetched;
+                }
+
+                game.InstallFrom(payload, setup, _ui.Say);
+                return true;
+            }
+            finally
+            {
+                try
+                {
+                    Directory.Delete(work, recursive: true);
+                }
+                catch (Exception)
+                {
+                    // Temporary files Windows will clear; never a reason to fail an install.
+                }
             }
         }
 
@@ -89,7 +170,7 @@ namespace BannerlordAccess.Setup
 
             string installed = game.InstalledVersion() ?? "v0.0.0";
             _ui.Say("Checking for updates. Installed version " + installed + ".");
-            Release? latest = UpdateChecker.FetchLatest(UpdateChecker.DefaultFeedUrl, out string? error);
+            Release? latest = UpdateChecker.FetchLatest(_feedUrl, out string? error);
             if (latest == null)
             {
                 _ui.Say(error ?? "No release information came back.");
@@ -120,29 +201,13 @@ namespace BannerlordAccess.Setup
                 return false;
             }
 
-            string work = Path.Combine(Path.GetTempPath(), "BannerlordAccess-update");
             try
             {
-                if (Directory.Exists(work))
+                if (!DownloadAndInstall(game, latest))
                 {
-                    Directory.Delete(work, recursive: true);
-                }
-
-                Directory.CreateDirectory(work);
-                string zip = Path.Combine(work, latest.ZipName ?? "update.zip");
-                _ui.Say("Downloading " + (latest.ZipName ?? "the update") + ".");
-                UpdateChecker.Download(latest.ZipUrl, zip);
-                string unpacked = Path.Combine(work, "unpacked");
-                ZipFile.ExtractToDirectory(zip, unpacked);
-                string? payload = FindPayloadIn(unpacked);
-                if (payload == null)
-                {
-                    _ui.Say("The download has no Modules folder; nothing was installed.");
                     return false;
                 }
 
-                string newProgram = File.Exists(Path.Combine(payload, GameInstall.SetupExeName)) ? payload : _programDirectory;
-                game.InstallFrom(payload, newProgram, _ui.Say);
                 _ui.Say("Update " + latest.Tag + " installed.");
                 return true;
             }
@@ -342,9 +407,9 @@ namespace BannerlordAccess.Setup
 
         private string? FindPayload()
         {
-            // The download: this program at its root, Modules beside it. Running from
-            // inside the game (Modules\BannerlordAccess\Setup), the game itself holds the
-            // modules already there.
+            // An unpacked mod package beside this program (an offline install). Running
+            // from inside the game (Modules\BannerlordAccess\Setup), the game itself holds
+            // the modules already there (a repair). Otherwise null: the mod is downloaded.
             if (File.Exists(Path.Combine(_programDirectory, "Modules", LaunchCommand.ModId, "SubModule.xml")))
             {
                 return _programDirectory;

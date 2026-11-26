@@ -51,7 +51,7 @@ namespace BannerlordAccess.Setup
 
             _buttons = new[]
             {
-                MakeButton("Install or repair the mod", "Copies the mod into your Steam copy of Bannerlord and keeps Harmony current.", () => _actions.Install()),
+                MakeButton("Install or repair the mod", "Downloads the mod, puts it into your Steam copy of Bannerlord and keeps Harmony current.", () => _actions.Install()),
                 MakeButton("Check for updates", "Asks GitHub for a newer version and offers to install it.", () => _actions.CheckForUpdates(askToInstall: true)),
                 MakeButton("Make Steam's Play button start the game with the mod", "Changes one Steam setting for Bannerlord. Steam closes and reopens by itself once.", () => _actions.SetUpSteamPlay()),
                 MakeButton("Copy the Steam setting to the clipboard", "For pasting into Steam yourself: Library, right-click Bannerlord, Properties, General, Launch Options.", CopySteamSetting),
@@ -116,6 +116,12 @@ namespace BannerlordAccess.Setup
                 _settingCheckbox = false;
                 _buttons[0].Focus();
                 Say("Bannerlord Access setup. Tab moves between the buttons, Enter presses one.");
+                if (Speech.Unavailable != null)
+                {
+                    // Nothing is spoken by the program itself then; a screen reader still
+                    // reads the window, and this line says why for whoever looks.
+                    _log.AppendText(Speech.Unavailable + " A screen reader still reads this window." + Environment.NewLine);
+                }
             };
         }
 

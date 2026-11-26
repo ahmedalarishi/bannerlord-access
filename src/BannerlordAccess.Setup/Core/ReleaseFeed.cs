@@ -7,15 +7,19 @@ using System.Text;
 
 namespace BannerlordAccess.Setup.Core
 {
-    /// <summary>One published release: the version tag and the zip to download.</summary>
+    /// <summary>
+    /// One published release: the version tag, the mod's package (a zip of the Modules
+    /// folders) and, as its own download, the setup program (round 95).
+    /// </summary>
     public sealed class Release
     {
-        public Release(string tag, string? name, string? zipName, string? zipUrl)
+        public Release(string tag, string? name, string? zipName, string? zipUrl, string? setupUrl = null)
         {
             Tag = tag;
             Name = name;
             ZipName = zipName;
             ZipUrl = zipUrl;
+            SetupUrl = setupUrl;
         }
 
         public string Tag { get; }
@@ -25,6 +29,9 @@ namespace BannerlordAccess.Setup.Core
         public string? ZipName { get; }
 
         public string? ZipUrl { get; }
+
+        /// <summary>The setup program's own download, when the release carries one.</summary>
+        public string? SetupUrl { get; }
     }
 
     /// <summary>
@@ -35,6 +42,12 @@ namespace BannerlordAccess.Setup.Core
     /// </summary>
     public static class ReleaseFeed
     {
+        /// <summary>
+        /// The setup program's file name, the same in every release, so one address always
+        /// points at the newest: .../releases/latest/download/BannerlordAccess.Setup.exe.
+        /// </summary>
+        public const string SetupAssetName = "BannerlordAccess.Setup.exe";
+
         [DataContract]
         private sealed class ReleaseDto
         {
@@ -77,19 +90,28 @@ namespace BannerlordAccess.Setup.Core
                     }
 
                     AssetDto? zip = null;
+                    AssetDto? setup = null;
                     if (dto.Assets != null)
                     {
                         foreach (AssetDto asset in dto.Assets)
                         {
-                            if (asset.Name != null && asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                            if (asset.Name == null)
+                            {
+                                continue;
+                            }
+
+                            if (zip == null && asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                             {
                                 zip = asset;
-                                break;
+                            }
+                            else if (setup == null && string.Equals(asset.Name, SetupAssetName, StringComparison.OrdinalIgnoreCase))
+                            {
+                                setup = asset;
                             }
                         }
                     }
 
-                    return new Release(dto.TagName, dto.Name, zip?.Name, zip?.Url);
+                    return new Release(dto.TagName, dto.Name, zip?.Name, zip?.Url, setup?.Url);
                 }
             }
             catch (Exception)

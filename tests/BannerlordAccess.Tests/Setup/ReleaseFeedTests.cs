@@ -25,6 +25,29 @@ namespace BannerlordAccess.Tests.Setup
             Assert.Equal("BannerlordAccess-v0.2.0.zip", release.ZipName);
         }
 
+        /// <summary>
+        /// Round 95 (the user's ask): the setup program is its own download beside the
+        /// mod's package, so a release carries both and the feed tells them apart.
+        /// </summary>
+        [Fact]
+        public void ParsesTheSetupProgramBesideTheModPackage()
+        {
+            Release? release = ReleaseFeed.Parse(
+                "{\"tag_name\":\"v0.2.0\",\"assets\":["
+                + "{\"name\":\"BannerlordAccess.Setup.exe\",\"browser_download_url\":\"https://x/BannerlordAccess.Setup.exe\"},"
+                + "{\"name\":\"BannerlordAccess-v0.2.0.zip\",\"browser_download_url\":\"https://x/BannerlordAccess-v0.2.0.zip\"}]}");
+
+            Assert.NotNull(release);
+            Assert.Equal("https://x/BannerlordAccess-v0.2.0.zip", release!.ZipUrl);
+            Assert.Equal("https://x/BannerlordAccess.Setup.exe", release.SetupUrl);
+        }
+
+        [Fact]
+        public void AReleaseWithoutTheSetupProgramHasNone()
+        {
+            Assert.Null(ReleaseFeed.Parse(Json)!.SetupUrl);
+        }
+
         [Fact]
         public void AReleaseWithoutAZipHasNoDownload()
         {
