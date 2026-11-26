@@ -129,6 +129,61 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>
+        /// Reads a field declared anywhere up the type's hierarchy, private ones included
+        /// (Type.GetField never returns a base class's private field for a derived
+        /// instance: a ChairUsePoint's pair state is declared on AnimationPoint). False
+        /// when no such field exists; nothing is logged, the caller decides what a miss
+        /// means.
+        /// </summary>
+        internal static bool TryReadInheritedField(object? target, string fieldName, out object? value)
+        {
+            value = null;
+            for (Type? type = target?.GetType(); type != null; type = type.BaseType)
+            {
+                FieldInfo? field = type.GetField(fieldName, InstanceMembers | BindingFlags.DeclaredOnly);
+                if (field != null)
+                {
+                    value = field.GetValue(target);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Invokes a parameterless method declared anywhere up the type's hierarchy,
+        /// private ones included. False when no such method exists or it throws (the
+        /// throw is logged); a miss itself is not logged, the caller decides.
+        /// </summary>
+        internal static bool TryInvokeInheritedFunction(object? target, string methodName, LogService log, out object? result)
+        {
+            result = null;
+            for (Type? type = target?.GetType(); type != null; type = type.BaseType)
+            {
+                MethodInfo? method = type.GetMethod(
+                    methodName, InstanceMembers | BindingFlags.DeclaredOnly, null, Type.EmptyTypes, null);
+                if (method == null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    result = method.Invoke(target, null);
+                    return true;
+                }
+                catch (Exception exception)
+                {
+                    log.Error($"Invoking '{methodName}' on {target!.GetType().Name} failed.", exception);
+                    return false;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Narration reads must never take the game down; failures are logged, defaults returned.</summary>
         internal static T Guard<T>(LogService log, string what, T fallback, Func<T> read)
         {

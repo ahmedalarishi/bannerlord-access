@@ -158,5 +158,77 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal("tending the bar", AnimationActivityWords.Describe("ACT_BarLoop1"));
         }
+
+        /// <summary>A character in conversation plays the game's conversation animations.</summary>
+        [Theory]
+        [InlineData("act_conversation_normal_start")]
+        [InlineData("act_conversation_normal_loop")]
+        public void ConversationAnimationsReadTalking(string action)
+        {
+            Assert.Equal("talking", AnimationActivityWords.Describe(action));
+        }
+
+        /// <summary>
+        /// What a character at a spot is doing, from everything the game says about it
+        /// (round 95). The animation playing wins. With nothing telling playing, the
+        /// spot says what it is for (its own animation, then the items it puts in the
+        /// hands). The field log had a Tavern Maid read "busy" for minutes:
+        /// she stood at a spot with no animation at all, playing act_none, which is
+        /// simply standing. A character who has taken a seat's spot and is not seated
+        /// yet is sitting down. Anything else stays without words.
+        /// </summary>
+        [Theory]
+        [InlineData("act_barloop1", "", "", "", false, false, "tending the bar")]
+        [InlineData("act_none", "", "", "", false, false, "standing")]
+        [InlineData("", null, null, null, false, false, "standing")]
+        [InlineData("act_none", "act_barloop1", "", "", false, false, "tending the bar")]
+        [InlineData("act_none", "", "cleaner_broom", "", false, false, "sweeping")]
+        [InlineData("act_sit_1", "act_sit_1", "kitchen_mug_d", "", true, true, "drinking")]
+        [InlineData("act_sit_1", "act_sit_1", "", "", true, true, null)]
+        [InlineData("act_none", "act_sit_1", "", "", false, true, "sitting down")]
+        [InlineData("act_stand_10", "act_sit_1", "", "", false, true, "sitting down")]
+        [InlineData("act_stand_10", "", "", "", false, false, null)]
+        [InlineData("act_some_future_animation", "act_other", "", "", false, false, null)]
+        [InlineData("act_stand_1", "act_stand_1", "", "", false, false, "standing")]
+        [InlineData("act_stand_1", "act_stand_1", "pen", "notebook", false, false, "writing")]
+        public void AtASpot_ThePlayingAnimationThenTheSpotThenThePosture(
+            string? playing, string? spotAnimation, string? right, string? left, bool sitting, bool seatSpot, string? words)
+        {
+            Assert.Equal(words,
+                AnimationActivityWords.DescribeAtSpot(playing, spotAnimation, right, left, sitting, seatSpot));
+        }
+
+        /// <summary>
+        /// Characters at linked spots act together, and the game knows who is at the
+        /// other spots (round 95, the user's go-ahead): mutual activities name everyone
+        /// ("arguing with Townsman and Townswoman"); a one-way activity names its
+        /// partner only when there is exactly one, since among several the game does
+        /// not say who speaks and who listens. An activity with no partner relation
+        /// stays as it is.
+        /// </summary>
+        [Theory]
+        [InlineData("talking", new[] { "Townswoman" }, "talking with Townswoman")]
+        [InlineData("arguing", new[] { "Townsman", "Townswoman" }, "arguing with Townsman and Townswoman")]
+        [InlineData("arguing", new[] { "Aldric", "Bera", "Corein" }, "arguing with Aldric, Bera and Corein")]
+        [InlineData("gossiping", new[] { "Townswoman" }, "gossiping with Townswoman")]
+        [InlineData("drinking", new[] { "Townsman" }, "drinking with Townsman")]
+        [InlineData("repairing, talking", new[] { "Townsman" }, "repairing, talking with Townsman")]
+        [InlineData("listening", new[] { "Preacher" }, "listening to Preacher")]
+        [InlineData("listening", new[] { "Preacher", "Townsman" }, "listening")]
+        [InlineData("bullying someone", new[] { "Townsman" }, "bullying Townsman")]
+        [InlineData("being bullied", new[] { "Thug" }, "being bullied by Thug")]
+        [InlineData("explaining", new[] { "Townsman" }, "explaining to Townsman")]
+        [InlineData("dictating", new[] { "Scribe" }, "dictating to Scribe")]
+        [InlineData("teaching", new[] { "Townsman" }, "teaching Townsman")]
+        [InlineData("preaching", new[] { "Townsman" }, "preaching to Townsman")]
+        [InlineData("preaching", new[] { "Townsman", "Townswoman" }, "preaching")]
+        [InlineData("reporting", new[] { "Guard" }, "reporting to Guard")]
+        [InlineData("applauding", new[] { "Musician" }, "applauding")]
+        [InlineData("talking", new string[0], "talking")]
+        [InlineData(null, new[] { "Townsman" }, null)]
+        public void JointActivitiesNameThePartner(string? activity, string[] partners, string? words)
+        {
+            Assert.Equal(words, AnimationActivityWords.WithPartners(activity, partners));
+        }
     }
 }

@@ -109,6 +109,25 @@ namespace BannerlordAccess.Tests.Services
                 AgentActivityWords.DescribeState(behavior, sitting, usingObject, moving: false, activity, seat));
         }
 
+        /// <summary>
+        /// Round 95 (the user's go-ahead): a seat that is not a plain chair is named by the
+        /// game's own kind of seat (Chair.ChairType: Log, Sofa, Ground), and a character
+        /// taking a seat reads "sitting down" without a posture in front.
+        /// </summary>
+        [Theory]
+        [InlineData(true, null, SeatKind.Log, "sitting on a log")]
+        [InlineData(true, null, SeatKind.Sofa, "sitting on a sofa")]
+        [InlineData(true, null, SeatKind.Ground, "sitting on the ground")]
+        [InlineData(true, "talking with Townswoman", SeatKind.Log, "sitting on a log, talking with Townswoman")]
+        [InlineData(true, "drinking", SeatKind.Sofa, "sitting on a sofa, drinking")]
+        [InlineData(false, "sitting down", SeatKind.Seat, "sitting down")]
+        [InlineData(false, "standing", SeatKind.Seat, "standing")]
+        public void TheSeatsOwnKindIsNamed(bool sitting, string? activity, SeatKind seat, string expected)
+        {
+            Assert.Equal(expected,
+                AgentActivityWords.DescribeState("WalkingBehavior", sitting, usingObject: true, moving: false, activity, seat));
+        }
+
         /// <summary>The refusal from behind names the activity: "is busy, tending the bar. Come around to face them."</summary>
         [Fact]
         public void TheRefusalFromBehindNamesTheActivity()

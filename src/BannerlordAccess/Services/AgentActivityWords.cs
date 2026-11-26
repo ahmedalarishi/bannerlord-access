@@ -104,9 +104,7 @@ namespace BannerlordAccess.Services
         /// <summary>"sitting", "sitting on the floor", "sitting, reading" — the posture first, then the activity.</summary>
         private static string Sitting(SeatKind seat, string? activity)
         {
-            string posture = seat == SeatKind.Floor
-                ? "sitting on the floor"
-                : (seat == SeatKind.Throne ? "sitting on the throne" : "sitting");
+            string posture = SittingOn(seat);
             if (string.IsNullOrWhiteSpace(activity) || activity == AnimationActivityWords.Standing)
             {
                 return posture;
@@ -116,6 +114,26 @@ namespace BannerlordAccess.Services
             return activity!.StartsWith("sitting", StringComparison.OrdinalIgnoreCase)
                 ? activity
                 : $"{posture}, {activity}";
+        }
+
+        /// <summary>The posture by the game's action type, or by the seat's own kind where it is not a plain chair (round 95).</summary>
+        private static string SittingOn(SeatKind seat)
+        {
+            switch (seat)
+            {
+                case SeatKind.Floor:
+                    return "sitting on the floor";
+                case SeatKind.Throne:
+                    return "sitting on the throne";
+                case SeatKind.Log:
+                    return "sitting on a log";
+                case SeatKind.Sofa:
+                    return "sitting on a sofa";
+                case SeatKind.Ground:
+                    return "sitting on the ground";
+                default:
+                    return "sitting";
+            }
         }
 
         /// <summary>

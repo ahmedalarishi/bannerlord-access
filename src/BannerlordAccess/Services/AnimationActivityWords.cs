@@ -3,12 +3,19 @@ using System.Collections.Generic;
 
 namespace BannerlordAccess.Services
 {
-    /// <summary>How a seated character sits: the game's own action types Sit, SitOnTheFloor and SitOnAThrone.</summary>
+    /// <summary>
+    /// How a seated character sits: the game's own action types Sit, SitOnTheFloor and
+    /// SitOnAThrone, and (round 95) the seat's own kind where it is not a plain chair
+    /// (SandBox Chair.ChairType: Log, Sofa, Ground).
+    /// </summary>
     public enum SeatKind
     {
         Seat,
         Floor,
         Throne,
+        Log,
+        Sofa,
+        Ground,
     }
 
     /// <summary>
@@ -132,6 +139,7 @@ namespace BannerlordAccess.Services
             new KeyValuePair<string, string>("act_repair", "repairing"),
             new KeyValuePair<string, string>("act_dungeon_prisoner_sleep", "sleeping"),
             new KeyValuePair<string, string>("act_customer_talk", Talking),
+            new KeyValuePair<string, string>("act_conversation_", Talking),
         };
 
         /// <summary>The game's instrument ids as they appear in animation names, where the spoken word differs.</summary>
@@ -168,6 +176,34 @@ namespace BannerlordAccess.Services
         /// <summary>The word for standing at a spot with nothing else going on.</summary>
         public const string Standing = "standing";
 
+        /// <summary>The word for a character who has taken a seat's spot and is not seated yet.</summary>
+        public const string SittingDown = "sitting down";
+
+        /// <summary>The game's name for "no animation on this channel" (ActionIndexCache.act_none).</summary>
+        private const string NoAnimation = "act_none";
+
+        /// <summary>
+        /// How a joint activity names the others at the linked spots (round 95). Mutual
+        /// ones name everyone; one-way ones (who speaks, who listens) only a single
+        /// partner, since among several the game does not say which is which.
+        /// </summary>
+        private static readonly Dictionary<string, (string Pattern, bool Mutual)> PartnerPhrases =
+            new Dictionary<string, (string, bool)>(StringComparer.OrdinalIgnoreCase)
+            {
+                [Talking] = ("talking with {0}", true),
+                ["arguing"] = ("arguing with {0}", true),
+                ["gossiping"] = ("gossiping with {0}", true),
+                ["drinking"] = ("drinking with {0}", true),
+                ["listening"] = ("listening to {0}", false),
+                ["bullying someone"] = ("bullying {0}", false),
+                ["being bullied"] = ("being bullied by {0}", false),
+                ["explaining"] = ("explaining to {0}", false),
+                ["dictating"] = ("dictating to {0}", false),
+                ["teaching"] = ("teaching {0}", false),
+                ["preaching"] = ("preaching to {0}", false),
+                ["reporting"] = ("reporting to {0}", false),
+            };
+
         private const string PlayPrefix = "act_play_";
         private const string AndTalk = "_and_talk";
 
@@ -185,6 +221,97 @@ namespace BannerlordAccess.Services
             }
 
             return words;
+        }
+
+        /// <summary>
+        /// What a character at a spot is doing, from everything the game says about it
+        /// (round 95, from the field log: a Tavern Maid standing at a spot with no
+        /// animation read "busy" for minutes). The animation playing wins. With nothing
+        /// telling playing, the spot says what it is for: its own animation, then the
+        /// items it puts in the hands. A seated character with nothing more is plainly
+        /// sitting (null: the posture says it). A character who has taken a seat's spot
+        /// and is not seated yet is sitting down (the spot's user is set on arrival and
+        /// cleared when the use ends, AnimationPoint, decompile-verified v1.5.7). Nothing
+        /// playing at a spot with no animation of its own is standing. Anything else has
+        /// no words.
+        /// </summary>
+        public static string? DescribeAtSpot(
+            string? playing, string? spotAnimation, string? rightHandItem, string? leftHandItem, bool sitting, bool seatSpot)
+        {
+            string? fromPlaying = Describe(playing);
+            if (fromPlaying != null && fromPlaying != Standing)
+            {
+                return fromPlaying;
+            }
+
+            string? fromSpot = Describe(spotAnimation, rightHandItem, leftHandItem);
+            if (fromSpot != null && fromSpot != Standing)
+            {
+                return fromSpot;
+            }
+
+            if (sitting)
+            {
+                return null;
+            }
+
+            if (seatSpot)
+            {
+                return SittingDown;
+            }
+
+            bool idle = IsNoAnimation(playing) || fromPlaying == Standing;
+            bool plainSpot = IsNoAnimation(spotAnimation) || fromSpot == Standing;
+            return idle && plainSpot ? Standing : null;
+        }
+
+        /// <summary>
+        /// The activity with the others at the linked spots named: "talking with
+        /// Townswoman", "arguing with Townsman and Townswoman", "repairing, talking with
+        /// Townsman". An activity with no partner relation, and a one-way activity among
+        /// several partners, stay as they are.
+        /// </summary>
+        public static string? WithPartners(string? activity, IReadOnlyList<string> partners)
+        {
+            if (string.IsNullOrWhiteSpace(activity) || partners == null || partners.Count == 0)
+            {
+                return activity;
+            }
+
+            // "repairing, talking": the chat is the joint part.
+            int lastPart = activity!.LastIndexOf(", ", StringComparison.Ordinal);
+            string head = lastPart < 0 ? string.Empty : activity.Substring(0, lastPart + 2);
+            string tail = lastPart < 0 ? activity : activity.Substring(lastPart + 2);
+            if (!PartnerPhrases.TryGetValue(tail.Trim(), out (string Pattern, bool Mutual) phrase)
+                || (!phrase.Mutual && partners.Count != 1))
+            {
+                return activity;
+            }
+
+            return head + string.Format(phrase.Pattern, JoinNames(partners));
+        }
+
+        /// <summary>"Aldric", "Aldric and Bera", "Aldric, Bera and Corein".</summary>
+        private static string JoinNames(IReadOnlyList<string> names)
+        {
+            if (names.Count == 1)
+            {
+                return names[0];
+            }
+
+            var leading = new List<string>();
+            for (int i = 0; i < names.Count - 1; i++)
+            {
+                leading.Add(names[i]);
+            }
+
+            return $"{string.Join(", ", leading)} and {names[names.Count - 1]}";
+        }
+
+        private static bool IsNoAnimation(string? name)
+        {
+            return string.IsNullOrWhiteSpace(name)
+                || string.Equals(name!.Trim(), NoAnimation, StringComparison.OrdinalIgnoreCase);
         }
 
         private static string? FromAction(string name)

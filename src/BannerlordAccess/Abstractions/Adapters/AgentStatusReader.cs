@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using TaleWorlds.Core;
@@ -65,6 +66,10 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// (ReadActivity) — "tending the bar", "drinking", "sitting, reading" — and "busy"
         /// stays only for an animation without words, which is logged once so its words
         /// can follow.
+        /// Round 95: someone standing at a spot with no animation reads "standing" (the
+        /// field log's Tavern Maid), someone taking a seat "sitting down"; characters
+        /// acting together at linked spots name each other ("talking with Townswoman");
+        /// a seat that is not a plain chair is named ("sitting on a log").
         /// </summary>
         public static string? DescribeStatus(Agent agent, LogService log)
         {
@@ -74,12 +79,30 @@ namespace BannerlordAccess.Abstractions.Adapters
             string? activity = sitting || usingObject ? ReadActivity(agent, sitting, log) : null;
             return AgentActivityWords.DescribeState(
                 ActiveBehaviorName(agent, log), sitting, usingObject, moving, activity,
-                sitting ? ReadSeat(agent) : SeatKind.Seat);
+                sitting ? ReadSeat(agent, log) : SeatKind.Seat);
         }
 
-        /// <summary>The game's own action type for how a seated character sits: a seat, the floor, a throne.</summary>
-        private static SeatKind ReadSeat(Agent agent)
+        /// <summary>
+        /// How a seated character sits: the seat's own kind where the game's Chair is not
+        /// a plain chair (ChairType Log, Sofa or Ground, SandBox, read by name), else the
+        /// game's action type: a seat, the floor, a throne.
+        /// </summary>
+        private static SeatKind ReadSeat(Agent agent, LogService log)
         {
+            UsableMachine? machine = SceneObjectIdentity.MachineOf(agent.CurrentlyUsedGameObject);
+            if (machine != null && SceneObjectIdentity.IsChair(machine))
+            {
+                switch (ReflectionAccess.ReadProperty<object>(machine, "ChairType", log)?.ToString())
+                {
+                    case "Log":
+                        return SeatKind.Log;
+                    case "Sofa":
+                        return SeatKind.Sofa;
+                    case "Ground":
+                        return SeatKind.Ground;
+                }
+            }
+
             switch (agent.GetCurrentActionType(0))
             {
                 case Agent.ActionCodeType.SitOnTheFloor:
@@ -98,32 +121,29 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// sitting or standing, a transition into or out of the spot, and an unknown
         /// animation ask the spot itself: the animation it is for (AnimationPoint
         /// .LoopStartAction) and the items it puts in the hands (RightHandItem,
-        /// LeftHandItem) — SandBox, decompile-verified v1.5.7, reached by name. A standing
-        /// character whose animation and spot both have no words is logged once.
+        /// LeftHandItem) — SandBox, decompile-verified v1.5.7, reached by name. The pure
+        /// AnimationActivityWords.DescribeAtSpot decides (round 95: standing at a spot with
+        /// no animation, sitting down at a seat), and characters acting together at linked
+        /// spots name each other (Partners). A standing character whose animation and spot
+        /// both have no words is logged once.
         /// </summary>
         private static string? ReadActivity(Agent agent, bool sitting, LogService log)
         {
             try
             {
                 string current = agent.GetCurrentAction(0).GetName();
-                string? words = AnimationActivityWords.Describe(current);
-                if (words != null && words != AnimationActivityWords.Standing)
-                {
-                    return words;
-                }
-
                 UsableMissionObject? used = agent.CurrentlyUsedGameObject;
                 if (used == null || !IsAnimationPoint(used))
                 {
-                    return words;
+                    return AnimationActivityWords.Describe(current);
                 }
 
                 string loop = ReflectionAccess.ReadProperty<string>(used, "LoopStartAction", log) ?? string.Empty;
                 string right = ReflectionAccess.ReadProperty<string>(used, "RightHandItem", log) ?? string.Empty;
                 string left = ReflectionAccess.ReadProperty<string>(used, "LeftHandItem", log) ?? string.Empty;
-                string? fromSpot = AnimationActivityWords.Describe(current, right, left)
-                    ?? AnimationActivityWords.Describe(loop, right, left);
-                if (fromSpot == null && !sitting)
+                string? words = AnimationActivityWords.DescribeAtSpot(
+                    current, loop, right, left, sitting, seatSpot: used.GetType().Name == ChairUsePointTypeName);
+                if (words == null && !sitting)
                 {
                     LogOnce(
                         $"Character '{agent.Name}' has no words for what they do: playing '{current}' at a "
@@ -131,13 +151,59 @@ namespace BannerlordAccess.Abstractions.Adapters
                         log);
                 }
 
-                return fromSpot;
+                return AnimationActivityWords.WithPartners(words, Partners(used, log));
             }
             catch (Exception exception)
             {
                 LogOnce($"Reading a character's animation failed: {exception.GetType().Name}: {exception.Message}", log);
                 return null;
             }
+        }
+
+        private const string ChairUsePointTypeName = "ChairUsePoint";
+
+        /// <summary>The pair state in which a spot plays its joint animation (AnimationPoint.PairState.Pair).</summary>
+        private const string PairStateActive = "Pair";
+
+        /// <summary>
+        /// The characters this spot's user is acting together with right now (round 95):
+        /// while a spot's pair state is Pair it plays its joint animation, and the game's
+        /// own GetPairEntityUsers lists who is at the linked spots (AnimationPoint,
+        /// SandBox, decompile-verified v1.5.7; both private, read up the hierarchy since a
+        /// chair's spot is a subclass). The player reads "you". Empty when the spot is
+        /// not paired right now, or when the game's members are gone (logged once).
+        /// </summary>
+        private static IReadOnlyList<string> Partners(UsableMissionObject spot, LogService log)
+        {
+            if (!ReflectionAccess.TryReadInheritedField(spot, "_pairState", out object? state))
+            {
+                LogOnce("AnimationPoint has no _pairState field: partners at linked spots are not named.", log);
+                return Array.Empty<string>();
+            }
+
+            if (state?.ToString() != PairStateActive)
+            {
+                return Array.Empty<string>();
+            }
+
+            if (!ReflectionAccess.TryInvokeInheritedFunction(spot, "GetPairEntityUsers", log, out object? users)
+                || !(users is System.Collections.IEnumerable agents))
+            {
+                LogOnce("AnimationPoint.GetPairEntityUsers is not readable: partners at linked spots are not named.", log);
+                return Array.Empty<string>();
+            }
+
+            var names = new List<string>();
+            foreach (object? entry in agents)
+            {
+                if (entry is Agent partner)
+                {
+                    names.Add(partner.IsMainAgent ? SceneObjectWords.You
+                        : string.IsNullOrWhiteSpace(partner.Name) ? "someone" : partner.Name);
+                }
+            }
+
+            return names;
         }
 
         /// <summary>True for SandBox's AnimationPoint and its chair and music variants (matched by name: zero SandBox references).</summary>
