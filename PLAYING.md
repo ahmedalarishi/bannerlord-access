@@ -965,6 +965,15 @@ does. If you would rather the three keys did nothing, switch off "Enable Event L
 in Options, on the Gameplay tab under User Interface. New messages are still read as
 they arrive, but the game then keeps no history to read back.
 
+## Loading screens
+
+When the game puts up its loading screen (continuing or loading a save, entering or
+leaving a scene, starting a battle) you hear "Loading." The screen itself is only a
+picture and the game's logo, with no text and no progress bar, so there is nothing
+more to read and no way to tell how far along a load is. The end of a load is not
+announced as such, because what comes next says its own name: a menu its title, the
+map "Campaign map", a scene its navigation line.
+
 ## Event news banners
 
 The game shows quick news banners in the center of the screen: "You have met" a

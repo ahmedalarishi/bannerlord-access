@@ -370,8 +370,30 @@ namespace BannerlordAccess.Narration
             return PanelRow.ToSource(Rows);
         }
 
+        /// <summary>
+        /// The loading screen (movie 'LoadingWindow' over LoadingWindowViewModel, a global
+        /// layer the game loads once at start; GauntletDefaultLoadingWindowManager switches
+        /// it with the view model's Enabled flag; decompile- and prefab-verified v1.5.7).
+        /// In single player it shows a picture, a decorative band and the game's logo:
+        /// SetForEmpty blanks its three texts (they are the multiplayer map name, mode and
+        /// explainer), there is no progress bar, and its one animated widget shows in
+        /// development mode only. So nothing on it can be read; what can be said is that
+        /// it is up (round 96, the user's ask). Only its start is spoken: the game gives
+        /// no progress to report, and whatever follows a load announces itself (a menu's
+        /// title, "Campaign map", a scene's navigation line).
+        /// </summary>
+        internal static ScreenDescriptor LoadingWindow => new ScreenDescriptor("Loading")
+        {
+            IsOverlay = true,
+            OverlayComposer = (viewModel, log) =>
+                ReflectionAccess.ReadProperty<bool>(viewModel, "Enabled", log) ? "Loading." : null,
+            ReannounceOnPropertyChange = new[] { "Enabled" },
+        };
+
         private static void RegisterMenus(ScreenDescriptorRegistry registry)
         {
+            registry.Register("TaleWorlds.MountAndBlade.GauntletUI.LoadingWindowViewModel", LoadingWindow);
+
             // The game's event log (movie 'SPChatLog' over MPChatVM, a global layer the game
             // loads once at start; GauntletChatLogView, decompile- and prefab-verified
             // v1.5.7). It is the bottom-left message log, whose lines the mod speaks as
