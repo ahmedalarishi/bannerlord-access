@@ -308,17 +308,46 @@ namespace BannerlordAccess.Services
             return $"{string.Join(", ", leading)} and {names[names.Count - 1]}";
         }
 
+        /// <summary>"act_stand_" followed by digits only: a numbered variation of the standing animation.</summary>
+        private static bool IsStandingVariation(string name)
+        {
+            if (!name.StartsWith(StandingVariationPrefix, StringComparison.OrdinalIgnoreCase)
+                || name.Length == StandingVariationPrefix.Length)
+            {
+                return false;
+            }
+
+            for (int i = StandingVariationPrefix.Length; i < name.Length; i++)
+            {
+                if (!char.IsDigit(name[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         private static bool IsNoAnimation(string? name)
         {
             return string.IsNullOrWhiteSpace(name)
                 || string.Equals(name!.Trim(), NoAnimation, StringComparison.OrdinalIgnoreCase);
         }
 
+        private const string StandingVariationPrefix = "act_stand_";
+
         private static string? FromAction(string name)
         {
             if (Exact.TryGetValue(name, out string exact))
             {
                 return exact;
+            }
+
+            // act_stand_2 to act_stand_10: the numbered variations a character at a
+            // standing spot shifts through (round 96, from the field log).
+            if (IsStandingVariation(name))
+            {
+                return Standing;
             }
 
             // "act_repair_and_talk_to_right": the work goes on, with a chat.

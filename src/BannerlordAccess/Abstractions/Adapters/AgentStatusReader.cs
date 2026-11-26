@@ -77,9 +77,51 @@ namespace BannerlordAccess.Abstractions.Adapters
             bool usingObject = agent.IsUsingGameObject;
             bool moving = agent.Velocity.AsVec2.Length > MovingSpeed;
             string? activity = sitting || usingObject ? ReadActivity(agent, sitting, log) : null;
+            object? behavior = ActiveBehavior(agent, log);
             return AgentActivityWords.DescribeState(
-                ActiveBehaviorName(agent, log), sitting, usingObject, moving, activity,
-                sitting ? ReadSeat(agent, log) : SeatKind.Seat);
+                behavior?.GetType().Name, sitting, usingObject, moving, activity,
+                sitting ? ReadSeat(agent, log) : SeatKind.Seat,
+                BehaviorWords(behavior, log));
+        }
+
+        /// <summary>
+        /// Words for a behavior whose target the game holds (round 96, the user's ask: a
+        /// companion read "following"; whom?). FollowAgentBehavior keeps the agent it
+        /// follows in the private _selectedAgent; EscortAgentBehavior exposes the agent it
+        /// leads and the agent it leads them to (EscortedAgent, TargetAgent) — SandBox,
+        /// decompile-verified v1.5.7, read by name. The player reads "you". Null for any
+        /// other behavior: the bare word stands.
+        /// </summary>
+        private static string? BehaviorWords(object? behavior, LogService log)
+        {
+            switch (behavior?.GetType().Name)
+            {
+                case "FollowAgentBehavior":
+                    if (!ReflectionAccess.TryReadInheritedField(behavior, "_selectedAgent", out object? followed))
+                    {
+                        LogOnce("FollowAgentBehavior has no _selectedAgent field: whom a follower follows is not named.", log);
+                        return null;
+                    }
+
+                    return AgentActivityWords.Following(NameOf(followed as Agent));
+                case "EscortAgentBehavior":
+                    return AgentActivityWords.Leading(
+                        NameOf(ReflectionAccess.ReadProperty<object>(behavior, "EscortedAgent", log) as Agent),
+                        NameOf(ReflectionAccess.ReadProperty<object>(behavior, "TargetAgent", log) as Agent));
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>The spoken name of a character another one acts toward: "you" for the player, null when there is none.</summary>
+        private static string? NameOf(Agent? agent)
+        {
+            if (agent == null)
+            {
+                return null;
+            }
+
+            return agent.IsMainAgent ? SceneObjectWords.You : (string.IsNullOrWhiteSpace(agent.Name) ? null : agent.Name);
         }
 
         /// <summary>
@@ -220,8 +262,8 @@ namespace BannerlordAccess.Abstractions.Adapters
             return false;
         }
 
-        /// <summary>The type name of the campaign agent component's active navigator behavior; null when absent.</summary>
-        private static string? ActiveBehaviorName(Agent agent, LogService log)
+        /// <summary>The campaign agent component's active navigator behavior; null when absent.</summary>
+        private static object? ActiveBehavior(Agent agent, LogService log)
         {
             try
             {
@@ -240,10 +282,10 @@ namespace BannerlordAccess.Abstractions.Adapters
                     if (name != null && name != "IdleAgentBehavior" && name != "WalkingBehavior"
                         && AgentActivityWords.Describe(name) == null)
                     {
-                        log.Debug($"Character '{agent.Name}' has an unworded behavior: {name}.");
+                        LogOnce($"Character '{agent.Name}' has an unworded behavior: {name}.", log);
                     }
 
-                    return name;
+                    return behavior;
                 }
 
                 return null;

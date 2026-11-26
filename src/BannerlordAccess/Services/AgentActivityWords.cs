@@ -49,8 +49,9 @@ namespace BannerlordAccess.Services
                 case "CautiousBehavior":
                     return "keeping a wary distance";
                 case "EscortAgentBehavior":
+                    return Leading(null, null);
                 case "FollowAgentBehavior":
-                    return "following";
+                    return Following(null);
                 default:
                     // IdleAgentBehavior included: an idle character is simply available.
                     return null;
@@ -74,14 +75,16 @@ namespace BannerlordAccess.Services
         /// </summary>
         public static string? DescribeState(
             string? behaviorTypeName, bool sitting, bool usingObject, bool moving,
-            string? activity = null, SeatKind seat = SeatKind.Seat)
+            string? activity = null, SeatKind seat = SeatKind.Seat, string? behaviorWords = null)
         {
             bool wanderOrIdle = behaviorTypeName == null
                 || behaviorTypeName == "WalkingBehavior"
                 || behaviorTypeName == "IdleAgentBehavior";
             if (!wanderOrIdle)
             {
-                string? words = Describe(behaviorTypeName);
+                // The reader's own words for this behavior (round 96: "following you",
+                // with whom the game's follow behavior follows) win over the bare word.
+                string? words = string.IsNullOrWhiteSpace(behaviorWords) ? Describe(behaviorTypeName) : behaviorWords;
                 if (words != null)
                 {
                     return words;
@@ -114,6 +117,27 @@ namespace BannerlordAccess.Services
             return activity!.StartsWith("sitting", StringComparison.OrdinalIgnoreCase)
                 ? activity
                 : $"{posture}, {activity}";
+        }
+
+        /// <summary>
+        /// "following you", "following Townsman" (round 96, the user's ask): the game's
+        /// follow behavior holds the agent it follows. Without a name, the bare word.
+        /// </summary>
+        public static string Following(string? whom)
+        {
+            return string.IsNullOrWhiteSpace(whom) ? "following" : $"following {whom!.Trim()}";
+        }
+
+        /// <summary>
+        /// "leading you to Headman": the game's escort behavior walks ahead of the agent
+        /// it escorts toward its target, waiting when they fall behind (SandBox
+        /// EscortAgentBehavior, decompile-verified v1.5.7). Round 79 had read it as
+        /// "following", which is the other way around.
+        /// </summary>
+        public static string Leading(string? whom, string? toWhom)
+        {
+            string lead = string.IsNullOrWhiteSpace(whom) ? "leading the way" : $"leading {whom!.Trim()}";
+            return string.IsNullOrWhiteSpace(toWhom) ? lead : $"{lead} to {toWhom!.Trim()}";
         }
 
         /// <summary>The posture by the game's action type, or by the seat's own kind where it is not a plain chair (round 95).</summary>

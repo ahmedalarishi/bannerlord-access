@@ -128,6 +128,56 @@ namespace BannerlordAccess.Tests.Services
                 AgentActivityWords.DescribeState("WalkingBehavior", sitting, usingObject: true, moving: false, activity, seat));
         }
 
+        /// <summary>
+        /// Round 96 (the user's ask: a companion read "following"; can it say whom?). The
+        /// game's follow behavior holds the agent it follows, and its escort behavior the
+        /// agent it leads and where to: both are named, the player as "you".
+        /// </summary>
+        [Theory]
+        [InlineData("you", "following you")]
+        [InlineData("Townsman", "following Townsman")]
+        [InlineData(null, "following")]
+        [InlineData("  ", "following")]
+        public void AFollowerNamesWhomTheyFollow(string? whom, string expected)
+        {
+            Assert.Equal(expected, AgentActivityWords.Following(whom));
+        }
+
+        [Theory]
+        [InlineData("you", null, "leading you")]
+        [InlineData("you", "Headman", "leading you to Headman")]
+        [InlineData("Townsman", "Guard", "leading Townsman to Guard")]
+        [InlineData(null, "Headman", "leading the way to Headman")]
+        [InlineData(null, null, "leading the way")]
+        public void AnEscortNamesWhomTheyLeadAndWhere(string? whom, string? toWhom, string expected)
+        {
+            Assert.Equal(expected, AgentActivityWords.Leading(whom, toWhom));
+        }
+
+        /// <summary>Without a target to name, each behavior keeps a bare word, and an escort is not a follower.</summary>
+        [Fact]
+        public void WithoutATarget_TheBareWordsStand()
+        {
+            Assert.Equal("following", AgentActivityWords.Describe("FollowAgentBehavior"));
+            Assert.Equal("leading the way", AgentActivityWords.Describe("EscortAgentBehavior"));
+        }
+
+        /// <summary>The behavior's own words, when the reader could name its target, replace the bare word.</summary>
+        [Fact]
+        public void ABehaviorsOwnWordsReplaceTheBareWord()
+        {
+            Assert.Equal("following you",
+                AgentActivityWords.DescribeState("FollowAgentBehavior", sitting: false, usingObject: false, moving: true,
+                    behaviorWords: "following you"));
+            Assert.Equal("following",
+                AgentActivityWords.DescribeState("FollowAgentBehavior", sitting: false, usingObject: false, moving: true));
+
+            // The wander behavior is never a behavior with words of its own: the body decides.
+            Assert.Equal("sitting",
+                AgentActivityWords.DescribeState("WalkingBehavior", sitting: true, usingObject: true, moving: false,
+                    behaviorWords: "following you"));
+        }
+
         /// <summary>The refusal from behind names the activity: "is busy, tending the bar. Come around to face them."</summary>
         [Fact]
         public void TheRefusalFromBehindNamesTheActivity()

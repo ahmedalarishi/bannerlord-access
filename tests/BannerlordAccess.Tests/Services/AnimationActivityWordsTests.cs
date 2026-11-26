@@ -159,6 +159,38 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("tending the bar", AnimationActivityWords.Describe("ACT_BarLoop1"));
         }
 
+        /// <summary>
+        /// Round 96, from the field log: people at a standing spot shift their weight
+        /// through numbered variations of the standing animation (act_stand_2 to
+        /// act_stand_10 at spots whose own animation is act_stand_1), which had no words.
+        /// </summary>
+        [Theory]
+        [InlineData("act_stand_2")]
+        [InlineData("act_stand_10")]
+        [InlineData("ACT_STAND_6")]
+        public void NumberedStandingVariationsAreStanding(string action)
+        {
+            Assert.Equal("standing", AnimationActivityWords.Describe(action));
+        }
+
+        [Theory]
+        [InlineData("act_stand_wall_loop", "leaning on a wall")]
+        [InlineData("act_stand_fence_loop", "leaning on a fence")]
+        [InlineData("act_stand_beggar_1", "begging")]
+        public void OtherStandAnimationsKeepTheirOwnWords(string action, string words)
+        {
+            Assert.Equal(words, AnimationActivityWords.Describe(action));
+        }
+
+        [Theory]
+        [InlineData("act_stand_")]
+        [InlineData("act_stand_up")]
+        [InlineData("act_stand_1b")]
+        public void AStandNameThatIsNotANumberedVariationHasNoWords(string action)
+        {
+            Assert.Null(AnimationActivityWords.Describe(action));
+        }
+
         /// <summary>A character in conversation plays the game's conversation animations.</summary>
         [Theory]
         [InlineData("act_conversation_normal_start")]
@@ -187,7 +219,10 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("act_sit_1", "act_sit_1", "", "", true, true, null)]
         [InlineData("act_none", "act_sit_1", "", "", false, true, "sitting down")]
         [InlineData("act_stand_10", "act_sit_1", "", "", false, true, "sitting down")]
-        [InlineData("act_stand_10", "", "", "", false, false, null)]
+        [InlineData("act_stand_10", "", "", "", false, false, "standing")]
+        [InlineData("act_stand_7", "act_stand_1", "", "", false, false, "standing")]
+        [InlineData("act_stand_2", "act_stand_1", "pen", "notebook", false, false, "writing")]
+        [InlineData("act_stand_3", "act_barloop1", "", "", false, false, "tending the bar")]
         [InlineData("act_some_future_animation", "act_other", "", "", false, false, null)]
         [InlineData("act_stand_1", "act_stand_1", "", "", false, false, "standing")]
         [InlineData("act_stand_1", "act_stand_1", "pen", "notebook", false, false, "writing")]
