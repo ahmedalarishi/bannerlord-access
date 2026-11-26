@@ -22,7 +22,11 @@ namespace BannerlordAccess.Abstractions
             object? focusable = null,
             object? machine = null,
             string? status = null,
-            string? action = null)
+            string? action = null,
+            bool isPerson = false,
+            float? x = null,
+            float? y = null,
+            float? z = null)
         {
             Id = id;
             Name = name;
@@ -31,6 +35,10 @@ namespace BannerlordAccess.Abstractions
             Machine = machine;
             Status = string.IsNullOrWhiteSpace(status) ? null : status;
             Action = string.IsNullOrWhiteSpace(action) ? null : action;
+            IsPerson = isPerson;
+            X = x;
+            Y = y;
+            Z = z;
         }
 
         public string Id { get; }
@@ -46,6 +54,19 @@ namespace BannerlordAccess.Abstractions
         public string? Status { get; }
 
         public string? Action { get; }
+
+        /// <summary>A person: the only kind of thing the game's F acts on while the player is seated (round 89).</summary>
+        public bool IsPerson { get; }
+
+        /// <summary>
+        /// Where it stands, when known: a seat or a door is the same thing in the bracket
+        /// list and in this one when it stands at the same place (round 94).
+        /// </summary>
+        public float? X { get; }
+
+        public float? Y { get; }
+
+        public float? Z { get; }
 
         /// <summary>The browsing line: "Game Host, sitting, Talk" — each part said once.</summary>
         public string DisplayName => FocusPromptComposer.JoinParts(new[] { Name, Status, Action }) ?? Name;

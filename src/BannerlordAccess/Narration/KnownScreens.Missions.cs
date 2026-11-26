@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
 {
@@ -589,7 +590,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Mission surfaces: battle deployment, the tournament lobby, board games, the scoreboard, battle orders, and name markers.</summary>
-        private static void RegisterMissions(ScreenDescriptorRegistry registry)
+        private static void RegisterMissions(ScreenDescriptorRegistry registry, ModSettings settings)
         {
             // The mission name markers (movie 'NameMarker': the Alt-hold labels over
             // people, doors, workshops and alleys, quest icons included — decompile-
@@ -659,13 +660,22 @@ namespace BannerlordAccess.Narration
             // game's forfeit, with its confirm inquiry. Round 90 (user report): the turn
             // switches no longer repeat the screen's title ("Board game. Opponent's Turn.
             // You moved from C2 to B2."); the title stays at the start, on Home, and on
-            // the controls list's header.
+            // the controls list's header. Round 94 (the user's go-ahead): a move is said
+            // once — the game's own "You move a pawn." and "Your opponent moves a pawn."
+            // messages are muted while the board is up, and the turn line no longer
+            // repeats the move Space just announced. Revertible: BoardGameRepeatsMoves in
+            // settings.txt brings both back.
             registry.Register(
                 "SandBox.ViewModelCollection.BoardGame.BoardGameVM",
                 new ScreenDescriptor("Board game")
                 {
                     AnnounceProperties = new[] { "TurnOwnerText" },
-                    AnnounceBody = BoardGameNarration.AnnounceBody,
+                    AnnounceBody = settings.BoardGameRepeatsMoves
+                        ? BoardGameNarration.AnnounceBodyRepeatingMoves
+                        : (Func<object, LogService, string?>)BoardGameNarration.AnnounceBody,
+                    MutedMessageTextIds = settings.BoardGameRepeatsMoves
+                        ? Array.Empty<string>()
+                        : BoardGameNarration.MoveMessageTextIds,
                     ReannounceOnPropertyChange = new[] { "TurnOwnerText", "DiceResult" },
                     ScreenNameSpeech = ScreenNameSpeech.NotOnChanges,
                     // Round 91: the turn text arrives after the board loads; the opening

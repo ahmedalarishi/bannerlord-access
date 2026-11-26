@@ -123,6 +123,66 @@ namespace BannerlordAccess.Tests.Services
                 BoardGameComposer.DescribeChanges(before, after, oneDimensional: false));
         }
 
+        /// <summary>
+        /// Round 94 (the user's go-ahead): Space already said "Moved to B1.", so the turn
+        /// line that follows leaves that move out; a capture it caused is still news.
+        /// </summary>
+        [Fact]
+        public void AMoveThePlayerAlreadyHeardIsLeftOut_ItsCaptureStays()
+        {
+            var before = new List<BoardPawn>
+            {
+                new BoardPawn(0, mine: true, x: 0, y: 0, captured: false),
+                new BoardPawn(0, mine: false, x: 1, y: 1, captured: false),
+            };
+            var after = new List<BoardPawn>
+            {
+                new BoardPawn(0, mine: true, x: 1, y: 0, captured: false),
+                new BoardPawn(0, mine: false, x: -1, y: -1, captured: true),
+            };
+
+            Assert.Equal(
+                "Opponent's pawn at B2 was captured.",
+                BoardGameComposer.DescribeChanges(before, after, oneDimensional: false, alreadySpoken: (1, 0), out bool seen));
+            Assert.True(seen);
+
+            Assert.Equal(
+                "You moved from A1 to B1. Opponent's pawn at B2 was captured.",
+                BoardGameComposer.DescribeChanges(before, after, oneDimensional: false, alreadySpoken: null, out seen));
+            Assert.False(seen);
+        }
+
+        [Fact]
+        public void APlacementThePlayerAlreadyHeardIsLeftOut_AndNothingElseMeansSilence()
+        {
+            var before = new List<BoardPawn> { new BoardPawn(2, mine: true, x: -1, y: -1, captured: false) };
+            var after = new List<BoardPawn> { new BoardPawn(2, mine: true, x: 2, y: 2, captured: false) };
+
+            Assert.Null(BoardGameComposer.DescribeChanges(before, after, oneDimensional: false, alreadySpoken: (2, 2), out bool seen));
+            Assert.True(seen);
+        }
+
+        /// <summary>Only the player's own arrival on that very square is left out: the opponent landing elsewhere, or there, is news.</summary>
+        [Fact]
+        public void OnlyThePlayersOwnArrivalOnThatSquareIsLeftOut()
+        {
+            var before = new List<BoardPawn>
+            {
+                new BoardPawn(0, mine: true, x: 0, y: 0, captured: false),
+                new BoardPawn(0, mine: false, x: 2, y: 2, captured: false),
+            };
+            var after = new List<BoardPawn>
+            {
+                new BoardPawn(0, mine: true, x: 0, y: 1, captured: false),
+                new BoardPawn(0, mine: false, x: 1, y: 0, captured: false),
+            };
+
+            Assert.Equal(
+                "You moved from A1 to A2. Opponent moved from C3 to B1.",
+                BoardGameComposer.DescribeChanges(before, after, oneDimensional: false, alreadySpoken: (1, 0), out bool seen));
+            Assert.False(seen);
+        }
+
         [Fact]
         public void TheDiffIsSilentWhenNothingMoved()
         {

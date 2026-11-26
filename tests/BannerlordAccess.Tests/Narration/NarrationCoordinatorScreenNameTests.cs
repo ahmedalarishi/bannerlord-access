@@ -1,0 +1,301 @@
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// Round 94, the user's decision on game menus: the word "Menu" was the mod's own
+    /// name for the screen type; the sighted panel shows the menu's title ("Town
+    /// Center") or, on untitled menus, only its description. A screen may now have no
+    /// spoken name at all (ScreenNameSpeech.Never): its own text names it. And a screen
+    /// that comes back into charge without any event of its own (walking out of the
+    /// tavern back to the Backstreet menu said nothing in the field log) announces
+    /// itself on the next frame.
+    /// </summary>
+    public class NarrationCoordinatorScreenNameTests
+    {
+        private sealed class FakePauseMenu
+        {
+            public List<FakeCulture> MenuItems { get; } = new List<FakeCulture> { new FakeCulture("Return to the Game", string.Empty) };
+        }
+
+        private readonly FakeScreenReader _screenReader = new FakeScreenReader();
+        private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
+
+        private NarrationCoordinator CreateCoordinator()
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Game menu")
+            {
+                AnnounceProperties = new[] { "Title", "Description" },
+                AttachHint = "Up and down browse options.",
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ReannounceOnPropertyChange = new[] { "Description" },
+                ScreenNameSpeech = ScreenNameSpeech.Never,
+                IntroductionWaitsForContent = true,
+            });
+            _registry.Register(typeof(FakePauseMenu).FullName!, new ScreenDescriptor("Pause menu")
+            {
+                ListPropertyName = "MenuItems",
+                ItemTextProperty = "NameText",
+            });
+            return new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+        }
+
+        private static FakeCultureStage Menu(string title, string description)
+        {
+            var menu = new FakeCultureStage { Title = title, Description = description };
+            menu.Cultures.Add(new FakeCulture("Go to the tavern district", string.Empty));
+            return menu;
+        }
+
+        [Fact]
+        public void AScreenWithoutASpokenName_OpensWithItsOwnText()
+        {
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("GameMenu", Menu("Town Center", "Galend is governed by Derthert."));
+
+            Assert.Equal(
+                "Town Center. Galend is governed by Derthert. Up and down browse options.",
+                _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// The game fills a menu's text a moment after its movie loads: nothing is spoken
+        /// until it arrives (the mod's "Menu" used to fill that gap), then the title, the
+        /// description and the keys.
+        /// </summary>
+        [Fact]
+        public void WhileItsTextIsStillComing_NothingIsSpoken()
+        {
+            var coordinator = CreateCoordinator();
+            FakeCultureStage menu = Menu(string.Empty, string.Empty);
+
+            coordinator.OnMovieLoaded("GameMenu", menu);
+            Assert.Empty(_screenReader.Announced);
+
+            menu.Title = "Town Center";
+            menu.Description = "Galend is governed by Derthert.";
+            coordinator.OnViewModelPropertyChanged(menu, "Description");
+            Assert.Equal(
+                "Town Center. Galend is governed by Derthert. Up and down browse options.",
+                _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ChangesAndRereadsNeverAddAName()
+        {
+            var coordinator = CreateCoordinator();
+            FakeCultureStage menu = Menu("Town Center", "Galend is governed by Derthert.");
+            coordinator.OnMovieLoaded("GameMenu", menu);
+
+            menu.Title = "Backstreet";
+            menu.Description = "You are in the backstreets.";
+            coordinator.OnViewModelPropertyChanged(menu, "Description");
+            Assert.Equal("Backstreet. You are in the backstreets.", _screenReader.Announced.Last().Text);
+
+            coordinator.FocusHeader();
+            Assert.Equal("Backstreet. You are in the backstreets.", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>An untitled menu (an encounter, a siege camp) starts straight with its description.</summary>
+        [Fact]
+        public void AnUntitledMenuStartsWithItsDescription()
+        {
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("GameMenu", Menu(string.Empty, "You have encountered a band of looters."));
+
+            Assert.Equal(
+                "You have encountered a band of looters. Up and down browse options.",
+                _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>Coming back to it after a screen closed over it says its title; untitled, its description.</summary>
+        [Theory]
+        [InlineData("Town Center", "Galend is governed by Derthert.", "Town Center")]
+        [InlineData("", "You have encountered a band of looters.", "You have encountered a band of looters.")]
+        public void ComingBackSaysItsTitle_OrItsDescriptionWhenUntitled(string title, string description, string expected)
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", Menu(title, description));
+            var pause = new FakePauseMenu();
+            coordinator.OnMovieLoaded("EscapeMenu", pause);
+            Assert.Equal("Pause menu", _screenReader.Announced.Last().Text);
+
+            coordinator.OnMovieReleased(pause);
+
+            Assert.Equal(expected, _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// The field case: the town menu stays in the stack while the player walks the
+        /// tavern (its layer inactive), and nothing announced it when the walk ended.
+        /// </summary>
+        [Fact]
+        public void AScreenBuriedUnderAMission_AnnouncesItselfWhenItIsBackInCharge()
+        {
+            var coordinator = CreateCoordinator();
+            bool menuLayerActive = true;
+            coordinator.OnMovieLoaded("GameMenu", Menu("Backstreet", "You are in the backstreets."), () => menuLayerActive);
+            coordinator.Tick();
+            int spoken = _screenReader.Announced.Count;
+
+            menuLayerActive = false; // the tavern mission covers the map
+            coordinator.Tick();
+            coordinator.Tick();
+            Assert.Equal(spoken, _screenReader.Announced.Count);
+
+            menuLayerActive = true; // back on the map, the menu in charge again
+            coordinator.Tick();
+            Assert.Equal("Backstreet", _screenReader.Announced.Last().Text);
+
+            coordinator.Tick();
+            Assert.Equal(spoken + 1, _screenReader.Announced.Count);
+        }
+
+        /// <summary>
+        /// A map encounter loads its menu silently beneath the conversation that keeps the
+        /// keys. When the conversation ends, the menu takes charge for the first time:
+        /// that is its opening, text and keys included (it used to say only "Menu").
+        /// </summary>
+        [Fact]
+        public void AScreenThatLoadedSilentlyBeneathAnother_IntroducesItselfWholeWhenThatOneCloses()
+        {
+            _registry.Register(typeof(FakeConversation).FullName!, new ScreenDescriptor("Conversation")
+            {
+                ListPropertyName = "AnswerList",
+                ItemTextProperty = "NameText",
+                StackPriority = 10,
+            });
+            _registry.Register(typeof(FakeEncounterMenu).FullName!, new ScreenDescriptor("Game menu")
+            {
+                AnnounceProperties = new[] { "Description" },
+                AttachHint = "Up and down browse options.",
+                ListPropertyName = "ItemList",
+                ItemTextProperty = "NameText",
+                ScreenNameSpeech = ScreenNameSpeech.Never,
+                YieldsToHigherPriority = true,
+            });
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+            var conversation = new FakeConversation();
+            coordinator.OnMovieLoaded("MapConversation", conversation);
+            coordinator.OnMovieLoaded("GameMenu", new FakeEncounterMenu());
+            coordinator.Tick();
+            int spoken = _screenReader.Announced.Count;
+
+            coordinator.OnMovieReleased(conversation);
+
+            Assert.Equal(
+                "You have encountered a band of looters. Up and down browse options.",
+                _screenReader.Announced.Last().Text);
+            coordinator.Tick();
+            Assert.Equal(spoken + 1, _screenReader.Announced.Count);
+        }
+
+        private sealed class FakeConversation
+        {
+            public List<FakeCulture> AnswerList { get; } = new List<FakeCulture> { new FakeCulture("Hand over your goods.", string.Empty) };
+        }
+
+        private sealed class FakeEncounterMenu
+        {
+            public string Description { get; } = "You have encountered a band of looters.";
+
+            public List<FakeCulture> ItemList { get; } = new List<FakeCulture> { new FakeCulture("Attack!", string.Empty) };
+        }
+
+        /// <summary>A named screen says its name when it is back in charge.</summary>
+        [Fact]
+        public void ANamedScreenComingBackSaysItsName()
+        {
+            var coordinator = CreateCoordinator();
+            bool active = true;
+            coordinator.OnMovieLoaded("EscapeMenu", new FakePauseMenu(), () => active);
+            coordinator.Tick();
+
+            active = false;
+            coordinator.Tick();
+            active = true;
+            coordinator.Tick();
+
+            Assert.Equal("Pause menu", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// A screen whose layer closes without any release event (the pause menu over a
+        /// conversation, round 92's open offer): the screen beneath announces itself.
+        /// </summary>
+        [Fact]
+        public void WhenTheScreenAboveDiesWithoutARelease_TheOneBeneathAnnouncesItself()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", Menu("Town Center", "Galend is governed by Derthert."));
+            bool pauseAlive = true;
+            coordinator.OnMovieLoaded("EscapeMenu", new FakePauseMenu(), null, () => pauseAlive);
+            coordinator.Tick();
+            Assert.Equal("Pause menu", _screenReader.Announced.Last().Text);
+
+            pauseAlive = false;
+            coordinator.Tick();
+
+            Assert.Equal("Town Center", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>The paths that already announce a return are not followed by a second announcement.</summary>
+        [Fact]
+        public void AReturnAlreadyAnnouncedIsNotSaidTwice()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", Menu("Town Center", "Galend is governed by Derthert."));
+            var pause = new FakePauseMenu();
+            coordinator.OnMovieLoaded("EscapeMenu", pause);
+            coordinator.Tick();
+            coordinator.OnMovieReleased(pause);
+            int spoken = _screenReader.Announced.Count;
+
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal(spoken, _screenReader.Announced.Count);
+        }
+
+        /// <summary>A screen that is not active yet on the frame it loads is not announced a second time once it is.</summary>
+        [Fact]
+        public void AScreenThatBecomesActiveAFrameAfterLoading_IsNotAnnouncedTwice()
+        {
+            var coordinator = CreateCoordinator();
+            bool active = false;
+            coordinator.OnMovieLoaded("EscapeMenu", new FakePauseMenu(), () => active);
+            int spoken = _screenReader.Announced.Count;
+
+            coordinator.Tick();
+            active = true;
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal(spoken, _screenReader.Announced.Count);
+        }
+
+        /// <summary>Browsing a screen is not a return: ticks between gestures say nothing.</summary>
+        [Fact]
+        public void OrdinaryUseSaysNothingExtra()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", Menu("Town Center", "Galend is governed by Derthert."));
+            coordinator.Tick();
+            coordinator.MoveNext();
+            int spoken = _screenReader.Announced.Count;
+
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal(spoken, _screenReader.Announced.Count);
+        }
+    }
+}

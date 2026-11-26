@@ -11,6 +11,37 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public sealed partial class NarrationCoordinator
     {
+        /// <summary>
+        /// True when a screen that is up already says this message-log line in its own
+        /// words (ScreenDescriptor.MutedMessageTextIds; round 94: the board game's move
+        /// messages). The game-facing caller resolves a game text id to its current
+        /// text; a line is muted only when it is exactly one of those texts.
+        /// </summary>
+        public bool IsMessageMuted(string? text, Func<string, string?> resolveGameText)
+        {
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                return false;
+            }
+
+            PurgeDeadContexts();
+            string line = text!.Trim();
+            foreach (NarrationContext context in _contexts)
+            {
+                foreach (string id in context.Descriptor.MutedMessageTextIds)
+                {
+                    string? muted = ReflectionAccess.Guard<string?>(
+                        _log, $"game text '{id}'", null, () => resolveGameText(id));
+                    if (muted != null && string.Equals(muted.Trim(), line, StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Is an overlay with this screen name currently live? (e.g. "Orders".)</summary>
         public bool HasLiveOverlayNamed(string screenName)
         {

@@ -176,9 +176,21 @@ namespace BannerlordAccess.Narration
         /// "Conversation" before every line (OnOpenOnly, the user's ask: the speaker and
         /// the line, the screen's name once). NotOnChanges requires
         /// ReannounceOnPropertyChange; both contradict ReannounceRestartsScreen, which
-        /// speaks the whole screen as at attach.
+        /// speaks the whole screen as at attach. Never (round 94, the user's decision on
+        /// game menus): the name is for the logs only, and the screen's own text names it
+        /// — the game's "Town Center", or an untitled menu's description; it needs
+        /// declared content (AnnounceProperties or AnnounceBody).
         /// </summary>
         public ScreenNameSpeech ScreenNameSpeech { get; set; } = ScreenNameSpeech.Always;
+
+        /// <summary>
+        /// Game text ids (GameTexts.FindText) whose message-log lines this screen already
+        /// says in its own words (round 94: the board game's "You move a pawn." and "Your
+        /// opponent moves a pawn." beside the mod's "Moved to B2." and "Opponent moved
+        /// from A2 to A1."). While the screen is up, the message-log narration skips a
+        /// line that is exactly one of these texts; every other line still speaks.
+        /// </summary>
+        public IReadOnlyList<string> MutedMessageTextIds { get; set; } = Array.Empty<string>();
 
         /// <summary>
         /// The screen's movie loads before the game fills its text (round 91, from the
@@ -530,12 +542,18 @@ namespace BannerlordAccess.Narration
                     || AnnounceProperties.Count > 0 || AttachHint != null || DynamicAttachHint != null
                     || ActivateMethod != null || ReannounceOnPropertyChange.Count > 0
                     || TextEchoProperty != null || BackCompanionName != null || AutoPopups != null
-                    || TabNextMethod != null || OverlayComposer != null || OverlayAttachComposer != null)
+                    || TabNextMethod != null || OverlayComposer != null || OverlayAttachComposer != null
+                    || MutedMessageTextIds.Count > 0)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
 
                 return;
+            }
+
+            if (IsOverlay && MutedMessageTextIds.Count > 0)
+            {
+                Problem("MutedMessageTextIds is read from the screens on the stack; an overlay never mutes a message.");
             }
 
             if (hasItemOptions && !hasList)
@@ -674,6 +692,11 @@ namespace BannerlordAccess.Narration
                 Problem("ScreenNameSpeech other than Always contradicts ReannounceRestartsScreen, which speaks the whole screen as at attach.");
             }
 
+            if (ScreenNameSpeech == ScreenNameSpeech.Never && AnnounceProperties.Count == 0 && AnnounceBody == null)
+            {
+                Problem("ScreenNameSpeech.Never needs AnnounceProperties or an AnnounceBody; a screen with no spoken name and no text of its own would open and return in silence.");
+            }
+
             if (IntroductionWaitsForContent)
             {
                 if (ReannounceOnPropertyChange.Count == 0)
@@ -733,6 +756,15 @@ namespace BannerlordAccess.Narration
         /// leads every line.
         /// </summary>
         OnOpenOnly,
+
+        /// <summary>
+        /// Never: the name is for the logs, and the screen's own text names it. Game
+        /// menus (round 94, the user's decision): the sighted panel shows the game's
+        /// title ("Town Center") or, untitled, just the description; "Menu" was the mod's
+        /// word. Opening, changes and re-reads speak the content alone; coming back
+        /// speaks its first part (the title, or the description of an untitled menu).
+        /// </summary>
+        Never,
     }
 
     /// <summary>

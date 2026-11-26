@@ -314,15 +314,22 @@ namespace BannerlordAccess.Narration
             // TitleText/ContextText/ItemList in place as menus change; the display text
             // property on items is literally named "Item" (verified). Enter stays native,
             // Space activates the focused option.
+            // Round 94 (the user's decision): the word "Menu" is gone. It was the mod's
+            // own name for the screen type; the sighted panel shows the game's title where
+            // a menu has one (GameMenu.MenuTitle, set by the menu's init callback: Town
+            // Center, Keep, Dungeon, Backstreet, Arena, Village, Castle, a settlement's
+            // name outside its walls, the army waited in) and only the description where
+            // it has none (encounters, sieges, waiting). The name below is for the logs.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM",
                 new ScreenDescriptor("Menu")
                 {
                     AnnounceProperties = new[] { "TitleText", "ContextText" },
                     ReannounceOnPropertyChange = new[] { "ContextText" },
+                    ScreenNameSpeech = ScreenNameSpeech.Never,
                     // Round 91, from the field log: the menu loads before its text, so the
-                    // opening read the hint, then "Menu" again with the text. Now: "Menu",
-                    // then the text with the hint after it.
+                    // opening read the hint and then the text. The introduction waits for
+                    // the text (26 to 366 ms in the log), then: title, description, hint.
                     IntroductionWaitsForContent = true,
                     AttachHint = "Up and down browse options, Space selects. "
                         + "Slash opens the settlement panel. Tab leaves the settlement.",

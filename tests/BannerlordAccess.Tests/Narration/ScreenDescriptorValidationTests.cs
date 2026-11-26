@@ -298,6 +298,38 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(Problems(descriptor)); // Escape is always the game's
         }
 
+        /// <summary>
+        /// Round 94: a screen without a spoken name is named by its own text, so it must
+        /// declare some; and message muting belongs to the screens on the stack.
+        /// </summary>
+        [Fact]
+        public void AScreenWithoutASpokenName_NeedsTextOfItsOwn()
+        {
+            var descriptor = ListScreen();
+            descriptor.ScreenNameSpeech = ScreenNameSpeech.Never;
+            descriptor.AnnounceProperties = new string[0];
+            Assert.Contains(Problems(descriptor), p => p.Contains("ScreenNameSpeech.Never"));
+
+            descriptor.AnnounceProperties = new[] { "TitleText" };
+            Assert.Empty(Problems(descriptor));
+        }
+
+        [Fact]
+        public void MessageMutingBelongsToStackedScreens()
+        {
+            var overlay = new ScreenDescriptor("Hint")
+            {
+                IsOverlay = true,
+                OverlayComposer = (viewModel, log) => null,
+                MutedMessageTextIds = new[] { "str_boardgame_move_piece_player" },
+            };
+            Assert.Contains(Problems(overlay), p => p.Contains("MutedMessageTextIds"));
+
+            var screen = ListScreen();
+            screen.MutedMessageTextIds = new[] { "str_boardgame_move_piece_player" };
+            Assert.Empty(Problems(screen));
+        }
+
         [Fact]
         public void QuietOnRepeatIsAnOverlayOption()
         {

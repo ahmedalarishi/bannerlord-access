@@ -83,6 +83,49 @@ namespace BannerlordAccess.Tests.Services
         }
 
         /// <summary>
+        /// Round 94 (the user's go-ahead): "busy" becomes what the character is doing at
+        /// the spot, from the game's animation; a seated character keeps "sitting" first
+        /// and adds the activity; the floor and the throne are named; "busy" stays only
+        /// where the animation has no words. A specific behavior still wins.
+        /// </summary>
+        [Theory]
+        [InlineData("WalkingBehavior", false, true, "tending the bar", SeatKind.Seat, "tending the bar")]
+        [InlineData(null, false, true, "drinking", SeatKind.Seat, "drinking")]
+        [InlineData(null, false, true, null, SeatKind.Seat, "busy")]
+        [InlineData("WalkingBehavior", true, true, null, SeatKind.Seat, "sitting")]
+        [InlineData("WalkingBehavior", true, true, "reading", SeatKind.Seat, "sitting, reading")]
+        [InlineData("WalkingBehavior", true, true, "playing the oud", SeatKind.Seat, "sitting, playing the oud")]
+        [InlineData("WalkingBehavior", true, true, null, SeatKind.Floor, "sitting on the floor")]
+        [InlineData("WalkingBehavior", true, true, "sitting on the floor", SeatKind.Floor, "sitting on the floor")]
+        [InlineData("WalkingBehavior", true, true, "drinking", SeatKind.Floor, "sitting on the floor, drinking")]
+        [InlineData(null, true, true, null, SeatKind.Throne, "sitting on the throne")]
+        [InlineData("WalkingBehavior", true, true, "sitting on a fence", SeatKind.Seat, "sitting on a fence")]
+        [InlineData("WalkingBehavior", true, true, "standing", SeatKind.Seat, "sitting")]
+        [InlineData("BoardGameAgentBehavior", true, true, "talking", SeatKind.Seat, "playing a board game")]
+        public void TheActivityReplacesBusy_AndFollowsSitting(
+            string? behavior, bool sitting, bool usingObject, string? activity, SeatKind seat, string? expected)
+        {
+            Assert.Equal(expected,
+                AgentActivityWords.DescribeState(behavior, sitting, usingObject, moving: false, activity, seat));
+        }
+
+        /// <summary>The refusal from behind names the activity: "is busy, tending the bar. Come around to face them."</summary>
+        [Fact]
+        public void TheRefusalFromBehindNamesTheActivity()
+        {
+            Assert.Equal("Tavern Keeper is busy, tending the bar. Come around to face them.",
+                AgentActivityWords.BusyFromBehind("Tavern Keeper", "tending the bar"));
+        }
+
+        /// <summary>Beside "Talk" in the Apostrophe list an activity stays; only the bare "busy" goes (round 92).</summary>
+        [Fact]
+        public void BesideAnAction_AnActivityStays()
+        {
+            Assert.Equal("tending the bar", AgentActivityWords.StatusBesideAction("tending the bar", talkable: true));
+            Assert.Equal("sitting, drinking", AgentActivityWords.StatusBesideAction("sitting, drinking", talkable: true));
+        }
+
+        /// <summary>
         /// Round 92, from the field log: F at the tavern keeper said "Tavern Keeper is busy,
         /// busy. Come around to face them." — her status IS "busy" (working at the bar), and
         /// the refusal said it again.

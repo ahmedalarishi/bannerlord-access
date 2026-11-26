@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
 {
@@ -12,8 +13,15 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
-        /// <summary>Registers every screen family, each from its own partial file.</summary>
-        public static void RegisterAll(ScreenDescriptorRegistry registry)
+        /// <summary>Registers every screen family with the default settings.</summary>
+        public static void RegisterAll(ScreenDescriptorRegistry registry) => RegisterAll(registry, new ModSettings());
+
+        /// <summary>
+        /// Registers every screen family, each from its own partial file. The settings
+        /// file decides the few behaviors a player can switch (round 94: the board game's
+        /// move wording).
+        /// </summary>
+        internal static void RegisterAll(ScreenDescriptorRegistry registry, ModSettings settings)
         {
             RegisterMenus(registry);
             RegisterCharacterCreation(registry);
@@ -26,7 +34,7 @@ namespace BannerlordAccess.Narration
             RegisterEncyclopedia(registry);
             RegisterCharacterSheet(registry);
             RegisterParty(registry);
-            RegisterMissions(registry);
+            RegisterMissions(registry, settings);
             RegisterCampaign(registry);
             RegisterKingdom(registry);
         }

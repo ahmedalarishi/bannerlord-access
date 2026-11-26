@@ -38,7 +38,27 @@ namespace BannerlordAccess.Narration
 
             /// <summary>The board as last announced, for the between-turn diff.</summary>
             public List<BoardPawn>? LastPawns;
+
+            /// <summary>
+            /// The square the player's last Space press moved or placed a pawn on, already
+            /// announced ("Moved to B2."): the next turn line leaves that arrival out.
+            /// </summary>
+            public (int X, int Y)? SpokenMove;
         }
+
+        /// <summary>
+        /// The game's own message-log lines for a move, "You move a pawn." and "Your
+        /// opponent moves a pawn." (Native module_strings; every board game shows them
+        /// through InformationManager.DisplayMessage, decompile-verified v1.5.7). The
+        /// mod's own lines say more ("Moved to B2.", "Opponent moved from A2 to A1."), so
+        /// the board game screen mutes these two while it is up (round 94, the user's
+        /// go-ahead). The dice rolls, captures and Seega's instruction stay.
+        /// </summary>
+        public static readonly IReadOnlyList<string> MoveMessageTextIds = new[]
+        {
+            "str_boardgame_move_piece_player",
+            "str_boardgame_move_piece_opponent",
+        };
 
         /// <summary>One live read of the board: the game object and its snapshot.</summary>
         private sealed class Live
@@ -62,9 +82,19 @@ namespace BannerlordAccess.Narration
         /// board changes since the last announcement (moves, placements, captures) and
         /// the current dice value. Null when nothing changed and no dice are showing.
         /// </summary>
-        public static string? AnnounceBody(object viewModel, LogService log)
+        public static string? AnnounceBody(object viewModel, LogService log) =>
+            AnnounceBody(viewModel, log, new BoardGameAdapter(log), repeatSpokenMoves: false);
+
+        /// <summary>
+        /// The announce body as it was before round 94: the turn line says the player's
+        /// own move again after Space announced it (settings.txt, BoardGameRepeatsMoves).
+        /// </summary>
+        public static string? AnnounceBodyRepeatingMoves(object viewModel, LogService log) =>
+            AnnounceBody(viewModel, log, new BoardGameAdapter(log), repeatSpokenMoves: true);
+
+        internal static string? AnnounceBody(
+            object viewModel, LogService log, BoardGameAdapter adapter, bool repeatSpokenMoves)
         {
-            var adapter = new BoardGameAdapter(log);
             object? board = FindBoard(adapter);
             if (board == null)
             {
@@ -73,9 +103,18 @@ namespace BannerlordAccess.Narration
 
             State state = States.GetOrCreateValue(viewModel);
             BoardSnapshot snapshot = adapter.ReadSnapshot(board);
-            string? changes = state.LastPawns == null
-                ? null
-                : BoardGameComposer.DescribeChanges(state.LastPawns, snapshot.Pawns, snapshot.OneDimensional);
+            string? changes = null;
+            if (state.LastPawns != null)
+            {
+                changes = BoardGameComposer.DescribeChanges(
+                    state.LastPawns, snapshot.Pawns, snapshot.OneDimensional,
+                    repeatSpokenMoves ? null : state.SpokenMove, out bool spokenSeen);
+                if (spokenSeen || repeatSpokenMoves)
+                {
+                    state.SpokenMove = null;
+                }
+            }
+
             state.LastPawns = snapshot.Pawns;
 
             var parts = new List<string>();
@@ -262,6 +301,7 @@ namespace BannerlordAccess.Narration
                     }
 
                     state.SelectedPawn = null;
+                    state.SpokenMove = (x, y);
                     log.Debug($"Board game move committed to {tileName}.");
                     return $"Moved to {tileName}.";
                 }
@@ -286,6 +326,7 @@ namespace BannerlordAccess.Narration
                             return "The pawn could not be placed.";
                         }
 
+                        state.SpokenMove = (x, y);
                         log.Debug($"Board game pawn placed at {tileName}.");
                         return $"Placed a pawn at {tileName}.";
                     }

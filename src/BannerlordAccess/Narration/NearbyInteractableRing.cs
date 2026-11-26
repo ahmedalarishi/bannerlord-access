@@ -12,6 +12,10 @@ namespace BannerlordAccess.Narration
     /// step and every read, never cached; the choice is tracked by id, so it survives
     /// reordering as things move, and lapses on its own when the chosen thing leaves
     /// reach (ChosenName keeps the last name for the spoken explanation).
+    /// Round 94 (the user's design): F acts on the latest choice from EITHER list. Using
+    /// the bracket list (YieldToTarget) drops the choice made here and lets the bracket
+    /// target act once it is within reach; a step here takes F back. TakeForInteractKey
+    /// is the one place that decides what the F press acts on.
     /// </summary>
     public sealed class NearbyInteractableRing
     {
@@ -19,6 +23,13 @@ namespace BannerlordAccess.Narration
 
         private readonly Func<IReadOnlyList<NearbyInteractable>> _gather;
         private string? _chosenId;
+        private bool _targetClaims;
+
+        /// <summary>How close a bracket target and a nearby thing must stand to be the same thing, in meters.</summary>
+        private const float SamePlaceMeters = 0.6f;
+
+        /// <summary>The height difference that still counts as the same thing (floors apart do not).</summary>
+        private const float SamePlaceHeightMeters = 1.5f;
 
         public NearbyInteractableRing(Func<IReadOnlyList<NearbyInteractable>> gather)
         {
@@ -64,8 +75,103 @@ namespace BannerlordAccess.Narration
             ChosenName = null;
         }
 
+        /// <summary>True while the bracket list spoke last: its target is what F acts on once in reach.</summary>
+        public bool TargetClaims => _targetClaims;
+
+        /// <summary>
+        /// The bracket list was used (a target chosen, read or turned to): the choice made
+        /// here is dropped, and the bracket target is what F acts on once it is within
+        /// reach (round 94).
+        /// </summary>
+        public void YieldToTarget()
+        {
+            Clear();
+            _targetClaims = true;
+        }
+
+        /// <summary>
+        /// What the F press acts on, taken once: the choice made here when this list
+        /// spoke last, else the bracket target when that list spoke last and the target
+        /// is within reach right now. Null leaves F to the game. A choice made here that
+        /// has left reach is gone, and its name comes back for the spoken explanation; a
+        /// bracket target out of reach keeps its claim for when the player arrives.
+        /// Seated (peopleOnly) only a person is handed over; anything else stays as it
+        /// is and the press is the game's own stand-up (round 89).
+        /// </summary>
+        public NearbyInteractable? TakeForInteractKey(
+            bool peopleOnly, NavTarget? selectedTarget, out string? lostChoiceName)
+        {
+            lostChoiceName = null;
+            if (_chosenId != null)
+            {
+                string? name = ChosenName;
+                NearbyInteractable? choice = Selected;
+                if (choice == null)
+                {
+                    Clear();
+                    lostChoiceName = name;
+                    return null;
+                }
+
+                if (peopleOnly && !choice.IsPerson)
+                {
+                    return null;
+                }
+
+                Clear();
+                return choice;
+            }
+
+            if (!_targetClaims || selectedTarget == null)
+            {
+                return null;
+            }
+
+            NearbyInteractable? match = Find(selectedTarget, _gather());
+            if (match == null || (peopleOnly && !match.IsPerson))
+            {
+                return null;
+            }
+
+            _targetClaims = false;
+            return match;
+        }
+
+        /// <summary>The nearby thing that is this bracket target: the same id (a person), else the same place.</summary>
+        private static NearbyInteractable? Find(NavTarget target, IReadOnlyList<NearbyInteractable> nearby)
+        {
+            NearbyInteractable? best = null;
+            float bestDistance = float.MaxValue;
+            for (int i = 0; i < nearby.Count; i++)
+            {
+                NearbyInteractable candidate = nearby[i];
+                if (candidate.Id == target.Id)
+                {
+                    return candidate;
+                }
+
+                if (candidate.X == null || candidate.Y == null || candidate.Z == null
+                    || Math.Abs(candidate.Z.Value - target.Z) > SamePlaceHeightMeters)
+                {
+                    continue;
+                }
+
+                float dx = candidate.X.Value - target.X;
+                float dy = candidate.Y.Value - target.Y;
+                float distance = (float)Math.Sqrt(dx * dx + dy * dy);
+                if (distance <= SamePlaceMeters && distance < bestDistance)
+                {
+                    best = candidate;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
+
         private string Step(int direction)
         {
+            _targetClaims = false; // this list speaks last now
             IReadOnlyList<NearbyInteractable> nearby = _gather();
             if (nearby.Count == 0)
             {

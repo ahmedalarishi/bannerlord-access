@@ -63,11 +63,18 @@ namespace BannerlordAccess.Services
         /// behavior (SandBox, decompile-verified v1.5.7) and stays active while the
         /// character sits or works at a spot — the field log read a game host sitting at
         /// his board as "walking". For it, for the idle behavior and for none, the body
-        /// decides: sitting, busy at an object, walking only while actually moving, else
-        /// nothing (standing, available). Any other behavior keeps its own words; an
-        /// unworded one falls back to the body as well.
+        /// decides: sitting, doing something at a spot, walking only while actually
+        /// moving, else nothing (standing, available). Any other behavior keeps its own
+        /// words; an unworded one falls back to the body as well.
+        /// Round 94 (the user's go-ahead): what the body does at the spot comes from the
+        /// game's animation (AnimationActivityWords): "tending the bar", "drinking",
+        /// "playing the oud". A seated character keeps "sitting" first ("sitting,
+        /// reading"), on the floor or the throne where the game's action type says so;
+        /// "busy" stays only where the animation has no words.
         /// </summary>
-        public static string? DescribeState(string? behaviorTypeName, bool sitting, bool usingObject, bool moving)
+        public static string? DescribeState(
+            string? behaviorTypeName, bool sitting, bool usingObject, bool moving,
+            string? activity = null, SeatKind seat = SeatKind.Seat)
         {
             bool wanderOrIdle = behaviorTypeName == null
                 || behaviorTypeName == "WalkingBehavior"
@@ -83,15 +90,32 @@ namespace BannerlordAccess.Services
 
             if (sitting)
             {
-                return "sitting";
+                return Sitting(seat, activity);
             }
 
             if (usingObject)
             {
-                return "busy";
+                return string.IsNullOrWhiteSpace(activity) ? Busy : activity;
             }
 
             return moving && behaviorTypeName == "WalkingBehavior" ? Describe(behaviorTypeName) : null;
+        }
+
+        /// <summary>"sitting", "sitting on the floor", "sitting, reading" — the posture first, then the activity.</summary>
+        private static string Sitting(SeatKind seat, string? activity)
+        {
+            string posture = seat == SeatKind.Floor
+                ? "sitting on the floor"
+                : (seat == SeatKind.Throne ? "sitting on the throne" : "sitting");
+            if (string.IsNullOrWhiteSpace(activity) || activity == AnimationActivityWords.Standing)
+            {
+                return posture;
+            }
+
+            // An activity that is itself a way of sitting ("sitting on a fence") stands alone.
+            return activity!.StartsWith("sitting", StringComparison.OrdinalIgnoreCase)
+                ? activity
+                : $"{posture}, {activity}";
         }
 
         /// <summary>

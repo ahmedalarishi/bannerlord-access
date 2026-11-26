@@ -574,10 +574,14 @@ namespace BannerlordAccess.Narration
                     // revisited via Tab must not resume at a stale position.
                     context.Navigator?.MoveToHeader();
                     // Auxiliary panels attach silently, so their hint speaks here instead.
+                    // A screen without a spoken name answers with its own title (round 94).
+                    string name = context.Descriptor.IsAuxiliary
+                        ? context.Descriptor.ScreenName
+                        : RestoredName(context) ?? context.Descriptor.ScreenName;
                     string announcement =
                         context.Descriptor.IsAuxiliary && !string.IsNullOrEmpty(context.Descriptor.AttachHint)
-                            ? $"{context.Descriptor.ScreenName}. {context.Descriptor.AttachHint}"
-                            : $"{context.Descriptor.ScreenName}.";
+                            ? $"{name}. {context.Descriptor.AttachHint}"
+                            : $"{name.TrimEnd('.', ' ')}.";
                     _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
                     return;
                 }

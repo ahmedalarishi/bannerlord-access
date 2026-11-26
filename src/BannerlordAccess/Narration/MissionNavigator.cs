@@ -178,6 +178,9 @@ namespace BannerlordAccess.Narration
         /// nothing is selected or the selection has vanished. Lets a key act on "the
         /// seat I navigated to" (round 79: F sits on the selected seat first).
         /// </summary>
+        /// <summary>True once a target has been chosen (no live read: SelectedTarget re-queries the scene).</summary>
+        public bool HasSelection => _currentId != null;
+
         public NavTarget? SelectedTarget
         {
             get

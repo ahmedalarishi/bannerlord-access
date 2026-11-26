@@ -87,6 +87,7 @@ namespace BannerlordAccess.Hooks
         private readonly BannerlordAccess.Input.HoldRepeatTracker _downArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
         private bool _verticalHoldActive;
         private readonly StandUpGrace _standUpGrace = new StandUpGrace();
+        private readonly SeatedMoveNotice _seatedMoveNotice = new SeatedMoveNotice();
         private NearbyInteractableRing? _ring;
         private Func<bool, NearbyInteractable?>? _choiceProvider;
         private IFocusable? _handoffFocusable;
@@ -131,6 +132,7 @@ namespace BannerlordAccess.Hooks
                 if (!_narrationContextActive())
                 {
                     PollNavigationKeys(navigator, dt);
+                    AnnounceSeatedMovement(Agent.Main);
                 }
 
                 _arrivalTimer += dt;
@@ -653,6 +655,8 @@ namespace BannerlordAccess.Hooks
                 {
                     navigator.CycleNext();
                 }
+
+                NoteBracketListUsed(navigator);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.OpenBraces))
             {
@@ -664,6 +668,8 @@ namespace BannerlordAccess.Hooks
                 {
                     navigator.CyclePrevious();
                 }
+
+                NoteBracketListUsed(navigator);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M))
             {
@@ -672,14 +678,17 @@ namespace BannerlordAccess.Hooks
                 // line to the target lives on Comma (M's former role), so the player
                 // can follow the route or diverge at will — guide, don't handhold.
                 navigator.TurnToPath();
+                NoteBracketListUsed(navigator);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Comma))
             {
                 navigator.TurnToTarget();
+                NoteBracketListUsed(navigator);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period))
             {
                 navigator.AnnounceCurrent();
+                NoteBracketListUsed(navigator);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P))
             {
@@ -944,6 +953,28 @@ namespace BannerlordAccess.Hooks
                     _pickupFailureLogged = true;
                     _log.Error("Wield key failed (further failures suppressed).", exception);
                 }
+            }
+        }
+
+        /// <summary>
+        /// A movement key pressed while seated (round 94, the user's ask): the game locks
+        /// a seated player in place and says nothing. The movement input is the game's
+        /// own (Agent.MovementInputVector, set from the bound movement keys every tick by
+        /// MissionMainAgentController; decompile-verified v1.5.7), with the default W A S
+        /// D keys as a second witness.
+        /// </summary>
+        private void AnnounceSeatedMovement(Agent player)
+        {
+            bool seated = player.IsSitting()
+                || player.CurrentlyUsedGameObject?.GetType().Name == ChairUsePointTypeName;
+            bool movementInput = player.MovementInputVector.IsNonZero()
+                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.W)
+                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.A)
+                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.S)
+                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.D);
+            if (_seatedMoveNotice.ShouldSpeak(seated, movementInput))
+            {
+                _screenReader.Announce(SeatedMoveNotice.Line, AnnouncementPriority.Normal);
             }
         }
 
@@ -1390,28 +1421,45 @@ namespace BannerlordAccess.Hooks
         /// </summary>
         private NearbyInteractable? TakeChoiceForInteractKey(bool peopleOnly)
         {
-            if (_ring == null || !_ring.HasChoice)
+            if (_ring == null)
             {
                 return null;
             }
 
-            string? name = _ring.ChosenName;
-            NearbyInteractable? choice = _ring.Selected;
-            if (choice != null && peopleOnly && !(choice.Focusable is Agent))
+            // Round 94 (the user's design): F acts on the latest choice from either list.
+            // The ring decides (TakeForInteractKey, tested); the bracket target is only
+            // read when that list spoke last.
+            bool fromBrackets = !_ring.HasChoice && _ring.TargetClaims;
+            NearbyInteractable? choice = _ring.TakeForInteractKey(
+                peopleOnly, fromBrackets ? _navigator?.SelectedTarget : null, out string? lost);
+            if (lost != null)
             {
-                return null;
+                _lostChoiceName = lost;
             }
 
-            _ring.Clear();
             if (choice == null)
             {
-                _lostChoiceName = name;
                 return null;
             }
 
             _handoffFocusable = choice.Focusable as IFocusable;
-            _log.Debug($"F acts on the chosen interactable: {choice.Name} ({choice.Meters:F1} m).");
+            _log.Debug($"F acts on the {(fromBrackets ? "bracket target" : "chosen interactable")}: "
+                + $"{choice.Name} ({choice.Meters:F1} m).");
             return choice;
+        }
+
+        /// <summary>
+        /// The bracket list was just used (a target chosen, read, or turned to): it speaks
+        /// last, so its target is what F acts on once within reach, and an older Apostrophe
+        /// choice is dropped (round 94; the field log had F answer "Ransom Broker is no
+        /// longer in reach" after a bracket walk to the Game Host).
+        /// </summary>
+        private void NoteBracketListUsed(MissionNavigator navigator)
+        {
+            if (navigator.HasSelection)
+            {
+                _ring?.YieldToTarget();
+            }
         }
 
         private TalkVerdict JudgeTalk(Agent other, out float meters)

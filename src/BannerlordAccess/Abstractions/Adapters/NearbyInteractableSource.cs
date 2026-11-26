@@ -62,7 +62,11 @@ namespace BannerlordAccess.Abstractions.Adapters
                         meters,
                         agent,
                         status: AgentActivityWords.StatusBesideAction(AgentStatusReader.DescribeStatus(agent, log), talkable),
-                        action: action));
+                        action: action,
+                        isPerson: true,
+                        x: agent.Position.x,
+                        y: agent.Position.y,
+                        z: agent.Position.z));
                 }
                 catch (Exception exception)
                 {
@@ -124,7 +128,10 @@ namespace BannerlordAccess.Abstractions.Adapters
                         meters,
                         point,
                         machine,
-                        action: FocusPromptComposer.Action(action, interactKey, name)));
+                        action: FocusPromptComposer.Action(action, interactKey, name),
+                        x: origin.x,
+                        y: origin.y,
+                        z: origin.z));
                 }
                 catch (Exception exception)
                 {

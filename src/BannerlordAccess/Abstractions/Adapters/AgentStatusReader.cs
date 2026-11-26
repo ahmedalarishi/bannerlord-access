@@ -58,23 +58,100 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// The status a navigation list or a focus announcement carries, decided by
         /// AgentActivityWords.DescribeState (round 89): a specific behavior in words
         /// ("playing a board game", "following"); for the game's generic wander behavior,
-        /// the idle one and none, what the body is doing — sitting, busy at a scene object
-        /// (cooking, sweeping — the game gives the point no words; the animation and held
-        /// items are logged so wording can follow the field), walking only while moving,
-        /// else nothing. The field log had read a seated game host as "walking".
+        /// the idle one and none, what the body is doing — sitting, doing something at a
+        /// scene spot, walking only while moving, else nothing. The field log had read a
+        /// seated game host as "walking".
+        /// Round 94: what the body does at a spot is read from the game's own animation
+        /// (ReadActivity) — "tending the bar", "drinking", "sitting, reading" — and "busy"
+        /// stays only for an animation without words, which is logged once so its words
+        /// can follow.
         /// </summary>
         public static string? DescribeStatus(Agent agent, LogService log)
         {
             bool sitting = agent.IsSitting();
             bool usingObject = agent.IsUsingGameObject;
             bool moving = agent.Velocity.AsVec2.Length > MovingSpeed;
-            string? state = AgentActivityWords.DescribeState(ActiveBehaviorName(agent, log), sitting, usingObject, moving);
-            if (state == "busy" && !sitting && usingObject)
+            string? activity = sitting || usingObject ? ReadActivity(agent, sitting, log) : null;
+            return AgentActivityWords.DescribeState(
+                ActiveBehaviorName(agent, log), sitting, usingObject, moving, activity,
+                sitting ? ReadSeat(agent) : SeatKind.Seat);
+        }
+
+        /// <summary>The game's own action type for how a seated character sits: a seat, the floor, a throne.</summary>
+        private static SeatKind ReadSeat(Agent agent)
+        {
+            switch (agent.GetCurrentActionType(0))
             {
-                LogUsedObject(agent, log);
+                case Agent.ActionCodeType.SitOnTheFloor:
+                    return SeatKind.Floor;
+                case Agent.ActionCodeType.SitOnAThrone:
+                    return SeatKind.Throne;
+                default:
+                    return SeatKind.Seat;
+            }
+        }
+
+        /// <summary>
+        /// What the character is doing at a scene spot, in words, or null (round 94). The
+        /// animation actually playing is asked first (Agent.GetCurrentAction(0).GetName():
+        /// it is the joint animation while characters at linked spots talk or argue). Plain
+        /// sitting or standing, a transition into or out of the spot, and an unknown
+        /// animation ask the spot itself: the animation it is for (AnimationPoint
+        /// .LoopStartAction) and the items it puts in the hands (RightHandItem,
+        /// LeftHandItem) — SandBox, decompile-verified v1.5.7, reached by name. A standing
+        /// character whose animation and spot both have no words is logged once.
+        /// </summary>
+        private static string? ReadActivity(Agent agent, bool sitting, LogService log)
+        {
+            try
+            {
+                string current = agent.GetCurrentAction(0).GetName();
+                string? words = AnimationActivityWords.Describe(current);
+                if (words != null && words != AnimationActivityWords.Standing)
+                {
+                    return words;
+                }
+
+                UsableMissionObject? used = agent.CurrentlyUsedGameObject;
+                if (used == null || !IsAnimationPoint(used))
+                {
+                    return words;
+                }
+
+                string loop = ReflectionAccess.ReadProperty<string>(used, "LoopStartAction", log) ?? string.Empty;
+                string right = ReflectionAccess.ReadProperty<string>(used, "RightHandItem", log) ?? string.Empty;
+                string left = ReflectionAccess.ReadProperty<string>(used, "LeftHandItem", log) ?? string.Empty;
+                string? fromSpot = AnimationActivityWords.Describe(current, right, left)
+                    ?? AnimationActivityWords.Describe(loop, right, left);
+                if (fromSpot == null && !sitting)
+                {
+                    LogOnce(
+                        $"Character '{agent.Name}' has no words for what they do: playing '{current}' at a "
+                        + $"{used.GetType().Name} (spot animation '{loop}', right hand '{right}', left hand '{left}').",
+                        log);
+                }
+
+                return fromSpot;
+            }
+            catch (Exception exception)
+            {
+                LogOnce($"Reading a character's animation failed: {exception.GetType().Name}: {exception.Message}", log);
+                return null;
+            }
+        }
+
+        /// <summary>True for SandBox's AnimationPoint and its chair and music variants (matched by name: zero SandBox references).</summary>
+        private static bool IsAnimationPoint(object used)
+        {
+            for (Type? type = used.GetType(); type != null; type = type.BaseType)
+            {
+                if (type.Name == "AnimationPoint")
+                {
+                    return true;
+                }
             }
 
-            return state;
+            return false;
         }
 
         /// <summary>The type name of the campaign agent component's active navigator behavior; null when absent.</summary>
@@ -126,30 +203,19 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// Each distinct "is using" line once per session (round 90: re-logged on every
-        /// half-second status read, it filled 26,323 of 27,732 lines of one session's log
-        /// and pushed the session before it out of rotation). Capped so a long session
-        /// cannot grow it without bound.
+        /// Each distinct diagnostic line once per session (round 90: re-logged on every
+        /// half-second status read, the "is using" line filled 26,323 of 27,732 lines of
+        /// one session's log and pushed the session before it out of rotation). Capped so
+        /// a long session cannot grow it without bound.
         /// </summary>
-        private static readonly System.Collections.Generic.HashSet<string> LoggedUses =
+        private static readonly System.Collections.Generic.HashSet<string> LoggedLines =
             new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
 
-        private const int LoggedUsesCap = 512;
+        private const int LoggedLinesCap = 512;
 
-        private static void LogUsedObject(Agent agent, LogService log)
+        private static void LogOnce(string line, LogService log)
         {
-            UsableMissionObject? used = agent.CurrentlyUsedGameObject;
-            if (used == null)
-            {
-                return;
-            }
-
-            string kind = used.GetType().Name;
-            string loop = ReflectionAccess.ReadProperty<string>(used, "LoopStartAction", log) ?? string.Empty;
-            string right = ReflectionAccess.ReadProperty<string>(used, "RightHandItem", log) ?? string.Empty;
-            string left = ReflectionAccess.ReadProperty<string>(used, "LeftHandItem", log) ?? string.Empty;
-            string line = $"Character '{agent.Name}' is using {kind} (animation '{loop}', right hand '{right}', left hand '{left}').";
-            if (LoggedUses.Count >= LoggedUsesCap || !LoggedUses.Add(line))
+            if (LoggedLines.Count >= LoggedLinesCap || !LoggedLines.Add(line))
             {
                 return;
             }

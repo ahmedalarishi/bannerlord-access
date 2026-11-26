@@ -206,6 +206,21 @@ namespace BannerlordAccess.Services
         public static string? DescribeChanges(
             IReadOnlyList<BoardPawn> before, IReadOnlyList<BoardPawn> after, bool oneDimensional)
         {
+            return DescribeChanges(before, after, oneDimensional, alreadySpoken: null, out _);
+        }
+
+        /// <summary>
+        /// The same diff, leaving out the player's own arrival on the square their Space
+        /// press already announced ("Moved to B2." — round 94, the user's go-ahead: the
+        /// turn line repeated it as "You moved from A1 to B2."). Captures and everything
+        /// the opponent did stay. spokenSeen says the arrival was in this diff, so the
+        /// caller can forget it.
+        /// </summary>
+        public static string? DescribeChanges(
+            IReadOnlyList<BoardPawn> before, IReadOnlyList<BoardPawn> after, bool oneDimensional,
+            (int X, int Y)? alreadySpoken, out bool spokenSeen)
+        {
+            spokenSeen = false;
             var lines = new List<string>();
             foreach (BoardPawn now in after)
             {
@@ -226,6 +241,13 @@ namespace BannerlordAccess.Services
 
                 if (now.Captured || (now.X == was.X && now.Y == was.Y))
                 {
+                    continue;
+                }
+
+                if (now.Mine && now.OnBoard && alreadySpoken.HasValue
+                    && now.X == alreadySpoken.Value.X && now.Y == alreadySpoken.Value.Y)
+                {
+                    spokenSeen = true;
                     continue;
                 }
 

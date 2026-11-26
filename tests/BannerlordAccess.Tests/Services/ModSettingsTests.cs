@@ -28,6 +28,24 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(expected, ModSettings.Parse("# comment\n" + line + "\n").EnableAchievements);
         }
 
+        /// <summary>
+        /// Round 94: the board game says a move once by default; one line in the settings
+        /// file brings the earlier, fuller wording back.
+        /// </summary>
+        [Fact]
+        public void TheBoardGameRepeatSettingIsOffByDefault_AndRoundTrips()
+        {
+            Assert.False(ModSettings.Parse(null).BoardGameRepeatsMoves);
+            Assert.True(ModSettings.Parse("BoardGameRepeatsMoves=true\n").BoardGameRepeatsMoves);
+
+            ModSettings settings = ModSettings.Parse("EnableAchievements=true\n");
+            settings.BoardGameRepeatsMoves = true;
+            ModSettings again = ModSettings.Parse(settings.Serialize());
+
+            Assert.True(again.BoardGameRepeatsMoves);
+            Assert.True(again.EnableAchievements);
+        }
+
         [Fact]
         public void RoundTripsAndKeepsUnknownKeys()
         {

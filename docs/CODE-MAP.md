@@ -140,6 +140,27 @@ cached.
   `FocusPromptComposer` (write the wording test there); seats and doors are named by
   `SceneObjectIdentity`; ", busy" follows `TalkRule.ReadsBusy`, and in the ring a
   person F can talk to drops the status "busy" (`AgentActivityWords.StatusBesideAction`).
+- What a person at a spot is doing ("tending the bar", "sitting, reading"): the word
+  table is `Services/AnimationActivityWords` (the game's animation names and held
+  items to words; add a name there with a test), `AgentActivityWords.DescribeState`
+  puts it after "sitting", and `AgentStatusReader.ReadActivity` reads the animation
+  from the game. An animation without words reads "busy" and is logged once as
+  "has no words for what they do".
+- What the F key acts on: `NearbyInteractableRing.TakeForInteractKey` decides, for
+  both lists (the Apostrophe list's choice, or the bracket target once the bracket
+  list was used last and the target is in reach). The mission behavior only tells
+  the ring which list was used (`YieldToTarget`) and hands its answer to the game.
+- A screen with no spoken name of its own (the game menu: the game's title or its
+  description names it): `ScreenNameSpeech.Never`. A screen that comes back into
+  charge without any event (a menu after a walk through a scene, the screen under a
+  pause menu) is announced by `NarrationCoordinator.Tick`
+  (`AnnounceScreenBackInCharge`).
+- A message-log line a screen already says in its own words: list the game text ids
+  in `ScreenDescriptor.MutedMessageTextIds` (the board game's two move messages).
+- A behavior the player can switch off in `settings.txt`: add the key to
+  `Services/ModSettings` and read it where the screens are registered
+  (`KnownScreens.RegisterAll(registry, settings)`); the board game's
+  `BoardGameRepeatsMoves` is the example.
 - A long row whose disabled reason gets lost at the end: give the source a
   `detailsAt` (`ListSource.DetailsAt`); the list reads the name, the disabled reason,
   then the details, and Space on a disabled row says only the name and the reason.

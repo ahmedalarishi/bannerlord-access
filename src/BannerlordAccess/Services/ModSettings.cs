@@ -18,6 +18,8 @@ namespace BannerlordAccess.Services
 
         public const string EnableAchievementsKey = "EnableAchievements";
 
+        public const string BoardGameRepeatsMovesKey = "BoardGameRepeatsMoves";
+
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -28,6 +30,18 @@ namespace BannerlordAccess.Services
         {
             get => ReadBool(EnableAchievementsKey, false);
             set => _values[EnableAchievementsKey] = value ? "true" : "false";
+        }
+
+        /// <summary>
+        /// The board game as it spoke before round 94: the game's own "You move a pawn."
+        /// and "Your opponent moves a pawn." messages are read out, and the turn line
+        /// says the player's own move again. Off by default (the quieter form the user
+        /// approved); a line in settings.txt brings the old form back.
+        /// </summary>
+        public bool BoardGameRepeatsMoves
+        {
+            get => ReadBool(BoardGameRepeatsMovesKey, false);
+            set => _values[BoardGameRepeatsMovesKey] = value ? "true" : "false";
         }
 
         public static ModSettings Parse(string? text)
@@ -68,6 +82,7 @@ namespace BannerlordAccess.Services
             var builder = new StringBuilder();
             builder.AppendLine("# Bannerlord Access settings. One setting per line, key=value.");
             builder.AppendLine("# EnableAchievements: true skips the game's unofficial-modules achievement check; cheats still disable achievements.");
+            builder.AppendLine("# BoardGameRepeatsMoves: true reads the game's own move messages and repeats your move in the turn line, as before.");
             foreach (KeyValuePair<string, string> entry in _values)
             {
                 builder.Append(entry.Key).Append('=').AppendLine(entry.Value);

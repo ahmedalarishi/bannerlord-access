@@ -88,6 +88,20 @@ namespace BannerlordAccess.Narration
             /// </summary>
             public bool IntroductionPending { get; set; }
 
+            /// <summary>
+            /// The player has been told this screen is in charge, and it has not been
+            /// covered or buried since (round 94): a screen back in charge without this
+            /// flag announces itself on the next frame.
+            /// </summary>
+            public bool InCharge { get; set; }
+
+            /// <summary>
+            /// The per-frame upkeep has seen this screen available at least once: only then
+            /// does an unavailable frame mean it was buried (a screen may load a frame
+            /// before its layer turns active).
+            /// </summary>
+            public bool SeenAvailable { get; set; }
+
             /// <summary>For an embedded popup: the screen it opened over (its liveness and its rows).</summary>
             public NarrationContext? Opener { get; set; }
 
@@ -262,9 +276,7 @@ namespace BannerlordAccess.Narration
                     {
                         // It attached silently beneath a surface that has since been
                         // suspended — introduce it once before the gesture acts.
-                        context.Announced = true;
-                        _screenReader.Announce(
-                            ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
+                        Introduce(context);
                     }
 
                     return context;
@@ -283,6 +295,87 @@ namespace BannerlordAccess.Narration
         public void Tick()
         {
             PurgeDeadContexts();
+            AnnounceScreenBackInCharge();
+        }
+
+        /// <summary>
+        /// A screen that is in charge again without any event of its own says so (round
+        /// 94, from the field log: walking out of the tavern back to the Backstreet menu
+        /// said nothing — the menu had stayed in the stack under the mission, its layer
+        /// inactive, and was never popped; and round 92's pause menu closing over a
+        /// conversation, whose layer dies without a release). Judged on the top screen
+        /// only (side panels and embedded popups aside): it lost charge when another
+        /// screen loaded above it or when its layer went inactive after having been
+        /// active, and it announces itself the frame it is back, unless the path that
+        /// brought it back already did (a release or a screen pop).
+        /// </summary>
+        private void AnnounceScreenBackInCharge()
+        {
+            NarrationContext? top = null;
+            bool popupAbove = false;
+            for (int i = _contexts.Count - 1; i >= 0; i--)
+            {
+                NarrationContext context = _contexts[i];
+                if (context.Descriptor.IsAuxiliary)
+                {
+                    continue;
+                }
+
+                if (context.Opener != null || context.IsSearch)
+                {
+                    popupAbove |= top == null; // lives on its host's layer: the host stays in charge
+                    continue;
+                }
+
+                if (top == null)
+                {
+                    top = context;
+                }
+                else
+                {
+                    context.InCharge = false; // another screen is above it
+                }
+            }
+
+            if (top == null)
+            {
+                return;
+            }
+
+            if (!top.IsAvailable())
+            {
+                if (top.SeenAvailable)
+                {
+                    top.InCharge = false; // buried: a mission or a covering layer took over
+                }
+
+                return;
+            }
+
+            top.SeenAvailable = true;
+            if (top.InCharge)
+            {
+                return;
+            }
+
+            top.InCharge = true;
+            if (popupAbove)
+            {
+                return; // its popup is what the player is on
+            }
+
+            if (!top.Announced)
+            {
+                Introduce(top);
+                return;
+            }
+
+            string? name = RestoredName(top);
+            if (!string.IsNullOrWhiteSpace(name))
+            {
+                _log.Debug($"Screen back in charge: '{top.Descriptor.ScreenName}'.");
+                _screenReader.Announce(name!, AnnouncementPriority.High);
+            }
         }
 
         /// <summary>
@@ -462,27 +555,43 @@ namespace BannerlordAccess.Narration
             }
 
             _log.Info($"Screen narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
-            context.Announced = true;
-            List<string> content = BuildContentParts(context);
-            if (descriptor.IntroductionWaitsForContent && content.Count == 0)
-            {
-                // The game fills this screen's text after its movie loads (a conversation's
-                // first line, a game menu's text): the name now, the content and the usage
-                // hint when the content arrives — a hint composed now would describe a
-                // screen the game has not built yet.
-                context.IntroductionPending = true;
-                _screenReader.Announce(descriptor.ScreenName, AnnouncementPriority.High);
-            }
-            else
-            {
-                _screenReader.Announce(
-                    ComposeParts(AssembleParts(context, content, includeHint: true, includeScreenName: true)),
-                    AnnouncementPriority.High);
-            }
+            Introduce(context);
 
             // An auto popup may already be showing when the screen opens (a map
             // notification opens the kingdom screen straight onto a decision).
             CheckAutoPopups(context);
+        }
+
+        /// <summary>
+        /// The screen's introduction: its name, its content and the usage hint — or, when
+        /// the game has not filled its text yet (IntroductionWaitsForContent: a
+        /// conversation's first line, a game menu's text), only the name now, the content
+        /// and the hint when the content arrives; a hint composed now would describe a
+        /// screen the game has not built yet. A screen without a spoken name
+        /// (ScreenNameSpeech.Never) waits in silence.
+        /// </summary>
+        private void Introduce(NarrationContext context)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            context.Announced = true;
+            context.InCharge = true;
+            List<string> content = BuildContentParts(context);
+            if (descriptor.IntroductionWaitsForContent && content.Count == 0)
+            {
+                context.IntroductionPending = true;
+                if (descriptor.ScreenNameSpeech != ScreenNameSpeech.Never)
+                {
+                    _screenReader.Announce(descriptor.ScreenName, AnnouncementPriority.High);
+                }
+
+                return;
+            }
+
+            List<string> parts = AssembleParts(context, content, includeHint: true, includeScreenName: true);
+            if (parts.Count > 0)
+            {
+                _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.High);
+            }
         }
 
         public void OnMovieReleased(object? dataSource)
@@ -555,11 +664,40 @@ namespace BannerlordAccess.Narration
 
                 if (restored.IsAvailable())
                 {
-                    _screenReader.Announce(restored.Descriptor.ScreenName, AnnouncementPriority.High);
+                    if (!restored.Announced)
+                    {
+                        // It loaded silently beneath the surface that just closed (an
+                        // encounter's menu under its conversation): this is its opening.
+                        Introduce(restored);
+                        return;
+                    }
+
+                    restored.InCharge = true;
+                    string? name = RestoredName(restored);
+                    if (!string.IsNullOrWhiteSpace(name))
+                    {
+                        _screenReader.Announce(name!, AnnouncementPriority.High);
+                    }
                 }
 
                 return;
             }
+        }
+
+        /// <summary>
+        /// What a screen is called when the player comes back to it: its name, or, for a
+        /// screen without a spoken name (ScreenNameSpeech.Never), the first part of its
+        /// own text — a game menu's title, or the description of an untitled one.
+        /// </summary>
+        private string? RestoredName(NarrationContext context)
+        {
+            if (context.Descriptor.ScreenNameSpeech != ScreenNameSpeech.Never)
+            {
+                return context.Descriptor.ScreenName;
+            }
+
+            List<string> content = BuildContentParts(context);
+            return content.Count == 0 ? null : content[0];
         }
 
         /// <summary>
@@ -581,7 +719,7 @@ namespace BannerlordAccess.Narration
             NarrationContext context, List<string> content, bool includeHint, bool includeScreenName)
         {
             var parts = new List<string>();
-            if (includeScreenName)
+            if (includeScreenName && context.Descriptor.ScreenNameSpeech != ScreenNameSpeech.Never)
             {
                 parts.Add(context.Descriptor.ScreenName);
             }

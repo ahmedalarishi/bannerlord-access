@@ -47,8 +47,10 @@ namespace BannerlordAccess
                 Log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
                 Log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
 
+                // The settings file first: it decides the few behaviors a player can switch.
+                ModSettings settings = ModSettings.Load(Path.Combine(moduleRoot, ModSettings.FileName));
                 var registry = new ScreenDescriptorRegistry();
-                KnownScreens.RegisterAll(registry);
+                KnownScreens.RegisterAll(registry, settings);
 
                 _speechProvider = new TolkSpeechProvider(moduleBinDirectory, Log);
                 _speechController = new SpeechController(_speechProvider, Log);
@@ -91,7 +93,6 @@ namespace BannerlordAccess
                 var harmony = new Harmony(HarmonyId);
                 harmony.PatchAll(typeof(SubModule).Assembly);
                 // Opt-in only: the achievement patches never ride PatchAll.
-                ModSettings settings = ModSettings.Load(Path.Combine(moduleRoot, ModSettings.FileName));
                 if (settings.EnableAchievements)
                 {
                     Hooks.HarmonyPatches.AchievementPatches.TryApply(harmony, Log);
@@ -326,15 +327,31 @@ namespace BannerlordAccess
             try
             {
                 string? text = message?.Information;
-                if (!string.IsNullOrWhiteSpace(text))
+                if (string.IsNullOrWhiteSpace(text))
                 {
-                    _screenReader?.Announce(text!, AnnouncementPriority.Normal);
+                    return;
                 }
+
+                // A screen that is up may already say this line in its own words (the
+                // board game's moves, round 94): the game's line would only repeat it.
+                if (Coordinator?.IsMessageMuted(text, ResolveGameText) == true)
+                {
+                    Log.Debug($"Message log line left unspoken (the screen says it itself): {text}");
+                    return;
+                }
+
+                _screenReader?.Announce(text!, AnnouncementPriority.Normal);
             }
             catch (Exception exception)
             {
                 Log.Error("Message log narration failed.", exception);
             }
+        }
+
+        /// <summary>The current text of a game text id, the way the game composes its own messages; null when absent.</summary>
+        private static string? ResolveGameText(string id)
+        {
+            return TaleWorlds.Core.GameTexts.FindText(id)?.ToString();
         }
 
         protected override void OnSubModuleUnloaded()
