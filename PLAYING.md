@@ -215,7 +215,9 @@ Your character moves with W A S D relative to where the camera faces, so turning
 - B: wield the next weapon you are carrying. Use this after picking things up, because picked weapons go to your back or belt, not your hands.
 - Q: read your hands and inventory, for example "Wielding Practice Sword. Offhand: Board Shield. Carrying: Wooden Sword."
 - Picking up, dropping, and every weapon switch announce themselves.
-- G drops the wielded weapon. X switches a weapon's mode when it has one.
+- G drops the wielded weapon.
+- X switches the weapon in hand to its other mode, when it has one: a javelin or a throwing axe between throwing and striking, a long sword between one hand and two. The new mode is spoken with the game's own name for it, for example "Two Handed Sword mode." or "One Handed Polearm mode." A weapon with a single use answers "No other mode.", and empty hands "No weapon in hand."
+- A short press of U does the same as X. Held longer, U opens the game's weapon wheel, which is worked with the mouse and slows time while it is open, and in campaign scenes the game also answers every U press with its "Can't access fleet menu right now!" message. X is the cleaner key.
 - Z toggles crouch and CapsLock toggles walking; both announce your stance. R switches the camera and announces it.
 
 ## Missions: combat

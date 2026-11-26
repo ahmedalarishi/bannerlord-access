@@ -88,6 +88,7 @@ namespace BannerlordAccess.Hooks
         private bool _verticalHoldActive;
         private readonly StandUpGrace _standUpGrace = new StandUpGrace();
         private readonly SeatedMoveNotice _seatedMoveNotice = new SeatedMoveNotice();
+        private readonly WeaponModeNotice _weaponMode = new WeaponModeNotice();
         private NearbyInteractableRing? _ring;
         private Func<bool, NearbyInteractable?>? _choiceProvider;
         private IFocusable? _handoffFocusable;
@@ -128,6 +129,7 @@ namespace BannerlordAccess.Hooks
 
                 AnnounceKeyHintOnce(dt, navigator);
                 AnnouncePendingStance();
+                AnnounceWeaponModeChange(Agent.Main);
                 EnsureOrderControllerSubscription();
                 AnnouncePendingFormations();
                 if (!_narrationContextActive())
@@ -471,7 +473,8 @@ namespace BannerlordAccess.Hooks
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Q)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.G)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X);
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.U);
             if (actionKeyPressed)
             {
                 _screenReader.Announce("You are down. The battle continues.", AnnouncementPriority.Normal);
@@ -605,6 +608,7 @@ namespace BannerlordAccess.Hooks
             try
             {
                 UnsubscribeWieldChanges();
+                _weaponMode.Forget(); // another body's weapon is not the last one's
                 if (agent != null)
                 {
                     _wieldSubscribedAgent = agent;
@@ -1029,9 +1033,47 @@ namespace BannerlordAccess.Hooks
         }
 
         /// <summary>
+        /// A weapon's mode (round 96). X switches the weapon in hand to its other way of
+        /// being used, and so does a short press of U (the game's ToggleWeaponMode and
+        /// EquipmentSwitch keys: MissionMainAgentController raises ToggleAlternativeWeapon
+        /// on X, and the weapon wheel's view requests the same on a U released within 0.3
+        /// seconds; decompile-verified v1.5.7). The engine then moves the weapon's
+        /// CurrentUsageIndex and shows a change of grip, with no text anywhere. Looked at
+        /// every tick, the change is spoken when it happens, whatever caused it, as the
+        /// new usage's class name: the "Class" line of the game's own item tooltip
+        /// (str_inventory_weapon), so a long sword reads "Two Handed Sword mode." and a
+        /// javelin "One Handed Polearm mode.".
+        /// </summary>
+        private void AnnounceWeaponModeChange(Agent player)
+        {
+            MissionWeapon weapon = player.WieldedWeapon;
+            bool hasWeapon = !weapon.IsEmpty;
+            string? line = _weaponMode.Observe(
+                hasWeapon,
+                (int)player.GetPrimaryWieldedItemIndex(),
+                hasWeapon ? weapon.Item : null,
+                hasWeapon ? weapon.CurrentUsageIndex : 0,
+                () => DescribeWeaponMode(weapon));
+            if (line != null)
+            {
+                _log.Debug($"Weapon mode changed: {weapon.Item?.Name} is now usage {weapon.CurrentUsageIndex} of {weapon.WeaponsCount}.");
+                _screenReader.Announce(line, AnnouncementPriority.Normal);
+            }
+        }
+
+        private static string? DescribeWeaponMode(MissionWeapon weapon)
+        {
+            WeaponComponentData? usage = weapon.CurrentUsageItem;
+            return usage == null
+                ? null
+                : GameTexts.FindText("str_inventory_weapon", usage.WeaponClass.ToString())?.ToString();
+        }
+
+        /// <summary>
         /// Feedback for native keys that otherwise fail silently: F with nothing focused,
-        /// X or G with empty hands, and stance/camera toggles (state read next tick,
-        /// after the game's controller has applied the change).
+        /// the mode keys X and U with empty hands or a weapon that has one mode only, G
+        /// with empty hands, and stance/camera toggles (state read next tick, after the
+        /// game's controller has applied the change).
         /// </summary>
         private void AnnounceSilentGameKeys()
         {
@@ -1039,11 +1081,20 @@ namespace BannerlordAccess.Hooks
             {
                 AnnounceInteractKey();
             }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X))
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.U))
             {
-                if (Agent.Main != null && Agent.Main.WieldedWeapon.IsEmpty)
+                // With another mode to go to, the change itself speaks (AnnounceWeaponModeChange).
+                Agent? player = Agent.Main;
+                if (player != null)
                 {
-                    _screenReader.Announce("No weapon in hand.", AnnouncementPriority.Normal);
+                    MissionWeapon weapon = player.WieldedWeapon;
+                    bool hasWeapon = !weapon.IsEmpty;
+                    string? line = WeaponModeNotice.OnKeyPressed(hasWeapon, hasWeapon ? weapon.WeaponsCount : 0);
+                    if (line != null)
+                    {
+                        _screenReader.Announce(line, AnnouncementPriority.Normal);
+                    }
                 }
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.G))
