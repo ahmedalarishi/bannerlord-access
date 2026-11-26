@@ -25,6 +25,25 @@ The tests run offline in a few seconds and need no game process. They include tw
 over the screen catalog: every registration validates itself, and every game member a
 registration names is checked against the game's reference assemblies.
 
+## Commits, and comparing them before a push
+
+A piece of work goes into one commit per concern, each one building and passing the tests,
+and each message starting with the round's number ("Round 96: ..."), so a round's commits
+read as one group. Before pushing, compare them with each other:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\compare-commits.ps1
+```
+
+With no arguments it reads the commits that are not pushed yet. `-Round 96` reads every
+commit of a round instead, and `-Range "HEAD~5..HEAD"` any range. It reports two things and
+changes nothing: the files that more than one of the commits change, and every run of four
+or more identical added lines that appears in more than one place, in one commit or across
+several. A file shared by commits is often right (the player guide gets a few lines from
+each feature); a repeated run is the same code or text written twice, and usually wants to
+become one. Blank lines, lines with fewer than four letters or digits, and a C# file's
+`using` and `namespace` lines are not counted. `-MinLines 6` asks for longer runs.
+
 ## Put a build into the game
 
 ```powershell
