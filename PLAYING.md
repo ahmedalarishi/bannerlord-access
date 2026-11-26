@@ -47,6 +47,8 @@ With this set, holding the block key automatically blocks in the direction of th
 - Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
 - The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered.
 - Home: jump straight to that text line from anywhere in the list and hear it again. End: jump to the last item.
+- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the deployment screen's hero pool, and the advanced options of the campaign start screen. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops: ..."), each team of a tournament, each formation of the deployment screen, each notable in the recruitment list, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first issue and the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
+- "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes).
 - Escape: the game's own back or cancel.
@@ -960,6 +962,27 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
+- The heading key: on the clan screen press H a few times ("Finances, heading",
+  then the tabs and the parts under them), Shift plus H to go back, and at the end
+  "No more headings."; then the same on the character sheet, the inventory and the
+  party screen (where H lands on the first entry of each roster). Typing a name
+  with an h in it (a clan name, a save name, the encyclopedia search) must not
+  speak anything extra.
+- "submenu" after entries that open another list: a party on the clan screen, a
+  quest in the journal, a campaign in the saved games list, a skill on the
+  character sheet.
+- The nearby list from a seat: Apostrophe should lead with your own seat ("Board
+  game seat, Get Up"), and F with it chosen stands you up even while you face the
+  Game Host.
+- Horses: walk to one with the Mounts category of the bracket list, then
+  Apostrophe ("Sumpter Horse, Mount") and F; "Mounted Sumpter Horse." While riding,
+  Apostrophe on a moving horse ("stop to dismount"), then on a standing one
+  ("Dismount") and F; "Dismounted."
+- What people are doing together: "talking with Townswoman", "arguing with
+  Townsman and Townswoman"; a person waiting at a spot reads "standing" (the Tavern
+  Maid read "busy" before); a seat that is not a chair is named ("sitting on a
+  log").
+- The board game's line order: the opponent's move first, then "Your Turn".
 - What people are doing, in place of "busy": cycle the Characters category in a
   tavern and a town ("drinking", "tending the bar", "serving", "playing the oud",
   "applauding", "sitting, reading", "standing", "talking"). Anyone who still reads

@@ -13,6 +13,11 @@ namespace BannerlordAccess.Narration
         private const string EmptyMenuAnnouncement = "Menu is empty";
         private const string NothingFocusedAnnouncement = "Nothing focused";
         private const string DisabledSuffix = ", disabled";
+        private const string HeadingSuffix = ", heading";
+        private const string SubmenuSuffix = ", submenu";
+
+        /// <summary>The marks the heading key stops at: a heading row, or the first row of a section.</summary>
+        private const RowMarks HeadingStops = RowMarks.Heading | RowMarks.SectionStart;
 
         private readonly ListSource _source;
 
@@ -59,6 +64,66 @@ namespace BannerlordAccess.Narration
 
             _currentAbsoluteIndex = visible[visible.Count - 1];
             return ComposeAnnouncement(visible, visible.Count - 1);
+        }
+
+        /// <summary>True when any visible row is a heading or opens a section: the heading key has somewhere to go.</summary>
+        public bool HasHeadings
+        {
+            get
+            {
+                if (_source.MarksAt == null)
+                {
+                    return false;
+                }
+
+                foreach (int index in GetVisibleIndices())
+                {
+                    if ((_source.MarksAt(index) & HeadingStops) != 0)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// The heading key (round 95, the user's design): focus the next heading after
+        /// the cursor (direction +1) or the previous one before it (-1) and compose its
+        /// announcement. Null when there is none in that direction; the cursor stays.
+        /// From the header position, forward starts at the top.
+        /// </summary>
+        public string? MoveToHeading(int direction)
+        {
+            if (_source.MarksAt == null)
+            {
+                return null;
+            }
+
+            List<int> visible = GetVisibleIndices();
+            int position = visible.IndexOf(_currentAbsoluteIndex);
+            if (position < 0)
+            {
+                // The header position, or a row that vanished: the rows before the cursor's
+                // old place are behind it, the rest ahead.
+                position = _currentAbsoluteIndex < 0 ? -1 : CountVisibleBefore(visible, _currentAbsoluteIndex) - 1;
+                if (direction < 0)
+                {
+                    position++;
+                }
+            }
+
+            for (int i = position + direction; i >= 0 && i < visible.Count; i += direction)
+            {
+                if ((_source.MarksAt(visible[i]) & HeadingStops) != 0)
+                {
+                    _currentAbsoluteIndex = visible[i];
+                    return ComposeAnnouncement(visible, i);
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Focus the item at a zero-based visible position without announcing.</summary>
@@ -180,7 +245,25 @@ namespace BannerlordAccess.Narration
                 : string.Empty;
             string? details = _source.DetailsAt?.Invoke(absoluteIndex);
             string rest = string.IsNullOrWhiteSpace(details) ? string.Empty : $", {details!.Trim()}";
-            return $"{text}{disabled}{rest}, {position + 1} of {visible.Count}";
+            return $"{text}{DescribeMarks(absoluteIndex)}{disabled}{rest}, {position + 1} of {visible.Count}";
+        }
+
+        /// <summary>The row's kind in words, right after its text: ", heading", ", submenu" (round 95).</summary>
+        private string DescribeMarks(int absoluteIndex)
+        {
+            RowMarks marks = _source.MarksAt?.Invoke(absoluteIndex) ?? RowMarks.None;
+            string words = string.Empty;
+            if ((marks & RowMarks.Heading) != 0)
+            {
+                words += HeadingSuffix;
+            }
+
+            if ((marks & RowMarks.Submenu) != 0)
+            {
+                words += SubmenuSuffix;
+            }
+
+            return words;
         }
 
         /// <summary>

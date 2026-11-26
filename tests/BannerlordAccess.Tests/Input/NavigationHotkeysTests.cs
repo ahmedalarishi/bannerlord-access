@@ -340,6 +340,46 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal("Done.", Last);
         }
 
+        /// <summary>
+        /// Round 95 (the user's design): H and Shift+H step between a screen's headings.
+        /// On a screen without headings the key says nothing at all: it also types an
+        /// "h" into name fields.
+        /// </summary>
+        [Fact]
+        public void HAndShiftHStepBetweenHeadings()
+        {
+            string[] rows = { "Finances", "Current Gold: 5", "Parties" };
+            NavigationHotkeys hotkeys = OpenListScreen(descriptor => descriptor.CustomListSource = (vm, log) => new ListSource(
+                count: () => rows.Length,
+                textAt: index => rows[index],
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: _ => { },
+                marksAt: index => index == 1 ? RowMarks.None : RowMarks.Heading));
+
+            Tick(hotkeys, Key.H);
+            Assert.Equal("Finances, heading, 1 of 3", Last);
+            Tick(hotkeys, Key.H);
+            Assert.Equal("Parties, heading, 3 of 3", Last);
+            Tick(hotkeys, Key.H);
+            Assert.Equal("No more headings.", Last);
+
+            _input.Hold(Key.LeftShift);
+            Tick(hotkeys, Key.H);
+            Assert.Equal("Finances, heading, 1 of 3", Last);
+        }
+
+        [Fact]
+        public void HOnAScreenWithoutHeadingsSaysNothing()
+        {
+            NavigationHotkeys hotkeys = OpenListScreen();
+            int before = _screenReader.Announced.Count;
+
+            Tick(hotkeys, Key.H);
+
+            Assert.Equal(before, _screenReader.Announced.Count);
+        }
+
         [Fact]
         public void EnterDismissesAShowingModalNotice_BeforeAnythingElse()
         {

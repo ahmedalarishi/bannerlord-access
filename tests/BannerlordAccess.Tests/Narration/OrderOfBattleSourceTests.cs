@@ -237,6 +237,14 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Gudra the Shieldmaiden. Space selects", source.TextAt(7));
             Assert.Equal("Auto Deploy. Resets every formation to the game's automatic arrangement", source.TextAt(8));
             Assert.Equal("Ready. Begins the battle", source.TextAt(9));
+
+            // Round 95: a formation heads its share rows (a stop for the heading key,
+            // read as before), and the hero pool has a heading of its own.
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(2));
+            Assert.Equal(RowMarks.None, source.MarksAt!(3));
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(4));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
+            Assert.Equal(RowMarks.None, source.MarksAt!(6));
         }
 
         [Fact]

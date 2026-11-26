@@ -159,6 +159,13 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Hunting Bow, price 190, you have 1", source.TextAt(7));
             Assert.Equal("Equipped: Polmarc", source.TextAt(8));
             Assert.Equal("Head: empty", source.TextAt(9));
+
+            // Round 95: the three part rows are headings, the rest plain rows.
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(3));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(8));
+            Assert.Equal(RowMarks.None, source.MarksAt!(0));
+            Assert.Equal(RowMarks.None, source.MarksAt!(4));
         }
 
         [Fact]

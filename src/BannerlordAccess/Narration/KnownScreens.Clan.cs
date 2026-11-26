@@ -278,7 +278,9 @@ namespace BannerlordAccess.Narration
                 activate: () => ActivatePrimary(item, sectionIndex),
                 item: () => item,
                 refusal: () => PrimaryRefusal(item, sectionIndex),
-                focus: () => Select(item, sectionIndex));
+                focus: () => Select(item, sectionIndex),
+                // Right opens the row's own panel: said as "submenu" (round 95).
+                marks: RowMarks.Submenu);
 
             // The parties tab's own button under its lists (ClanPartiesVM, decompile-
             // verified): its card popup of companions to lead the new party opens
@@ -313,13 +315,13 @@ namespace BannerlordAccess.Narration
                     : $"Renown: {renown} of {nextTier} for the next tier"));
 
                 // The money rows sit under the game's own Finance header.
-                rows.Add(ClanFixedRow(HostLabel("FinanceText", "Finances")));
+                rows.Add(ClanHeadingRow(HostLabel("FinanceText", "Finances")));
                 AddSummaryRows(rows, ClanFinanceRows);
 
                 foreach ((string mainLabelProperty, string mainFallback, int firstSection, int lastSection)
                     in ClanMainHeaders)
                 {
-                    rows.Add(ClanFixedRow(HostLabel(mainLabelProperty, mainFallback)));
+                    rows.Add(ClanHeadingRow(HostLabel(mainLabelProperty, mainFallback)));
 
                     for (int sectionIndex = firstSection; sectionIndex <= lastSection; sectionIndex++)
                     {
@@ -347,7 +349,7 @@ namespace BannerlordAccess.Narration
                             headerText += ", none";
                         }
 
-                        rows.Add(ClanFixedRow(headerText));
+                        rows.Add(ClanHeadingRow(headerText));
 
                         if (items == null)
                         {
@@ -431,8 +433,14 @@ namespace BannerlordAccess.Narration
                 headerAdjust: direction => direction < 0 && drilled != null ? DrillOut() : null);
         }
 
-        /// <summary>A heading or summary row of the clan list: read only, no button.</summary>
+        /// <summary>A summary row of the clan list: read only, no button.</summary>
         private static PanelRow ClanFixedRow(string text) => new PanelRow(() => text, refusal: () => NoActionHere);
+
+        /// <summary>
+        /// A heading of the clan list (Finances, the four tabs, each section under them):
+        /// read with "heading" and a stop for the heading key (round 95, the user's design).
+        /// </summary>
+        private static PanelRow ClanHeadingRow(string text) => PanelRow.Heading(() => text, () => NoActionHere);
 
         /// <summary>Space on a clan row the sighted screen offers no button for (round 89).</summary>
         private const string NoActionHere = "No action here.";

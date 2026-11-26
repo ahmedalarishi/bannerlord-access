@@ -22,14 +22,16 @@ namespace BannerlordAccess.Narration
             Services.LogService log,
             (string Label, string Path, string Shape, bool Scalar)[] sections)
         {
-            List<(object Item, string Label, string Shape, bool First)> Flatten()
+            // Section: the first row of a LIST section (family, members, fiefs), where
+            // the heading key stops; a single labelled fact (Leader: X) is not one.
+            List<(object Item, string Label, string Shape, bool First, bool Section)> Flatten()
             {
-                var flat = new List<(object, string, string, bool)>
+                var flat = new List<(object, string, string, bool, bool)>
                 {
                     // The bar's bookmark toggle as a page row (round 68): every page VM
                     // carries IsBookmarked/BookmarkHint/ExecuteSwitchBookmarkedState
                     // (EncyclopediaPageVM, decompile-verified; the game persists it).
-                    (viewModel, "Bookmark", "bookmark", false),
+                    (viewModel, "Bookmark", "bookmark", false, false),
                 };
                 foreach ((string label, string path, string shape, bool scalar) in sections)
                 {
@@ -40,7 +42,7 @@ namespace BannerlordAccess.Narration
                         bool firstTree = true;
                         foreach (object node in TroopTreeNeighbours(viewModel, path, shape == "upgrade", log))
                         {
-                            flat.Add((node, label, shape, firstTree));
+                            flat.Add((node, label, shape, firstTree, firstTree));
                             firstTree = false;
                         }
 
@@ -55,7 +57,7 @@ namespace BannerlordAccess.Narration
 
                     if (scalar)
                     {
-                        flat.Add((value, label, shape, true));
+                        flat.Add((value, label, shape, true, false));
                         continue;
                     }
 
@@ -72,7 +74,7 @@ namespace BannerlordAccess.Narration
                             continue;
                         }
 
-                        flat.Add((item, label, shape, first));
+                        flat.Add((item, label, shape, first, first));
                         first = false;
                     }
                 }
@@ -80,7 +82,7 @@ namespace BannerlordAccess.Narration
                 return flat;
             }
 
-            string TextFor((object Item, string Label, string Shape, bool First) entry)
+            string TextFor((object Item, string Label, string Shape, bool First, bool Section) entry)
             {
                 string text;
                 switch (entry.Shape)
@@ -201,6 +203,13 @@ namespace BannerlordAccess.Narration
                 },
                 isDisabledAt: _ => false,
                 isHiddenAt: _ => false,
+                marksAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count && flat[index].Section
+                        ? RowMarks.SectionStart
+                        : RowMarks.None;
+                },
                 activateAt: index =>
                 {
                     var flat = Flatten();

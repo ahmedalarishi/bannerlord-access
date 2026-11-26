@@ -237,6 +237,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Movement Speed, slider, 1", source.TextAt(6));
             Assert.True(source.IsDisabledAt(6));
             Assert.False(source.IsDisabledAt(1));
+
+            // Round 95: each group's name row is a heading.
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(0));
+            Assert.Equal(RowMarks.None, source.MarksAt!(1));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(3));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
+        }
+
+        /// <summary>The first stage's two starts are plain rows: no headings there.</summary>
+        [Fact]
+        public void StageOneHasNoHeadings()
+        {
+            ListSource source = KnownScreens.CreateStartingOptionsSource(new FakeStartingOptions(), _log)!;
+
+            Assert.Equal(RowMarks.None, source.MarksAt!(0));
+            Assert.Equal(RowMarks.None, source.MarksAt!(1));
         }
 
         [Fact]

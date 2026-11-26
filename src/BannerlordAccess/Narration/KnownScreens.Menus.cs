@@ -244,6 +244,19 @@ namespace BannerlordAccess.Narration
                 textAt: TextAt,
                 isDisabledAt: index => ReflectionAccess.ReadProperty<bool>(OptionAt(index), "IsDisabled", log),
                 isHiddenAt: _ => false,
+                // Round 95: each group's name row is a heading.
+                marksAt: index =>
+                {
+                    if (!Advanced())
+                    {
+                        return RowMarks.None;
+                    }
+
+                    var rows = Rows();
+                    return index >= 0 && index < rows.Count && rows[index].Option == null
+                        ? RowMarks.Heading
+                        : RowMarks.None;
+                },
                 activateAt: Activate,
                 itemAt: index =>
                 {

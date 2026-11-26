@@ -20,7 +20,8 @@ namespace BannerlordAccess.Narration
             Func<string?>? activateForResult = null,
             Func<string?>? refusal = null,
             Action? focus = null,
-            Func<string?>? popupOutcome = null)
+            Func<string?>? popupOutcome = null,
+            RowMarks marks = RowMarks.None)
         {
             Text = text;
             Adjust = adjust;
@@ -33,7 +34,17 @@ namespace BannerlordAccess.Narration
             Refusal = refusal;
             Focus = focus;
             PopupOutcome = popupOutcome;
+            Marks = marks;
         }
+
+        /// <summary>The same row with a kind added: a formation row that heads its share rows (round 95).</summary>
+        internal PanelRow Marked(RowMarks marks) => new PanelRow(
+            Text, Adjust, Activate, Disabled, DisabledReason, Item, Alternate, ActivateForResult, Refusal, Focus,
+            PopupOutcome, Marks | marks);
+
+        /// <summary>A heading over the rows that follow: read with "heading", a stop for the heading key (round 95).</summary>
+        internal static PanelRow Heading(Func<string> text, Func<string?>? refusal = null) =>
+            new PanelRow(text, refusal: refusal, marks: RowMarks.Heading);
 
         public Func<string> Text { get; }
 
@@ -64,6 +75,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>What happened after a popup this row opened closed on Enter (ListSource.PopupOutcomeAt).</summary>
         public Func<string?>? PopupOutcome { get; }
+
+        /// <summary>What kind of row this is: a heading, a section's first row, a row that opens another list (ListSource.MarksAt).</summary>
+        public RowMarks Marks { get; }
 
         /// <summary>
         /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
@@ -144,6 +158,11 @@ namespace BannerlordAccess.Narration
                 {
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].PopupOutcome?.Invoke() : null;
+                },
+                marksAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].Marks : RowMarks.None;
                 });
         }
     }

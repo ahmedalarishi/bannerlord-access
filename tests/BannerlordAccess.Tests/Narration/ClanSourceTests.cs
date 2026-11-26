@@ -468,6 +468,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(-1, TryIndexOf(source, "Surgeon"));
         }
 
+        /// <summary>
+        /// Round 95 (the user's design): the clan list's headings say so and are where
+        /// the heading key stops; a row with a panel behind Right reads "submenu".
+        /// </summary>
+        [Fact]
+        public void HeadingsAndRowsWithPanelsAreMarked()
+        {
+            var (clan, _, _, _, _) = PartyClan();
+            ListSource source = KnownScreens.CreateClanSource(clan, _log)!;
+
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Finances")));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Parties")));
+            Assert.Equal(RowMarks.Submenu, source.MarksAt!(IndexOf(source, "Polmarc's Party")));
+            Assert.Equal(RowMarks.None, source.MarksAt!(IndexOf(source, "Renown")));
+
+            Open(source, "Polmarc's Party");
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Roles")));
+            Assert.Equal(RowMarks.None, source.MarksAt!(IndexOf(source, "Scout")));
+        }
+
         [Fact]
         public void BrowsingARowSelectsItInTheGame()
         {

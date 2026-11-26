@@ -195,6 +195,22 @@ namespace BannerlordAccess.Input
             {
                 _coordinator.FocusLast();
             }
+            else if (_input.IsKeyPressed(Key.H))
+            {
+                // The heading key (round 95, the user's design): next heading, Shift for
+                // the previous. No game panel binds H (verified v1.5.7: only the
+                // multiplayer scoreboard and photo mode do), and on a screen without
+                // headings the coordinator does nothing at all, so an "h" typed into a
+                // name field or the encyclopedia's search box stays just a letter.
+                if (ShiftHeld())
+                {
+                    _coordinator.FocusPreviousHeading();
+                }
+                else
+                {
+                    _coordinator.FocusNextHeading();
+                }
+            }
             else if (_input.IsKeyPressed(Key.Tab))
             {
                 if (ShiftHeld())

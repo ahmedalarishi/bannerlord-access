@@ -23,7 +23,8 @@ namespace BannerlordAccess.Narration
             Action<int>? focusAt = null,
             Func<int, int>? focusIndexAfterRebuild = null,
             Func<int, string?>? popupOutcomeAt = null,
-            Func<int, string?>? detailsAt = null)
+            Func<int, string?>? detailsAt = null,
+            Func<int, RowMarks>? marksAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -40,6 +41,7 @@ namespace BannerlordAccess.Narration
             FocusIndexAfterRebuild = focusIndexAfterRebuild;
             PopupOutcomeAt = popupOutcomeAt;
             DetailsAt = detailsAt;
+            MarksAt = marksAt;
         }
 
         public Func<int> Count { get; }
@@ -124,5 +126,13 @@ namespace BannerlordAccess.Narration
         /// and the reason only. Null or empty when the row has no details.
         /// </summary>
         public Func<int, string?>? DetailsAt { get; }
+
+        /// <summary>
+        /// What kind of row this is (round 95, the user's design): a heading, the first
+        /// row of a section, a row that opens another list on Right. The navigator says
+        /// the word after the row's text and steps between headings on the heading key.
+        /// Null when the list has plain rows only.
+        /// </summary>
+        public Func<int, RowMarks>? MarksAt { get; }
     }
 }

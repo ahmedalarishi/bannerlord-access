@@ -95,6 +95,15 @@ namespace BannerlordAccess.Narration
                 },
                 isDisabledAt: _ => false,
                 isHiddenAt: _ => false,
+                // A roster's first row names the roster ("Your troops: ..."): a stop for
+                // the heading key (round 95).
+                marksAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count && flat[index].SectionFirst
+                        ? RowMarks.SectionStart
+                        : RowMarks.None;
+                },
                 activateAt: index =>
                 {
                     var flat = Flatten();

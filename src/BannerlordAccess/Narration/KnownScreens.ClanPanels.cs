@@ -34,13 +34,15 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>A read-only panel row; Left goes back.</summary>
-        private static PanelRow ClanInfoRow(Func<string> text, Func<string> back, Func<object?>? item = null) =>
+        /// <summary>A read-only panel row; Left goes back. A heading (Traits, Skills, Roles) says so (round 95).</summary>
+        private static PanelRow ClanInfoRow(
+            Func<string> text, Func<string> back, Func<object?>? item = null, bool heading = false) =>
             new PanelRow(
                 text,
                 adjust: direction => direction < 0 ? back() : null,
                 item: item,
-                refusal: () => NoActionHere);
+                refusal: () => NoActionHere,
+                marks: heading ? RowMarks.Heading : RowMarks.None);
 
         /// <summary>A panel button: Space acts (after selecting the panel's row); a disabled one speaks the game's reason.</summary>
         private static PanelRow ClanButtonRow(
@@ -151,13 +153,13 @@ namespace BannerlordAccess.Narration
 
             List<object> traits = ReflectionAccess.ReadList(member, "Traits", log);
             string traitsLabel = ClanText(host, "ClanMembers.TraitsText", log) ?? "Traits";
-            rows.Add(ClanInfoRow(() => traits.Count == 0 ? $"{traitsLabel}, none" : traitsLabel, back, owner));
+            rows.Add(ClanInfoRow(() => traits.Count == 0 ? $"{traitsLabel}, none" : traitsLabel, back, owner, heading: true));
             foreach (object trait in traits)
             {
                 rows.Add(ClanInfoRow(() => DescribeTrait(trait, log) ?? "Trait", back, owner));
             }
 
-            rows.Add(ClanInfoRow(() => ClanText(host, "ClanMembers.SkillsText", log) ?? "Skills", back, owner));
+            rows.Add(ClanInfoRow(() => ClanText(host, "ClanMembers.SkillsText", log) ?? "Skills", back, owner, heading: true));
             foreach (object skill in ReflectionAccess.ReadList(member, "Skills", log))
             {
                 rows.Add(ClanInfoRow(
@@ -214,7 +216,7 @@ namespace BannerlordAccess.Narration
                 List<object> roles = ReflectionAccess.ReadList(party, "Roles", log);
                 if (roles.Count > 0)
                 {
-                    rows.Add(ClanInfoRow(() => Text("RolesText") ?? "Roles", back));
+                    rows.Add(ClanInfoRow(() => Text("RolesText") ?? "Roles", back, heading: true));
                     foreach (object role in roles)
                     {
                         rows.Add(ClanRoleRow(role, back, select, log));
@@ -413,7 +415,7 @@ namespace BannerlordAccess.Narration
             List<object> profits = ReflectionAccess.ReadList(fief, "ProfitItemProperties", log);
             if (profits.Count > 0)
             {
-                rows.Add(ClanInfoRow(() => HostText("ClanFiefs.ProfitText") ?? "Profit", back));
+                rows.Add(ClanInfoRow(() => HostText("ClanFiefs.ProfitText") ?? "Profit", back, heading: true));
                 foreach (object profit in profits)
                 {
                     rows.Add(ClanInfoRow(

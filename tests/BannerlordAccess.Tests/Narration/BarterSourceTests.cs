@@ -110,9 +110,10 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(5, source.Count());
             Assert.Equal("Offer appeal: 40 percent, higher pleases them", source.TextAt(0));
-            Assert.Equal("Minarvina, gold:", source.TextAt(1));
+            Assert.Equal("Minarvina, gold", source.TextAt(1));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(1));
             Assert.Equal("Denars, 1 of 1500 to offer", source.TextAt(2));
-            Assert.Equal("Polmarc, items:", source.TextAt(3));
+            Assert.Equal("Polmarc, items", source.TextAt(3));
             Assert.Equal("Sumpter Horse", source.TextAt(4));
         }
 

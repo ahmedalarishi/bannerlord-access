@@ -151,6 +151,9 @@ namespace BannerlordAccess.Narration
                         }
 
                         string prefix = first ? $"Team {team}: " : string.Empty;
+
+                        // A team's first fighter names the team: a stop for the heading key.
+                        RowMarks marks = first ? RowMarks.SectionStart : RowMarks.None;
                         first = false;
                         rows.Add(new PanelRow(text: () =>
                         {
@@ -167,7 +170,8 @@ namespace BannerlordAccess.Narration
                             }
 
                             return line;
-                        }));
+                        },
+                        marks: marks));
                     }
                 }
 
@@ -540,7 +544,8 @@ namespace BannerlordAccess.Narration
                 {
                     foreach (object formation in ReflectionAccess.ReadList(viewModel, half, log))
                     {
-                        rows.Add(FormationRow(formation));
+                        // A formation heads its share rows: a stop for the heading key.
+                        rows.Add(FormationRow(formation).Marked(RowMarks.SectionStart));
                         if (!ReflectionAccess.ReadProperty<bool>(formation, "HasFormation", log))
                         {
                             continue;
@@ -565,7 +570,7 @@ namespace BannerlordAccess.Narration
                 }
 
                 var heroes = ReflectionAccess.ReadList(viewModel, "UnassignedHeroes", log);
-                rows.Add(new PanelRow(text: () => $"Heroes to assign: {heroes.Count}"));
+                rows.Add(PanelRow.Heading(() => $"Heroes to assign: {heroes.Count}"));
                 foreach (object hero in heroes)
                 {
                     if (ReflectionAccess.ReadProperty<bool>(hero, "IsShown", log))

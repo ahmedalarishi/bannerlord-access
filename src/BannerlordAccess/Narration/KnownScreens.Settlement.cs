@@ -161,23 +161,32 @@ namespace BannerlordAccess.Narration
                     AddStat(rows, "Shipyard", "ShipyardLbl", null, "ShipyardHint");
                 }
 
+                // The panel has no headings of its own; the first issue and the first
+                // person are where its three parts begin, and stops for the heading key.
+                bool firstIssue = true;
                 foreach (object issue in ReflectionAccess.ReadList(viewModel, "IssueList", log))
                 {
                     object item = issue;
                     string text = ReflectionAccess.ReadProperty<string>(item, "Text", log) ?? string.Empty;
                     if (!string.IsNullOrWhiteSpace(text))
                     {
-                        rows.Add(new PanelRow(text: () => $"Issue: {text}"));
+                        rows.Add(new PanelRow(
+                            text: () => $"Issue: {text}",
+                            marks: firstIssue ? RowMarks.SectionStart : RowMarks.None));
+                        firstIssue = false;
                     }
                 }
 
+                bool firstPerson = true;
                 foreach (object person in ReflectionAccess.ReadList(viewModel, "CharacterList", log))
                 {
                     object item = person;
                     rows.Add(new PanelRow(
                         text: () => PersonText(item),
                         activate: () => TalkTo(item),
-                        item: () => item));
+                        item: () => item,
+                        marks: firstPerson ? RowMarks.SectionStart : RowMarks.None));
+                    firstPerson = false;
                 }
 
                 return rows;
@@ -294,6 +303,14 @@ namespace BannerlordAccess.Narration
                         && !ReflectionAccess.ReadProperty<bool>(flat[index].Troop, "IsInCart", log);
                 },
                 isHiddenAt: _ => false,
+                // A notable's first volunteer names the notable: a stop for the heading key.
+                marksAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count && flat[index].OwnerFirst
+                        ? RowMarks.SectionStart
+                        : RowMarks.None;
+                },
                 activateAt: index =>
                 {
                     var flat = Flatten();
@@ -379,7 +396,7 @@ namespace BannerlordAccess.Narration
                             })
                             {
                                 var parties = ReflectionAccess.ReadList(viewModel, listProperty, log);
-                                rows.Add(new PanelRow(text: () => $"{header}: {parties.Count}"));
+                                rows.Add(PanelRow.Heading(() => $"{header}: {parties.Count}"));
                                 foreach (object party in parties)
                                 {
                                     object item = party;

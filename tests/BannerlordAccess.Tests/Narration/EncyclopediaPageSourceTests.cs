@@ -154,6 +154,35 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Bow 40", source.TextAt(2));
         }
 
+        /// <summary>
+        /// Round 95: the first row of a list section names the section and is where the
+        /// heading key stops; a single labelled fact is not a section.
+        /// </summary>
+        [Fact]
+        public void AListSectionsFirstRowIsAStopForTheHeadingKey_ASingleFactIsNot()
+        {
+            var page = new FakePage();
+            page.Skills.Add(new FakeSkill("OneHanded", 25));
+            page.Skills.Add(new FakeSkill("Bow", 40));
+            page.Traits.Add(new FakeTrait("Mercy", 1));
+
+            var source = KnownScreens.CreateEncyclopediaPageSource(
+                page,
+                _log,
+                new[]
+                {
+                    ("Bookmarks", "BookmarkHint", "text", true),
+                    ("Skills", "Skills", "skill", false),
+                    ("Traits", "Traits", "trait", false),
+                });
+
+            Assert.Equal(RowMarks.None, source.MarksAt!(0)); // the bookmark row
+            Assert.Equal(RowMarks.None, source.MarksAt!(1)); // a single fact
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(2));
+            Assert.Equal(RowMarks.None, source.MarksAt!(3));
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(4));
+        }
+
         [Fact]
         public void TraitRowsReadSplitNameAndValueIncludingNegatives()
         {

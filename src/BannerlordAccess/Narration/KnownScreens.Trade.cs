@@ -212,7 +212,7 @@ namespace BannerlordAccess.Narration
 
                 var theirs = VisibleItems("LeftItemListVM");
                 string owner = Text(viewModel, "LeftInventoryOwnerName");
-                rows.Add(new PanelRow(text: () =>
+                rows.Add(PanelRow.Heading(() =>
                     $"{(owner.Length > 0 ? owner : "Their goods")}: {theirs.Count} goods"));
                 foreach (object item in theirs)
                 {
@@ -220,13 +220,13 @@ namespace BannerlordAccess.Narration
                 }
 
                 var yours = VisibleItems("RightItemListVM");
-                rows.Add(new PanelRow(text: () => $"Your items: {yours.Count}"));
+                rows.Add(PanelRow.Heading(() => $"Your items: {yours.Count}"));
                 foreach (object item in yours)
                 {
                     rows.Add(ItemRow(item, theirSide: false));
                 }
 
-                rows.Add(new PanelRow(text: () => $"Equipped: {Text(viewModel, "CurrentCharacterName")}"));
+                rows.Add(PanelRow.Heading(() => $"Equipped: {Text(viewModel, "CurrentCharacterName")}"));
                 foreach ((string slotProperty, string label) in new[]
                 {
                     ("CharacterHelmSlot", "Head"), ("CharacterCloakSlot", "Cape"),
@@ -351,7 +351,7 @@ namespace BannerlordAccess.Narration
                         return;
                     }
 
-                    rows.Add(new PanelRow(text: () => $"{label}:"));
+                    rows.Add(PanelRow.Heading(() => label));
                     foreach (object item in items)
                     {
                         rows.Add(BarterRow(item));

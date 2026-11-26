@@ -182,6 +182,44 @@ namespace BannerlordAccess.Narration
             AnnounceMoveResult(context, navigator => navigator.MoveToLast());
         }
 
+        /// <summary>The line at the first and the last heading, when the heading key has nowhere further to go.</summary>
+        public const string NoMoreHeadings = "No more headings.";
+
+        /// <summary>
+        /// The heading key (round 95, the user's design): the next heading of a screen
+        /// that has headings — the clan screen's Finances, Parties, Fiefs — read as the
+        /// row it is, with the row's focus run as on any landing. At the last one it
+        /// says so and stays. A screen without headings, without a list, or with its
+        /// grid in focus gets nothing, not even speech: the same key is the letter h in
+        /// every name field.
+        /// </summary>
+        public void FocusNextHeading() => FocusHeading(+1);
+
+        /// <summary>Shift plus the heading key: the previous heading.</summary>
+        public void FocusPreviousHeading() => FocusHeading(-1);
+
+        private void FocusHeading(int direction)
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            if (context == null || IsGridActive(context) || !IsListUsable(context)
+                || !ReflectionAccess.Guard(_log, "heading check", false, () => context.Navigator!.HasHeadings))
+            {
+                return;
+            }
+
+            string? line = ReflectionAccess.Guard<string?>(
+                _log, "heading move", null, () => context.Navigator!.MoveToHeading(direction));
+            if (line == null)
+            {
+                _screenReader.Announce(NoMoreHeadings, AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            InvokeItemFocusMethod(context);
+            _screenReader.Announce(ComposeCurrentItemAnnouncement(context, line), AnnouncementPriority.Interrupt);
+        }
+
         private bool IsListUsable(NarrationContext context)
         {
             return context.Navigator != null
@@ -416,7 +454,10 @@ namespace BannerlordAccess.Narration
                     }
                 },
                 popupOutcomeAt: index => index < prefix ? null : inner?.PopupOutcomeAt?.Invoke(index - prefix),
-                detailsAt: index => index < prefix ? null : inner?.DetailsAt?.Invoke(index - prefix));
+                detailsAt: index => index < prefix ? null : inner?.DetailsAt?.Invoke(index - prefix),
+                marksAt: inner?.MarksAt == null
+                    ? (Func<int, RowMarks>?)null
+                    : index => index < prefix ? RowMarks.None : inner.MarksAt(index - prefix));
         }
 
         /// <summary>

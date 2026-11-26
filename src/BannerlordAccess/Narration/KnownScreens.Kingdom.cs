@@ -210,7 +210,7 @@ namespace BannerlordAccess.Narration
                 // proposable ones in propose mode (ExecuteSwitchMode toggles).
                 bool proposeMode = ReflectionAccess.ReadProperty<bool>(tab, "IsInProposeMode", log);
                 string countText = Text(tab, proposeMode ? "NumOfOtherPoliciesText" : "NumOfActivePoliciesText");
-                rows.Add(new PanelRow(text: () => $"{Text(tab, "CurrentActiveModeText")} {countText}".Trim()));
+                rows.Add(PanelRow.Heading(() => $"{Text(tab, "CurrentActiveModeText")} {countText}".Trim()));
                 foreach (object policy in ReflectionAccess.ReadList(tab, proposeMode ? "OtherPolicies" : "ActivePolicies", log))
                 {
                     object item = policy;
@@ -316,8 +316,8 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                rows.Add(new PanelRow(
-                    text: () => $"{Text(tab, "PlayerWarsText")} {Text(tab, "NumOfPlayerWarsText")}".Trim()));
+                rows.Add(PanelRow.Heading(
+                    () => $"{Text(tab, "PlayerWarsText")} {Text(tab, "NumOfPlayerWarsText")}".Trim()));
                 foreach (object war in ReflectionAccess.ReadList(tab, "PlayerWars", log))
                 {
                     object item = war;
@@ -345,8 +345,8 @@ namespace BannerlordAccess.Narration
                         item: () => item));
                 }
 
-                rows.Add(new PanelRow(
-                    text: () => $"{Text(tab, "PlayerTrucesText")} {Text(tab, "NumOfPlayerTrucesText")}".Trim()));
+                rows.Add(PanelRow.Heading(
+                    () => $"{Text(tab, "PlayerTrucesText")} {Text(tab, "NumOfPlayerTrucesText")}".Trim()));
                 foreach (object truce in ReflectionAccess.ReadList(tab, "PlayerTruces", log))
                 {
                     object item = truce;
@@ -614,7 +614,7 @@ namespace BannerlordAccess.Narration
             void AddPartyRows(List<PanelRow> rows, string listProperty, string header)
             {
                 var parties = ReflectionAccess.ReadList(viewModel, listProperty, log);
-                rows.Add(new PanelRow(text: () => $"{header}: {parties.Count}"));
+                rows.Add(PanelRow.Heading(() => $"{header}: {parties.Count}"));
                 foreach (object party in parties)
                 {
                     object item = party;

@@ -113,6 +113,26 @@ namespace BannerlordAccess.Tests.Narration
                 source.TextAt(0));
         }
 
+        /// <summary>
+        /// Round 95: each roster's first row names the roster, and is where the heading
+        /// key stops; the rows read as they always did.
+        /// </summary>
+        [Fact]
+        public void EachRostersFirstRowIsAStopForTheHeadingKey()
+        {
+            var screen = new FakePartyScreen();
+            screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 4));
+            screen.OtherPartyPrisoners.Add(new FakePartyRow("Sea Raider", 2));
+            screen.MainPartyTroops.Add(new FakePartyRow("Imperial Recruit", 21));
+
+            var source = KnownScreens.CreatePartyRosterSource(screen, _log)!;
+
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(0));
+            Assert.Equal(RowMarks.None, source.MarksAt!(1));
+            Assert.Equal(RowMarks.SectionStart, source.MarksAt!(2));
+            Assert.StartsWith("Your troops: Imperial Recruit", source.TextAt(2));
+        }
+
         [Fact]
         public void TroopRowNamesBothUpgradePaths()
         {

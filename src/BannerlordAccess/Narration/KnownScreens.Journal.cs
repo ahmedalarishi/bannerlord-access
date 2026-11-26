@@ -108,6 +108,23 @@ namespace BannerlordAccess.Narration
                 },
                 isDisabledAt: _ => false,
                 isHiddenAt: _ => false,
+                // Round 95: a quest opens its log on Right ("submenu"), and the first
+                // quest of each part names the part, a stop for the heading key.
+                marksAt: index =>
+                {
+                    if (currentQuest != null)
+                    {
+                        return RowMarks.None;
+                    }
+
+                    var quests = QuestsFlat();
+                    if (index < 0 || index >= quests.Count)
+                    {
+                        return RowMarks.None;
+                    }
+
+                    return quests[index].First ? RowMarks.Submenu | RowMarks.SectionStart : RowMarks.Submenu;
+                },
                 activateAt: index =>
                 {
                     if (currentQuest != null)
@@ -247,6 +264,8 @@ namespace BannerlordAccess.Narration
                 },
                 isDisabledAt: _ => false,
                 isHiddenAt: _ => false,
+                // Round 95: a campaign opens its saves on Right ("submenu").
+                marksAt: _ => currentGroup == null ? RowMarks.Submenu : RowMarks.None,
                 activateAt: index =>
                 {
                     // Space: at save level, the row's own load/overwrite flow (it shows the

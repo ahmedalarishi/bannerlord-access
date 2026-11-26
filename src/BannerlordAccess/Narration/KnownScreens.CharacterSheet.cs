@@ -201,7 +201,7 @@ namespace BannerlordAccess.Narration
                     }
 
                     var perks = ItemsOf(drilledSkill, "Perks");
-                    flat.Add((perks.Count == 0 ? "Perks, none" : "Perks", null, "info"));
+                    flat.Add((perks.Count == 0 ? "Perks, none" : "Perks", null, "heading"));
                     foreach (object perk in perks)
                     {
                         flat.Add((null, perk, "perk"));
@@ -236,7 +236,7 @@ namespace BannerlordAccess.Narration
                     $"Attribute points: {ReflectionAccess.ReadProperty<int>(hero, "UnspentAttributePoints", log)}",
                     null, "info"));
 
-                flat.Add(("Attributes", null, "info"));
+                flat.Add(("Attributes", null, "heading"));
                 foreach (object attribute in ItemsOf(hero, "Attributes"))
                 {
                     flat.Add((null, attribute, "attribute"));
@@ -244,13 +244,13 @@ namespace BannerlordAccess.Narration
 
                 string skillsHeader = ReflectionAccess.ReadProperty<string>(viewModel, "SkillsText", log)
                     ?? "Skills";
-                flat.Add((string.IsNullOrWhiteSpace(skillsHeader) ? "Skills" : skillsHeader, null, "info"));
+                flat.Add((string.IsNullOrWhiteSpace(skillsHeader) ? "Skills" : skillsHeader, null, "heading"));
                 foreach (object skill in ItemsOf(hero, "Skills"))
                 {
                     flat.Add((null, skill, "skillRow"));
                 }
 
-                flat.Add(("Character", null, "info"));
+                flat.Add(("Character", null, "heading"));
                 foreach (object stat in ItemsOf(hero, "CharacterStats"))
                 {
                     string definition = ReflectionAccess.ReadProperty<string>(stat, "Definition", log)
@@ -262,7 +262,7 @@ namespace BannerlordAccess.Narration
                 }
 
                 var traits = ItemsOf(hero, "Traits");
-                flat.Add((traits.Count == 0 ? "Traits, none" : "Traits", null, "info"));
+                flat.Add((traits.Count == 0 ? "Traits, none" : "Traits", null, "heading"));
                 foreach (object trait in traits)
                 {
                     string? row = DescribeTrait(trait, log);
@@ -345,6 +345,26 @@ namespace BannerlordAccess.Narration
                 },
                 isDisabledAt: _ => false,
                 isHiddenAt: _ => false,
+                // Round 95: the section rows are headings, and a skill opens its details
+                // and perks on Right.
+                marksAt: index =>
+                {
+                    var flat = Flatten();
+                    if (index < 0 || index >= flat.Count)
+                    {
+                        return RowMarks.None;
+                    }
+
+                    switch (flat[index].Kind)
+                    {
+                        case "heading":
+                            return RowMarks.Heading;
+                        case "skillRow":
+                            return RowMarks.Submenu;
+                        default:
+                            return RowMarks.None;
+                    }
+                },
                 activateAt: index =>
                 {
                     var flat = Flatten();
