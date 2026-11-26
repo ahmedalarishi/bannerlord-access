@@ -11,10 +11,14 @@ namespace BannerlordAccess.Abstractions
     /// tests never see a game type. Status ("sitting") and Action — what F does, from
     /// the game's own prompt ("Talk", "Sit"), or why it cannot ("busy, come around to
     /// face them"; round 92) — read only while browsing; explanations use the bare
-    /// Name (round 89).
+    /// Name (round 89). Round 95 (the user's ask): the thing the player is using right
+    /// now — their seat, with the game's "Get Up" — and horses, to mount or dismount.
     /// </summary>
     public sealed class NearbyInteractable
     {
+        /// <summary>The id of the entry for the thing the player is using right now (their seat).</summary>
+        public const string CurrentUseId = "current-use";
+
         public NearbyInteractable(
             string id,
             string name,
@@ -26,7 +30,9 @@ namespace BannerlordAccess.Abstractions
             bool isPerson = false,
             float? x = null,
             float? y = null,
-            float? z = null)
+            float? z = null,
+            bool isCurrentUse = false,
+            string? refusal = null)
         {
             Id = id;
             Name = name;
@@ -39,6 +45,8 @@ namespace BannerlordAccess.Abstractions
             X = x;
             Y = y;
             Z = z;
+            IsCurrentUse = isCurrentUse;
+            Refusal = string.IsNullOrWhiteSpace(refusal) ? null : refusal;
         }
 
         public string Id { get; }
@@ -67,6 +75,18 @@ namespace BannerlordAccess.Abstractions
         public float? Y { get; }
 
         public float? Z { get; }
+
+        /// <summary>
+        /// The thing the player is using right now (their seat): F on it is the game's own
+        /// stand-up, so it is handed over while seated like a person is (round 95).
+        /// </summary>
+        public bool IsCurrentUse { get; }
+
+        /// <summary>
+        /// Why F cannot act on this right now, spoken on F in place of acting ("Stop to
+        /// dismount.", a horse beyond the rider's skill); null when F can act (round 95).
+        /// </summary>
+        public string? Refusal { get; }
 
         /// <summary>The browsing line: "Game Host, sitting, Talk" — each part said once.</summary>
         public string DisplayName => FocusPromptComposer.JoinParts(new[] { Name, Status, Action }) ?? Name;

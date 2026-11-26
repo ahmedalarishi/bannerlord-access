@@ -492,6 +492,7 @@ namespace BannerlordAccess.Narration
                 case NavTargetCategories.Objects: return 2;
                 case NavTargetCategories.Items: return 3;
                 case NavTargetCategories.Characters: return 4;
+                case NavTargetCategories.Mounts: return 5;
                 default: return 5;
             }
         }

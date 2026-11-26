@@ -340,6 +340,21 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Items: 2 targets.", _reader.Announced.Last().Text);
         }
 
+        // Round 95: riderless horses get their own category, after the characters.
+        [Fact]
+        public void MountsRankAfterCharacters()
+        {
+            AddThreeTargets();
+            _source.Targets.Add(new NavTarget("agent:4", "Townsman", 0f, 6f, 0f, NavTargetCategories.Characters));
+            _source.Targets.Add(new NavTarget("agent:9", "Sumpter Horse", 0f, 3f, 0f, NavTargetCategories.Mounts));
+            var navigator = CreateNavigator();
+
+            navigator.CycleCategoryNext();
+            Assert.Equal("Characters: 1 target.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryNext();
+            Assert.Equal("Mounts: 1 target.", _reader.Announced.Last().Text);
+        }
+
         [Fact]
         public void CategoryCyclePreviousWrapsBackward()
         {

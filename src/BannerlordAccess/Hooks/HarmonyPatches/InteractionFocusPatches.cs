@@ -26,13 +26,18 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     /// board game needs exactly that: the host offers a game only to a player already
     /// seated at the board. So while seated in such a seat, a person the ring chose is
     /// handed over; anything else leaves F to the game's own stand-up.
+    /// Round 95: the seat itself, chosen for its "Get Up", is handed over too. With a
+    /// thing in focus that is not a person, FocusStateCheckTick stops the use — the
+    /// stand-up — even when the crosshair rests on someone F would otherwise talk to.
+    /// A horse is handed over like a person: Agent.OnUse mounts or dismounts.
     /// </summary>
     [HarmonyPatch(typeof(MissionMainAgentInteractionComponent), nameof(MissionMainAgentInteractionComponent.FocusStateCheckTick))]
     internal static class InteractionFocusPatches
     {
         /// <summary>
         /// Set by the mission behavior: the live ring choice for this F press, or null.
-        /// The argument asks for people only (the player is seated where talking works).
+        /// The argument says the player is seated where talking works: only a person or
+        /// the seat itself is handed over then.
         /// </summary>
         internal static Func<bool, NearbyInteractable?>? ChoiceProvider;
 

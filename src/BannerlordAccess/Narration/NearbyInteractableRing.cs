@@ -16,6 +16,9 @@ namespace BannerlordAccess.Narration
     /// the bracket list (YieldToTarget) drops the choice made here and lets the bracket
     /// target act once it is within reach; a step here takes F back. TakeForInteractKey
     /// is the one place that decides what the F press acts on.
+    /// Round 95 (the user's ask): seated, the list offers the player's own seat with the
+    /// game's "Get Up"; horses are offered to mount and dismount; a listed thing F
+    /// cannot act on right now says why instead.
     /// </summary>
     public sealed class NearbyInteractableRing
     {
@@ -75,6 +78,18 @@ namespace BannerlordAccess.Narration
             ChosenName = null;
         }
 
+        /// <summary>Drops the choice when it is this entry (the seat the player just left by other means).</summary>
+        public void Forget(string id)
+        {
+            if (_chosenId == id)
+            {
+                Clear();
+            }
+        }
+
+        /// <summary>The line for a choice that left reach before F was pressed.</summary>
+        public static string NoLongerInReach(string name) => $"{name} is no longer in reach.";
+
         /// <summary>True while the bracket list spoke last: its target is what F acts on once in reach.</summary>
         public bool TargetClaims => _targetClaims;
 
@@ -93,15 +108,17 @@ namespace BannerlordAccess.Narration
         /// What the F press acts on, taken once: the choice made here when this list
         /// spoke last, else the bracket target when that list spoke last and the target
         /// is within reach right now. Null leaves F to the game. A choice made here that
-        /// has left reach is gone, and its name comes back for the spoken explanation; a
-        /// bracket target out of reach keeps its claim for when the player arrives.
-        /// Seated (peopleOnly) only a person is handed over; anything else stays as it
-        /// is and the press is the game's own stand-up (round 89).
+        /// has left reach is gone, and the explanation says so; a bracket target out of
+        /// reach keeps its claim for when the player arrives. Seated, only a person or
+        /// the seat itself is handed over (the game talks from a chair, or stands the
+        /// player up; rounds 89 and 95); anything else stays as it is and the press is
+        /// the game's own stand-up. A thing F cannot act on right now hands nothing
+        /// over: its reason is the explanation, and it stays chosen for when it can.
         /// </summary>
         public NearbyInteractable? TakeForInteractKey(
-            bool peopleOnly, NavTarget? selectedTarget, out string? lostChoiceName)
+            bool seated, NavTarget? selectedTarget, out string? explanation)
         {
-            lostChoiceName = null;
+            explanation = null;
             if (_chosenId != null)
             {
                 string? name = ChosenName;
@@ -109,12 +126,18 @@ namespace BannerlordAccess.Narration
                 if (choice == null)
                 {
                     Clear();
-                    lostChoiceName = name;
+                    explanation = name == null ? null : NoLongerInReach(name);
                     return null;
                 }
 
-                if (peopleOnly && !choice.IsPerson)
+                if (seated && !choice.IsPerson && !choice.IsCurrentUse)
                 {
+                    return null;
+                }
+
+                if (choice.Refusal != null)
+                {
+                    explanation = choice.Refusal;
                     return null;
                 }
 
@@ -128,8 +151,14 @@ namespace BannerlordAccess.Narration
             }
 
             NearbyInteractable? match = Find(selectedTarget, _gather());
-            if (match == null || (peopleOnly && !match.IsPerson))
+            if (match == null || (seated && !match.IsPerson && !match.IsCurrentUse))
             {
+                return null;
+            }
+
+            if (match.Refusal != null)
+            {
+                explanation = match.Refusal;
                 return null;
             }
 

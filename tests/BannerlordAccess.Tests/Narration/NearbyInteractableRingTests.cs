@@ -139,7 +139,7 @@ namespace BannerlordAccess.Tests.Narration
             _nearby = new List<NearbyInteractable> { Person("agent:12", "Game Host", 1.1f) };
 
             NearbyInteractable? taken = ring.TakeForInteractKey(
-                peopleOnly: false, Target("agent:12", "Game Host"), out string? lost);
+                seated: false, Target("agent:12", "Game Host"), out string? lost);
 
             Assert.Equal("agent:12", taken!.Id);
             Assert.Null(lost);
@@ -153,11 +153,11 @@ namespace BannerlordAccess.Tests.Narration
             ring.YieldToTarget();
             NavTarget host = Target("agent:12", "Game Host");
 
-            Assert.Null(ring.TakeForInteractKey(peopleOnly: false, host, out string? lost));
+            Assert.Null(ring.TakeForInteractKey(seated: false, host, out string? lost));
             Assert.Null(lost);
 
             _nearby = new List<NearbyInteractable> { Person("agent:12", "Game Host", 1.4f) };
-            Assert.Equal("agent:12", ring.TakeForInteractKey(peopleOnly: false, host, out _)!.Id);
+            Assert.Equal("agent:12", ring.TakeForInteractKey(seated: false, host, out _)!.Id);
         }
 
         [Fact]
@@ -168,8 +168,8 @@ namespace BannerlordAccess.Tests.Narration
             ring.YieldToTarget();
             NavTarget host = Target("agent:12", "Game Host");
 
-            Assert.NotNull(ring.TakeForInteractKey(peopleOnly: false, host, out _));
-            Assert.Null(ring.TakeForInteractKey(peopleOnly: false, host, out _));
+            Assert.NotNull(ring.TakeForInteractKey(seated: false, host, out _));
+            Assert.Null(ring.TakeForInteractKey(seated: false, host, out _));
         }
 
         [Fact]
@@ -177,7 +177,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _nearby = new List<NearbyInteractable> { Person("agent:12", "Game Host", 1.4f) };
 
-            Assert.Null(Ring().TakeForInteractKey(peopleOnly: false, Target("agent:12", "Game Host"), out _));
+            Assert.Null(Ring().TakeForInteractKey(seated: false, Target("agent:12", "Game Host"), out _));
         }
 
         [Fact]
@@ -193,7 +193,7 @@ namespace BannerlordAccess.Tests.Narration
             ring.Next();
 
             NearbyInteractable? taken = ring.TakeForInteractKey(
-                peopleOnly: false, Target("agent:12", "Game Host"), out _);
+                seated: false, Target("agent:12", "Game Host"), out _);
 
             Assert.Equal("Chair", taken!.Name);
         }
@@ -214,7 +214,7 @@ namespace BannerlordAccess.Tests.Narration
             ring.YieldToTarget();
 
             NearbyInteractable? taken = ring.TakeForInteractKey(
-                peopleOnly: false,
+                seated: false,
                 new NavTarget("chair:10:5:1", "Board game seat", 10.2f, 5.1f, 1.0f, NavTargetCategories.Objects),
                 out _);
 
@@ -232,11 +232,11 @@ namespace BannerlordAccess.Tests.Narration
             ring.YieldToTarget();
 
             Assert.Null(ring.TakeForInteractKey(
-                peopleOnly: false,
+                seated: false,
                 new NavTarget("chair:6:9:1", "Chair", 6.0f, 9.0f, 1.0f, NavTargetCategories.Objects),
                 out _));
             Assert.Null(ring.TakeForInteractKey(
-                peopleOnly: false,
+                seated: false,
                 new NavTarget("chair:4:9:4", "Chair", 4.0f, 9.0f, 4.0f, NavTargetCategories.Objects),
                 out _));
         }
@@ -253,17 +253,17 @@ namespace BannerlordAccess.Tests.Narration
 
             NearbyInteractableRing ring = Ring();
             ring.Next();
-            Assert.Null(ring.TakeForInteractKey(peopleOnly: true, null, out string? lost));
+            Assert.Null(ring.TakeForInteractKey(seated: true, null, out string? lost));
             Assert.Null(lost);
             Assert.True(ring.HasChoice);
 
             ring.YieldToTarget();
             Assert.Null(ring.TakeForInteractKey(
-                peopleOnly: true,
+                seated: true,
                 new NavTarget("chair:4:9:1", "Chair", 4.0f, 9.0f, 1.0f, NavTargetCategories.Objects),
                 out _));
             Assert.Equal("agent:12", ring.TakeForInteractKey(
-                peopleOnly: true, Target("agent:12", "Game Host"), out _)!.Id);
+                seated: true, Target("agent:12", "Game Host"), out _)!.Id);
         }
 
         [Fact]
@@ -274,10 +274,97 @@ namespace BannerlordAccess.Tests.Narration
             ring.Next();
             _nearby = new List<NearbyInteractable>();
 
-            Assert.Null(ring.TakeForInteractKey(peopleOnly: false, null, out string? lost));
-            Assert.Equal("Ransom Broker", lost);
-            Assert.Null(ring.TakeForInteractKey(peopleOnly: false, null, out lost));
+            Assert.Null(ring.TakeForInteractKey(seated: false, null, out string? lost));
+            Assert.Equal("Ransom Broker is no longer in reach.", lost);
+            Assert.Null(ring.TakeForInteractKey(seated: false, null, out lost));
             Assert.Null(lost);
+        }
+
+        /// <summary>
+        /// Round 95 (the user's ask): while the player sits, the list offers their own
+        /// seat with the game's "Get Up", and F on it is handed over like a person is, so
+        /// the game's own handler stands them up whatever the camera looks at.
+        /// </summary>
+        [Fact]
+        public void Seated_TheSeatInUseIsHandedOver()
+        {
+            var seat = new NearbyInteractable(
+                NearbyInteractable.CurrentUseId, "Board game seat", 0f, action: "Get Up", isCurrentUse: true);
+            _nearby = new List<NearbyInteractable> { seat, Person("agent:12", "Game Host", 1.4f) };
+            NearbyInteractableRing ring = Ring();
+
+            Assert.Equal("Board game seat, Get Up, 1 of 2", ring.Next());
+            NearbyInteractable? taken = ring.TakeForInteractKey(seated: true, null, out string? explanation);
+
+            Assert.Same(seat, taken);
+            Assert.Null(explanation);
+            Assert.False(ring.HasChoice);
+        }
+
+        /// <summary>
+        /// Standing up by any other way (the game's own F) leaves no stale choice behind:
+        /// the seat entry is forgotten, anything else chosen stays.
+        /// </summary>
+        [Fact]
+        public void ForgettingAnEntryDropsOnlyThatChoice()
+        {
+            _nearby = new List<NearbyInteractable>
+            {
+                new NearbyInteractable(NearbyInteractable.CurrentUseId, "Chair", 0f, action: "Get Up", isCurrentUse: true),
+                Person("agent:12", "Game Host", 1.4f),
+            };
+            NearbyInteractableRing ring = Ring();
+            ring.Next();
+
+            ring.Forget("agent:12");
+            Assert.True(ring.HasChoice);
+
+            ring.Forget(NearbyInteractable.CurrentUseId);
+            Assert.False(ring.HasChoice);
+            Assert.Null(ring.ChosenName);
+        }
+
+        /// <summary>
+        /// A listed thing F cannot act on right now (a moving horse cannot be dismounted;
+        /// a horse beyond the rider's skill cannot be mounted) says why on F, nothing is
+        /// handed to the game, and the choice stays for when it becomes possible.
+        /// </summary>
+        [Fact]
+        public void AChoiceThatCannotActNow_SpeaksItsReason_AndStaysChosen()
+        {
+            _nearby = new List<NearbyInteractable>
+            {
+                new NearbyInteractable("agent:3", "Sumpter Horse", 0f, action: "stop to dismount", refusal: "Stop to dismount."),
+            };
+            NearbyInteractableRing ring = Ring();
+            Assert.Equal("Sumpter Horse, stop to dismount, 1 of 1", ring.Next());
+
+            Assert.Null(ring.TakeForInteractKey(seated: false, null, out string? explanation));
+            Assert.Equal("Stop to dismount.", explanation);
+            Assert.True(ring.HasChoice);
+
+            _nearby = new List<NearbyInteractable> { new NearbyInteractable("agent:3", "Sumpter Horse", 0f, action: "Dismount") };
+            Assert.Equal("agent:3", ring.TakeForInteractKey(seated: false, null, out explanation)!.Id);
+            Assert.Null(explanation);
+        }
+
+        [Fact]
+        public void ABracketTargetThatCannotActNow_SpeaksItsReason_AndKeepsItsClaim()
+        {
+            _nearby = new List<NearbyInteractable>
+            {
+                new NearbyInteractable(
+                    "agent:9", "Aserai Horse", 1.2f,
+                    action: "Riding Skill Not Adequate To Mount",
+                    refusal: "Aserai Horse, Riding Skill Not Adequate To Mount"),
+            };
+            NearbyInteractableRing ring = Ring();
+            ring.YieldToTarget();
+            var horse = new NavTarget("agent:9", "Aserai Horse", 0f, 0f, 0f, NavTargetCategories.Mounts);
+
+            Assert.Null(ring.TakeForInteractKey(seated: false, horse, out string? explanation));
+            Assert.Equal("Aserai Horse, Riding Skill Not Adequate To Mount", explanation);
+            Assert.True(ring.TargetClaims);
         }
 
         [Fact]
@@ -287,8 +374,8 @@ namespace BannerlordAccess.Tests.Narration
             NearbyInteractableRing ring = Ring();
             ring.Next();
 
-            Assert.Equal("agent:7", ring.TakeForInteractKey(peopleOnly: false, null, out _)!.Id);
-            Assert.Null(ring.TakeForInteractKey(peopleOnly: false, null, out _));
+            Assert.Equal("agent:7", ring.TakeForInteractKey(seated: false, null, out _)!.Id);
+            Assert.Null(ring.TakeForInteractKey(seated: false, null, out _));
         }
 
         private static NearbyInteractable Person(string id, string name, float meters) =>

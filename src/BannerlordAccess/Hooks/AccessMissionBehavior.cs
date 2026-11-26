@@ -91,7 +91,8 @@ namespace BannerlordAccess.Hooks
         private NearbyInteractableRing? _ring;
         private Func<bool, NearbyInteractable?>? _choiceProvider;
         private IFocusable? _handoffFocusable;
-        private string? _lostChoiceName;
+        private string? _interactExplanation;
+        private bool _mountFailureLogged;
         private bool _ringFailureLogged;
 
         public AccessMissionBehavior(
@@ -229,6 +230,7 @@ namespace BannerlordAccess.Hooks
                     new ChairNavTargetSource(_log),
                     new ItemNavTargetSource(_log),
                     new CharacterNavTargetSource(_log),
+                    new MountNavTargetSource(),
                     new QuestMarkerNavTargetSource(
                         () => SubModule.Coordinator?.TryGetCompanionViewModel(
                             BannerlordAccess.Narration.KnownScreens.NameMarkerCompanion),
@@ -350,6 +352,10 @@ namespace BannerlordAccess.Hooks
                     // The press that released it is still this frame's F: the mod's own
                     // F paths yield for a moment (round 87, the re-sit).
                     _standUpGrace.Note(Mission.Current?.CurrentTime ?? 0f);
+
+                    // The nearby list's "Get Up" entry was this very object: a choice left
+                    // on it must not answer a later F with "no longer in reach".
+                    _ring?.Forget(NearbyInteractable.CurrentUseId);
                 }
 
                 if (kind == ChairUsePointTypeName)
@@ -363,6 +369,49 @@ namespace BannerlordAccess.Hooks
                 {
                     _objectUseFailureLogged = true;
                     _log.Error("Object-use narration failed (further failures suppressed).", exception);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Mounting and dismounting, spoken (round 95): the sighted player sees the
+        /// animation, and the game says nothing. Mission.OnAgentMount and OnAgentDismount
+        /// carry the rider (decompile-verified v1.5.7); being thrown off reads the same
+        /// "Dismounted.".
+        /// </summary>
+        public override void OnAgentMount(Agent agent)
+        {
+            base.OnAgentMount(agent);
+            AnnounceMountChange(agent, mounted: true);
+        }
+
+        public override void OnAgentDismount(Agent agent)
+        {
+            base.OnAgentDismount(agent);
+            AnnounceMountChange(agent, mounted: false);
+        }
+
+        private void AnnounceMountChange(Agent? agent, bool mounted)
+        {
+            try
+            {
+                if (agent == null || !agent.IsMainAgent)
+                {
+                    return;
+                }
+
+                string? mount = mounted ? agent.MountAgent?.Name : null;
+                string line = !mounted ? "Dismounted."
+                    : string.IsNullOrWhiteSpace(mount) ? "Mounted." : $"Mounted {mount}.";
+                _log.Debug($"Player {(mounted ? "mounted" : "dismounted")}: {mount ?? "no name"}.");
+                _screenReader.Announce(line, AnnouncementPriority.Normal);
+            }
+            catch (Exception exception)
+            {
+                if (!_mountFailureLogged)
+                {
+                    _mountFailureLogged = true;
+                    _log.Error("Mount narration failed (further failures suppressed).", exception);
                 }
             }
         }
@@ -965,8 +1014,9 @@ namespace BannerlordAccess.Hooks
         /// </summary>
         private void AnnounceSeatedMovement(Agent player)
         {
-            bool seated = player.IsSitting()
-                || player.CurrentlyUsedGameObject?.GetType().Name == ChairUsePointTypeName;
+            // A rider is not seated in this sense: the horse moves on those keys.
+            bool seated = player.MountAgent == null
+                && (player.IsSitting() || player.CurrentlyUsedGameObject?.GetType().Name == ChairUsePointTypeName);
             bool movementInput = player.MovementInputVector.IsNonZero()
                 || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.W)
                 || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.A)
@@ -1267,12 +1317,13 @@ namespace BannerlordAccess.Hooks
 
             // Before the stand-up grace: a seated F whose ring choice had lapsed stands the
             // player up in the game's own tick, ahead of this one — the explanation still
-            // belongs to this press, not the next.
-            if (_lostChoiceName != null)
+            // belongs to this press, not the next. A choice F cannot act on right now
+            // ("Stop to dismount.") is explained the same way.
+            if (_interactExplanation != null)
             {
-                string lost = _lostChoiceName;
-                _lostChoiceName = null;
-                _screenReader.Announce($"{lost} is no longer in reach.", AnnouncementPriority.Normal);
+                string explanation = _interactExplanation;
+                _interactExplanation = null;
+                _screenReader.Announce(explanation, AnnouncementPriority.Normal);
                 return;
             }
 
@@ -1334,11 +1385,11 @@ namespace BannerlordAccess.Hooks
         /// </summary>
         private void AnnounceSeatedInteractKey(Agent player)
         {
-            if (_lostChoiceName != null)
+            if (_interactExplanation != null)
             {
-                string lost = _lostChoiceName;
-                _lostChoiceName = null;
-                _screenReader.Announce($"{lost} is no longer in reach.", AnnouncementPriority.Normal);
+                string explanation = _interactExplanation;
+                _interactExplanation = null;
+                _screenReader.Announce(explanation, AnnouncementPriority.Normal);
                 return;
             }
 
@@ -1415,11 +1466,13 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>
         /// The focus prefix's read on the F press: the live choice, consumed, or null —
-        /// a choice that has since left reach is remembered for the spoken explanation.
-        /// Seated (peopleOnly), only a person is handed over; any other choice stays
-        /// standing and the press is the game's own stand-up (round 89).
+        /// a choice that has since left reach, or one F cannot act on right now, leaves
+        /// its explanation for this press. Seated, only a person or the seat itself is
+        /// handed over (the game talks from a chair, or stands the player up); any other
+        /// choice stays standing and the press is the game's own stand-up (rounds 89
+        /// and 95).
         /// </summary>
-        private NearbyInteractable? TakeChoiceForInteractKey(bool peopleOnly)
+        private NearbyInteractable? TakeChoiceForInteractKey(bool seated)
         {
             if (_ring == null)
             {
@@ -1431,10 +1484,10 @@ namespace BannerlordAccess.Hooks
             // read when that list spoke last.
             bool fromBrackets = !_ring.HasChoice && _ring.TargetClaims;
             NearbyInteractable? choice = _ring.TakeForInteractKey(
-                peopleOnly, fromBrackets ? _navigator?.SelectedTarget : null, out string? lost);
-            if (lost != null)
+                seated, fromBrackets ? _navigator?.SelectedTarget : null, out string? explanation);
+            if (explanation != null)
             {
-                _lostChoiceName = lost;
+                _interactExplanation = explanation;
             }
 
             if (choice == null)

@@ -14,6 +14,9 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>Sittable objects the player can use — chairs, benches, the board game's seat (round 77).</summary>
         public const string Objects = "Objects";
+
+        /// <summary>Riderless horses and other mounts, to walk to and mount (round 95).</summary>
+        public const string Mounts = "Mounts";
     }
 
     /// <summary>

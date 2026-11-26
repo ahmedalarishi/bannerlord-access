@@ -54,16 +54,20 @@ namespace BannerlordAccess.Abstractions.Adapters
             return entity.IsValid ? entity.GetFirstScriptOfType<UsableMachine>() : null;
         }
 
-        /// <summary>The mod's name for a seat or a door; null for every other machine (the game's prompt names it).</summary>
-        public static string? Describe(UsableMachine machine, Agent? player, LogService log)
+        /// <summary>
+        /// The mod's name for a seat or a door; null for every other machine (the game's
+        /// prompt names it). The seat the player sits in is listed without its occupancy
+        /// ("Board game seat, Get Up", not "occupied by you").
+        /// </summary>
+        public static string? Describe(UsableMachine machine, Agent? player, LogService log, bool withOccupancy = true)
         {
             if (IsChair(machine))
             {
                 return SceneObjectWords.DescribeChair(
                     machine.GetDescriptionText(machine.GameEntity, player)?.ToString(),
                     HasTagInAncestry(machine.GameEntity, BoardGamePlayerSeatTag),
-                    Occupant(machine),
-                    IsReserved(machine));
+                    withOccupancy ? Occupant(machine) : null,
+                    withOccupancy && IsReserved(machine));
             }
 
             return IsPassage(machine) ? PassageNavTargetSource.DescribePassage(machine, player, log) : null;
