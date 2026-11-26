@@ -299,6 +299,43 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 96: an overlay session is the screen an overlay becomes while one of its
+        /// flags is up (the game's event log, opened in full), so it belongs to an
+        /// overlay, is validated like any screen, and lets the overlay itself go without
+        /// a composer.
+        /// </summary>
+        [Fact]
+        public void AnOverlaySessionBelongsToAnOverlay_AndIsValidatedItself()
+        {
+            var session = new ScreenDescriptor("Event log") { SessionClosedAnnouncement = "Event log closed." };
+            var overlay = new ScreenDescriptor("Chat log")
+            {
+                IsOverlay = true,
+                OverlaySession = ("IsInspectingMessages", session),
+            };
+            Assert.Empty(Problems(overlay));
+
+            var notAnOverlay = ListScreen();
+            notAnOverlay.OverlaySession = ("IsInspectingMessages", session);
+            Assert.Contains(Problems(notAnOverlay), p => p.Contains("OverlaySession"));
+
+            var broken = new ScreenDescriptor("Chat log")
+            {
+                IsOverlay = true,
+                OverlaySession = ("IsInspectingMessages", new ScreenDescriptor("Event log") { ItemTextProperty = "ChatLine" }),
+            };
+            Assert.Contains(Problems(broken), p => p.StartsWith("OverlaySession: "));
+        }
+
+        [Fact]
+        public void ASessionCloseLineBelongsToTheSessionsOwnDescriptor()
+        {
+            var overlay = new ScreenDescriptor("Hint") { IsOverlay = true, OverlayComposer = (vm, log) => "Hint." };
+            overlay.SessionClosedAnnouncement = "Closed.";
+            Assert.Contains(Problems(overlay), p => p.Contains("SessionClosedAnnouncement"));
+        }
+
+        /// <summary>
         /// Round 94: a screen without a spoken name is named by its own text, so it must
         /// declare some; and message muting belongs to the screens on the stack.
         /// </summary>

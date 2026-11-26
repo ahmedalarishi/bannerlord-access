@@ -23,7 +23,8 @@ namespace BannerlordAccess.Narration
             return descriptor != null
                 && (descriptor.ReannounceOnPropertyChange.Count > 0
                     || descriptor.TextEchoProperty != null
-                    || descriptor.AutoPopups != null);
+                    || descriptor.AutoPopups != null
+                    || descriptor.OverlaySession != null);
         }
 
         /// <summary>
@@ -61,6 +62,13 @@ namespace BannerlordAccess.Narration
                 if (!ReferenceEquals(overlay.ViewModel, viewModel))
                 {
                     continue;
+                }
+
+                // An overlay's session takes the change first: the flag opens it, and
+                // while it is up the change is its own (typed text, declared content).
+                if (HandleOverlaySessionChange(overlay, propertyName))
+                {
+                    return;
                 }
 
                 if (IsDeclaredChange(overlay.Descriptor, propertyName))

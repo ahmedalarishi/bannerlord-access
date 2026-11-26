@@ -242,6 +242,24 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public bool SuppressBareAlternateAction { get; set; }
 
+        /// <summary>
+        /// An overlay that becomes a screen of its own while one of its flags is up
+        /// (round 96: the game's event log, a view model loaded once at start and never
+        /// on the screen stack, which takes the keyboard while it is opened in full).
+        /// While the named bool property of the overlay's view model reads true, the
+        /// session descriptor stands on the stack over that same view model: it
+        /// introduces itself, takes the arrows, and by being in charge keeps the mission
+        /// and map keys quiet. Its life is the flag.
+        /// </summary>
+        public (string VisibleProperty, ScreenDescriptor Descriptor)? OverlaySession { get; set; }
+
+        /// <summary>
+        /// On an overlay session's descriptor: what is said when the session ends, however
+        /// it ends ("Event log closed."). The game closes it on its own keys, and nothing
+        /// else would tell a blind player the keyboard is theirs again.
+        /// </summary>
+        public string? SessionClosedAnnouncement { get; set; }
+
         /// <summary>Number keys 1-9 activate the Nth visible item (conversation answers).</summary>
         public bool DigitItemActivation { get; set; }
 
@@ -619,6 +637,11 @@ namespace BannerlordAccess.Narration
                 Problem("Overlay options need IsOverlay.");
             }
 
+            if (!IsOverlay && OverlaySession != null)
+            {
+                Problem("OverlaySession needs IsOverlay: it is the screen an overlay becomes while its flag is up.");
+            }
+
             if (!IsOverlay && OverlayQuietOnRepeat)
             {
                 Problem("OverlayQuietOnRepeat needs IsOverlay; only an overlay speaks on its own.");
@@ -626,9 +649,14 @@ namespace BannerlordAccess.Narration
 
             if (IsOverlay)
             {
-                if (OverlayComposer == null && OverlayAttachComposer == null)
+                if (OverlayComposer == null && OverlayAttachComposer == null && OverlaySession == null)
                 {
-                    Problem("An overlay with no composer can never speak (OverlayComposer or OverlayAttachComposer).");
+                    Problem("An overlay with no composer can never speak (OverlayComposer, OverlayAttachComposer, or an OverlaySession).");
+                }
+
+                if (SessionClosedAnnouncement != null)
+                {
+                    Problem("SessionClosedAnnouncement belongs on the OverlaySession's own descriptor, not on the overlay.");
                 }
 
                 if ((OverlayModalProperty == null) != (OverlayActivateMethod == null))
@@ -742,6 +770,7 @@ namespace BannerlordAccess.Narration
                     + "(ReannounceOnPropertyChange, TextEchoProperty, or AutoPopups).");
             }
 
+            OverlaySession?.Descriptor.Validate(problems, prefix + "OverlaySession: ");
             ActivationPopupDescriptor?.Validate(problems, prefix + "ActivationPopupDescriptor: ");
             if (AutoPopups != null)
             {

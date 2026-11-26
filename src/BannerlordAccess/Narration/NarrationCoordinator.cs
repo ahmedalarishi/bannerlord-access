@@ -76,6 +76,12 @@ namespace BannerlordAccess.Narration
             public bool IsSearch { get; set; }
 
             /// <summary>
+            /// The screen an overlay became while its flag is up (ScreenDescriptor
+            /// .OverlaySession): it lives as long as the flag and says so when it ends.
+            /// </summary>
+            public bool IsOverlaySession { get; set; }
+
+            /// <summary>
             /// The real search widget holds keyboard focus: the game consumes typing
             /// itself (layout-aware) and its own hotkeys are muted by that focus —
             /// the echo comes from polling the query property instead of key capture.
@@ -445,6 +451,7 @@ namespace BannerlordAccess.Narration
                 // Describe the initial state when the panel arrives with content (empty
                 // composers keep boot-time hosts silent).
                 AnnounceOverlay(entry, "attach", entry.Descriptor.OverlayAttachComposer);
+                TryOpenOverlaySession(entry); // its flag may already be up
                 return; // Overlays never own the stack; afterwards they speak only on changes.
             }
 
@@ -809,6 +816,7 @@ namespace BannerlordAccess.Narration
                     _contexts.RemoveAt(i);
                     _focusOffset = 0;
                     AnnouncePopupClose(dead);
+                    AnnounceSessionClose(dead);
                 }
             }
 

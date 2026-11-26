@@ -322,9 +322,86 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Main menu, the campaign start screen, notices, the options screen, the pause menu, campaign options, the banner editor, and the standard dialogs.</summary>
+        /// <summary>What the event log says after its name when it opens in full.</summary>
+        internal const string EventLogHint = "Down reads the messages, newest first. Enter or Escape closes.";
+
+        /// <summary>
+        /// The event log opened in full (MPChatVM over the single-player prefab
+        /// SPChatLog, decompile- and prefab-verified v1.5.7), in the order a sighted
+        /// player reads it. First the "Combat Log" checkbox the panel shows above the
+        /// messages while the view model's typing flag is up (ToggleCombatLogText,
+        /// IncludeCombatLog, ToggleIncludeCombatLog; its setter also writes the game's
+        /// Report Damage option). Then the message history (MessageHistory of
+        /// MPChatLineVM, up to 250 lines of the bottom-left log), which is read from the
+        /// bottom up on screen, so the newest message comes first here. All read live.
+        /// </summary>
+        internal static ListSource? CreateEventLogSource(object viewModel, Services.LogService log)
+        {
+            string CombatLogLine() => Services.LabelValue.Join(
+                ReflectionAccess.ReadProperty<string>(viewModel, "ToggleCombatLogText", log),
+                ReflectionAccess.ReadProperty<bool>(viewModel, "IncludeCombatLog", log) ? "on" : "off");
+
+            List<PanelRow> Rows()
+            {
+                var rows = new List<PanelRow>();
+                if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsTypingText", log))
+                {
+                    rows.Add(new PanelRow(
+                        CombatLogLine,
+                        activateForResult: () =>
+                        {
+                            ReflectionAccess.TryInvokeParameterlessMethod(viewModel, "ToggleIncludeCombatLog", log);
+                            return CombatLogLine();
+                        }));
+                }
+
+                List<object> lines = ReflectionAccess.ReadList(viewModel, "MessageHistory", log);
+                for (int i = lines.Count - 1; i >= 0; i--)
+                {
+                    object line = lines[i];
+                    rows.Add(new PanelRow(
+                        () => ReflectionAccess.ReadProperty<string>(line, "ChatLine", log) ?? string.Empty,
+                        refusal: () => NoActionHere));
+                }
+
+                return rows;
+            }
+
+            return PanelRow.ToSource(Rows);
+        }
+
         private static void RegisterMenus(ScreenDescriptorRegistry registry)
         {
-            // GauntletInitialScreen.OnInitialize: LoadMovie("InitialScreen", new InitialMenuVM(...))
+            // The game's event log (movie 'SPChatLog' over MPChatVM, a global layer the game
+            // loads once at start; GauntletChatLogView, decompile- and prefab-verified
+            // v1.5.7). It is the bottom-left message log, whose lines the mod speaks as
+            // they arrive. T ("all chat"), Y ("team chat") and a plain Enter open it in
+            // full on the campaign map and in every mission: the whole history on a dark
+            // panel with a scrollbar and a "Combat Log" checkbox, and on the map the note
+            // "Press 'Enter' to hide". Enter or Escape closes it. The two letters differ
+            // only in multiplayer, where the same view model drives a real typing box
+            // (movie 'MPChatLog'); the single-player prefab has no text field at all, so
+            // nothing can be typed there. Opened, the layer takes the whole keyboard
+            // without a sound, which trapped blind players (the character stopped
+            // moving). Round 96 (the user's ask): the overlay becomes a screen while it
+            // is open (IsInspectingMessages, the game's own "is it open" test). It says
+            // what it is, reads the messages on the arrows, keeps the mission and map
+            // keys quiet meanwhile, and says when it has closed. Its name is the game's
+            // own, from the option that switches it off ("Enable Event Log").
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.Multiplayer.MPChatVM",
+                new ScreenDescriptor("Chat log")
+                {
+                    IsOverlay = true,
+                    OverlaySession = ("IsInspectingMessages", new ScreenDescriptor("Event log")
+                    {
+                        AttachHint = EventLogHint,
+                        CustomListSource = CreateEventLogSource,
+                        SuppressEnterActivation = true,
+                        SessionClosedAnnouncement = "Event log closed.",
+                    }),
+                });
+
             registry.Register(
                 "TaleWorlds.MountAndBlade.ViewModelCollection.InitialMenu.InitialMenuVM",
                 new ScreenDescriptor("Main menu")

@@ -42,6 +42,112 @@ namespace BannerlordAccess.Narration
             return false;
         }
 
+        private NarrationContext? FindOverlaySession(OverlayEntry overlay)
+        {
+            foreach (NarrationContext context in _contexts)
+            {
+                if (context.IsOverlaySession && ReferenceEquals(context.ViewModel, overlay.ViewModel))
+                {
+                    return context;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// A change on an overlay that declares a session (round 96). No session up: the
+        /// flag may have just come up, which opens one. A session up: the change is the
+        /// session's, handled as on any screen (declared content re-read, typed text
+        /// echoed), and the overlay itself stays quiet. True when the session took it.
+        /// </summary>
+        private bool HandleOverlaySessionChange(OverlayEntry overlay, string propertyName)
+        {
+            if (overlay.Descriptor.OverlaySession == null)
+            {
+                return false;
+            }
+
+            NarrationContext? session = FindOverlaySession(overlay);
+            if (session == null)
+            {
+                return TryOpenOverlaySession(overlay);
+            }
+
+            if (session.Descriptor.TextEchoProperty != null
+                && string.Equals(session.Descriptor.TextEchoProperty, propertyName, StringComparison.Ordinal))
+            {
+                AnnounceTextEcho(session);
+            }
+            else if (IsDeclaredChange(session.Descriptor, propertyName))
+            {
+                AnnounceChangedContent(session);
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Opens the overlay's session when its flag reads true and none is open: a
+        /// screen over the overlay's own view model, alive exactly as long as the flag
+        /// (the purge then speaks its SessionClosedAnnouncement). It introduces itself
+        /// here, so the per-frame upkeep finds it already announced and in charge.
+        /// </summary>
+        private bool TryOpenOverlaySession(OverlayEntry overlay)
+        {
+            if (overlay.Descriptor.OverlaySession == null || FindOverlaySession(overlay) != null)
+            {
+                return false;
+            }
+
+            (string visibleProperty, ScreenDescriptor sessionDescriptor) = overlay.Descriptor.OverlaySession.Value;
+            object viewModel = overlay.ViewModel;
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, visibleProperty, _log))
+            {
+                return false;
+            }
+
+            Func<bool> overlayAlive = overlay.IsAlive;
+            bool SessionLive() =>
+                ReflectionAccess.Guard(_log, "overlay liveness probe", false, overlayAlive)
+                && ReflectionAccess.ReadProperty<bool>(viewModel, visibleProperty, _log);
+
+            var session = new NarrationContext(viewModel, sessionDescriptor, SessionLive, SessionLive)
+            {
+                IsOverlaySession = true,
+                Announced = true,
+                InCharge = true,
+                SeenAvailable = true,
+            };
+            ListSource? source = sessionDescriptor.CustomListSource != null
+                ? ReflectionAccess.Guard<ListSource?>(_log, "session list source", null,
+                    () => sessionDescriptor.CustomListSource(viewModel, _log))
+                : ViewModelListSourceFactory.TryCreate(viewModel, sessionDescriptor, _log);
+            session.Source = source;
+            session.Navigator = source == null ? null : new ListNavigator(source);
+            SeedTextEchoState(session);
+            _contexts.Add(session);
+            _focusOffset = 0;
+            _log.Info($"Overlay session opened: '{sessionDescriptor.ScreenName}' over '{overlay.Descriptor.ScreenName}'.");
+            _screenReader.Announce(ComposeParts(BuildAttachParts(session)), AnnouncementPriority.High);
+            return true;
+        }
+
+        /// <summary>An overlay session that ended says so: the keyboard is the player's again.</summary>
+        private void AnnounceSessionClose(NarrationContext closed)
+        {
+            if (!closed.IsOverlaySession)
+            {
+                return;
+            }
+
+            _log.Info($"Overlay session closed: '{closed.Descriptor.ScreenName}'.");
+            if (!string.IsNullOrWhiteSpace(closed.Descriptor.SessionClosedAnnouncement))
+            {
+                _screenReader.Announce(closed.Descriptor.SessionClosedAnnouncement!, AnnouncementPriority.Interrupt);
+            }
+        }
+
         /// <summary>Is an overlay with this screen name currently live? (e.g. "Orders".)</summary>
         public bool HasLiveOverlayNamed(string screenName)
         {

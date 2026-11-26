@@ -118,6 +118,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         }
 
+        /// <summary>
+        /// The event log's list is hand-built (KnownScreens.CreateEventLogSource), so its
+        /// reads are not declared on a descriptor; they are listed here instead.
+        /// </summary>
+        [Fact]
+        public void TheEventLogsHandBuiltReadsExistOnTheGamesViewModels()
+        {
+            var problems = new List<string>();
+            void Missing(string what, string name) => problems.Add($"Event log: {what} '{name}' not found.");
+
+            Type? chat = FindType("TaleWorlds.MountAndBlade.ViewModelCollection.Multiplayer.MPChatVM");
+            Type? line = FindType("TaleWorlds.MountAndBlade.ViewModelCollection.Multiplayer.MPChatLineVM");
+            Assert.NotNull(chat);
+            Assert.NotNull(line);
+
+            foreach (string property in new[] { "IsTypingText", "IncludeCombatLog", "ToggleCombatLogText", "MessageHistory" })
+            {
+                CheckPath(chat!, property, "property", Missing);
+            }
+
+            CheckMethod(chat!, "ToggleIncludeCombatLog", "method", Missing);
+            CheckPath(line!, "ChatLine", "line text", Missing);
+
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+
         private Type? FindType(string fullName)
         {
             foreach (Assembly assembly in _gameAssemblies)
@@ -226,6 +252,14 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     CheckPopup(host, property, visible, popup, problems, Missing);
                 }
+            }
+
+            if (descriptor.OverlaySession != null)
+            {
+                // The session speaks over the overlay's own view model.
+                (string visible, ScreenDescriptor session) = descriptor.OverlaySession.Value;
+                CheckPath(host, visible, "session flag", Missing);
+                CheckDescriptor(host, session, problems);
             }
 
             if (descriptor.ListPropertyName != null)

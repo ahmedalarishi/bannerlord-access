@@ -24,7 +24,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var registry = Registered();
 
-            Assert.Equal(55, registry.RegisteredTypeNames.Count);
+            Assert.Equal(56, registry.RegisteredTypeNames.Count);
             Assert.Equal(registry.RegisteredTypeNames.Count, registry.RegisteredTypeNames.Distinct().Count());
         }
 
@@ -53,6 +53,7 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("SandBox.ViewModelCollection.Tournament.TournamentVM", "Tournament")]
         [InlineData("TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.PopUpBaseVM", "Dialog")]
         [InlineData("TaleWorlds.Core.ViewModelCollection.Information.GameNotificationVM", "News")]
+        [InlineData("TaleWorlds.MountAndBlade.ViewModelCollection.Multiplayer.MPChatVM", "Chat log")]
         public void EveryFamilyIsStillRegistered(string typeName, string screenName)
         {
             var registry = Registered();

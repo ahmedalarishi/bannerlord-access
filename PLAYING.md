@@ -278,7 +278,7 @@ formation orders keep working while your troops fight on; personal action keys a
 
 ## Keys to avoid in missions
 
-- T and Y open the game's chat box, which captures the whole keyboard. If your character stops responding, press Escape to close the chat.
+- T, Y and Enter open the game's event log, which holds the whole keyboard until Enter or Escape closes it. It is announced now ("Event log", and "Event log closed." afterwards) and can be read while it is open: see The message log.
 - O makes your character cheer. Ctrl plus O still reads objectives, but in missions the cheer fires too.
 - In campaign missions the game keeps its panel keys live (B banner, C character,
   I inventory, J quests, K kingdom, L clan, N encyclopedia, P party, U fleet). Where
@@ -941,6 +941,27 @@ why a panel key refused ("You cannot open the clan screen right now"), relation
 changes, quest progress notes, and battle notices. These lines are read
 automatically as they appear, without interrupting what you are doing. Pressing
 a refused key repeatedly speaks the refusal once, not once per press.
+
+### Reading the log back: the event log
+
+T, Y or Enter, on the campaign map or while you walk in a scene, opens that log in
+full. The game calls it the event log. You hear "Event log", and then:
+
+- Down and Up read the messages, newest first. End jumps to the oldest, Home back to
+  the top.
+- The first row is the panel's one checkbox, "Combat Log: on" or "off", and Space
+  flips it. It is the same switch as the game's Report Damage option: while it is on,
+  the game writes the damage dealt in fights into the log, and those lines are read
+  as they come, like every other line.
+- Enter or Escape closes it. "Event log closed." tells you the keyboard is yours
+  again: while the log is open the game ignores every other key, so your character
+  does not move and the map does not respond.
+
+Nothing can be typed there in a campaign. T and Y are the multiplayer chat keys, T
+for everyone and Y for your team; in single player both simply open the log, as Enter
+does. If you would rather the three keys did nothing, switch off "Enable Event Log"
+in Options, on the Gameplay tab under User Interface. New messages are still read as
+they arrive, but the game then keeps no history to read back.
 
 ## Event news banners
 
