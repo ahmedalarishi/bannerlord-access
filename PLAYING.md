@@ -944,24 +944,21 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
-- The game's own prompt when you look at things: "Game Host, Talk", "Chair, Sit",
-  "Center, door", an item's actions and amount, a horse; ", busy" only for people
-  you could talk to; F on an item or a horse the game refuses saying the game's
-  reason; nothing spoken about the scene while a conversation or the pause menu is
-  open.
-- Apostrophe and Semicolon saying what F does with each choice ("Chair, Sit",
-  "Game Host, sitting, Talk", "Tavern Keeper, Talk" when you face her), and the
-  reason for someone busy from behind ("Tavern Keeper, busy, come around to face
-  them"); F at her from behind saying "Tavern Keeper is busy. Come around to face
-  them." once, not "busy, busy".
-- Escape in a conversation opening the pause menu, which speaks; closing it returns
-  to the conversation.
-- A greyed-out candidate in the clan's selection popup saying "disabled" and the
-  reason right after the name; Space on it saying only that.
-- From the round before: seats naming who sits on them ("Chair, occupied by
-  Townsman"), and yours saying "occupied by you"; the selection popups other than
-  roles saying "Done." or "Canceled." (Conversations saying "Conversation" once, and
-  the role popup's Enter and Escape words, were confirmed in the field.)
+- The game's own prompt on what you have not looked at yet: an item's actions and
+  amount ("Bodkin Arrows, 23 of 30, Fill"), a horse, "Get Up" on the seat you sit
+  in, ", busy" on someone sitting or working whom you are not facing; F on an item
+  or a horse the game refuses saying the game's reason. (People, seats and doors,
+  and the Apostrophe list saying what F does with each choice, were confirmed in
+  the field.)
+- The Apostrophe reason for someone busy from behind ("Tavern Keeper, busy, come
+  around to face them"), and F at her from behind saying "Tavern Keeper is busy.
+  Come around to face them." once, not "busy, busy".
+- Closing the pause menu over a conversation with "Return to the Game". (Escape
+  opening it, and a greyed-out candidate's reason right after its name, were
+  confirmed in the field.)
+- From the round before: the selection popups other than roles saying "Done." or
+  "Canceled." (Seats naming who sits on them, conversations saying "Conversation"
+  once, and the role popup's Enter and Escape words, were confirmed in the field.)
 - Two rounds back: the clan screen's member, fief, workshop, alley and supporter
   panels, the wage limit, and the governor button. (The party panel with its roles,
   Left back to the same entry, "Create New Party" with its reason, and the board
