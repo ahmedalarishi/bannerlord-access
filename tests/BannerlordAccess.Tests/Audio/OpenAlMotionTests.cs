@@ -189,14 +189,15 @@ namespace BannerlordAccess.Tests.Audio
         [InlineData(256)]
         public void What_many_sounding_voices_cost(int voices)
         {
-            foreach (RenderLayout layout in new[] { RenderLayout.Binaural, RenderLayout.Stereo })
+            foreach (RenderLayout layout in new[] { RenderLayout.Binaural, RenderLayout.BinauralHeadModel, RenderLayout.Stereo })
             {
                 double share = ShareOfACore(layout, voices);
                 _output.WriteLine($"{voices} voices, {layout}: {share:P1} of one processor core ({share * 10:F2} ms for each 10 ms of sound)");
 
                 // Measured in round 102 on the development machine: a sounding voice takes
-                // about 0.4 percent of a core in the binaural rendering and about 0.1 in
-                // plain stereo. The bound is two and a half times the binaural figure, so a
+                // about 0.4 percent of a core with the library's ear data, about 0.25 with
+                // the mod's own (its filters are half as long), and next to nothing in
+                // plain stereo. The bound is two and a half times the largest figure, so a
                 // busy machine does not fail the suite and a real change of cost does.
                 Assert.True(share < voices * 0.01, $"{voices} voices in {layout} take {share:P0} of a core");
             }

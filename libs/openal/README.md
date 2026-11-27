@@ -58,6 +58,10 @@ It pins what the mod's sound depends on and such a file could change:
   the hearing quiz are measured with.
 - `sources = 1024`: a ceiling above any number of voices the mod asks for.
 - `cf_level = 0`: no blending of left and right in the plain stereo rendering.
+- `hrtf-paths`: the folder with the mod's own ear data (`EarData` beside the settings
+  file), followed by a comma. The comma matters: without it the library lists only the
+  files in that folder and drops its own built-in ear data from the list. Which ear data
+  a device renders with is chosen by name when the device is opened.
 
 Two more variables go with it: `ALSOFT_LOGFILE` (the library's own log, `OpenALSoft.log`
 in the same folder) and `ALSOFT_LOGLEVEL = 3`, at which the library says which settings

@@ -25,6 +25,13 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// the tests read the direction of a sound from it on all three axes.
         /// </summary>
         AllDirections,
+
+        /// <summary>
+        /// Two channels, rendered for headphones with the mod's own ear data
+        /// (<c>Audio/HeadModel</c>, written as a file by <c>Audio/EarDataFile</c>): the
+        /// plan's third rendering, to be compared with the library's by ear.
+        /// </summary>
+        BinauralHeadModel,
     }
 
     /// <summary>
@@ -122,6 +129,11 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// <summary>Channels in what <see cref="Render"/> hands back: two, or four for <see cref="RenderLayout.AllDirections"/>.</summary>
         public int Channels => _layout == RenderLayout.AllDirections ? 4 : 2;
 
+        private bool AsksBinaural => _layout == RenderLayout.Binaural || _layout == RenderLayout.BinauralHeadModel;
+
+        /// <summary>The name of the ear data this device asks for, as the library lists it.</summary>
+        private string WantedEarData => _layout == RenderLayout.BinauralHeadModel ? EarDataFile.Name : LibrarySettings.BuiltInEarData;
+
         /// <summary>
         /// Answered without waiting for anything: the game asks this on its own thread, and
         /// an opening under way on another thread holds the lock for most of a second.
@@ -173,7 +185,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                             return null;
                         }
 
-                        _context = alcCreateContext(_device, ContextAttributes());
+                        _context = alcCreateContext(_device, ContextAttributes(AsksBinaural ? FindEarData(WantedEarData) : -1));
                         if (_context == IntPtr.Zero)
                         {
                             int error = alcGetError(_device);
@@ -421,9 +433,44 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         public void Dispose() => Close();
 
-        private int[] ContextAttributes()
+        /// <summary>
+        /// Where in the device's list of ear data the one with this name stands, or -1.
+        /// The device is open and has no context yet.
+        /// </summary>
+        private int FindEarData(string name)
         {
-            int binaural = _layout == RenderLayout.Binaural ? 1 : 0;
+            int count = Integer(ALC_NUM_HRTF_SPECIFIERS_SOFT);
+            for (int i = 0; i < count; i++)
+            {
+                if (string.Equals(Text(alcGetStringiSOFT(_device, ALC_HRTF_SPECIFIER_SOFT, i)), name, StringComparison.Ordinal))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <param name="earData">Where the ear data to render with stands in the device's list, or -1 to leave the choice to the library.</param>
+        private int[] ContextAttributes(int earData)
+        {
+            int[] attributes = BaseAttributes();
+            if (earData < 0)
+            {
+                return attributes;
+            }
+
+            // The list ends with a zero: the choice of ear data goes in before it.
+            var chosen = new int[attributes.Length + 2];
+            Array.Copy(attributes, chosen, attributes.Length - 1);
+            chosen[attributes.Length - 1] = ALC_HRTF_ID_SOFT;
+            chosen[attributes.Length] = earData;
+            return chosen;
+        }
+
+        private int[] BaseAttributes()
+        {
+            int binaural = AsksBinaural ? 1 : 0;
             if (!_intoMemory)
             {
                 // The output mode is forced, not left to what the device says of itself: a
@@ -517,20 +564,25 @@ namespace BannerlordAccess.Abstractions.Adapters
                 int mode = Integer(ALC_OUTPUT_MODE_SOFT);
 
                 var notes = new List<string>();
+                var warnings = new List<string>();
                 bool binaural = binauralStatus == ALC_HRTF_ENABLED_SOFT
                     || binauralStatus == ALC_HRTF_REQUIRED_SOFT
                     || binauralStatus == ALC_HRTF_HEADPHONES_DETECTED_SOFT;
                 if (binaural)
                 {
-                    notes.Add("ear data '" + (Text(alcGetString(_device, ALC_HRTF_SPECIFIER_SOFT)) ?? "unknown") + "'");
+                    string earData = Text(alcGetString(_device, ALC_HRTF_SPECIFIER_SOFT)) ?? "unknown";
+                    notes.Add("ear data '" + earData + "'");
+                    if (AsksBinaural && !string.Equals(earData, WantedEarData, StringComparison.Ordinal))
+                    {
+                        warnings.Add($"the ear data in use is '{earData}', not '{WantedEarData}' as asked");
+                    }
                 }
-                else if (_layout == RenderLayout.Binaural)
+                else if (AsksBinaural)
                 {
                     notes.Add("binaural sound was asked for and not given (status " + binauralStatus + ")");
                 }
 
                 notes.AddRange(VariablesFoundOnThisMachine());
-                var warnings = new List<string>();
                 ReadBackFromTheLibrarysLog(notes, warnings);
                 string rendering = binaural
                     ? "binaural"
@@ -590,8 +642,14 @@ namespace BannerlordAccess.Abstractions.Adapters
                 string settings = Path.Combine(_stateDirectory, LibrarySettings.FileName);
                 string libraryLog = Path.Combine(_stateDirectory, LibrarySettings.LogFileName);
 
+                // The mod's own ear data, in a folder of its own: the settings name that
+                // folder as the only place the library looks for ear data files.
+                string earDataFolder = Path.Combine(_stateDirectory, EarDataFile.FolderName);
+                Directory.CreateDirectory(earDataFolder);
+                File.WriteAllBytes(Path.Combine(earDataFolder, EarDataFile.FileName), EarDataFile.Compose(new HeadModel()));
+
                 // No byte-order mark: the library would read it as part of the first line.
-                File.WriteAllText(settings, LibrarySettings.Compose(), new UTF8Encoding(false));
+                File.WriteAllText(settings, LibrarySettings.Compose(earDataFolder), new UTF8Encoding(false));
                 File.Delete(libraryLog);
 
                 // Level 3 makes the library say which settings files it reads and which
@@ -676,7 +734,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 _log.Warn("The sound library says: " + problem);
             }
 
-            LibraryVerdict verdict = LibraryLog.Judge(_libraryStart, opening, fullBinauralAsked: _layout == RenderLayout.Binaural);
+            LibraryVerdict verdict = LibraryLog.Judge(_libraryStart, opening, fullBinauralAsked: AsksBinaural);
             notes.AddRange(verdict.Notes);
             warnings.AddRange(verdict.Warnings);
         }

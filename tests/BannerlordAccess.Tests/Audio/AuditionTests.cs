@@ -28,13 +28,25 @@ namespace BannerlordAccess.Tests.Audio
         private static readonly IReadOnlyList<Audition> All = Auditions.All(Coding);
         private static readonly ConcurrentDictionary<string, float[]> Rendered = new ConcurrentDictionary<string, float[]>();
 
-        private static RenderLayout Layout(bool binaural) => binaural ? RenderLayout.Binaural : RenderLayout.Stereo;
+        /// <summary>
+        /// The renderings a listener compares, with the folder each is written into: the
+        /// library's own ear data, the mod's own head model, and plain left and right.
+        /// The tests name them by their number (1, 3 and 0), because the type is not public.
+        /// </summary>
+        private static readonly KeyValuePair<string, RenderLayout>[] Renderings =
+        {
+            new KeyValuePair<string, RenderLayout>("binaural", RenderLayout.Binaural),
+            new KeyValuePair<string, RenderLayout>("head model", RenderLayout.BinauralHeadModel),
+            new KeyValuePair<string, RenderLayout>("stereo", RenderLayout.Stereo),
+        };
 
         private static Audition Named(string start) => All.Single(audition => audition.FileName.StartsWith(start, StringComparison.Ordinal));
 
-        private static float[] Render(Audition audition, bool binaural)
+        private static float[] Render(Audition audition, int layout) => Render(audition, (RenderLayout)layout);
+
+        private static float[] Render(Audition audition, RenderLayout layout)
         {
-            return Rendered.GetOrAdd(audition.FileName + "|" + binaural, _ => audition.Scene.Render(Layout(binaural)));
+            return Rendered.GetOrAdd(audition.FileName + "|" + layout, _ => audition.Scene.Render(layout));
         }
 
         /// <summary>The energy of one channel over a stretch of frames.</summary>
@@ -111,13 +123,14 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Every_audition_sounds_and_none_reaches_full_scale(bool binaural)
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Every_audition_sounds_and_none_reaches_full_scale(int layout)
         {
             foreach (Audition audition in All)
             {
-                float[] samples = Render(audition, binaural);
+                float[] samples = Render(audition, layout);
                 float loudest = samples.Max(sample => Math.Abs(sample));
 
                 Assert.Equal((int)Math.Round((audition.Scene.Seconds + 0.25) * SoundScene.Rate) * 2, samples.Length);
@@ -127,12 +140,13 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Left_is_on_the_left_and_right_is_on_the_right(bool binaural)
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Left_is_on_the_left_and_right_is_on_the_right(int layout)
         {
             Audition audition = Named("01");
-            float[] samples = Render(audition, binaural);
+            float[] samples = Render(audition, layout);
             (int, int) left = audition.Scene.Segment(Auditions.Left), right = audition.Scene.Segment(Auditions.Right);
 
             Assert.True(Energy(samples, 0, left) > 2 * Energy(samples, 1, left));
@@ -140,12 +154,13 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Behind_reaches_the_ears_duller_than_ahead(bool binaural)
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Behind_reaches_the_ears_duller_than_ahead(int layout)
         {
             Audition audition = Named("03");
-            float[] samples = Render(audition, binaural);
+            float[] samples = Render(audition, layout);
 
             double ahead = ShareAbove(samples, audition.Scene.Segment(Auditions.Ahead), CueSounds.Ping.DarkenCornerHz);
             double behind = ShareAbove(samples, audition.Scene.Segment(Auditions.Behind), CueSounds.Ping.DarkenCornerHz);
@@ -154,12 +169,13 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Ahead_and_behind_reach_both_ears_alike(bool binaural)
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Ahead_and_behind_reach_both_ears_alike(int layout)
         {
             Audition audition = Named("03");
-            float[] samples = Render(audition, binaural);
+            float[] samples = Render(audition, layout);
             foreach (string label in new[] { Auditions.Ahead, Auditions.Behind })
             {
                 (int, int) frames = audition.Scene.Segment(label);
@@ -168,15 +184,16 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Above_and_below_keep_their_glide_through_the_rendering(bool binaural)
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Above_and_below_keep_their_glide_through_the_rendering(int layout)
         {
             // The rendering must not undo the code. Measured on the first cue of each
             // stretch, in its first and its last third: how strong the cue is at its own
             // pitch, and at the two pitches a gliding cue passes through there.
             Audition audition = Named("04");
-            float[] samples = Render(audition, binaural);
+            float[] samples = Render(audition, layout);
             double pitch = CueSounds.Ping.FrequencyHz;
             double low = pitch * Math.Pow(2, -Coding.GlideSemitones / 36.0), high = pitch * Math.Pow(2, Coding.GlideSemitones / 36.0);
             int cue = (int)(CueSounds.Ping.Milliseconds * SoundScene.Rate / 1000), third = cue / 3;
@@ -201,12 +218,13 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Coming_closer_the_cue_repeats_faster_and_going_away_slower(bool binaural)
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Coming_closer_the_cue_repeats_faster_and_going_away_slower(int layout)
         {
             Audition audition = Named("05");
-            float[] samples = Render(audition, binaural);
+            float[] samples = Render(audition, layout);
             List<double> closer = Onsets(samples, audition.Scene.Segment(Auditions.ComingCloser));
             List<double> away = Onsets(samples, audition.Scene.Segment(Auditions.GoingAway));
 
@@ -222,12 +240,13 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Turning_right_the_sound_passes_on_the_left_first(bool binaural)
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Turning_right_the_sound_passes_on_the_left_first(int layout)
         {
             Audition audition = Named("06");
-            float[] samples = Render(audition, binaural);
+            float[] samples = Render(audition, layout);
             int quarter = (int)(Auditions.TurnSeconds / 4 * SoundScene.Rate), around = SoundScene.Rate / 2;
 
             (int, int) Around(string label, int quarters)
@@ -313,20 +332,23 @@ namespace BannerlordAccess.Tests.Audio
             index.AppendLine("Bannerlord Access: sound auditions");
             index.AppendLine();
             index.AppendLine("Listen with headphones. Each file says in words what comes next, then plays it.");
-            index.AppendLine("The folder \"binaural\" holds the rendering made for headphones. The folder \"stereo\"");
-            index.AppendLine("holds the same scenes as plain left and right, to compare.");
+            index.AppendLine("Three folders hold the same scenes in three renderings, to compare:");
+            index.AppendLine("  \"binaural\": for headphones, with the sound library's own ear data, measured on a model of a head.");
+            index.AppendLine("  \"head model\": for headphones, with the mod's own simpler model: one ear louder and earlier, the other a little duller.");
+            index.AppendLine("  \"stereo\": plain left and right.");
+            index.AppendLine("In all three, behind is the duller sound and height is the gliding pitch: those are made in the cue itself.");
             index.AppendLine();
 
             Dictionary<string, float[]> spoken = SpokenLabels.Speak(
                 All.SelectMany(audition => audition.Scene.Labels).Select(label => label.Text), out string voiceName);
 
-            foreach (bool binaural in new[] { true, false })
+            foreach (KeyValuePair<string, RenderLayout> rendering in Renderings)
             {
-                string into = Path.Combine(folder!, binaural ? "binaural" : "stereo");
+                string into = Path.Combine(folder!, rendering.Key);
                 Directory.CreateDirectory(into);
                 foreach (Audition audition in All)
                 {
-                    float[] samples = (float[])Render(audition, binaural).Clone();
+                    float[] samples = (float[])Render(audition, rendering.Value).Clone();
                     foreach (SceneLabel label in audition.Scene.Labels)
                     {
                         LayIn(samples, spoken[label.Text], label);
@@ -359,18 +381,18 @@ namespace BannerlordAccess.Tests.Audio
         {
             var text = new StringBuilder();
             text.AppendLine("Measured on the scenes as rendered, without the spoken labels.");
-            foreach (bool binaural in new[] { true, false })
+            foreach (KeyValuePair<string, RenderLayout> rendering in Renderings)
             {
                 text.AppendLine();
-                text.AppendLine(binaural ? "binaural" : "stereo");
+                text.AppendLine(rendering.Key);
                 foreach (Audition audition in All)
                 {
-                    float[] samples = Render(audition, binaural);
+                    float[] samples = Render(audition, rendering.Value);
                     text.AppendLine($"  {audition.FileName}: loudest sample {samples.Max(sample => Math.Abs(sample)):F3} of full scale");
                 }
 
                 Audition both = Named("03");
-                float[] rendered = Render(both, binaural);
+                float[] rendered = Render(both, rendering.Value);
                 foreach (string label in new[] { Auditions.Ahead, Auditions.Behind })
                 {
                     (int From, int To) frames = both.Scene.Segment(label);

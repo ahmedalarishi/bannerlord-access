@@ -46,7 +46,9 @@ namespace BannerlordAccess.Abstractions.Adapters
         public const int ALC_FORMAT_TYPE_SOFT = 0x1991;
         public const int ALC_HRTF_SOFT = 0x1992;
         public const int ALC_HRTF_STATUS_SOFT = 0x1993;
+        public const int ALC_NUM_HRTF_SPECIFIERS_SOFT = 0x1994;
         public const int ALC_HRTF_SPECIFIER_SOFT = 0x1995;
+        public const int ALC_HRTF_ID_SOFT = 0x1996;
         public const int ALC_OUTPUT_LIMITER_SOFT = 0x199A;
         public const int ALC_OUTPUT_MODE_SOFT = 0x19AC;
 
@@ -111,6 +113,10 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
         internal static extern IntPtr alcGetString(IntPtr device, int parameter);
+
+        /// <summary>One text of a numbered list the device has: the names of the ear data it found.</summary>
+        [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+        internal static extern IntPtr alcGetStringiSOFT(IntPtr device, int parameter, int index);
 
         [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
         internal static extern void alcDevicePauseSOFT(IntPtr device);

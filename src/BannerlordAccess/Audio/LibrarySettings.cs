@@ -47,8 +47,22 @@ namespace BannerlordAccess.Audio
             new KeyValuePair<string, string>("cf_level", "0"),
         };
 
-        /// <summary>The file's text. Plain letters only, so it reads the same in every encoding.</summary>
-        public static string Compose()
+        /// <summary>The setting that names the folders the library looks for ear data in.</summary>
+        public const string EarDataFoldersKey = "hrtf-paths";
+
+        /// <summary>
+        /// The file's text. Without a folder it is plain letters only. With one, the
+        /// folder for the mod's own ear data is named to the library. The file is written
+        /// as UTF-8, which is how the library reads a folder's name in any
+        /// script (tried in round 102).
+        ///
+        /// The folder's entry ends with a comma, and the comma matters: without it the
+        /// library lists only the files in that folder and drops its own built-in ear
+        /// data from the list (found in round 102, from the library's log). With it, the
+        /// library's usual places are listed too, the built-in data among them. Which ear
+        /// data a device renders with is then chosen by name when the device is opened.
+        /// </summary>
+        public static string Compose(string? earDataFolder = null)
         {
             var text = new StringBuilder();
             text.Append("# Written by Bannerlord Access at each start. Changes made here are lost.\n");
@@ -58,6 +72,11 @@ namespace BannerlordAccess.Audio
             foreach (KeyValuePair<string, string> setting in Pinned)
             {
                 text.Append(setting.Key).Append(" = ").Append(setting.Value).Append('\n');
+            }
+
+            if (!string.IsNullOrEmpty(earDataFolder))
+            {
+                text.Append(EarDataFoldersKey).Append(" = ").Append(earDataFolder).Append(",\n");
             }
 
             return text.ToString();

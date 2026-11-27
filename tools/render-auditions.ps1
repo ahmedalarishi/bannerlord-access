@@ -7,9 +7,10 @@
     renders the audition scenes (tests\BannerlordAccess.Tests\Audio\Auditions.cs) through
     the real sound library into sound files:
 
-        <Into>\binaural\   the rendering made for headphones
-        <Into>\stereo\     the same scenes as plain left and right, to compare
-        <Into>\index.txt   what each file holds and what to judge in it
+        <Into>\binaural\     for headphones, with the sound library's own ear data
+        <Into>\head model\   for headphones, with the mod's own head model
+        <Into>\stereo\       the same scenes as plain left and right
+        <Into>\index.txt     what each file holds and what to judge in it
 
     Each file says in words what comes next ("Ahead.", "Behind.") and then plays it. The
     words come from a voice Windows brings; the cue sounds are made by the mod's own code.

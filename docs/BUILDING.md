@@ -275,9 +275,11 @@ tools\render-auditions.ps1
 ```
 
 This writes the audition scenes as sound files into `dist\sound-auditions` (or the
-folder given with `-Into`): a `binaural` folder with the rendering made for headphones, a
-`stereo` folder with the same scenes as plain left and right, `index.txt` with what each
-file holds and what to judge in it, and `measurements.txt` with the scenes' numbers.
+folder given with `-Into`), in three renderings to compare: a `binaural` folder (for
+headphones, with the sound library's own ear data), a `head model` folder (for
+headphones, with the mod's own head model) and a `stereo` folder (plain left and
+right). Beside them, `index.txt` says what each file holds and what to judge in it, and
+`measurements.txt` has the scenes' numbers.
 Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
 
 - The scenes live in `tests\BannerlordAccess.Tests\Audio\Auditions.cs`, written on a time
@@ -323,6 +325,10 @@ more files, written anew in each session:
 - `BannerlordAccess.OpenALSoft.ini`: the settings the mod gives the library. Changes made
   to it are lost at the next start. What it pins and why is in
   `src\BannerlordAccess\Audio\LibrarySettings.cs` and in `libs\openal\README.md`.
+- `EarData\BannerlordAccess-HeadModel.mhr`: the mod's own head model as ear data in the
+  library's format, written anew at each start (`Audio\HeadModel.cs`,
+  `Audio\EarDataFile.cs`). The game's sound uses the library's own ear data so far; this
+  file is there so that a device can be opened with the mod's.
 
 ## The setup program and a release
 

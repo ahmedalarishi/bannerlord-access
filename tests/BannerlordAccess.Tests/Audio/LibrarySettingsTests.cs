@@ -53,6 +53,15 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void A_folder_for_ear_data_is_named_as_the_last_setting_and_ends_with_the_comma_that_keeps_the_librarys_own()
+        {
+            string[] lines = LibrarySettings.Compose("some folder").TrimEnd('\n').Split('\n');
+
+            Assert.Equal("hrtf-paths = some folder,", lines.Last());
+            Assert.DoesNotContain(LibrarySettings.Compose().Split('\n'), line => line.StartsWith("hrtf-paths"));
+        }
+
+        [Fact]
         public void The_settings_text_is_plain_letters_so_every_encoding_reads_it_alike()
         {
             Assert.DoesNotContain(LibrarySettings.Compose(), letter => letter > 126 || letter == '\r');

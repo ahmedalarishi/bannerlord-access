@@ -57,7 +57,8 @@ namespace BannerlordAccess.Tests.Audio
             Assert.EndsWith(LibrarySettings.FileName, last.Path, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(
                 LibrarySettings.Pinned.Select(pin => pin.Key + " = " + pin.Value),
-                last.Settings.Select(setting => setting.Key + " = " + setting.Value));
+                last.Settings.Take(LibrarySettings.Pinned.Count).Select(setting => setting.Key + " = " + setting.Value));
+            Assert.Equal(LibrarySettings.EarDataFoldersKey, last.Settings.Last().Key);
         }
 
         [Fact]
@@ -67,7 +68,8 @@ namespace BannerlordAccess.Tests.Audio
 
             byte[] bytes = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, LibrarySettings.FileName));
 
-            Assert.Equal(LibrarySettings.Compose(), Encoding.ASCII.GetString(bytes));
+            string earDataFolder = Path.Combine(AppContext.BaseDirectory, EarDataFile.FolderName);
+            Assert.Equal(LibrarySettings.Compose(earDataFolder), Encoding.UTF8.GetString(bytes));
             Assert.NotEqual(0xEF, bytes[0]); // no byte-order mark: the library would read it as part of the first line
         }
 
