@@ -20,6 +20,8 @@ namespace BannerlordAccess.Services
 
         public const string BoardGameRepeatsMovesKey = "BoardGameRepeatsMoves";
 
+        public const string SpeakFleetRefusalInScenesKey = "SpeakFleetRefusalInScenes";
+
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -42,6 +44,18 @@ namespace BannerlordAccess.Services
         {
             get => ReadBool(BoardGameRepeatsMovesKey, false);
             set => _values[BoardGameRepeatsMovesKey] = value ? "true" : "false";
+        }
+
+        /// <summary>
+        /// The game's "Can't access fleet menu right now!" after every U press in a scene,
+        /// where U is also the weapon mode key the mod answers itself. Off by default
+        /// (round 98, the user's word); a line in settings.txt speaks it again. See
+        /// <see cref="SceneMessageMutes"/>, also for what War Sails will ask of it.
+        /// </summary>
+        public bool SpeakFleetRefusalInScenes
+        {
+            get => ReadBool(SpeakFleetRefusalInScenesKey, false);
+            set => _values[SpeakFleetRefusalInScenesKey] = value ? "true" : "false";
         }
 
         public static ModSettings Parse(string? text)
@@ -83,6 +97,7 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# Bannerlord Access settings. One setting per line, key=value.");
             builder.AppendLine("# EnableAchievements: true skips the game's unofficial-modules achievement check; cheats still disable achievements.");
             builder.AppendLine("# BoardGameRepeatsMoves: true reads the game's own move messages and repeats your move in the turn line, as before.");
+            builder.AppendLine("# SpeakFleetRefusalInScenes: true speaks the game's fleet menu refusal after every U press in a scene again.");
             foreach (KeyValuePair<string, string> entry in _values)
             {
                 builder.Append(entry.Key).Append('=').AppendLine(entry.Value);

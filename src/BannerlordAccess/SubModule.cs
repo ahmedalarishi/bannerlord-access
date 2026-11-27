@@ -49,6 +49,7 @@ namespace BannerlordAccess
 
                 // The settings file first: it decides the few behaviors a player can switch.
                 ModSettings settings = ModSettings.Load(Path.Combine(moduleRoot, ModSettings.FileName));
+                _speakFleetRefusalInScenes = settings.SpeakFleetRefusalInScenes;
                 var registry = new ScreenDescriptorRegistry();
                 KnownScreens.RegisterAll(registry, settings);
 
@@ -322,6 +323,9 @@ namespace BannerlordAccess
         /// interrupts navigation speech; identical rapid repeats collapse in the dedup
         /// window (mashing a refused panel key speaks the refusal once).
         /// </summary>
+        /// <summary>The settings file's switch for the fleet key's refusal in scenes; read once at load.</summary>
+        private bool _speakFleetRefusalInScenes;
+
         private void OnInformationMessage(TaleWorlds.Library.InformationMessage message)
         {
             try
@@ -337,6 +341,16 @@ namespace BannerlordAccess
                 if (Coordinator?.IsMessageMuted(text, ResolveGameText) == true)
                 {
                     Log.Debug($"Message log line left unspoken (the screen says it itself): {text}");
+                    return;
+                }
+
+                // In a scene U is the weapon mode key the mod answers itself, and also the
+                // game's fleet panel key; its refusal after every press is left unspoken
+                // there (round 98; SpeakFleetRefusalInScenes in settings.txt brings it back).
+                if (SceneMessageMutes.IsMuted(
+                        text, TaleWorlds.MountAndBlade.Mission.Current != null, _speakFleetRefusalInScenes, ResolveGameText))
+                {
+                    Log.Debug($"Message log line left unspoken (the fleet key's refusal in a scene): {text}");
                     return;
                 }
 

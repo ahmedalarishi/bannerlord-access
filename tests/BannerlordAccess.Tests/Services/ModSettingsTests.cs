@@ -32,6 +32,25 @@ namespace BannerlordAccess.Tests.Services
         /// Round 94: the board game says a move once by default; one line in the settings
         /// file brings the earlier, fuller wording back.
         /// </summary>
+        /// <summary>
+        /// Round 98: in a scene the game's fleet refusal on U is left unspoken by default;
+        /// one line in the settings file brings it back.
+        /// </summary>
+        [Fact]
+        public void TheFleetRefusalSettingIsOffByDefault_AndRoundTrips()
+        {
+            Assert.False(ModSettings.Parse(null).SpeakFleetRefusalInScenes);
+            Assert.True(ModSettings.Parse("SpeakFleetRefusalInScenes=true\n").SpeakFleetRefusalInScenes);
+
+            ModSettings settings = ModSettings.Parse("BoardGameRepeatsMoves=true\n");
+            settings.SpeakFleetRefusalInScenes = true;
+            ModSettings again = ModSettings.Parse(settings.Serialize());
+
+            Assert.True(again.SpeakFleetRefusalInScenes);
+            Assert.True(again.BoardGameRepeatsMoves);
+            Assert.Contains("SpeakFleetRefusalInScenes", settings.Serialize());
+        }
+
         [Fact]
         public void TheBoardGameRepeatSettingIsOffByDefault_AndRoundTrips()
         {
