@@ -1473,7 +1473,7 @@ namespace BannerlordAccess.Hooks
                 return;
             }
 
-            _ring = new NearbyInteractableRing(GatherNearbyInteractables);
+            _ring = new NearbyInteractableRing(GatherNearbyInteractables, ReadPlayerState);
             _choiceProvider = TakeChoiceForInteractKey;
             HarmonyPatches.InteractionFocusPatches.ChoiceProvider = _choiceProvider;
         }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
 {
@@ -34,9 +35,16 @@ namespace BannerlordAccess.Narration
         /// <summary>The height difference that still counts as the same thing (floors apart do not).</summary>
         private const float SamePlaceHeightMeters = 1.5f;
 
-        public NearbyInteractableRing(Func<IReadOnlyList<NearbyInteractable>> gather)
+        private readonly Func<NavPlayerState?>? _pose;
+
+        /// <param name="pose">
+        /// Where the player stands and faces, for telling apart entries that would read
+        /// the same; without it they read as they are.
+        /// </param>
+        public NearbyInteractableRing(Func<IReadOnlyList<NearbyInteractable>> gather, Func<NavPlayerState?>? pose = null)
         {
             _gather = gather;
+            _pose = pose;
         }
 
         public bool HasChoice => _chosenId != null;
@@ -224,7 +232,38 @@ namespace BannerlordAccess.Narration
                 : ((current + direction) % nearby.Count + nearby.Count) % nearby.Count;
             _chosenId = nearby[next].Id;
             ChosenName = nearby[next].Name;
-            return $"{nearby[next].DisplayName}, {next + 1} of {nearby.Count}";
+            return $"{Line(nearby, next)}, {next + 1} of {nearby.Count}";
+        }
+
+        /// <summary>
+        /// The entry's line. Two entries that would read the same (two horses of one kind
+        /// side by side, both "Rouncey, Mount"; round 98, from the field) each say where
+        /// they are, in the bracket list's words: "Rouncey, Mount, left, 79 degrees, 1
+        /// meter". An entry that reads like no other stays as short as it is.
+        /// </summary>
+        private string Line(IReadOnlyList<NearbyInteractable> nearby, int index)
+        {
+            NearbyInteractable entry = nearby[index];
+            string line = entry.DisplayName;
+            bool hasTwin = false;
+            for (int i = 0; i < nearby.Count && !hasTwin; i++)
+            {
+                hasTwin = i != index && string.Equals(nearby[i].DisplayName, line, StringComparison.Ordinal);
+            }
+
+            NavPlayerState? pose = hasTwin && entry.X != null && entry.Y != null ? _pose?.Invoke() : null;
+            if (pose == null)
+            {
+                return line;
+            }
+
+            NavPlayerState player = pose.Value;
+            float dx = entry.X!.Value - player.X;
+            float dy = entry.Y!.Value - player.Y;
+            int degrees = (int)Math.Round(
+                NavBearingComposer.SignedAngleDegrees(player.FacingX, player.FacingY, dx, dy), MidpointRounding.AwayFromZero);
+            float meters = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
+            return $"{line}, {NavBearingComposer.DescribeDirection(degrees)}, {NavBearingComposer.DescribeDistance(meters)}";
         }
     }
 }

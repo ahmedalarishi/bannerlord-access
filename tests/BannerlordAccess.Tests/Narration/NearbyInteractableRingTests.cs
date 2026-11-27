@@ -432,6 +432,58 @@ namespace BannerlordAccess.Tests.Narration
         private static NavTarget Target(string id, string name) =>
             new NavTarget(id, name, 0f, 0f, 0f, NavTargetCategories.Characters);
 
+        /// <summary>
+        /// Round 98, from the field: "Rouncey, Mount, 1 of 2" and "Rouncey, Mount, 2 of 2"
+        /// were two horses standing side by side, and nothing said which was which.
+        /// Entries that would read the same say where they are, in the bracket list's own
+        /// words; an entry that reads like no other stays as short as it was.
+        /// </summary>
+        [Fact]
+        public void EntriesThatReadTheSame_SayWhereTheyAre()
+        {
+            _nearby = new List<NearbyInteractable>
+            {
+                new NearbyInteractable("agent:7", "Rouncey", 1.0f, action: "Mount", x: -1f, y: 0.2f, z: 0f),
+                new NearbyInteractable("agent:9", "Rouncey", 1.6f, action: "Mount", x: 1.5f, y: 0.5f, z: 0f),
+                new NearbyInteractable("agent:3", "Horse Trader", 1.8f, action: "Talk", isPerson: true, x: 0f, y: 1.8f, z: 0f),
+            };
+            var ring = new NearbyInteractableRing(() => _nearby, () => new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f));
+
+            Assert.Equal("Rouncey, Mount, left, 79 degrees, 1 meter, 1 of 3", ring.Next());
+            Assert.Equal("Rouncey, Mount, right, 72 degrees, 2 meters, 2 of 3", ring.Next());
+            Assert.Equal("Horse Trader, Talk, 3 of 3", ring.Next());
+        }
+
+        [Fact]
+        public void TwinsWithDifferentReasonsAlreadyDiffer_AndStayShort()
+        {
+            _nearby = new List<NearbyInteractable>
+            {
+                new NearbyInteractable("agent:7", "Rouncey", 1.0f, action: "Mount", x: -1f, y: 0.2f, z: 0f),
+                new NearbyInteractable("agent:9", "Rouncey", 1.9f, action: AgentActivityWords.TooFarToMountNote, x: 1.9f, y: 0f, z: 0f),
+            };
+            var ring = new NearbyInteractableRing(() => _nearby, () => new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f));
+
+            Assert.Equal("Rouncey, Mount, 1 of 2", ring.Next());
+            Assert.Equal("Rouncey, too far to mount, come to its side, 2 of 2", ring.Next());
+        }
+
+        [Fact]
+        public void WithoutThePlayersPoseOrAPlace_TwinsReadAsBefore()
+        {
+            _nearby = new List<NearbyInteractable>
+            {
+                new NearbyInteractable("agent:7", "Rouncey", 1.0f, action: "Mount", x: -1f, y: 0.2f, z: 0f),
+                new NearbyInteractable("agent:9", "Rouncey", 1.6f, action: "Mount"),
+            };
+
+            Assert.Equal("Rouncey, Mount, 1 of 2", Ring().Next());
+
+            var withPose = new NearbyInteractableRing(() => _nearby, () => new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f));
+            Assert.Equal("Rouncey, Mount, left, 79 degrees, 1 meter, 1 of 2", withPose.Next());
+            Assert.Equal("Rouncey, Mount, 2 of 2", withPose.Next()); // no place known for this one
+        }
+
         [Fact]
         public void ClearDropsTheChoice()
         {
