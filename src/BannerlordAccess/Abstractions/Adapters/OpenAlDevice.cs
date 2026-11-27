@@ -9,8 +9,26 @@ using static BannerlordAccess.Abstractions.Adapters.OpenAlNative;
 
 namespace BannerlordAccess.Abstractions.Adapters
 {
+    /// <summary>How a device that renders into memory lays the sound out.</summary>
+    internal enum RenderLayout
+    {
+        /// <summary>Two channels, plain panning.</summary>
+        Stereo,
+
+        /// <summary>Two channels, rendered for headphones with the library's ear data.</summary>
+        Binaural,
+
+        /// <summary>
+        /// Four channels that keep every direction apart (first-order ambisonics): the
+        /// whole sound, then its share to the left, upward, and ahead. Not for listening:
+        /// the tests read the direction of a sound from it on all three axes.
+        /// </summary>
+        AllDirections,
+    }
+
     /// <summary>
-    /// The sound device through OpenAL Soft (round 100, step 1a of the sound engine).
+    /// The sound device through OpenAL Soft (round 100, step 1a of the sound engine; voices
+    /// that loop, move and stop since round 101, step 1b).
     ///
     /// What it takes care of:
     ///  - The library is loaded by its full path from the mod's own folder, the first time
@@ -22,49 +40,68 @@ namespace BannerlordAccess.Abstractions.Adapters
     ///  - Sounds are placed in the listener's own space (right, up, ahead) with the
     ///    listener left at the origin, and the library's distance model is off: where a
     ///    sound is and how loud it is are the mod's decisions.
+    ///  - The library's own filter is not used for "behind is darker": it acts only above
+    ///    a fixed 5 kHz, which leaves most cues unchanged. The darker sound is made when
+    ///    the cue is made (<c>Audio/CueSynth</c>).
     ///  - Every call sets the calling thread's context and clears it again, under one
     ///    lock. The process-wide current context is never used.
     ///  - A second kind of device renders into memory instead of a sound card
-    ///    (<see cref="CreateForRenderingIntoMemory"/>): the tests measure what the same
-    ///    code produces.
+    ///    (<see cref="CreateForRenderingIntoMemory(string, LogService, RenderLayout, int)"/>):
+    ///    the tests and the audition files measure and keep what the same code produces.
     /// </summary>
     internal sealed class OpenAlDevice : IAudioDevice
     {
-        /// <summary>Voices of the sound check. The engine's own voice management comes in step 1b.</summary>
-        private const int MaxVoices = 16;
+        /// <summary>How many voices can sound at once unless a device is made with another number.</summary>
+        public const int DefaultVoices = 64;
 
-        private const int RenderRate = 48000;
+        public const int RenderRate = 48000;
 
         private readonly string _nativeDirectory;
         private readonly LogService _log;
         private readonly bool _intoMemory;
-        private readonly bool _binaural;
+        private readonly RenderLayout _layout;
+        private readonly int _maxVoices;
         private readonly object _gate = new object();
         private readonly List<uint> _buffers = new List<uint>();
-        private readonly List<uint> _sources = new List<uint>();
+        private readonly List<uint> _voices = new List<uint>();
         private IntPtr _device;
         private IntPtr _context;
         private bool _voicesBusyLogged;
 
         /// <summary>The default sound output, binaural: the main path for headphones.</summary>
         public OpenAlDevice(string nativeDirectory, LogService log)
-            : this(nativeDirectory, log, intoMemory: false, binaural: true)
+            : this(nativeDirectory, log, intoMemory: false, RenderLayout.Binaural, DefaultVoices)
         {
         }
 
-        private OpenAlDevice(string nativeDirectory, LogService log, bool intoMemory, bool binaural)
+        private OpenAlDevice(string nativeDirectory, LogService log, bool intoMemory, RenderLayout layout, int maxVoices)
         {
             _nativeDirectory = nativeDirectory ?? throw new ArgumentNullException(nameof(nativeDirectory));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            if (maxVoices < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxVoices));
+            }
+
             _intoMemory = intoMemory;
-            _binaural = binaural;
+            _layout = layout;
+            _maxVoices = maxVoices;
         }
 
         /// <summary>A device with no sound card behind it: <see cref="Render"/> hands back what it would have played.</summary>
         public static OpenAlDevice CreateForRenderingIntoMemory(string nativeDirectory, LogService log, bool binaural)
         {
-            return new OpenAlDevice(nativeDirectory, log, intoMemory: true, binaural: binaural);
+            return CreateForRenderingIntoMemory(nativeDirectory, log, binaural ? RenderLayout.Binaural : RenderLayout.Stereo);
         }
+
+        public static OpenAlDevice CreateForRenderingIntoMemory(
+            string nativeDirectory, LogService log, RenderLayout layout, int maxVoices = DefaultVoices)
+        {
+            return new OpenAlDevice(nativeDirectory, log, intoMemory: true, layout, maxVoices);
+        }
+
+        /// <summary>Channels in what <see cref="Render"/> hands back: two, or four for <see cref="RenderLayout.AllDirections"/>.</summary>
+        public int Channels => _layout == RenderLayout.AllDirections ? 4 : 2;
 
         public bool IsOpen
         {
@@ -130,13 +167,14 @@ namespace BannerlordAccess.Abstractions.Adapters
                     {
                         alDistanceModel(AL_NONE);
                         LogError("setting up");
-                        failure = null;
-                        return ReadReport((int)watch.ElapsedMilliseconds);
                     }
                     finally
                     {
                         alcSetThreadContext(IntPtr.Zero);
                     }
+
+                    failure = null;
+                    return ReadReport((int)watch.ElapsedMilliseconds);
                 }
                 catch (Exception exception) when (exception is DllNotFoundException
                     || exception is EntryPointNotFoundException
@@ -163,16 +201,16 @@ namespace BannerlordAccess.Abstractions.Adapters
                 alcSetThreadContext(_context);
                 try
                 {
-                    if (_sources.Count > 0)
+                    if (_voices.Count > 0)
                     {
-                        uint[] sources = _sources.ToArray();
+                        uint[] sources = _voices.ToArray();
                         foreach (uint source in sources)
                         {
                             alSourceStop(source);
                         }
 
                         alDeleteSources(sources.Length, sources);
-                        _sources.Clear();
+                        _voices.Clear();
                     }
 
                     if (_buffers.Count > 0)
@@ -251,11 +289,50 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
         }
 
-        public void PlayOnce(int buffer, float right, float up, float ahead, float gain)
+        public int Play(int buffer, in SoundPlacement placement, bool loop = false)
         {
             lock (_gate)
             {
                 if (_context == IntPtr.Zero || buffer < 1 || buffer > _buffers.Count)
+                {
+                    return 0;
+                }
+
+                alcSetThreadContext(_context);
+                try
+                {
+                    int voice = FreeVoice();
+                    if (voice == 0)
+                    {
+                        if (!_voicesBusyLogged)
+                        {
+                            _voicesBusyLogged = true;
+                            _log.Warn($"All {_maxVoices} sound voices are busy; a sound was not played (logged once).");
+                        }
+
+                        return 0;
+                    }
+
+                    uint source = _voices[voice - 1];
+                    alSourcei(source, AL_BUFFER, (int)_buffers[buffer - 1]);
+                    alSourcei(source, AL_SOURCE_RELATIVE, AL_TRUE);
+                    alSourcei(source, AL_LOOPING, loop ? AL_TRUE : 0);
+                    Apply(source, placement);
+                    alSourcePlay(source);
+                    return LogError("playing a sound") ? 0 : voice;
+                }
+                finally
+                {
+                    alcSetThreadContext(IntPtr.Zero);
+                }
+            }
+        }
+
+        public void Move(int voice, in SoundPlacement placement)
+        {
+            lock (_gate)
+            {
+                if (_context == IntPtr.Zero || voice < 1 || voice > _voices.Count)
                 {
                     return;
                 }
@@ -263,25 +340,30 @@ namespace BannerlordAccess.Abstractions.Adapters
                 alcSetThreadContext(_context);
                 try
                 {
-                    uint source = FreeSource();
-                    if (source == 0)
-                    {
-                        if (!_voicesBusyLogged)
-                        {
-                            _voicesBusyLogged = true;
-                            _log.Warn($"All {MaxVoices} sound voices are busy; a sound was not played (logged once).");
-                        }
+                    Apply(_voices[voice - 1], placement);
+                    LogError("moving a sound");
+                }
+                finally
+                {
+                    alcSetThreadContext(IntPtr.Zero);
+                }
+            }
+        }
 
-                        return;
-                    }
+        public void Stop(int voice)
+        {
+            lock (_gate)
+            {
+                if (_context == IntPtr.Zero || voice < 1 || voice > _voices.Count)
+                {
+                    return;
+                }
 
-                    alSourcei(source, AL_BUFFER, (int)_buffers[buffer - 1]);
-                    alSourcei(source, AL_SOURCE_RELATIVE, AL_TRUE);
-                    // The library's space: x to the right, y up, z toward the listener's back.
-                    alSource3f(source, AL_POSITION, right, up, -ahead);
-                    alSourcef(source, AL_GAIN, gain);
-                    alSourcePlay(source);
-                    LogError("playing a sound");
+                alcSetThreadContext(_context);
+                try
+                {
+                    alSourceStop(_voices[voice - 1]);
+                    LogError("stopping a sound");
                 }
                 finally
                 {
@@ -291,8 +373,9 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// The next frames of a device that renders into memory, as left and right samples
-        /// in turn. Empty for a device that plays to a sound card, and for a closed one.
+        /// The next frames of a device that renders into memory, the channels of each
+        /// frame in turn (<see cref="Channels"/> of them). Empty for a device that plays to
+        /// a sound card, and for a closed one.
         /// </summary>
         public float[] Render(int frames)
         {
@@ -303,7 +386,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     return new float[0];
                 }
 
-                var samples = new float[frames * 2];
+                var samples = new float[frames * Channels];
                 alcRenderSamplesSOFT(_device, samples, frames);
                 return samples;
             }
@@ -313,57 +396,82 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         private int[] ContextAttributes()
         {
-            int binaural = _binaural ? 1 : 0;
-            if (_intoMemory)
+            int binaural = _layout == RenderLayout.Binaural ? 1 : 0;
+            if (!_intoMemory)
             {
+                // The output mode is forced, not left to what the device says of itself: a
+                // device that reports 7.1 would otherwise get 7.1 panning and no binaural sound.
                 return new[]
                 {
-                    ALC_FORMAT_CHANNELS_SOFT, ALC_STEREO_SOFT,
-                    ALC_FORMAT_TYPE_SOFT, ALC_FLOAT_SOFT,
-                    ALC_FREQUENCY, RenderRate,
+                    ALC_OUTPUT_MODE_SOFT, binaural == 1 ? ALC_STEREO_HRTF_SOFT : ALC_STEREO_BASIC_SOFT,
                     ALC_HRTF_SOFT, binaural,
                     ALC_OUTPUT_LIMITER_SOFT, 1,
+                    ALC_MONO_SOURCES, _maxVoices,
                     0,
                 };
             }
 
-            // The output mode is forced, not left to what the device says of itself: a
-            // device that reports 7.1 would otherwise get 7.1 panning and no binaural sound.
+            if (_layout == RenderLayout.AllDirections)
+            {
+                return new[]
+                {
+                    ALC_FORMAT_CHANNELS_SOFT, ALC_BFORMAT3D_SOFT,
+                    ALC_FORMAT_TYPE_SOFT, ALC_FLOAT_SOFT,
+                    ALC_FREQUENCY, RenderRate,
+                    ALC_AMBISONIC_LAYOUT_SOFT, ALC_ACN_SOFT,
+                    ALC_AMBISONIC_SCALING_SOFT, ALC_SN3D_SOFT,
+                    ALC_AMBISONIC_ORDER_SOFT, 1,
+                    ALC_MONO_SOURCES, _maxVoices,
+                    0,
+                };
+            }
+
             return new[]
             {
-                ALC_OUTPUT_MODE_SOFT, _binaural ? ALC_STEREO_HRTF_SOFT : ALC_STEREO_BASIC_SOFT,
+                ALC_FORMAT_CHANNELS_SOFT, ALC_STEREO_SOFT,
+                ALC_FORMAT_TYPE_SOFT, ALC_FLOAT_SOFT,
+                ALC_FREQUENCY, RenderRate,
                 ALC_HRTF_SOFT, binaural,
                 ALC_OUTPUT_LIMITER_SOFT, 1,
+                ALC_MONO_SOURCES, _maxVoices,
                 0,
             };
         }
 
-        /// <summary>A voice that is not playing, a new one while there is room, else zero. The thread's context is set.</summary>
-        private uint FreeSource()
+        /// <summary>Place and strength of one voice. The thread's context is set.</summary>
+        private static void Apply(uint source, in SoundPlacement placement)
         {
-            foreach (uint source in _sources)
+            // The library's space: x to the right, y up, z toward the listener's back.
+            alSource3f(source, AL_POSITION, placement.Right, placement.Up, -placement.Ahead);
+            alSourcef(source, AL_GAIN, Math.Max(0f, placement.Gain));
+        }
+
+        /// <summary>The number of a voice that is not playing, a new one while there is room, else zero. The thread's context is set.</summary>
+        private int FreeVoice()
+        {
+            for (int i = 0; i < _voices.Count; i++)
             {
-                alGetSourcei(source, AL_SOURCE_STATE, out int state);
+                alGetSourcei(_voices[i], AL_SOURCE_STATE, out int state);
                 if (state != AL_PLAYING)
                 {
-                    return source;
+                    return i + 1;
                 }
             }
 
-            if (_sources.Count >= MaxVoices)
+            if (_voices.Count >= _maxVoices)
             {
                 return 0;
             }
 
-            var name = new uint[1];
-            alGenSources(1, name);
-            if (LogError("making a voice") || name[0] == 0)
+            var source = new uint[1];
+            alGenSources(1, source);
+            if (LogError("making a voice") || source[0] == 0)
             {
                 return 0;
             }
 
-            _sources.Add(name[0]);
-            return name[0];
+            _voices.Add(source[0]);
+            return _voices.Count;
         }
 
         /// <summary>What the open device says about itself. The lock is held; sets and clears the thread's context itself.</summary>
@@ -387,13 +495,16 @@ namespace BannerlordAccess.Abstractions.Adapters
                 {
                     notes.Add("ear data '" + (Text(alcGetString(_device, ALC_HRTF_SPECIFIER_SOFT)) ?? "unknown") + "'");
                 }
-                else if (_binaural)
+                else if (_layout == RenderLayout.Binaural)
                 {
                     notes.Add("binaural sound was asked for and not given (status " + binauralStatus + ")");
                 }
 
                 notes.AddRange(SettingsFoundOnThisMachine());
-                return new AudioDeviceReport(deviceName, version, binaural ? "binaural" : RenderingWord(mode), rate, refresh, openMilliseconds, notes);
+                string rendering = binaural
+                    ? "binaural"
+                    : _intoMemory && _layout == RenderLayout.AllDirections ? "all directions" : RenderingWord(mode);
+                return new AudioDeviceReport(deviceName, version, rendering, rate, refresh, openMilliseconds, notes);
             }
             finally
             {

@@ -45,7 +45,7 @@ namespace BannerlordAccess.Tests.Audio
             using (OpenAlDevice device = Open(binaural, out _))
             {
                 int tick = device.CreateBuffer(CueSynth.Tick(), CueSynth.SampleRate);
-                device.PlayOnce(tick, right, up, ahead, 1f);
+                device.Play(tick, new SoundPlacement(right, up, ahead));
                 return Energy(device.Render(Frames));
             }
         }
@@ -122,7 +122,7 @@ namespace BannerlordAccess.Tests.Audio
             using (OpenAlDevice device = Open(binaural: true, out _))
             {
                 int tick = device.CreateBuffer(CueSynth.Tick(), CueSynth.SampleRate);
-                device.PlayOnce(tick, 1f, 0f, 0f, 1f);
+                device.Play(tick, new SoundPlacement(1f, 0f, 0f));
 
                 float loudest = 0f;
                 foreach (float sample in device.Render(Frames))
@@ -142,7 +142,7 @@ namespace BannerlordAccess.Tests.Audio
 
             device.Close();
             device.Close();
-            device.PlayOnce(tick, 1f, 0f, 0f, 1f);
+            Assert.Equal(0, device.Play(tick, new SoundPlacement(1f, 0f, 0f)));
 
             Assert.False(device.IsOpen);
         }

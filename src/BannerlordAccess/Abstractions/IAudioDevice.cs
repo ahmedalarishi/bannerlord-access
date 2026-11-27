@@ -57,6 +57,34 @@ namespace BannerlordAccess.Abstractions
     }
 
     /// <summary>
+    /// Where a sound is and how strong, as the device needs it (round 101, step 1b). The
+    /// place is given from the listener, in meters: to the right, up, and ahead.
+    ///
+    /// Nothing else is the device's business. What a sound tells by its own shape (darker
+    /// behind, a glide for height) is made when the sound is made, in <c>Audio/CueSynth</c>,
+    /// so it is the same through every output and can be tested as numbers.
+    /// </summary>
+    public readonly struct SoundPlacement
+    {
+        public SoundPlacement(float right, float up, float ahead, float gain = 1f)
+        {
+            Right = right;
+            Up = up;
+            Ahead = ahead;
+            Gain = gain;
+        }
+
+        public float Right { get; }
+
+        public float Up { get; }
+
+        public float Ahead { get; }
+
+        /// <summary>The sound's strength, 0 to 1.</summary>
+        public float Gain { get; }
+    }
+
+    /// <summary>
     /// The sound output under the mod's cues (round 100, step 1a of the sound engine): a
     /// device that opens, plays stored sounds at places around the listener, pauses and
     /// closes. The game adapter is <c>Adapters/OpenAlDevice</c>; tests use a fake.
@@ -86,7 +114,17 @@ namespace BannerlordAccess.Abstractions
         /// <summary>Stores a mono sound. The number that comes back names it for <see cref="PlayOnce"/>.</summary>
         int CreateBuffer(short[] monoSamples, int sampleRate);
 
-        /// <summary>Plays a stored sound once, at a place given from the listener in meters.</summary>
-        void PlayOnce(int buffer, float right, float up, float ahead, float gain);
+        /// <summary>
+        /// Starts a stored sound at a place, once or as a loop. The number that comes back
+        /// names the voice for <see cref="Move"/> and <see cref="Stop"/>; 0 means it could
+        /// not be played.
+        /// </summary>
+        int Play(int buffer, in SoundPlacement placement, bool loop = false);
+
+        /// <summary>Gives a playing voice a new place and strength. The device smooths the change.</summary>
+        void Move(int voice, in SoundPlacement placement);
+
+        /// <summary>Stops a voice. Stopping one that already ended is harmless.</summary>
+        void Stop(int voice);
     }
 }

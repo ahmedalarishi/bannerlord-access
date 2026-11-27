@@ -24,8 +24,17 @@ namespace BannerlordAccess.Tests.Fakes
 
         public readonly List<short[]> Buffers = new List<short[]>();
 
+        /// <summary>Every sound that was started, in order, with its place.</summary>
         public readonly List<(int Buffer, float Right, float Up, float Ahead, float Gain)> Played =
             new List<(int, float, float, float, float)>();
+
+        /// <summary>The same starts with everything they carried: brightness, pitch, and whether they loop.</summary>
+        public readonly List<(int Voice, int Buffer, SoundPlacement Placement, bool Loop)> Started =
+            new List<(int, int, SoundPlacement, bool)>();
+
+        public readonly List<(int Voice, SoundPlacement Placement)> Moved = new List<(int, SoundPlacement)>();
+
+        public readonly List<int> Stopped = new List<int>();
 
         public bool IsOpen { get; private set; }
 
@@ -59,10 +68,17 @@ namespace BannerlordAccess.Tests.Fakes
             return Buffers.Count;
         }
 
-        public void PlayOnce(int buffer, float right, float up, float ahead, float gain)
+        public int Play(int buffer, in SoundPlacement placement, bool loop = false)
         {
-            Played.Add((buffer, right, up, ahead, gain));
+            int voice = Started.Count + 1;
+            Played.Add((buffer, placement.Right, placement.Up, placement.Ahead, placement.Gain));
+            Started.Add((voice, buffer, placement, loop));
+            return voice;
         }
+
+        public void Move(int voice, in SoundPlacement placement) => Moved.Add((voice, placement));
+
+        public void Stop(int voice) => Stopped.Add(voice);
 
         public void Dispose() => Close();
     }

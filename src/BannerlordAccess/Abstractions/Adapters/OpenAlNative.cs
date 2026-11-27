@@ -26,6 +26,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         public const int AL_NONE = 0;
         public const int AL_TRUE = 1;
         public const int AL_SOURCE_RELATIVE = 0x202;
+        public const int AL_LOOPING = 0x1007;
         public const int AL_POSITION = 0x1004;
         public const int AL_BUFFER = 0x1009;
         public const int AL_GAIN = 0x100A;
@@ -37,6 +38,7 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         public const int ALC_FREQUENCY = 0x1007;
         public const int ALC_REFRESH = 0x1008;
+        public const int ALC_MONO_SOURCES = 0x1010;
         public const int ALC_ALL_DEVICES_SPECIFIER = 0x1013;
 
         // ---- values: extensions -----------------------------------------------------------------
@@ -58,6 +60,16 @@ namespace BannerlordAccess.Abstractions.Adapters
         public const int ALC_STEREO_BASIC_SOFT = 0x19AE;
         public const int ALC_STEREO_UHJ_SOFT = 0x19AF;
         public const int ALC_STEREO_HRTF_SOFT = 0x19B2;
+
+        // Rendering into memory in a format that keeps every direction apart: first-order
+        // ambisonics, four channels. With the ACN layout they are W (everything), Y (to
+        // the left), Z (up) and X (ahead).
+        public const int ALC_BFORMAT3D_SOFT = 0x1507;
+        public const int ALC_AMBISONIC_LAYOUT_SOFT = 0x1997;
+        public const int ALC_AMBISONIC_SCALING_SOFT = 0x1998;
+        public const int ALC_AMBISONIC_ORDER_SOFT = 0x1999;
+        public const int ALC_ACN_SOFT = 1;
+        public const int ALC_SN3D_SOFT = 1;
 
         public const int ALC_HRTF_DISABLED_SOFT = 0;
         public const int ALC_HRTF_ENABLED_SOFT = 1;

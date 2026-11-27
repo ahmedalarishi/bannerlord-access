@@ -201,7 +201,7 @@ namespace BannerlordAccess.Audio
         /// <summary>The left tick at <paramref name="start"/> (at once when that is now), the right one a gap later. The lock is held.</summary>
         private void PlayPair(DateTime start, bool sayAfterwards)
         {
-            Action left = () => _device.PlayOnce(_tick, -Side, 0f, 0f, TickGain);
+            Action left = () => _device.Play(_tick, new SoundPlacement(-Side, 0f, 0f, TickGain));
             if (start <= _clock.UtcNow)
             {
                 left();
@@ -213,7 +213,7 @@ namespace BannerlordAccess.Audio
 
             _due.Add((start + Gap, () =>
             {
-                _device.PlayOnce(_tick, Side, 0f, 0f, TickGain);
+                _device.Play(_tick, new SoundPlacement(Side, 0f, 0f, TickGain));
                 _log.Info("Sound check played: left, then right.");
             }));
             if (sayAfterwards)
