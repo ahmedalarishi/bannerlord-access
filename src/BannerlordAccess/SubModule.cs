@@ -111,7 +111,10 @@ namespace BannerlordAccess
                 // thread of its own, so a game that stops ticking must have its device
                 // paused from outside the game's thread.
                 _soundCheck = new Audio.SoundCheck(
-                    new Abstractions.Adapters.OpenAlDevice(moduleBinDirectory, Log), _screenReader, Log, new SystemClock());
+                    new Abstractions.Adapters.OpenAlDevice(moduleBinDirectory, Log, Path.Combine(moduleRoot, "Logs")),
+                    _screenReader,
+                    Log,
+                    new SystemClock());
                 _soundCheckHotkeys = new SoundCheckHotkeys(input, _soundCheck.OnKey);
                 _soundWatchdogTimer = new System.Threading.Timer(_ => CheckSoundWatchdog(), null, 100, 100);
                 _soundCheckAtStart = Environment.GetEnvironmentVariable(SoundCheckAtStartVariable) == "1";

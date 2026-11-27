@@ -305,6 +305,19 @@ did not load (check the Harmony subscription and the run script's warnings). If 
 own settings or saves fail to write, check the antivirus first:
 it can hold a file that the game wants to save.
 
+Once the sound output has been opened (the sound check on F11), the same folder holds two
+more files, written anew in each session:
+
+- `OpenALSoft.log`: the sound library's own account of its start. It names each settings
+  file it read and each setting the file made, the sound devices it found, the ear data it
+  loaded and the rendering it ended up with. The mod reads this file back after opening
+  the device and writes what it found into its own log ("Sound library settings: ...",
+  "Sound output: ..."). The library's warnings appear in the mod's log as "The sound
+  library says: ...".
+- `BannerlordAccess.OpenALSoft.ini`: the settings the mod gives the library. Changes made
+  to it are lost at the next start. What it pins and why is in
+  `src\BannerlordAccess\Audio\LibrarySettings.cs` and in `libs\openal\README.md`.
+
 ## The setup program and a release
 
 `src\BannerlordAccess.Setup` builds `BannerlordAccess.Setup.exe`, the player's installer: one

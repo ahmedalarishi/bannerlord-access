@@ -1005,8 +1005,10 @@ Sound cues are being built: short sounds placed around you that say where things
 faster than speech can. Nothing plays by itself yet. The first piece is a check that
 the sound part works on your machine at all.
 
-- **F11**, anywhere in the game: the mod opens your sound output and says "Sound check
-  ready", with the way it renders: "binaural" is the form made for headphones.
+- **F11**, anywhere in the game: the mod opens your sound output and, about a second
+  later, says "Sound check ready", with the way it renders: "binaural" is the form made
+  for headphones. If something about the sound is not as the mod asked for, a sentence
+  starting with "Warning" follows; the log has the details.
 - **F11 again**: a tick on the left, then one on the right, with no speech in between
   so nothing covers them. Afterwards it says "Left, then right." Each further press
   plays the pair again.
@@ -1016,7 +1018,8 @@ the sound part works on your machine at all.
 
 Good to know:
 
-- The first press can hold the game for about a second while the sound output opens.
+- The sound output opens in the background, so the game keeps running meanwhile. If it
+  takes longer than three seconds, the mod says "The sound output is still opening."
 - The mod's sounds have their own mixer. They do not depend on the game's volume
   sliders, and they fall silent when the game stops for a moment (a pause, a loading
   screen) and carry on when it runs again.

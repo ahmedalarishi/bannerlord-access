@@ -16,7 +16,8 @@ namespace BannerlordAccess.Abstractions
             int sampleRate,
             int refreshHz,
             int openMilliseconds,
-            IReadOnlyList<string>? notes = null)
+            IReadOnlyList<string>? notes = null,
+            IReadOnlyList<string>? warnings = null)
         {
             DeviceName = deviceName;
             LibraryVersion = libraryVersion;
@@ -25,6 +26,7 @@ namespace BannerlordAccess.Abstractions
             RefreshHz = refreshHz;
             OpenMilliseconds = openMilliseconds;
             Notes = notes ?? new string[0];
+            Warnings = warnings ?? new string[0];
         }
 
         /// <summary>The sound output's name as the system gives it.</summary>
@@ -47,12 +49,28 @@ namespace BannerlordAccess.Abstractions
         /// <summary>Whatever else is worth knowing: the ear data in use, settings found on this machine.</summary>
         public IReadOnlyList<string> Notes { get; }
 
+        /// <summary>
+        /// Reasons the sound may not be what the mod asked for, each fit to be spoken after
+        /// "Warning: ". Empty when the device read back as asked.
+        /// </summary>
+        public IReadOnlyList<string> Warnings { get; }
+
         /// <summary>Everything in one line, for the log.</summary>
         public string Describe()
         {
             string line = $"device '{DeviceName}', library '{LibraryVersion}', {Rendering}, {SampleRate} Hz, "
                 + $"{RefreshHz} mixing blocks a second, opened in {OpenMilliseconds} ms";
-            return Notes.Count == 0 ? line + "." : line + "; " + string.Join("; ", Notes) + ".";
+            if (Notes.Count > 0)
+            {
+                line += "; " + string.Join("; ", Notes);
+            }
+
+            foreach (string warning in Warnings)
+            {
+                line += "; WARNING: " + warning;
+            }
+
+            return line + ".";
         }
     }
 

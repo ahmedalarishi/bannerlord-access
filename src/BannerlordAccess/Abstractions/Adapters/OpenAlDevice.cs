@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using BannerlordAccess.Audio;
 using BannerlordAccess.Services;
 using static BannerlordAccess.Abstractions.Adapters.OpenAlNative;
 
@@ -56,7 +57,16 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         public const int RenderRate = 48000;
 
+        // One library in one process: it reads its settings once, at its first use, and
+        // writes one log. These belong to the process, not to a device.
+        private static readonly object LibraryGate = new object();
+        private static bool _libraryPrepared;
+        private static string? _libraryLogPath;
+        private static long _libraryLogRead;
+        private static LibraryLog? _libraryStart;
+
         private readonly string _nativeDirectory;
+        private readonly string _stateDirectory;
         private readonly LogService _log;
         private readonly bool _intoMemory;
         private readonly RenderLayout _layout;
@@ -67,17 +77,25 @@ namespace BannerlordAccess.Abstractions.Adapters
         private IntPtr _device;
         private IntPtr _context;
         private volatile bool _open;
+        private AudioDeviceReport? _report;
         private bool _voicesBusyLogged;
 
         /// <summary>The default sound output, binaural: the main path for headphones.</summary>
-        public OpenAlDevice(string nativeDirectory, LogService log)
-            : this(nativeDirectory, log, intoMemory: false, RenderLayout.Binaural, DefaultVoices)
+        /// <param name="nativeDirectory">Where the library file lies.</param>
+        /// <param name="log">The mod's log.</param>
+        /// <param name="stateDirectory">
+        /// A folder the mod may write into: the settings file for the library and the
+        /// library's own log go there. Left out, they go beside the library file.
+        /// </param>
+        public OpenAlDevice(string nativeDirectory, LogService log, string? stateDirectory = null)
+            : this(nativeDirectory, stateDirectory, log, intoMemory: false, RenderLayout.Binaural, DefaultVoices)
         {
         }
 
-        private OpenAlDevice(string nativeDirectory, LogService log, bool intoMemory, RenderLayout layout, int maxVoices)
+        private OpenAlDevice(string nativeDirectory, string? stateDirectory, LogService log, bool intoMemory, RenderLayout layout, int maxVoices)
         {
             _nativeDirectory = nativeDirectory ?? throw new ArgumentNullException(nameof(nativeDirectory));
+            _stateDirectory = stateDirectory ?? nativeDirectory;
             _log = log ?? throw new ArgumentNullException(nameof(log));
             if (maxVoices < 1)
             {
@@ -98,7 +116,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         public static OpenAlDevice CreateForRenderingIntoMemory(
             string nativeDirectory, LogService log, RenderLayout layout, int maxVoices = DefaultVoices)
         {
-            return new OpenAlDevice(nativeDirectory, log, intoMemory: true, layout, maxVoices);
+            return new OpenAlDevice(nativeDirectory, null, log, intoMemory: true, layout, maxVoices);
         }
 
         /// <summary>Channels in what <see cref="Render"/> hands back: two, or four for <see cref="RenderLayout.AllDirections"/>.</summary>
@@ -115,10 +133,10 @@ namespace BannerlordAccess.Abstractions.Adapters
             lock (_gate)
             {
                 var watch = Stopwatch.StartNew();
-                if (_context != IntPtr.Zero)
+                if (_context != IntPtr.Zero && _report != null)
                 {
                     failure = null;
-                    return ReadReport(0);
+                    return _report;
                 }
 
                 string path = Path.Combine(_nativeDirectory, Library);
@@ -129,60 +147,69 @@ namespace BannerlordAccess.Abstractions.Adapters
                     return null;
                 }
 
-                if (TolkNative.LoadLibraryW(path) == IntPtr.Zero)
+                // One opening at a time in the whole process, from here to the report: the
+                // stretch of the library's log written meanwhile is then this device's.
+                lock (LibraryGate)
                 {
-                    int error = Marshal.GetLastWin32Error();
-                    _log.Error($"LoadLibrary failed for {path} (Win32 error {error}).");
-                    failure = $"Windows could not load the sound library, error {error}. An antivirus may be holding the file";
-                    return null;
-                }
+                    // Before the library is in the process at all: it reads its settings
+                    // at its first use and never again.
+                    PrepareLibraryOnce();
 
-                try
-                {
-                    _device = _intoMemory ? alcLoopbackOpenDeviceSOFT(IntPtr.Zero) : alcOpenDevice(IntPtr.Zero);
-                    if (_device == IntPtr.Zero)
+                    if (TolkNative.LoadLibraryW(path) == IntPtr.Zero)
                     {
-                        _log.Error("The sound library opened no device.");
-                        failure = "no sound device could be opened";
+                        int error = Marshal.GetLastWin32Error();
+                        _log.Error($"LoadLibrary failed for {path} (Win32 error {error}).");
+                        failure = $"Windows could not load the sound library, error {error}. An antivirus may be holding the file";
                         return null;
                     }
 
-                    _context = alcCreateContext(_device, ContextAttributes());
-                    if (_context == IntPtr.Zero)
-                    {
-                        int error = alcGetError(_device);
-                        _log.Error($"The sound device gave no context (code 0x{error:X}).");
-                        alcCloseDevice(_device);
-                        _device = IntPtr.Zero;
-                        failure = "the sound device refused the rendering that was asked for";
-                        return null;
-                    }
-
-                    alcSetThreadContext(_context);
                     try
                     {
-                        alDistanceModel(AL_NONE);
-                        LogError("setting up");
-                    }
-                    finally
-                    {
-                        alcSetThreadContext(IntPtr.Zero);
-                    }
+                        _device = _intoMemory ? alcLoopbackOpenDeviceSOFT(IntPtr.Zero) : alcOpenDevice(IntPtr.Zero);
+                        if (_device == IntPtr.Zero)
+                        {
+                            _log.Error("The sound library opened no device.");
+                            failure = "no sound device could be opened";
+                            return null;
+                        }
 
-                    failure = null;
-                    AudioDeviceReport report = ReadReport((int)watch.ElapsedMilliseconds);
-                    _open = true;
-                    return report;
-                }
-                catch (Exception exception) when (exception is DllNotFoundException
-                    || exception is EntryPointNotFoundException
-                    || exception is BadImageFormatException)
-                {
-                    _log.Error("The sound library could not be used.", exception);
-                    _device = IntPtr.Zero;
-                    _context = IntPtr.Zero;
-                    failure = "the sound library could not be used";
-                    return null;
+                        _context = alcCreateContext(_device, ContextAttributes());
+                        if (_context == IntPtr.Zero)
+                        {
+                            int error = alcGetError(_device);
+                            _log.Error($"The sound device gave no context (code 0x{error:X}).");
+                            alcCloseDevice(_device);
+                            _device = IntPtr.Zero;
+                            failure = "the sound device refused the rendering that was asked for";
+                            return null;
+                        }
+
+                        alcSetThreadContext(_context);
+                        try
+                        {
+                            alDistanceModel(AL_NONE);
+                            LogError("setting up");
+                        }
+                        finally
+                        {
+                            alcSetThreadContext(IntPtr.Zero);
+                        }
+
+                        failure = null;
+                        _report = ReadReport((int)watch.ElapsedMilliseconds);
+                        _open = true;
+                        return _report;
+                    }
+                    catch (Exception exception) when (exception is DllNotFoundException
+                        || exception is EntryPointNotFoundException
+                        || exception is BadImageFormatException)
+                    {
+                        _log.Error("The sound library could not be used.", exception);
+                        _device = IntPtr.Zero;
+                        _context = IntPtr.Zero;
+                        failure = "the sound library could not be used";
+                        return null;
+                    }
                 }
             }
         }
@@ -197,6 +224,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 }
 
                 _open = false;
+                _report = null;
                 alcSetThreadContext(_context);
                 try
                 {
@@ -482,7 +510,9 @@ namespace BannerlordAccess.Abstractions.Adapters
                 string version = Text(alGetString(AL_VERSION)) ?? "unknown";
                 string deviceName = Text(alcGetString(_device, ALC_ALL_DEVICES_SPECIFIER)) ?? "unknown";
                 int rate = Integer(ALC_FREQUENCY);
-                int refresh = Integer(ALC_REFRESH);
+
+                // A device that renders into memory has no blocks of its own: asking it is an error to the library.
+                int refresh = _intoMemory ? 0 : Integer(ALC_REFRESH);
                 int binauralStatus = Integer(ALC_HRTF_STATUS_SOFT);
                 int mode = Integer(ALC_OUTPUT_MODE_SOFT);
 
@@ -499,11 +529,13 @@ namespace BannerlordAccess.Abstractions.Adapters
                     notes.Add("binaural sound was asked for and not given (status " + binauralStatus + ")");
                 }
 
-                notes.AddRange(SettingsFoundOnThisMachine());
+                notes.AddRange(VariablesFoundOnThisMachine());
+                var warnings = new List<string>();
+                ReadBackFromTheLibrarysLog(notes, warnings);
                 string rendering = binaural
                     ? "binaural"
                     : _intoMemory && _layout == RenderLayout.AllDirections ? "all directions" : RenderingWord(mode);
-                return new AudioDeviceReport(deviceName, version, rendering, rate, refresh, openMilliseconds, notes);
+                return new AudioDeviceReport(deviceName, version, rendering, rate, refresh, openMilliseconds, notes, warnings);
             }
             finally
             {
@@ -538,39 +570,142 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// The library reads settings the mod did not write: a global file, a file beside
-        /// the game's program, and environment variables. They are named in the report so
-        /// that a surprise in the sound has a line in the log.
+        /// Once in the process, before the library's first use: writes the mod's settings
+        /// file and names it, and a log file, to the library. Both locks are held.
+        ///
+        /// The names go through the C runtime the library itself reads them with
+        /// (<see cref="CRuntime"/>, where the reason stands).
         /// </summary>
-        private static IEnumerable<string> SettingsFoundOnThisMachine()
+        private void PrepareLibraryOnce()
+        {
+            if (_libraryPrepared)
+            {
+                return;
+            }
+
+            _libraryPrepared = true;
+            try
+            {
+                Directory.CreateDirectory(_stateDirectory);
+                string settings = Path.Combine(_stateDirectory, LibrarySettings.FileName);
+                string libraryLog = Path.Combine(_stateDirectory, LibrarySettings.LogFileName);
+
+                // No byte-order mark: the library would read it as part of the first line.
+                File.WriteAllText(settings, LibrarySettings.Compose(), new UTF8Encoding(false));
+                File.Delete(libraryLog);
+
+                // Level 3 makes the library say which settings files it reads and which
+                // rendering it ends up with: the mod reads that back. It writes a few
+                // dozen lines when a device opens or changes, none while sound plays.
+                int refused = CRuntime._wputenv_s("ALSOFT_CONF", settings)
+                    | CRuntime._wputenv_s("ALSOFT_LOGFILE", libraryLog)
+                    | CRuntime._wputenv_s("ALSOFT_LOGLEVEL", "3");
+                if (refused != 0)
+                {
+                    _log.Warn("The C runtime refused the sound library's settings; a settings file elsewhere on this machine may change the sound.");
+                    return;
+                }
+
+                _libraryLogPath = libraryLog;
+                _log.Info($"Sound library prepared: settings in {settings}, its own log in {libraryLog}.");
+            }
+            catch (Exception exception) when (exception is IOException
+                || exception is UnauthorizedAccessException
+                || exception is DllNotFoundException
+                || exception is EntryPointNotFoundException)
+            {
+                _log.Warn("The sound library's settings could not be prepared: " + exception.Message);
+            }
+        }
+
+        /// <summary>
+        /// What the library wrote into its own log since the last device opened: which
+        /// settings files it read and what they set, which rendering it ended up with, and
+        /// its own warnings. The mod does not assume its settings held; it reads what the
+        /// library did. Both locks are held.
+        /// </summary>
+        private void ReadBackFromTheLibrarysLog(List<string> notes, List<string> warnings)
+        {
+            string text;
+            try
+            {
+                if (_libraryLogPath == null)
+                {
+                    warnings.Add("the sound library's settings could not be prepared, so a settings file elsewhere on this machine may change the sound");
+                    return;
+                }
+
+                // The library keeps the file open and writes on.
+                using (var stream = new FileStream(_libraryLogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    stream.Seek(Math.Min(_libraryLogRead, stream.Length), SeekOrigin.Begin);
+                    using (var reader = new StreamReader(stream, Encoding.UTF8))
+                    {
+                        text = reader.ReadToEnd();
+                    }
+
+                    _libraryLogRead += Encoding.UTF8.GetByteCount(text);
+                }
+            }
+            catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
+            {
+                _log.Warn("The sound library's own log could not be read: " + exception.Message);
+                warnings.Add("the sound library's own log could not be read, so its settings are not confirmed");
+                return;
+            }
+
+            LibraryLog opening = LibraryLog.Parse(text);
+            if (_libraryStart == null && opening.SettingsFiles.Count > 0)
+            {
+                // The library reads its settings once, when it starts in this process.
+                _libraryStart = opening;
+            }
+
+            if (_libraryStart != null)
+            {
+                foreach (LibrarySettingsFile file in _libraryStart.SettingsFiles)
+                {
+                    _log.Info("Sound library settings: " + file.Path + (file.Settings.Count == 0
+                        ? " (not there, or it sets nothing)"
+                        : " sets " + string.Join(", ", file.Settings.ConvertAll(made => made.Key + " = " + made.Value))));
+                }
+            }
+
+            foreach (string problem in opening.Problems)
+            {
+                _log.Warn("The sound library says: " + problem);
+            }
+
+            LibraryVerdict verdict = LibraryLog.Judge(_libraryStart, opening, fullBinauralAsked: _layout == RenderLayout.Binaural);
+            notes.AddRange(verdict.Notes);
+            warnings.AddRange(verdict.Warnings);
+        }
+
+        /// <summary>
+        /// The library also takes orders from environment variables. Any that the mod did
+        /// not set itself is named in the report, so that a surprise in the sound has a
+        /// line in the log.
+        /// </summary>
+        private static IEnumerable<string> VariablesFoundOnThisMachine()
         {
             var found = new List<string>();
             try
             {
-                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-                if (!string.IsNullOrEmpty(appData) && File.Exists(Path.Combine(appData, "alsoft.ini")))
-                {
-                    found.Add("a global OpenAL settings file exists on this machine and applies");
-                }
-
-                string? program = Process.GetCurrentProcess().MainModule?.FileName;
-                string? programFolder = program == null ? null : Path.GetDirectoryName(program);
-                if (programFolder != null && File.Exists(Path.Combine(programFolder, "alsoft.ini")))
-                {
-                    found.Add("an OpenAL settings file beside the program applies");
-                }
-
                 foreach (object key in Environment.GetEnvironmentVariables().Keys)
                 {
-                    if (key is string name && name.StartsWith("ALSOFT_", StringComparison.OrdinalIgnoreCase))
+                    if (key is string name
+                        && name.StartsWith("ALSOFT_", StringComparison.OrdinalIgnoreCase)
+                        && !name.Equals("ALSOFT_CONF", StringComparison.OrdinalIgnoreCase)
+                        && !name.Equals("ALSOFT_LOGFILE", StringComparison.OrdinalIgnoreCase)
+                        && !name.Equals("ALSOFT_LOGLEVEL", StringComparison.OrdinalIgnoreCase))
                     {
                         found.Add("environment variable " + name + " is set");
                     }
                 }
             }
-            catch (Exception)
+            catch (System.Security.SecurityException)
             {
-                found.Add("the machine's OpenAL settings could not be looked up");
+                found.Add("the environment variables could not be looked up");
             }
 
             return found;

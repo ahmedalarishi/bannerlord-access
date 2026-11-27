@@ -40,6 +40,40 @@ The tests keep watch over this: `NativeLibraryTests` fails when the file is miss
 its checksum differs from the one written here, or when it starts to need a library that
 is not on the list.
 
+## What the mod tells the library, and how it checks that it was heard
+
+OpenAL Soft reads settings files the mod did not write: `alsoft.ini` in the user's
+roaming application-data folder, which applies to every program that uses the library,
+and `alsoft.ini` beside the program that runs. A setting there beats what a program asks
+for through the library's own interface: in a try such a file's
+`sources` replaced the number of voices the mod had asked for (round 102).
+
+The library reads the file named by the environment variable `ALSOFT_CONF` last, and a
+later file wins, key by key. So at each start the mod writes its own settings file,
+`BannerlordAccess.OpenALSoft.ini`, into its `Logs` folder and names it to the library.
+It pins what the mod's sound depends on and such a file could change:
+
+- `hrtf-mode = full`: each sound gets the ear filters of its own direction.
+- `default-hrtf = Built-In HRTF`: the ear data inside the library, which the tests and
+  the hearing quiz are measured with.
+- `sources = 1024`: a ceiling above any number of voices the mod asks for.
+- `cf_level = 0`: no blending of left and right in the plain stereo rendering.
+
+Two more variables go with it: `ALSOFT_LOGFILE` (the library's own log, `OpenALSoft.log`
+in the same folder) and `ALSOFT_LOGLEVEL = 3`, at which the library says which settings
+files it read, what each set, and which rendering it ended up with. After opening a
+device the mod reads that log back. Its settings file not read last, a pinned setting
+missing, or a binaural rendering other than the full one becomes a warning that is
+logged and spoken; a settings file elsewhere is named in the log with what it sets.
+
+The variables are set through the C runtime the library reads them with. Its import
+table names msvcrt's `_wgetenv` and no Windows call for the environment, and that
+runtime answers from a copy of the environment it makes once. Set through .NET alone,
+the variables did arrive in the test process, where nothing had asked the runtime
+before; in the game's process that cannot be counted on, so the mod calls the runtime's
+own `_wputenv_s`. The folders may have letters of any script: this was tried,
+and the settings arrive.
+
 ## Licenses
 
 - OpenAL Soft: GNU Library General Public License, version 2 or later (`COPYING.txt`).

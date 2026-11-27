@@ -250,6 +250,11 @@ namespace BannerlordAccess.Audio
             }
 
             _log.Info("Sound output: " + report.Describe());
+            foreach (string warning in report.Warnings)
+            {
+                _log.Warn("Sound output: " + warning + ".");
+            }
+
             _tick = _device.CreateBuffer(CueSynth.Tick(), CueSynth.SampleRate);
             _ready = true;
             if (_unattended)
@@ -258,8 +263,10 @@ namespace BannerlordAccess.Audio
             }
             else
             {
+                // A device that did not read back as asked says so, before the invitation to listen.
+                string warnings = string.Concat(System.Linq.Enumerable.Select(report.Warnings, warning => "Warning: " + warning + ". "));
                 _speech.Announce(
-                    $"Sound check ready, {report.Rendering}. Press F11 again for a tick on the left, then one on the right.",
+                    $"Sound check ready, {report.Rendering}. {warnings}Press F11 again for a tick on the left, then one on the right.",
                     AnnouncementPriority.High);
             }
         }
