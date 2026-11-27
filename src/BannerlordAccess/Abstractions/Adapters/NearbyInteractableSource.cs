@@ -32,6 +32,12 @@ namespace BannerlordAccess.Abstractions.Adapters
         public const string StopToDismount = "stop to dismount";
 
         /// <summary>
+        /// A riderless horse this close is "nearby" even while the game's reach of 1.75
+        /// meters from its middle is not met; it is listed with the reason (round 97).
+        /// </summary>
+        public const float MountNearMissMeters = 3f;
+
+        /// <summary>
         /// The camera elevation the game's own prompt passes when it judges an agent
         /// (MissionFocusableObjectInformationProvider.CanInteractWithAgent): low enough to
         /// pass the look-down test a rider's dismount has, which the list's choice stands
@@ -249,13 +255,38 @@ namespace BannerlordAccess.Abstractions.Adapters
 
                 foreach (Agent agent in mission.Agents)
                 {
-                    if (agent == null || !agent.IsMount || !agent.IsActive() || agent.RiderAgent != null
-                        || !player.CanInteractWithAgent(agent, cameraElevation))
+                    if (agent == null || !agent.IsMount || !agent.IsActive() || agent.RiderAgent != null)
                     {
                         continue;
                     }
 
                     string name = MountName(agent);
+                    if (!player.CanInteractWithAgent(agent, cameraElevation))
+                    {
+                        // Close, and still out of the game's reach of 1.75 meters from its
+                        // middle: a player can stand against a horse's head and be there
+                        // (round 97, from the field: beside a Rouncey, the list was empty
+                        // and F said nothing useful). It is named with the reason, which
+                        // F repeats in full, and it mounts from the same choice once the
+                        // player has stepped to its side.
+                        float away = agent.Position.Distance(player.Position);
+                        if (away <= MountNearMissMeters && !player.CanReachAgent(agent))
+                        {
+                            found.Add(new NearbyInteractable(
+                                $"agent:{agent.Index}",
+                                name,
+                                away,
+                                agent,
+                                action: AgentActivityWords.TooFarToMountNote,
+                                x: agent.Position.x,
+                                y: agent.Position.y,
+                                z: agent.Position.z,
+                                refusal: AgentActivityWords.TooFarToMount(name, away)));
+                        }
+
+                        continue;
+                    }
+
                     FocusPromptReader.TryRead(player, agent, isInteractable: true, log, out _, out string? action);
                     bool offered = FocusPromptComposer.OffersAction(action, interactKey);
                     found.Add(new NearbyInteractable(

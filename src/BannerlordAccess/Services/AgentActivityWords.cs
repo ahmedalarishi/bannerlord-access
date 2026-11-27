@@ -192,10 +192,31 @@ namespace BannerlordAccess.Services
         /// </summary>
         public static string TooFar(string name, float meters)
         {
+            return $"{name} is too far to talk to, {CloseMeters(meters)}.";
+        }
+
+        /// <summary>
+        /// The game mounts a horse within 1.75 meters of its middle
+        /// (Agent.GetInteractionDistanceToUsable, decompile-verified v1.5.7), and the
+        /// horse's own body keeps a player who walks straight at its head 1.77 meters
+        /// away (monsters.xml: its capsule reaches 1.4 meters forward, a person's is
+        /// 0.37 wide). So the sentence says where to stand, too (round 97).
+        /// </summary>
+        public static string TooFarToMount(string name, float meters)
+        {
+            return $"{name} is too far to mount, {CloseMeters(meters)}. Come to its side.";
+        }
+
+        /// <summary>The same reason as it follows the horse's name in the nearby list.</summary>
+        public const string TooFarToMountNote = "too far to mount, come to its side";
+
+        /// <summary>A short distance with its tenth while the tenth matters: below ten meters.</summary>
+        private static string CloseMeters(float meters)
+        {
             double shown = meters < 10f ? Math.Round(meters, 1) : Math.Round(meters);
             string unit = shown == 1.0 ? "meter" : "meters";
             string number = shown.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
-            return $"{name} is too far to talk to, {number} {unit}.";
+            return $"{number} {unit}";
         }
 
         /// <summary>

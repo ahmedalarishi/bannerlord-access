@@ -28,7 +28,9 @@ namespace BannerlordAccess.Abstractions
         public NavTarget(
             string id, string name, float x, float y, float z,
             string category = NavTargetCategories.PointsOfInterest,
-            string? status = null)
+            string? status = null,
+            bool? inReach = null,
+            (float X, float Y, float Z)? facePoint = null)
         {
             Id = id;
             Name = name;
@@ -37,7 +39,25 @@ namespace BannerlordAccess.Abstractions
             Z = z;
             Category = category;
             Status = status;
+            InReach = inReach;
+            FacePoint = facePoint;
         }
+
+        /// <summary>
+        /// The game's own verdict on whether the player can act on this target from where
+        /// they stand, where the game has a rule for it (a horse is mounted within 1.75
+        /// meters of its middle). It is what "Reached" means for such a target; null
+        /// leaves arrival to the plain distance (round 97, from the field: "Reached
+        /// Rouncey." at 1.8 meters, where F did nothing).
+        /// </summary>
+        public bool? InReach { get; }
+
+        /// <summary>
+        /// What the facing key turns to, when the place to walk to is not the thing
+        /// itself: a horse is approached at its side and looked at on its body. Null:
+        /// the target's own position.
+        /// </summary>
+        public (float X, float Y, float Z)? FacePoint { get; }
 
         /// <summary>Stable identity across re-queries (selection survives list reordering).</summary>
         public string Id { get; }

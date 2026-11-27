@@ -58,6 +58,19 @@ namespace BannerlordAccess.Tests.Services
         }
 
         /// <summary>
+        /// Round 97: the game mounts within 1.75 meters of a horse's middle, and its head
+        /// keeps a player who walks straight at it 1.77 meters away. The side is where a
+        /// rider gets close enough.
+        /// </summary>
+        [Theory]
+        [InlineData(1.82f, "Rouncey is too far to mount, 1.8 meters. Come to its side.")]
+        [InlineData(3.0f, "Rouncey is too far to mount, 3 meters. Come to its side.")]
+        public void TooFarToMountSaysTheDistanceAndWhereToStand(float meters, string expected)
+        {
+            Assert.Equal(expected, AgentActivityWords.TooFarToMount("Rouncey", meters));
+        }
+
+        /// <summary>
         /// Round 89, from the field log: everyone in the tavern read "walking", the game
         /// host sitting at his own board included. The game's WalkingBehavior is its
         /// generic wander-between-spots behavior (SandBox, decompile-verified v1.5.7): it

@@ -231,18 +231,22 @@ namespace BannerlordAccess.Narration
 
             NavTarget target = targets[index];
             SetCurrent(target);
-            float dx = target.X - player.X;
-            float dy = target.Y - player.Y;
+
+            // The thing itself, where the place to walk to is beside it (a horse's body,
+            // from the mounting spot at its side; round 97).
+            (float faceX, float faceY, float faceZ) = target.FacePoint ?? (target.X, target.Y, target.Z);
+            float dx = faceX - player.X;
+            float dy = faceY - player.Y;
             float length = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
             if (length > 0.001f)
             {
                 // Pitch from the eyes to the target, so aiming at items on the ground or
                 // elevated marks lands close enough for the game's focus raycast.
-                float pitch = (float)Math.Atan2(target.Z - player.EyeZ, length);
+                float pitch = (float)Math.Atan2(faceZ - player.EyeZ, length);
                 _applyFacing(dx / length, dy / length, pitch);
             }
 
-            float distance = Distance(player, target);
+            float distance = target.FacePoint == null ? Distance(player, target) : length;
             _screenReader.Announce(
                 $"Facing {target.Name}, {NavBearingComposer.DescribeDistance(distance)}.",
                 AnnouncementPriority.Interrupt);
@@ -274,13 +278,16 @@ namespace BannerlordAccess.Narration
 
             AnnounceCornerProgress(player, target);
 
+            // Where the game has its own rule for acting on the target, "Reached" is that
+            // rule and nothing shorter: a promise F can keep (round 97).
             float distance = Distance(player, target);
-            if (!_arrivalAnnounced && distance <= ArrivalRadiusMeters)
+            bool arrived = target.InReach ?? distance <= ArrivalRadiusMeters;
+            if (!_arrivalAnnounced && arrived)
             {
                 _arrivalAnnounced = true;
                 _screenReader.Announce(NavBearingComposer.ComposeArrival(target.Name), AnnouncementPriority.Normal);
             }
-            else if (_arrivalAnnounced && distance >= ArrivalRearmRadiusMeters)
+            else if (_arrivalAnnounced && !arrived && distance >= ArrivalRearmRadiusMeters)
             {
                 _arrivalAnnounced = false;
             }

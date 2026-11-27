@@ -229,6 +229,14 @@ cached.
   `Services/LabelValue.Join`, never a hand-written `$"{label}: {value}"`.
 - A screen that stays silent after it opens: the context stack rules in
   `NarrationCoordinator.OnMovieLoaded` and the family file's registration.
+- A navigation target that says "Reached" while the game still refuses to act on it:
+  give the target the game's own verdict (`NavTarget.InReach`), and where the place to
+  stand is not the thing itself, a point to face (`NavTarget.FacePoint`). A horse is the
+  example (`Adapters/MountNavTargetSource`): it is mounted within 1.75 meters of its
+  middle, reachable only from its side, so it is walked to at its side and faced at
+  its body. A thing that is close and still out of reach belongs in the nearby list
+  with its reason as the entry's `refusal` (`Adapters/NearbyInteractableSource`), which
+  F then says in full.
 - Anything private in a file, a commit or a built program (a token, an account name, a
   folder that only exists on one machine): `tools\privacy-scan.ps1`, described in
   `docs/BUILDING.md`. A new kind of private thing is one rule in

@@ -231,6 +231,84 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(2, _reader.Announced.Count(a => a.Text == "Reached Bow training."));
         }
 
+        /// <summary>
+        /// Round 97, from the field: "Reached Rouncey." at 1.8 meters, and F did nothing,
+        /// because the game mounts only within 1.75 meters of a horse's middle. Where a
+        /// target carries the game's own verdict, that verdict is the arrival.
+        /// </summary>
+        [Fact]
+        public void ATargetWithTheGamesOwnReach_IsReachedWhenTheGameSaysSo_NotAtTwoMeters()
+        {
+            _source.Targets.Add(new NavTarget("agent:7", "Rouncey", 0f, 1.8f, 0f, NavTargetCategories.Mounts, inReach: false));
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+
+            navigator.Tick();
+            Assert.DoesNotContain(_reader.Announced, a => a.Text == "Reached Rouncey.");
+
+            _source.Targets[0] = new NavTarget("agent:7", "Rouncey", 0f, 0.6f, 0f, NavTargetCategories.Mounts, inReach: true);
+            navigator.Tick();
+            navigator.Tick();
+
+            Assert.Single(_reader.Announced, a => a.Text == "Reached Rouncey.");
+        }
+
+        [Fact]
+        public void TheGamesReachDecidesBeyondTwoMetersToo()
+        {
+            _source.Targets.Add(new NavTarget("agent:7", "Rouncey", 0f, 2.6f, 0f, NavTargetCategories.Mounts, inReach: true));
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+
+            navigator.Tick();
+
+            Assert.Equal("Reached Rouncey.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void AReachTargetRearmsOnceItIsOutOfReachAndFarEnough()
+        {
+            _source.Targets.Add(new NavTarget("agent:7", "Rouncey", 0f, 1f, 0f, NavTargetCategories.Mounts, inReach: true));
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            navigator.Tick(); // reached
+
+            // Stepping back a little is not leaving: no second arrival on the way back in.
+            _source.Targets[0] = new NavTarget("agent:7", "Rouncey", 0f, 2.5f, 0f, NavTargetCategories.Mounts, inReach: false);
+            navigator.Tick();
+            _source.Targets[0] = new NavTarget("agent:7", "Rouncey", 0f, 1f, 0f, NavTargetCategories.Mounts, inReach: true);
+            navigator.Tick();
+            Assert.Single(_reader.Announced, a => a.Text == "Reached Rouncey.");
+
+            _source.Targets[0] = new NavTarget("agent:7", "Rouncey", 0f, 6f, 0f, NavTargetCategories.Mounts, inReach: false);
+            navigator.Tick();
+            _source.Targets[0] = new NavTarget("agent:7", "Rouncey", 0f, 1f, 0f, NavTargetCategories.Mounts, inReach: true);
+            navigator.Tick();
+            Assert.Equal(2, _reader.Announced.Count(a => a.Text == "Reached Rouncey."));
+        }
+
+        /// <summary>
+        /// A horse is walked to at its side, and faced at its body: the place to stand and
+        /// the thing to look at are two points.
+        /// </summary>
+        [Fact]
+        public void TurnAssistFacesTheThingItself_WhenThePlaceToStandIsBesideIt()
+        {
+            _player = new NavPlayerState(0f, 0f, 0f, 0f, 1f, eyeZ: 1.7f);
+            _source.Targets.Add(new NavTarget(
+                "agent:7", "Rouncey", 1f, 4f, 0f, NavTargetCategories.Mounts, facePoint: (0f, 4f, 1.15f)));
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+
+            navigator.TurnToTarget();
+
+            var applied = Assert.Single(_appliedFacings);
+            Assert.Equal(0f, applied.X, 3);
+            Assert.Equal(1f, applied.Y, 3);
+            Assert.Equal(System.Math.Atan2(1.15 - 1.7, 4.0), applied.Pitch, 3);
+            Assert.Equal("Facing Rouncey, 4 meters.", _reader.Announced.Last().Text);
+        }
+
         [Fact]
         public void NoArrivalWithoutSelection()
         {

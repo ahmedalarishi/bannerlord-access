@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Narration
@@ -144,6 +145,53 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("agent:12", taken!.Id);
             Assert.Null(lost);
             Assert.False(ring.HasChoice);
+        }
+
+        /// <summary>A horse 1.82 meters away, as the nearby list reports it: named, with the reason F will say.</summary>
+        private NearbyInteractableRing RingBesideAHorseOutOfReach(out string why)
+        {
+            why = AgentActivityWords.TooFarToMount("Rouncey", 1.82f);
+            _nearby = new List<NearbyInteractable>
+            {
+                new NearbyInteractable("agent:7", "Rouncey", 1.82f, action: AgentActivityWords.TooFarToMountNote, refusal: why),
+            };
+            return Ring();
+        }
+
+        /// <summary>
+        /// Round 97, from the field: beside a horse 1.8 meters away the list was empty
+        /// and F said "Nothing to interact." The horse is now listed with its reason; F
+        /// says the reason in full, keeps the choice, and mounts from it once the player
+        /// has stepped into reach.
+        /// </summary>
+        [Fact]
+        public void AHorseCloseButOutOfReach_IsListedWithItsReason_AndMountsOnceInReach()
+        {
+            NearbyInteractableRing ring = RingBesideAHorseOutOfReach(out _);
+
+            Assert.Equal("Rouncey, too far to mount, come to its side, 1 of 1", ring.Next());
+            Assert.Null(ring.TakeForInteractKey(seated: false, selectedTarget: null, out string? said));
+            Assert.Equal("Rouncey is too far to mount, 1.8 meters. Come to its side.", said);
+            Assert.True(ring.HasChoice);
+
+            _nearby = new List<NearbyInteractable>
+            {
+                new NearbyInteractable("agent:7", "Rouncey", 1.1f, action: "Mount"),
+            };
+            Assert.Equal("agent:7", ring.TakeForInteractKey(seated: false, selectedTarget: null, out said)!.Id);
+            Assert.Null(said);
+        }
+
+        [Fact]
+        public void TheBracketTargetHorseOutOfReach_ExplainsItselfTheSameWay()
+        {
+            NearbyInteractableRing ring = RingBesideAHorseOutOfReach(out string why);
+            ring.YieldToTarget();
+            NavTarget horse = new NavTarget("agent:7", "Rouncey", 1f, 1.5f, 0f, NavTargetCategories.Mounts, inReach: false);
+
+            Assert.Null(ring.TakeForInteractKey(seated: false, horse, out string? said));
+            Assert.Equal(why, said);
+            Assert.True(ring.TargetClaims);
         }
 
         [Fact]
