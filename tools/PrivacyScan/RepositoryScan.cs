@@ -72,9 +72,14 @@ namespace BannerlordAccess.PrivacyScan
 
             report.Problems.AddRange(_scanner.Problems);
             report.Apply(_options.Allow);
-            foreach (string unused in _options.Allow.UnusedEntries())
+            // Only a scan that looked everywhere can call an entry unneeded: an entry for
+            // built files accepts nothing in a scan that read none.
+            if (_options.History && _options.BuiltPaths.Count > 0)
             {
-                report.Notes.Add("The allow list's " + unused + " accepted nothing in this scan; it can go.");
+                foreach (string unused in _options.Allow.UnusedEntries())
+                {
+                    report.Notes.Add("The allow list's " + unused + " accepted nothing in this scan; it can go.");
+                }
             }
 
             return report;

@@ -170,6 +170,17 @@ namespace BannerlordAccess.Tests.PrivacyScan
             Assert.Contains(report.Notes, n => n.Contains("line 3 (email)"));
         }
 
+        [Fact]
+        public void AScanThatDidNotLookEverywhere_CallsNoEntryUnneeded()
+        {
+            AllowList allow = AllowList.Parse("account-folder path:built:out/** samples in a test build\n");
+
+            ScanReport withoutBuiltFiles = _scratch.Scan(allow, built: false);
+
+            Assert.DoesNotContain(withoutBuiltFiles.Notes, n => n.Contains("accepted nothing"));
+            Assert.Equal(0, withoutBuiltFiles.Stats.BuiltFiles);
+        }
+
         /// <summary>
         /// The repository, built once for the whole class: its couple of dozen git commands
         /// are the slow part on Windows.
@@ -203,7 +214,7 @@ namespace BannerlordAccess.Tests.PrivacyScan
 
             public ScanReport Scanned => _scanned ?? (_scanned = Scan());
 
-            public ScanReport Scan(AllowList? allow = null, bool history = true)
+            public ScanReport Scan(AllowList? allow = null, bool history = true, bool built = true)
             {
                 var options = new ScanOptions
                 {
@@ -212,7 +223,11 @@ namespace BannerlordAccess.Tests.PrivacyScan
                     Terms = new IdentityTerms("Leopold", Sample.Profile("Leopold"), "SCRATCH-PC"),
                     Allow = allow ?? AllowList.Empty,
                 };
-                options.BuiltPaths.Add("out");
+                if (built)
+                {
+                    options.BuiltPaths.Add("out");
+                }
+
                 return new RepositoryScan(options).Run();
             }
 
