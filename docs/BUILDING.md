@@ -167,6 +167,33 @@ The copy has one branch, `main`, no remote, and new ids for every commit. Making
 real history (a forced push here, or a push to a fresh repository, which leaves no old
 commits behind on the server) is the owner's decision and no step of the tool.
 
+### Putting a scrubbed copy in place
+
+Only on the owner's word. The order matters:
+
+1. **A second check that shares no code with the tool.**
+   `python -I tools\privacy-scrub-check.py <original> <copy>` reads the plan itself and
+   compares the two histories commit by commit in its own way. It must report 0 problems.
+2. **Read every line the scrub changes at the head, as it stands afterwards.** A
+   replacement can be correct and still leave a false sentence: an invented folder in
+   place of a real one reads as a fact in a document. Where that happens, add a more
+   specific line to the plan above the general one, and make the copy again.
+3. **Two backups of the unchanged repository**, beside it: the whole folder copied, and
+   `git bundle create <file> --all` with `git bundle verify`.
+4. **In the repository**: `git fetch <copy> main`, check that `git diff --stat HEAD
+   FETCH_HEAD` names only what the plan should touch, `git reset --hard FETCH_HEAD`, run
+   the tests, then `git push --force-with-lease=main:<old head id> origin main`.
+5. **Remove the old objects here**: delete `.git\ORIG_HEAD` and `.git\FETCH_HEAD`,
+   `git reflog expire --expire=now --expire-unreachable=now --all`, `git gc --prune=now`.
+   `git fsck --unreachable --no-reflogs` must list nothing.
+6. **`git ls-remote origin`**: any other branch or tag there would keep the old history.
+7. **The privacy scan**, which now must find nothing at all.
+
+What the server keeps: GitHub's documentation says that after a forced push the old
+commits can still be reached by their ids in its cached views until it collects them. On
+the day a repository goes public, push the history to a new repository instead, where the
+old commits never existed.
+
 ## Put a build into the game
 
 ```powershell

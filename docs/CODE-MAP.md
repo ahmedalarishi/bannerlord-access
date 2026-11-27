@@ -93,6 +93,8 @@ cached.
   line scanner in `Core/TextScanner.cs`, binary files in `Core/BinaryText.cs`,
   accepted findings in `Core/AllowList.cs`, the report in `Core/ScanReport.cs`,
   git in `Git/GitRepository.cs`, the whole scan in `RepositoryScan.cs`.
+  `privacy-scrub-check.py` is a second check of a scrubbed copy that shares no
+  code with the tool (Python 3).
   `privacy-scrub.ps1` makes a scrubbed copy of the repository in a new folder
   and proves it against the original (`Scrub/ScrubPlan.cs` what goes,
   `Scrub/HistoryRewriter.cs` the rewrite, `Scrub/ScrubVerifier.cs` the proof,
