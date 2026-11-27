@@ -953,9 +953,12 @@ game calls it the event log. You hear "Event log", and then:
 - Down and Up read the messages, newest first. End jumps to the oldest, Home back to
   the top.
 - The first row is the panel's one checkbox, "Combat Log: on" or "off", and Space
-  flips it. It is the same switch as the game's Report Damage option: while it is on,
-  the game writes the damage dealt in fights into the log, and those lines are read
-  as they come, like every other line.
+  flips it. It is the same switch as the game's Report Damage option. While it is on,
+  the game writes every hit you deal or take in a fight into the log: the damage and
+  its kind, a head shot, a blow to your horse, a fall, and details such as the body
+  part hit and what the armor absorbed. Those lines are read as they come, like every
+  other line, which in a large fight is a lot of speech. While it is off, the game
+  writes none of them.
 - Enter or Escape closes it. "Event log closed." tells you the keyboard is yours
   again: while the log is open the game ignores every other key, so your character
   does not move and the map does not respond.
@@ -1000,25 +1003,6 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
-- The event log: on the campaign map with no screen open, press T. You should hear
-  "Event log" and its keys. Down reads the messages, newest first, after the "Combat
-  Log" row; Space on that row flips it; Enter or Escape closes it with "Event log
-  closed.", and the map keys answer again. Then the same with Y and with Enter, and
-  in a town scene, where your character does not move while it is open. Enter on a
-  town menu opens it too. It must not open by itself after you dismiss a story
-  notice with Enter, or leave the pause menu with Enter on "Return to the Game".
-- A weapon's mode: with a javelin, a throwing axe or a long sword in hand, press X
-  ("One Handed Polearm mode.", and X again "Javelin mode."), then a short press of
-  U; X on a weapon with one use ("No other mode.") and with empty hands.
-- "Loading." when you continue a campaign, enter a scene, and leave it.
-- A companion in the bracket list reading "following you".
-- The heading key beyond the clan screen: on the character sheet, the inventory and
-  the party screen (where H lands on the first entry of each roster), and typing a
-  name with an h in it (a clan name, a save name, the encyclopedia search), which
-  must not speak anything extra. (The key on the clan screen, "submenu" after
-  entries that open another list, people naming whom they do something with, your
-  own seat with "Get Up" in the nearby list, and the board game saying the
-  opponent's move before "Your Turn" were confirmed in the field.)
 - Horses, corrected after the first try in a town: choose one in the Mounts
   category of the bracket list and walk to it with M. The directions now end at
   the horse's side, and "Reached Rouncey." comes only where the game lets you
@@ -1027,6 +1011,24 @@ the parts to try first, newest first:
   side", and F "Rouncey is too far to mount, 1.8 meters. Come to its side." While
   riding, Apostrophe on a moving horse ("stop to dismount"), then on a standing
   one ("Dismount") and F; "Dismounted."
+- The event log must not open by itself after you dismiss a story notice with
+  Enter, leave the pause menu with Enter on "Return to the Game" (the pause menu
+  that appears whenever the game window loses focus counts), or start a battle
+  with Enter on Ready. Enter on a town menu does open it; Space is what chooses
+  there. With the "Combat Log" row on, a fight: every hit you deal or take is
+  spoken with its damage. (Reading the log with T, Y and Enter, flipping that row,
+  "Loading." and a companion reading "following you" were confirmed in the field.)
+- A weapon's mode: with a javelin, a throwing axe or a long sword in hand, press X
+  ("One Handed Polearm mode.", and X again "Javelin mode."); X on a weapon with
+  one use ("No other mode."). U does the same, and in a campaign scene the game
+  also answers every U with its fleet message.
+- The heading key beyond the clan screen: on the character sheet, the inventory and
+  the party screen (where H lands on the first entry of each roster), and typing a
+  name with an h in it (a clan name, a save name, the encyclopedia search), which
+  must not speak anything extra. (The key on the clan screen, "submenu" after
+  entries that open another list, people naming whom they do something with, your
+  own seat with "Get Up" in the nearby list, and the board game saying the
+  opponent's move before "Your Turn" were confirmed in the field.)
 - A person waiting at a spot reading "standing" (the Tavern Maid read "busy"
   before), someone on the way into a seat reading "sitting down", and a seat that is
   not a chair being named ("sitting on a log").
