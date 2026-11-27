@@ -141,6 +141,32 @@ id and needs a forced push: that is the owner's call, never a routine step. A cr
 that was ever pushed is treated as known to others: it is revoked at its issuer first, and
 cleaned up second.
 
+### Taking something out of the history: a scrubbed copy
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\privacy-scrub.ps1 -Into ..\bannerlord-access-scrubbed
+```
+
+The scrub never touches this repository. It makes a copy in a new folder, rewrites the
+copy's history, and then proves the copy against the original.
+
+What goes is named in a plan: `.git\info\privacy-scrub.txt`, inside `.git` like the
+private terms, because it names the private things. It holds `find:` and `with:` line
+pairs (plain text, applied in order to every version of every file and to every commit
+message) and `remove:` lines (files that leave every commit).
+
+The proof is the point. After the rewrite the tool reads the original and the copy side by
+side and requires, of every commit: the same author, dates and other header lines to the
+byte; a message that is exactly the original message through the plan; the same files at
+the same places, less the removed ones; and every file version either the identical
+object or exactly the original content through the plan. Then it searches the whole copy
+for each text the plan looks for, and runs the privacy scan over it. "Proven" means the
+copy is the original with the plan applied, and nothing else was lost or changed.
+
+The copy has one branch, `main`, no remote, and new ids for every commit. Making it the
+real history (a forced push here, or a push to a fresh repository, which leaves no old
+commits behind on the server) is the owner's decision and no step of the tool.
+
 ## Put a build into the game
 
 ```powershell

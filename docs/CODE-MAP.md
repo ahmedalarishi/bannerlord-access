@@ -88,7 +88,11 @@ cached.
   in `Core/RuleCatalog.cs`, this machine's names in `Core/IdentityTerms.cs`, the
   line scanner in `Core/TextScanner.cs`, binary files in `Core/BinaryText.cs`,
   accepted findings in `Core/AllowList.cs`, the report in `Core/ScanReport.cs`,
-  git in `Git/GitRepository.cs`, the whole scan in `RepositoryScan.cs`. Its
+  git in `Git/GitRepository.cs`, the whole scan in `RepositoryScan.cs`.
+  `privacy-scrub.ps1` makes a scrubbed copy of the repository in a new folder
+  and proves it against the original (`Scrub/ScrubPlan.cs` what goes,
+  `Scrub/HistoryRewriter.cs` the rewrite, `Scrub/ScrubVerifier.cs` the proof,
+  `Git/GitObjects.cs` git's stored forms read and written directly). Its
   tests are in `tests/BannerlordAccess.Tests/PrivacyScan/`, one of them the
   standing guard that searches the working folder for credentials on every run.
 
