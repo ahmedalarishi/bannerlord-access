@@ -283,7 +283,7 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
 - The scenes live in `tests\BannerlordAccess.Tests\Audio\Auditions.cs`, written on a time
   line (`SoundScene.cs`): each of the plan's codes once by itself (left and right, eight
   directions, ahead and behind, above and below, near and far, a turn), then two kinds of
-  sound, then a crowd.
+  sound, a crowd, and a steady tone going around, where a click would be heard first.
 - The files are the very scenes `AuditionTests` measures. The script runs those tests
   and writes the files from the same renderings, so nothing reaches a listener that was
   not first held to its numbers.

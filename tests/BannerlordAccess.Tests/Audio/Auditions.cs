@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
 
 namespace BannerlordAccess.Tests.Audio
@@ -63,6 +64,7 @@ namespace BannerlordAccess.Tests.Audio
                 ATurn(coding, ping),
                 TwoKinds(coding, ping, tock),
                 ACrowd(coding, ping, tock),
+                ASteadyTone(coding),
             };
         }
 
@@ -219,6 +221,46 @@ namespace BannerlordAccess.Tests.Audio
             scene.Repeat(ping, seconds, progress => Spot.At(-60 + 120 * progress, 6), startAfter: 0.03);
             scene.Wait(seconds + Pause);
             return new Audition("08 a crowd", "Can you follow the ping among the knocks? Can you tell near knocks from far ones?", scene);
+        }
+
+        private static Audition ASteadyTone(CueCoding coding)
+        {
+            // A pure tone that never stops is where a click would be heard first.
+            var tone = new short[SoundScene.Rate / 10];
+            for (int i = 0; i < tone.Length; i++)
+            {
+                tone[i] = (short)Math.Round(0.2 * short.MaxValue * Math.Sin(2 * Math.PI * 500 * i / SoundScene.Rate));
+            }
+
+            var scene = new SoundScene(coding);
+            scene.Say("A steady tone ahead of you. You turn to the right, once around, slowly.");
+            Circle(scene, tone, seconds: 4, turns: 1);
+            scene.Wait(4 + Pause);
+            scene.Say("Now three times around, quickly.");
+            Circle(scene, tone, seconds: 3, turns: 3);
+            scene.Wait(3 + Pause);
+            return new Audition("09 a steady tone going around", "Is the tone smooth all the way around, without clicks or crackle?", scene);
+        }
+
+        /// <summary>A looping tone from the cursor on, carried around the listener, moved sixty times a second as a game would.</summary>
+        private static void Circle(SoundScene scene, short[] tone, double seconds, int turns)
+        {
+            const int updatesPerSecond = 60;
+            const double fade = 0.1;
+            double start = scene.Seconds;
+            string voice = "tone at " + start;
+
+            scene.Do(run => run.Voices[voice] = run.Device.Play(run.Buffer(tone), new SoundPlacement(0f, 0f, 1f, 0f), loop: true));
+            for (int i = 1; i <= seconds * updatesPerSecond; i++)
+            {
+                double t = i / (double)updatesPerSecond;
+                double angle = -2 * Math.PI * turns * t / seconds; // turning right moves everything to the left
+                float gain = (float)Math.Max(0, Math.Min(1, Math.Min(t / fade, (seconds - t) / fade)));
+                var place = new SoundPlacement((float)Math.Sin(angle), 0f, (float)Math.Cos(angle), gain);
+                scene.DoAt(start + t, run => run.Device.Move(run.Voices[voice], place));
+            }
+
+            scene.DoAt(start + seconds + 0.02, run => run.Device.Stop(run.Voices[voice]));
         }
     }
 }
