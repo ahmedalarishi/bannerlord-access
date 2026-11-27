@@ -215,6 +215,17 @@ powershell -ExecutionPolicy Bypass -File tools\package.ps1
   7-Zip to unpack it; `-SkipHarmony` leaves it out). The setup program uses a bundled
   Harmony only when none is installed.
 
+Before publishing, read the two files for anything private:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1 -NoHistory -Built dist\BannerlordAccess.Setup.exe, dist\BannerlordAccess-v0.1.0.zip
+```
+
+Under "built file" the report may name the repository's public name and nothing else. A
+build maps every folder path it writes into a program or a debug file to `/_/`
+(`ContinuousIntegrationBuild` in `Directory.Build.props`), so a release carries nobody's
+account folder; this scan is the proof for the files about to be uploaded.
+
 Publishing is then one command, with the version from `_Module\SubModule.xml` as the tag:
 
 ```powershell

@@ -7,4 +7,17 @@
     <!-- Pinned to the installed game build: Native v1.5.7, changeset 125802 (verified from Version.xml / package_info.txt, 2026-11-23). -->
     <GameVersion>1.5.7.125802</GameVersion>
   </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- A build writes the folder it ran in into what it produces: the path of the debug
+         file inside each program, the path of every source file inside the debug file,
+         and the folder that the source link in the debug file starts from. On a
+         developer's machine that folder holds their account name. With this switch the
+         .NET SDK maps every such path to "/_/" (and package folders to "/_1/" and so on),
+         on every machine, so a release carries nobody's folder and two builds of the same
+         commit are the same bytes (round 98). The switch is named for build servers; it is
+         on everywhere here because nothing is ever debugged from these paths.
+         tools\privacy-scan.ps1 -Built dist checks the result before a release. -->
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
 </Project>
