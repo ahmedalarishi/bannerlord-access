@@ -75,7 +75,8 @@ cached.
   verified, retried download) and `Program` touch the machine. The `play` verb is
   what Steam's Play button runs. Building, the quiet verbs and how a release is
   made are in `docs/BUILDING.md`.
-- `tests/BannerlordAccess.Tests/`: offline xunit tests, about one second, no game.
+- `tests/BannerlordAccess.Tests/`: offline xunit tests, about twelve seconds (most of it the privacy tests, which build
+  scratch git repositories), no game.
   `Setup/` covers the setup program's pure core.
 - `tools/`: `deploy.ps1` builds and copies into the game; `run-bannerlord.ps1`
   launches the game past its inaccessible launcher; `smoke-start.ps1` starts the

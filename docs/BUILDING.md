@@ -21,7 +21,7 @@ For developers and contributors. Players install with the setup program instead:
 dotnet test
 ```
 
-The tests run offline in a few seconds and need no game process. They include two guards
+The tests run offline in about twelve seconds and need no game process. They include two guards
 over the screen catalog: every registration validates itself, and every game member a
 registration names is checked against the game's reference assemblies.
 
