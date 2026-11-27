@@ -255,7 +255,7 @@ that a build with the sound library still closes cleanly.
 ### The sound library
 
 The sound cues are mixed by OpenAL Soft, vendored as one file under a name of the mod's
-own: `libs\openald\BannerlordAccess.OpenALSoft.dll`. Where it came from, what was
+own: `libs\openal\x64\BannerlordAccess.OpenALSoft.dll`. Where it came from, what was
 checked before it was first loaded, its licenses and how to update it are in
 `libs\openal\README.md`.
 
@@ -267,6 +267,33 @@ checked before it was first loaded, its licenses and how to update it are in
   rebuild afterwards. A file put back by moving the saved copy keeps its old time, and
   the build then leaves the changed program in place. Touch the file, or build without
   the incremental check.
+
+### Sound auditions: judging the cues without the game
+
+```powershell
+tools\render-auditions.ps1
+```
+
+This writes the audition scenes as sound files into `dist\sound-auditions` (or the
+folder given with `-Into`): a `binaural` folder with the rendering made for headphones, a
+`stereo` folder with the same scenes as plain left and right, `index.txt` with what each
+file holds and what to judge in it, and `measurements.txt` with the scenes' numbers.
+Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
+
+- The scenes live in `tests\BannerlordAccess.Tests\Audio\Auditions.cs`, written on a time
+  line (`SoundScene.cs`): each of the plan's codes once by itself (left and right, eight
+  directions, ahead and behind, above and below, near and far, a turn), then two kinds of
+  sound, then a crowd.
+- The files are the very scenes `AuditionTests` measures. The script runs those tests
+  and writes the files from the same renderings, so nothing reaches a listener that was
+  not first held to its numbers.
+- The spoken labels come from a voice Windows brings (the first English "Microsoft"
+  voice). They are laid into quiet slots of the scene and are no part of what the tests
+  measure. A screen reader's own speech bridge is never chosen: it would speak through
+  the screen reader and not into the file.
+- A lesson from the first run: Windows' speech synthesizer must work on a thread of its
+  own. On a test's thread it registers an operation that it never completes, and the
+  test run then never ends, though every file is written.
 
 ## Logs and troubleshooting
 

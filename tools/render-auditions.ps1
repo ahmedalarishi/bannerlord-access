@@ -1,0 +1,60 @@
+<#
+.SYNOPSIS
+    Writes the sound auditions: the cue scenes as sound files with spoken labels.
+
+.DESCRIPTION
+    The mod's cue sounds can be judged by ear without starting the game. This script
+    renders the audition scenes (tests\BannerlordAccess.Tests\Audio\Auditions.cs) through
+    the real sound library into sound files:
+
+        <Into>\binaural\   the rendering made for headphones
+        <Into>\stereo\     the same scenes as plain left and right, to compare
+        <Into>\index.txt   what each file holds and what to judge in it
+
+    Each file says in words what comes next ("Ahead.", "Behind.") and then plays it. The
+    words come from a voice Windows brings; the cue sounds are made by the mod's own code.
+
+    The scenes are the ones the tests measure: the script runs those tests, and writes
+    nothing it could not first hold to its numbers.
+
+.PARAMETER Into
+    The folder to write into. Default: dist\sound-auditions in the repository (dist is
+    not committed).
+
+.EXAMPLE
+    tools\render-auditions.ps1
+#>
+param(
+    [string]$Into
+)
+
+$ErrorActionPreference = 'Stop'
+
+$root = Split-Path -Parent $PSScriptRoot
+if (-not $Into) {
+    $Into = Join-Path $root 'dist\sound-auditions'
+}
+
+New-Item -ItemType Directory -Force -Path $Into | Out-Null
+$Into = (Resolve-Path -LiteralPath $Into).Path
+
+# The test that writes the files looks for this variable; without it, it writes nothing.
+$env:BANNERLORDACCESS_AUDITIONS = $Into
+try {
+    $project = Join-Path $root 'tests\BannerlordAccess.Tests\BannerlordAccess.Tests.csproj'
+    dotnet test $project --nologo -v q --filter 'FullyQualifiedName~AuditionTests'
+    if ($LASTEXITCODE -ne 0) {
+        throw 'The audition scenes did not pass their tests. No file from this run is to be trusted.'
+    }
+}
+finally {
+    Remove-Item Env:\BANNERLORDACCESS_AUDITIONS -ErrorAction SilentlyContinue
+}
+
+$files = Get-ChildItem -LiteralPath $Into -Recurse -File | Sort-Object FullName
+Write-Host ''
+Write-Host "Written into $Into :"
+foreach ($file in $files) {
+    $relative = $file.FullName.Substring($Into.Length + 1)
+    Write-Host ('  {0}  ({1:N0} KB)' -f $relative, ($file.Length / 1KB))
+}

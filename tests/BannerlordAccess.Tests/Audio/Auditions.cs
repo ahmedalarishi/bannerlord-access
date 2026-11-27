@@ -1,0 +1,224 @@
+using System;
+using System.Collections.Generic;
+using BannerlordAccess.Audio;
+
+namespace BannerlordAccess.Tests.Audio
+{
+    /// <summary>One audition: a scene with its file name and what a listener is asked to judge.</summary>
+    internal sealed class Audition
+    {
+        public Audition(string fileName, string question, SoundScene scene)
+        {
+            FileName = fileName;
+            Question = question;
+            Scene = scene;
+        }
+
+        public string FileName { get; }
+
+        public string Question { get; }
+
+        public SoundScene Scene { get; }
+    }
+
+    /// <summary>
+    /// The audition scenes (round 102, step 1b of the sound engine): each of the plan's
+    /// codes once by itself, then together. The tests assert on these scenes, and
+    /// <c>tools\render-auditions.ps1</c> writes the very same scenes as sound files with
+    /// spoken labels, for a listener to judge before the game is started.
+    ///
+    /// The labels are constants because the tests find a scene's stretches by them.
+    /// </summary>
+    internal static class Auditions
+    {
+        public const string Left = "Left.";
+        public const string Right = "Right.";
+        public const string Ahead = "Ahead.";
+        public const string Behind = "Behind.";
+        public const string Level = "Level.";
+        public const string Above = "Above.";
+        public const string Below = "Below.";
+        public const string ComingCloser = "Coming closer, from sixty meters to two.";
+        public const string GoingAway = "Going away, from two meters to sixty.";
+        public const string TurnRight = "A sound ahead of you. You turn to the right, once around.";
+        public const string TurnLeft = "Now you turn to the left, once around.";
+
+        public const double TurnSeconds = 8;
+        public const double ApproachSeconds = 8;
+
+        private const double Apart = 0.35;
+        private const double Pause = 0.4;
+
+        public static IReadOnlyList<Audition> All(CueCoding coding)
+        {
+            CueVersions ping = CueVersions.Build("Ping", CueSounds.Ping, coding);
+            CueVersions tock = CueVersions.Build("Tock", CueSounds.Tock, coding);
+            return new[]
+            {
+                LeftAndRight(coding, ping),
+                EightDirections(coding, ping),
+                AheadAndBehind(coding, ping),
+                AboveLevelBelow(coding, ping),
+                NearAndFar(coding, ping),
+                ATurn(coding, ping),
+                TwoKinds(coding, ping, tock),
+                ACrowd(coding, ping, tock),
+            };
+        }
+
+        private static Audition LeftAndRight(CueCoding coding, CueVersions ping)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say(Left);
+            scene.Cues(ping, Spot.At(-90, 5), 3, Apart);
+            scene.Wait(Pause);
+            scene.Say(Right);
+            scene.Cues(ping, Spot.At(90, 5), 3, Apart);
+            scene.Wait(Pause);
+            scene.Say("Left and right, taking turns.");
+            for (int i = 0; i < 3; i++)
+            {
+                scene.Cues(ping, Spot.At(-90, 5), 1, 0.45);
+                scene.Cues(ping, Spot.At(90, 5), 1, 0.45);
+            }
+
+            return new Audition("01 left and right", "Is left on the left and right on the right?", scene);
+        }
+
+        private static Audition EightDirections(CueCoding coding, CueVersions ping)
+        {
+            var scene = new SoundScene(coding);
+            var directions = new[]
+            {
+                new KeyValuePair<string, double>(Ahead, 0),
+                new KeyValuePair<string, double>("Ahead and to the right.", 45),
+                new KeyValuePair<string, double>(Right, 90),
+                new KeyValuePair<string, double>("Behind and to the right.", 135),
+                new KeyValuePair<string, double>(Behind, 180),
+                new KeyValuePair<string, double>("Behind and to the left.", 225),
+                new KeyValuePair<string, double>(Left, 270),
+                new KeyValuePair<string, double>("Ahead and to the left.", 315),
+            };
+            foreach (KeyValuePair<string, double> direction in directions)
+            {
+                scene.Say(direction.Key);
+                scene.Cues(ping, Spot.At(direction.Value, 5), 3, Apart);
+                scene.Wait(Pause);
+            }
+
+            return new Audition("02 eight directions", "Can you tell each of the eight directions? Which ones are hard to tell apart?", scene);
+        }
+
+        private static Audition AheadAndBehind(CueCoding coding, CueVersions ping)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say(Ahead);
+            scene.Cues(ping, Spot.At(0, 5), 3, Apart);
+            scene.Wait(Pause);
+            scene.Say(Behind);
+            scene.Cues(ping, Spot.At(180, 5), 3, Apart);
+            scene.Wait(Pause);
+            scene.Say("Ahead and behind, taking turns.");
+            for (int i = 0; i < 4; i++)
+            {
+                scene.Cues(ping, Spot.At(0, 5), 1, 0.5);
+                scene.Cues(ping, Spot.At(180, 5), 1, 0.5);
+            }
+
+            return new Audition("03 ahead and behind", "Does behind sound duller than ahead? Would that be enough to tell them apart without the words?", scene);
+        }
+
+        private static Audition AboveLevelBelow(CueCoding coding, CueVersions ping)
+        {
+            Spot level = Spot.At(0, 10), above = Spot.At(0, 10, up: 6), below = Spot.At(0, 10, up: -6);
+            var scene = new SoundScene(coding);
+            scene.Say(Level);
+            scene.Cues(ping, level, 3, Apart);
+            scene.Wait(Pause);
+            scene.Say(Above);
+            scene.Cues(ping, above, 3, Apart);
+            scene.Wait(Pause);
+            scene.Say(Below);
+            scene.Cues(ping, below, 3, Apart);
+            scene.Wait(Pause);
+            scene.Say("Above, level, below, taking turns.");
+            for (int i = 0; i < 2; i++)
+            {
+                scene.Cues(ping, above, 1, 0.5);
+                scene.Cues(ping, level, 1, 0.5);
+                scene.Cues(ping, below, 1, 0.5);
+            }
+
+            return new Audition("04 above, level, below", "Do you hear the pitch rise for above and fall for below?", scene);
+        }
+
+        private static Audition NearAndFar(CueCoding coding, CueVersions ping)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say(ComingCloser);
+            scene.Repeat(ping, ApproachSeconds, progress => Spot.At(0, 60 * Math.Pow(2.0 / 60.0, progress)));
+            scene.Wait(ApproachSeconds + Pause);
+            scene.Say(GoingAway);
+            scene.Repeat(ping, ApproachSeconds, progress => Spot.At(0, 2 * Math.Pow(30, progress)));
+            scene.Wait(ApproachSeconds + Pause);
+            return new Audition("05 near and far", "Do you hear it come closer and go away by the pace alone? Is the far end still easy to hear?", scene);
+        }
+
+        private static Audition ATurn(CueCoding coding, CueVersions ping)
+        {
+            // Turning to the right moves everything around you to the left.
+            var scene = new SoundScene(coding);
+            scene.Say(TurnRight);
+            scene.Repeat(ping, TurnSeconds, progress => Spot.At(-360 * progress, 5));
+            scene.Wait(TurnSeconds + Pause);
+            scene.Say(TurnLeft);
+            scene.Repeat(ping, TurnSeconds, progress => Spot.At(360 * progress, 5));
+            scene.Wait(TurnSeconds + Pause);
+            return new Audition("06 a turn", "Can you follow the sound all the way around you? Does it jump or click anywhere?", scene);
+        }
+
+        private static Audition TwoKinds(CueCoding coding, CueVersions ping, CueVersions tock)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("A ping on the left and a knock on the right, taking turns.");
+            for (int i = 0; i < 4; i++)
+            {
+                scene.Cues(ping, Spot.At(-60, 5), 1, 0.45);
+                scene.Cues(tock, Spot.At(60, 5), 1, 0.45);
+            }
+
+            scene.Wait(Pause);
+            scene.Say("Both at once, each at its own pace. The ping is near, the knock is far.");
+            scene.Repeat(ping, 5, _ => Spot.At(-60, 4));
+            scene.Repeat(tock, 5, _ => Spot.At(60, 15), startAfter: 0.08);
+            scene.Wait(5 + Pause);
+            return new Audition("07 two kinds of sound", "Are the two sounds easy to tell apart? Are they about equally loud?", scene);
+        }
+
+        private static Audition ACrowd(CueCoding coding, CueVersions ping, CueVersions tock)
+        {
+            var knocks = new[]
+            {
+                new KeyValuePair<double, double>(-110, 6),
+                new KeyValuePair<double, double>(-60, 15),
+                new KeyValuePair<double, double>(-20, 30),
+                new KeyValuePair<double, double>(30, 9),
+                new KeyValuePair<double, double>(75, 22),
+                new KeyValuePair<double, double>(140, 12),
+            };
+
+            const double seconds = 9;
+            var scene = new SoundScene(coding);
+            scene.Say("Six knocks around you, near and far. One ping moves from your left to your right, in front of you.");
+            for (int i = 0; i < knocks.Length; i++)
+            {
+                KeyValuePair<double, double> knock = knocks[i];
+                scene.Repeat(tock, seconds, _ => Spot.At(knock.Key, knock.Value), startAfter: 0.07 * i);
+            }
+
+            scene.Repeat(ping, seconds, progress => Spot.At(-60 + 120 * progress, 6), startAfter: 0.03);
+            scene.Wait(seconds + Pause);
+            return new Audition("08 a crowd", "Can you follow the ping among the knocks? Can you tell near knocks from far ones?", scene);
+        }
+    }
+}

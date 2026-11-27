@@ -20,6 +20,8 @@
     <!-- The privacy scan's tests build a zip package to hide a planted finding in. -->
     <Reference Include="System.IO.Compression" />
     <Reference Include="System.IO.Compression.FileSystem" />
+    <!-- The audition files get spoken labels from a Windows voice (written only on request). -->
+    <Reference Include="System.Speech" />
   </ItemGroup>
 
   <ItemGroup>

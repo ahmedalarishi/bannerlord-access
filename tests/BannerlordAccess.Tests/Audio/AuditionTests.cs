@@ -1,0 +1,417 @@
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using BannerlordAccess.Abstractions.Adapters;
+using BannerlordAccess.Audio;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Audio
+{
+    /// <summary>
+    /// The audition scenes, rendered through the real library and measured: what a listener
+    /// is asked to judge by ear is first held to numbers here. The same scenes are written
+    /// as sound files when a folder is named (see the last test).
+    ///
+    /// What this proves and what it cannot: it pins the mod's own codes as they leave the
+    /// library. It cannot prove the sound device, or what a person perceives; the files
+    /// and, after them, the quiz are for that.
+    /// </summary>
+    public class AuditionTests
+    {
+        /// <summary>The environment variable that names the folder the audition files are written into.</summary>
+        public const string FolderVariable = "BANNERLORDACCESS_AUDITIONS";
+
+        private static readonly CueCoding Coding = new CueCoding();
+        private static readonly IReadOnlyList<Audition> All = Auditions.All(Coding);
+        private static readonly ConcurrentDictionary<string, float[]> Rendered = new ConcurrentDictionary<string, float[]>();
+
+        private static RenderLayout Layout(bool binaural) => binaural ? RenderLayout.Binaural : RenderLayout.Stereo;
+
+        private static Audition Named(string start) => All.Single(audition => audition.FileName.StartsWith(start, StringComparison.Ordinal));
+
+        private static float[] Render(Audition audition, bool binaural)
+        {
+            return Rendered.GetOrAdd(audition.FileName + "|" + binaural, _ => audition.Scene.Render(Layout(binaural)));
+        }
+
+        /// <summary>The energy of one channel over a stretch of frames.</summary>
+        private static double Energy(float[] stereo, int channel, (int From, int To) frames)
+        {
+            double energy = 0;
+            for (int frame = frames.From; frame < frames.To; frame++)
+            {
+                energy += stereo[2 * frame + channel] * (double)stereo[2 * frame + channel];
+            }
+
+            return energy;
+        }
+
+        /// <summary>The share of a stretch's energy that lies above a frequency, both channels together.</summary>
+        private static double ShareAbove(float[] stereo, (int From, int To) frames, double cornerHz)
+        {
+            // A plain high-pass of the second order (the textbook one, Q 0.707).
+            double w = 2 * Math.PI * cornerHz / SoundScene.Rate, alpha = Math.Sin(w) / (2 * 0.7071), cos = Math.Cos(w);
+            double b0 = (1 + cos) / 2 / (1 + alpha), b1 = -(1 + cos) / (1 + alpha), b2 = b0;
+            double a1 = -2 * cos / (1 + alpha), a2 = (1 - alpha) / (1 + alpha);
+
+            double whole = 0, above = 0;
+            for (int channel = 0; channel < 2; channel++)
+            {
+                double x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+                for (int frame = frames.From; frame < frames.To; frame++)
+                {
+                    double x = stereo[2 * frame + channel];
+                    double y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+                    x2 = x1;
+                    x1 = x;
+                    y2 = y1;
+                    y1 = y;
+                    whole += x * x;
+                    above += y * y;
+                }
+            }
+
+            return above / whole;
+        }
+
+        /// <summary>When each cue of a stretch begins, in seconds from the stretch's start.</summary>
+        private static List<double> Onsets(float[] stereo, (int From, int To) frames)
+        {
+            const int hop = SoundScene.Rate / 200; // five milliseconds
+            var levels = new List<double>();
+            for (int start = frames.From; start + hop <= frames.To; start += hop)
+            {
+                levels.Add(Energy(stereo, 0, (start, start + hop)) + Energy(stereo, 1, (start, start + hop)));
+            }
+
+            double threshold = levels.Max() * 0.01;
+            var onsets = new List<double>();
+            int quietFor = 100;
+            for (int i = 0; i < levels.Count; i++)
+            {
+                if (levels[i] > threshold)
+                {
+                    if (quietFor >= 4)
+                    {
+                        onsets.Add(i * hop / (double)SoundScene.Rate);
+                    }
+
+                    quietFor = 0;
+                }
+                else
+                {
+                    quietFor++;
+                }
+            }
+
+            return onsets;
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Every_audition_sounds_and_none_reaches_full_scale(bool binaural)
+        {
+            foreach (Audition audition in All)
+            {
+                float[] samples = Render(audition, binaural);
+                float loudest = samples.Max(sample => Math.Abs(sample));
+
+                Assert.Equal((int)Math.Round((audition.Scene.Seconds + 0.25) * SoundScene.Rate) * 2, samples.Length);
+                Assert.True(loudest > 0.05, $"{audition.FileName} is all but silent");
+                Assert.True(loudest < 0.98, $"{audition.FileName} reaches {loudest:F3} of full scale");
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Left_is_on_the_left_and_right_is_on_the_right(bool binaural)
+        {
+            Audition audition = Named("01");
+            float[] samples = Render(audition, binaural);
+            (int, int) left = audition.Scene.Segment(Auditions.Left), right = audition.Scene.Segment(Auditions.Right);
+
+            Assert.True(Energy(samples, 0, left) > 2 * Energy(samples, 1, left));
+            Assert.True(Energy(samples, 1, right) > 2 * Energy(samples, 0, right));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Behind_reaches_the_ears_duller_than_ahead(bool binaural)
+        {
+            Audition audition = Named("03");
+            float[] samples = Render(audition, binaural);
+
+            double ahead = ShareAbove(samples, audition.Scene.Segment(Auditions.Ahead), CueSounds.Ping.DarkenCornerHz);
+            double behind = ShareAbove(samples, audition.Scene.Segment(Auditions.Behind), CueSounds.Ping.DarkenCornerHz);
+
+            Assert.True(ahead > 2 * behind, $"share above the corner: ahead {ahead:P0}, behind {behind:P0}");
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Ahead_and_behind_reach_both_ears_alike(bool binaural)
+        {
+            Audition audition = Named("03");
+            float[] samples = Render(audition, binaural);
+            foreach (string label in new[] { Auditions.Ahead, Auditions.Behind })
+            {
+                (int, int) frames = audition.Scene.Segment(label);
+                Assert.InRange(Energy(samples, 0, frames) / Energy(samples, 1, frames), 0.8, 1.25);
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Above_and_below_keep_their_glide_through_the_rendering(bool binaural)
+        {
+            // The rendering must not undo the code. Measured on the first cue of each
+            // stretch, in its first and its last third: how strong the cue is at its own
+            // pitch, and at the two pitches a gliding cue passes through there.
+            Audition audition = Named("04");
+            float[] samples = Render(audition, binaural);
+            double pitch = CueSounds.Ping.FrequencyHz;
+            double low = pitch * Math.Pow(2, -Coding.GlideSemitones / 36.0), high = pitch * Math.Pow(2, Coding.GlideSemitones / 36.0);
+            int cue = (int)(CueSounds.Ping.Milliseconds * SoundScene.Rate / 1000), third = cue / 3;
+
+            short[] Start(string label) => Mono(samples, audition.Scene.Segment(label).From, third);
+            short[] End(string label) => Mono(samples, audition.Scene.Segment(label).From + cue - third, third);
+            double At(short[] part, double frequency) => CueShapeTests.PowerAt(part, frequency);
+
+            // Above: it begins low and ends high.
+            Assert.True(At(Start(Auditions.Above), low) > 4 * At(Start(Auditions.Above), high));
+            Assert.True(At(End(Auditions.Above), high) > 4 * At(End(Auditions.Above), low));
+
+            // Below: it begins high and ends low.
+            Assert.True(At(Start(Auditions.Below), high) > 4 * At(Start(Auditions.Below), low));
+            Assert.True(At(End(Auditions.Below), low) > 4 * At(End(Auditions.Below), high));
+
+            // Level: it stays at its own pitch from beginning to end.
+            foreach (short[] part in new[] { Start(Auditions.Level), End(Auditions.Level) })
+            {
+                Assert.True(At(part, pitch) > 4 * At(part, low) && At(part, pitch) > 4 * At(part, high));
+            }
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Coming_closer_the_cue_repeats_faster_and_going_away_slower(bool binaural)
+        {
+            Audition audition = Named("05");
+            float[] samples = Render(audition, binaural);
+            List<double> closer = Onsets(samples, audition.Scene.Segment(Auditions.ComingCloser));
+            List<double> away = Onsets(samples, audition.Scene.Segment(Auditions.GoingAway));
+
+            // The first two seconds against the last two of each stretch.
+            int Count(List<double> onsets, double from) => onsets.Count(t => t >= from && t < from + 2);
+
+            Assert.True(Count(closer, 0) < Count(closer, Auditions.ApproachSeconds - 2), $"closer: {Count(closer, 0)} then {Count(closer, Auditions.ApproachSeconds - 2)}");
+            Assert.True(Count(away, 0) > Count(away, Auditions.ApproachSeconds - 2), $"away: {Count(away, 0)} then {Count(away, Auditions.ApproachSeconds - 2)}");
+
+            // At two meters the cue repeats at the coding's fastest: the last gaps say so.
+            double lastGap = closer[closer.Count - 1] - closer[closer.Count - 2];
+            Assert.InRange(lastGap, Coding.NearPeriodSeconds - 0.02, Coding.NearPeriodSeconds + 0.03);
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Turning_right_the_sound_passes_on_the_left_first(bool binaural)
+        {
+            Audition audition = Named("06");
+            float[] samples = Render(audition, binaural);
+            int quarter = (int)(Auditions.TurnSeconds / 4 * SoundScene.Rate), around = SoundScene.Rate / 2;
+
+            (int, int) Around(string label, int quarters)
+            {
+                int centre = audition.Scene.Segment(label).From + quarters * quarter;
+                return (centre - around, centre + around);
+            }
+
+            Assert.True(Energy(samples, 0, Around(Auditions.TurnRight, 1)) > 2 * Energy(samples, 1, Around(Auditions.TurnRight, 1)));
+            Assert.True(Energy(samples, 1, Around(Auditions.TurnRight, 3)) > 2 * Energy(samples, 0, Around(Auditions.TurnRight, 3)));
+            Assert.True(Energy(samples, 1, Around(Auditions.TurnLeft, 1)) > 2 * Energy(samples, 0, Around(Auditions.TurnLeft, 1)));
+            Assert.True(Energy(samples, 0, Around(Auditions.TurnLeft, 3)) > 2 * Energy(samples, 1, Around(Auditions.TurnLeft, 3)));
+        }
+
+        [Fact]
+        public void A_scene_renders_the_same_every_time()
+        {
+            Audition audition = Named("02");
+
+            Assert.Equal(audition.Scene.Render(RenderLayout.Binaural), audition.Scene.Render(RenderLayout.Binaural));
+        }
+
+        [Fact]
+        public void A_written_file_is_one_any_player_opens()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "bannerlord-access-" + Guid.NewGuid().ToString("N") + ".wav");
+            try
+            {
+                WaveFile.Write(path, new[] { 0f, 0.5f, -0.5f, 1f, -1f, 0.25f }, channels: 2, sampleRate: 48000);
+                byte[] bytes = File.ReadAllBytes(path);
+
+                Assert.Equal(44 + 12, bytes.Length);
+                Assert.Equal("RIFF", Encoding.ASCII.GetString(bytes, 0, 4));
+                Assert.Equal(36 + 12, BitConverter.ToInt32(bytes, 4));
+                Assert.Equal("WAVEfmt ", Encoding.ASCII.GetString(bytes, 8, 8));
+                Assert.Equal(1, BitConverter.ToInt16(bytes, 20));       // plain samples
+                Assert.Equal(2, BitConverter.ToInt16(bytes, 22));       // channels
+                Assert.Equal(48000, BitConverter.ToInt32(bytes, 24));
+                Assert.Equal(192000, BitConverter.ToInt32(bytes, 28));  // bytes a second
+                Assert.Equal(4, BitConverter.ToInt16(bytes, 32));       // bytes a frame
+                Assert.Equal(16, BitConverter.ToInt16(bytes, 34));
+                Assert.Equal("data", Encoding.ASCII.GetString(bytes, 36, 4));
+                Assert.Equal(12, BitConverter.ToInt32(bytes, 40));
+                Assert.Equal(new short[] { 0, 16384, -16384, 32767, -32767, 8192 },
+                    Enumerable.Range(0, 6).Select(i => BitConverter.ToInt16(bytes, 44 + 2 * i)).ToArray());
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [Fact]
+        public void A_file_is_never_written_with_clipping()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "bannerlord-access-" + Guid.NewGuid().ToString("N") + ".wav");
+            try
+            {
+                Assert.Throws<InvalidOperationException>(() => WaveFile.Write(path, new[] { 0f, 1.2f }, channels: 2, sampleRate: 48000));
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        /// <summary>
+        /// Writes the audition files, when <see cref="FolderVariable"/> names a folder:
+        /// each scene in each rendering, with the spoken labels laid into their slots, and
+        /// a list of what each file holds. <c>tools\render-auditions.ps1</c> runs this.
+        /// Without the variable there is nothing to write, and the test says so by passing.
+        /// </summary>
+        [Fact]
+        public void The_audition_files_are_written_when_a_folder_is_named()
+        {
+            string? folder = Environment.GetEnvironmentVariable(FolderVariable);
+            if (string.IsNullOrWhiteSpace(folder))
+            {
+                return;
+            }
+
+            var index = new StringBuilder();
+            index.AppendLine("Bannerlord Access: sound auditions");
+            index.AppendLine();
+            index.AppendLine("Listen with headphones. Each file says in words what comes next, then plays it.");
+            index.AppendLine("The folder \"binaural\" holds the rendering made for headphones. The folder \"stereo\"");
+            index.AppendLine("holds the same scenes as plain left and right, to compare.");
+            index.AppendLine();
+
+            Dictionary<string, float[]> spoken = SpokenLabels.Speak(
+                All.SelectMany(audition => audition.Scene.Labels).Select(label => label.Text), out string voiceName);
+
+            foreach (bool binaural in new[] { true, false })
+            {
+                string into = Path.Combine(folder!, binaural ? "binaural" : "stereo");
+                Directory.CreateDirectory(into);
+                foreach (Audition audition in All)
+                {
+                    float[] samples = (float[])Render(audition, binaural).Clone();
+                    foreach (SceneLabel label in audition.Scene.Labels)
+                    {
+                        LayIn(samples, spoken[label.Text], label);
+                    }
+
+                    WaveFile.Write(Path.Combine(into, audition.FileName + ".wav"), samples, channels: 2, sampleRate: SoundScene.Rate);
+                }
+            }
+
+            foreach (Audition audition in All)
+            {
+                index.AppendLine($"{audition.FileName}.wav ({audition.Scene.Seconds:F0} seconds)");
+                index.AppendLine("  To judge: " + audition.Question);
+                foreach (SceneLabel label in audition.Scene.Labels)
+                {
+                    index.AppendLine($"  At {(int)label.StartSeconds / 60}:{(int)label.StartSeconds % 60:D2}: {label.Text}");
+                }
+
+                index.AppendLine();
+            }
+
+            index.AppendLine($"The labels are spoken by the Windows voice \"{voiceName}\". The cue sounds are made by the mod's own code.");
+
+            File.WriteAllText(Path.Combine(folder!, "index.txt"), index.ToString(), new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(folder!, "measurements.txt"), Measurements(), new UTF8Encoding(false));
+        }
+
+        /// <summary>The scenes' numbers as they were rendered, without the labels: what the tests hold them to, written beside the files.</summary>
+        private static string Measurements()
+        {
+            var text = new StringBuilder();
+            text.AppendLine("Measured on the scenes as rendered, without the spoken labels.");
+            foreach (bool binaural in new[] { true, false })
+            {
+                text.AppendLine();
+                text.AppendLine(binaural ? "binaural" : "stereo");
+                foreach (Audition audition in All)
+                {
+                    float[] samples = Render(audition, binaural);
+                    text.AppendLine($"  {audition.FileName}: loudest sample {samples.Max(sample => Math.Abs(sample)):F3} of full scale");
+                }
+
+                Audition both = Named("03");
+                float[] rendered = Render(both, binaural);
+                foreach (string label in new[] { Auditions.Ahead, Auditions.Behind })
+                {
+                    (int From, int To) frames = both.Scene.Segment(label);
+                    double level = 10 * Math.Log10((Energy(rendered, 0, frames) + Energy(rendered, 1, frames)) / (2.0 * (frames.To - frames.From)));
+                    text.AppendLine($"  {label} {ShareAbove(rendered, frames, CueSounds.Ping.DarkenCornerHz):P0} of the energy above {CueSounds.Ping.DarkenCornerHz:F0} Hz, level {level:F1} dB");
+                }
+            }
+
+            return text.ToString();
+        }
+
+        /// <summary>Lays a spoken label into its quiet slot, the same in both ears, and refuses words longer than the slot.</summary>
+        private static void LayIn(float[] stereo, float[] words, SceneLabel label)
+        {
+            const double lead = 0.15, room = 0.2;
+            double seconds = words.Length / (double)SoundScene.Rate;
+            if (seconds + lead + room > label.SlotSeconds)
+            {
+                throw new InvalidOperationException(
+                    $"The label '{label.Text}' takes {seconds:F2} seconds to say and its slot is {label.SlotSeconds:F2}. Give labels more room in SoundScene.Say.");
+            }
+
+            float loudest = words.Length == 0 ? 1f : words.Max(sample => Math.Abs(sample));
+            float gain = loudest > 0 ? 0.4f / loudest : 0f;
+            int from = (int)Math.Round((label.StartSeconds + lead) * SoundScene.Rate);
+            for (int i = 0; i < words.Length; i++)
+            {
+                stereo[2 * (from + i)] += words[i] * gain;
+                stereo[2 * (from + i) + 1] += words[i] * gain;
+            }
+        }
+
+        private static short[] Mono(float[] stereo, int fromFrame, int frames)
+        {
+            var mono = new short[frames];
+            for (int i = 0; i < frames; i++)
+            {
+                mono[i] = (short)Math.Round((stereo[2 * (fromFrame + i)] + stereo[2 * (fromFrame + i) + 1]) * 0.5 * short.MaxValue);
+            }
+
+            return mono;
+        }
+    }
+}
