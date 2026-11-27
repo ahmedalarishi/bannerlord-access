@@ -6,15 +6,14 @@ the game folder is a deploy target, never a source of truth.
 #>
 param(
     [string]$Configuration = "Release",
-    [string]$GameDir = "E:\Games\steamapps\common\Mount & Blade II Bannerlord"
+    # The game's folder. Left out, Steam's own records say where the game is.
+    [string]$GameDir
 )
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path $PSScriptRoot -Parent
-
-if (-not (Test-Path (Join-Path $GameDir "bin\Win64_Shipping_Client\Bannerlord.exe"))) {
-    throw "Bannerlord not found at '$GameDir'. Pass -GameDir."
-}
+. (Join-Path $PSScriptRoot "Find-Bannerlord.ps1")
+$GameDir = Resolve-BannerlordFolder $GameDir
 
 Write-Host "Building ($Configuration)..."
 dotnet build (Join-Path $repoRoot "BannerlordAccess.sln") -c $Configuration --nologo -v minimal

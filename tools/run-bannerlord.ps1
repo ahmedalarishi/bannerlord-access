@@ -5,12 +5,14 @@ The argument format (/singleplayer + _MODULES_*Id*..*_MODULES_) is exactly what 
 launcher passes to Bannerlord.exe (verified from the decompiled launcher, v1.4.7; re-verified on v1.4.8 in round 80).
 #>
 param(
-    [string]$GameDir = "E:\Games\steamapps\common\Mount & Blade II Bannerlord"
+    # The game's folder. Left out, Steam's own records say where the game is.
+    [string]$GameDir
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "Find-Bannerlord.ps1")
+$GameDir = Resolve-BannerlordFolder $GameDir
 $exe = Join-Path $GameDir "bin\Win64_Shipping_Client\Bannerlord.exe"
-if (-not (Test-Path $exe)) { throw "Bannerlord.exe not found at '$exe'. Pass -GameDir." }
 
 # Load order: Harmony FIRST (the BUTR convention its module enforces with a
 # load-order warning — it must load before anything it may patch), then the

@@ -174,7 +174,9 @@ powershell -ExecutionPolicy Bypass -File tools\deploy.ps1
 ```
 
 Builds Release and copies the mod and the Tolk binaries into
-`<game>\Modules\BannerlordAccess\`. It fails on locked files while the game is running. The
+`<game>\Modules\BannerlordAccess\`. No folder is written into the scripts: this one and
+`run-bannerlord.ps1` find the game through Steam's own records (`tools\Find-Bannerlord.ps1`),
+and `-GameDir <folder>` names it where Steam cannot. It fails on locked files while the game is running. The
 source never lives inside the game folder; the game folder is a deploy target only.
 
 ## Start the game with the mod
