@@ -81,7 +81,16 @@ cached.
   launches the game past its inaccessible launcher; `package.ps1` builds a
   release's two files into `dist/` (the setup program and the mod's package);
   `compare-commits.ps1` compares a round's commits before a push (the files they
-  share, and added lines repeated in more than one place).
+  share, and added lines repeated in more than one place); `privacy-scan.ps1`
+  looks for private things (credentials, this machine's names, account folders)
+  in the files, in every version in the history, in commit messages and
+  signatures, and in built files. Its program is `tools/PrivacyScan/`: the rules
+  in `Core/RuleCatalog.cs`, this machine's names in `Core/IdentityTerms.cs`, the
+  line scanner in `Core/TextScanner.cs`, binary files in `Core/BinaryText.cs`,
+  accepted findings in `Core/AllowList.cs`, the report in `Core/ScanReport.cs`,
+  git in `Git/GitRepository.cs`, the whole scan in `RepositoryScan.cs`. Its
+  tests are in `tests/BannerlordAccess.Tests/PrivacyScan/`, one of them the
+  standing guard that searches the working folder for credentials on every run.
 
 ## Screen families
 
@@ -220,6 +229,10 @@ cached.
   `Services/LabelValue.Join`, never a hand-written `$"{label}: {value}"`.
 - A screen that stays silent after it opens: the context stack rules in
   `NarrationCoordinator.OnMovieLoaded` and the family file's registration.
+- Anything private in a file, a commit or a built program (a token, an account name, a
+  folder that only exists on one machine): `tools\privacy-scan.ps1`, described in
+  `docs/BUILDING.md`. A new kind of private thing is one rule in
+  `tools/PrivacyScan/Core/RuleCatalog.cs` with a planted sample in its tests.
 - A field report: the game log at `Modules/BannerlordAccess/Logs/` inside the game
   folder; every spoken line and every activation is logged.
 - A game update: bump `GameVersion` in `Directory.Build.props` and run the tests; the

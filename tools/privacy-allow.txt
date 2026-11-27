@@ -1,0 +1,33 @@
+# Findings of tools\privacy-scan.ps1 that were looked at and accepted, each with its reason.
+#
+#   rule-id   value:ID      reason     accepts that one value wherever it stands, history included
+#   rule-id   path:GLOB     reason     accepts the rule's findings in those files
+#
+# The scan prints each finding's rule and id in square brackets. "*" as the rule covers
+# every rule. A path starting with "built:" names built files, "commit:" a commit's
+# message. An entry without a reason is refused, and the scan names entries that no
+# longer accept anything.
+#
+# Only two kinds of entry belong here without the owner's word: a false alarm (text that
+# only looks like a private thing) and other people's published files. Whether one of the
+# owner's own names or folders may stay is the owner's decision.
+
+# ---- False alarms -----------------------------------------------------------------------
+
+# The ignore file's comment joins two words with a slash; no folder is meant.
+cloud-folder    value:b310c4e294fa    a comment in .gitignore, two words joined by a slash
+
+# Invented folders in the setup program's tests; they exist on no machine.
+machine-folder  value:bd2197da85b8    an invented folder in a test's sample data
+machine-folder  value:13cacc941420    an invented folder in a test's sample data
+machine-folder  value:5f27d0248aa7    an invented folder in a test's sample data
+
+# ---- Other people's published files -------------------------------------------------------
+
+# The System Access client library (libs\tolk\x64\SAAPI64.dll) carries its maker's own
+# build folder. It is published that way and travels wherever the library does: the
+# repository, the mod's package, and inside the setup program.
+account-folder  value:8c28da180d99    the maker's build folder inside the System Access library, as published
+
+# Harmony as BUTR publishes it, unpacked by tools\package.ps1 next to the package.
+*               path:built:dist/harmony-unpacked/**    the Harmony package as its makers publish it

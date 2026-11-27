@@ -16,6 +16,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BannerlordAccess\BannerlordAccess.csproj" />
     <ProjectReference Include="..\..\src\BannerlordAccess.Setup\BannerlordAccess.Setup.csproj" />
+    <ProjectReference Include="..\..\tools\PrivacyScan\PrivacyScan.csproj" />
+    <!-- The privacy scan's tests build a zip package to hide a planted finding in. -->
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
   </ItemGroup>
 
   <ItemGroup>

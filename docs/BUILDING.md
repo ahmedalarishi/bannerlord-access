@@ -44,6 +44,70 @@ each feature); a repeated run is the same code or text written twice, and usuall
 become one. Blank lines, lines with fewer than four letters or digits, and a C# file's
 `using` and `namespace` lines are not counted. `-MinLines 6` asks for longer runs.
 
+## Looking for private things before a push or a release
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1
+```
+
+The scan reads and reports; it changes nothing. It builds a small program
+(`tools\PrivacyScan`) and runs it over the whole repository, in about half a minute.
+
+What it looks for:
+
+- **Credentials**, by the shapes their issuers publish: GitHub, Anthropic, OpenAI, AWS,
+  Google, Slack, Stripe and NuGet keys, private key blocks, signed web tokens, a password
+  inside a web address, a value assigned to a name that says password, secret, token or
+  key, and files that normally hold keys.
+- **This machine's own names**: the Windows account name, its folder in every spelling
+  (doubled backslashes, forward slashes, the shell's form), and the computer's name. They
+  are read when the scan runs and are written nowhere, so the scanner gives nothing away.
+  More names go, one per line, into `.git\info\privacy-terms.txt`: a full name, an e-mail
+  address, a Steam name. That file sits inside `.git`, where git cannot commit it.
+- **Personal data of anyone**: account names in folder paths, e-mail addresses, Steam
+  account ids, Windows account identifiers, files of local settings.
+- **One machine's layout**: folders on its drives, cloud-synced folders, network shares
+  and addresses.
+
+Where it looks:
+
+- every file in the working folder that git tracks or would add;
+- every version of every file that any branch, tag or remote branch can reach, so a line
+  that was removed later, or a file that was deleted, is still found;
+- every commit and tag message, and the names and addresses commits are signed with;
+- the repository's local git settings;
+- built files, when asked: `-Built dist` before a release reads the setup program, the
+  mod's libraries and debug files, and the zip package from the inside. A build writes
+  the folder it ran in into what it produces, as single bytes and as the two-byte
+  characters of .NET strings; the scan reads both.
+
+The report groups what it finds, one entry per private thing, and says where each one
+stands: in a file now, only in the history, in a commit message, in a built file. A secret
+is never printed in full, and this machine's names are masked unless `-ShowValues` is
+given. `-Details` adds line numbers; `-Report <file>` writes the full list to a file, which
+belongs outside the repository.
+
+Exit code 0 means nothing is open, 1 that there are findings to decide on, and 2 that
+something could not be examined, which is never to be read as clean.
+
+**Accepting a finding.** A finding that was looked at and is fine goes into
+`tools\privacy-allow.txt` with its reason: the rule and the short id the report prints in
+square brackets (`value:ID`, which covers that value wherever it stands), or the rule and a
+file pattern (`path:GLOB`). Without a reason an entry is refused. Two kinds of entry belong
+there without the owner's word: a false alarm, and other people's published files (the
+speech libraries carry their makers' build folders). Whether one of the owner's own names
+or folders may stay is the owner's decision.
+
+**The standing guard.** `dotnet test` runs the credential rules over the working folder's
+files on every run (`RepositoryPrivacyTests`), so a pasted token fails a test before it can
+be committed. The history, this machine's names and built files are the full scan's job.
+
+**When something is found.** A line in a current file is edited away. A line that is only
+in the history stays there until the history is rewritten, which changes every commit's
+id and needs a forced push: that is the owner's call, never a routine step. A credential
+that was ever pushed is treated as known to others: it is revoked at its issuer first, and
+cleaned up second.
+
 ## Put a build into the game
 
 ```powershell
@@ -145,4 +209,6 @@ screen family, and how to add a screen. In outline:
 - `src/BannerlordAccess.Setup`: the setup program; its pure core is tested.
 - `tests/`: the offline tests.
 - `libs/tolk`: the bundled Tolk binaries with their licenses and where they came from.
-- `tools/`: the deploy, run and package scripts.
+- `tools/`: the deploy, run and package scripts, the commit comparison, and the privacy scan
+  (`privacy-scan.ps1`, its program in `tools/PrivacyScan`, its accepted findings in
+  `privacy-allow.txt`).

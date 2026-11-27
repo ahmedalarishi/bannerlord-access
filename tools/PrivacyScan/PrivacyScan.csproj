@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- A developer tool, never shipped: it looks for private things (secrets, this
+         machine's names, account folders, e-mail addresses) in the working tree, in
+         every file version of the history, in commit messages and signatures, and in
+         built files. net472 like the rest, so its rules run under the same test suite. -->
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <RootNamespace>BannerlordAccess.PrivacyScan</RootNamespace>
+    <AssemblyName>BannerlordAccess.PrivacyScan</AssemblyName>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+</Project>

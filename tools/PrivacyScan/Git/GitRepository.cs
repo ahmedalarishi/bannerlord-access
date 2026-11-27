@@ -1,0 +1,477 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace BannerlordAccess.PrivacyScan.Git
+{
+    public sealed class GitException : Exception
+    {
+        public GitException(string message)
+            : base(message)
+        {
+        }
+    }
+
+    /// <summary>One object as git stores it: a commit, a tag, a tree, or a file version (blob).</summary>
+    public sealed class GitObject
+    {
+        public GitObject(string id, string type, byte[] content)
+        {
+            Id = id;
+            Type = type;
+            Content = content;
+        }
+
+        public string Id { get; }
+
+        public string Type { get; }
+
+        public byte[] Content { get; }
+    }
+
+    /// <summary>Where a file version came from: the commit that first held it, and every path it had.</summary>
+    public sealed class BlobOrigin
+    {
+        public BlobOrigin(string commit, string date)
+        {
+            Commit = commit;
+            Date = date;
+        }
+
+        public string Commit { get; }
+
+        public string Date { get; }
+
+        public HashSet<string> Paths { get; } = new HashSet<string>(StringComparer.Ordinal);
+    }
+
+    /// <summary>What a commit or a tag says about itself.</summary>
+    public sealed class CommitInfo
+    {
+        public string AuthorName { get; set; } = "";
+
+        public string AuthorEmail { get; set; } = "";
+
+        public string CommitterName { get; set; } = "";
+
+        public string CommitterEmail { get; set; } = "";
+
+        /// <summary>The author's (or tagger's) day, as yyyy-MM-dd; empty when the object has none.</summary>
+        public string Date { get; set; } = "";
+
+        public string Message { get; set; } = "";
+    }
+
+    /// <summary>
+    /// The few git questions the scan asks, each answered by git itself. Everything is read
+    /// only: no command here writes to the repository.
+    /// </summary>
+    public sealed class GitRepository
+    {
+        public GitRepository(string root)
+        {
+            Root = root;
+        }
+
+        public string Root { get; }
+
+        /// <summary>The top folder of the repository that holds this folder, or null when there is none.</summary>
+        public static string? FindRoot(string folder)
+        {
+            string? top = new GitRepository(folder).TryRun("rev-parse", "--show-toplevel");
+            return top == null ? null : Path.GetFullPath(top.Trim());
+        }
+
+        /// <summary>Standard output of a git command. Throws when git reports a failure.</summary>
+        public string Run(params string[] arguments)
+        {
+            string? output = Execute(arguments, out string error);
+            if (output == null)
+            {
+                throw new GitException("git " + string.Join(" ", arguments) + " failed: " + error.Trim());
+            }
+
+            return output;
+        }
+
+        /// <summary>Standard output of a git command, or null when git reports a failure.</summary>
+        public string? TryRun(params string[] arguments)
+        {
+            return Execute(arguments, out _);
+        }
+
+        public IReadOnlyList<string> TrackedFiles() => SplitNul(Run("ls-files", "-z"));
+
+        /// <summary>New files git would add: not tracked yet and not ignored.</summary>
+        public IReadOnlyList<string> UncommittedNewFiles() => SplitNul(Run("ls-files", "-z", "--others", "--exclude-standard"));
+
+        /// <summary>The folder that holds this repository's own settings (normally ".git").</summary>
+        public string GitFolder()
+        {
+            string folder = Run("rev-parse", "--git-common-dir").Trim();
+            return Path.GetFullPath(Path.IsPathRooted(folder) ? folder : Path.Combine(Root, folder));
+        }
+
+        /// <summary>Every object any branch, tag or remote branch can reach: commits, tags, trees, file versions.</summary>
+        public IReadOnlyList<string> AllObjectIds()
+        {
+            var ids = new List<string>();
+            foreach (string line in Lines(Run("rev-list", "--all", "--objects")))
+            {
+                int space = line.IndexOf(' ');
+                ids.Add(space < 0 ? line : line.Substring(0, space));
+            }
+
+            return ids;
+        }
+
+        /// <summary>Path to file version for the commit that is checked out; empty before the first commit.</summary>
+        public Dictionary<string, string> HeadFiles()
+        {
+            var files = new Dictionary<string, string>(StringComparer.Ordinal);
+            string? listing = TryRun("ls-tree", "-r", "HEAD");
+            foreach (string line in Lines(listing ?? ""))
+            {
+                // "<mode> blob <id>\t<path>"
+                int tab = line.IndexOf('\t');
+                string[] meta = line.Substring(0, Math.Max(tab, 0)).Split(' ');
+                if (tab > 0 && meta.Length == 3 && meta[1] == "blob")
+                {
+                    files[line.Substring(tab + 1)] = meta[2];
+                }
+            }
+
+            return files;
+        }
+
+        /// <summary>
+        /// For every file version: the oldest commit that brought it in, and each path it
+        /// was stored under. Merges are compared with every parent, so a version that only
+        /// a merge introduced is not missed.
+        /// </summary>
+        public Dictionary<string, BlobOrigin> BlobOrigins()
+        {
+            var origins = new Dictionary<string, BlobOrigin>(StringComparer.Ordinal);
+            string log = Run(
+                "log", "--all", "--reverse", "--date=short", "--format=@%H%x09%ad",
+                "--raw", "--no-abbrev", "--root", "-m", "--no-renames");
+            string commit = "";
+            string date = "";
+            foreach (string line in Lines(log))
+            {
+                if (line[0] == '@')
+                {
+                    int tab = line.IndexOf('\t');
+                    commit = Short(tab < 0 ? line.Substring(1) : line.Substring(1, tab - 1));
+                    date = tab < 0 ? "" : line.Substring(tab + 1);
+                    continue;
+                }
+
+                if (line[0] != ':')
+                {
+                    continue;
+                }
+
+                // ":<old mode> <new mode> <old id> <new id> <status>\t<path>"
+                int pathStart = line.IndexOf('\t');
+                string[] meta = line.Substring(0, Math.Max(pathStart, 0)).Split(' ');
+                if (pathStart < 0 || meta.Length < 5)
+                {
+                    continue;
+                }
+
+                string id = meta[3];
+                if (id.Trim('0').Length == 0)
+                {
+                    continue; // a deletion brings no version in
+                }
+
+                if (!origins.TryGetValue(id, out BlobOrigin? origin))
+                {
+                    origin = new BlobOrigin(commit, date);
+                    origins.Add(id, origin);
+                }
+
+                origin.Paths.Add(line.Substring(pathStart + 1));
+            }
+
+            return origins;
+        }
+
+        /// <summary>
+        /// Hands the content of each wanted object to <paramref name="visit"/>, through one
+        /// "git cat-file --batch --batch-all-objects": git writes every object it stores,
+        /// each as a header line and exactly its bytes, and the ones nobody asked for
+        /// (leftovers no branch reaches) are passed over.
+        ///
+        /// Nothing is written to git here on purpose. On Windows, .NET puts a byte order
+        /// mark on a redirected standard input whenever the console speaks UTF-8, and git
+        /// would read that mark as part of the first id.
+        /// </summary>
+        /// <returns>How many of the wanted objects git stored. Fewer than asked means a broken repository.</returns>
+        public int ReadObjects(ICollection<string> wanted, Action<GitObject> visit)
+        {
+            var remaining = new HashSet<string>(wanted, StringComparer.Ordinal);
+            int found = 0;
+            using (Process process = Start(new[] { "cat-file", "--batch", "--batch-all-objects", "--unordered" }, redirectInput: false))
+            {
+                var errors = new StringBuilder();
+                process.ErrorDataReceived += (sender, e) => errors.AppendLine(e.Data);
+                process.BeginErrorReadLine();
+                Stream output = new BufferedStream(process.StandardOutput.BaseStream, 1 << 16);
+                try
+                {
+                    string? header;
+                    while ((header = ReadHeader(output)) != null)
+                    {
+                        string[] parts = header.Split(' ');
+                        if (parts.Length != 3 || !int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out int size))
+                        {
+                            throw new GitException("git cat-file wrote an object header this scan cannot read: '" + header + "'.");
+                        }
+
+                        byte[] content = ReadExactly(output, size);
+                        output.ReadByte(); // the line break after the content
+                        if (remaining.Remove(parts[0]))
+                        {
+                            found++;
+                            visit(new GitObject(parts[0], parts[1], content));
+                        }
+                    }
+                }
+                finally
+                {
+                    if (!process.WaitForExit(10000))
+                    {
+                        process.Kill();
+                    }
+                }
+
+                if (process.ExitCode != 0)
+                {
+                    throw new GitException("git cat-file failed: " + errors.ToString().Trim());
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>A commit's id as people quote it: its first seven characters.</summary>
+        public static string Short(string id) => id.Length <= 7 ? id : id.Substring(0, 7);
+
+        /// <summary>The headers and message of a commit or a tag, from its stored form.</summary>
+        public static CommitInfo ParseCommit(byte[] content)
+        {
+            string text = Encoding.UTF8.GetString(content);
+            var info = new CommitInfo();
+            int position = 0;
+            while (position < text.Length)
+            {
+                int end = text.IndexOf('\n', position);
+                if (end < 0)
+                {
+                    end = text.Length;
+                }
+
+                string line = text.Substring(position, end - position);
+                position = end + 1;
+                if (line.Length == 0)
+                {
+                    break; // the message follows the first empty line
+                }
+
+                if (line.StartsWith("author ", StringComparison.Ordinal) || line.StartsWith("tagger ", StringComparison.Ordinal))
+                {
+                    ParseSignature(line.Substring(7), out string name, out string email, out string date);
+                    info.AuthorName = name;
+                    info.AuthorEmail = email;
+                    info.Date = date;
+                }
+                else if (line.StartsWith("committer ", StringComparison.Ordinal))
+                {
+                    ParseSignature(line.Substring(10), out string name, out string email, out _);
+                    info.CommitterName = name;
+                    info.CommitterEmail = email;
+                }
+            }
+
+            info.Message = position <= text.Length ? text.Substring(Math.Min(position, text.Length)) : "";
+            return info;
+        }
+
+        /// <summary>"Name &lt;address&gt; seconds zone" as git writes it.</summary>
+        private static void ParseSignature(string text, out string name, out string email, out string date)
+        {
+            name = text;
+            email = "";
+            date = "";
+            int open = text.LastIndexOf('<');
+            int close = text.LastIndexOf('>');
+            if (open < 0 || close < open)
+            {
+                return;
+            }
+
+            name = text.Substring(0, open).Trim();
+            email = text.Substring(open + 1, close - open - 1).Trim();
+            string[] when = text.Substring(close + 1).Trim().Split(' ');
+            if (when.Length >= 1 && long.TryParse(when[0], NumberStyles.None, CultureInfo.InvariantCulture, out long seconds))
+            {
+                TimeSpan zone = TimeSpan.Zero;
+                if (when.Length >= 2 && when[1].Length == 5
+                    && int.TryParse(when[1].Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out int hhmm))
+                {
+                    zone = new TimeSpan(hhmm / 100, hhmm % 100, 0);
+                    if (when[1][0] == '-')
+                    {
+                        zone = zone.Negate();
+                    }
+                }
+
+                date = DateTimeOffset.FromUnixTimeSeconds(seconds).ToOffset(zone).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
+        }
+
+        private string? Execute(string[] arguments, out string error)
+        {
+            using (Process process = Start(arguments, redirectInput: false))
+            {
+                var errors = new StringBuilder();
+                process.ErrorDataReceived += (sender, e) => errors.AppendLine(e.Data);
+                process.BeginErrorReadLine();
+                string output = process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+                error = errors.ToString();
+                return process.ExitCode == 0 ? output : null;
+            }
+        }
+
+        private Process Start(string[] arguments, bool redirectInput)
+        {
+            // Paths come back as they are, not as quoted escape sequences.
+            IEnumerable<string> all = new[] { "-c", "core.quotepath=off" }.Concat(arguments);
+            var info = new ProcessStartInfo("git")
+            {
+                Arguments = string.Join(" ", all.Select(Quote)),
+                WorkingDirectory = Root,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                RedirectStandardInput = redirectInput,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8,
+            };
+
+            try
+            {
+                return Process.Start(info) ?? throw new GitException("git did not start.");
+            }
+            catch (System.ComponentModel.Win32Exception problem)
+            {
+                throw new GitException("git could not be started (is it installed and on the PATH?): " + problem.Message);
+            }
+        }
+
+        /// <summary>One argument as the Windows command line wants it.</summary>
+        private static string Quote(string argument)
+        {
+            if (argument.Length > 0 && argument.IndexOfAny(new[] { ' ', '\t', '"' }) < 0)
+            {
+                return argument;
+            }
+
+            var quoted = new StringBuilder("\"");
+            int backslashes = 0;
+            foreach (char c in argument)
+            {
+                if (c == '\\')
+                {
+                    backslashes++;
+                    continue;
+                }
+
+                if (c == '"')
+                {
+                    quoted.Append('\\', backslashes * 2 + 1);
+                }
+                else
+                {
+                    quoted.Append('\\', backslashes);
+                }
+
+                backslashes = 0;
+                quoted.Append(c);
+            }
+
+            quoted.Append('\\', backslashes * 2);
+            quoted.Append('"');
+            return quoted.ToString();
+        }
+
+        /// <summary>The next header line, or null when git has written everything.</summary>
+        private static string? ReadHeader(Stream stream)
+        {
+            var line = new StringBuilder(64);
+            while (true)
+            {
+                int next = stream.ReadByte();
+                if (next < 0)
+                {
+                    if (line.Length == 0)
+                    {
+                        return null;
+                    }
+
+                    throw new GitException("git cat-file ended in the middle of a header.");
+                }
+
+                if (next == '\n')
+                {
+                    return line.ToString();
+                }
+
+                line.Append((char)next);
+            }
+        }
+
+        private static byte[] ReadExactly(Stream stream, int count)
+        {
+            var buffer = new byte[count];
+            int read = 0;
+            while (read < count)
+            {
+                int got = stream.Read(buffer, read, count - read);
+                if (got <= 0)
+                {
+                    throw new GitException("git cat-file ended in the middle of an object.");
+                }
+
+                read += got;
+            }
+
+            return buffer;
+        }
+
+        private static IReadOnlyList<string> SplitNul(string text)
+        {
+            return text.Split(new[] { '\0' }, StringSplitOptions.RemoveEmptyEntries);
+        }
+
+        private static IEnumerable<string> Lines(string text)
+        {
+            foreach (string raw in text.Split('\n'))
+            {
+                string line = raw.TrimEnd('\r');
+                if (line.Length > 0)
+                {
+                    yield return line;
+                }
+            }
+        }
+    }
+}
