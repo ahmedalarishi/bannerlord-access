@@ -42,6 +42,12 @@
           Link="GameReferenceAssemblies\%(Filename)%(Extension)"
           CopyToOutputDirectory="PreserveNewest"
           Visible="false" />
+    <!-- The sound library, beside the tests: they render through it into memory and
+         keep watch over the file itself (NativeLibraryTests, OpenAlRenderingTests). -->
+    <None Include="..\..\libs\openal\x64\*.dll"
+          Link="%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          Visible="false" />
   </ItemGroup>
 
 </Project>

@@ -1,0 +1,508 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using BannerlordAccess.Services;
+using static BannerlordAccess.Abstractions.Adapters.OpenAlNative;
+
+namespace BannerlordAccess.Abstractions.Adapters
+{
+    /// <summary>
+    /// The sound device through OpenAL Soft (round 100, step 1a of the sound engine).
+    ///
+    /// What it takes care of:
+    ///  - The library is loaded by its full path from the mod's own folder, the first time
+    ///    a device is opened and not before. A missing file, a load Windows refuses (an
+    ///    antivirus holding the file is the usual reason) and a device that will not open
+    ///    each come back as words, and are logged.
+    ///  - The rendering is asked for by the library's own interface and then read back:
+    ///    what the report says is what the device does, not what was requested.
+    ///  - Sounds are placed in the listener's own space (right, up, ahead) with the
+    ///    listener left at the origin, and the library's distance model is off: where a
+    ///    sound is and how loud it is are the mod's decisions.
+    ///  - Every call sets the calling thread's context and clears it again, under one
+    ///    lock. The process-wide current context is never used.
+    ///  - A second kind of device renders into memory instead of a sound card
+    ///    (<see cref="CreateForRenderingIntoMemory"/>): the tests measure what the same
+    ///    code produces.
+    /// </summary>
+    internal sealed class OpenAlDevice : IAudioDevice
+    {
+        /// <summary>Voices of the sound check. The engine's own voice management comes in step 1b.</summary>
+        private const int MaxVoices = 16;
+
+        private const int RenderRate = 48000;
+
+        private readonly string _nativeDirectory;
+        private readonly LogService _log;
+        private readonly bool _intoMemory;
+        private readonly bool _binaural;
+        private readonly object _gate = new object();
+        private readonly List<uint> _buffers = new List<uint>();
+        private readonly List<uint> _sources = new List<uint>();
+        private IntPtr _device;
+        private IntPtr _context;
+        private bool _voicesBusyLogged;
+
+        /// <summary>The default sound output, binaural: the main path for headphones.</summary>
+        public OpenAlDevice(string nativeDirectory, LogService log)
+            : this(nativeDirectory, log, intoMemory: false, binaural: true)
+        {
+        }
+
+        private OpenAlDevice(string nativeDirectory, LogService log, bool intoMemory, bool binaural)
+        {
+            _nativeDirectory = nativeDirectory ?? throw new ArgumentNullException(nameof(nativeDirectory));
+            _log = log ?? throw new ArgumentNullException(nameof(log));
+            _intoMemory = intoMemory;
+            _binaural = binaural;
+        }
+
+        /// <summary>A device with no sound card behind it: <see cref="Render"/> hands back what it would have played.</summary>
+        public static OpenAlDevice CreateForRenderingIntoMemory(string nativeDirectory, LogService log, bool binaural)
+        {
+            return new OpenAlDevice(nativeDirectory, log, intoMemory: true, binaural: binaural);
+        }
+
+        public bool IsOpen
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _context != IntPtr.Zero;
+                }
+            }
+        }
+
+        public AudioDeviceReport? Open(out string? failure)
+        {
+            lock (_gate)
+            {
+                var watch = Stopwatch.StartNew();
+                if (_context != IntPtr.Zero)
+                {
+                    failure = null;
+                    return ReadReport(0);
+                }
+
+                string path = Path.Combine(_nativeDirectory, Library);
+                if (!File.Exists(path))
+                {
+                    _log.Error($"Sound library missing: {path}");
+                    failure = "the sound library file is missing";
+                    return null;
+                }
+
+                if (TolkNative.LoadLibraryW(path) == IntPtr.Zero)
+                {
+                    int error = Marshal.GetLastWin32Error();
+                    _log.Error($"LoadLibrary failed for {path} (Win32 error {error}).");
+                    failure = $"Windows could not load the sound library, error {error}. An antivirus may be holding the file";
+                    return null;
+                }
+
+                try
+                {
+                    _device = _intoMemory ? alcLoopbackOpenDeviceSOFT(IntPtr.Zero) : alcOpenDevice(IntPtr.Zero);
+                    if (_device == IntPtr.Zero)
+                    {
+                        _log.Error("The sound library opened no device.");
+                        failure = "no sound device could be opened";
+                        return null;
+                    }
+
+                    _context = alcCreateContext(_device, ContextAttributes());
+                    if (_context == IntPtr.Zero)
+                    {
+                        int error = alcGetError(_device);
+                        _log.Error($"The sound device gave no context (code 0x{error:X}).");
+                        alcCloseDevice(_device);
+                        _device = IntPtr.Zero;
+                        failure = "the sound device refused the rendering that was asked for";
+                        return null;
+                    }
+
+                    alcSetThreadContext(_context);
+                    try
+                    {
+                        alDistanceModel(AL_NONE);
+                        LogError("setting up");
+                        failure = null;
+                        return ReadReport((int)watch.ElapsedMilliseconds);
+                    }
+                    finally
+                    {
+                        alcSetThreadContext(IntPtr.Zero);
+                    }
+                }
+                catch (Exception exception) when (exception is DllNotFoundException
+                    || exception is EntryPointNotFoundException
+                    || exception is BadImageFormatException)
+                {
+                    _log.Error("The sound library could not be used.", exception);
+                    _device = IntPtr.Zero;
+                    _context = IntPtr.Zero;
+                    failure = "the sound library could not be used";
+                    return null;
+                }
+            }
+        }
+
+        public void Close()
+        {
+            lock (_gate)
+            {
+                if (_context == IntPtr.Zero)
+                {
+                    return;
+                }
+
+                alcSetThreadContext(_context);
+                try
+                {
+                    if (_sources.Count > 0)
+                    {
+                        uint[] sources = _sources.ToArray();
+                        foreach (uint source in sources)
+                        {
+                            alSourceStop(source);
+                        }
+
+                        alDeleteSources(sources.Length, sources);
+                        _sources.Clear();
+                    }
+
+                    if (_buffers.Count > 0)
+                    {
+                        uint[] buffers = _buffers.ToArray();
+                        alDeleteBuffers(buffers.Length, buffers);
+                        _buffers.Clear();
+                    }
+                }
+                finally
+                {
+                    alcSetThreadContext(IntPtr.Zero);
+                }
+
+                alcDestroyContext(_context);
+                _context = IntPtr.Zero;
+                alcCloseDevice(_device);
+                _device = IntPtr.Zero;
+            }
+        }
+
+        public void Pause()
+        {
+            lock (_gate)
+            {
+                if (_context != IntPtr.Zero && !_intoMemory)
+                {
+                    alcDevicePauseSOFT(_device);
+                }
+            }
+        }
+
+        public void Resume()
+        {
+            lock (_gate)
+            {
+                if (_context != IntPtr.Zero && !_intoMemory)
+                {
+                    alcDeviceResumeSOFT(_device);
+                }
+            }
+        }
+
+        public int CreateBuffer(short[] monoSamples, int sampleRate)
+        {
+            if (monoSamples == null)
+            {
+                throw new ArgumentNullException(nameof(monoSamples));
+            }
+
+            lock (_gate)
+            {
+                if (_context == IntPtr.Zero)
+                {
+                    return 0;
+                }
+
+                alcSetThreadContext(_context);
+                try
+                {
+                    var name = new uint[1];
+                    alGenBuffers(1, name);
+                    alBufferData(name[0], AL_FORMAT_MONO16, monoSamples, monoSamples.Length * sizeof(short), sampleRate);
+                    if (LogError("storing a sound"))
+                    {
+                        return 0;
+                    }
+
+                    _buffers.Add(name[0]);
+                    return _buffers.Count;
+                }
+                finally
+                {
+                    alcSetThreadContext(IntPtr.Zero);
+                }
+            }
+        }
+
+        public void PlayOnce(int buffer, float right, float up, float ahead, float gain)
+        {
+            lock (_gate)
+            {
+                if (_context == IntPtr.Zero || buffer < 1 || buffer > _buffers.Count)
+                {
+                    return;
+                }
+
+                alcSetThreadContext(_context);
+                try
+                {
+                    uint source = FreeSource();
+                    if (source == 0)
+                    {
+                        if (!_voicesBusyLogged)
+                        {
+                            _voicesBusyLogged = true;
+                            _log.Warn($"All {MaxVoices} sound voices are busy; a sound was not played (logged once).");
+                        }
+
+                        return;
+                    }
+
+                    alSourcei(source, AL_BUFFER, (int)_buffers[buffer - 1]);
+                    alSourcei(source, AL_SOURCE_RELATIVE, AL_TRUE);
+                    // The library's space: x to the right, y up, z toward the listener's back.
+                    alSource3f(source, AL_POSITION, right, up, -ahead);
+                    alSourcef(source, AL_GAIN, gain);
+                    alSourcePlay(source);
+                    LogError("playing a sound");
+                }
+                finally
+                {
+                    alcSetThreadContext(IntPtr.Zero);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The next frames of a device that renders into memory, as left and right samples
+        /// in turn. Empty for a device that plays to a sound card, and for a closed one.
+        /// </summary>
+        public float[] Render(int frames)
+        {
+            lock (_gate)
+            {
+                if (_context == IntPtr.Zero || !_intoMemory || frames <= 0)
+                {
+                    return new float[0];
+                }
+
+                var samples = new float[frames * 2];
+                alcRenderSamplesSOFT(_device, samples, frames);
+                return samples;
+            }
+        }
+
+        public void Dispose() => Close();
+
+        private int[] ContextAttributes()
+        {
+            int binaural = _binaural ? 1 : 0;
+            if (_intoMemory)
+            {
+                return new[]
+                {
+                    ALC_FORMAT_CHANNELS_SOFT, ALC_STEREO_SOFT,
+                    ALC_FORMAT_TYPE_SOFT, ALC_FLOAT_SOFT,
+                    ALC_FREQUENCY, RenderRate,
+                    ALC_HRTF_SOFT, binaural,
+                    ALC_OUTPUT_LIMITER_SOFT, 1,
+                    0,
+                };
+            }
+
+            // The output mode is forced, not left to what the device says of itself: a
+            // device that reports 7.1 would otherwise get 7.1 panning and no binaural sound.
+            return new[]
+            {
+                ALC_OUTPUT_MODE_SOFT, _binaural ? ALC_STEREO_HRTF_SOFT : ALC_STEREO_BASIC_SOFT,
+                ALC_HRTF_SOFT, binaural,
+                ALC_OUTPUT_LIMITER_SOFT, 1,
+                0,
+            };
+        }
+
+        /// <summary>A voice that is not playing, a new one while there is room, else zero. The thread's context is set.</summary>
+        private uint FreeSource()
+        {
+            foreach (uint source in _sources)
+            {
+                alGetSourcei(source, AL_SOURCE_STATE, out int state);
+                if (state != AL_PLAYING)
+                {
+                    return source;
+                }
+            }
+
+            if (_sources.Count >= MaxVoices)
+            {
+                return 0;
+            }
+
+            var name = new uint[1];
+            alGenSources(1, name);
+            if (LogError("making a voice") || name[0] == 0)
+            {
+                return 0;
+            }
+
+            _sources.Add(name[0]);
+            return name[0];
+        }
+
+        /// <summary>What the open device says about itself. The lock is held; sets and clears the thread's context itself.</summary>
+        private AudioDeviceReport ReadReport(int openMilliseconds)
+        {
+            alcSetThreadContext(_context);
+            try
+            {
+                string version = Text(alGetString(AL_VERSION)) ?? "unknown";
+                string deviceName = Text(alcGetString(_device, ALC_ALL_DEVICES_SPECIFIER)) ?? "unknown";
+                int rate = Integer(ALC_FREQUENCY);
+                int refresh = Integer(ALC_REFRESH);
+                int binauralStatus = Integer(ALC_HRTF_STATUS_SOFT);
+                int mode = Integer(ALC_OUTPUT_MODE_SOFT);
+
+                var notes = new List<string>();
+                bool binaural = binauralStatus == ALC_HRTF_ENABLED_SOFT
+                    || binauralStatus == ALC_HRTF_REQUIRED_SOFT
+                    || binauralStatus == ALC_HRTF_HEADPHONES_DETECTED_SOFT;
+                if (binaural)
+                {
+                    notes.Add("ear data '" + (Text(alcGetString(_device, ALC_HRTF_SPECIFIER_SOFT)) ?? "unknown") + "'");
+                }
+                else if (_binaural)
+                {
+                    notes.Add("binaural sound was asked for and not given (status " + binauralStatus + ")");
+                }
+
+                notes.AddRange(SettingsFoundOnThisMachine());
+                return new AudioDeviceReport(deviceName, version, binaural ? "binaural" : RenderingWord(mode), rate, refresh, openMilliseconds, notes);
+            }
+            finally
+            {
+                alcSetThreadContext(IntPtr.Zero);
+            }
+        }
+
+        private static string RenderingWord(int mode)
+        {
+            switch (mode)
+            {
+                case ALC_STEREO_HRTF_SOFT:
+                    return "binaural";
+                case ALC_STEREO_SOFT:
+                case ALC_STEREO_BASIC_SOFT:
+                    return "stereo";
+                case ALC_STEREO_UHJ_SOFT:
+                    return "stereo with surround encoding";
+                case ALC_MONO_SOFT:
+                    return "mono";
+                case ALC_QUAD_SOFT:
+                    return "four channels";
+                case ALC_SURROUND_5_1_SOFT:
+                    return "5.1";
+                case ALC_SURROUND_6_1_SOFT:
+                    return "6.1";
+                case ALC_SURROUND_7_1_SOFT:
+                    return "7.1";
+                default:
+                    return "output mode 0x" + mode.ToString("X");
+            }
+        }
+
+        /// <summary>
+        /// The library reads settings the mod did not write: a global file, a file beside
+        /// the game's program, and environment variables. They are named in the report so
+        /// that a surprise in the sound has a line in the log.
+        /// </summary>
+        private static IEnumerable<string> SettingsFoundOnThisMachine()
+        {
+            var found = new List<string>();
+            try
+            {
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                if (!string.IsNullOrEmpty(appData) && File.Exists(Path.Combine(appData, "alsoft.ini")))
+                {
+                    found.Add("a global OpenAL settings file exists on this machine and applies");
+                }
+
+                string? program = Process.GetCurrentProcess().MainModule?.FileName;
+                string? programFolder = program == null ? null : Path.GetDirectoryName(program);
+                if (programFolder != null && File.Exists(Path.Combine(programFolder, "alsoft.ini")))
+                {
+                    found.Add("an OpenAL settings file beside the program applies");
+                }
+
+                foreach (object key in Environment.GetEnvironmentVariables().Keys)
+                {
+                    if (key is string name && name.StartsWith("ALSOFT_", StringComparison.OrdinalIgnoreCase))
+                    {
+                        found.Add("environment variable " + name + " is set");
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                found.Add("the machine's OpenAL settings could not be looked up");
+            }
+
+            return found;
+        }
+
+        private int Integer(int parameter)
+        {
+            var value = new int[1];
+            alcGetIntegerv(_device, parameter, 1, value);
+            return value[0];
+        }
+
+        /// <summary>True, and a log line, when the library reports an error for the thread's context.</summary>
+        private bool LogError(string doing)
+        {
+            int error = alGetError();
+            if (error == AL_NO_ERROR)
+            {
+                return false;
+            }
+
+            _log.Warn($"The sound library reported error 0x{error:X} while {doing}.");
+            return true;
+        }
+
+        /// <summary>A text the library owns, read as UTF-8. Null for no text.</summary>
+        private static string? Text(IntPtr pointer)
+        {
+            if (pointer == IntPtr.Zero)
+            {
+                return null;
+            }
+
+            int length = 0;
+            while (Marshal.ReadByte(pointer, length) != 0)
+            {
+                length++;
+            }
+
+            var bytes = new byte[length];
+            Marshal.Copy(pointer, bytes, 0, length);
+            return Encoding.UTF8.GetString(bytes);
+        }
+    }
+}

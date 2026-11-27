@@ -22,6 +22,10 @@ machine-folder  value:bd2197da85b8    an invented folder in a test's sample data
 machine-folder  value:13cacc941420    an invented folder in a test's sample data
 machine-folder  value:5f27d0248aa7    an invented folder in a test's sample data
 
+# A speaker layout's name inside the OpenAL Soft library (four numbers with dots); no
+# address is meant. It travels with the library: the repository, the tests, the package.
+ip-address      value:63e018b9678d    a speaker layout's name inside the sound library, not an address
+
 # ---- Other people's published files -------------------------------------------------------
 
 # The System Access client library (libs\tolk\x64\SAAPI64.dll) carries its maker's own
@@ -31,3 +35,7 @@ account-folder  value:8c28da180d99    the maker's build folder inside the System
 
 # Harmony as BUTR publishes it, unpacked by tools\package.ps1 next to the package.
 *               path:built:dist/harmony-unpacked/**    the Harmony package as its makers publish it
+
+# OpenAL Soft's license for a part it includes names that part's author with his address.
+# The text has to travel unchanged with the library (libs\openal\LICENSE-pffft.txt).
+email           value:9126caa10699    an author's address inside a license text that must stay as published

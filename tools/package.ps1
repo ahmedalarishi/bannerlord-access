@@ -46,6 +46,11 @@ $buildOut = Join-Path $repoRoot "src\BannerlordAccess\bin\$Configuration"
 Copy-Item (Join-Path $buildOut "BannerlordAccess.dll") $modBin -Force
 if (Test-Path (Join-Path $buildOut "BannerlordAccess.pdb")) { Copy-Item (Join-Path $buildOut "BannerlordAccess.pdb") $modBin -Force }
 Copy-Item (Join-Path $repoRoot "libs\tolk\x64\*.dll") $modBin -Force
+# The sound library (OpenAL Soft, LGPL) under the mod's own file name, with its license texts.
+Copy-Item (Join-Path $repoRoot "libs\openal\x64\*.dll") $modBin -Force
+$licenseDir = Join-Path $modDir "Licenses\OpenAL Soft"
+New-Item -ItemType Directory -Force $licenseDir | Out-Null
+Copy-Item (Join-Path $repoRoot "libs\openal\*.txt"), (Join-Path $repoRoot "libs\openal\README.md") $licenseDir -Force
 
 # The setup program: one file, beside the package, never inside it.
 $setupName = "BannerlordAccess.Setup.exe"

@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- Bannerlord v1.4.7 hosts managed code on Mono (mono-2.0-sgen.dll in the client bin, no CoreCLR
-         markers) — .NET Framework API surface, so net472, the Bannerlord modding ecosystem standard. -->
+    <!-- The game runs the mod on the .NET Framework's runtime (the mod's own log says so at startup:
+         "Runtime: .NET Framework 4.8..."; a Mono library lies in the game's folder and is loaded too,
+         but does not run the mod). So net472, the Bannerlord modding ecosystem standard. -->
     <TargetFramework>net472</TargetFramework>
     <PlatformTarget>x64</PlatformTarget>
     <RootNamespace>BannerlordAccess</RootNamespace>

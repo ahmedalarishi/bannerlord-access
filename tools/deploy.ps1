@@ -30,6 +30,11 @@ if (Test-Path (Join-Path $buildOut "BannerlordAccess.pdb")) {
     Copy-Item (Join-Path $buildOut "BannerlordAccess.pdb") $binDir -Force
 }
 Copy-Item (Join-Path $repoRoot "libs\tolk\x64\*.dll") $binDir -Force
+# The sound library (OpenAL Soft, LGPL) under the mod's own file name, with its license texts.
+Copy-Item (Join-Path $repoRoot "libs\openal\x64\*.dll") $binDir -Force
+$licenseDir = Join-Path $moduleDir "Licenses\OpenAL Soft"
+New-Item -ItemType Directory -Force $licenseDir | Out-Null
+Copy-Item (Join-Path $repoRoot "libs\openal\*.txt"), (Join-Path $repoRoot "libs\openal\README.md") $licenseDir -Force
 
 Write-Host "Deployed to $moduleDir"
 Get-ChildItem $binDir | ForEach-Object { Write-Host ("  {0}  ({1} KB)" -f $_.Name, [int]($_.Length / 1KB)) }

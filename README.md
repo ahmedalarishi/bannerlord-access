@@ -80,6 +80,8 @@ The documentation, and what each part is for:
   but not yet checked in the game, newest first.
 - [The speech library's notes](libs/tolk/README.md): where the bundled Tolk files come from,
   and their licenses.
+- [The sound library's notes](libs/openal/README.md): where the bundled OpenAL Soft file
+  comes from, what was checked before it was first loaded, and its licenses.
 
 How it works, in short: the game's screens are built on view models that announce their own
 changes. Two small patches see every view model the game binds to a screen, a catalog says
@@ -94,6 +96,8 @@ reporting what was said, or describing what a sighted player sees where the mod 
 
 - [Tolk](https://github.com/dkager/tolk) by Davy Kager carries the speech to NVDA, JAWS and
   other screen readers.
+- [OpenAL Soft](https://github.com/kcat/openal-soft) by Chris Robinson and its
+  contributors mixes the sound cues and places them around the listener.
 - [Harmony](https://github.com/pardeike/Harmony) by Andreas Pardeike, in the Bannerlord
   community's builds, lets the mod attach to the game.
 - [Civ V Access](https://github.com/rashadnaqeeb/Civ-V-Access) and
