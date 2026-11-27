@@ -66,5 +66,26 @@ namespace BannerlordAccess.Services
         {
             return verdict == TalkVerdict.BusyFromBehind || verdict == TalkVerdict.Unavailable;
         }
+
+        /// <summary>
+        /// What "Reached" means for a person in the bracket list (round 98, from the field:
+        /// "Reached Horse Trader." at two meters, then "too far to talk to, 2.3 meters"):
+        /// the game would talk, or only the facing is missing. Too far is not reached.
+        /// Null where the talk rule says nothing about distance (an enemy, a battle, a
+        /// dancer): there arrival stays the plain distance.
+        /// </summary>
+        public static bool? InReach(TalkVerdict verdict)
+        {
+            switch (verdict)
+            {
+                case TalkVerdict.Possible:
+                case TalkVerdict.BusyFromBehind:
+                    return true;
+                case TalkVerdict.TooFar:
+                    return false;
+                default:
+                    return null;
+            }
+        }
     }
 }

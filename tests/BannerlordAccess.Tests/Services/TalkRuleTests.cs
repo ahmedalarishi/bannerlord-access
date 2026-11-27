@@ -64,5 +64,22 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal(busy, TalkRule.ReadsBusy(verdict));
         }
+
+        /// <summary>
+        /// Round 98, from the field: "Reached Horse Trader." at two meters, then "Horse
+        /// Trader is too far to talk to, 2.3 meters." A person is reached where the game
+        /// would talk, or where only the facing is missing; too far is not reached; and
+        /// where the talk rule does not apply, arrival stays the plain distance.
+        /// </summary>
+        [Theory]
+        [InlineData(TalkVerdict.Possible, true)]
+        [InlineData(TalkVerdict.BusyFromBehind, true)]
+        [InlineData(TalkVerdict.TooFar, false)]
+        [InlineData(TalkVerdict.Unavailable, null)]
+        [InlineData(TalkVerdict.NotApplicable, null)]
+        public void APersonIsReachedWhereTheGameWouldTalk(TalkVerdict verdict, bool? reached)
+        {
+            Assert.Equal(reached, TalkRule.InReach(verdict));
+        }
     }
 }

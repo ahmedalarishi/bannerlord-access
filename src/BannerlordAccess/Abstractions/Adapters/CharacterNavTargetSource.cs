@@ -12,10 +12,19 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// walking", "Tavern Keeper, busy" — so a blind player knows before walking over
     /// whether a talk is likely (the user's ask). Radius-limited; the player's own
     /// agent is excluded. Re-queries live per call.
+    ///
+    /// Round 98, from the field ("Reached Horse Trader." at two meters, then "too far
+    /// to talk to, 2.3 meters"): the game talks within two meters, the same two meters
+    /// the mod called arrival, and a person who keeps walking is past them a moment
+    /// later. A person close by now carries the game's own talk verdict as "in reach"
+    /// (TalkRule.InReach), so "Reached" is said where F would talk.
     /// </summary>
     public sealed class CharacterNavTargetSource : IMissionNavTargetSource
     {
         private const float MaxDistanceMeters = 75f;
+
+        /// <summary>The talk verdict is asked only this close; farther away nobody is reached by any rule.</summary>
+        private const float VerdictWithinMeters = 6f;
 
         private readonly LogService _log;
 
@@ -53,12 +62,19 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name = "Character";
                 }
 
+                bool? inReach = null;
+                if (position.DistanceSquared(playerPosition) <= VerdictWithinMeters * VerdictWithinMeters)
+                {
+                    inReach = TalkRule.InReach(AgentStatusReader.Judge(player, agent, cameraElevation: 0f, out _));
+                }
+
                 into.Add(new NavTarget(
                     $"agent:{agent.Index}",
                     name,
                     position.x, position.y, position.z,
                     NavTargetCategories.Characters,
-                    status: AgentStatusReader.DescribeStatus(agent, _log)));
+                    status: AgentStatusReader.DescribeStatus(agent, _log),
+                    inReach: inReach));
             }
         }
 
