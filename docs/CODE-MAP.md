@@ -73,7 +73,9 @@ cached.
     (recipe to samples), `Loudness` (the measure cues are matched with),
     `CueCoding` (the plan's codes as numbers), `Placement` (a place from the
     listener to what a cue says about it), `CueVersions` (a cue in every version a
-    place can ask for) and `CueSounds` (the cues by name).
+    place can ask for) and `CueSounds` (the cues by name). `HeadModel` is the mod's
+    own head model as numbers, and `EarDataFile` the same as ear data in the sound
+    library's format: the third rendering, beside the library's own and plain stereo.
   - Around the device: `DeviceOpening` (opens it on a thread of its own),
     `SoundWatchdog` (a game that stops ticking has its sound device paused),
     `LibrarySettings` and `LibraryLog` (what the mod pins for the library, and the
