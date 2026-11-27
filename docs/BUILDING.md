@@ -44,6 +44,39 @@ each feature); a repeated run is the same code or text written twice, and usuall
 become one. Blank lines, lines with fewer than four letters or digits, and a C# file's
 `using` and `namespace` lines are not counted. `-MinLines 6` asks for longer runs.
 
+### How the history reads, and when the practice changed
+
+The history has three periods. Commits are named here by their subject line and date, not
+by their id, because an id changes if the history is ever rewritten and a subject does not.
+
+- **July and August 2026**: one commit per piece of work, with a plain subject ("Tooltips
+  fall: BasicTooltipViewModel is readable after all"). The first commit is "Scaffold
+  solution: net472 mod + offline test project" (2026-07-15).
+- **One commit per round, from "Round 59: ..." (2026-09-01)**: a subject that begins
+  "Round N:" and lists everything the round did. A handful of commits in between carry no
+  number: documentation sweeps and research notes, named as such. The last commit of this
+  kind is "Round 94: activity words in place of
+  "busy", F on the latest choice, one line per board move, menus without "Menu""
+  (2026-11-26). To read such a commit, read the section "Round N" in `CLAUDE.md`
+  beside it: the section is the commit's table of contents.
+- **One commit per concern, since round 95** (2026-11-26): the change of practice. The
+  first commit of this kind is "Round 95: people at a plain spot read "standing",
+  partners and seat kinds are named". Every commit still begins "Round N:", so
+  `git log --grep="^Round 95:"` lists a round as one group, and the round's last commit
+  is always "Round N: the round's record", which carries the `CLAUDE.md` section.
+
+What was added to the routine afterwards: comparing a round's commits before the push
+(round 96), and the privacy scan before the push (round 97, the next section).
+
+Two more things explain what the history shows:
+
+- The six refactor rounds (71 to 76, September 2026) were each made on a branch named
+  `refactor/<topic>`, checked in the game, and then merged without a merge commit. They
+  appear as ordinary commits in a row; the branches were deleted afterwards. Structural
+  refactors still go that way.
+- Nearly every commit carries a co-author line for Claude: the project is written in
+  sessions with Claude Code, and the line says which model wrote with the author.
+
 ## Looking for private things before a push or a release
 
 ```powershell
