@@ -82,6 +82,20 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(words, AnimationActivityWords.Describe(action));
         }
 
+        /// <summary>
+        /// Round 98, from the field log's "has no words for what they do" lines: the
+        /// blacksmith at the forge in a town, and a townsman's greeting gesture.
+        /// </summary>
+        [Theory]
+        [InlineData("act_use_smithing_machine_ready", "smithing")]
+        [InlineData("act_use_smithing_machine_loop", "smithing")]
+        [InlineData("act_greeting_front_5", "greeting someone")]
+        [InlineData("act_greeting_front_1", "greeting someone")]
+        public void AnimationsNamedByTheFieldLogHaveWords(string action, string words)
+        {
+            Assert.Equal(words, AnimationActivityWords.Describe(action));
+        }
+
         /// <summary>A working animation's "and talk" variant keeps the work and adds the talk.</summary>
         [Theory]
         [InlineData("act_clean_wall_on_right_side_and_talk", "cleaning a wall, talking")]

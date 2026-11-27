@@ -140,6 +140,10 @@ namespace BannerlordAccess.Services
             new KeyValuePair<string, string>("act_dungeon_prisoner_sleep", "sleeping"),
             new KeyValuePair<string, string>("act_customer_talk", Talking),
             new KeyValuePair<string, string>("act_conversation_", Talking),
+            // Round 98, from the field log: the blacksmith at a town's forge, and the
+            // gesture a townsperson makes at someone passing.
+            new KeyValuePair<string, string>("act_use_smithing_machine", "smithing"),
+            new KeyValuePair<string, string>("act_greeting_", "greeting someone"),
         };
 
         /// <summary>The game's instrument ids as they appear in animation names, where the spoken word differs.</summary>
