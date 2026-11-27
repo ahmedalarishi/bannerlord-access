@@ -17,6 +17,10 @@ namespace BannerlordAccess.Audio
     /// The library is not loaded until the first press: a player who never asks for sound
     /// never has it in the game's process.
     ///
+    /// Opening the device takes most of a second, so it runs away from the game's thread
+    /// (<see cref="DeviceOpening"/>, round 102): the press returns at once, and the tick
+    /// that finds the device open says so. Until then nothing here touches the device.
+    ///
     /// The watchdog belongs here from the first sound on. The mixer has a thread of its
     /// own, so the game's tick is its heartbeat (<see cref="Tick"/>), and a timer asks
     /// through <see cref="CheckWatchdog"/> whether the game still ticks. A game that
@@ -39,6 +43,9 @@ namespace BannerlordAccess.Audio
         /// <summary>A game that has not ticked for this long has its device paused.</summary>
         internal static readonly TimeSpan StaleAfter = TimeSpan.FromMilliseconds(250);
 
+        /// <summary>An opening that has taken this long is said aloud, once: a key press must not end in silence.</summary>
+        internal static readonly TimeSpan SlowOpening = TimeSpan.FromSeconds(3);
+
         /// <summary>One meter to the side: the place of the two ticks.</summary>
         private const float Side = 1f;
 
@@ -49,19 +56,29 @@ namespace BannerlordAccess.Audio
         private readonly LogService _log;
         private readonly IClock _clock;
         private readonly SoundWatchdog _watchdog;
+        private readonly DeviceOpening _opening;
         private readonly object _gate = new object();
         private readonly List<(DateTime At, Action Run)> _due = new List<(DateTime, Action)>();
         private int _tick;
+        private bool _ready;
+        private bool _unattended;
+        private DateTime _openingSince;
+        private bool _slowOpeningSaid;
         private bool _disposed;
 
-        public SoundCheck(IAudioDevice device, IScreenReaderService speech, LogService log, IClock clock)
+        /// <param name="runElsewhere">Where the device is opened. Left out, on a thread of its own; the tests pass their own.</param>
+        public SoundCheck(IAudioDevice device, IScreenReaderService speech, LogService log, IClock clock, Action<Action>? runElsewhere = null)
         {
             _device = device ?? throw new ArgumentNullException(nameof(device));
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _watchdog = new SoundWatchdog(clock, StaleAfter);
+            _opening = new DeviceOpening(device, log, runElsewhere);
         }
+
+        /// <summary>When the mod unloads while the device is still opening: how long to wait for it, to close it.</summary>
+        internal TimeSpan OpeningPatience { get; set; } = TimeSpan.FromSeconds(3);
 
         /// <summary>The sound check's key was pressed.</summary>
         public void OnKey()
@@ -73,16 +90,9 @@ namespace BannerlordAccess.Audio
                     return;
                 }
 
-                if (!_device.IsOpen)
+                if (!_ready)
                 {
-                    AudioDeviceReport? report = OpenDevice();
-                    if (report != null)
-                    {
-                        _speech.Announce(
-                            $"Sound check ready, {report.Rendering}. Press F11 again for a tick on the left, then one on the right.",
-                            AnnouncementPriority.High);
-                    }
-
+                    StartOpening(unattended: false);
                     return;
                 }
 
@@ -99,24 +109,44 @@ namespace BannerlordAccess.Audio
         {
             lock (_gate)
             {
-                if (_disposed || (!_device.IsOpen && OpenDevice() == null))
+                if (_disposed)
                 {
                     return;
                 }
 
-                _speech.Announce("Sound check: a tick on the left, then one on the right.", AnnouncementPriority.High);
-                _due.Clear();
-                PlayPair(_clock.UtcNow + UnattendedLead, sayAfterwards: false);
+                if (!_ready)
+                {
+                    StartOpening(unattended: true);
+                    return;
+                }
+
+                AnnounceAndPlayUnattended();
             }
         }
 
-        /// <summary>Every frame of the game: the heartbeat, and whatever is due now.</summary>
+        /// <summary>Every frame of the game: the heartbeat, a device that has opened meanwhile, and whatever is due now.</summary>
         public void Tick()
         {
             _watchdog.Beat();
             lock (_gate)
             {
-                if (_disposed || _due.Count == 0)
+                if (_disposed)
+                {
+                    return;
+                }
+
+                if (_opening.TryTake(out AudioDeviceReport? report, out string? failure))
+                {
+                    OnOpeningEnded(report, failure);
+                }
+                else if (_opening.UnderWay && !_slowOpeningSaid && _clock.UtcNow - _openingSince >= SlowOpening)
+                {
+                    _slowOpeningSaid = true;
+                    _log.Warn($"The sound device has been opening for {SlowOpening.TotalSeconds:F0} seconds.");
+                    _speech.Announce("The sound output is still opening.", AnnouncementPriority.Normal);
+                }
+
+                if (_due.Count == 0)
                 {
                     return;
                 }
@@ -143,7 +173,9 @@ namespace BannerlordAccess.Audio
         {
             lock (_gate)
             {
-                if (_disposed || !_device.IsOpen)
+                // Only a device this check has seen open: while one is still opening,
+                // asking it anything would wait for the opening, with the lock held.
+                if (_disposed || !_ready)
                 {
                     return;
                 }
@@ -173,6 +205,16 @@ namespace BannerlordAccess.Audio
 
                 _disposed = true;
                 _due.Clear();
+
+                // A device left open, or still opening, when the mod unloads could hold the
+                // game's exit; an exit that hangs brings the safe-mode question at the next
+                // start. So an opening under way is waited for, within reason, and closed.
+                if (!_opening.WaitUntilEnded(OpeningPatience))
+                {
+                    _log.Warn("The sound device was still opening when the mod unloaded; it could not be closed.");
+                    return;
+                }
+
                 if (_device.IsOpen)
                 {
                     _device.Close();
@@ -181,21 +223,53 @@ namespace BannerlordAccess.Audio
             }
         }
 
-        /// <summary>Opens the device and stores the tick. Null, spoken and logged, when it cannot. The lock is held.</summary>
-        private AudioDeviceReport? OpenDevice()
+        /// <summary>Starts opening the device, unless that is under way already. The lock is held.</summary>
+        private void StartOpening(bool unattended)
         {
-            AudioDeviceReport? report = _device.Open(out string? failure);
+            if (_opening.UnderWay || _opening.HasOutcome)
+            {
+                _log.Debug("Sound check asked for while the sound device is still opening.");
+                return;
+            }
+
+            _unattended = unattended;
+            _openingSince = _clock.UtcNow;
+            _slowOpeningSaid = false;
+            _opening.Start();
+        }
+
+        /// <summary>On the game's thread, on the first tick after the device opened or failed to. The lock is held.</summary>
+        private void OnOpeningEnded(AudioDeviceReport? report, string? failure)
+        {
             if (report == null)
             {
                 string reason = failure ?? "no reason was given";
                 _log.Error("Sound cues are not available: " + reason + ".");
                 _speech.Announce("Sound cues are not available: " + reason + ".", AnnouncementPriority.High);
-                return null;
+                return;
             }
 
             _log.Info("Sound output: " + report.Describe());
             _tick = _device.CreateBuffer(CueSynth.Tick(), CueSynth.SampleRate);
-            return report;
+            _ready = true;
+            if (_unattended)
+            {
+                AnnounceAndPlayUnattended();
+            }
+            else
+            {
+                _speech.Announce(
+                    $"Sound check ready, {report.Rendering}. Press F11 again for a tick on the left, then one on the right.",
+                    AnnouncementPriority.High);
+            }
+        }
+
+        /// <summary>The lock is held, and the device is ready.</summary>
+        private void AnnounceAndPlayUnattended()
+        {
+            _speech.Announce("Sound check: a tick on the left, then one on the right.", AnnouncementPriority.High);
+            _due.Clear();
+            PlayPair(_clock.UtcNow + UnattendedLead, sayAfterwards: false);
         }
 
         /// <summary>The left tick at <paramref name="start"/> (at once when that is now), the right one a gap later. The lock is held.</summary>

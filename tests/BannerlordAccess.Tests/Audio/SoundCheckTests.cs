@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
 using BannerlordAccess.Services;
@@ -13,6 +14,11 @@ namespace BannerlordAccess.Tests.Audio
     /// the next press plays a tick on the left and then one on the right. Nothing is spoken
     /// between the press and the ticks, so speech cannot cover them. A device that cannot
     /// open is said aloud. A game that stops ticking pauses the device.
+    ///
+    /// Opening a device takes most of a second, so it happens away from the game's thread
+    /// (round 102): the press returns at once, and the words come on the game's tick that
+    /// finds the device open. In most tests here the opening ends inside the press, and
+    /// the tick after it speaks; the tests at the end hold the opening back on purpose.
     /// </summary>
     public class SoundCheckTests
     {
@@ -21,15 +27,16 @@ namespace BannerlordAccess.Tests.Audio
         private readonly FakeLogSink _logSink = new FakeLogSink();
         private readonly FakeClock _clock = new FakeClock();
 
-        private SoundCheck Create() => new SoundCheck(_device, _speech, new LogService(_logSink), _clock);
+        private SoundCheck Create() => new SoundCheck(_device, _speech, new LogService(_logSink), _clock, opening => opening());
 
         private string LastSpoken => _speech.Announced.Last().Text;
 
-        /// <summary>A check whose first press has opened the device.</summary>
+        /// <summary>A check whose first press has opened the device, and whose next tick has said so.</summary>
         private SoundCheck Opened()
         {
             SoundCheck check = Create();
             check.OnKey();
+            check.Tick();
             return check;
         }
 
@@ -48,6 +55,7 @@ namespace BannerlordAccess.Tests.Audio
             SoundCheck check = Create();
 
             check.OnKey();
+            check.Tick();
 
             Assert.Equal(1, _device.OpenCalls);
             Assert.Equal("Sound check ready, binaural. Press F11 again for a tick on the left, then one on the right.", LastSpoken);
@@ -57,7 +65,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void The_log_holds_everything_the_device_said_about_itself()
         {
-            Create().OnKey();
+            Opened();
 
             string line = _logSink.Entries.Single(entry => entry.Message.StartsWith("Sound output:", StringComparison.Ordinal)).Message;
             Assert.Contains("Test headphones", line);
@@ -130,6 +138,7 @@ namespace BannerlordAccess.Tests.Audio
             SoundCheck check = Create();
 
             check.OnKey();
+            check.Tick();
 
             Assert.Equal("Sound cues are not available: the sound library file is missing.", LastSpoken);
             Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains("the sound library file is missing"));
@@ -142,9 +151,11 @@ namespace BannerlordAccess.Tests.Audio
             _device.FailureOnOpen = "no sound device could be opened";
             SoundCheck check = Create();
             check.OnKey();
+            check.Tick();
 
             _device.FailureOnOpen = null;
             check.OnKey();
+            check.Tick();
 
             Assert.Equal(2, _device.OpenCalls);
             Assert.StartsWith("Sound check ready", LastSpoken);
@@ -224,6 +235,149 @@ namespace BannerlordAccess.Tests.Audio
             Create().Dispose();
 
             Assert.Equal(0, _device.CloseCalls);
+        }
+
+        [Fact]
+        public void The_press_returns_before_the_device_is_open_and_the_words_come_when_it_is()
+        {
+            Action? opening = null;
+            var check = new SoundCheck(_device, _speech, new LogService(_logSink), _clock, work => opening = work);
+
+            check.OnKey();
+            check.Tick();
+
+            Assert.Equal(0, _device.OpenCalls);
+            Assert.Empty(_speech.Announced);
+
+            opening!();
+            Assert.Empty(_speech.Announced); // the opening's own thread never speaks
+
+            check.Tick();
+            Assert.StartsWith("Sound check ready", LastSpoken);
+        }
+
+        [Fact]
+        public void A_press_while_the_device_is_still_opening_does_not_open_it_twice()
+        {
+            int openings = 0;
+            Action? opening = null;
+            var check = new SoundCheck(_device, _speech, new LogService(_logSink), _clock, work =>
+            {
+                openings++;
+                opening = work;
+            });
+
+            check.OnKey();
+            check.OnKey();
+            check.RunUnattended();
+            opening!();
+            check.OnKey(); // open now, but the game has not ticked since: still not twice
+
+            Assert.Equal(1, openings);
+            Assert.Equal(1, _device.OpenCalls);
+            Assert.Empty(_device.Played);
+        }
+
+        [Fact]
+        public void An_opening_that_takes_long_is_said_once()
+        {
+            Action? opening = null;
+            var check = new SoundCheck(_device, _speech, new LogService(_logSink), _clock, work => opening = work);
+            check.OnKey();
+
+            _clock.Advance(SoundCheck.SlowOpening - TimeSpan.FromMilliseconds(100));
+            check.Tick();
+            Assert.Empty(_speech.Announced);
+
+            _clock.Advance(TimeSpan.FromMilliseconds(200));
+            check.Tick();
+            check.Tick();
+            Assert.Equal("The sound output is still opening.", _speech.Announced.Single().Text);
+
+            opening!();
+            check.Tick();
+            Assert.StartsWith("Sound check ready", LastSpoken);
+        }
+
+        [Fact]
+        public void An_opening_that_throws_is_said_as_a_failure_and_logged()
+        {
+            _device.ThrowOnOpen = new InvalidOperationException("boom");
+            SoundCheck check = Create();
+
+            check.OnKey();
+            check.Tick();
+
+            Assert.Equal("Sound cues are not available: the sound library could not be used.", LastSpoken);
+            Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error && entry.Message.Contains("boom"));
+        }
+
+        [Fact]
+        public void On_a_thread_of_its_own_the_opening_does_not_hold_the_press_or_the_tick()
+        {
+            _device.OpenGate = new ManualResetEventSlim(false);
+            var check = new SoundCheck(_device, _speech, new LogService(_logSink), _clock);
+            try
+            {
+                // If the press or the tick waited for the device, this test would never get past them.
+                check.OnKey();
+                check.Tick();
+                check.CheckWatchdog();
+                Assert.Empty(_speech.Announced);
+            }
+            finally
+            {
+                _device.OpenGate.Set();
+            }
+
+            Assert.True(SpinWait.SpinUntil(() => _device.IsOpen, TimeSpan.FromSeconds(5)), "the device opens once it is let through");
+            Assert.True(SpinWait.SpinUntil(() =>
+            {
+                check.Tick();
+                return _speech.Announced.Count > 0;
+            }, TimeSpan.FromSeconds(5)));
+            Assert.StartsWith("Sound check ready", LastSpoken);
+            check.Dispose();
+        }
+
+        [Fact]
+        public void Unloading_while_the_device_is_still_opening_waits_for_it_and_closes_it()
+        {
+            _device.OpenGate = new ManualResetEventSlim(false);
+            var check = new SoundCheck(_device, _speech, new LogService(_logSink), _clock);
+            check.OnKey();
+
+            var unloading = new Thread(check.Dispose);
+            unloading.Start();
+            Assert.False(unloading.Join(TimeSpan.FromMilliseconds(150)), "unloading waits for the opening");
+
+            _device.OpenGate.Set();
+            Assert.True(unloading.Join(TimeSpan.FromSeconds(5)));
+
+            Assert.Equal(1, _device.CloseCalls);
+            Assert.False(_device.IsOpen);
+        }
+
+        [Fact]
+        public void Unloading_does_not_wait_for_ever_for_a_device_that_never_opens()
+        {
+            _device.OpenGate = new ManualResetEventSlim(false);
+            var check = new SoundCheck(_device, _speech, new LogService(_logSink), _clock) { OpeningPatience = TimeSpan.FromMilliseconds(100) };
+            try
+            {
+                check.OnKey();
+
+                var unloading = new Thread(check.Dispose);
+                unloading.Start();
+                Assert.True(unloading.Join(TimeSpan.FromSeconds(5)));
+
+                Assert.Equal(0, _device.CloseCalls);
+                Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("still opening"));
+            }
+            finally
+            {
+                _device.OpenGate.Set();
+            }
         }
     }
 }

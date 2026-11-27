@@ -66,6 +66,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         private readonly List<uint> _voices = new List<uint>();
         private IntPtr _device;
         private IntPtr _context;
+        private volatile bool _open;
         private bool _voicesBusyLogged;
 
         /// <summary>The default sound output, binaural: the main path for headphones.</summary>
@@ -103,16 +104,11 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// <summary>Channels in what <see cref="Render"/> hands back: two, or four for <see cref="RenderLayout.AllDirections"/>.</summary>
         public int Channels => _layout == RenderLayout.AllDirections ? 4 : 2;
 
-        public bool IsOpen
-        {
-            get
-            {
-                lock (_gate)
-                {
-                    return _context != IntPtr.Zero;
-                }
-            }
-        }
+        /// <summary>
+        /// Answered without waiting for anything: the game asks this on its own thread, and
+        /// an opening under way on another thread holds the lock for most of a second.
+        /// </summary>
+        public bool IsOpen => _open;
 
         public AudioDeviceReport? Open(out string? failure)
         {
@@ -174,7 +170,9 @@ namespace BannerlordAccess.Abstractions.Adapters
                     }
 
                     failure = null;
-                    return ReadReport((int)watch.ElapsedMilliseconds);
+                    AudioDeviceReport report = ReadReport((int)watch.ElapsedMilliseconds);
+                    _open = true;
+                    return report;
                 }
                 catch (Exception exception) when (exception is DllNotFoundException
                     || exception is EntryPointNotFoundException
@@ -198,6 +196,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     return;
                 }
 
+                _open = false;
                 alcSetThreadContext(_context);
                 try
                 {

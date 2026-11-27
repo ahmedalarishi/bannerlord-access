@@ -102,6 +102,11 @@ namespace BannerlordAccess.Abstractions
         /// <paramref name="failure"/> says why in words fit to be spoken after
         /// "Sound cues are not available: ".
         /// </summary>
+        /// <remarks>
+        /// Opening loads the library and starts the sound card's stream: most of a second.
+        /// The game's thread does not call this itself; <c>Audio/DeviceOpening</c> does it
+        /// on a thread of its own and hands the outcome to a later tick.
+        /// </remarks>
         AudioDeviceReport? Open(out string? failure);
 
         void Close();

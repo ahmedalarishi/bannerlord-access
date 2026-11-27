@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Tests.Fakes
@@ -16,6 +18,12 @@ namespace BannerlordAccess.Tests.Fakes
 
         /// <summary>When set, opening fails with these words.</summary>
         public string? FailureOnOpen;
+
+        /// <summary>When set, opening throws this.</summary>
+        public Exception? ThrowOnOpen;
+
+        /// <summary>When set, opening waits until this is signalled: a device that takes its time.</summary>
+        public ManualResetEventSlim? OpenGate;
 
         public int OpenCalls;
         public int CloseCalls;
@@ -41,6 +49,12 @@ namespace BannerlordAccess.Tests.Fakes
         public AudioDeviceReport? Open(out string? failure)
         {
             OpenCalls++;
+            OpenGate?.Wait();
+            if (ThrowOnOpen != null)
+            {
+                throw ThrowOnOpen;
+            }
+
             if (FailureOnOpen != null)
             {
                 failure = FailureOnOpen;
