@@ -64,6 +64,13 @@ cached.
   that turn numbers into sentences: among them `FocusPromptComposer` (the game's
   prompt as speech), `TalkRule` (why the game will or will not talk to someone) and
   `SpokenCount` (the game's "N / M" as "N of M").
+- `src/BannerlordAccess/Audio/`: the sound engine, being built in steps (the plan is
+  in the project record, round 100). So far: `CueSynth` (cue sounds made by code),
+  `SoundWatchdog` (a game that stops ticking has its sound device paused) and
+  `SoundCheck` (F11: open the device, a tick left and right). The device is a seam:
+  `Abstractions/IAudioDevice` with `Adapters/OpenAlDevice` over OpenAL Soft
+  (`Adapters/OpenAlNative` holds the calls bound by name) and `FakeAudioDevice` in
+  the tests. The library file and its notes are in `libs/openal/`.
 - `src/BannerlordAccess.Setup/`: the player-facing setup program, a second small
   executable and a single file: the speech libraries ride inside it
   (`EmbeddedNatives`). `Core/` is pure and tested (`VdfScanner` reads Steam's
@@ -251,6 +258,14 @@ cached.
   folder that only exists on one machine): `tools\privacy-scan.ps1`, described in
   `docs/BUILDING.md`. A new kind of private thing is one rule in
   `tools/PrivacyScan/Core/RuleCatalog.cs` with a planted sample in its tests.
+- A sound in the wrong place, or no sound: the log line "Sound output: ..." says what
+  the device is and how it renders, and names settings on the machine that the
+  library reads by itself. Places are given to the device from the listener (right,
+  up, ahead) in `Adapters/OpenAlDevice.PlayOnce`; `OpenAlRenderingTests` renders
+  through the real library into memory and measures which ear is louder.
+- A call into the sound library that fails with "entry point not found": only
+  functions the file offers by name may be bound by name (`NativeLibraryTests`
+  checks it); newer ones are fetched through `alGetProcAddress`.
 - A field report: the game log at `Modules/BannerlordAccess/Logs/` inside the game
   folder; every spoken line and every activation is logged.
 - A game update: bump `GameVersion` in `Directory.Build.props` and run the tests; the

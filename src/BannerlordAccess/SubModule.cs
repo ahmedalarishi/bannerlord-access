@@ -31,6 +31,20 @@ namespace BannerlordAccess
         private MapStatusHotkeys? _mapStatusHotkeys;
         private MapTravelHotkeys? _mapTravelHotkeys;
         private MapLookupHotkeys? _mapLookupHotkeys;
+        private Audio.SoundCheck? _soundCheck;
+        private SoundCheckHotkeys? _soundCheckHotkeys;
+        private System.Threading.Timer? _soundWatchdogTimer;
+        private bool _soundCheckAtStart;
+        private int _soundWatchdogFailureLogged;
+
+        /// <summary>
+        /// Set to 1 by <c>tools\smoke-start.ps1 -SoundCheck</c> for the game it starts: the
+        /// sound check then runs by itself once the main menu is near, so a deployed build
+        /// can be checked for "the library loads, the device opens and closes cleanly"
+        /// without a key press. Read once at load; never set by the mod.
+        /// </summary>
+        internal const string SoundCheckAtStartVariable = "BANNERLORDACCESS_SOUNDCHECK";
+
         private bool _speechInitialized;
         private bool _tickFailureLogged;
         private bool _screenPopPending;
@@ -91,6 +105,17 @@ namespace BannerlordAccess
                     location,
                     Log);
 
+                // The sound check (round 100, step 1a of the sound engine). Nothing is
+                // loaded or opened here: the sound library enters the process at the first
+                // F11 press and not before. The timer is the watchdog's: the mixer has a
+                // thread of its own, so a game that stops ticking must have its device
+                // paused from outside the game's thread.
+                _soundCheck = new Audio.SoundCheck(
+                    new Abstractions.Adapters.OpenAlDevice(moduleBinDirectory, Log), _screenReader, Log, new SystemClock());
+                _soundCheckHotkeys = new SoundCheckHotkeys(input, _soundCheck.OnKey);
+                _soundWatchdogTimer = new System.Threading.Timer(_ => CheckSoundWatchdog(), null, 100, 100);
+                _soundCheckAtStart = Environment.GetEnvironmentVariable(SoundCheckAtStartVariable) == "1";
+
                 var harmony = new Harmony(HarmonyId);
                 harmony.PatchAll(typeof(SubModule).Assembly);
                 // Opt-in only: the achievement patches never ride PatchAll.
@@ -140,6 +165,11 @@ namespace BannerlordAccess
                 _speechController?.Initialize();
                 _screenReader?.Announce("Bannerlord Access ready.", AnnouncementPriority.High);
                 Log.Info("Speech initialized; readiness announced.");
+                if (_soundCheckAtStart)
+                {
+                    Log.Info("Sound check asked for at start (" + SoundCheckAtStartVariable + ").");
+                    _soundCheck?.RunUnattended();
+                }
             }
             catch (Exception exception)
             {
@@ -313,6 +343,8 @@ namespace BannerlordAccess
                 _mapStatusHotkeys?.Tick();
                 _mapTravelHotkeys?.Tick();
                 _mapLookupHotkeys?.Tick(dt);
+                _soundCheckHotkeys?.Tick();
+                _soundCheck?.Tick();
             }
             catch (Exception exception)
             {
@@ -374,6 +406,22 @@ namespace BannerlordAccess
             return TaleWorlds.Core.GameTexts.FindText(id)?.ToString();
         }
 
+        /// <summary>The watchdog's timer, on a thread of its own. A failure is logged once and never thrown into the timer.</summary>
+        private void CheckSoundWatchdog()
+        {
+            try
+            {
+                _soundCheck?.CheckWatchdog();
+            }
+            catch (Exception exception)
+            {
+                if (System.Threading.Interlocked.Exchange(ref _soundWatchdogFailureLogged, 1) == 0)
+                {
+                    Log.Error("The sound watchdog failed (further identical failures suppressed).", exception);
+                }
+            }
+        }
+
         protected override void OnSubModuleUnloaded()
         {
             try
@@ -382,6 +430,11 @@ namespace BannerlordAccess
                 ScreenManager.OnPopScreen -= OnScreenPopped;
                 ScreenManager.OnPushScreen -= OnScreenPushed;
                 Coordinator = null;
+                // The sound device is closed before the process goes: an open device at
+                // exit is a way to hang, and a hang brings the game's safe mode question
+                // at the next start.
+                _soundWatchdogTimer?.Dispose();
+                _soundCheck?.Dispose();
                 _speechProvider?.Dispose();
                 Log.Info("Bannerlord Access unloaded.");
                 _fileSink?.Dispose();

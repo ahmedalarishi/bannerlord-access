@@ -31,13 +31,25 @@ How long to wait for the main menu.
 .PARAMETER Show
 Extra patterns: log lines that match one of them are printed.
 
+.PARAMETER SoundCheck
+Also runs the mod's sound check without a key press: the game is started with the
+variable BANNERLORDACCESS_SOUNDCHECK set, the mod then opens the sound device by itself
+and plays a tick on the left and one on the right, and this script waits for the log to
+say so. It proves that the sound library loads inside the game, that the device opens, and
+that the game still closes cleanly with it. Two ticks are heard on this machine's sound
+output. Exit code 0 then also needs "Sound check played" in the log.
+
 .EXAMPLE
 tools\smoke-start.ps1 -Show 'Runtime:'
+
+.EXAMPLE
+tools\smoke-start.ps1 -SoundCheck
 #>
 param(
     [string]$GameDir,
     [int]$TimeoutSeconds = 240,
-    [string[]]$Show = @()
+    [string[]]$Show = @(),
+    [switch]$SoundCheck
 )
 
 $ErrorActionPreference = "Stop"
@@ -132,7 +144,15 @@ public static class GameWindows
 $log = Join-Path $GameDir "Modules\BannerlordAccess\Logs\BannerlordAccess.log"
 $firstLineBefore = if (Test-Path $log) { Get-Content $log -TotalCount 1 } else { "" }
 
-& (Join-Path $PSScriptRoot "run-bannerlord.ps1") -GameDir $GameDir | Out-Null
+# The started game inherits this process's variables; the variable is taken away again
+# right after the start, so nothing else started from this window gets it.
+if ($SoundCheck) { $env:BANNERLORDACCESS_SOUNDCHECK = "1" }
+try {
+    & (Join-Path $PSScriptRoot "run-bannerlord.ps1") -GameDir $GameDir | Out-Null
+}
+finally {
+    Remove-Item Env:\BANNERLORDACCESS_SOUNDCHECK -ErrorAction SilentlyContinue
+}
 
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
 $state = "the mod's log has no new session"
@@ -162,6 +182,20 @@ while ((Get-Date) -lt $deadline) {
 }
 Write-Host "Result: $state."
 
+# The sound check, when asked for: wait for the log to say that it played, or why not.
+$soundPlayed = $false
+if ($SoundCheck -and $reachedMenu) {
+    $soundDeadline = (Get-Date).AddSeconds(30)
+    while ((Get-Date) -lt $soundDeadline) {
+        $text = Get-Content $log -Raw
+        if ($text -match 'Sound check played') { $soundPlayed = $true; break }
+        if ($text -match 'Sound cues are not available') { break }
+        Start-Sleep -Seconds 1
+    }
+    Write-Host ("Sound check: " + $(if ($soundPlayed) { "played." } else { "did not play; see the log lines below." }))
+    $Show = @($Show) + 'Sound'
+}
+
 # Close the game through its window; by force only when it does not leave.
 $closedCleanly = $true
 $game = Get-Process -Name Bannerlord -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -190,5 +224,5 @@ if ($reachedMenu -or (Test-Path $log)) {
     }
 }
 
-if ($reachedMenu -and $warnings -eq 0 -and $closedCleanly) { exit 0 }
+if ($reachedMenu -and $warnings -eq 0 -and $closedCleanly -and ($soundPlayed -or -not $SoundCheck)) { exit 0 }
 exit 1

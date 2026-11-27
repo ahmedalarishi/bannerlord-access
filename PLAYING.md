@@ -999,12 +999,42 @@ always audible even before speech confirms it. Actions the game handles natively
 to complete a trade, Delete on a save) already carry their own sounds, as do world
 effects like coins and equipping.
 
+## Sound cues: the sound check
+
+Sound cues are being built: short sounds placed around you that say where things are
+faster than speech can. Nothing plays by itself yet. The first piece is a check that
+the sound part works on your machine at all.
+
+- **F11**, anywhere in the game: the mod opens your sound output and says "Sound check
+  ready", with the way it renders: "binaural" is the form made for headphones.
+- **F11 again**: a tick on the left, then one on the right, with no speech in between
+  so nothing covers them. Afterwards it says "Left, then right." Each further press
+  plays the pair again.
+- If it says "Sound cues are not available", the reason follows. An antivirus that
+  holds the new sound library is the most likely one; the rest of the mod is not
+  affected.
+
+Good to know:
+
+- The first press can hold the game for about a second while the sound output opens.
+- The mod's sounds have their own mixer. They do not depend on the game's volume
+  sliders, and they fall silent when the game stops for a moment (a pause, a loading
+  screen) and carry on when it runs again.
+- Use wired headphones. Bluetooth headphones add a delay that is too long for what the
+  cues will be used for.
+- The sound library is OpenAL Soft. It is loaded only when you press F11; a player who
+  never asks for sound never has it in the game.
+
 ## Testing status
 
 Everything in this guide is built and passes the mod's offline tests, but some of it has
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
+- The sound check: press F11 at the main menu ("Sound check ready, binaural..."),
+  then F11 again and listen: one tick on the left, one on the right, then "Left,
+  then right." Tell me whether left was left, whether anything crackled, and how
+  loud the ticks are beside NVDA. Then the same inside a town.
 - Horses, corrected after the first try in a town: choose one in the Mounts
   category of the bracket list and walk to it with M. The directions now end at
   the horse's side, and "Reached Rouncey." comes only where the game lets you

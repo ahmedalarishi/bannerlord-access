@@ -1,0 +1,54 @@
+using BannerlordAccess.Input;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Input
+{
+    /// <summary>
+    /// The sound check's key through the input seam: F11, anywhere, once per press.
+    /// </summary>
+    public class SoundCheckHotkeysTests
+    {
+        private readonly FakeInputSource _input = new FakeInputSource();
+        private int _runs;
+
+        private SoundCheckHotkeys Create() => new SoundCheckHotkeys(_input, () => _runs++);
+
+        [Fact]
+        public void F11_runs_the_sound_check()
+        {
+            SoundCheckHotkeys keys = Create();
+
+            _input.Press(Key.F11);
+            keys.Tick();
+
+            Assert.Equal(1, _runs);
+        }
+
+        [Fact]
+        public void A_key_that_stays_down_runs_it_once()
+        {
+            SoundCheckHotkeys keys = Create();
+            _input.Press(Key.F11);
+            keys.Tick();
+
+            _input.Press();
+            _input.Hold(Key.F11);
+            keys.Tick();
+            keys.Tick();
+
+            Assert.Equal(1, _runs);
+        }
+
+        [Fact]
+        public void Other_keys_do_nothing()
+        {
+            SoundCheckHotkeys keys = Create();
+
+            _input.Press(Key.F9, Key.Enter, Key.Space);
+            keys.Tick();
+
+            Assert.Equal(0, _runs);
+        }
+    }
+}

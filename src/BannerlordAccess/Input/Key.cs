@@ -79,5 +79,6 @@ namespace BannerlordAccess.Input
         F7 = (int)TaleWorlds.InputSystem.InputKey.F7,
         F8 = (int)TaleWorlds.InputSystem.InputKey.F8,
         F9 = (int)TaleWorlds.InputSystem.InputKey.F9,
+        F11 = (int)TaleWorlds.InputSystem.InputKey.F11,
     }
 }

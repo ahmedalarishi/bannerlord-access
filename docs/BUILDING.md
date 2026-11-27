@@ -5,7 +5,8 @@ For developers and contributors. Players install with the setup program instead:
 
 ## What you need
 
-- .NET SDK 8 or newer. The mod itself targets `net472` (the game hosts Mono), and builds
+- .NET SDK 8 or newer. The mod itself targets `net472` (the game runs it on the .NET
+  Framework's runtime), and builds
   against BUTR's `Bannerlord.ReferenceAssemblies` packages, so it compiles on a machine
   without the game.
 - To run it: Mount and Blade II: Bannerlord v1.5.7 on Steam, and
@@ -244,6 +245,28 @@ It exists because both of its steps have gone wrong by hand:
   already waiting, the script answers No (a normal start) and says so.
 - **The log of the session before also holds "Main menu".** The script waits for a new
   first line in the log before it looks for the main menu.
+
+`tools\smoke-start.ps1 -SoundCheck` also runs the mod's sound check without a key press:
+the sound library is loaded inside the game, the sound device opens, a tick plays on the
+left and one on the right, and the log line "Sound output: ..." says what the device is
+and how it renders. Two ticks are heard on the machine's sound output. It is the check
+that a build with the sound library still closes cleanly.
+
+### The sound library
+
+The sound cues are mixed by OpenAL Soft, vendored as one file under a name of the mod's
+own: `libs\openald\BannerlordAccess.OpenALSoft.dll`. Where it came from, what was
+checked before it was first loaded, its licenses and how to update it are in
+`libs\openal\README.md`.
+
+- The tests render sound through this library into memory, with no sound card, and
+  measure the result (`OpenAlRenderingTests`). `NativeLibraryTests` keeps watch over the
+  file itself: its checksum, what it needs from Windows, and that it offers by name
+  every call the mod binds by name.
+- A check that a test can fail, done by changing the code on purpose, needs a real
+  rebuild afterwards. A file put back by moving the saved copy keeps its old time, and
+  the build then leaves the changed program in place. Touch the file, or build without
+  the incremental check.
 
 ## Logs and troubleshooting
 
