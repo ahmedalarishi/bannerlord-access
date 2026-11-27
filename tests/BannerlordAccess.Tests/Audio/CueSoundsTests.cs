@@ -1,0 +1,199 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Audio;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Audio
+{
+    /// <summary>
+    /// Every cue of the list, in every version, held to the plan's promises: each is as
+    /// loud as every other, none comes near full scale, behind differs from ahead by a
+    /// stated amount, and a rising cue rises.
+    /// </summary>
+    public class CueSoundsTests
+    {
+        private static readonly CueCoding Coding = new CueCoding();
+
+        private static readonly CueGlide[] Glides = { CueGlide.Falling, CueGlide.Level, CueGlide.Rising };
+
+        public static IEnumerable<object[]> Cues() => CueSounds.All.Select(cue => new object[] { cue.Key });
+
+        private static CueVersions Build(string name) => CueVersions.Build(name, CueSounds.All.Single(cue => cue.Key == name).Value, Coding);
+
+        private static double Loud(short[] samples) => Loudness.Momentary(samples, CueSynth.SampleRate);
+
+        /// <summary>The power of a cue's tones that lie above its darkening corner.</summary>
+        private static double PowerAboveCorner(CueVersions cue, short[] samples)
+        {
+            double power = 0;
+            for (int partial = 1; partial <= cue.Recipe.Partials; partial++)
+            {
+                double frequency = partial * cue.Recipe.FrequencyHz;
+                if (frequency > cue.Recipe.DarkenCornerHz && frequency < CueSynth.SampleRate / 2.0)
+                {
+                    power += CueShapeTests.PowerAt(samples, frequency);
+                }
+            }
+
+            return power;
+        }
+
+        [Fact]
+        public void The_list_has_cues_and_each_name_is_its_own()
+        {
+            Assert.NotEmpty(CueSounds.All);
+            Assert.Equal(CueSounds.All.Count, CueSounds.All.Select(cue => cue.Key).Distinct().Count());
+        }
+
+        [Theory]
+        [MemberData(nameof(Cues))]
+        public void Every_cue_as_made_has_the_one_loudness(string name)
+        {
+            Assert.InRange(Loud(Build(name).Samples(CueGlide.Level, 0)), Coding.LoudnessLkfs - 0.1, Coding.LoudnessLkfs + 0.1);
+        }
+
+        [Theory]
+        [MemberData(nameof(Cues))]
+        public void A_rising_and_a_falling_cue_are_as_loud_as_the_level_one(string name)
+        {
+            CueVersions cue = Build(name);
+            double level = Loud(cue.Samples(CueGlide.Level, 0));
+
+            Assert.InRange(Loud(cue.Samples(CueGlide.Rising, 0)) - level, -0.5, 0.5);
+            Assert.InRange(Loud(cue.Samples(CueGlide.Falling, 0)) - level, -0.5, 0.5);
+        }
+
+        [Theory]
+        [MemberData(nameof(Cues))]
+        public void No_version_comes_near_full_scale(string name)
+        {
+            // The binaural rendering raises a cue's peak by up to 1.5 dB (measured over all
+            // directions in round 102). A cue that peaks at two thirds of full scale keeps
+            // two decibels beyond that.
+            CueVersions cue = Build(name);
+            foreach (CueGlide glide in Glides)
+            {
+                for (int darkness = 0; darkness < cue.DarknessSteps; darkness++)
+                {
+                    int loudest = cue.Samples(glide, darkness).Max(sample => Math.Abs((int)sample));
+                    Assert.True(loudest <= 0.667 * short.MaxValue, $"{name} {glide} darkness {darkness}: {loudest / (double)short.MaxValue:F3} of full scale");
+                }
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Cues))]
+        public void Every_version_starts_and_ends_in_silence(string name)
+        {
+            CueVersions cue = Build(name);
+            foreach (CueGlide glide in Glides)
+            {
+                for (int darkness = 0; darkness < cue.DarknessSteps; darkness++)
+                {
+                    short[] samples = cue.Samples(glide, darkness);
+                    Assert.Equal(0, samples[0]);
+                    Assert.Equal(0, samples[samples.Length - 1]);
+                }
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Cues))]
+        public void Behind_differs_from_ahead_by_a_stated_amount(string name)
+        {
+            // The stated amount: straight behind, a cue has lost at least 6 dB of what lay
+            // above its corner, and at least 3 dB of its loudness as an ear weighs it.
+            CueVersions cue = Build(name);
+            short[] ahead = cue.Samples(CueGlide.Level, 0);
+            short[] behind = cue.Samples(CueGlide.Level, cue.DarknessSteps - 1);
+
+            double lostAbove = 10 * Math.Log10(PowerAboveCorner(cue, ahead) / PowerAboveCorner(cue, behind));
+            double lostLoudness = Loud(ahead) - Loud(behind);
+
+            Assert.True(lostAbove >= 6, $"{name} loses {lostAbove:F1} dB above its corner");
+            Assert.True(lostLoudness >= 3, $"{name} loses {lostLoudness:F1} dB of loudness");
+        }
+
+        [Theory]
+        [MemberData(nameof(Cues))]
+        public void Each_step_of_darkness_is_darker_and_quieter_than_the_one_before(string name)
+        {
+            CueVersions cue = Build(name);
+            foreach (CueGlide glide in Glides)
+            {
+                for (int darkness = 1; darkness < cue.DarknessSteps; darkness++)
+                {
+                    short[] before = cue.Samples(glide, darkness - 1), now = cue.Samples(glide, darkness);
+                    Assert.True(Loud(now) < Loud(before) - 0.5, $"{name} {glide} step {darkness} loudness");
+                    if (glide == CueGlide.Level)
+                    {
+                        Assert.True(PowerAboveCorner(cue, now) < PowerAboveCorner(cue, before), $"{name} step {darkness} above the corner");
+                    }
+                }
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Cues))]
+        public void A_rising_cue_rises_and_a_falling_cue_falls(string name)
+        {
+            CueVersions cue = Build(name);
+            double pitch = cue.Recipe.FrequencyHz;
+
+            // Where the pitch stands, on average, in the first and in the last third of a
+            // cue that travels the coding's glide.
+            double low = pitch * Math.Pow(2, -Coding.GlideSemitones / 36.0);
+            double high = pitch * Math.Pow(2, Coding.GlideSemitones / 36.0);
+
+            foreach (CueGlide glide in new[] { CueGlide.Rising, CueGlide.Falling })
+            {
+                short[] samples = cue.Samples(glide, 0);
+                int third = samples.Length / 3;
+                short[] start = samples.Take(third).ToArray();
+                short[] end = samples.Skip(samples.Length - third).ToArray();
+
+                double startsLow = CueShapeTests.PowerAt(start, low) / CueShapeTests.PowerAt(start, high);
+                double endsHigh = CueShapeTests.PowerAt(end, high) / CueShapeTests.PowerAt(end, low);
+                if (glide == CueGlide.Rising)
+                {
+                    Assert.True(startsLow > 4 && endsHigh > 4, $"{name} rising: {startsLow:F1}, {endsHigh:F1}");
+                }
+                else
+                {
+                    Assert.True(startsLow < 0.25 && endsHigh < 0.25, $"{name} falling: {startsLow:F2}, {endsHigh:F2}");
+                }
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(Cues))]
+        public void The_versions_come_in_the_steps_the_coding_names(string name)
+        {
+            CueVersions cue = Build(name);
+
+            Assert.Equal(Coding.DarknessSteps, cue.DarknessSteps);
+            Assert.Throws<ArgumentOutOfRangeException>(() => cue.Samples(CueGlide.Level, Coding.DarknessSteps));
+            Assert.Throws<ArgumentOutOfRangeException>(() => cue.Samples(CueGlide.Level, -1));
+        }
+
+        [Fact]
+        public void The_cues_do_not_sound_alike()
+        {
+            // "What it is" is the cue's own sound: the two differ by more than an octave in pitch.
+            double ping = CueSounds.Ping.FrequencyHz, tock = CueSounds.Tock.FrequencyHz;
+
+            Assert.True(Math.Max(ping, tock) / Math.Min(ping, tock) >= 2);
+        }
+
+        [Fact]
+        public void A_cue_that_cannot_be_that_loud_without_clipping_is_refused_by_name()
+        {
+            var tooLoud = new CueCoding { LoudnessLkfs = 0 };
+
+            InvalidOperationException refused = Assert.Throws<InvalidOperationException>(() => CueVersions.Build("Ping", CueSounds.Ping, tooLoud));
+
+            Assert.Contains("Ping", refused.Message);
+        }
+    }
+}
