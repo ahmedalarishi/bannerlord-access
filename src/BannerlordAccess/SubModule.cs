@@ -112,6 +112,12 @@ namespace BannerlordAccess
                 // and quest updates, battle notices — feedback sighted players glance at.
                 TaleWorlds.Library.InformationManager.DisplayMessageInternal += OnInformationMessage;
                 Log.Info("Services wired and Harmony patches applied.");
+                // Which .NET runtime the game runs the mod on (round 98). The game's folder
+                // ships a Mono library beside the .NET Framework's loader and the process
+                // loads both, so the files do not say; the running code does. It decides
+                // what a native or COM-based library (a sound output, for one) can rely on.
+                Log.Info("Runtime: " + System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription
+                    + ", " + (Environment.Is64BitProcess ? "64" : "32") + "-bit process.");
             }
             catch (Exception exception)
             {
