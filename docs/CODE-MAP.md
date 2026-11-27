@@ -78,7 +78,10 @@ cached.
 - `tests/BannerlordAccess.Tests/`: offline xunit tests, about one second, no game.
   `Setup/` covers the setup program's pure core.
 - `tools/`: `deploy.ps1` builds and copies into the game; `run-bannerlord.ps1`
-  launches the game past its inaccessible launcher; `package.ps1` builds a
+  launches the game past its inaccessible launcher; `smoke-start.ps1` starts the
+  game, waits for the mod's "Main menu", reports the log's warnings and closes
+  the game through its window (never by force: a game ended by force asks about
+  safe mode at its next start); `package.ps1` builds a
   release's two files into `dist/` (the setup program and the mod's package);
   `compare-commits.ps1` compares a round's commits before a push (the files they
   share, and added lines repeated in more than one place); `privacy-scan.ps1`

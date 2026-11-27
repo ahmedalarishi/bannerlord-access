@@ -197,6 +197,27 @@ What you should hear at the main menu:
 3. Down and Up: each option speaks, for example "Campaign, 1 of 6"; disabled ones say so.
    Enter activates.
 
+### The smoke start: checking a deployed build without playing
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\smoke-start.ps1
+```
+
+Starts the game with the mod, waits until the mod's log says "Main menu", prints how many
+warnings and errors the log holds, and closes the game. Exit code 0 means the main menu was
+reached, the log is clean and the game closed by itself. `-Show 'Runtime:'` also prints the
+log lines that match a pattern.
+
+It exists because both of its steps have gone wrong by hand:
+
+- **Never end the game by force after a check.** A game that was ended by force asks at its
+  next start "Game shut down unexpectedly on previous session. Would you like to enable safe
+  mode?" and loads nothing until someone answers. The script closes the game through its
+  window, as Alt+F4 does, which the game treats as a normal exit. If such a question is
+  already waiting, the script answers No (a normal start) and says so.
+- **The log of the session before also holds "Main menu".** The script waits for a new
+  first line in the log before it looks for the main menu.
+
 ## Logs and troubleshooting
 
 Everything logs to `<game>\Modules\BannerlordAccess\Logs\BannerlordAccess.log`, a fresh file
