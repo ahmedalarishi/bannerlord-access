@@ -65,12 +65,23 @@ cached.
   prompt as speech), `TalkRule` (why the game will or will not talk to someone) and
   `SpokenCount` (the game's "N / M" as "N of M").
 - `src/BannerlordAccess/Audio/`: the sound engine, being built in steps (the plan is
-  in the project record, round 100). So far: `CueSynth` (cue sounds made by code),
-  `SoundWatchdog` (a game that stops ticking has its sound device paused) and
-  `SoundCheck` (F11: open the device, a tick left and right). The device is a seam:
-  `Abstractions/IAudioDevice` with `Adapters/OpenAlDevice` over OpenAL Soft
-  (`Adapters/OpenAlNative` holds the calls bound by name) and `FakeAudioDevice` in
-  the tests. The library file and its notes are in `libs/openal/`.
+  in the project record, round 100).
+  - Cue sounds, all pure: `CueSpec` (a cue's recipe as numbers) and `CueSynth`
+    (recipe to samples), `Loudness` (the measure cues are matched with),
+    `CueCoding` (the plan's codes as numbers), `Placement` (a place from the
+    listener to what a cue says about it), `CueVersions` (a cue in every version a
+    place can ask for) and `CueSounds` (the cues by name).
+  - Around the device: `DeviceOpening` (opens it on a thread of its own),
+    `SoundWatchdog` (a game that stops ticking has its sound device paused),
+    `LibrarySettings` and `LibraryLog` (what the mod pins for the library, and the
+    reading of the library's own log), `SoundCheck` (F11).
+  - The device is a seam: `Abstractions/IAudioDevice` with `Adapters/OpenAlDevice`
+    over OpenAL Soft (`Adapters/OpenAlNative` holds the calls bound by name,
+    `Adapters/CRuntime` the one call into the C runtime) and `FakeAudioDevice` in
+    the tests. The library file and its notes are in `libs/openal/`.
+  - In the tests, `Audio/SoundScene` renders sound events on a time line through
+    the real library; `Audio/Auditions` are the scenes a listener judges, written
+    as sound files by `tools/render-auditions.ps1`.
 - `src/BannerlordAccess.Setup/`: the player-facing setup program, a second small
   executable and a single file: the speech libraries ride inside it
   (`EmbeddedNatives`). `Core/` is pure and tested (`VdfScanner` reads Steam's
@@ -260,9 +271,15 @@ cached.
   `tools/PrivacyScan/Core/RuleCatalog.cs` with a planted sample in its tests.
 - A sound in the wrong place, or no sound: the log line "Sound output: ..." says what
   the device is and how it renders, and names settings on the machine that the
-  library reads by itself. Places are given to the device from the listener (right,
-  up, ahead) in `Adapters/OpenAlDevice.PlayOnce`; `OpenAlRenderingTests` renders
-  through the real library into memory and measures which ear is louder.
+  library read by itself. `Logs/OpenALSoft.log` is the library's own account of its
+  start. Places are given to the device from the listener (right, up, ahead) in
+  `Adapters/OpenAlDevice.Play`; `OpenAlRenderingTests` and `OpenAlDirectionTests`
+  render through the real library into memory and measure where a sound lands.
+- A cue that says the wrong thing about a place (darker when it should not be, the
+  wrong glide, the wrong pace): the rules are `Audio/Placement` with the numbers in
+  `Audio/CueCoding`, pinned by `PlacementTests`. How a cue sounds is its recipe in
+  `Audio/CueSounds`, held to its promises by `CueSoundsTests`. To hear a change,
+  run `tools/render-auditions.ps1`.
 - A call into the sound library that fails with "entry point not found": only
   functions the file offers by name may be bound by name (`NativeLibraryTests`
   checks it); newer ones are fetched through `alGetProcAddress`.
