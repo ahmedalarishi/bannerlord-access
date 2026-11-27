@@ -35,6 +35,11 @@ Copy-Item (Join-Path $repoRoot "libs\openal\x64\*.dll") $binDir -Force
 $licenseDir = Join-Path $moduleDir "Licenses\OpenAL Soft"
 New-Item -ItemType Directory -Force $licenseDir | Out-Null
 Copy-Item (Join-Path $repoRoot "libs\openal\*.txt"), (Join-Path $repoRoot "libs\openal\README.md") $licenseDir -Force
+# The speech libraries' license texts, and the list of everything made by others.
+$tolkLicenseDir = Join-Path $moduleDir "Licenses\Tolk"
+New-Item -ItemType Directory -Force $tolkLicenseDir | Out-Null
+Copy-Item (Join-Path $repoRoot "libs\tolk\*.txt") $tolkLicenseDir -Force
+Copy-Item (Join-Path $repoRoot "THIRD-PARTY-NOTICES.md") (Join-Path $moduleDir "Licenses") -Force
 
 Write-Host "Deployed to $moduleDir"
 Get-ChildItem $binDir | ForEach-Object { Write-Host ("  {0}  ({1} KB)" -f $_.Name, [int]($_.Length / 1KB)) }

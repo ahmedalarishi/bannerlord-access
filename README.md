@@ -82,6 +82,8 @@ The documentation, and what each part is for:
   and their licenses.
 - [The sound library's notes](libs/openal/README.md): where the bundled OpenAL Soft file
   comes from, what was checked before it was first loaded, and its licenses.
+- [Third-party notices](THIRD-PARTY-NOTICES.md): everything in a release that was made
+  by others, each with its license and where its source is.
 
 How it works, in short: the game's screens are built on view models that announce their own
 changes. Two small patches see every view model the game binds to a screen, a catalog says

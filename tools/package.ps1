@@ -51,6 +51,11 @@ Copy-Item (Join-Path $repoRoot "libs\openal\x64\*.dll") $modBin -Force
 $licenseDir = Join-Path $modDir "Licenses\OpenAL Soft"
 New-Item -ItemType Directory -Force $licenseDir | Out-Null
 Copy-Item (Join-Path $repoRoot "libs\openal\*.txt"), (Join-Path $repoRoot "libs\openal\README.md") $licenseDir -Force
+# The speech libraries' license texts, and the list of everything made by others.
+$tolkLicenseDir = Join-Path $modDir "Licenses\Tolk"
+New-Item -ItemType Directory -Force $tolkLicenseDir | Out-Null
+Copy-Item (Join-Path $repoRoot "libs\tolk\*.txt") $tolkLicenseDir -Force
+Copy-Item (Join-Path $repoRoot "THIRD-PARTY-NOTICES.md") (Join-Path $modDir "Licenses") -Force
 
 # The setup program: one file, beside the package, never inside it.
 $setupName = "BannerlordAccess.Setup.exe"
