@@ -22,6 +22,8 @@ namespace BannerlordAccess.Services
 
         public const string SpeakFleetRefusalInScenesKey = "SpeakFleetRefusalInScenes";
 
+        public const string LogAttackTimingKey = "LogAttackTiming";
+
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -91,6 +93,18 @@ namespace BannerlordAccess.Services
             return settings;
         }
 
+        /// <summary>
+        /// The measuring instrument of the combat study (round 102): while this is on,
+        /// the log gets one line for each attack of an enemy near the player, with how
+        /// long its wind-up and its swing took (<see cref="AttackTimingTracker"/>).
+        /// Nothing is spoken and nothing in the game changes. Off by default.
+        /// </summary>
+        public bool LogAttackTiming
+        {
+            get => ReadBool(LogAttackTimingKey, false);
+            set => _values[LogAttackTimingKey] = value ? "true" : "false";
+        }
+
         public string Serialize()
         {
             var builder = new StringBuilder();
@@ -98,6 +112,7 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# EnableAchievements: true skips the game's unofficial-modules achievement check; cheats still disable achievements.");
             builder.AppendLine("# BoardGameRepeatsMoves: true reads the game's own move messages and repeats your move in the turn line, as before.");
             builder.AppendLine("# SpeakFleetRefusalInScenes: true speaks the game's fleet menu refusal after every U press in a scene again.");
+            builder.AppendLine("# LogAttackTiming: true writes a line into the log for each attack of an enemy near you, with its wind-up and swing times.");
             foreach (KeyValuePair<string, string> entry in _values)
             {
                 builder.Append(entry.Key).Append('=').AppendLine(entry.Value);

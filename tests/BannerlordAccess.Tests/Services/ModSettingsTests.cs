@@ -37,6 +37,21 @@ namespace BannerlordAccess.Tests.Services
         /// one line in the settings file brings it back.
         /// </summary>
         [Fact]
+        public void TheAttackTimingLogIsOffByDefault_AndRoundTrips()
+        {
+            Assert.False(ModSettings.Parse(null).LogAttackTiming);
+            Assert.True(ModSettings.Parse("LogAttackTiming=true\n").LogAttackTiming);
+
+            ModSettings settings = ModSettings.Parse("EnableAchievements=true\n");
+            settings.LogAttackTiming = true;
+            ModSettings again = ModSettings.Parse(settings.Serialize());
+
+            Assert.True(again.LogAttackTiming);
+            Assert.True(again.EnableAchievements);
+            Assert.Contains("LogAttackTiming", settings.Serialize());
+        }
+
+        [Fact]
         public void TheFleetRefusalSettingIsOffByDefault_AndRoundTrips()
         {
             Assert.False(ModSettings.Parse(null).SpeakFleetRefusalInScenes);

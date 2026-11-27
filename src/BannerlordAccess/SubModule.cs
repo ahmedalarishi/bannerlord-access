@@ -64,6 +64,12 @@ namespace BannerlordAccess
                 // The settings file first: it decides the few behaviors a player can switch.
                 ModSettings settings = ModSettings.Load(Path.Combine(moduleRoot, ModSettings.FileName));
                 _speakFleetRefusalInScenes = settings.SpeakFleetRefusalInScenes;
+                _logAttackTiming = settings.LogAttackTiming;
+                if (_logAttackTiming)
+                {
+                    Log.Info("Attack timing is being logged (LogAttackTiming in settings.txt).");
+                }
+
                 var registry = new ScreenDescriptorRegistry();
                 KnownScreens.RegisterAll(registry, settings);
 
@@ -220,7 +226,7 @@ namespace BannerlordAccess
                 }
 
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
-                    _screenReader, Log, () => Coordinator?.HasFocusedNavigation == true));
+                    _screenReader, Log, () => Coordinator?.HasFocusedNavigation == true, _logAttackTiming));
                 Log.Info("Mission behavior attached.");
             }
             catch (Exception exception)
@@ -366,6 +372,7 @@ namespace BannerlordAccess
         /// </summary>
         /// <summary>The settings file's switch for the fleet key's refusal in scenes; read once at load.</summary>
         private bool _speakFleetRefusalInScenes;
+        private bool _logAttackTiming;
 
         private void OnInformationMessage(TaleWorlds.Library.InformationMessage message)
         {

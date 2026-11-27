@@ -63,7 +63,10 @@ cached.
   (`ModSettings`, shared with the setup program as linked source), and pure composers
   that turn numbers into sentences: among them `FocusPromptComposer` (the game's
   prompt as speech), `TalkRule` (why the game will or will not talk to someone) and
-  `SpokenCount` (the game's "N / M" as "N of M").
+  `SpokenCount` (the game's "N / M" as "N of M"). `AttackTimingTracker` is a
+  measuring instrument, not a composer: with `LogAttackTiming=true` in settings.txt it
+  writes each nearby enemy attack's wind-up and swing times into the log (see
+  `docs/COMBAT-TIMING.md`).
 - `src/BannerlordAccess/Audio/`: the sound engine, being built in steps (the plan is
   in the project record, round 100).
   - Cue sounds, all pure: `CueSpec` (a cue's recipe as numbers) and `CueSynth`

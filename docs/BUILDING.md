@@ -305,6 +305,12 @@ did not load (check the Harmony subscription and the run script's warnings). If 
 own settings or saves fail to write, check the antivirus first:
 it can hold a file that the game wants to save.
 
+With `LogAttackTiming=true` in `Modules\BannerlordAccess\settings.txt`, the log also gets a
+line for each attack of an enemy near the player, starting with "Attack timing:": how
+long the wind-up and the swing took and what the blow met. It is a measuring instrument
+for the sounds that will warn of attacks, off by default; `docs\COMBAT-TIMING.md` says
+what it is for and how to read its lines.
+
 Once the sound output has been opened (the sound check on F11), the same folder holds two
 more files, written anew in each session:
 

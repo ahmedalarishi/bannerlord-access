@@ -71,6 +71,10 @@ The documentation, and what each part is for:
   release is packaged, and where the log files are.
 - [The code map](docs/CODE-MAP.md): where things live, how to add a screen, and where to
   look for common problems. Start here before reading code.
+- [Combat timing](docs/COMBAT-TIMING.md): what the game's code and files say about an
+  attack's stages and speed, the game's own rule for who is attacking the player, and
+  how the times that cannot be read are measured. Groundwork for sounds that warn of an
+  attack.
 - [The project record](CLAUDE.md): the working principles, every fact verified against the
   game's own code, the architecture decisions with their reasons, a round-by-round history,
   and the current state with what is next. It is long because it is the project's memory;
