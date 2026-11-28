@@ -24,6 +24,8 @@ namespace BannerlordAccess.Services
 
         public const string LogAttackTimingKey = "LogAttackTiming";
 
+        public const string PathBeaconKey = "PathBeacon";
+
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -58,6 +60,18 @@ namespace BannerlordAccess.Services
         {
             get => ReadBool(SpeakFleetRefusalInScenesKey, false);
             set => _values[SpeakFleetRefusalInScenesKey] = value ? "true" : "false";
+        }
+
+        /// <summary>
+        /// The path beacon (round 108): a sound where the next stretch of the path to the
+        /// chosen target leads. Off by default, as every sound cue is. Its key in a scene
+        /// (Ctrl plus M) switches it, and the mod writes the choice here so that it holds
+        /// at the next start.
+        /// </summary>
+        public bool PathBeacon
+        {
+            get => ReadBool(PathBeaconKey, false);
+            set => _values[PathBeaconKey] = value ? "true" : "false";
         }
 
         public static ModSettings Parse(string? text)
@@ -113,6 +127,7 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# BoardGameRepeatsMoves: true reads the game's own move messages and repeats your move in the turn line, as before.");
             builder.AppendLine("# SpeakFleetRefusalInScenes: true speaks the game's fleet menu refusal after every U press in a scene again.");
             builder.AppendLine("# LogAttackTiming: true writes a line into the log for each attack of an enemy near you, with its wind-up and swing times.");
+            builder.AppendLine("# PathBeacon: true starts with the path beacon on. Ctrl plus M in a scene switches it and writes this line.");
             foreach (KeyValuePair<string, string> entry in _values)
             {
                 builder.Append(entry.Key).Append('=').AppendLine(entry.Value);

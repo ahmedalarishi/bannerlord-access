@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Abstractions.Adapters;
+using BannerlordAccess.Audio;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using TaleWorlds.Core;
@@ -103,15 +104,26 @@ namespace BannerlordAccess.Hooks
         private readonly Func<int, string> _describeAttacker;
         private bool _attackTimingFailureLogged;
 
+        // The path beacon (round 108): one for the whole game, handed to each mission.
+        private readonly PathBeacon? _beacon;
+        private readonly Func<BeaconPoint?> _readBeaconCourse;
+        private readonly CostMeter _courseCost = new CostMeter();
+        private DateTime _courseCostLoggedAt = DateTime.UtcNow;
+        private static readonly TimeSpan CourseCostLogEvery = TimeSpan.FromMinutes(1);
+
         /// <param name="logAttackTiming">True writes a line into the log for each attack of an enemy near the player (settings.txt, LogAttackTiming).</param>
-        public AccessMissionBehavior(
-            IScreenReaderService screenReader, LogService log, Func<bool> narrationContextActive, bool logAttackTiming = false)
+        /// <param name="beacon">The path beacon, or none.</param>
+        internal AccessMissionBehavior(
+            IScreenReaderService screenReader, LogService log, Func<bool> narrationContextActive, bool logAttackTiming = false,
+            PathBeacon? beacon = null)
         {
             _screenReader = screenReader;
             _log = log;
             _narrationContextActive = narrationContextActive;
             _attackTiming = logAttackTiming ? new AttackTimingTracker() : null;
             _describeAttacker = DescribeAttacker;
+            _beacon = beacon;
+            _readBeaconCourse = ReadBeaconCourse;
         }
 
         public override MissionBehaviorType BehaviorType => MissionBehaviorType.Other;
@@ -133,6 +145,7 @@ namespace BannerlordAccess.Hooks
                 EnsureRing();
                 if (Agent.Main == null || !Agent.Main.IsActive())
                 {
+                    _beacon?.Silence();
                     AnnounceDeadKeyPresses();
                     return;
                 }
@@ -156,6 +169,8 @@ namespace BannerlordAccess.Hooks
                     _arrivalTimer = 0f;
                     navigator.Tick();
                 }
+
+                TickBeacon(navigator);
             }
             catch (Exception exception)
             {
@@ -164,6 +179,76 @@ namespace BannerlordAccess.Hooks
                     _tickFailureLogged = true; // log once; this runs every frame
                     _log.Error("Mission navigation tick failed (further failures suppressed).", exception);
                 }
+            }
+        }
+
+        /// <summary>
+        /// The path beacon's frame (round 108). It sounds only with a target chosen, the
+        /// keys in the scene's hands and no conversation under way; a paused game does not
+        /// come here at all (the mission does not tick while the engine is paused), so it
+        /// is silent then by itself. The pose is read every frame; the course is read
+        /// when the beacon asks for it.
+        /// </summary>
+        private void TickBeacon(MissionNavigator navigator)
+        {
+            PathBeacon? beacon = _beacon;
+            if (beacon == null || !beacon.IsOn)
+            {
+                return;
+            }
+
+            // On from the settings: the sound output is opened here, where it is first needed.
+            beacon.EnsureOutput();
+
+            string? target = navigator.SelectedId;
+            NavPlayerState? pose = target == null ? null : ReadPlayerState();
+            if (pose == null || _narrationContextActive() || Mission?.Mode == MissionMode.Conversation)
+            {
+                beacon.Silence();
+                return;
+            }
+
+            NavPlayerState player = pose.Value;
+            beacon.Tick(target!, player.X, player.Y, player.Z, player.HeadingX, player.HeadingY, _readBeaconCourse);
+
+            if (DateTime.UtcNow - _courseCostLoggedAt >= CourseCostLogEvery)
+            {
+                LogCourseCost();
+            }
+        }
+
+        /// <summary>
+        /// Where the next stretch of the path leads, for the beacon: the navigator's
+        /// course, read live. Nothing to point at once the target is reached, or gone.
+        /// What the read costs is measured, for the log.
+        /// </summary>
+        private BeaconPoint? ReadBeaconCourse()
+        {
+            long started = System.Diagnostics.Stopwatch.GetTimestamp();
+            try
+            {
+                MissionNavigator? navigator = _navigator;
+                if (navigator == null || !navigator.TryReadCourse(out NavCourse course) || course.Arrived)
+                {
+                    return null;
+                }
+
+                return new BeaconPoint(course.X, course.Y, course.Z, course.IsLastStretch);
+            }
+            finally
+            {
+                _courseCost.Add(System.Diagnostics.Stopwatch.GetTimestamp() - started);
+            }
+        }
+
+        /// <summary>What the beacon's reads of the course cost since the last line: the numbers the plan asks for.</summary>
+        private void LogCourseCost()
+        {
+            _courseCostLoggedAt = DateTime.UtcNow;
+            string? summary = _courseCost.TakeSummary("Path beacon course reads in the last minute or less");
+            if (summary != null)
+            {
+                _log.Debug(summary);
             }
         }
 
@@ -612,6 +697,8 @@ namespace BannerlordAccess.Hooks
             }
 
             RiderSteering.Reset();
+            _beacon?.Silence();
+            LogCourseCost();
             UnsubscribeWieldChanges();
             base.OnRemoveBehavior();
         }
@@ -892,12 +979,21 @@ namespace BannerlordAccess.Hooks
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M))
             {
-                // User design (dynamic navigation): M snaps onto the walkable PATH —
-                // the next navmesh corner, the direction to actually walk. The straight
-                // line to the target lives on Comma (M's former role), so the player
-                // can follow the route or diverge at will — guide, don't handhold.
-                navigator.TurnToPath();
-                NoteBracketListUsed(navigator);
+                if (controlHeld)
+                {
+                    // Ctrl plus M: the path beacon's switch (round 108). M is no key of
+                    // the game's in a mission, with or without Ctrl.
+                    _beacon?.Toggle(navigator.HasSelection);
+                }
+                else
+                {
+                    // User design (dynamic navigation): M snaps onto the walkable PATH —
+                    // the next navmesh corner, the direction to actually walk. The straight
+                    // line to the target lives on Comma (M's former role), so the player
+                    // can follow the route or diverge at will — guide, don't handhold.
+                    navigator.TurnToPath();
+                    NoteBracketListUsed(navigator);
+                }
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Comma))
             {
@@ -1911,7 +2007,20 @@ namespace BannerlordAccess.Hooks
             // LookDirection is unit-length; its z is the sine of the aim pitch.
             float clampedZ = MathClamp(look.z, -1f, 1f);
             float aimPitch = (float)Math.Asin(clampedZ);
-            return new NavPlayerState(position.x, position.y, position.z, look.x, look.y, eye.z, aimPitch);
+
+            // Where the movement goes (round 108): on a horse, where the horse heads. The
+            // view does not have to follow a horse; on foot the look is the heading.
+            float headingX = float.NaN;
+            float headingY = float.NaN;
+            Agent? mount = agent.MountAgent;
+            if (mount != null)
+            {
+                Vec2 heading = mount.GetMovementDirection();
+                headingX = heading.x;
+                headingY = heading.y;
+            }
+
+            return new NavPlayerState(position.x, position.y, position.z, look.x, look.y, eye.z, aimPitch, headingX, headingY);
         }
 
         /// <summary>What the path key's turn of the ridden horse has to say when it ends ("Horse on course."): round 107.</summary>

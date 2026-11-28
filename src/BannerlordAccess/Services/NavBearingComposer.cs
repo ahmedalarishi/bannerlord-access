@@ -13,7 +13,14 @@ namespace BannerlordAccess.Services
     {
         private const int StraightAheadMaxDegrees = 2;
         private const int SlightMaxDegrees = 30;
-        private const int SideMaxDegrees = 120;
+
+        /// <summary>
+        /// Up to this many degrees a direction is "left" or "right"; beyond it the words
+        /// begin with "behind you". The path beacon's "behind" sound begins at the same
+        /// angle (round 108), so the sound and the words say one thing.
+        /// </summary>
+        public const int SideMaxDegrees = 120;
+
         private const int BehindSideMaxDegrees = 165;
         private const float ElevationThresholdMeters = 3f;
 

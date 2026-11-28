@@ -37,6 +37,24 @@ namespace BannerlordAccess.Tests.Services
         /// one line in the settings file brings it back.
         /// </summary>
         [Fact]
+        public void ThePathBeaconIsOffByDefault_AndRoundTrips()
+        {
+            Assert.False(new ModSettings().PathBeacon);
+            Assert.False(ModSettings.Parse("EnableAchievements=true").PathBeacon);
+            Assert.True(ModSettings.Parse("PathBeacon=true").PathBeacon);
+
+            var settings = new ModSettings { PathBeacon = true };
+            string text = settings.Serialize();
+
+            Assert.Contains("PathBeacon=true", text);
+            Assert.Contains("# PathBeacon:", text);
+            Assert.True(ModSettings.Parse(text).PathBeacon);
+
+            settings.PathBeacon = false;
+            Assert.False(ModSettings.Parse(settings.Serialize()).PathBeacon);
+        }
+
+        [Fact]
         public void TheAttackTimingLogIsOffByDefault_AndRoundTrips()
         {
             Assert.False(ModSettings.Parse(null).LogAttackTiming);

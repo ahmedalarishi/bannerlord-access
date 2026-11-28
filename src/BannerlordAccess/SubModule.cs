@@ -35,6 +35,7 @@ namespace BannerlordAccess
         private SoundCheckHotkeys? _soundCheckHotkeys;
         private Audio.HearingQuiz? _hearingQuiz;
         private HearingQuizHotkeys? _hearingQuizHotkeys;
+        private Audio.PathBeacon? _pathBeacon;
         private System.Threading.Timer? _soundWatchdogTimer;
         private bool _soundCheckAtStart;
         private bool _quizAtStart;
@@ -137,6 +138,10 @@ namespace BannerlordAccess
                     new SystemClock());
                 _soundCheckHotkeys = new SoundCheckHotkeys(input, _soundCheck.OnKey);
 
+                // The mod's cue sounds on that device (round 108): one bank for everything
+                // that plays cues. Nothing is made here; a cue is made when it is first needed.
+                var cueSounds = new Audio.CuePlayer(soundDevice);
+
                 // The hearing quiz (round 106, step 1c): a screen of the mod at the main menu,
                 // on the same sound device. It is put on the screen stack like a screen of
                 // the game, and taken off when it closes.
@@ -149,7 +154,25 @@ namespace BannerlordAccess
                     () => location.IsAtMainMenu,
                     soundCheck.EnsureOpen,
                     quiz => Coordinator?.OnMovieLoaded("HearingQuiz", quiz, () => true, () => quiz.IsOpen),
-                    quiz => Coordinator?.OnMovieReleased(quiz));
+                    quiz => Coordinator?.OnMovieReleased(quiz),
+                    cues: cueSounds);
+
+                // The path beacon (round 108, step 2): off unless the player switched it on,
+                // now or in an earlier session. Being on loads nothing here: the sound output
+                // is opened in the first scene that needs it.
+                string settingsPath = Path.Combine(moduleRoot, ModSettings.FileName);
+                _pathBeacon = new Audio.PathBeacon(
+                    cueSounds,
+                    _screenReader,
+                    Log,
+                    new SystemClock(),
+                    soundCheck.EnsureOpen,
+                    settings.PathBeacon,
+                    on => RememberPathBeacon(settingsPath, on));
+                if (settings.PathBeacon)
+                {
+                    Log.Info("The path beacon is on (PathBeacon in settings.txt).");
+                }
                 _hearingQuizHotkeys = new HearingQuizHotkeys(input, _hearingQuiz);
                 _soundWatchdogTimer = new System.Threading.Timer(_ => CheckSoundWatchdog(), null, 100, 100);
                 _soundCheckAtStart = Environment.GetEnvironmentVariable(SoundCheckAtStartVariable) == "1";
@@ -256,7 +279,7 @@ namespace BannerlordAccess
                 }
 
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
-                    _screenReader, Log, () => Coordinator?.HasFocusedNavigation == true, _logAttackTiming));
+                    _screenReader, Log, () => Coordinator?.HasFocusedNavigation == true, _logAttackTiming, _pathBeacon));
                 Log.Info("Mission behavior attached.");
             }
             catch (Exception exception)
@@ -455,6 +478,25 @@ namespace BannerlordAccess
         private static string? ResolveGameText(string id)
         {
             return TaleWorlds.Core.GameTexts.FindText(id)?.ToString();
+        }
+
+        /// <summary>
+        /// Keeps the path beacon's switch for the next start. The file is read afresh
+        /// first, so that a setting the setup program wrote while the game runs is not
+        /// written over with what the mod read at its own start.
+        /// </summary>
+        private static void RememberPathBeacon(string settingsPath, bool on)
+        {
+            try
+            {
+                ModSettings current = ModSettings.Load(settingsPath);
+                current.PathBeacon = on;
+                current.Save(settingsPath);
+            }
+            catch (Exception exception)
+            {
+                Log.Error("The path beacon's switch could not be written to settings.txt; it holds for this session only.", exception);
+            }
         }
 
         /// <summary>The watchdog's timer, on a thread of its own. A failure is logged once and never thrown into the timer.</summary>

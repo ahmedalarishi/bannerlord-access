@@ -188,6 +188,7 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 - Shift plus right or left bracket: switch target category. Categories are Hostile (the people the game counts as your enemies right now, by name and nearest first: "Looter, slightly left, 12 degrees, 9 meters, 1 of 6", with "mounted" for a rider and "fleeing" for someone running away. It is the first category whenever anyone hostile is near, so the first bracket press of a fight lands on the nearest enemy. In an arena it holds the fighters and leaves the spectators to Neutral. The test is the game's own, asked afresh each time: a trainer is hostile only while you spar, a townsman only once a fight has started), Quest markers (people and doors in this scene carrying a quest icon, see below), Points of interest (training areas, racks, practice targets, town doors by destination, such as "Tavern, door"), Objects (chairs, benches and other seats you can use; the tavern board game's seat reads "Board game seat", a seat someone is sitting on names them, "Chair, occupied by Townsman", your own seat says "occupied by you", and one someone is walking to says "reserved"), Items (weapons lying in the world, by name), Friendly (people on your side: companions and clan members who came into a town with you, and in a battle your own troops and your allies'), and Neutral (everyone on no side at all: townsfolk, guards, merchants, an arena's spectators. Until November 2026 these two were one category, "Characters"; the game itself keeps three kinds of people apart, friendly, neutral and enemy, and the list now does too). Friendly and Neutral people are read by name, with what they are doing when the game knows: "Game Host, playing a board game", "Townsman, walking" only while they are actually moving, "Guard, patrolling", "Gudra the Shieldmaiden, following you" (a follower names whom they follow, and a guide reads "leading you to Headman"), "Sarkan, sitting", and for someone doing something at a spot what they are doing: "Ransom Broker, drinking", "Tavern Keeper, tending the bar" or "cooking", "Tavern Maid, serving", "Musician, playing the oud", "Townsman, applauding", "leaning on a wall", "sweeping", "talking with Townswoman" or "arguing with Townsman and Townswoman" for people doing something together (the others are named; you are "you"), "standing" for someone waiting at a spot (also while they shift from foot to foot), "sitting down" for someone taking a seat, and for seated people "sitting, reading", "sitting, drinking", "sitting on the floor", and the kind of seat when it is not a plain chair: "sitting on a log", "sitting on a sofa", "sitting on the ground". The words come from the animation the game itself is playing for that person and the things it puts in their hands. "busy" is left only for an activity the mod has no word for yet; someone just standing about in the open has no status. The last category is Mounts (horses and other mounts without a rider, by the game's name for the animal, such as "Sumpter Horse", so you can walk to one and mount it; the directions lead to the horse's side, the one place the game lets you mount from, see below). The status is spoken while you cycle and choose; the walking guidance from M, the next-turn announcements and "Reached" use the bare name.
 - Quest markers: in towns, villages and castles, the game floats quest icons over the people and places a quest involves, the same icons sighted players see when they hold Alt. Those become the Quest markers category, first in the list, each read with its meaning: "Headman Ruvis, your quest giver", "Gate, part of your quest", "Tavern keeper, quest available", or "main story quest". The category is empty (and skipped) when nothing in the scene has a quest marker.
 - M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again. **On horseback** M also turns your horse onto the path, the way a rider turns it: the mod holds the turn for you, as if you held A or D, until the horse faces where the path leads, and then says "Horse on course." The line you hear at the press ends with "Turning your horse." The horse turns at its own pace, faster at a walk than at a gallop, and nothing is done to it that you could not do with the keys. Steering with A or D yourself ends the turn at once, without a word. A turn that cannot be finished within eight seconds (a wall, a crowd) is given up: "The horse has not finished the turn." Speed stays yours: W and S as always. Comma never turns the horse.
+- Ctrl plus M: the path beacon, a sound that plays where the path leads. It is off until you switch it on, and it has its own section: "Sound cues: the path beacon".
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming. A person is faced at the chest, not at the ground under their feet, and the "aim N degrees up" or "down" of the line you hear while choosing is the aim to that same point. For talking this changes nothing: F acts on the person you chose wherever you look. Against an enemy it means that Comma puts your view on their body.
 - Period: repeat the current directions from where you stand now, without turning. If your aim is off the target's line vertically, it also says how far to tilt, for example "aim 3 degrees up".
 - Arrival is announced automatically when you reach a target.
@@ -1003,7 +1004,8 @@ effects like coins and equipping.
 ## Sound cues: the sound check
 
 Sound cues are being built: short sounds placed around you that say where things are
-faster than speech can. Nothing plays by itself yet. The first piece is a check that
+faster than speech can. The first one that plays in the game is the path beacon, in
+the next section; it is off until you switch it on. This section is the check that
 the sound part works on your machine at all.
 
 - **F11**, anywhere in the game: the mod opens your sound output and, about a second
@@ -1026,8 +1028,46 @@ Good to know:
   screen) and carry on when it runs again.
 - Use wired headphones. Bluetooth headphones add a delay that is too long for what the
   cues will be used for.
-- The sound library is OpenAL Soft. It is loaded only when you press F11; a player who
-  never asks for sound never has it in the game.
+- The sound library is OpenAL Soft. It is loaded only when you press F11, open the
+  hearing quiz or switch the path beacon on; a player who never asks for sound never
+  has it in the game.
+
+## Sound cues: the path beacon
+
+The path beacon is a sound that plays where your path leads, so that walking to a
+target does not take a key press and a spoken line every few steps. It is off until
+you switch it on. Wear headphones.
+
+- **Ctrl plus M** in a scene switches it: "Path beacon on." or "Path beacon off." The
+  mod remembers the choice for the next time you play. The first time, the sound
+  output opens, which takes about a second. With no target chosen it says "Path beacon
+  on. It sounds once a target is chosen."
+- **It needs a target.** Choose one with the brackets, as always. The beacon then
+  sounds from the next bend of the walking path, the very point M turns you to. On the
+  last stretch it sounds from where the path ends, at the target.
+- **Three sounds say how you stand to the path.**
+  - The tick, quiet and small: you are on course. Walk on.
+  - The ping, on your left or on your right: the path leads off to that side. Turn
+    toward the sound until it becomes the tick. M does that turn for you.
+  - The low knock: the path is behind you.
+- **How fast it repeats says how far the next bend is**: about once a second when it
+  is sixty meters away, six times a second when you are almost there. A nearer sound
+  is also higher and louder. When you pass a bend, the sound jumps to the next one,
+  and "Next: ..." is spoken as before.
+- **Turning is heard at once.** When you turn onto the path the tick answers right
+  away, not at the next beat. With the arrow keys: tap until the ping becomes the tick.
+- **On the last stretch** a target that is above you makes each sound glide upward,
+  and one below you makes it glide downward.
+- **On a horse** the beacon counts from where the horse is heading, not from where you
+  look: a ping on the right means steer right. Press M and you hear the ping come
+  around to the front and become the tick as the horse turns.
+- **It is silent** once you have reached the target, while a menu or a dialog is open,
+  in conversations, while the game is paused, and when no target is chosen.
+- Speech does not change: every spoken line is there with the beacon on, as before.
+- On course means within about ten degrees. Behind begins where the spoken directions
+  begin to say "behind you".
+- The beacon does not depend on the game's volume sliders. A volume of its own will
+  come with the mod's sounds screen.
 
 ## Sound cues: the hearing quiz
 
@@ -1068,18 +1108,17 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
-- Riding with the path key: mount a horse, choose a target with the brackets, press M.
-  You should hear the path line ending in "Turning your horse.", feel the horse turn at
-  its own pace, and then hear "Horse on course." Try it standing, at a walk and at a
-  gallop, and try A or D in the middle of a turn (the turn should end silently).
-- Comma on a person: the view should rest on their body, and the line read while
-  choosing should not ask for a big aim correction afterwards.
-- The hearing quiz: Ctrl plus F11 at the main menu, NumLock on. Try a few compass
-  keys, then "Start the scored round". Whatever it says at the end is also in the log.
-- The bracket list's people: in a fight the first bracket press should land on the
-  nearest enemy ("Hostile"); in a town the people who came with you are under
-  "Friendly" and everyone else under "Neutral"; in an arena the spectators are
-  "Neutral" and the fighters "Hostile".
+- The path beacon: in a town, choose a door with the brackets and press Ctrl plus M
+  ("Path beacon on."). You should hear the ping on the side the path leads to, or the
+  tick if you face it already. Press M: the tick should answer at once. Walk: the tick
+  gets faster toward each bend, and after a bend the ping says which way the next
+  stretch goes. Things to tell me: whether the three sounds are easy to tell apart,
+  whether "on course" feels too wide or too narrow, whether it is too busy or too loud
+  beside your screen reader, and whether anything stutters while it runs. On a horse,
+  a ping on the right should mean steer right.
+- In a fight, the first bracket press should land on the nearest enemy, under
+  "Hostile"; in an arena the spectators are "Neutral" and the fighters "Hostile".
+- The hearing quiz again, if you like, with the tick or the knock in its Sound row.
 - The sound check: press F11 at the main menu ("Sound check ready, binaural..."),
   then F11 again and listen: one tick on the left, one on the right, then "Left,
   then right." Tell me whether left was left, whether anything crackled, and how
@@ -1206,5 +1245,6 @@ Everything else in this guide has been played through and confirmed.
   pawn).
 - The banner editor announces itself but its design controls are not narrated; Enter
   accepts the default banner.
-- Audio beacons for moving enemies in combat, planned as a spatial audio feature.
+- Sound cues beyond the path beacon: what is around you, what is in the way, and
+  warnings for attacks. They are the next steps of the sound work.
 - On the campaign start screen, typing a world seed (it can be randomized with Space).

@@ -79,6 +79,10 @@ cached.
     place can ask for) and `CueSounds` (the cues by name). `HeadModel` is the mod's
     own head model as numbers, and `EarDataFile` the same as ear data in the sound
     library's format: the third rendering, beside the library's own and plain stereo.
+  - Playing cues: `CueBank` (every cue in all its versions, made once; it may be
+    prepared from another thread, because making a cue takes a tenth of a second and
+    more) and `CuePlayer` (a bank on a device: the one thing that plays cues, shared by
+    everything that does). `PathBeacon` is the first cue that plays in the game.
   - Around the device: `DeviceOpening` (opens it on a thread of its own),
     `SoundWatchdog` (a game that stops ticking has its sound device paused),
     `LibrarySettings` and `LibraryLog` (what the mod pins for the library, and the
@@ -293,6 +297,26 @@ cached.
   the A or D key does, from the postfix in `CombatInputPatches`, after the game has
   built the rider's input for the frame. `MissionNavigator.TurnToPath` asks for the
   turn through its `steerMount` delegate; the facing key never does.
+- The path beacon (Ctrl plus M in a scene) is silent, sounds from the wrong place, or
+  plays the wrong one of its three sounds:
+  - What it sounds and when is `Audio/PathBeacon` (pure, `PathBeaconTests`): the three
+    sounds and their angles, the beat, the gap, when it asks for the course. Its
+    numbers are constants at its top.
+  - Where the path leads is `MissionNavigator.TryReadCourse`: the point the path key
+    would turn to on that tick (`MissionNavigatorCourseTests`). Arrived, it is silent.
+  - It counts from `NavPlayerState.HeadingX/Y`: the look on foot, the horse's own
+    direction when mounted (`AccessMissionBehavior.ReadPlayerState`).
+  - The game-facing frame is `AccessMissionBehavior.TickBeacon`: no target, a screen
+    with the keys or a conversation call `Silence`. A paused game does not tick the
+    mission at all.
+  - Its switch is remembered in `settings.txt` (`PathBeacon`), written by
+    `SubModule.RememberPathBeacon`. On from the settings, the sound output is opened in
+    the first scene, not at the start of the game.
+  - Its three sounds are made on a pool thread when it is switched on; until they are
+    there it is silent. "The path beacon's sounds could not be made" in the log is a
+    cue that could not reach the common loudness.
+  - What reading the course costs is in the log once a minute while it runs: "Path
+    beacon course reads in the last minute or less: ...".
 - What the facing key turns to, and what the "aim N degrees" of a selection line is
   measured to: `NavTarget.FacePoint` (a person's chest from
   `CharacterNavTargetSource`, a horse's body from `MountNavTargetSource`); without one,
