@@ -105,10 +105,13 @@ namespace BannerlordAccess.Abstractions
     public readonly struct NavPlayerState
     {
         private readonly float _eyeZ;
+        private readonly float _headingX;
+        private readonly float _headingY;
 
         public NavPlayerState(
             float x, float y, float z, float facingX, float facingY,
-            float eyeZ = float.NaN, float aimPitch = float.NaN)
+            float eyeZ = float.NaN, float aimPitch = float.NaN,
+            float headingX = float.NaN, float headingY = float.NaN)
         {
             X = x;
             Y = y;
@@ -117,7 +120,19 @@ namespace BannerlordAccess.Abstractions
             FacingY = facingY;
             _eyeZ = eyeZ;
             AimPitch = aimPitch;
+            _headingX = headingX;
+            _headingY = headingY;
         }
+
+        /// <summary>
+        /// Where the player's movement goes, on the ground (round 108): on foot where they
+        /// look, which is where the forward key walks; on a horse where the horse heads,
+        /// which the view does not have to follow. The path beacon counts from this. Left
+        /// out by the game side, it is the facing.
+        /// </summary>
+        public float HeadingX => float.IsNaN(_headingX) || float.IsNaN(_headingY) ? FacingX : _headingX;
+
+        public float HeadingY => float.IsNaN(_headingX) || float.IsNaN(_headingY) ? FacingY : _headingY;
 
         /// <summary>Current vertical aim in radians (positive = up); NaN when unknown.</summary>
         public float AimPitch { get; }
@@ -134,6 +149,52 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>Eye height in world space; falls back to Z when the game side didn't supply it.</summary>
         public float EyeZ => float.IsNaN(_eyeZ) ? Z : _eyeZ;
+    }
+
+    /// <summary>
+    /// Where the next stretch of the way to the selected target leads, as read on one tick
+    /// (round 108, for the path beacon): the point the path key would turn to at that
+    /// moment. Made by <c>MissionNavigator.TryReadCourse</c>; nothing in it is kept.
+    /// </summary>
+    public readonly struct NavCourse
+    {
+        public NavCourse(
+            NavPlayerState player, string targetId, string targetName,
+            float x, float y, float z, bool isLastStretch, bool arrived)
+        {
+            Player = player;
+            TargetId = targetId;
+            TargetName = targetName;
+            X = x;
+            Y = y;
+            Z = z;
+            IsLastStretch = isLastStretch;
+            Arrived = arrived;
+        }
+
+        /// <summary>The pose the course was read with.</summary>
+        public NavPlayerState Player { get; }
+
+        public string TargetId { get; }
+
+        public string TargetName { get; }
+
+        /// <summary>The point: the walking path's next corner, or its end.</summary>
+        public float X { get; }
+
+        public float Y { get; }
+
+        /// <summary>
+        /// The point's height. A corner of the path has none of its own and carries the
+        /// player's, so it is said level; the last stretch carries the target's.
+        /// </summary>
+        public float Z { get; }
+
+        /// <summary>True when the point is the end of the way: the target itself, or where the path to it ends.</summary>
+        public bool IsLastStretch { get; }
+
+        /// <summary>True from where the navigator says "Reached" until it would say it again.</summary>
+        public bool Arrived { get; }
     }
 
     /// <summary>

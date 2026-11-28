@@ -29,6 +29,12 @@ namespace BannerlordAccess.Narration
         private string? _currentCategory;
         private bool _arrivalAnnounced;
 
+        // Which source had the selected target the last time the course was read: asked
+        // first the next time, so that reading the course again costs one source and not
+        // all of them. Where to look, never what was found.
+        private int _courseSource;
+        private readonly List<NavTarget> _courseScratch = new List<NavTarget>();
+
         public MissionNavigator(
             IScreenReaderService screenReader,
             Func<NavPlayerState?> player,
@@ -204,6 +210,96 @@ namespace BannerlordAccess.Narration
         /// </summary>
         /// <summary>True once a target has been chosen (no live read: SelectedTarget re-queries the scene).</summary>
         public bool HasSelection => _currentId != null;
+
+        /// <summary>The chosen target's identity, or null. No live read: the target may have left the scene.</summary>
+        public string? SelectedId => _currentId;
+
+        /// <summary>
+        /// Where the next stretch of the way to the selected target leads right now (round
+        /// 108, for the path beacon): the point <see cref="TurnToPath"/> would turn to on
+        /// this tick, so the beacon's sound and the spoken directions are one answer.
+        /// Everything is read live. False when nothing is selected, the selection has left
+        /// the scene, or the player cannot be read. It says nothing and changes nothing.
+        /// </summary>
+        public bool TryReadCourse(out NavCourse course)
+        {
+            course = default;
+            if (_currentId == null)
+            {
+                return false;
+            }
+
+            NavPlayerState? playerState = ReadPlayerSafely();
+            if (playerState == null)
+            {
+                return false;
+            }
+
+            NavPlayerState player = playerState.Value;
+            NavTarget? target = FindSelected();
+            if (target == null)
+            {
+                return false;
+            }
+
+            // Arrived is the navigator's own "Reached", with its own way back: true from
+            // the moment the target is reached until "Reached" is armed again.
+            bool arrived = _arrivalAnnounced || (target.InReach ?? Distance(player, target) <= ArrivalRadiusMeters);
+
+            float x = target.X;
+            float y = target.Y;
+            bool isLastStretch = true;
+            if (!arrived
+                && TryGetGuidance(player, target, out IReadOnlyList<(float X, float Y)>? corners)
+                && corners != null)
+            {
+                int next = PathGuide.NextCornerIndex(player.X, player.Y, corners);
+                if (next >= 0)
+                {
+                    (x, y) = corners[next];
+                    isLastStretch = next == corners.Count - 1;
+                }
+            }
+
+            course = new NavCourse(player, target.Id, target.Name, x, y, isLastStretch ? target.Z : player.Z, isLastStretch, arrived);
+            return true;
+        }
+
+        /// <summary>
+        /// The selected target as it stands now, found by asking one source after the
+        /// other, the one that had it last first, and stopping at the first that has it.
+        /// </summary>
+        private NavTarget? FindSelected()
+        {
+            int count = _sources.Count;
+            for (int offset = 0; offset < count; offset++)
+            {
+                int index = (_courseSource + offset) % count;
+                _courseScratch.Clear();
+                try
+                {
+                    _sources[index].Collect(_courseScratch);
+                }
+                catch (Exception exception)
+                {
+                    _log.Error($"Nav target source {_sources[index].GetType().Name} failed.", exception);
+                    continue;
+                }
+
+                foreach (NavTarget candidate in _courseScratch)
+                {
+                    if (candidate.Id == _currentId)
+                    {
+                        _courseSource = index;
+                        _courseScratch.Clear();
+                        return candidate;
+                    }
+                }
+            }
+
+            _courseScratch.Clear();
+            return null;
+        }
 
         public NavTarget? SelectedTarget
         {
