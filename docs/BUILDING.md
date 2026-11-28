@@ -258,6 +258,13 @@ says its name again. It is the check of what the offline tests cannot reach: tha
 screen of the mod's own attaches in the real game, that it gets the sound output from
 the sound check, and that the cue sounds are made and played there.
 
+`tools\smoke-start.ps1 -Options` opens the mod's options screen without a key press:
+over the main menu it takes the keyboard from the game, closes after two seconds, and
+the log says which layer had the keyboard before, while it was open, and afterwards. It
+is the check that the mod's own keyboard layer works in the real game and that the game
+has its keys back when the screen closes. It changes no setting. What it cannot reach
+is the pause on the campaign map and in a scene: that part is checked by playing.
+
 A lesson for whoever scripts these: never cut a script's output with
 `Select-Object -First`. It stops the script as soon as it has its lines, and a deploy
 stopped that way leaves the old program in the game without saying so. Collect the

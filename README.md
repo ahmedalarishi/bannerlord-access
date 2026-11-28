@@ -61,6 +61,9 @@ be read with a screen reader, by headings.
 - Management: the party, clan, kingdom and character screens, the quest journal, and the
   encyclopedia with typed search.
 - Battles: deployment, orders, personal combat on letters or the number pad, the scoreboard.
+- Sound on headphones: a path beacon that plays where your path leads, with a hearing quiz
+  to check that its directions can be told by ear.
+- The mod's own options screen, on Shift plus F11 anywhere in the game.
 
 ## For developers and contributors
 

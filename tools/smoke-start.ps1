@@ -48,6 +48,15 @@ that it gets the sound output, and that the cue sounds are made and played there
 pings are heard on this machine's sound output. Exit code 0 then also needs "Hearing
 quiz check played" in the log.
 
+.PARAMETER Options
+Also opens the mod's options screen without a key press: the game is started with the
+variable BANNERLORDACCESS_OPTIONS set, the screen then opens by itself over the main
+menu, takes the keyboard from the game, closes after two seconds and gives the keyboard
+back, and this script waits for the log to say so. It proves that the mod's own layer
+gets the keyboard in the real game and that the game's layer has it again afterwards.
+No setting is changed. Exit code 0 then also needs the log to say that the keyboard is
+back where it was.
+
 .EXAMPLE
 tools\smoke-start.ps1 -Show 'Runtime:'
 
@@ -59,7 +68,8 @@ param(
     [int]$TimeoutSeconds = 240,
     [string[]]$Show = @(),
     [switch]$SoundCheck,
-    [switch]$Quiz
+    [switch]$Quiz,
+    [switch]$Options
 )
 
 $ErrorActionPreference = "Stop"
@@ -158,12 +168,14 @@ $firstLineBefore = if (Test-Path $log) { Get-Content $log -TotalCount 1 } else {
 # right after the start, so nothing else started from this window gets it.
 if ($SoundCheck) { $env:BANNERLORDACCESS_SOUNDCHECK = "1" }
 if ($Quiz) { $env:BANNERLORDACCESS_QUIZ = "1" }
+if ($Options) { $env:BANNERLORDACCESS_OPTIONS = "1" }
 try {
     & (Join-Path $PSScriptRoot "run-bannerlord.ps1") -GameDir $GameDir | Out-Null
 }
 finally {
     Remove-Item Env:\BANNERLORDACCESS_SOUNDCHECK -ErrorAction SilentlyContinue
     Remove-Item Env:\BANNERLORDACCESS_QUIZ -ErrorAction SilentlyContinue
+    Remove-Item Env:\BANNERLORDACCESS_OPTIONS -ErrorAction SilentlyContinue
 }
 
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -222,6 +234,21 @@ if ($Quiz -and $reachedMenu) {
     $Show = @($Show) + 'Hearing quiz' + 'Sound'
 }
 
+# The options screen, when asked for: wait for the log to say that it opened with the
+# keyboard, closed, and left the keyboard where it was.
+$optionsOk = $false
+if ($Options -and $reachedMenu) {
+    $optionsDeadline = (Get-Date).AddSeconds(30)
+    while ((Get-Date) -lt $optionsDeadline) {
+        $text = Get-Content $log -Raw
+        if ($text -match 'Options check: NOT open' -or $text -match 'NOT the same' -or $text -match 'NOT as expected' -or $text -match 'does NOT have the keys') { break }
+        if ($text -match 'Options check: open; .* has the keys' -and $text -match 'Options check: closed; .*, as before') { $optionsOk = $true; break }
+        Start-Sleep -Seconds 1
+    }
+    Write-Host ("Options screen: " + $(if ($optionsOk) { "opened with the keyboard, closed, and the keyboard is back where it was." } else { "the check did not pass; see the log lines below." }))
+    $Show = @($Show) + 'Options' + 'keyboard'
+}
+
 # Close the game through its window; by force only when it does not leave.
 $closedCleanly = $true
 $game = Get-Process -Name Bannerlord -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -250,5 +277,5 @@ if ($reachedMenu -or (Test-Path $log)) {
     }
 }
 
-if ($reachedMenu -and $warnings -eq 0 -and $closedCleanly -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz)) { exit 0 }
+if ($reachedMenu -and $warnings -eq 0 -and $closedCleanly -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options)) { exit 0 }
 exit 1

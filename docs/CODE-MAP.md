@@ -254,10 +254,30 @@ cached.
   (`AnnounceScreenBackInCharge`).
 - A message-log line a screen already says in its own words: list the game text ids
   in `ScreenDescriptor.MutedMessageTextIds` (the board game's two move messages).
-- A behavior the player can switch off in `settings.txt`: add the key to
-  `Services/ModSettings` and read it where the screens are registered
-  (`KnownScreens.RegisterAll(registry, settings)`); the board game's
-  `BoardGameRepeatsMoves` is the example.
+- A behavior the player can switch: one entry in the options table,
+  `Services/ModOptions` (key, section, label, explanation, choices, default, when a
+  change takes hold). The options screen shows it, the settings file keeps it, and
+  `Services/SettingsStore` hands it out (`Get`, `IsOn`) and tells of a change
+  (`Changed`); `SubModule.OnSettingChanged` is where a piece of the mod takes a new
+  value while the game runs. A key the table does not know still lives in
+  `Services/ModSettings` alone (the achievements switch, which belongs to the setup
+  program). Two values are read once at the start: the board game's wording, where
+  the screens are registered (`KnownScreens.RegisterAll(registry, settings)`), and the
+  achievements switch.
+- The options screen (Shift plus F11) says or does something wrong: its rows and its
+  lines are `Narration/ModOptionsScreen`, its keys `Input/ModOptionsHotkeys` (it closes
+  as a key comes up, never as it goes down). The keyboard and the pause are the
+  `IModalHost` seam: `Hooks/GameModalHost` in the game, a focus-taking global layer of
+  the mod's own under the game's dialogs, and `FakeModalHost` in the tests. The screen
+  never opens without the keyboard, closes when it loses it, and closes when the game
+  brings up a screen of its own over it (`NarrationCoordinator.IsOnTop`; on the
+  campaign map the game's pause menu opens by itself when the window loses focus).
+  The store reads the settings file afresh before every write and at every opening
+  of the screen; a change that could not be written holds until the game closes
+  (`SettingsStore`, the held changes).
+- Start in first person: the rule is `Services/FirstPersonStart` (once per session, at
+  the start of the first scene, when the game's own view key would act); the switch
+  itself is `AccessMissionBehavior.StartInFirstPersonIfAsked`.
 - A long row whose disabled reason gets lost at the end: give the source a
   `detailsAt` (`ListSource.DetailsAt`); the list reads the name, the disabled reason,
   then the details, and Space on a disabled row says only the name and the reason.
@@ -321,9 +341,13 @@ cached.
   - The game-facing frame is `AccessMissionBehavior.TickBeacon`: nothing tracked, a
     screen with the keys or a conversation call `Silence`. A paused game does not tick the
     mission at all.
-  - Its switch is remembered in `settings.txt` (`PathBeacon`), written by
-    `SubModule.RememberPathBeacon`. On from the settings, the sound output is opened in
-    the first scene, not at the start of the game.
+  - Its switch is the option `PathBeacon`, written through the settings store by its
+    own key and by the options screen (`PathBeacon.SetOn` is the screen's quiet
+    switch). On from the settings, the sound output is opened in the first scene, not
+    at the start of the game.
+  - Which cue it plays on course, off course and behind are three options
+    (`PathBeacon.UseSounds`, round 110); a newly chosen sound is made on a pool thread
+    like the first ones, and the beacon is silent until it is there.
   - Its sounds are made on a pool thread when it is switched on; until they are
     there it is silent. "The path beacon's sounds could not be made" in the log is a
     cue that could not reach the common loudness.
@@ -358,7 +382,9 @@ cached.
   are not screen keys get a small key table of their own (`Input/HearingQuizHotkeys`).
   Mind where such a screen may open: the game's own keys keep working under it (arrows
   steer the party on the map, the numpad switches weapons in a scene), which is why
-  the quiz opens at the main menu only.
+  the quiz opens at the main menu only. A screen that has to open everywhere takes the
+  keyboard first, through `IModalHost` (the options screen, round 110): it never opens
+  without it, closes when it loses it, and gives it back on every way out.
 - The hearing quiz says something wrong about a round: the counting and the two marks
   are `Audio/QuizScore` (pure: `QuizCompass`, `QuizResult`); the session, its timing
   and its rows are `Audio/HearingQuiz`; the sound output it shares with the sound check

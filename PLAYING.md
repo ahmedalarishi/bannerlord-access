@@ -224,9 +224,9 @@ Your character moves with W A S D relative to where the camera faces, so turning
 - Picking up, dropping, and every weapon switch announce themselves.
 - G drops the wielded weapon.
 - X switches the weapon in hand to its other mode, when it has one: a javelin or a throwing axe between throwing and striking, a long sword between one hand and two. The new mode is spoken with the game's own name for it, for example "Two Handed Sword mode." or "One Handed Polearm mode." A weapon with a single use answers "No other mode.", and empty hands "No weapon in hand."
-- A short press of U does the same as X. Held longer, U opens the game's weapon wheel, which is worked with the mouse and slows time while it is open, and it is one more thing in a campaign scene: the game's fleet panel key, which the game answers with "Can't access fleet menu right now!" on every press, because that panel belongs to the map. The mod leaves that one line unspoken in scenes, so U sounds like X there. To hear it again, add the line SpeakFleetRefusalInScenes=true to the file settings.txt in the mod's folder. On the campaign map the line is always spoken.
+- A short press of U does the same as X. Held longer, U opens the game's weapon wheel, which is worked with the mouse and slows time while it is open, and it is one more thing in a campaign scene: the game's fleet panel key, which the game answers with "Can't access fleet menu right now!" on every press, because that panel belongs to the map. The mod leaves that one line unspoken in scenes, so U sounds like X there. To hear it again, switch on "Fleet key message in scenes" on the mod's options screen (Shift plus F11). On the campaign map the line is always spoken.
 - Z toggles crouch and CapsLock toggles walking; both announce your stance.
-- R switches between the game's two views and says which one you are in now: "First person view." or "Third person view." The game starts in third person every time you launch it, and a switch holds until you close the game. It matters for your ears: the game's own sounds are heard from the camera, which in third person floats a few steps behind your character, and in first person sits at your character's head, where the mod's sounds are placed from. In first person the game's sounds and the mod's are heard from the same place; press R once after starting the game if you want that.
+- R switches between the game's two views and says which one you are in now: "First person view." or "Third person view." The game starts in third person every time you launch it, and a switch holds until you close the game. It matters for your ears: the game's own sounds are heard from the camera, which in third person floats a few steps behind your character, and in first person sits at your character's head, where the mod's sounds are placed from. In first person the game's sounds and the mod's are heard from the same place; press R once after starting the game if you want that, or switch on "Start in first person" on the mod's options screen (Shift plus F11), and the mod does it for you as the first scene of each session begins.
 
 ## Missions: combat
 
@@ -515,9 +515,8 @@ moves a pawn.", are not read out while the board is open, because the lines abov
 say the same with the squares. The game's dice messages and Seega's instruction
 when you cannot move are still read. If you prefer the fuller form (the game's
 move messages read out, and your move repeated in the turn line as "You moved from
-A1 to B2"), add this line to the file settings.txt in the mod's folder
-(Modules, then BannerlordAccess, in the game's folder) and restart the game:
-BoardGameRepeatsMoves=true
+A1 to B2"), switch on "Board game repeats moves" on the mod's options screen
+(Shift plus F11) and restart the game.
 
 Not covered yet: Seega's blocked-pawn stage (when you have no legal move the game
 lets you remove a pawn of the opponent's by clicking it), and stacked pawns in
@@ -1006,6 +1005,63 @@ always audible even before speech confirms it. Actions the game handles natively
 to complete a trade, Delete on a save) already carry their own sounds, as do world
 effects like coins and equipping.
 
+## The mod's options
+
+The mod has an options screen of its own. It opens wherever you are in the game: at the
+main menu, on the campaign map, in a scene.
+
+- **Shift plus F11** opens it: "Bannerlord Access options", then its keys. The same
+  keys, or Escape, close it: "Options closed."
+- **While it is open the game stands still and gets no keys.** The mod takes the
+  keyboard the way the game's own dialogs do, pauses a running game the way they do,
+  and gives both back when the screen closes. Nothing you press on the screen can
+  reach the game.
+- **Down and Up** move through the options. **H** jumps to the next section, Shift
+  plus H to the one before.
+- **Space** switches an option on or off. **Left and Right** choose: on a switch Right
+  is on and Left is off; on a sound they step through the sounds, and you hear the one
+  you land on.
+- **Period** explains the option under the cursor, with its default and with when a
+  change takes hold.
+- **A change holds at once and is saved at once.** There is no save step and nothing
+  to confirm. Where a change takes hold only later, the screen says so: "It takes
+  effect in the next scene."
+- The last row is "Close".
+
+The options, section by section:
+
+- **Sound**
+  - Path beacon: on or off. The same switch as Ctrl plus M in a scene.
+  - On course sound, Off course sound, Behind sound: which of the mod's three cue
+    sounds the path beacon plays for each: the tick, the ping or the knock. They start
+    as tick, tick and knock.
+- **Scenes**
+  - Start in first person: off at first. The game starts every session in third
+    person and has no option of its own for it. With this on, the mod switches to
+    first person once, as the first scene of a session begins, and says "First person
+    view." R still switches at any time.
+  - Fleet key message in scenes: off at first. On, the game's line about the fleet
+    menu is spoken again when U is pressed in a scene.
+- **Speech**
+  - Board game repeats moves: off at first. A change takes hold the next time the game
+    starts.
+- **Diagnostics**
+  - Attack timing log: off at first. On, the times of enemy attacks near you are
+    written into the mod's log, for the work on warning sounds. Nothing is spoken.
+
+Good to know:
+
+- While a dialog of the game is open, the options do not open: "A dialog of the game
+  has the keyboard. Close it first." They do not open during a loading screen or while
+  the hearing quiz is open either, and each time the mod says why.
+- If the screen ever seems stuck, Shift plus F11 or Escape closes it, and the game has
+  its keys back.
+- The Steam achievements switch is not on this screen. It stays in the setup program,
+  which explains it and asks first.
+- The options are kept in the file settings.txt in the mod's folder (Modules, then
+  BannerlordAccess, in the game's folder). The screen reads that file again each time
+  it opens, so an edit made by hand shows there too.
+
 ## Sound cues: the sound check
 
 Sound cues are being built: short sounds placed around you that say where things are
@@ -1034,8 +1090,8 @@ Good to know:
 - Use wired headphones. Bluetooth headphones add a delay that is too long for what the
   cues will be used for.
 - The sound library is OpenAL Soft. It is loaded only when you press F11, open the
-  hearing quiz or switch the path beacon on; a player who never asks for sound never
-  has it in the game.
+  hearing quiz, switch the path beacon on or choose a sound on the options screen; a
+  player who never asks for sound never has it in the game.
 
 ## Sound cues: the path beacon
 
@@ -1044,7 +1100,8 @@ target does not take a key press and a spoken line every few steps. It is off un
 you switch it on. Wear headphones.
 
 - **Ctrl plus M** in a scene switches it: "Path beacon on." or "Path beacon off." The
-  mod remembers the choice for the next time you play. The first time, the sound
+  mod remembers the choice for the next time you play, and the options screen (Shift
+  plus F11) has the same switch. The first time, the sound
   output opens, which takes about a second. With nothing tracked it says "Path beacon
   on. Choose a target and press Equals to track it."
 - **It leads to the target you track.** Choose a target with the brackets and press
@@ -1062,6 +1119,9 @@ you switch it on. Wear headphones.
   - The low knock is another sound: the path is behind you.
   - In its first days the beacon had a third sound, a ping, for off course. It was too
     different a sound for one beacon, and the tick itself now says it by its direction.
+  - Which sound plays where is yours to change: on the options screen, "On course
+    sound", "Off course sound" and "Behind sound" are each one of the tick, the ping
+    and the knock.
 - **How fast it repeats says how far the next bend is**: about once a second when it
   is sixty meters away, six times a second when you are almost there. A nearer sound
   is also higher and louder. When you pass a bend, the sound jumps to the next one,
@@ -1080,7 +1140,7 @@ you switch it on. Wear headphones.
 - On course means within about ten degrees. Behind begins where the spoken directions
   begin to say "behind you".
 - The beacon does not depend on the game's volume sliders. A volume of its own will
-  come with the mod's sounds screen.
+  come to the mod's options screen.
 
 ## Sound cues: the hearing quiz
 
@@ -1121,6 +1181,22 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
+- The mod's options screen: press Shift plus F11 at the main menu ("Bannerlord Access
+  options", then its keys). Go Down through the rows, press H from section to section,
+  Space on a switch, Left and Right on a sound (you should hear each one), Period on a
+  row, then Escape ("Options closed.", then "Main menu"). Then the same on the
+  campaign map and in a scene: the game should stand still while the screen is open,
+  no key should reach the game, and after Escape everything should carry on as it was.
+  If anything seems stuck, press Shift plus F11 again. Things to tell me: whether the
+  game ever reacted to a key while the screen was open, and whether anything was
+  different after it closed.
+- The beacon's sounds: on the options screen set "Off course sound" to the ping,
+  close, and walk with the beacon. Off course should be the ping again; set it back to
+  the tick the same way.
+- Start in first person: on the campaign map, switch it on on the options screen ("It
+  takes effect in the next scene."), close, and walk into a town or a tavern. "First
+  person view." should be spoken as the scene begins. Later scenes of the same session
+  leave the view alone, and so does R.
 - Tracking: in a town, choose a door with the brackets. Nothing should sound yet.
   Press Equals ("Tracking Tavern, door."): the beacon starts. Browse other targets with
   the brackets: the beacon should stay with the door. Shift plus Equals should put the
@@ -1265,4 +1341,6 @@ Everything else in this guide has been played through and confirmed.
   accepts the default banner.
 - Sound cues beyond the path beacon: what is around you, what is in the way, and
   warnings for attacks. They are the next steps of the sound work.
+- More rows for the mod's options screen: the path beacon's own volume, how wide "on
+  course" is, and a balance between the two ears.
 - On the campaign start screen, typing a world seed (it can be randomized with Space).

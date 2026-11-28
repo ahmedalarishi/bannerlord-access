@@ -36,9 +36,17 @@ namespace BannerlordAccess
         private Audio.HearingQuiz? _hearingQuiz;
         private HearingQuizHotkeys? _hearingQuizHotkeys;
         private Audio.PathBeacon? _pathBeacon;
+        private SettingsStore? _settings;
+        private Hooks.GameModalHost? _modalHost;
+        private ModOptionsScreen? _modOptions;
+        private ModOptionsHotkeys? _modOptionsHotkeys;
+        private readonly FirstPersonStart _firstPersonStart = new FirstPersonStart();
         private System.Threading.Timer? _soundWatchdogTimer;
         private bool _soundCheckAtStart;
         private bool _quizAtStart;
+        private bool _optionsAtStart;
+        private DateTime _optionsCheckCloseAt;
+        private string? _optionsCheckKeyboardBefore;
         private int _soundWatchdogFailureLogged;
 
         /// <summary>
@@ -56,6 +64,14 @@ namespace BannerlordAccess
         /// </summary>
         internal const string QuizAtStartVariable = "BANNERLORDACCESS_QUIZ";
 
+        /// <summary>
+        /// Set to 1 by <c>tools\smoke-start.ps1 -Options</c> for the game it starts: the
+        /// options screen then opens by itself at the main menu, the log gets who has the
+        /// keyboard before, while it is open and after it has closed two seconds later.
+        /// No setting is changed. Read once at load.
+        /// </summary>
+        internal const string OptionsAtStartVariable = "BANNERLORDACCESS_OPTIONS";
+
         private bool _speechInitialized;
         private bool _tickFailureLogged;
         private bool _screenPopPending;
@@ -72,11 +88,20 @@ namespace BannerlordAccess
                 Log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
                 Log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
 
-                // The settings file first: it decides the few behaviors a player can switch.
-                ModSettings settings = ModSettings.Load(Path.Combine(moduleRoot, ModSettings.FileName));
-                _speakFleetRefusalInScenes = settings.SpeakFleetRefusalInScenes;
-                _logAttackTiming = settings.LogAttackTiming;
-                if (_logAttackTiming)
+                // The settings file first: it decides the behaviors a player can switch.
+                // Two things are read once here and hold until the game closes: the board
+                // game's wording (at registration) and the achievements switch (at
+                // patching). Everything else is read through the store, which the options
+                // screen changes while the game runs (round 110).
+                string settingsPath = Path.Combine(moduleRoot, ModSettings.FileName);
+                ModSettings settings = ModSettings.Load(settingsPath);
+                var store = new SettingsStore(
+                    () => File.Exists(settingsPath) ? ModSettings.Parse(File.ReadAllText(settingsPath)) : new ModSettings(),
+                    current => current.Save(settingsPath),
+                    Log);
+                _settings = store;
+                _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
+                if (store.IsOn(ModOptions.AttackTimingLog))
                 {
                     Log.Info("Attack timing is being logged (LogAttackTiming in settings.txt).");
                 }
@@ -86,6 +111,7 @@ namespace BannerlordAccess
                 // The mod's own screens: no game view model behind them, so they are no part
                 // of the catalog that is checked against the game's assemblies.
                 registry.Register(typeof(Audio.HearingQuiz).FullName!, Audio.HearingQuiz.CreateDescriptor());
+                registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
 
                 _speechProvider = new TolkSpeechProvider(moduleBinDirectory, Log);
                 _speechController = new SpeechController(_speechProvider, Log);
@@ -159,21 +185,48 @@ namespace BannerlordAccess
 
                 // The path beacon (round 108, step 2): off unless the player switched it on,
                 // now or in an earlier session. Being on loads nothing here: the sound output
-                // is opened in the first scene that needs it.
-                string settingsPath = Path.Combine(moduleRoot, ModSettings.FileName);
+                // is opened in the first scene that needs it. Its switch and its three
+                // sounds are settings; the store hands a change on to it (round 110).
                 _pathBeacon = new Audio.PathBeacon(
                     cueSounds,
                     _screenReader,
                     Log,
                     new SystemClock(),
                     soundCheck.EnsureOpen,
-                    settings.PathBeacon,
-                    on => RememberPathBeacon(settingsPath, on));
-                if (settings.PathBeacon)
+                    store.IsOn(ModOptions.PathBeacon),
+                    on => store.Set(ModOptions.PathBeacon, on ? "true" : "false"));
+                _pathBeacon.UseSounds(
+                    store.Get(ModOptions.BeaconOnCourseSound),
+                    store.Get(ModOptions.BeaconOffCourseSound),
+                    store.Get(ModOptions.BeaconBehindSound));
+                if (store.IsOn(ModOptions.PathBeacon))
                 {
                     Log.Info("The path beacon is on (PathBeacon in settings.txt).");
                 }
+
+                store.Changed += OnSettingChanged;
                 _hearingQuizHotkeys = new HearingQuizHotkeys(input, _hearingQuiz);
+
+                // The mod's options screen (round 110): Shift plus F11, wherever the game
+                // is. While it is open it has the keyboard to itself and a running game
+                // is paused, the way the game's own dialogs do both (GameModalHost).
+                // Nothing of it exists in the game while it is closed.
+                _modalHost = new Hooks.GameModalHost(Log);
+                Audio.HearingQuiz quiz = _hearingQuiz;
+                _modOptions = new ModOptionsScreen(
+                    store,
+                    _screenReader,
+                    Log,
+                    _modalHost,
+                    shown => Coordinator?.OnMovieLoaded("ModOptions", shown, () => true, () => shown.IsOpen),
+                    hidden => Coordinator?.OnMovieReleased(hidden),
+                    soundCheck.EnsureOpen,
+                    // A newly chosen sound, once, five meters straight ahead.
+                    cue => cueSounds.Play(cue, Audio.Placement.Place(0f, 0f, 5f, cueSounds.Coding)),
+                    () => quiz.IsOpen ? "Close the hearing quiz first." : null,
+                    () => _modOptions == null || Coordinator?.IsOnTop(_modOptions) != false);
+                _modOptionsHotkeys = new ModOptionsHotkeys(input, _modOptions);
+                _optionsAtStart = Environment.GetEnvironmentVariable(OptionsAtStartVariable) == "1";
                 _soundWatchdogTimer = new System.Threading.Timer(_ => CheckSoundWatchdog(), null, 100, 100);
                 _soundCheckAtStart = Environment.GetEnvironmentVariable(SoundCheckAtStartVariable) == "1";
                 _quizAtStart = Environment.GetEnvironmentVariable(QuizAtStartVariable) == "1";
@@ -278,8 +331,16 @@ namespace BannerlordAccess
                     return;
                 }
 
+                // Both options are read as a scene begins (round 110): a change made on
+                // the options screen holds from the next scene on.
+                SettingsStore? settings = _settings;
+                _firstPersonStart.BeginScene();
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
-                    _screenReader, Log, () => Coordinator?.HasFocusedNavigation == true, _logAttackTiming, _pathBeacon));
+                    _screenReader, Log, () => Coordinator?.HasFocusedNavigation == true,
+                    settings != null && settings.IsOn(ModOptions.AttackTimingLog),
+                    _pathBeacon,
+                    _firstPersonStart,
+                    () => settings != null && settings.IsOn(ModOptions.StartInFirstPerson)));
                 Log.Info("Mission behavior attached.");
             }
             catch (Exception exception)
@@ -416,8 +477,29 @@ namespace BannerlordAccess
                 }
 
                 // After the screen keys: an Escape or a numpad digit is the quiz's own.
-                _hearingQuizHotkeys?.Tick();
+                // The quiz does not open over the options screen, as the options screen
+                // does not open over the quiz.
+                if (_modOptions?.IsOpen != true)
+                {
+                    _hearingQuizHotkeys?.Tick();
+                }
+
                 _hearingQuiz?.Tick();
+
+                // The options screen: its own keys, and the keyboard kept while it is open.
+                if (_optionsAtStart && _speechInitialized && Coordinator?.HasFocusedNavigation == true
+                    && !TaleWorlds.Engine.LoadingWindow.IsLoadingWindowActive)
+                {
+                    // The main menu is up and narrated, and the loading screen that was
+                    // still over it for a moment is gone (the options do not open during
+                    // a load): the unattended check may open over it.
+                    _optionsAtStart = false;
+                    RunOptionsCheck();
+                }
+
+                _modOptionsHotkeys?.Tick();
+                _modOptions?.Tick();
+                FinishOptionsCheck();
             }
             catch (Exception exception)
             {
@@ -429,15 +511,82 @@ namespace BannerlordAccess
             }
         }
 
+        /// <summary>The setting for the fleet key's refusal in scenes: read at load, and kept up by the store.</summary>
+        private bool _speakFleetRefusalInScenes;
+
+        /// <summary>
+        /// A setting changed while the game runs (the options screen, the beacon's own
+        /// key, or the settings file read again): whoever holds its value takes the new
+        /// one. Options that are read at a start are not here; the options screen says
+        /// when they take hold.
+        /// </summary>
+        private void OnSettingChanged(ModOption option)
+        {
+            SettingsStore? store = _settings;
+            if (store == null)
+            {
+                return;
+            }
+
+            if (option == ModOptions.PathBeacon)
+            {
+                _pathBeacon?.SetOn(store.IsOn(ModOptions.PathBeacon));
+            }
+            else if (option == ModOptions.BeaconOnCourseSound || option == ModOptions.BeaconOffCourseSound
+                || option == ModOptions.BeaconBehindSound)
+            {
+                _pathBeacon?.UseSounds(
+                    store.Get(ModOptions.BeaconOnCourseSound),
+                    store.Get(ModOptions.BeaconOffCourseSound),
+                    store.Get(ModOptions.BeaconBehindSound));
+            }
+            else if (option == ModOptions.FleetRefusalInScenes)
+            {
+                _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
+            }
+        }
+
+        /// <summary>
+        /// The unattended check of the options screen (tools\smoke-start.ps1 -Options): it
+        /// opens over the main menu, and the log gets who has the keyboard before, while
+        /// it is open, and after it has closed. No setting is touched.
+        /// </summary>
+        private void RunOptionsCheck()
+        {
+            _optionsCheckKeyboardBefore = ScreenManager.FocusedLayer?.Name ?? "nothing";
+            Log.Info("Options screen asked for at start (" + OptionsAtStartVariable + "). The keyboard is with '"
+                + _optionsCheckKeyboardBefore + "'.");
+            _modOptions?.Toggle();
+            bool open = _modOptions?.IsOpen == true;
+            Log.Info("Options check: " + (open ? "open" : "NOT open") + "; the keyboard is with '"
+                + (ScreenManager.FocusedLayer?.Name ?? "nothing") + "'; the mod's screen "
+                + (_modOptions?.HasKeyboard == true ? "has the keys" : "does NOT have the keys") + "; the engine is "
+                + (MBCommon.IsPaused ? "paused" : "not paused") + ".");
+            _optionsCheckCloseAt = open ? DateTime.UtcNow.AddSeconds(2) : DateTime.MinValue;
+        }
+
+        private void FinishOptionsCheck()
+        {
+            if (_optionsCheckCloseAt == DateTime.MinValue || DateTime.UtcNow < _optionsCheckCloseAt)
+            {
+                return;
+            }
+
+            _optionsCheckCloseAt = DateTime.MinValue;
+            bool stillOpen = _modOptions?.IsOpen == true;
+            _modOptions?.Close();
+            string after = ScreenManager.FocusedLayer?.Name ?? "nothing";
+            Log.Info("Options check: " + (stillOpen ? "closed" : "it had closed by itself, NOT as expected")
+                + "; the keyboard is with '" + after + "'"
+                + (after == _optionsCheckKeyboardBefore ? ", as before" : ", and it was with '" + _optionsCheckKeyboardBefore + "' before: NOT the same")
+                + "; the engine is " + (MBCommon.IsPaused ? "paused" : "not paused") + ".");
+        }
+
         /// <summary>
         /// A message-log line appeared. Normal priority: news joins the queue and never
         /// interrupts navigation speech; identical rapid repeats collapse in the dedup
         /// window (mashing a refused panel key speaks the refusal once).
         /// </summary>
-        /// <summary>The settings file's switch for the fleet key's refusal in scenes; read once at load.</summary>
-        private bool _speakFleetRefusalInScenes;
-        private bool _logAttackTiming;
-
         private void OnInformationMessage(TaleWorlds.Library.InformationMessage message)
         {
             try
@@ -480,25 +629,6 @@ namespace BannerlordAccess
             return TaleWorlds.Core.GameTexts.FindText(id)?.ToString();
         }
 
-        /// <summary>
-        /// Keeps the path beacon's switch for the next start. The file is read afresh
-        /// first, so that a setting the setup program wrote while the game runs is not
-        /// written over with what the mod read at its own start.
-        /// </summary>
-        private static void RememberPathBeacon(string settingsPath, bool on)
-        {
-            try
-            {
-                ModSettings current = ModSettings.Load(settingsPath);
-                current.PathBeacon = on;
-                current.Save(settingsPath);
-            }
-            catch (Exception exception)
-            {
-                Log.Error("The path beacon's switch could not be written to settings.txt; it holds for this session only.", exception);
-            }
-        }
-
         /// <summary>The watchdog's timer, on a thread of its own. A failure is logged once and never thrown into the timer.</summary>
         private void CheckSoundWatchdog()
         {
@@ -522,6 +652,9 @@ namespace BannerlordAccess
                 TaleWorlds.Library.InformationManager.DisplayMessageInternal -= OnInformationMessage;
                 ScreenManager.OnPopScreen -= OnScreenPopped;
                 ScreenManager.OnPushScreen -= OnScreenPushed;
+                // A screen of the mod that is still open gives the keyboard back first.
+                _modOptions?.Close();
+                _modalHost?.Release();
                 Coordinator = null;
                 // The sound device is closed before the process goes: an open device at
                 // exit is a way to hang, and a hang brings the game's safe mode question
