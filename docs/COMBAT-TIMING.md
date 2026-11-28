@@ -235,6 +235,59 @@ What follows:
   those blows coming either. This is a fact to weigh when step 5 is designed, not a
   decision made here.
 
+## The third fight: the attacker's target sorts the blows (round 105)
+
+A third arena practice, with the target on each line: 66 lines, no warning.
+
+- 39 blows were measured.
+- 14 attacks reached nobody, or someone else. 12 wind-ups were given up, 7 of them
+  within two frames (9 to 20 milliseconds). 1 line read "wind-up not seen", at seven
+  meters.
+- The times agree with the first two fights: the wind-up as seen, half under 0.51
+  seconds; the swing to the blow, half under 0.46; the whole attack, half under 0.96,
+  the shortest 0.65. All three fights together: 124 blows.
+
+What the target did:
+
+- **37 of the 39 blows measured came from an attacker whose target was the player**
+  when the wind-up began. The other two were aimed at someone else and caught the
+  player in their arc.
+- Of the 14 attacks that reached nobody, 8 had the player as their target (a swing
+  that fell short, or the player had moved) and 6 someone else.
+- Of the 12 wind-ups given up, 11 had the player as their target.
+- "Nobody" did not occur: the game names a target for a fighter who winds up.
+- A target changed between the wind-up and the swing in one line of the 66.
+
+As a gate for the warning sounds, "the attacker's target is the player when the wind-up
+begins":
+
+- lets through 56 attacks: 37 that landed, 8 that fell short, 11 that were given up;
+- holds back 9: 6 that were for someone else, 1 given up, and the 2 that caught the
+  player by accident.
+- So two warnings in three are followed by a blow, and 95 percent of the blows have had
+  a warning. The seven wind-ups given up within two frames would each be a false
+  warning; waiting three frames (about 30 milliseconds of the 900) before the sound
+  removes them.
+
+The threat measure once more, beside it: zero at the wind-up for 10 of the 39 blows
+that landed and still zero at the swing for 7 (attackers behind the player's look), and
+under 0.25 at the wind-up for 22. It stays what round 104 found: the block assistance's
+question, not the warning's. Blows began behind the player's look in this fight and
+in the second, the two fights where it was
+written down.
+
+What follows:
+
+- The gate for step 5 is the attacker's target, asked of the game at the wind-up
+  (`Agent.GetTargetAgent()`), with a wait of a few frames before the sound. The threat
+  measure's three factors stay on the line as what a sound could say about the attack:
+  how near, and whether it comes from in front.
+- The plan's rule that warning sounds follow sight is the user's to keep or change:
+  blows can begin behind the player's look.
+- Not seen yet: riders (no line said "mounted": the arena's cavalry fights on foot), a
+  battle with formations, and ranged attacks, which the instrument reads as attacks
+  with "no direction".
+
 ## What the numbers will be held against
 
 A sound reaches the ear and then the hand after:
@@ -252,5 +305,5 @@ that chain. A sound only at the start of the swing leaves the swing alone. The f
 fight's numbers are in the section above: about nine tenths of a second for the first,
 about four tenths for the second. So the warning belongs at the wind-up, with the
 swing's start as a second, sharper sign at most. Which attacks get a warning at all is
-the threat measure's question, and the next fights with the line on will answer it.
-Step 5's sounds themselves are still to be designed.
+answered by the third fight: those whose attacker has the player as its target. Step
+5's sounds themselves are still to be designed.
