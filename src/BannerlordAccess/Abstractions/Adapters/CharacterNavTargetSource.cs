@@ -44,8 +44,7 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// Round 109: what a person is doing is read when their line is spoken, not for
     /// everyone on every query (NavTarget's readStatus). The path beacon looks its target
     /// up a few times a second and the arrival check twice a second, and neither speaks
-    /// a status; the first field log of the beacon showed such a look-up at about four
-    /// milliseconds in a town, against less than half a millisecond for a door.
+    /// a status.
     /// </summary>
     public sealed class CharacterNavTargetSource : IMissionNavTargetSource
     {

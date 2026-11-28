@@ -484,7 +484,7 @@ namespace BannerlordAccess.Narration
             }
 
             // One source is asked, the one that had the target last (round 109): this runs
-            // twice a second, and asking every source for everything showed in the cost log.
+            // twice a second, and it used to ask every source for everything.
             NavPlayerState player = playerState.Value;
             NavTarget? target = FindSelected();
             if (target != null)

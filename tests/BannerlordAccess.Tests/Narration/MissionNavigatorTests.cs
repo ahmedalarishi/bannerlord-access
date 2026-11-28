@@ -109,8 +109,8 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheSelectionLineReadsTheStatusOfTheOneItSpeaks_AndNobodyElses()
         {
-            // From the field (round 109): a read of the way to a person cost ten times a
-            // door's, because finding one person read what everyone within reach was doing.
+            // A bracket press speaks one line: it reads what that one person is doing, not
+            // what everyone in range is doing (round 109).
             MissionNavigator navigator = WithPeopleWhoseStatusReadsAreCounted(out Dictionary<string, int> reads);
 
             navigator.CycleNext();

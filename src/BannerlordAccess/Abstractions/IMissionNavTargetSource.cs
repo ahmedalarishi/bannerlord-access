@@ -95,11 +95,13 @@ namespace BannerlordAccess.Abstractions
         ///
         /// A status that costs something to read is handed over as <c>readStatus</c> and
         /// read when it is first asked for, which is when the target is spoken (round
-        /// 109). What a person is doing is reflection work in the game, and finding one
-        /// target among sixty people read it for all sixty: the beacon's cost log showed
-        /// a read of the way to a person at ten times a door's. A target is made afresh on
+        /// 109). What a person is doing is reflection work in the game. A bracket press
+        /// speaks one line, and the beacon's look-ups and the arrival check speak none,
+        /// yet each of them read it for everyone in range. A target is made afresh on
         /// every query and thrown away after it, so this is no memory of the game: it is
-        /// the same live read, put off to the moment something needs it.
+        /// the same live read, put off to the moment something needs it. What it saves is
+        /// not measured yet: the slow reads in the beacon's first cost log were long
+        /// routes across a town, not people.
         /// </summary>
         public string? Status
         {
