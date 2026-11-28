@@ -90,7 +90,9 @@ cached.
     the real library; `Audio/Auditions` are the scenes a listener judges, written
     as sound files by `tools/render-auditions.ps1`. `Audio/Sharpness` says how sharp
     a sound is to an ear, as a number: the cues are held to what a listener found
-    comfortable (`CueSoundsTests`).
+    comfortable (`CueSoundsTests`). `Audio/EarDifference` reads off a rendered sound
+    what tells an ear left from right (how much louder, how much earlier); the
+    auditions' `measurements.txt` lists it for each direction and each rendering.
 - `src/BannerlordAccess.Setup/`: the player-facing setup program, a second small
   executable and a single file: the speech libraries ride inside it
   (`EmbeddedNatives`). `Core/` is pure and tested (`VdfScanner` reads Steam's

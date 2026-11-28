@@ -509,6 +509,17 @@ namespace BannerlordAccess.Tests.Audio
                 text.AppendLine();
                 text.AppendLine(rendering.Key);
 
+                // What tells an ear left from right, for each of the eight directions:
+                // how much louder and how much earlier the sound is in the nearer ear.
+                Audition eight = Named("02");
+                float[] around = Render(eight, rendering.Value);
+                int cueFrames = (int)((CueSounds.Ping.Milliseconds + 3) * SoundScene.Rate / 1000);
+                foreach (SceneLabel label in eight.Scene.Labels)
+                {
+                    int from = eight.Scene.Segment(label.Text).From;
+                    text.AppendLine($"  {label.Text} {DescribeEars(around, from, from + cueFrames)}");
+                }
+
                 foreach (Audition audition in All)
                 {
                     float[] samples = Render(audition, rendering.Value);
@@ -527,6 +538,23 @@ namespace BannerlordAccess.Tests.Audio
             }
 
             return text.ToString();
+        }
+
+        /// <summary>What tells left from right in a stretch, in words: which ear gets the sound louder, and which earlier.</summary>
+        private static string DescribeEars(float[] stereo, int fromFrame, int toFrame)
+        {
+            string Ear(double towardTheRight) => towardTheRight > 0 ? "right" : "left";
+
+            double louder = EarDifference.LevelDb(stereo, fromFrame, toFrame);
+            if (Math.Abs(louder) > 60)
+            {
+                return $"Only the {Ear(louder)} ear gets the sound.";
+            }
+
+            double earlier = EarDifference.LeadMicroseconds(stereo, fromFrame, toFrame, SoundScene.Rate);
+            string level = Math.Abs(louder) < 0.05 ? "As loud in both ears" : $"Louder in the {Ear(louder)} ear by {Math.Abs(louder):F1} dB";
+            string time = Math.Abs(earlier) < 5 ? "at the same time in both" : $"earlier in the {Ear(earlier)} ear by {Math.Abs(earlier):F0} millionths of a second";
+            return level + ", " + time + ".";
         }
 
         /// <summary>Lays a spoken label into its quiet slot, the same in both ears, and refuses words longer than the slot.</summary>
