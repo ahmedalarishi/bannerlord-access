@@ -90,6 +90,30 @@ namespace BannerlordAccess.Tests.Audio
         public const string TickAround = "The tick, around you.";
         public const string TickCloser = "The tick, coming closer.";
 
+        public const string BeaconOnCourse = "On course.";
+        public const string BeaconOffCourse = "Off course.";
+        public const string BeaconRight = "The path is on your right.";
+        public const string BeaconLeft = "The path is on your left.";
+        public const string BeaconBehind = "The path is behind you.";
+        public const string BeaconAgain = "On course, right, left, behind.";
+        public const string BeaconWalkStart = "You turn onto it, and walk on to the target.";
+        public const string BeaconWalkEnd = "Reached.";
+
+        /// <summary>How far away the path's next bend is in the scene of the beacon's three sounds.</summary>
+        public const double BeaconMeters = 12;
+
+        /// <summary>How long each of the beacon's sounds plays after its words, and without them.</summary>
+        public const double BeaconSeconds = 3, BeaconAgainSeconds = 2;
+
+        /// <summary>The beacon's three sounds in the order the scene plays them: the words, and where the path leads.</summary>
+        public static readonly IReadOnlyList<KeyValuePair<string, double>> BeaconParts = new[]
+        {
+            new KeyValuePair<string, double>(BeaconOnCourse, 0),
+            new KeyValuePair<string, double>(BeaconRight, 60),
+            new KeyValuePair<string, double>(BeaconLeft, -60),
+            new KeyValuePair<string, double>(BeaconBehind, 180),
+        };
+
         /// <summary>The two distances of the scene that sets far against behind: the coding's near end and its far end.</summary>
         public const double NearMeters = 2, FarMeters = 60;
 
@@ -127,12 +151,15 @@ namespace BannerlordAccess.Tests.Audio
         public const double ApproachSeconds = 8;
 
         private const double Apart = 0.35;
-        private const double Pause = 0.4;
+
+        /// <summary>The quiet between two parts of a scene.</summary>
+        public const double Pause = 0.4;
 
         public static IReadOnlyList<Audition> All(CueCoding coding)
         {
             CueVersions ping = CueVersions.Build("Ping", CueSounds.Ping, coding);
             CueVersions tock = CueVersions.Build("Tock", CueSounds.Tock, coding);
+            var bank = new CueBank(coding);
             return new[]
             {
                 LeftAndRight(coding, ping),
@@ -147,6 +174,8 @@ namespace BannerlordAccess.Tests.Audio
                 FarOrBehind(coding, ping),
                 CloserWithTheMetersSpoken(coding, ping),
                 PingOrTick(coding, ping, CueVersions.Build("Tick", TickSpec, coding)),
+                TheBeaconsThreeSounds(coding, bank),
+                AWalkWithTheBeacon(coding, bank),
             };
         }
 
@@ -484,6 +513,58 @@ namespace BannerlordAccess.Tests.Audio
             return new Audition(
                 "12 ping or tick",
                 "Which would you rather hear as a cue, the ping or the tick? In which is behind easier to tell from ahead?",
+                scene);
+        }
+
+        private static Audition TheBeaconsThreeSounds(CueCoding coding, CueBank bank)
+        {
+            // Round 108: the path beacon's sounds, each with its meaning said first and
+            // then all four once more without the words. Every sound here is played by
+            // the beacon itself, frame by frame, as the game will play it.
+            var scene = new SoundScene(coding);
+            scene.Say("The path beacon.");
+            scene.Say("It sounds where your path leads.");
+            foreach (KeyValuePair<string, double> part in BeaconParts)
+            {
+                double degrees = part.Value;
+                if (part.Key == BeaconRight || part.Key == BeaconLeft)
+                {
+                    scene.Say(BeaconOffCourse); // a label of its own: two sentences in one label do not fit its slot
+                }
+
+                scene.Say(part.Key);
+                BeaconScript.Add(scene, BeaconSeconds, _ => BeaconScript.Standing(degrees, BeaconMeters), bank);
+                scene.Wait(Pause);
+            }
+
+            scene.Say("Again, without the words.");
+            scene.Say(BeaconAgain);
+            foreach (KeyValuePair<string, double> part in BeaconParts)
+            {
+                double degrees = part.Value;
+                BeaconScript.Add(scene, BeaconAgainSeconds, _ => BeaconScript.Standing(degrees, BeaconMeters), bank);
+                scene.Wait(Pause);
+            }
+
+            return new Audition(
+                "13 the path beacon, its three sounds",
+                "Are the three sounds easy to tell apart: the tick on course, the ping off course, the knock behind?",
+                scene);
+        }
+
+        private static Audition AWalkWithTheBeacon(CueCoding coding, CueBank bank)
+        {
+            // Round 108: the beacon over a scripted walk, with no words while it lasts.
+            BeaconWalk walk = BeaconWalk.Simulate();
+            var scene = new SoundScene(coding);
+            scene.Say("A walk with the path beacon.");
+            scene.Say("Straight on to a bend, where the path turns to the right.");
+            scene.Say(BeaconWalkStart);
+            BeaconScript.Add(scene, walk.Seconds, walk.At, bank);
+            scene.Say(BeaconWalkEnd);
+            return new Audition(
+                "14 a walk with the path beacon",
+                "Can you follow the walk: the bend coming closer, the path going off to the right, and the moment you are on course again?",
                 scene);
         }
 

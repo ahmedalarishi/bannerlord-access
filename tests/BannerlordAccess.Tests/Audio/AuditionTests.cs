@@ -579,6 +579,170 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(Math.Abs(Louder(1, Auditions.Right) - Louder(0, Auditions.Right)) > 3);
         }
 
+        // ---- the path beacon (round 108) ----------------------------------------------------------
+
+        /// <summary>How much louder a stretch is in the right ear than in the left, in decibels.</summary>
+        private static double RightOverLeftDb(float[] stereo, (int From, int To) frames)
+        {
+            return 10 * Math.Log10(Energy(stereo, 1, frames) / Energy(stereo, 0, frames));
+        }
+
+        [Fact]
+        public void The_beacons_scene_plays_the_tick_on_course_the_ping_off_course_and_the_knock_behind()
+        {
+            var bank = new CueBank(Coding);
+            var expected = new[] { CueSounds.TickName, CueSounds.PingName, CueSounds.PingName, CueSounds.TockName };
+            for (int part = 0; part < Auditions.BeaconParts.Count; part++)
+            {
+                double degrees = Auditions.BeaconParts[part].Value;
+                List<BeaconSound> sounds = BeaconScript.Run(
+                    Auditions.BeaconSeconds, _ => BeaconScript.Standing(degrees, Auditions.BeaconMeters), bank);
+
+                Assert.True(sounds.Count >= 6, $"only {sounds.Count} sounds in three seconds at {degrees} degrees");
+                Assert.All(sounds, sound => Assert.Equal(expected[part], sound.Cue));
+                Assert.Equal(0.0, sounds[0].Seconds); // the first comes at once
+            }
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void The_beacons_sounds_reach_the_ears_from_where_the_words_say(int layout)
+        {
+            Audition audition = Named("13");
+            float[] samples = Render(audition, layout);
+
+            Assert.InRange(RightOverLeftDb(samples, audition.Scene.Segment(Auditions.BeaconOnCourse)), -1, 1);
+            Assert.True(RightOverLeftDb(samples, audition.Scene.Segment(Auditions.BeaconRight)) > 6);
+            Assert.True(RightOverLeftDb(samples, audition.Scene.Segment(Auditions.BeaconLeft)) < -6);
+            Assert.InRange(RightOverLeftDb(samples, audition.Scene.Segment(Auditions.BeaconBehind)), -1, 1);
+
+            // Without the words, the same four again: each in its own stretch of the last part.
+            (int from, int _) = audition.Scene.Segment(Auditions.BeaconAgain);
+            int each = (int)Math.Round((Auditions.BeaconAgainSeconds + Auditions.Pause) * SoundScene.Rate);
+            double[] sides = Enumerable.Range(0, 4).Select(part => RightOverLeftDb(samples, (from + part * each, from + (part + 1) * each))).ToArray();
+            Assert.InRange(sides[0], -1, 1);
+            Assert.True(sides[1] > 6);
+            Assert.True(sides[2] < -6);
+            Assert.InRange(sides[3], -1, 1);
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Each_of_the_beacons_three_sounds_reaches_the_ears_at_its_own_pitch(int layout)
+        {
+            // The three cues differ in pitch by far more than a distance moves any of them
+            // (a fifth): on course is the highest, behind the lowest. Each stretch of the
+            // scene has its own cue's pitch as the strongest of the three.
+            Audition audition = Named("13");
+            float[] samples = Render(audition, layout);
+            var bank = new CueBank(Coding);
+            int lowering = Placement.Place(0f, 0f, (float)Auditions.BeaconMeters, Coding).Lowering;
+            var pitches = new[] { CueSounds.TickName, CueSounds.PingName, CueSounds.TockName }
+                .ToDictionary(name => name, name => bank.Cue(name).RecipeAt(lowering).FrequencyHz);
+            Assert.True(Semitones(pitches[CueSounds.PingName], pitches[CueSounds.TickName]) > 8);
+            Assert.True(Semitones(pitches[CueSounds.TockName], pitches[CueSounds.PingName]) > 8);
+
+            string StrongestCue(string label)
+            {
+                (int From, int To) frames = audition.Scene.Segment(label);
+                int first = frames.From + (int)(Onsets(samples, frames)[0] * SoundScene.Rate);
+                short[] sound = Mono(samples, first, (int)(0.06 * SoundScene.Rate));
+                return pitches.OrderByDescending(pitch => CueShapeTests.PowerAt(sound, pitch.Value)).First().Key;
+            }
+
+            Assert.Equal(CueSounds.TickName, StrongestCue(Auditions.BeaconOnCourse));
+            Assert.Equal(CueSounds.PingName, StrongestCue(Auditions.BeaconRight));
+            Assert.Equal(CueSounds.PingName, StrongestCue(Auditions.BeaconLeft));
+            Assert.Equal(CueSounds.TockName, StrongestCue(Auditions.BeaconBehind));
+        }
+
+        [Fact]
+        public void A_walk_with_the_beacon_is_ticks_to_the_bend_a_ping_on_the_right_ticks_again_and_then_silence()
+        {
+            BeaconWalk walk = BeaconWalk.Simulate();
+            List<BeaconSound> sounds = BeaconScript.Run(walk.Seconds, walk.At, new CueBank(Coding));
+
+            // To the bend: on course, and faster and faster.
+            List<BeaconSound> toTheBend = sounds.Where(sound => sound.Seconds <= walk.BendAt).ToList();
+            Assert.True(toTheBend.Count >= 12);
+            Assert.All(toTheBend, sound => Assert.Equal(CueSounds.TickName, sound.Cue));
+            double firstGap = toTheBend[1].Seconds - toTheBend[0].Seconds;
+            double lastGap = toTheBend[toTheBend.Count - 1].Seconds - toTheBend[toTheBend.Count - 2].Seconds;
+            Assert.True(firstGap > 2.5 * lastGap, $"first gap {firstGap:F2} s, last gap {lastGap:F2} s");
+
+            // Past the bend: the path goes off to the right, and the ping says so within a beat.
+            List<BeaconSound> afterTheBend = sounds.Where(sound => sound.Seconds > walk.BendAt).ToList();
+            Assert.Equal(CueSounds.PingName, afterTheBend[0].Cue);
+            Assert.True(afterTheBend[0].Seconds - walk.BendAt < 0.25);
+            Assert.True(afterTheBend[0].Where.Right > 0.9f);
+
+            // While the walker has not turned yet, it stays the ping on the right.
+            Assert.All(
+                afterTheBend.Where(sound => sound.Seconds <= walk.TurnFrom),
+                sound =>
+                {
+                    Assert.Equal(CueSounds.PingName, sound.Cue);
+                    Assert.True(sound.Where.Right > 0.9f);
+                });
+
+            // The turn brings the ping around to the front, never back out again, and then the tick takes over for good.
+            List<BeaconSound> pings = afterTheBend.Where(sound => sound.Cue == CueSounds.PingName).ToList();
+            for (int i = 1; i < pings.Count; i++)
+            {
+                Assert.True(pings[i].Where.Right <= pings[i - 1].Where.Right + 0.01f);
+            }
+
+            int firstTick = afterTheBend.FindIndex(sound => sound.Cue == CueSounds.TickName);
+            Assert.True(firstTick > 0);
+            Assert.True(afterTheBend[firstTick].Seconds > walk.TurnFrom);
+            Assert.True(Math.Abs(afterTheBend[firstTick].Where.Right) <= Math.Sin(PathBeacon.OnCourseDegrees * Math.PI / 180) + 0.01);
+            Assert.All(afterTheBend.Skip(firstTick), sound => Assert.Equal(CueSounds.TickName, sound.Cue));
+
+            // On course is heard at once: within the step of turning the beacon watches for, and the gap it keeps between sounds.
+            double onCourseAt = Enumerable.Range(0, walk.Frames.Count)
+                .Select(frame => (Seconds: (double)frame / BeaconScript.FramesASecond, Moment: walk.Frames[frame]))
+                .First(frame => frame.Seconds > walk.TurnFrom && Math.Abs(BannerlordAccess.Services.NavBearingComposer.SignedAngleDegrees(
+                    frame.Moment.HeadingX, frame.Moment.HeadingY,
+                    BeaconWalk.Target.X - frame.Moment.X, BeaconWalk.Target.Y - frame.Moment.Y)) <= PathBeacon.OnCourseDegrees).Seconds;
+            double atMost = PathBeacon.TurnedDegrees / BeaconWalk.TurnRate + PathBeacon.MinimumGap.TotalSeconds + 2.0 / BeaconScript.FramesASecond;
+            Assert.InRange(afterTheBend[firstTick].Seconds - onCourseAt, 0, atMost);
+
+            // No knock anywhere, nothing after the target is reached, and never two sounds too close together.
+            Assert.DoesNotContain(sounds, sound => sound.Cue == CueSounds.TockName);
+            Assert.DoesNotContain(sounds, sound => sound.Seconds > walk.ReachedAt + 0.02);
+            for (int i = 1; i < sounds.Count; i++)
+            {
+                Assert.True(sounds[i].Seconds - sounds[i - 1].Seconds >= PathBeacon.MinimumGap.TotalSeconds - 1e-9);
+            }
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void The_walk_reaches_the_ears_as_the_beacon_played_it(int layout)
+        {
+            BeaconWalk walk = BeaconWalk.Simulate();
+            List<BeaconSound> sounds = BeaconScript.Run(walk.Seconds, walk.At, new CueBank(Coding));
+            Audition audition = Named("14");
+            float[] samples = Render(audition, layout);
+            (int from, int to) = audition.Scene.Segment(Auditions.BeaconWalkStart);
+            int At(double seconds) => from + (int)Math.Round(seconds * SoundScene.Rate);
+
+            // As many sounds as the beacon played, and each where it played it.
+            Assert.Equal(sounds.Count, Onsets(samples, (from, to)).Count);
+
+            // To the bend both ears alike; between the bend and the turn the right ear has it.
+            Assert.InRange(RightOverLeftDb(samples, (from, At(walk.BendAt))), -1, 1);
+            Assert.True(RightOverLeftDb(samples, (At(walk.BendAt + 0.05), At(walk.TurnFrom))) > 6);
+
+            // Once the target is reached there is nothing but the last sound dying away.
+            double whole = Energy(samples, 0, (from, to)) + Energy(samples, 1, (from, to));
+            (int, int) after = (At(walk.ReachedAt + 0.2), to);
+            Assert.True(Energy(samples, 0, after) + Energy(samples, 1, after) < whole * 1e-6);
+        }
+
         [Fact]
         public void A_scene_renders_the_same_every_time()
         {
