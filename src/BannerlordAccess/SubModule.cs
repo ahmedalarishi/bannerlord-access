@@ -158,7 +158,16 @@ namespace BannerlordAccess
                 // F11 press and not before. The timer is the watchdog's: the mixer has a
                 // thread of its own, so a game that stops ticking must have its device
                 // paused from outside the game's thread.
-                var soundDevice = new Abstractions.Adapters.OpenAlDevice(moduleBinDirectory, Log, Path.Combine(moduleRoot, "Logs"));
+                // How it renders is the option "Sound rendering", read here once: a device
+                // renders one way for as long as it is open (round 111).
+                string rendering = store.Get(ModOptions.SoundRendering);
+                if (rendering != ModOptions.SoundRendering.DefaultValue)
+                {
+                    Log.Info($"Sound rendering: {rendering} (SoundRendering in settings.txt).");
+                }
+
+                var soundDevice = new Abstractions.Adapters.OpenAlDevice(
+                    moduleBinDirectory, Log, Path.Combine(moduleRoot, "Logs"), Audio.SoundRendering.Layout(rendering));
                 _soundCheck = new Audio.SoundCheck(
                     soundDevice,
                     _screenReader,

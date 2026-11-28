@@ -43,6 +43,9 @@ namespace BannerlordAccess.Services
 
         public const string BeaconBehindSoundKey = "PathBeaconBehindSound";
 
+        /// <summary>Which rendering the mod's sounds get: Library, HeadModel or Stereo (round 111; read when the game starts).</summary>
+        public const string SoundRenderingKey = "SoundRendering";
+
         /// <summary>How far one press of Left or Right turns the player in a scene, in whole degrees (round 111).</summary>
         public const string ArrowTurnStepKey = "ArrowTurnStepDegrees";
 
@@ -196,6 +199,7 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# LogAttackTiming: true writes a line into the log for each attack of an enemy near you, with its wind-up and swing times.");
             builder.AppendLine("# PathBeacon: true starts with the path beacon on. Ctrl plus M in a scene switches it and writes this line.");
             builder.AppendLine("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound: Tick, Ping or Tock, the sound the path beacon plays.");
+            builder.AppendLine("# SoundRendering: Library (headphones, the sound library's ear data), HeadModel (headphones, the mod's own) or Stereo (speakers). Read when the game starts.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
             builder.AppendLine("# ArrowTurnStepDegrees, ArrowTurnDegreesPerSecond: how far one press of Left or Right turns you in a scene, and how fast it turns you while held.");
             builder.AppendLine("# The mod's options screen (Ctrl plus F11 in the game) changes these lines; a hand edit works too.");

@@ -87,16 +87,30 @@ namespace BannerlordAccess.Abstractions.Adapters
         private AudioDeviceReport? _report;
         private bool _voicesBusyLogged;
 
-        /// <summary>The default sound output, binaural: the main path for headphones.</summary>
+        /// <summary>The default sound output. Binaural with the library's ear data unless another layout is asked for.</summary>
         /// <param name="nativeDirectory">Where the library file lies.</param>
         /// <param name="log">The mod's log.</param>
         /// <param name="stateDirectory">
         /// A folder the mod may write into: the settings file for the library and the
         /// library's own log go there. Left out, they go beside the library file.
         /// </param>
-        public OpenAlDevice(string nativeDirectory, LogService log, string? stateDirectory = null)
-            : this(nativeDirectory, stateDirectory, log, intoMemory: false, RenderLayout.Binaural, DefaultVoices)
+        /// <param name="layout">
+        /// How it renders (round 111, the option "Sound rendering"): for headphones with
+        /// the library's ear data or with the mod's own, or plain stereo for speakers.
+        /// </param>
+        public OpenAlDevice(string nativeDirectory, LogService log, string? stateDirectory = null, RenderLayout layout = RenderLayout.Binaural)
+            : this(nativeDirectory, stateDirectory, log, intoMemory: false, ForListening(layout), DefaultVoices)
         {
+        }
+
+        private static RenderLayout ForListening(RenderLayout layout)
+        {
+            if (layout == RenderLayout.AllDirections)
+            {
+                throw new ArgumentException("The layout that keeps every direction apart is for rendering into memory, not for a sound output.", nameof(layout));
+            }
+
+            return layout;
         }
 
         private OpenAlDevice(string nativeDirectory, string? stateDirectory, LogService log, bool intoMemory, RenderLayout layout, int maxVoices)
@@ -584,8 +598,10 @@ namespace BannerlordAccess.Abstractions.Adapters
 
                 notes.AddRange(VariablesFoundOnThisMachine());
                 ReadBackFromTheLibrarysLog(notes, warnings);
+                bool ownEarData = binaural && string.Equals(
+                    Text(alcGetString(_device, ALC_HRTF_SPECIFIER_SOFT)), EarDataFile.Name, StringComparison.Ordinal);
                 string rendering = binaural
-                    ? "binaural"
+                    ? (ownEarData ? "binaural with the mod's own head model" : "binaural")
                     : _intoMemory && _layout == RenderLayout.AllDirections ? "all directions" : RenderingWord(mode);
                 return new AudioDeviceReport(deviceName, version, rendering, rate, refresh, openMilliseconds, notes, warnings);
             }

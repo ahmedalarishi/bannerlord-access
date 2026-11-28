@@ -133,6 +133,20 @@ namespace BannerlordAccess.Services
             ModSettings.BeaconBehindSoundKey, "Behind sound", Audio.PathBeacon.BehindCue,
             "What the path beacon plays while the path lies behind you.");
 
+        public static readonly ModOption SoundRendering = Choice(
+            ModSettings.SoundRenderingKey, Sound, "Sound rendering",
+            "How the mod's sounds are placed around you. The sound library's ear data is the most lifelike. "
+            + "The mod's own head model is simpler: left and right differ more when a sound is only a little to one side. "
+            + "Plain stereo is for speakers. F11 says which one is on.",
+            new[]
+            {
+                new ModOptionChoice(Audio.SoundRendering.Library, "headphones, the sound library's ear data"),
+                new ModOptionChoice(Audio.SoundRendering.HeadModel, "headphones, the mod's own head model"),
+                new ModOptionChoice(Audio.SoundRendering.Stereo, "speakers, plain stereo"),
+            },
+            Audio.SoundRendering.Library,
+            AtTheNextStart);
+
         public static readonly ModOption StartInFirstPerson = Switch(
             ModSettings.StartInFirstPersonKey, Scenes, "Start in first person",
             "The game starts every session in third person, where it hears from the camera behind your character. "
@@ -167,7 +181,7 @@ namespace BannerlordAccess.Services
         /// <summary>Every option, in the order of the options screen.</summary>
         public static readonly IReadOnlyList<ModOption> All = new[]
         {
-            PathBeacon, BeaconOnCourseSound, BeaconOffCourseSound, BeaconBehindSound,
+            PathBeacon, BeaconOnCourseSound, BeaconOffCourseSound, BeaconBehindSound, SoundRendering,
             StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
             BoardGameRepeatsMoves,
             AttackTimingLog,

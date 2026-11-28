@@ -98,7 +98,8 @@ namespace BannerlordAccess.Tests.Audio
             var sink = new FakeLogSink();
             using (Open(RenderLayout.BinauralHeadModel, sink, out AudioDeviceReport report))
             {
-                Assert.Equal("binaural", report.Rendering);
+                // The report names the mod's own ear data, so that the sound check's line says which rendering is on.
+                Assert.Equal("binaural with the mod's own head model", report.Rendering);
                 Assert.Contains("ear data '" + EarDataFile.Name + "'", report.Notes);
                 Assert.Empty(report.Warnings);
                 Assert.DoesNotContain(sink.Entries, entry => entry.Level == LogLevel.Warning || entry.Level == LogLevel.Error);

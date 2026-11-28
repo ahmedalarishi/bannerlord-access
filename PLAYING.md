@@ -1036,6 +1036,12 @@ The options, section by section:
   - On course sound, Off course sound, Behind sound: which of the mod's three cue
     sounds the path beacon plays for each: the tick, the ping or the knock. They start
     as tick, tick and knock.
+  - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
+    sound library's ear data" is the most lifelike, and what the mod started with.
+    "Headphones, the mod's own head model" is simpler: left and right differ more when
+    a sound is only a little to one side. "Speakers, plain stereo" is for speakers. A
+    change takes hold the next time the game starts. F11 then says which one is on:
+    "binaural", "binaural with the mod's own head model" or "stereo".
 - **Scenes**
   - Start in first person: off at first. The game starts every session in third
     person and has no option of its own for it. With this on, the mod switches to
