@@ -43,6 +43,12 @@ namespace BannerlordAccess.Services
 
         public const string BeaconBehindSoundKey = "PathBeaconBehindSound";
 
+        /// <summary>How far one press of Left or Right turns the player in a scene, in whole degrees (round 111).</summary>
+        public const string ArrowTurnStepKey = "ArrowTurnStepDegrees";
+
+        /// <summary>How fast the player turns while Left or Right is held in a scene, in whole degrees a second (round 111).</summary>
+        public const string ArrowTurnRateKey = "ArrowTurnDegreesPerSecond";
+
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -191,6 +197,7 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# PathBeacon: true starts with the path beacon on. Ctrl plus M in a scene switches it and writes this line.");
             builder.AppendLine("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound: Tick, Ping or Tock, the sound the path beacon plays.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
+            builder.AppendLine("# ArrowTurnStepDegrees, ArrowTurnDegreesPerSecond: how far one press of Left or Right turns you in a scene, and how fast it turns you while held.");
             builder.AppendLine("# The mod's options screen (Ctrl plus F11 in the game) changes these lines; a hand edit works too.");
             foreach (KeyValuePair<string, string> entry in _values)
             {

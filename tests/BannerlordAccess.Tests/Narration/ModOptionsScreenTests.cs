@@ -543,6 +543,20 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void LeftAndRightChooseTheArrowTurn_InDegrees_AndNoSoundIsPlayed()
+        {
+            Open();
+            GoTo("Arrow turn, one press");
+            Assert.StartsWith("Arrow turn, one press: 15 degrees", LastSpoken);
+
+            Press(Key.Right);
+
+            Assert.Equal("Arrow turn, one press: 20 degrees.", LastSpoken);
+            Assert.Equal("20", _store.Get(ModOptions.ArrowTurnStep));
+            Assert.Empty(_previews);
+        }
+
+        [Fact]
         public void SpaceOnAChoice_SaysHowToChangeIt_AndChangesNothing()
         {
             Open();

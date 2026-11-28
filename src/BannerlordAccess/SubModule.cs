@@ -41,6 +41,7 @@ namespace BannerlordAccess
         private ModOptionsScreen? _modOptions;
         private ModOptionsHotkeys? _modOptionsHotkeys;
         private readonly FirstPersonStart _firstPersonStart = new FirstPersonStart();
+        private readonly ArrowTurn _arrowTurn = new ArrowTurn();
         private System.Threading.Timer? _soundWatchdogTimer;
         private bool _soundCheckAtStart;
         private bool _quizAtStart;
@@ -101,6 +102,7 @@ namespace BannerlordAccess
                     Log);
                 _settings = store;
                 _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
+                _arrowTurn.Use(store.Get(ModOptions.ArrowTurnStep), store.Get(ModOptions.ArrowTurnRate));
                 if (store.IsOn(ModOptions.AttackTimingLog))
                 {
                     Log.Info("Attack timing is being logged (LogAttackTiming in settings.txt).");
@@ -340,7 +342,8 @@ namespace BannerlordAccess
                     settings != null && settings.IsOn(ModOptions.AttackTimingLog),
                     _pathBeacon,
                     _firstPersonStart,
-                    () => settings != null && settings.IsOn(ModOptions.StartInFirstPerson)));
+                    () => settings != null && settings.IsOn(ModOptions.StartInFirstPerson),
+                    _arrowTurn));
                 Log.Info("Mission behavior attached.");
             }
             catch (Exception exception)
@@ -543,6 +546,10 @@ namespace BannerlordAccess
             else if (option == ModOptions.FleetRefusalInScenes)
             {
                 _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
+            }
+            else if (option == ModOptions.ArrowTurnStep || option == ModOptions.ArrowTurnRate)
+            {
+                _arrowTurn.Use(store.Get(ModOptions.ArrowTurnStep), store.Get(ModOptions.ArrowTurnRate));
             }
         }
 

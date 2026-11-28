@@ -201,8 +201,9 @@ Directions are relative to where you face: "straight ahead", "slightly left, 10 
 
 ## Missions: looking around
 
-- Arrow keys: turn the view in steps, 15 degrees horizontally and 5 vertically. Hold an arrow to keep turning smoothly.
+- Arrow keys: turn the view in steps, 15 degrees horizontally and 5 vertically. Hold an arrow to keep turning smoothly, 60 degrees a second to the sides.
 - Shift plus arrows: fine steps, 5 degrees horizontally and 1 vertically, for precise aiming.
+- How far one press of Left or Right turns you, and how fast you turn while one is held, are yours to choose on the mod's options screen (Ctrl plus F11): "Arrow turn, one press" from 5 to 45 degrees, and "Arrow turn, held" from 30 to 180 degrees a second. With Shift it is always a third of what you chose.
 - Ctrl plus any arrow: level the view and announce "View leveled."
 - Vertical changes announce your pitch, for example "Up 10 degrees." That number is how you aim ranged shots at distance.
 
@@ -1040,6 +1041,11 @@ The options, section by section:
     person and has no option of its own for it. With this on, the mod switches to
     first person once, as the first scene of a session begins, and says "First person
     view." R still switches at any time.
+  - Arrow turn, one press: how far one press of Left or Right turns you in a scene,
+    from 5 to 45 degrees. It starts at 15.
+  - Arrow turn, held: how fast you turn while Left or Right is held, from 30 to 180
+    degrees a second. It starts at 60. With Shift held, both are a third of what you
+    chose.
   - Fleet key message in scenes: off at first. On, the game's line about the fleet
     menu is spoken again when U is pressed in a scene.
 - **Speech**

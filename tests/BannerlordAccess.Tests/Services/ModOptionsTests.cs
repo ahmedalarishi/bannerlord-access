@@ -84,6 +84,26 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void TheArrowTurnOptionsAreDegrees_AndStartAsTheKeysAlwaysTurned()
+        {
+            Assert.Equal(ArrowTurn.DefaultStepDegrees, ModOptions.ArrowTurnStep.DefaultValue);
+            Assert.Equal(ArrowTurn.DefaultRateDegrees, ModOptions.ArrowTurnRate.DefaultValue);
+            Assert.Equal("15 degrees", ModOptions.ArrowTurnStep.WordsFor("15"));
+            Assert.Equal("60 degrees a second", ModOptions.ArrowTurnRate.WordsFor("60"));
+            Assert.All(new[] { ModOptions.ArrowTurnStep, ModOptions.ArrowTurnRate }, option =>
+            {
+                Assert.False(option.IsSwitch);
+                Assert.False(option.PreviewsSound);
+                Assert.Null(option.TakesEffect); // it holds at the next press
+                Assert.Equal(ModOptions.Scenes, option.Section);
+                // From small to large, so that Right always means more.
+                int[] degrees = option.Choices.Select(choice => int.Parse(choice.Value)).ToArray();
+                Assert.Equal(degrees.OrderBy(value => value), degrees);
+                Assert.True(degrees.Length >= 4);
+            });
+        }
+
+        [Fact]
         public void TheCueSoundsHaveSpokenWords()
         {
             Assert.Equal("tick", CueSounds.SpokenWord(CueSounds.TickName));
@@ -100,6 +120,8 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(ModSettings.SpeakFleetRefusalInScenesKey, ModOptions.FleetRefusalInScenes.Key);
             Assert.Equal(ModSettings.BoardGameRepeatsMovesKey, ModOptions.BoardGameRepeatsMoves.Key);
             Assert.Equal(ModSettings.LogAttackTimingKey, ModOptions.AttackTimingLog.Key);
+            Assert.Equal(ModSettings.ArrowTurnStepKey, ModOptions.ArrowTurnStep.Key);
+            Assert.Equal(ModSettings.ArrowTurnRateKey, ModOptions.ArrowTurnRate.Key);
         }
 
         [Fact]

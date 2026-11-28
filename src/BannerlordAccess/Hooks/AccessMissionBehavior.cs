@@ -28,16 +28,14 @@ namespace BannerlordAccess.Hooks
     {
         private const float ArrivalCheckIntervalSeconds = 0.5f;
         private const float HintWindowSeconds = 5f;
-        private const float TurnStepRadians = 0.2617994f;      // 15 degrees per press
+        // Left and Right: how far and how fast is the player's choice since round 111
+        // (Services/ArrowTurn; fifteen degrees a press and sixty a second until then).
         private const float TiltStepRadians = 0.0872665f;      // 5 degrees per press
-        private const float FineTurnStepRadians = 0.0872665f;  // Shift: 5 degrees
         private const float FineTiltStepRadians = 0.0174533f;  // Shift: 1 degree
 
         // Holding an arrow keeps turning after the initial step (user request round 6).
         private const float HoldDelaySeconds = 0.35f;
-        private const float TurnRatePerSecond = 1.0471976f;      // 60 deg/s held
         private const float TiltRatePerSecond = 0.3490659f;      // 20 deg/s held
-        private const float FineTurnRatePerSecond = 0.3490659f;  // Shift held: 20 deg/s
         private const float FineTiltRatePerSecond = 0.0872665f;  // Shift held: 5 deg/s
 
         private const float PickupReachMeters = 3f;
@@ -116,10 +114,13 @@ namespace BannerlordAccess.Hooks
         /// <param name="beacon">The path beacon, or none.</param>
         /// <param name="firstPersonStart">The session's rule for starting in first person; it was told that this scene begins.</param>
         /// <param name="startInFirstPerson">The option StartInFirstPerson, as it is now.</param>
+        /// <param name="arrowTurn">How far and how fast Left and Right turn the player: the options' two rows, read at every press.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, Func<bool> narrationContextActive, bool logAttackTiming = false,
-            PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null)
+            PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
+            ArrowTurn? arrowTurn = null)
         {
+            _arrowTurn = arrowTurn ?? new ArrowTurn();
             _screenReader = screenReader;
             _log = log;
             _narrationContextActive = narrationContextActive;
@@ -131,6 +132,7 @@ namespace BannerlordAccess.Hooks
             _startInFirstPerson = startInFirstPerson;
         }
 
+        private readonly ArrowTurn _arrowTurn;
         private readonly FirstPersonStart? _firstPersonStart;
         private readonly Func<bool>? _startInFirstPerson;
 
@@ -1126,9 +1128,9 @@ namespace BannerlordAccess.Hooks
                 return;
             }
 
-            float turnStep = shiftHeld ? FineTurnStepRadians : TurnStepRadians;
+            float turnStep = shiftHeld ? _arrowTurn.FineStepRadians : _arrowTurn.StepRadians;
             float tiltStep = shiftHeld ? FineTiltStepRadians : TiltStepRadians;
-            float turnRate = shiftHeld ? FineTurnRatePerSecond : TurnRatePerSecond;
+            float turnRate = shiftHeld ? _arrowTurn.FineRateRadiansPerSecond : _arrowTurn.RateRadiansPerSecond;
             float tiltRate = shiftHeld ? FineTiltRatePerSecond : TiltRatePerSecond;
 
             // The game's bearing DECREASES turning right: MissionScreen applies mouse-right

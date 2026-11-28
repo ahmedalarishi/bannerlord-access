@@ -139,6 +139,17 @@ namespace BannerlordAccess.Services
             + "With this on, the mod switches to first person in the first scene of a session. R still switches at any time.",
             InTheNextScene);
 
+        public static readonly ModOption ArrowTurnStep = Choice(
+            ModSettings.ArrowTurnStepKey, Scenes, "Arrow turn, one press",
+            "How far one press of Left or Right turns you in a scene. With Shift held it is a third of this. "
+            + "The path beacon's on course zone is twenty degrees wide, so a bigger step can jump over it.",
+            Degrees(" degrees", 5, 10, 15, 20, 30, 45), ArrowTurn.DefaultStepDegrees);
+
+        public static readonly ModOption ArrowTurnRate = Choice(
+            ModSettings.ArrowTurnRateKey, Scenes, "Arrow turn, held",
+            "How fast you turn in a scene while Left or Right is held. With Shift held it is a third of this.",
+            Degrees(" degrees a second", 30, 45, 60, 90, 120, 180), ArrowTurn.DefaultRateDegrees);
+
         public static readonly ModOption FleetRefusalInScenes = Switch(
             ModSettings.SpeakFleetRefusalInScenesKey, Scenes, "Fleet key message in scenes",
             "The game answers the U key in a scene with a line about the fleet menu. Off, the mod leaves that line unspoken.");
@@ -157,7 +168,7 @@ namespace BannerlordAccess.Services
         public static readonly IReadOnlyList<ModOption> All = new[]
         {
             PathBeacon, BeaconOnCourseSound, BeaconOffCourseSound, BeaconBehindSound,
-            StartInFirstPerson, FleetRefusalInScenes,
+            StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
             BoardGameRepeatsMoves,
             AttackTimingLog,
         };
@@ -165,6 +176,23 @@ namespace BannerlordAccess.Services
         private static ModOption Switch(string key, string section, string label, string explanation, string? takesEffect = null)
         {
             return new ModOption(key, section, label, explanation, OffOrOn, "false", isSwitch: true, takesEffect: takesEffect);
+        }
+
+        private static ModOption Choice(
+            string key, string section, string label, string explanation, IReadOnlyList<ModOptionChoice> choices, string defaultValue,
+            string? takesEffect = null)
+        {
+            return new ModOption(key, section, label, explanation, choices, defaultValue, takesEffect: takesEffect);
+        }
+
+        /// <summary>Choices that are whole numbers of degrees, said with their unit.</summary>
+        private static IReadOnlyList<ModOptionChoice> Degrees(string unit, params int[] values)
+        {
+            return values
+                .Select(value => new ModOptionChoice(
+                    value.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    value.ToString(System.Globalization.CultureInfo.InvariantCulture) + unit))
+                .ToArray();
         }
 
         private static ModOption CueChoice(string key, string label, string defaultCue, string explanation)
