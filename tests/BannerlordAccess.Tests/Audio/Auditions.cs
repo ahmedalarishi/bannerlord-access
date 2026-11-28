@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions;
+using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Audio;
 
 namespace BannerlordAccess.Tests.Audio
@@ -20,6 +22,35 @@ namespace BannerlordAccess.Tests.Audio
         public string Question { get; }
 
         public SoundScene Scene { get; }
+    }
+
+    /// <summary>
+    /// One scene in two renderings, back to back in one file (round 104): a listener
+    /// compares the two without being told which is which. The file says only "Way
+    /// one." and "Way two."; which rendering each one is stands in a text file of its
+    /// own, for after the listening.
+    /// </summary>
+    internal sealed class Comparison
+    {
+        public Comparison(string fileName, string question, string key, params KeyValuePair<RenderLayout, SoundScene>[] parts)
+        {
+            FileName = fileName;
+            Question = question;
+            Key = key;
+            Parts = parts;
+        }
+
+        public string FileName { get; }
+
+        public string Question { get; }
+
+        /// <summary>Which rendering each way is. Not spoken in the file and not written into the list of files.</summary>
+        public string Key { get; }
+
+        public IReadOnlyList<KeyValuePair<RenderLayout, SoundScene>> Parts { get; }
+
+        /// <summary>The whole file's length: each part is rendered with the scene's short tail.</summary>
+        public double Seconds => Parts.Sum(part => part.Value.Seconds + SoundScene.TailSeconds);
     }
 
     /// <summary>
@@ -43,6 +74,11 @@ namespace BannerlordAccess.Tests.Audio
         public const string GoingAway = "Going away, from two meters to sixty.";
         public const string TurnRight = "A sound ahead of you. You turn to the right, once around.";
         public const string TurnLeft = "Now you turn to the left, once around.";
+        public const string AheadRight = "Ahead and to the right.";
+        public const string BehindRight = "Behind and to the right.";
+        public const string FirstWay = "Way one.";
+        public const string SecondWay = "Way two.";
+        public const string DiagonalThenSide = "Ahead and to the right, then right, taking turns.";
         public const string NearAhead = "Near, ahead.";
         public const string FarAhead = "Far, ahead.";
         public const string NearBehind = "Near, behind.";
@@ -76,6 +112,56 @@ namespace BannerlordAccess.Tests.Audio
             };
         }
 
+        /// <summary>The comparisons: one scene in two renderings each, for a listener who is not told which is which.</summary>
+        public static IReadOnlyList<Comparison> Comparisons(CueCoding coding)
+        {
+            CueVersions ping = CueVersions.Build("Ping", CueSounds.Ping, coding);
+            return new[] { DiagonalAgainstSide(coding, ping) };
+        }
+
+        /// <summary>
+        /// The pair of directions that is harder than the rest (round 103): ahead
+        /// and to the right against straight to the right, with behind and to the right
+        /// beside them. First through the sound library's own ear data, then through the
+        /// mod's own head model.
+        /// </summary>
+        private static Comparison DiagonalAgainstSide(CueCoding coding, CueVersions ping)
+        {
+            SoundScene Part(string way)
+            {
+                var scene = new SoundScene(coding);
+                scene.Say(way);
+                foreach (KeyValuePair<string, double> direction in new[]
+                {
+                    new KeyValuePair<string, double>(AheadRight, 45),
+                    new KeyValuePair<string, double>(Right, 90),
+                    new KeyValuePair<string, double>(BehindRight, 135),
+                })
+                {
+                    scene.Say(direction.Key);
+                    scene.Cues(ping, Spot.At(direction.Value, 5), 3, Apart);
+                    scene.Wait(Pause);
+                }
+
+                scene.Say(DiagonalThenSide);
+                for (int i = 0; i < 4; i++)
+                {
+                    scene.Cues(ping, Spot.At(45, 5), 1, 0.5);
+                    scene.Cues(ping, Spot.At(90, 5), 1, 0.5);
+                }
+
+                scene.Wait(Pause);
+                return scene;
+            }
+
+            return new Comparison(
+                "ahead-right against right, two ways",
+                "In which way is \"ahead and to the right\" easier to tell from \"right\": way one, way two, or neither?",
+                "Way one: the sound library's own ear data, as in the \"binaural\" folder. Way two: the mod's own head model, as in the \"head model\" folder.",
+                new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.Binaural, Part(FirstWay)),
+                new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.BinauralHeadModel, Part(SecondWay)));
+        }
+
         private static Audition LeftAndRight(CueCoding coding, CueVersions ping)
         {
             var scene = new SoundScene(coding);
@@ -101,9 +187,9 @@ namespace BannerlordAccess.Tests.Audio
             var directions = new[]
             {
                 new KeyValuePair<string, double>(Ahead, 0),
-                new KeyValuePair<string, double>("Ahead and to the right.", 45),
+                new KeyValuePair<string, double>(AheadRight, 45),
                 new KeyValuePair<string, double>(Right, 90),
-                new KeyValuePair<string, double>("Behind and to the right.", 135),
+                new KeyValuePair<string, double>(BehindRight, 135),
                 new KeyValuePair<string, double>(Behind, 180),
                 new KeyValuePair<string, double>("Behind and to the left.", 225),
                 new KeyValuePair<string, double>(Left, 270),

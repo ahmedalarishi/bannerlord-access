@@ -287,6 +287,11 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
   directions, ahead and behind, above and below, near and far, a turn), then two kinds of
   sound, a crowd, a steady tone going around, where a click would be heard first, and
   far against behind, the two signs that could be mistaken for each other.
+- A `compare` folder holds scenes played two ways back to back in one file, for a
+  listener who is not told which rendering is which: the file says only "Way one." and
+  "Way two.", and `which is which.txt` beside it has the answer for afterwards. The
+  first one sets "ahead and to the right" against "right", the pair that is the
+  hardest.
 - The files are the very scenes `AuditionTests` measures. The script runs those tests
   and writes the files from the same renderings, so nothing reaches a listener that was
   not first held to its numbers.

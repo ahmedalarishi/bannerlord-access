@@ -42,6 +42,14 @@ namespace BannerlordAccess.Tests.Audio
 
         private static readonly CueVersions Ping = CueVersions.Build("Ping", CueSounds.Ping, Coding);
         private static readonly CueVersions Tock = CueVersions.Build("Tock", CueSounds.Tock, Coding);
+        private static readonly IReadOnlyList<Comparison> Compared = Auditions.Comparisons(Coding);
+
+        /// <summary>One part of a comparison as its own rendering renders it.</summary>
+        private static float[] Render(Comparison comparison, int part)
+        {
+            KeyValuePair<RenderLayout, SoundScene> chosen = comparison.Parts[part];
+            return Rendered.GetOrAdd(comparison.FileName + "|part " + part, _ => chosen.Value.Render(chosen.Key));
+        }
 
         private static Audition Named(string start) => All.Single(audition => audition.FileName.StartsWith(start, StringComparison.Ordinal));
 
@@ -370,6 +378,64 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void A_comparison_plays_one_scene_in_two_renderings_and_does_not_say_which()
+        {
+            foreach (Comparison comparison in Compared)
+            {
+                Assert.Equal(2, comparison.Parts.Count);
+                Assert.NotEqual(comparison.Parts[0].Key, comparison.Parts[1].Key);
+
+                // The same scene twice: the same labels after the first, at the same times.
+                IReadOnlyList<SceneLabel> first = comparison.Parts[0].Value.Labels, second = comparison.Parts[1].Value.Labels;
+                Assert.Equal(Auditions.FirstWay, first[0].Text);
+                Assert.Equal(Auditions.SecondWay, second[0].Text);
+                Assert.Equal(first.Skip(1).Select(label => label.Text), second.Skip(1).Select(label => label.Text));
+                Assert.Equal(comparison.Parts[0].Value.Seconds, comparison.Parts[1].Value.Seconds, 6);
+
+                // Neither the file's name, nor its question, nor a spoken label gives the renderings away.
+                string heard = comparison.FileName + " " + comparison.Question + " " + string.Join(" ", first.Concat(second).Select(label => label.Text));
+                foreach (string word in new[] { "binaural", "head model", "library", "ear data" })
+                {
+                    Assert.DoesNotContain(word, heard, StringComparison.OrdinalIgnoreCase);
+                }
+
+                Assert.Contains("head model", comparison.Key);
+            }
+        }
+
+        [Fact]
+        public void The_two_ways_of_a_comparison_differ_where_the_measurements_say_they_do()
+        {
+            // The comparison exists because of one measured difference (round 103): from
+            // the diagonal to the side, the mod's own head model makes the nearer ear
+            // louder and earlier together, and the library's ear data makes this cue's
+            // level difference smaller. If both parts were rendered the same way by
+            // mistake, this fails.
+            Comparison comparison = Compared.Single(c => c.FileName.StartsWith("ahead-right", StringComparison.Ordinal));
+            int cue = (int)((CueSounds.Ping.Milliseconds + 3) * SoundScene.Rate / 1000);
+
+            double Louder(int part, string label)
+            {
+                int from = comparison.Parts[part].Value.Segment(label).From;
+                return EarDifference.LevelDb(Render(comparison, part), from, from + cue);
+            }
+
+            double Earlier(int part, string label)
+            {
+                int from = comparison.Parts[part].Value.Segment(label).From;
+                return EarDifference.LeadMicroseconds(Render(comparison, part), from, from + cue, SoundScene.Rate);
+            }
+
+            // The mod's own model, way two: both signs grow from the diagonal to the side.
+            Assert.True(Louder(1, Auditions.Right) > Louder(1, Auditions.AheadRight) + 2, $"head model: {Louder(1, Auditions.AheadRight):F1} dB then {Louder(1, Auditions.Right):F1} dB");
+            Assert.True(Earlier(1, Auditions.Right) > Earlier(1, Auditions.AheadRight) + 100);
+
+            // Both ways put the sound on the right, and they are not the same rendering.
+            Assert.True(Louder(0, Auditions.Right) > 3 && Louder(0, Auditions.AheadRight) > 3);
+            Assert.True(Math.Abs(Louder(1, Auditions.Right) - Louder(0, Auditions.Right)) > 3);
+        }
+
+        [Fact]
         public void A_scene_renders_the_same_every_time()
         {
             Audition audition = Named("02");
@@ -449,7 +515,10 @@ namespace BannerlordAccess.Tests.Audio
             index.AppendLine();
 
             Dictionary<string, float[]> spoken = SpokenLabels.Speak(
-                All.SelectMany(audition => audition.Scene.Labels).Select(label => label.Text), out string voiceName);
+                All.SelectMany(audition => audition.Scene.Labels)
+                    .Concat(Compared.SelectMany(comparison => comparison.Parts).SelectMany(part => part.Value.Labels))
+                    .Select(label => label.Text),
+                out string voiceName);
 
             foreach (KeyValuePair<string, RenderLayout> rendering in Renderings)
             {
@@ -478,6 +547,42 @@ namespace BannerlordAccess.Tests.Audio
 
                 index.AppendLine();
             }
+
+            // The comparisons: each scene in two renderings, back to back in one file.
+            string compareInto = Path.Combine(folder!, "compare");
+            Directory.CreateDirectory(compareInto);
+            var keys = new StringBuilder();
+            keys.AppendLine("Which way is which in the comparison files. Read this after listening.");
+            keys.AppendLine();
+            index.AppendLine("The folder \"compare\" holds one scene played two ways, back to back in one file.");
+            index.AppendLine("The file says only \"Way one.\" and \"Way two.\"; which is which stands in \"which is which.txt\" beside it.");
+            index.AppendLine();
+            foreach (Comparison comparison in Compared)
+            {
+                var whole = new List<float>();
+                index.AppendLine($"compare\\{comparison.FileName}.wav ({comparison.Seconds:F0} seconds)");
+                index.AppendLine("  To judge: " + comparison.Question);
+                for (int part = 0; part < comparison.Parts.Count; part++)
+                {
+                    float[] samples = (float[])Render(comparison, part).Clone();
+                    double startsAt = whole.Count / 2.0 / SoundScene.Rate;
+                    foreach (SceneLabel label in comparison.Parts[part].Value.Labels)
+                    {
+                        LayIn(samples, spoken[label.Text], label);
+                        int at = (int)(startsAt + label.StartSeconds);
+                        index.AppendLine($"  At {at / 60}:{at % 60:D2}: {label.Text}");
+                    }
+
+                    whole.AddRange(samples);
+                }
+
+                WaveFile.Write(Path.Combine(compareInto, comparison.FileName + ".wav"), whole.ToArray(), channels: 2, sampleRate: SoundScene.Rate);
+                keys.AppendLine($"{comparison.FileName}.wav");
+                keys.AppendLine("  " + comparison.Key);
+                index.AppendLine();
+            }
+
+            File.WriteAllText(Path.Combine(compareInto, "which is which.txt"), keys.ToString(), new UTF8Encoding(false));
 
             index.AppendLine($"The labels are spoken by the Windows voice \"{voiceName}\". The cue sounds are made by the mod's own code.");
 

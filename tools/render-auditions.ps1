@@ -10,6 +10,7 @@
         <Into>\binaural\     for headphones, with the sound library's own ear data
         <Into>\head model\   for headphones, with the mod's own head model
         <Into>\stereo\       the same scenes as plain left and right
+        <Into>\compare\      one scene played two ways in one file, not saying which is which
         <Into>\index.txt     what each file holds and what to judge in it
 
     Each file says in words what comes next ("Ahead.", "Behind.") and then plays it. The

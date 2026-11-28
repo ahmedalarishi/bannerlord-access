@@ -98,7 +98,8 @@ namespace BannerlordAccess.Tests.Audio
     {
         public const int Rate = OpenAlDevice.RenderRate;
 
-        private const double TailSeconds = 0.25;
+        /// <summary>The quiet stretch every rendered scene ends with.</summary>
+        public const double TailSeconds = 0.25;
 
         private readonly List<KeyValuePair<double, Action<SceneRun>>> _events = new List<KeyValuePair<double, Action<SceneRun>>>();
         private readonly List<SceneLabel> _labels = new List<SceneLabel>();
