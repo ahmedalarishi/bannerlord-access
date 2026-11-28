@@ -65,6 +65,22 @@ namespace BannerlordAccess.Audio
         public const string TickName = "Tick";
 
         /// <summary>Every cue, with its name.</summary>
+        /// <summary>
+        /// The word a player hears for a cue sound, wherever one is named: the hearing
+        /// quiz's Sound row, the options screen. The names above are the mod's own, for
+        /// code, settings and logs.
+        /// </summary>
+        public static string SpokenWord(string name)
+        {
+            switch (name)
+            {
+                case PingName: return "ping";
+                case TockName: return "knock";
+                case TickName: return "tick";
+                default: return name;
+            }
+        }
+
         public static IReadOnlyList<KeyValuePair<string, CueSpec>> All => new[]
         {
             new KeyValuePair<string, CueSpec>(PingName, Ping),

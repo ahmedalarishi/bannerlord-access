@@ -50,9 +50,9 @@ namespace BannerlordAccess.Audio
         /// <summary>The sounds the quiz offers: the word it says for each, and the cue's name.</summary>
         private static readonly KeyValuePair<string, string>[] Sounds =
         {
-            new KeyValuePair<string, string>("ping", CueSounds.PingName),
-            new KeyValuePair<string, string>("knock", CueSounds.TockName),
-            new KeyValuePair<string, string>("tick", CueSounds.TickName),
+            new KeyValuePair<string, string>(CueSounds.SpokenWord(CueSounds.PingName), CueSounds.PingName),
+            new KeyValuePair<string, string>(CueSounds.SpokenWord(CueSounds.TockName), CueSounds.TockName),
+            new KeyValuePair<string, string>(CueSounds.SpokenWord(CueSounds.TickName), CueSounds.TickName),
         };
 
         private readonly CuePlayer _cues;

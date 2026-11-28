@@ -26,6 +26,23 @@ namespace BannerlordAccess.Services
 
         public const string PathBeaconKey = "PathBeacon";
 
+        /// <summary>
+        /// "true" has the mod switch to first person in the first scene of a session
+        /// (round 110). The game starts every launch in third person and has no option
+        /// for it. Off unless the player switches it on.
+        /// </summary>
+        public const string StartInFirstPersonKey = "StartInFirstPerson";
+
+        /// <summary>
+        /// Which of the mod's cue sounds the path beacon plays on course, off course and
+        /// behind (round 110): "Tick", "Ping" or "Tock". Left out, the beacon's own.
+        /// </summary>
+        public const string BeaconOnCourseSoundKey = "PathBeaconOnCourseSound";
+
+        public const string BeaconOffCourseSoundKey = "PathBeaconOffCourseSound";
+
+        public const string BeaconBehindSoundKey = "PathBeaconBehindSound";
+
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -72,6 +89,50 @@ namespace BannerlordAccess.Services
         {
             get => ReadBool(PathBeaconKey, false);
             set => _values[PathBeaconKey] = value ? "true" : "false";
+        }
+
+        public bool StartInFirstPerson
+        {
+            get => ReadBool(StartInFirstPersonKey, false);
+            set => _values[StartInFirstPersonKey] = value ? "true" : "false";
+        }
+
+        /// <summary>A setting's text as the file has it, by its key; null when the file does not have it.</summary>
+        public string? Get(string key)
+        {
+            return _values.TryGetValue(key, out string value) ? value : null;
+        }
+
+        /// <summary>Sets a setting's text by its key.</summary>
+        public void Set(string key, string value)
+        {
+            _values[key] = value;
+        }
+
+        /// <summary>
+        /// A switch's text as on or off, read as tolerantly as the file is: true, 1, yes
+        /// and on; false, 0, no and off. False as the answer for anything else.
+        /// </summary>
+        public static bool TryParseSwitch(string? text, out bool on)
+        {
+            switch ((text ?? string.Empty).Trim().ToLowerInvariant())
+            {
+                case "true":
+                case "1":
+                case "yes":
+                case "on":
+                    on = true;
+                    return true;
+                case "false":
+                case "0":
+                case "no":
+                case "off":
+                    on = false;
+                    return true;
+                default:
+                    on = false;
+                    return false;
+            }
         }
 
         public static ModSettings Parse(string? text)
@@ -128,6 +189,9 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# SpeakFleetRefusalInScenes: true speaks the game's fleet menu refusal after every U press in a scene again.");
             builder.AppendLine("# LogAttackTiming: true writes a line into the log for each attack of an enemy near you, with its wind-up and swing times.");
             builder.AppendLine("# PathBeacon: true starts with the path beacon on. Ctrl plus M in a scene switches it and writes this line.");
+            builder.AppendLine("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound: Tick, Ping or Tock, the sound the path beacon plays.");
+            builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
+            builder.AppendLine("# The mod's options screen (Shift plus F11 in the game) changes these lines; a hand edit works too.");
             foreach (KeyValuePair<string, string> entry in _values)
             {
                 builder.Append(entry.Key).Append('=').AppendLine(entry.Value);
@@ -162,26 +226,7 @@ namespace BannerlordAccess.Services
 
         private bool ReadBool(string key, bool fallback)
         {
-            if (!_values.TryGetValue(key, out string value))
-            {
-                return fallback;
-            }
-
-            switch (value.Trim().ToLowerInvariant())
-            {
-                case "true":
-                case "1":
-                case "yes":
-                case "on":
-                    return true;
-                case "false":
-                case "0":
-                case "no":
-                case "off":
-                    return false;
-                default:
-                    return fallback;
-            }
+            return _values.TryGetValue(key, out string value) && TryParseSwitch(value, out bool on) ? on : fallback;
         }
     }
 }

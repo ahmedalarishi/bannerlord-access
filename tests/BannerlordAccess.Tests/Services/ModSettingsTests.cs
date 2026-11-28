@@ -98,6 +98,56 @@ namespace BannerlordAccess.Tests.Services
             Assert.True(again.EnableAchievements);
         }
 
+        /// <summary>
+        /// Round 110: the game starts every session in third person and has no option
+        /// for it; the mod's own is off until the player switches it on.
+        /// </summary>
+        [Fact]
+        public void StartingInFirstPersonIsOffByDefault_AndRoundTrips()
+        {
+            Assert.False(new ModSettings().StartInFirstPerson);
+            Assert.True(ModSettings.Parse("StartInFirstPerson=on").StartInFirstPerson);
+
+            var settings = new ModSettings { StartInFirstPerson = true };
+            string text = settings.Serialize();
+
+            Assert.Contains("StartInFirstPerson=true", text);
+            Assert.Contains("# StartInFirstPerson:", text);
+            Assert.True(ModSettings.Parse(text).StartInFirstPerson);
+        }
+
+        [Fact]
+        public void ASettingCanBeReadAndSetByItsKey_WhateverTheKeysCase()
+        {
+            ModSettings settings = ModSettings.Parse("PathBeaconOffCourseSound=Ping");
+
+            Assert.Equal("Ping", settings.Get(ModSettings.BeaconOffCourseSoundKey));
+            Assert.Equal("Ping", settings.Get("pathbeaconoffcoursesound"));
+            Assert.Null(settings.Get(ModSettings.BeaconBehindSoundKey));
+
+            settings.Set(ModSettings.BeaconBehindSoundKey, "Tick");
+            string text = settings.Serialize();
+
+            Assert.Contains("PathBeaconBehindSound=Tick", text);
+            Assert.Contains("PathBeaconOffCourseSound=Ping", text);
+            Assert.Contains("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound:", text);
+        }
+
+        [Theory]
+        [InlineData("true", true, true)]
+        [InlineData(" On ", true, true)]
+        [InlineData("1", true, true)]
+        [InlineData("no", true, false)]
+        [InlineData("0", true, false)]
+        [InlineData("perhaps", false, false)]
+        [InlineData("", false, false)]
+        [InlineData(null, false, false)]
+        public void ASwitchsTextIsReadTolerantly_AndWhatIsNoSwitchIsToldApart(string? text, bool isASwitch, bool on)
+        {
+            Assert.Equal(isASwitch, ModSettings.TryParseSwitch(text, out bool value));
+            Assert.Equal(on, value);
+        }
+
         [Fact]
         public void RoundTripsAndKeepsUnknownKeys()
         {
