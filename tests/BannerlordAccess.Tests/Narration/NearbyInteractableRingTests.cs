@@ -455,6 +455,24 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void OnAHorse_TwinsSayWhereTheyAreFromTheHorse()
+        {
+            // Round 109: every spoken direction of a rider counts from where the horse heads.
+            _nearby = new List<NearbyInteractable>
+            {
+                new NearbyInteractable("agent:7", "Townsman", 1.0f, action: "Talk", isPerson: true, x: 0f, y: 1f, z: 0f),
+                new NearbyInteractable("agent:9", "Townsman", 1.5f, action: "Talk", isPerson: true, x: 1.5f, y: 0f, z: 0f),
+            };
+            var ring = new NearbyInteractableRing(
+                () => _nearby,
+                () => new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f, headingX: 1f, headingY: 0f));
+
+            // The horse heads east: the one to the north is on its left, the one to the east ahead.
+            Assert.Equal("Townsman, Talk, left, 90 degrees, 1 meter, 1 of 2", ring.Next());
+            Assert.Equal("Townsman, Talk, straight ahead, 2 meters, 2 of 2", ring.Next());
+        }
+
+        [Fact]
         public void TwinsWithDifferentReasonsAlreadyDiffer_AndStayShort()
         {
             _nearby = new List<NearbyInteractable>

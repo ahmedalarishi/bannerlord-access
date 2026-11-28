@@ -156,8 +156,9 @@ namespace BannerlordAccess.Abstractions
         /// <summary>
         /// Where the player's movement goes, on the ground (round 108): on foot where they
         /// look, which is where the forward key walks; on a horse where the horse heads,
-        /// which the view does not have to follow. The path beacon counts from this. Left
-        /// out by the game side, it is the facing.
+        /// which the view does not have to follow. The path beacon counts from this, and
+        /// since round 109 every spoken direction does too. Left out by the game side, it
+        /// is the facing.
         /// </summary>
         public float HeadingX => float.IsNaN(_headingX) || float.IsNaN(_headingY) ? FacingX : _headingX;
 
@@ -172,6 +173,10 @@ namespace BannerlordAccess.Abstractions
 
         public float Z { get; }
 
+        /// <summary>
+        /// Where the player looks, on the ground: the view. On a horse it is not where
+        /// they go (<see cref="HeadingX"/>); directions are spoken from the heading.
+        /// </summary>
         public float FacingX { get; }
 
         public float FacingY { get; }

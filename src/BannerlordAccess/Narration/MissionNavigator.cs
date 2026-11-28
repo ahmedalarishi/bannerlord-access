@@ -573,7 +573,7 @@ namespace BannerlordAccess.Narration
             _screenReader.Announce(
                 PathGuide.ComposeNextLeg(
                     target.Name,
-                    player.X, player.Y, player.FacingX, player.FacingY,
+                    player.X, player.Y, player.HeadingX, player.HeadingY,
                     nextX, nextY, remaining, isFinal),
                 AnnouncementPriority.Normal);
         }
@@ -602,13 +602,20 @@ namespace BannerlordAccess.Narration
         /// The selection line is path-aware: when the walkable route bends, speak the
         /// turn and the walking total; a straight route sounds exactly like the classic
         /// line (elevation and aim included); no route keeps the straight line honest.
+        ///
+        /// Every direction counts from where the player's movement goes (round 109): on
+        /// foot that is where they look, as before; on a horse it is where the horse
+        /// heads, which is what a rider steers and what the path beacon counts from. Until
+        /// then a rider's words counted from their look, and the first field log of the
+        /// beacon had the two disagree outright ("left, 64 degrees" spoken, the path
+        /// behind on the right by the beacon). The aim readout stays with the look.
         /// </summary>
         private string ComposeSelection(NavTarget target, NavPlayerState player, int position, int total)
         {
             string classic = NavBearingComposer.ComposeTarget(
                 target.DisplayName,
                 player.X, player.Y, player.Z,
-                player.FacingX, player.FacingY,
+                player.HeadingX, player.HeadingY,
                 target.X, target.Y, target.Z,
                 position, total,
                 player.EyeZ, player.AimPitch,
@@ -636,7 +643,7 @@ namespace BannerlordAccess.Narration
             float remaining = PathGuide.RemainingDistance(player.X, player.Y, corners, next);
             return PathGuide.ComposePathTarget(
                 target.DisplayName,
-                player.X, player.Y, player.FacingX, player.FacingY,
+                player.X, player.Y, player.HeadingX, player.HeadingY,
                 cornerX, cornerY, remaining, position, total);
         }
 

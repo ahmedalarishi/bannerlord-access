@@ -147,6 +147,91 @@ namespace BannerlordAccess.Tests.Narration
                 _reader.Announced.Last().Text);
         }
 
+        // ---- riding (round 109): the words count from the horse, as the beacon does ---------------------
+
+        /// <summary>A rider whose horse heads east while they look north: the two do not have to agree.</summary>
+        private static NavPlayerState RiderHeadingEastLookingNorth(float x = 0f, float y = 0f, float eyeZ = float.NaN)
+        {
+            return new NavPlayerState(x, y, 0f, facingX: 0f, facingY: 1f, eyeZ: eyeZ, aimPitch: 0f, headingX: 1f, headingY: 0f);
+        }
+
+        [Fact]
+        public void OnAHorse_TheSelectionLineCountsFromWhereTheHorseHeads()
+        {
+            // From the field (round 109): just mounted, the words said the path was
+            // "left, 64 degrees", counted from where the rider looked, while the beacon,
+            // counting from the horse, had it behind on the right. A rider steers the
+            // horse, so both count from the horse now.
+            AddThreeTargets();
+            _paths.Resolve = _ => new[] { (0f, 10f) }; // nothing in the way
+            _player = RiderHeadingEastLookingNorth();
+
+            CreateNavigator().CycleNext();
+
+            // Ten meters north of a horse that heads east: on its left.
+            Assert.Equal("Bow training, left, 90 degrees, 10 meters, 1 of 3.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void OnAHorse_ThePathLineCountsFromTheHorseToo()
+        {
+            AddThreeTargets();
+            _paths.Resolve = _ => new[] { (5f, 0f), (0f, 10f) };
+            _player = RiderHeadingEastLookingNorth();
+
+            CreateNavigator().CycleNext();
+
+            // The first stretch leads east: straight ahead of the horse.
+            Assert.Equal(
+                "Bow training, path: straight ahead, 5 meters to the turn, 16 meters to go, 1 of 3.",
+                _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void OnAHorse_TheNextLegCountsFromTheHorseToo()
+        {
+            AddThreeTargets();
+            _paths.Resolve = _ => new[] { (5f, 0f), (0f, 10f) };
+            _player = RiderHeadingEastLookingNorth();
+            var navigator = CreateNavigator();
+            navigator.TurnToPath();
+
+            // At the corner, still heading east: the last leg lies behind on the left.
+            _player = RiderHeadingEastLookingNorth(x: 4.5f);
+            _paths.Resolve = _ => new[] { (0f, 10f) };
+            navigator.Tick();
+
+            Assert.Equal("Next: Bow training, left, 114 degrees, 11 meters.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void OnAHorse_TheAimReadoutStaysWithTheRidersLook()
+        {
+            // How far to tilt the look is the rider's own: the horse has no part in it.
+            _source.Targets.Add(new NavTarget(
+                "guard", "Prison Guard", 0f, 3f, 0f, NavTargetCategories.Neutral, facePoint: (0f, 3f, 1.4f)));
+            _paths.Resolve = _ => new[] { (0f, 3f) };
+            _player = RiderHeadingEastLookingNorth(eyeZ: 2.5f);
+
+            CreateNavigator().CycleNext();
+
+            Assert.Equal(
+                "Prison Guard, left, 90 degrees, 3 meters, aim 20 degrees down, 1 of 1.",
+                _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void OnFoot_NothingChanges_TheWordsCountFromWhereThePlayerLooks()
+        {
+            AddThreeTargets();
+            _paths.Resolve = _ => new[] { (0f, 10f) };
+            _player = new NavPlayerState(0f, 0f, 0f, facingX: 1f, facingY: 0f); // looking east, on foot
+
+            CreateNavigator().CycleNext();
+
+            Assert.Equal("Bow training, left, 90 degrees, 10 meters, 1 of 3.", _reader.Announced.Last().Text);
+        }
+
         [Fact]
         public void ReachingAnAnnouncedCorner_SpeaksTheNextLegOnItsOwn()
         {
