@@ -2959,7 +2959,58 @@ Their question: how is it used in battle orders, can the mod use it, does it alr
 - After a break-on-purpose run the last build is a broken one. Rebuild before believing any test run: round 107's lesson, met again.
 - The engine's pause is not counted; the game's pause requests are. Before mirroring a pause, read who else pauses and how each undoes it. A first design here, leaving the pause "to whoever still holds the game", would have left the campaign map paused for good.
 
-## CURRENT STATE (refreshed 2026-11-28, through round 110) — read this first in a new session
+## Round 111, in progress: stopped after four of its six pieces (2026-11-28, 2,226 tests, deployed; the four pieces await the user in the game; step 3 of the sound plan and this round's full record are still to do)
+
+This is an interim record, written at the stop so that the next session can carry on. The round's full record replaces it when the round is finished.
+
+**The user's notes on round 110**, nine items:
+
+1. How long do the tests take, and were the ten minutes only the break-on-purpose run. To answer: the whole suite takes about forty seconds; the ten minutes are the break-on-purpose run (every deliberate break is a rebuild plus its tests), and checking each commit by itself takes about seven more.
+2. Confirmed: the options screen works at the main menu, on the campaign map and in scenes. Their log agrees: six openings, "the game is paused" on the map and in scenes, the keyboard back with the game's layer each time, zero warnings. 2.1: move it to Ctrl plus F11.
+3. Confirmed: the first-person option (the log: switched as the scene began, "First person view." spoken).
+4. Confirmed: the beacon's sounds change while the game runs.
+5. What does F11 do alone. To answer: it is the sound check of round 100: the first press opens the sound output and says how it renders, each further press plays a tick on the left and one on the right.
+6. Yes to Backspace reading the formation cards, and to making the whole panel accessible in general.
+7. Yes to the headphone rendering in the settings.
+8. New: control how fast Left and Right turn.
+9. After all that: the next step of the sound plan (step 3: what is around you, and the director).
+
+**Found in their log, no fault**: the game's pause menu came up a moment after three closings of the options screen in a scene. The game window had lost focus, which opens the game's pause menu by the game's own rule.
+
+**Built and committed, four commits**:
+
+- **The keys**: the options screen on Ctrl plus F11, the hearing quiz on Shift plus F11 (the two changed places); F11 alone stays the sound check.
+- **Arrow turn** (item 8): `Services/ArrowTurn`, and two rows under Scenes: "Arrow turn, one press" (5 to 45 degrees, 15 at first) and "Arrow turn, held" (30 to 180 degrees a second, 60 at first). With Shift a third of each, as before. A change holds from the next press.
+- **Sound rendering** (item 7): `Audio/SoundRendering`, and the row "Sound rendering" under Sound: headphones with the sound library's ear data (as so far), headphones with the mod's own head model, or plain stereo for speakers. Read when the sound device is made, so it takes hold at the next start of the game. F11 says "binaural with the mod's own head model" when that one is on. Not built: switching while the game runs.
+- **The order panel** (item 6): `Services/OrderPanelWords` and `OrderPanelWatch` (pure), `Hooks/OrderPanelNarrator` (game-facing).
+  - Backspace: "Orders open", a card for each formation, the sets with their keys; "Orders closed." when it closes without an order.
+  - An opened set marks what the selected formations are doing and names each order's real key (Return is on F9).
+  - The back key inside a set reads the sets again.
+  - An executed order is said in the game's own line, which names the formations ("Infantry, Archers: Charge"); it replaces "Ordered: Charge."
+  - Ctrl plus O reads cards and sets at any time.
+  - The troop transfer popup is a spoken screen ("Transfer troops"), the order panel's overlay session on `TroopController.IsTransferActive`.
+  - Decompile facts behind it (v1.5.7): `MissionOrderVM.ViewOrders` on game key 68; the panel also opens on digits and order keys and closes after every order given by key; the card prefab `OrderTroopItem.xml` shows digit, troops by kind, morale, ammunition, captain; the view model refreshes morale and ammunition only while shown, so the cards are read live from the formations; the game writes "{formations}: {order}" into its message log for every executed order.
+
+**Verified**: 2,226 tests; the build deployed; `tools\smoke-start.ps1 -Options` passed (main menu reached, the options screen took the keyboard and gave it back, zero warnings, the game closed through its window). **Not verified**: anything of the order panel in a battle; the arrow turn and the rendering by hand and ear.
+
+**The break-on-purpose run of this round was cut short**: 14 of 44 rules broken, all 14 caught. The other 30 are still to run (the list is `e111_mutations.py` in the session scratchpad; rewrite it if it is gone).
+
+**Still to do in this round**:
+
+- Step 3 of the sound plan, not started in code. The design reached so far:
+  - A sweep on demand: a key in a scene (Slash is free there: the screen keys do nothing with it without a screen) plays the things of the bracket list's current category one at a time, ordered from left to right by how far to the side they are, each a ping at its real place by the cue codes, about a fifth of a second apart, the nearest twelve at most; afterwards one spoken line with the count.
+  - A director with written rules: one stage; warnings before what the player asked for before standing guidance; a hold ends by itself. The path beacon rests while a sweep has the stage.
+  - Auditions of the sweep for the user's ear, and tests that measure them.
+  - The plan's recorded scenes (a battle logged to a file and replayed without the game) need a recorder switch first.
+- The remaining 30 break-on-purpose checks.
+- The round's full record, the live status below (it still describes round 110), `docs/CODE-MAP.md` for the new files, and the manual's testing list.
+- The reply to the user with the two answers (items 1 and 5) and what to test.
+
+**Mod words so far (to raise)**: the two arrow turn rows and the rendering row with their explanations; "Orders open.", "Orders closed.", "Back.", the card wording ("1: Infantry 24, morale 62, ammunition 80 percent, captain X", "All selected.", "Selected: 1 and 3."), "active", "partly active", "not available"; "Transfer troops", "Amount: N of M", "To formation N: ...", "N sent to formation K.", "Transfer canceled.", "Transfer closed."
+
+**Defaults to raise**: the quiz moved to Shift plus F11; the executed order's line changed to the game's own; the rendering needing a restart.
+
+## CURRENT STATE (refreshed 2026-11-28, through round 110; round 111 is in progress, see the section just above) — read this first in a new session
 
 **Everything below this section is history/detail; this is the live snapshot. 2,150 offline tests green (about forty seconds). Code navigation starts at the "Current layout" section near the top of this file and `docs/CODE-MAP.md`. Every registration validates itself at registration time and is contract-checked against the game's reference assemblies on every build (round 72). Game: v1.5.7 (changeset 125802, installed by Steam 2026-11-22); compile pin moved to the matching 1.5.7.125802 reference assemblies on 2026-11-23 (round 88: eight compile breaks and four reflection breaks fixed, the new campaign start screen registered; this build no longer runs on 1.4.8). Repo: <https://github.com/ahmedalarishi/bannerlord-access> (private), push at every meaningful checkpoint. The full player-facing manual and keymap is `PLAYING.md` — keep it updated with every key/behavior change.**
 
