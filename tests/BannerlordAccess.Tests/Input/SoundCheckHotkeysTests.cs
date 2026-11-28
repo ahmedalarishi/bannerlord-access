@@ -37,6 +37,21 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(0, _runs);
         }
 
+        [Theory]
+        [InlineData(Key.LeftShift)]
+        [InlineData(Key.RightShift)]
+        public void With_Shift_held_F11_is_the_options_screens_key_and_not_the_sound_checks(Key shift)
+        {
+            // Round 110: Shift plus F11 opens the mod's options.
+            SoundCheckHotkeys keys = Create();
+            _input.Hold(shift);
+
+            _input.Press(Key.F11);
+            keys.Tick();
+
+            Assert.Equal(0, _runs);
+        }
+
         [Fact]
         public void A_key_that_stays_down_runs_it_once()
         {

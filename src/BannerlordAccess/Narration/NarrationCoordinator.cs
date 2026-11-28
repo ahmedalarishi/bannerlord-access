@@ -224,6 +224,17 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// True while this view model's screen is the last one on the stack: nothing has
+        /// come up over it. Asked by a screen of the mod's own that holds the keyboard
+        /// (the options screen, round 110), which closes when something of the game's does.
+        /// </summary>
+        public bool IsOnTop(object viewModel)
+        {
+            PurgeDeadContexts();
+            return _contexts.Count > 0 && ReferenceEquals(_contexts[_contexts.Count - 1].ViewModel, viewModel);
+        }
+
+        /// <summary>
         /// Cycled by Tab when stacked contexts coexist (settlement menu + people panel);
         /// any stack mutation resets focus to the true top.
         /// </summary>
