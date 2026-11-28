@@ -141,6 +141,7 @@ namespace BannerlordAccess.Hooks
                 AnnounceKeyHintOnce(dt, navigator);
                 AnnouncePendingStance();
                 AnnounceWeaponModeChange(Agent.Main);
+                AnnounceHorseTurn();
                 EnsureOrderControllerSubscription();
                 AnnouncePendingFormations();
                 if (!_narrationContextActive())
@@ -403,7 +404,8 @@ namespace BannerlordAccess.Hooks
                 },
                 _log,
                 ApplyFacing,
-                new ScenePathSource(() => Mission?.Scene));
+                new ScenePathSource(() => Mission?.Scene),
+                steerMount: RiderSteering.Begin);
             if (Mission != null && !_itemEventsSubscribed)
             {
                 _itemEventsSubscribed = true;
@@ -609,6 +611,7 @@ namespace BannerlordAccess.Hooks
                 HarmonyPatches.InteractionFocusPatches.ChoiceProvider = null;
             }
 
+            RiderSteering.Reset();
             UnsubscribeWieldChanges();
             base.OnRemoveBehavior();
         }
@@ -1909,6 +1912,16 @@ namespace BannerlordAccess.Hooks
             float clampedZ = MathClamp(look.z, -1f, 1f);
             float aimPitch = (float)Math.Asin(clampedZ);
             return new NavPlayerState(position.x, position.y, position.z, look.x, look.y, eye.z, aimPitch);
+        }
+
+        /// <summary>What the path key's turn of the ridden horse has to say when it ends ("Horse on course."): round 107.</summary>
+        private void AnnounceHorseTurn()
+        {
+            string? say = RiderSteering.TakeSpeech();
+            if (say != null)
+            {
+                _screenReader.Announce(say, AnnouncementPriority.Normal);
+            }
         }
 
         private void ApplyFacing(float x, float y, float pitchRadians)

@@ -28,6 +28,8 @@ namespace BannerlordAccess.Tests.Narration
         private readonly List<(float X, float Y, float Pitch)> _appliedFacings =
             new List<(float, float, float)>();
         private NavPlayerState? _player = new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f);
+        private readonly List<(float X, float Y)> _mountTurns = new List<(float, float)>();
+        private bool _mounted;
 
         private MissionNavigator CreateNavigator(params IMissionNavTargetSource[] extraSources)
         {
@@ -38,7 +40,16 @@ namespace BannerlordAccess.Tests.Narration
                 () => _player,
                 sources,
                 new LogService(_logSink),
-                (x, y, pitch) => _appliedFacings.Add((x, y, pitch)));
+                (x, y, pitch) => _appliedFacings.Add((x, y, pitch)),
+                steerMount: (x, y) =>
+                {
+                    if (_mounted)
+                    {
+                        _mountTurns.Add((x, y));
+                    }
+
+                    return _mounted;
+                });
         }
 
         private void AddThreeTargets()
@@ -331,6 +342,49 @@ namespace BannerlordAccess.Tests.Narration
             _player = new NavPlayerState(0f, 0f, 0f, 0f, 1f, eyeZ: 1.7f, aimPitch: applied.Pitch);
             navigator.AnnounceCurrent();
             Assert.Equal("Looter, straight ahead, 10 meters, 1 of 1.", _reader.Announced.Last().Text);
+        }
+
+        // Round 107 (the user's ask): on horseback the path key also turns the horse, the
+        // way a rider turns it. The navigator only says where to; whether there is a
+        // horse to turn is the game side's answer.
+        [Fact]
+        public void OnHorseback_ThePathKeyAlsoTurnsTheHorse_AndSaysSo()
+        {
+            _mounted = true;
+            _source.Targets.Add(new NavTarget("gate", "Gate", 10f, 0f, 0f));
+            var navigator = CreateNavigator();
+
+            navigator.TurnToPath();
+
+            var turn = Assert.Single(_mountTurns);
+            Assert.Equal(1f, turn.X, 3);
+            Assert.Equal(0f, turn.Y, 3);
+            Assert.Equal("Facing Gate, 10 meters. Turning your horse.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void OnFoot_ThePathKeyIsAsItWas()
+        {
+            _source.Targets.Add(new NavTarget("gate", "Gate", 10f, 0f, 0f));
+            var navigator = CreateNavigator();
+
+            navigator.TurnToPath();
+
+            Assert.Empty(_mountTurns);
+            Assert.Equal("Facing Gate, 10 meters.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void TheFacingKeyNeverTurnsTheHorse_ItIsForLookingAndAiming()
+        {
+            _mounted = true;
+            _source.Targets.Add(new NavTarget("gate", "Gate", 10f, 0f, 0f));
+            var navigator = CreateNavigator();
+
+            navigator.TurnToTarget();
+
+            Assert.Empty(_mountTurns);
+            Assert.Equal("Facing Gate, 10 meters.", _reader.Announced.Last().Text);
         }
 
         [Fact]

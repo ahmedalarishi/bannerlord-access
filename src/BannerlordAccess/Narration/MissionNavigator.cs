@@ -23,6 +23,7 @@ namespace BannerlordAccess.Narration
         private readonly IReadOnlyList<IMissionNavTargetSource> _sources;
         private readonly LogService _log;
         private readonly Action<float, float, float> _applyFacing;
+        private readonly Func<float, float, bool>? _steerMount;
 
         private string? _currentId;
         private string? _currentCategory;
@@ -34,8 +35,10 @@ namespace BannerlordAccess.Narration
             IReadOnlyList<IMissionNavTargetSource> sources,
             LogService log,
             Action<float, float, float> applyFacing,
-            IMissionPathSource? paths = null)
+            IMissionPathSource? paths = null,
+            Func<float, float, bool>? steerMount = null)
         {
+            _steerMount = steerMount;
             _screenReader = screenReader;
             _player = player;
             _sources = sources;
@@ -78,9 +81,9 @@ namespace BannerlordAccess.Narration
             if (!TryGetGuidance(player, target, out IReadOnlyList<(float X, float Y)>? corners))
             {
                 // No path system available: a plain flat turn toward the target.
-                FaceFlat(player, target.X, target.Y);
+                string horse = FaceFlat(player, target.X, target.Y, alsoTheMount: true);
                 _screenReader.Announce(
-                    $"Facing {target.Name}, {NavBearingComposer.DescribeDistance(distanceToTarget)}.",
+                    $"Facing {target.Name}, {NavBearingComposer.DescribeDistance(distanceToTarget)}.{horse}",
                     AnnouncementPriority.Interrupt);
                 return;
             }
@@ -88,9 +91,9 @@ namespace BannerlordAccess.Narration
             if (corners == null)
             {
                 _guidedCorner = null;
-                FaceFlat(player, target.X, target.Y);
+                string horse = FaceFlat(player, target.X, target.Y, alsoTheMount: true);
                 _screenReader.Announce(
-                    $"No walkable path. Facing {target.Name}, {NavBearingComposer.DescribeDistance(distanceToTarget)}.",
+                    $"No walkable path. Facing {target.Name}, {NavBearingComposer.DescribeDistance(distanceToTarget)}.{horse}",
                     AnnouncementPriority.Interrupt);
                 return;
             }
@@ -100,9 +103,9 @@ namespace BannerlordAccess.Narration
             {
                 // Start and destination share a spot: the target is right here.
                 _guidedCorner = null;
-                FaceFlat(player, target.X, target.Y);
+                string horse = FaceFlat(player, target.X, target.Y, alsoTheMount: true);
                 _screenReader.Announce(
-                    PathGuide.ComposeAfterSnap(target.Name, distanceToTarget, distanceToTarget, isFinal: true),
+                    PathGuide.ComposeAfterSnap(target.Name, distanceToTarget, distanceToTarget, isFinal: true) + horse,
                     AnnouncementPriority.Interrupt);
                 return;
             }
@@ -111,10 +114,10 @@ namespace BannerlordAccess.Narration
             (float cornerX, float cornerY) = corners[next];
             float distanceToCorner = Distance2D(player.X, player.Y, cornerX, cornerY);
             float remaining = PathGuide.RemainingDistance(player.X, player.Y, corners, next);
-            FaceFlat(player, cornerX, cornerY);
+            string turning = FaceFlat(player, cornerX, cornerY, alsoTheMount: true);
             _guidedCorner = isFinal ? ((float, float)?)null : (cornerX, cornerY);
             _screenReader.Announce(
-                PathGuide.ComposeAfterSnap(target.Name, distanceToCorner, remaining, isFinal),
+                PathGuide.ComposeAfterSnap(target.Name, distanceToCorner, remaining, isFinal) + turning,
                 AnnouncementPriority.Interrupt);
         }
 
@@ -145,14 +148,35 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        private void FaceFlat(NavPlayerState player, float x, float y)
+        /// <summary>
+        /// Turns the view level toward a point on the ground. For the path key it also
+        /// asks for the ridden horse to be turned there (round 107): the answer is the
+        /// words to add to the announcement when a horse is being turned, else nothing.
+        /// </summary>
+        private string FaceFlat(NavPlayerState player, float x, float y, bool alsoTheMount = false)
         {
             float dx = x - player.X;
             float dy = y - player.Y;
             float length = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
-            if (length > 0.001f)
+            if (length <= 0.001f)
             {
-                _applyFacing(dx / length, dy / length, 0f);
+                return string.Empty;
+            }
+
+            _applyFacing(dx / length, dy / length, 0f);
+            if (!alsoTheMount || _steerMount == null)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                return _steerMount(dx / length, dy / length) ? " Turning your horse." : string.Empty;
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Turning the mount onto the path failed.", exception);
+                return string.Empty;
             }
         }
 

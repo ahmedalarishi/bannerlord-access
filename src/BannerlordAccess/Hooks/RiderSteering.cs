@@ -1,0 +1,95 @@
+using System;
+using BannerlordAccess.Services;
+using TaleWorlds.Library;
+using TaleWorlds.MountAndBlade;
+
+namespace BannerlordAccess.Hooks
+{
+    /// <summary>
+    /// The game-facing half of turning a ridden horse onto the path (round 107). The
+    /// decision is Services/MountSteering; this sets the rider's turn exactly as the turn
+    /// key does.
+    ///
+    /// What the key does (MissionMainAgentController, v1.5.7, decompiled): for a mounted
+    /// player it raises the turn flag on the rider (MovementControlFlag.TurnRight or
+    /// TurnLeft) and writes the key's value into the rider's movement input vector; the
+    /// engine turns the horse from there, at the horse's own rate. The controller builds
+    /// both afresh on every tick, so they are set here after it has run, from the same
+    /// postfix the combat keys use, and only for the frames the turn lasts. Nothing is
+    /// written to the horse: no heading is set, no position, no speed.
+    ///
+    /// The state is static because the patch is: one player, one horse, one turn. The
+    /// mission behavior starts a turn on the path key and speaks what the turn says.
+    /// </summary>
+    internal static class RiderSteering
+    {
+        private const Agent.MovementControlFlag TurnFlags =
+            Agent.MovementControlFlag.TurnLeft | Agent.MovementControlFlag.TurnRight;
+
+        private static readonly MountSteering Session = new MountSteering();
+        private static string? _say;
+
+        /// <summary>Asks for the ridden horse to be turned toward a direction on the ground. False when the player is on foot.</summary>
+        public static bool Begin(float towardX, float towardY)
+        {
+            Agent? rider = Agent.Main;
+            if (rider == null || !rider.IsActive() || rider.MountAgent == null)
+            {
+                Session.Cancel();
+                return false;
+            }
+
+            Session.Begin(towardX, towardY, DateTime.UtcNow);
+            SubModule.Log.Debug($"Turning the horse toward ({towardX:F2}, {towardY:F2}).");
+            return Session.Active;
+        }
+
+        /// <summary>Every frame, after the game has built the rider's input: holds the turn while one is under way.</summary>
+        public static void Apply(Agent rider)
+        {
+            if (!Session.Active)
+            {
+                return;
+            }
+
+            Agent? mount = rider.MountAgent;
+            Vec2 heading = mount != null ? mount.GetMovementDirection() : Vec2.Zero;
+            bool riderSteers = (rider.MovementFlags & TurnFlags) != Agent.MovementControlFlag.None;
+            MountSteering.Steer steer = Session.Tick(mount != null, riderSteers, heading.x, heading.y, DateTime.UtcNow, out string? say);
+            if (say != null)
+            {
+                _say = say;
+                SubModule.Log.Debug("Horse turn ended: " + say);
+            }
+            else if (!Session.Active)
+            {
+                SubModule.Log.Debug(riderSteers ? "Horse turn ended: the rider steers." : "Horse turn ended: off the horse.");
+            }
+
+            if (steer == MountSteering.Steer.None)
+            {
+                return;
+            }
+
+            bool right = steer == MountSteering.Steer.Right;
+            rider.MovementFlags |= right ? Agent.MovementControlFlag.TurnRight : Agent.MovementControlFlag.TurnLeft;
+            Vec2 input = rider.MovementInputVector;
+            rider.MovementInputVector = new Vec2(right ? 1f : -1f, input.y);
+        }
+
+        /// <summary>What the turn has to say since the last call, once.</summary>
+        public static string? TakeSpeech()
+        {
+            string? say = _say;
+            _say = null;
+            return say;
+        }
+
+        /// <summary>Ends whatever is under way, without a word: a screen took the keys, or the mission is over.</summary>
+        public static void Reset()
+        {
+            Session.Cancel();
+            _say = null;
+        }
+    }
+}

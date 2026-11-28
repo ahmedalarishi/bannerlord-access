@@ -286,6 +286,13 @@ cached.
   team). The words a hostile entry carries ("mounted", "fleeing") are
   `AgentActivityWords.DescribeHostile`; the order of the categories is
   `MissionNavigator.CategoryRank`, where Hostile leads.
+- The path key on horseback (the horse turns the wrong way, never stops turning, or
+  does not turn): the decision is `Services/MountSteering` (pure: which way to hold the
+  turn, when it is done, when the rider took over, when it gives up). The game-facing
+  half is `Hooks/RiderSteering`: it raises the rider's turn flag and input exactly as
+  the A or D key does, from the postfix in `CombatInputPatches`, after the game has
+  built the rider's input for the frame. `MissionNavigator.TurnToPath` asks for the
+  turn through its `steerMount` delegate; the facing key never does.
 - What the facing key turns to, and what the "aim N degrees" of a selection line is
   measured to: `NavTarget.FacePoint` (a person's chest from
   `CharacterNavTargetSource`, a horse's body from `MountNavTargetSource`); without one,
