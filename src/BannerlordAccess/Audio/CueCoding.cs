@@ -52,8 +52,15 @@ namespace BannerlordAccess.Audio
         /// <summary>The volume left at <see cref="FarMeters"/>, as a share of the volume at <see cref="NearMeters"/>.</summary>
         public float FarGain { get; set; } = 0.35f;
 
-        /// <summary>How many versions of a cue there are from as made (near) to lowest (far).</summary>
-        public int PitchSteps { get; set; } = 8;
+        /// <summary>
+        /// How many versions of a cue there are from as made (near) to lowest (far). Fifteen
+        /// since round 106: with the drop of a fifth, each step is half a semitone, and each
+        /// step is a distance about a quarter farther than the one before (2, 2.5, 3, 4, 5,
+        /// 6, 8, 10, 15, 20, 25, 30, 40, 50 and 60 meters are fourteen steps apart, 10 and 12
+        /// share one). Eight steps left sixty and fifty meters at one pitch, and forty and
+        /// thirty: too coarse for something that comes closer quickly, by a listener's ear.
+        /// </summary>
+        public int PitchSteps { get; set; } = 15;
 
         /// <summary>
         /// How much lower a cue is at <see cref="FarMeters"/> than at <see cref="NearMeters"/>,

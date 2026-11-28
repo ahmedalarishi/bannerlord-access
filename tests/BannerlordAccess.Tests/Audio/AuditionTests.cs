@@ -397,12 +397,10 @@ namespace BannerlordAccess.Tests.Audio
             double lowest = PingAt(Auditions.FarMeters).FrequencyHz, asMade = CueSounds.Ping.FrequencyHz;
             int listen = (int)(0.08 * SoundScene.Rate), cue = (int)(CueSounds.Ping.Milliseconds * SoundScene.Rate / 1000);
 
-            Assert.Equal(60, Auditions.SpokenDistances.First().Value);
-            Assert.Equal(2, Auditions.SpokenDistances.Last().Value);
-            Assert.Equal(Coding.PitchSteps, Auditions.SpokenDistances.Count);
+            // Round 106: every ten meters from sixty down to twenty, then the nearer ones.
+            Assert.Equal(new double[] { 60, 50, 40, 30, 20, 15, 10, 6, 4, 2 }, Auditions.SpokenDistances.Select(spoken => spoken.Value).ToArray());
 
-            double pitchBefore = 0, levelBefore = 0;
-            int pingsBefore = 0;
+            double pitchBefore = 0, levelBefore = 0, gapBefore = 0;
             foreach (KeyValuePair<string, double> spoken in Auditions.SpokenDistances)
             {
                 (int From, int To) frames = audition.Scene.Segment(spoken.Key);
@@ -414,20 +412,21 @@ namespace BannerlordAccess.Tests.Audio
                 // The ping is the one the coding gives this distance.
                 Assert.InRange(Semitones(PingAt(spoken.Value).FrequencyHz, pitch), -0.4, 0.4);
 
-                // Nearer than the number before: higher, louder, and more pings in the same time.
+                // Nearer than the number before: higher, louder, and the pings closer together.
+                double gap = onsets[1] - onsets[0];
                 if (pitchBefore > 0)
                 {
-                    Assert.True(Semitones(pitchBefore, pitch) > 0.6, $"{spoken.Key} {pitchBefore:F0} Hz then {pitch:F0} Hz");
+                    Assert.True(Semitones(pitchBefore, pitch) > 0.3, $"{spoken.Key} {pitchBefore:F0} Hz then {pitch:F0} Hz");
                     Assert.True(level > levelBefore, $"{spoken.Key} is not louder than the number before");
-                    Assert.True(onsets.Count > pingsBefore, $"{spoken.Key} {pingsBefore} pings then {onsets.Count}");
+                    Assert.True(gap < gapBefore - 0.01, $"{spoken.Key} {gapBefore:F2} seconds between pings, then {gap:F2}");
                 }
 
                 pitchBefore = pitch;
                 levelBefore = level;
-                pingsBefore = onsets.Count;
+                gapBefore = gap;
             }
 
-            // The same eight once more, one ping each: the steps of pitch as a rising row.
+            // The same distances once more, one ping each: the steps of pitch as a rising row.
             (int From, int To) row = audition.Scene.Segment(Auditions.AllEightAgain);
             List<double> rowOnsets = Onsets(samples, row);
             Assert.Equal(Auditions.SpokenDistances.Count, rowOnsets.Count);

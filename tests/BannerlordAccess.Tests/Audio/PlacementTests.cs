@@ -210,6 +210,26 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(Coding.NearPeriodSeconds, cue.PeriodSeconds, 5);
         }
 
+        /// <summary>
+        /// Round 106, by a listener's ear: with eight steps, sixty and fifty meters were one
+        /// pitch, and so were forty and thirty, which left 20 meters misjudged for something
+        /// that comes closer quickly. Every ten meters at the far end has a step to itself
+        /// now, and so has each of the nearer distances the approach audition names.
+        /// </summary>
+        [Fact]
+        public void Every_ten_meters_at_the_far_end_has_a_step_of_pitch_to_itself()
+        {
+            int before = int.MaxValue;
+            foreach (float meters in new[] { 60f, 50f, 40f, 30f, 20f, 15f, 10f, 6f, 4f, 2f })
+            {
+                int lowering = Placement.Place(0f, 0f, meters, Coding).Lowering;
+                Assert.True(lowering < before, $"{meters} meters has the same step of pitch as the distance before it ({lowering})");
+                before = lowering;
+            }
+
+            Assert.Equal(0, before);
+        }
+
         [Theory]
         [InlineData(float.NaN, 0f, 1f)]
         [InlineData(0f, float.NaN, 1f)]

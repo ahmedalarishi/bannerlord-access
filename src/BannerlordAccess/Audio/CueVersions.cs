@@ -15,18 +15,30 @@ namespace BannerlordAccess.Audio
     /// no hidden change of volume with it (the volume says the distance by its own rule).
     /// Within one step, all versions are made on one scale, so a darker version is quieter
     /// by what it lost, as a sound behind is.
+    ///
+    /// Round 106: the steps of pitch became finer (fifteen, half a semitone each), and
+    /// with them the bank larger. The versions as made, in all three glides, are made
+    /// when the bank is built: they are the loudest, so a cue that cannot be that loud
+    /// is still refused at once. A darker version is made when it is first asked for
+    /// and kept. A version is made once and never again, so playing cues allocates
+    /// nothing once each version in use has been played.
     /// </summary>
     internal sealed class CueVersions
     {
-        private readonly short[][][][] _samples; // [lowering][glide + 1][darkness]
+        private readonly short[][][][] _samples; // [lowering][glide + 1][darkness]; null until made
         private readonly CueSpec[] _recipes;     // [lowering]
+        private readonly double[] _scales;       // [lowering]
+        private readonly CueCoding _coding;
+        private readonly object _making = new object();
 
-        private CueVersions(string name, CueSpec recipe, CueSpec[] recipes, short[][][][] samples)
+        private CueVersions(string name, CueSpec recipe, CueSpec[] recipes, double[] scales, short[][][][] samples, CueCoding coding)
         {
             Name = name;
             Recipe = recipe;
             _recipes = recipes;
+            _scales = scales;
             _samples = samples;
+            _coding = coding;
         }
 
         /// <summary>The cue's name, for logs and for the list of sounds.</summary>
@@ -57,7 +69,39 @@ namespace BannerlordAccess.Audio
             }
 
             CheckLowering(lowering);
-            return _samples[lowering][(int)glide + 1][darkness];
+            short[]? made = _samples[lowering][(int)glide + 1][darkness];
+            if (made != null)
+            {
+                return made;
+            }
+
+            lock (_making)
+            {
+                return _samples[lowering][(int)glide + 1][darkness] ?? (_samples[lowering][(int)glide + 1][darkness] = Make(lowering, glide, darkness));
+            }
+        }
+
+        /// <summary>One version's samples, on the scale of its step of pitch. A sample beyond full scale is refused by the cue's name.</summary>
+        private short[] Make(int lowering, CueGlide glide, int darkness)
+        {
+            int darknessSteps = DarknessSteps;
+            double darken = darknessSteps > 1 ? _coding.DarkestDb * darkness / (darknessSteps - 1) : 0;
+            CueSpec version = _recipes[lowering].With(spec =>
+            {
+                spec.GlideSemitones = (int)glide * _coding.GlideSemitones;
+                spec.DarkenDb = darken;
+            });
+
+            try
+            {
+                return CueSynth.Quantize(CueSynth.Shape(version), _scales[lowering]);
+            }
+            catch (InvalidOperationException clipped)
+            {
+                throw new InvalidOperationException(
+                    $"The cue '{Name}' cannot be as loud as {_coding.LoudnessLkfs} LKFS without clipping. Lower the loudness or change the cue's recipe.",
+                    clipped);
+            }
         }
 
         /// <summary>
@@ -69,7 +113,20 @@ namespace BannerlordAccess.Audio
             int darknessSteps = Math.Max(1, coding.DarknessSteps);
             int pitchSteps = Math.Max(1, coding.PitchSteps);
 
+            // The coding is copied: a version made later must be made by the numbers the
+            // bank was built with, whatever happens to the caller's object meanwhile.
+            var kept = new CueCoding
+            {
+                DarknessSteps = coding.DarknessSteps,
+                DarkestDb = coding.DarkestDb,
+                GlideSemitones = coding.GlideSemitones,
+                PitchSteps = coding.PitchSteps,
+                FarPitchSemitones = coding.FarPitchSemitones,
+                LoudnessLkfs = coding.LoudnessLkfs,
+            };
+
             var recipes = new CueSpec[pitchSteps];
+            var scales = new double[pitchSteps];
             var samples = new short[pitchSteps][][][];
             for (int lowering = 0; lowering < pitchSteps; lowering++)
             {
@@ -84,36 +141,28 @@ namespace BannerlordAccess.Audio
                 });
                 recipes[lowering] = lowered;
 
-                double scale = Loudness.GainToReach(Loudness.Momentary(CueSynth.Shape(lowered), CueSynth.SampleRate), coding.LoudnessLkfs);
+                scales[lowering] = Loudness.GainToReach(Loudness.Momentary(CueSynth.Shape(lowered), CueSynth.SampleRate), coding.LoudnessLkfs);
 
                 samples[lowering] = new short[3][][];
                 foreach (CueGlide glide in new[] { CueGlide.Falling, CueGlide.Level, CueGlide.Rising })
                 {
                     samples[lowering][(int)glide + 1] = new short[darknessSteps][];
-                    for (int step = 0; step < darknessSteps; step++)
-                    {
-                        double darken = darknessSteps > 1 ? coding.DarkestDb * step / (darknessSteps - 1) : 0;
-                        CueSpec version = lowered.With(spec =>
-                        {
-                            spec.GlideSemitones = (int)glide * coding.GlideSemitones;
-                            spec.DarkenDb = darken;
-                        });
-
-                        try
-                        {
-                            samples[lowering][(int)glide + 1][step] = CueSynth.Quantize(CueSynth.Shape(version), scale);
-                        }
-                        catch (InvalidOperationException clipped)
-                        {
-                            throw new InvalidOperationException(
-                                $"The cue '{name}' cannot be as loud as {coding.LoudnessLkfs} LKFS without clipping. Lower the loudness or change the cue's recipe.",
-                                clipped);
-                        }
-                    }
                 }
             }
 
-            return new CueVersions(name, recipe, recipes, samples);
+            var versions = new CueVersions(name, recipe, recipes, scales, samples, kept);
+
+            // The versions as made are the loudest of their step: making them now refuses
+            // a cue that cannot be that loud here, at once and by name.
+            for (int lowering = 0; lowering < pitchSteps; lowering++)
+            {
+                foreach (CueGlide glide in new[] { CueGlide.Falling, CueGlide.Level, CueGlide.Rising })
+                {
+                    samples[lowering][(int)glide + 1][0] = versions.Make(lowering, glide, 0);
+                }
+            }
+
+            return versions;
         }
 
         private void CheckLowering(int lowering)

@@ -84,7 +84,7 @@ namespace BannerlordAccess.Tests.Audio
         public const string NearBehind = "Near, behind.";
         public const string FarBehind = "Far, behind.";
 
-        public const string AllEightAgain = "All eight again, one ping each.";
+        public const string AllEightAgain = "All of them again, one ping each.";
         public const string PingAround = "The ping, around you.";
         public const string PingCloser = "The ping, coming closer.";
         public const string TickAround = "The tick, around you.";
@@ -98,14 +98,16 @@ namespace BannerlordAccess.Tests.Audio
 
         /// <summary>
         /// The distances the voice says in the scene with the meters spoken (round 105),
-        /// from the coding's far end to its near end. They are chosen so that each has a
-        /// step of pitch to itself: with eight steps between two meters and sixty, sixty
-        /// and fifty would be one pitch, and so would forty and thirty.
+        /// from the coding's far end to its near end. Round 106, by the listener's ear:
+        /// every ten meters from sixty down to twenty, then the nearer ones. Each has a
+        /// step of pitch to itself since the steps became half a semitone.
         /// </summary>
         public static readonly IReadOnlyList<KeyValuePair<string, double>> SpokenDistances = new[]
         {
             new KeyValuePair<string, double>("Sixty.", 60),
+            new KeyValuePair<string, double>("Fifty.", 50),
             new KeyValuePair<string, double>("Forty.", 40),
+            new KeyValuePair<string, double>("Thirty.", 30),
             new KeyValuePair<string, double>("Twenty.", 20),
             new KeyValuePair<string, double>("Fifteen.", 15),
             new KeyValuePair<string, double>("Ten.", 10),
@@ -115,21 +117,11 @@ namespace BannerlordAccess.Tests.Audio
         };
 
         /// <summary>
-        /// The sound check's tick (F11) as a cue's recipe: one tone of 2,000 Hz, sixty
-        /// milliseconds, no overtones. A listener asked to try it as a cue (round 105).
-        /// It is an audition's candidate and not one of the mod's cue sounds: a single
-        /// tone has no brightness to lose, so its corner is set below its pitch and
-        /// "behind" takes its loudness instead. That is the honest most a single tone
-        /// can do for the code "behind is duller".
+        /// The sound check's tick (F11) as a cue: one tone of 2,000 Hz, sixty milliseconds,
+        /// no overtones. A listener asked to try it as a cue (round 105) and liked it, so
+        /// it is one of the mod's cue sounds since round 106 (<see cref="CueSounds.Tick"/>).
         /// </summary>
-        public static CueSpec TickSpec => new CueSpec
-        {
-            FrequencyHz = 2000,
-            Milliseconds = 60,
-            Partials = 1,
-            DecayDb = 60,
-            DarkenCornerHz = 1000,
-        };
+        public static CueSpec TickSpec => CueSounds.Tick;
 
         public const double TurnSeconds = 8;
         public const double ApproachSeconds = 8;
@@ -439,6 +431,7 @@ namespace BannerlordAccess.Tests.Audio
             }
 
             // Once more without the pace and the pauses: the steps of pitch as a row.
+            // (The label's constant keeps its name from when there were eight.)
             scene.Say(AllEightAgain);
             foreach (KeyValuePair<string, double> spoken in SpokenDistances)
             {

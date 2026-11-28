@@ -40,11 +40,29 @@ namespace BannerlordAccess.Audio
             DarkenCornerHz = 1300,
         };
 
+        /// <summary>
+        /// The sound check's tick: one tone, short, quiet and small. A cue since round 106,
+        /// by a listener's ear ("very good ... for movement": a candidate for the beacon).
+        /// It is the softest of the three. What it cannot do: a single tone has no
+        /// brightness to lose, so its corner lies below its pitch and behind it is only
+        /// quieter, not duller; and a single tone is the hardest sound to place at the
+        /// side. Whoever plays it has to say "behind" by another means.
+        /// </summary>
+        public static CueSpec Tick => new CueSpec
+        {
+            FrequencyHz = 2000,
+            Milliseconds = 60,
+            Partials = 1,
+            DecayDb = 60,
+            DarkenCornerHz = 1000,
+        };
+
         /// <summary>Every cue, with its name.</summary>
         public static IReadOnlyList<KeyValuePair<string, CueSpec>> All => new[]
         {
             new KeyValuePair<string, CueSpec>("Ping", Ping),
             new KeyValuePair<string, CueSpec>("Tock", Tock),
+            new KeyValuePair<string, CueSpec>("Tick", Tick),
         };
     }
 }
