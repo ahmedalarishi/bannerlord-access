@@ -128,6 +128,11 @@ their attacks. Nothing is spoken and nothing in the game changes.
   the swing began; the three factors in brackets are those of the later moment. The
   measure is `Services/AttackThreat` (pure, tested against the rule's angles and
   distances).
+- After the threat comes whom the attacker was after, asked of the game directly
+  (`Agent.GetTargetAgent`, the target of a fighter the game steers itself):
+  `..., target: you.`, `target: someone else.` or `target: nobody.`, and both when it
+  changed: `target: someone else at the wind-up, you at the swing.`
+- A rider is named as one: `Vlandian Light Cavalry, mounted, One Handed Polearm, ...`.
 
 The times are the game's own clock for the scene, read once a frame, so each is exact
 to about one frame. The direction and the distance are the ones at the start of the
@@ -188,6 +193,47 @@ What the numbers say:
 What one fight cannot say: other weapons (axes, maces, two-handed swords, spears held
 by better troops), fighters who hold their blows less, mounted attackers, and how fast
 the player's own block rises.
+
+## The second fight: the threat measure tried (round 104)
+
+Another arena practice, with the fixed instrument: 80 lines, no warning.
+
+- 39 blows were measured.
+- 33 attacks reached nobody, or someone else. 5 wind-ups were given up.
+- 3 lines read "wind-up not seen", each for a fighter exactly seven meters away: someone
+  who came into the instrument's reach in the middle of a swing. No blow's follow-through
+  was counted any more.
+
+The times agree with the first fight. The wind-up as seen: half under 0.51 seconds. The
+swing to the blow, by weapon: one-handed polearms 0.44 to 0.66 seconds, half under 0.56
+(22 blows); one-handed swords 0.38 to 0.49, half under 0.45 (10 blows); two-handed
+polearms 0.42 to 0.55, half under 0.53 (7 blows). The whole attack: half under 1.03
+seconds, the shortest 0.69. Both fights together: 85 blows.
+
+What the threat measure did:
+
+- **It was zero for some of the blows that landed.** In each of them the "in front"
+  factor was zero: the attacker stood behind the player, more than about 143 degrees
+  off the player's look, faced them, and hit. The game's block assistance does not
+  count such an attacker, because a block cannot stop a blow from behind.
+- **It was high for blows that fell short.** A sword swing from 1.1 meters straight
+  ahead that reached nobody had 0.60, as much as any blow that landed.
+- So it does not sort the blows. With "0.25 or more at the wind-up" as the test, 19 of
+  the 39 landed blows pass, and 8 of the 33 others.
+- What did differ is the distance: the blows that landed began 1.1 to 2.8 meters away,
+  half of them under 1.9; of the others, half began beyond 3.7 meters.
+
+What follows:
+
+- The measure answers "would the game's block assistance see this attacker". It does
+  not answer "is this blow meant for me". That question is now asked of the game
+  directly: the log says whom each attacker was after. The next fight shows whether
+  that sorts the blows.
+- The plan's rule for the warning sounds is that they follow sight: full in view, fading
+  toward the edge, nothing for a foe straight behind. In this fight that rule would have
+  left some of the blows that landed without a warning. A sighted player does not see
+  those blows coming either. This is a fact to weigh when step 5 is designed, not a
+  decision made here.
 
 ## What the numbers will be held against
 

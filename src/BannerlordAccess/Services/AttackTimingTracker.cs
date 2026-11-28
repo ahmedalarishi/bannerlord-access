@@ -17,6 +17,22 @@ namespace BannerlordAccess.Services
         Swing,
     }
 
+    /// <summary>Whom an attacker is after, as the game says it for a fighter it steers itself.</summary>
+    internal enum AttackTarget
+    {
+        /// <summary>Not asked.</summary>
+        Unknown,
+
+        /// <summary>The player.</summary>
+        You,
+
+        /// <summary>Another fighter.</summary>
+        SomeoneElse,
+
+        /// <summary>The game names no target for this attacker.</summary>
+        Nobody,
+    }
+
     /// <summary>
     /// The measuring instrument of the combat study (round 102). Pure: it is fed looks at
     /// the enemies near the player and the game's reports of blows that met the player, and
@@ -34,7 +50,10 @@ namespace BannerlordAccess.Services
     /// the game's own measure of whether the attack was meant for the player
     /// (<see cref="AttackThreat"/>), at the start of the wind-up and at the start of the
     /// swing. Almost half of the attacks near the player in that fight reached nobody or
-    /// someone else; the measure is what will tell them apart.
+    /// someone else. The second fight showed that the measure does not tell those apart:
+    /// it is zero for an attacker behind the player, who hits all the same, and high for
+    /// a blow that falls short. So each line also says whom the attacker was after
+    /// (<see cref="AttackTarget"/>), which the game can be asked directly.
     /// </summary>
     internal sealed class AttackTimingTracker
     {
@@ -53,7 +72,10 @@ namespace BannerlordAccess.Services
         /// </summary>
         /// <param name="describe">Who this is and what they hold. Asked once for each attack, not at every look.</param>
         /// <param name="threat">The game's measure of the attacker at this look, when it was taken.</param>
-        public string? Observe(int attacker, AttackPhase phase, string direction, float meters, float now, Func<int, string> describe, AttackThreat threat = default)
+        /// <param name="target">Whom the attacker is after at this look, when it was asked.</param>
+        public string? Observe(
+            int attacker, AttackPhase phase, string direction, float meters, float now, Func<int, string> describe,
+            AttackThreat threat = default, AttackTarget target = AttackTarget.Unknown)
         {
             if (!_attacks.TryGetValue(attacker, out Attack? attack))
             {
@@ -106,6 +128,7 @@ namespace BannerlordAccess.Services
                         attack.Who = describe(attacker);
                         attack.WindUpAt = now;
                         attack.ThreatAtWindUp = threat;
+                        attack.TargetAtWindUp = target;
                     }
 
                     attack.Direction = direction;
@@ -126,6 +149,7 @@ namespace BannerlordAccess.Services
                         attack.Direction = direction;
                         attack.Meters = meters;
                         attack.ThreatAtSwing = threat;
+                        attack.TargetAtSwing = target;
                     }
 
                     break;
@@ -207,13 +231,45 @@ namespace BannerlordAccess.Services
             public float SwingEndedAt = -1;
             public AttackThreat ThreatAtWindUp;
             public AttackThreat ThreatAtSwing;
+            public AttackTarget TargetAtWindUp;
+            public AttackTarget TargetAtSwing;
 
             /// <summary>The swing's blow has been reported and the swing is still going: its follow-through.</summary>
             public bool BlowLanded;
 
             public string Line(string what)
             {
-                return $"Attack timing: {Who}, {Direction}: {what}, {Meters.ToString("F1", CultureInfo.InvariantCulture)} m away{Threat()}.";
+                return $"Attack timing: {Who}, {Direction}: {what}, {Meters.ToString("F1", CultureInfo.InvariantCulture)} m away{Threat()}{Target()}.";
+            }
+
+            /// <summary>Whom the attacker was after, where it was asked: once when it did not change, at each stage when it did.</summary>
+            private string Target()
+            {
+                bool early = TargetAtWindUp != AttackTarget.Unknown, late = TargetAtSwing != AttackTarget.Unknown;
+                if (!early && !late)
+                {
+                    return string.Empty;
+                }
+
+                if (early && late && TargetAtWindUp != TargetAtSwing)
+                {
+                    return $", target: {Word(TargetAtWindUp)} at the wind-up, {Word(TargetAtSwing)} at the swing";
+                }
+
+                return ", target: " + Word(late ? TargetAtSwing : TargetAtWindUp);
+            }
+
+            private static string Word(AttackTarget target)
+            {
+                switch (target)
+                {
+                    case AttackTarget.You:
+                        return "you";
+                    case AttackTarget.SomeoneElse:
+                        return "someone else";
+                    default:
+                        return "nobody";
+                }
             }
 
             /// <summary>The game's measure, where it was taken: its value at each stage, and its three factors at the later one.</summary>
@@ -247,6 +303,8 @@ namespace BannerlordAccess.Services
                 SwingEndedAt = -1;
                 ThreatAtWindUp = default;
                 ThreatAtSwing = default;
+                TargetAtWindUp = AttackTarget.Unknown;
+                TargetAtSwing = AttackTarget.Unknown;
                 BlowLanded = false;
             }
         }

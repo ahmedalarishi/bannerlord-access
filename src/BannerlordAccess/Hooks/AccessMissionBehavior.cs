@@ -228,13 +228,18 @@ namespace BannerlordAccess.Hooks
                     // The game's own measure of whether this attack is meant for the player,
                     // from the very vectors its block assistance takes.
                     AttackThreat threat = default;
+                    AttackTarget target = AttackTarget.Unknown;
                     if (phase != AttackPhase.None)
                     {
                         Vec3 toEnemy = agent.Position - here, look = player.LookDirection, enemyLook = agent.LookDirection;
                         threat = AttackThreat.Measure(toEnemy.x, toEnemy.y, toEnemy.z, look.x, look.y, look.z, enemyLook.x, enemyLook.y, enemyLook.z);
+
+                        // Whom the game's own steering of this fighter is after right now.
+                        Agent? aimedAt = agent.GetTargetAgent();
+                        target = aimedAt == null ? AttackTarget.Nobody : aimedAt == player ? AttackTarget.You : AttackTarget.SomeoneElse;
                     }
 
-                    string? line = _attackTiming.Observe(agent.Index, phase, direction, agent.Position.Distance(here), now, _describeAttacker, threat);
+                    string? line = _attackTiming.Observe(agent.Index, phase, direction, agent.Position.Distance(here), now, _describeAttacker, threat, target);
                     if (line != null)
                     {
                         _log.Info(line);
@@ -257,7 +262,7 @@ namespace BannerlordAccess.Hooks
                 if (agent.Index == index)
                 {
                     WeaponComponentData? weapon = agent.WieldedWeapon.CurrentUsageItem;
-                    return agent.Name + ", " + (weapon == null ? "no weapon" : CamelCase.Split(weapon.WeaponClass.ToString()));
+                    return agent.Name + (agent.HasMount ? ", mounted, " : ", ") + (weapon == null ? "no weapon" : CamelCase.Split(weapon.WeaponClass.ToString()));
                 }
             }
 

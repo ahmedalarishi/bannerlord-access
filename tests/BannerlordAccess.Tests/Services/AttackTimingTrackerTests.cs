@@ -251,6 +251,45 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void A_line_says_whom_the_attacker_was_after()
+        {
+            // The second fight with the log on (round 104): the game's threat measure was
+            // zero for some of the blows that landed, and high for blows that reached
+            // nobody. Whom the attacker is after is asked of the game directly.
+            _tracker.Observe(7, AttackPhase.WindUp, "AttackLeft", 2.0f, 10.0f, Describe, default, AttackTarget.You);
+            _tracker.Observe(7, AttackPhase.Swing, "AttackLeft", 1.1f, 10.3f, Describe, default, AttackTarget.You);
+
+            Assert.EndsWith("500 ms in all, 1.1 m away, target: you.", _tracker.OnContact(7, "hit on you", 10.5f));
+        }
+
+        [Fact]
+        public void A_target_that_changed_between_the_wind_up_and_the_swing_is_said_both_ways()
+        {
+            _tracker.Observe(7, AttackPhase.WindUp, "AttackLeft", 2.0f, 10.0f, Describe, default, AttackTarget.SomeoneElse);
+            _tracker.Observe(7, AttackPhase.Swing, "AttackLeft", 1.1f, 10.3f, Describe, default, AttackTarget.You);
+
+            Assert.EndsWith("1.1 m away, target: someone else at the wind-up, you at the swing.", _tracker.OnContact(7, "hit on you", 10.5f));
+        }
+
+        [Fact]
+        public void The_target_comes_after_the_threat()
+        {
+            _tracker.Observe(7, AttackPhase.WindUp, "AttackUp", 3.0f, 1.0f, Describe, new AttackThreat(0.5f, 0.286f, 1f), AttackTarget.Nobody);
+
+            string? line = _tracker.Observe(7, AttackPhase.None, string.Empty, 3.0f, 1.2f, Describe);
+
+            Assert.EndsWith("3.0 m away, threat 0.14 at the wind-up (in front 0.50, near 0.29, facing 1.00), target: nobody.", line);
+        }
+
+        [Fact]
+        public void A_swing_whose_wind_up_was_not_seen_has_the_swings_target()
+        {
+            _tracker.Observe(7, AttackPhase.Swing, "AttackUp", 7.0f, 1.0f, Describe, default, AttackTarget.SomeoneElse);
+
+            Assert.EndsWith("7.0 m away, target: someone else.", _tracker.OnContact(7, "hit on you", 1.2f));
+        }
+
+        [Fact]
         public void Attackers_who_are_gone_are_forgotten_without_a_line()
         {
             Look(7, AttackPhase.WindUp, 1.0f);
