@@ -56,6 +56,8 @@ $tolkLicenseDir = Join-Path $modDir "Licenses\Tolk"
 New-Item -ItemType Directory -Force $tolkLicenseDir | Out-Null
 Copy-Item (Join-Path $repoRoot "libs\tolk\*.txt") $tolkLicenseDir -Force
 Copy-Item (Join-Path $repoRoot "THIRD-PARTY-NOTICES.md") (Join-Path $modDir "Licenses") -Force
+# The mod's own license (MIT): its text stays with every copy.
+Copy-Item (Join-Path $repoRoot "LICENSE") (Join-Path $modDir "Licenses\LICENSE.txt") -Force
 
 # The setup program: one file, beside the package, never inside it.
 $setupName = "BannerlordAccess.Setup.exe"

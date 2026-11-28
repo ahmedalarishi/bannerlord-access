@@ -111,3 +111,12 @@ reporting what was said, or describing what a sighted player sees where the mod 
   this can be, and several of this project's rules come from them.
 - Mount and Blade II: Bannerlord is made by TaleWorlds Entertainment. This project is not
   affiliated with them.
+
+## License
+
+Bannerlord Access is free software under the [MIT license](LICENSE): use it, change it and
+share it, for any purpose. The one condition is that the copyright line and the license
+text stay with copies.
+
+The few libraries it is distributed with keep their own licenses. They are listed, each
+with its license and its source, in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

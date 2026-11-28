@@ -52,6 +52,8 @@ $tolkLicenseDir = Join-Path $moduleDir "Licenses\Tolk"
 New-Item -ItemType Directory -Force $tolkLicenseDir | Out-Null
 Copy-Item (Join-Path $repoRoot "libs\tolk\*.txt") $tolkLicenseDir -Force
 Copy-Item (Join-Path $repoRoot "THIRD-PARTY-NOTICES.md") (Join-Path $moduleDir "Licenses") -Force
+# The mod's own license (MIT): its text stays with every copy.
+Copy-Item (Join-Path $repoRoot "LICENSE") (Join-Path $moduleDir "Licenses\LICENSE.txt") -Force
 
 Write-Host "Deployed to $moduleDir"
 Get-ChildItem $binDir | ForEach-Object { Write-Host ("  {0}  ({1} KB)" -f $_.Name, [int]($_.Length / 1KB)) }

@@ -2,7 +2,8 @@
 
 Bannerlord Access is distributed together with a few components made by others. Each of
 them keeps its own license. The project's own license covers the project's own work and
-changes nothing about theirs.
+changes nothing about theirs: it is the MIT license, in `LICENSE` at the repository's
+root and in `Licenses\LICENSE.txt` of a release.
 
 This file says, for each one: what it is, which file it is, under which license it comes,
 and where its source is.
