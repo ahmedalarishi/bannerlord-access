@@ -29,11 +29,19 @@ namespace BannerlordAccess.Narration
         private string? _currentCategory;
         private bool _arrivalAnnounced;
 
-        // Which source had the selected target the last time the course was read: asked
-        // first the next time, so that reading the course again costs one source and not
+        // Which source had the selected target the last time it was looked up: asked
+        // first the next time, so that looking it up again costs one source and not
         // all of them. Where to look, never what was found.
         private int _courseSource;
         private readonly List<NavTarget> _courseScratch = new List<NavTarget>();
+
+        // The tracked target (round 109, the user's design): the one the path beacon
+        // leads to, made so by a key on the chosen target. Identity only, as for the
+        // selection: where it is, is read live whenever it is asked for. It has its own
+        // "Reached", because the brackets may be on something else by then.
+        private string? _trackedId;
+        private bool _trackedArrivalAnnounced;
+        private int _trackedSource;
 
         public MissionNavigator(
             IScreenReaderService screenReader,
@@ -214,17 +222,97 @@ namespace BannerlordAccess.Narration
         /// <summary>The chosen target's identity, or null. No live read: the target may have left the scene.</summary>
         public string? SelectedId => _currentId;
 
+        /// <summary>The tracked target's identity, or null. No live read: the target may have left the scene.</summary>
+        public string? TrackedId => _trackedId;
+
         /// <summary>
-        /// Where the next stretch of the way to the selected target leads right now (round
-        /// 108, for the path beacon): the point <see cref="TurnToPath"/> would turn to on
-        /// this tick, so the beacon's sound and the spoken directions are one answer.
-        /// Everything is read live. False when nothing is selected, the selection has left
-        /// the scene, or the player cannot be read. It says nothing and changes nothing.
+        /// The tracking key (round 109, the user's design after the beacon's first field
+        /// test: the beacon sounded for whatever the brackets were on, so browsing the
+        /// list moved it from target to target). On the chosen target it makes that one
+        /// the tracked target, which the beacon leads to from then on, whatever the
+        /// brackets choose afterwards. On the tracked target it stops the tracking.
+        /// </summary>
+        /// <param name="beaconOn">Whether the path beacon is on: with it off, the line says so.</param>
+        public void ToggleTracking(bool beaconOn = true)
+        {
+            NavTarget? chosen = FindSelected();
+            if (chosen == null)
+            {
+                _screenReader.Announce("Choose a target with the brackets first.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            if (_trackedId == chosen.Id)
+            {
+                _trackedId = null;
+                _trackedArrivalAnnounced = false;
+                _log.Debug($"Tracking stopped ({chosen.Name}).");
+                _screenReader.Announce("Tracking stopped.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            // While the tracked target is also the chosen one, "Reached" is the
+            // selection's; it is handed over when the selection leaves it
+            // (KeepReachedForTheTrackedTarget), so nothing has to be copied here.
+            _trackedId = chosen.Id;
+            _trackedSource = _courseSource;
+            _log.Debug($"Tracking {chosen.Name} ({chosen.Id}).");
+            _screenReader.Announce(
+                beaconOn ? $"Tracking {chosen.Name}." : $"Tracking {chosen.Name}. The path beacon is off.",
+                AnnouncementPriority.Interrupt);
+        }
+
+        /// <summary>
+        /// Chooses the tracked target again and reads its line, as if the brackets had
+        /// landed on it: the way back to the destination after browsing other things,
+        /// so that the path key, the facing key and the repeat key act on it again.
+        /// </summary>
+        public void SelectTracked()
+        {
+            if (_trackedId == null)
+            {
+                _screenReader.Announce("Nothing is tracked.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            NavTarget? tracked = Find(_trackedId, ref _trackedSource);
+            if (tracked == null)
+            {
+                _screenReader.Announce("The tracked target is out of range.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            string? categoryBefore = _currentCategory;
+            _currentCategory = tracked.Category;
+            if (!TryGetContext(out NavPlayerState player, out List<NavTarget> targets))
+            {
+                _currentCategory = categoryBefore;
+                return;
+            }
+
+            int index = targets.FindIndex(target => target.Id == _trackedId);
+            if (index < 0)
+            {
+                _currentCategory = categoryBefore;
+                _screenReader.Announce("The tracked target is out of range.", AnnouncementPriority.Interrupt);
+                return;
+            }
+
+            Select(targets, index, player);
+        }
+
+        /// <summary>
+        /// Where the next stretch of the way to the tracked target leads right now (round
+        /// 108, for the path beacon; to the tracked target since round 109): the point
+        /// <see cref="TurnToPath"/> would turn to on this tick with that target chosen, so
+        /// the beacon's sound and the spoken directions are one answer. Everything is
+        /// read live. False when nothing is tracked, the tracked target is out of the
+        /// list's range, or the player cannot be read. It says nothing and changes nothing.
         /// </summary>
         public bool TryReadCourse(out NavCourse course)
         {
             course = default;
-            if (_currentId == null)
+            if (_trackedId == null)
             {
                 return false;
             }
@@ -236,7 +324,7 @@ namespace BannerlordAccess.Narration
             }
 
             NavPlayerState player = playerState.Value;
-            NavTarget? target = FindSelected();
+            NavTarget? target = Find(_trackedId, ref _trackedSource);
             if (target == null)
             {
                 return false;
@@ -244,7 +332,8 @@ namespace BannerlordAccess.Narration
 
             // Arrived is the navigator's own "Reached", with its own way back: true from
             // the moment the target is reached until "Reached" is armed again.
-            bool arrived = _arrivalAnnounced || (target.InReach ?? Distance(player, target) <= ArrivalRadiusMeters);
+            bool reachedSaid = _trackedId == _currentId ? _arrivalAnnounced : _trackedArrivalAnnounced;
+            bool arrived = reachedSaid || (target.InReach ?? Distance(player, target) <= ArrivalRadiusMeters);
 
             float x = target.X;
             float y = target.Y;
@@ -265,16 +354,22 @@ namespace BannerlordAccess.Narration
             return true;
         }
 
-        /// <summary>
-        /// The selected target as it stands now, found by asking one source after the
-        /// other, the one that had it last first, and stopping at the first that has it.
-        /// </summary>
+        /// <summary>The selected target as it stands now, or null: nothing is selected, or it has left the scene.</summary>
         private NavTarget? FindSelected()
+        {
+            return _currentId == null ? null : Find(_currentId, ref _courseSource);
+        }
+
+        /// <summary>
+        /// A target as it stands now, found by asking one source after the other, the
+        /// one that had it last first, and stopping at the first that has it.
+        /// </summary>
+        private NavTarget? Find(string id, ref int sourceThatHadIt)
         {
             int count = _sources.Count;
             for (int offset = 0; offset < count; offset++)
             {
-                int index = (_courseSource + offset) % count;
+                int index = (sourceThatHadIt + offset) % count;
                 _courseScratch.Clear();
                 try
                 {
@@ -288,9 +383,9 @@ namespace BannerlordAccess.Narration
 
                 foreach (NavTarget candidate in _courseScratch)
                 {
-                    if (candidate.Id == _currentId)
+                    if (candidate.Id == id)
                     {
-                        _courseSource = index;
+                        sourceThatHadIt = index;
                         _courseScratch.Clear();
                         return candidate;
                     }
@@ -377,7 +472,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public void Tick()
         {
-            if (_currentId == null)
+            if (_currentId == null && _trackedId == null)
             {
                 return;
             }
@@ -392,26 +487,47 @@ namespace BannerlordAccess.Narration
             // twice a second, and asking every source for everything showed in the cost log.
             NavPlayerState player = playerState.Value;
             NavTarget? target = FindSelected();
-            if (target == null)
+            if (target != null)
+            {
+                AnnounceCornerProgress(player, target);
+                _arrivalAnnounced = CheckArrival(player, target, _arrivalAnnounced);
+            }
+
+            if (_trackedId == null)
             {
                 return;
             }
 
-            AnnounceCornerProgress(player, target);
+            if (_trackedId == _currentId)
+            {
+                return; // one target: "Reached" was said above, once
+            }
 
+            // The destination is reached while the brackets are on something else: it is said all the same.
+            NavTarget? tracked = Find(_trackedId, ref _trackedSource);
+            if (tracked != null)
+            {
+                _trackedArrivalAnnounced = CheckArrival(player, tracked, _trackedArrivalAnnounced);
+            }
+        }
+
+        /// <summary>
+        /// "Reached" for one target: said once inside the arrival radius, armed again
+        /// only beyond the wider one. The answer is whether it stands as said.
+        /// </summary>
+        private bool CheckArrival(NavPlayerState player, NavTarget target, bool said)
+        {
             // Where the game has its own rule for acting on the target, "Reached" is that
             // rule and nothing shorter: a promise F can keep (round 97).
             float distance = Distance(player, target);
             bool arrived = target.InReach ?? distance <= ArrivalRadiusMeters;
-            if (!_arrivalAnnounced && arrived)
+            if (!said && arrived)
             {
-                _arrivalAnnounced = true;
                 _screenReader.Announce(NavBearingComposer.ComposeArrival(target.Name), AnnouncementPriority.Normal);
+                return true;
             }
-            else if (_arrivalAnnounced && !arrived && distance >= ArrivalRearmRadiusMeters)
-            {
-                _arrivalAnnounced = false;
-            }
+
+            return said && (arrived || distance < ArrivalRearmRadiusMeters);
         }
 
         /// <summary>
@@ -528,8 +644,24 @@ namespace BannerlordAccess.Narration
         {
             if (_currentId != target.Id)
             {
+                // "Reached" travels with the tracked target: leaving it keeps what was
+                // said for it, and coming back to it does not say it a second time.
+                KeepReachedForTheTrackedTarget();
                 _currentId = target.Id;
-                _arrivalAnnounced = false;
+                _arrivalAnnounced = target.Id == _trackedId && _trackedArrivalAnnounced;
+            }
+        }
+
+        /// <summary>
+        /// The selection is about to leave its target. If that is the tracked one, what
+        /// "Reached" stands at for it goes with the tracking; from here on the tracked
+        /// target's own check keeps it.
+        /// </summary>
+        private void KeepReachedForTheTrackedTarget()
+        {
+            if (_currentId != null && _currentId == _trackedId)
+            {
+                _trackedArrivalAnnounced = _arrivalAnnounced;
             }
         }
 
@@ -557,6 +689,7 @@ namespace BannerlordAccess.Narration
             NavTarget? selected = all.FirstOrDefault(t => t.Id == _currentId);
             if (selected == null || selected.Category != _currentCategory)
             {
+                KeepReachedForTheTrackedTarget();
                 _currentId = null;
             }
 

@@ -311,10 +311,15 @@ cached.
     names are constants at its top.
   - Where the path leads is `MissionNavigator.TryReadCourse`: the point the path key
     would turn to on that tick (`MissionNavigatorCourseTests`). Arrived, it is silent.
+  - Which target it leads to is the tracked one (round 109): `MissionNavigator`'s
+    `ToggleTracking` on the Equals key, `SelectTracked` on Shift plus Equals, `TrackedId`
+    (`MissionNavigatorTrackingTests`). The brackets' choice alone gives no course. The
+    tracked target has its own "Reached" (`CheckArrival`), kept when the selection
+    leaves it (`KeepReachedForTheTrackedTarget`).
   - It counts from `NavPlayerState.HeadingX/Y`: the look on foot, the horse's own
     direction when mounted (`AccessMissionBehavior.ReadPlayerState`).
-  - The game-facing frame is `AccessMissionBehavior.TickBeacon`: no target, a screen
-    with the keys or a conversation call `Silence`. A paused game does not tick the
+  - The game-facing frame is `AccessMissionBehavior.TickBeacon`: nothing tracked, a
+    screen with the keys or a conversation call `Silence`. A paused game does not tick the
     mission at all.
   - Its switch is remembered in `settings.txt` (`PathBeacon`), written by
     `SubModule.RememberPathBeacon`. On from the settings, the sound output is opened in

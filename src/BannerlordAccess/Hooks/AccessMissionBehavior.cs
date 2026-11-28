@@ -200,7 +200,8 @@ namespace BannerlordAccess.Hooks
             // On from the settings: the sound output is opened here, where it is first needed.
             beacon.EnsureOutput();
 
-            string? target = navigator.SelectedId;
+            // It leads to the tracked target and to nothing else (round 109).
+            string? target = navigator.TrackedId;
             NavPlayerState? pose = target == null ? null : ReadPlayerState();
             if (pose == null || _narrationContextActive() || Mission?.Mode == MissionMode.Conversation)
             {
@@ -721,6 +722,7 @@ namespace BannerlordAccess.Hooks
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Comma)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Equals)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.B)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Q)
@@ -983,7 +985,7 @@ namespace BannerlordAccess.Hooks
                 {
                     // Ctrl plus M: the path beacon's switch (round 108). M is no key of
                     // the game's in a mission, with or without Ctrl.
-                    _beacon?.Toggle(navigator.HasSelection);
+                    _beacon?.Toggle(tracking: navigator.TrackedId != null);
                 }
                 else
                 {
@@ -1003,6 +1005,25 @@ namespace BannerlordAccess.Hooks
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period))
             {
                 navigator.AnnounceCurrent();
+                NoteBracketListUsed(navigator);
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Equals))
+            {
+                // The tracking key (round 109). The user asked for Backspace, which is the
+                // game's own "view orders" key in every mission with battle orders
+                // (MissionOrderHotkeyCategory, game key 68, read by GauntletOrderUIHandler):
+                // it would have opened the order menu at every press in a battle. Equals is
+                // the key beside it and is bound by nothing in the game (v1.5.7: every
+                // hotkey category and every raw key read in the decompiled assemblies).
+                if (shiftHeld)
+                {
+                    navigator.SelectTracked();
+                }
+                else
+                {
+                    navigator.ToggleTracking(beaconOn: _beacon?.IsOn == true);
+                }
+
                 NoteBracketListUsed(navigator);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P))

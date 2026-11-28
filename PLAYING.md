@@ -189,6 +189,8 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 - Quest markers: in towns, villages and castles, the game floats quest icons over the people and places a quest involves, the same icons sighted players see when they hold Alt. Those become the Quest markers category, first in the list, each read with its meaning: "Headman Ruvis, your quest giver", "Gate, part of your quest", "Tavern keeper, quest available", or "main story quest". The category is empty (and skipped) when nothing in the scene has a quest marker.
 - M: snap your facing onto the walking path. You turn toward the next bend of the route, level, and hear "On path to Ranged Training: 8 meters to the turn, 62 meters to go." Then just walk forward. When you reach that bend, the next leg announces on its own, for example "Next: left, 30 degrees, 12 meters to the turn, 50 meters to go", and on the last stretch "Next: Ranged Training, straight ahead, 9 meters." You are always free to stop following: walk your own way and the guidance stays quiet until you ask again. **On horseback** M also turns your horse onto the path, the way a rider turns it: the mod holds the turn for you, as if you held A or D, until the horse faces where the path leads, and then says "Horse on course." At that moment your view is put along the path as well: in first person the game carries the view along with a turning horse, so it would otherwise end up somewhere else. The line you hear at the press ends with "Turning your horse." The horse turns at its own pace, faster at a walk than at a gallop, and nothing is done to it that you could not do with the keys. Steering with A or D yourself ends the turn at once, without a word. A turn that cannot be finished within eight seconds (a wall, a crowd) is given up: "The horse has not finished the turn." Speed stays yours: W and S as always. Comma never turns the horse.
 - Ctrl plus M: the path beacon, a sound that plays where the path leads. It is off until you switch it on, and it has its own section: "Sound cues: the path beacon".
+- Equals, the key just left of Backspace: track the chosen target. The tracked target is your destination: the path beacon leads to it and to nothing else, so you can go on browsing the list with the brackets without the beacon jumping about. You hear "Tracking Tavern, door." Equals on another target moves the tracking there; Equals on the tracked target stops it: "Tracking stopped." "Reached" is said for the tracked target also while the brackets are on something else. With nothing chosen it says "Choose a target with the brackets first."
+- Shift plus Equals: choose the tracked target again and read its line, as if the brackets had landed on it. M, Comma, Period and F act on the chosen target, so this is the way back to your destination after browsing. With nothing tracked it says "Nothing is tracked."; if the tracked person or thing has moved out of the range the lists cover, "The tracked target is out of range."
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming. A person is faced at the chest, not at the ground under their feet, and the "aim N degrees up" or "down" of the line you hear while choosing is the aim to that same point. For talking this changes nothing: F acts on the person you chose wherever you look. Against an enemy it means that Comma puts your view on their body.
 - Period: repeat the current directions from where you stand now, without turning. If your aim is off the target's line vertically, it also says how far to tilt, for example "aim 3 degrees up".
 - Arrival is announced automatically when you reach a target.
@@ -286,6 +288,7 @@ formation orders keep working while your troops fight on; personal action keys a
 
 - T, Y and Enter open the game's event log, which holds the whole keyboard until Enter or Escape closes it. It is announced now ("Event log", and "Event log closed." afterwards) and can be read while it is open: see The message log.
 - O makes your character cheer. Ctrl plus O still reads objectives, but in missions the cheer fires too.
+- Backspace is the game's own "view orders" key: in a battle it opens and closes the order panel. That is why tracking sits on Equals, the key beside it.
 - In campaign missions the game keeps its panel keys live (B banner, C character,
   I inventory, J quests, K kingdom, L clan, N encyclopedia, P party, U fleet). Where
   a panel cannot open, each press is answered with a "Can't access ... right now!"
@@ -1040,11 +1043,15 @@ you switch it on. Wear headphones.
 
 - **Ctrl plus M** in a scene switches it: "Path beacon on." or "Path beacon off." The
   mod remembers the choice for the next time you play. The first time, the sound
-  output opens, which takes about a second. With no target chosen it says "Path beacon
-  on. It sounds once a target is chosen."
-- **It needs a target.** Choose one with the brackets, as always. The beacon then
-  sounds from the next bend of the walking path, the very point M turns you to. On the
-  last stretch it sounds from where the path ends, at the target.
+  output opens, which takes about a second. With nothing tracked it says "Path beacon
+  on. Choose a target and press Equals to track it."
+- **It leads to the target you track.** Choose a target with the brackets and press
+  Equals, the key just left of Backspace: "Tracking Tavern, door." The beacon then
+  sounds from the next bend of the walking path to it, the very point M would turn you
+  to. On the last stretch it sounds from where the path ends, at the target. It stays
+  with that target while you browse other things with the brackets; choosing alone
+  moves nothing. Equals on another target moves the beacon there, Equals on the
+  tracked target stops it, and Shift plus Equals puts the brackets back on it.
 - **Where the tick comes from says how you stand to the path.** The tick is the
   beacon's sound, quiet and small.
   - From straight ahead: you are on course. Walk on.
@@ -1066,7 +1073,7 @@ you switch it on. Wear headphones.
   look: a tick on the right means steer right. Press M and you hear the tick come
   around to the front as the horse turns.
 - **It is silent** once you have reached the target, while a menu or a dialog is open,
-  in conversations, while the game is paused, and when no target is chosen.
+  in conversations, while the game is paused, and while nothing is tracked.
 - Speech does not change: every spoken line is there with the beacon on, as before.
 - On course means within about ten degrees. Behind begins where the spoken directions
   begin to say "behind you".

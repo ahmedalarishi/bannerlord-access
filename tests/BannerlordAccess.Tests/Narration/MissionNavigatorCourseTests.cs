@@ -11,7 +11,8 @@ namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
     /// The course (round 108, step 2 of the sound engine): where the next stretch of the
-    /// way to the selected target leads, read live. It is the point the path key would
+    /// way to the tracked target leads, read live (the tracked target since round 109;
+    /// until then whatever the brackets were on). It is the point the path key would
     /// turn to at that moment, so that the path beacon's sound and the spoken directions
     /// are one answer. Asked for a few times a second, so it is found without asking
     /// every source for everything.
@@ -72,12 +73,13 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void WithoutASelectionThereIsNoCourse()
+        public void WithNothingTrackedThereIsNoCourse()
         {
             _doors.Targets.Add(new NavTarget("door", "Tavern, door", 0f, 30f, 0f));
             MissionNavigator navigator = CreateNavigator();
 
             Assert.Null(navigator.SelectedId);
+            Assert.Null(navigator.TrackedId);
             Assert.False(navigator.TryReadCourse(out _));
             Assert.Equal(0, _paths.Asked);
         }
@@ -89,10 +91,11 @@ namespace BannerlordAccess.Tests.Narration
             _paths.Resolve = _ => new[] { (10f, 0f), (10f, 30f), (0f, 30f) };
             MissionNavigator navigator = CreateNavigator();
             navigator.CycleNext();
+            navigator.ToggleTracking();
 
             Assert.True(navigator.TryReadCourse(out NavCourse course));
 
-            Assert.Equal("door", navigator.SelectedId);
+            Assert.Equal("door", navigator.TrackedId);
             Assert.Equal("door", course.TargetId);
             Assert.Equal((10f, 0f), (course.X, course.Y));
             Assert.False(course.IsLastStretch);
@@ -112,6 +115,7 @@ namespace BannerlordAccess.Tests.Narration
             _paths.Resolve = _ => new[] { (1f, 0f), (10f, 30f), (0f, 30f) };
             MissionNavigator navigator = CreateNavigator();
             navigator.CycleNext();
+            navigator.ToggleTracking();
 
             Assert.True(navigator.TryReadCourse(out NavCourse course));
 
@@ -125,6 +129,7 @@ namespace BannerlordAccess.Tests.Narration
             _paths.Resolve = _ => new[] { (0.5f, 29f) };
             MissionNavigator navigator = CreateNavigator();
             navigator.CycleNext();
+            navigator.ToggleTracking();
 
             Assert.True(navigator.TryReadCourse(out NavCourse course));
 
@@ -143,6 +148,7 @@ namespace BannerlordAccess.Tests.Narration
             _paths.Throw = pathThrows;
             MissionNavigator navigator = CreateNavigator(withPaths: !noPathSystem);
             navigator.CycleNext();
+            navigator.ToggleTracking();
 
             Assert.True(navigator.TryReadCourse(out NavCourse course));
 
@@ -158,6 +164,7 @@ namespace BannerlordAccess.Tests.Narration
             _paths.Resolve = from => new[] { (0f, 30f) };
             MissionNavigator navigator = CreateNavigator();
             navigator.CycleNext();
+            navigator.ToggleTracking();
 
             _player = new NavPlayerState(0f, 28.5f, 0f, 0f, 1f);
             Assert.True(navigator.TryReadCourse(out NavCourse atTheDoor));
@@ -185,6 +192,7 @@ namespace BannerlordAccess.Tests.Narration
             _doors.Targets.Add(new NavTarget("horse", "Rouncey", 0f, 3f, 0f, NavTargetCategories.Mounts, inReach: false));
             MissionNavigator navigator = CreateNavigator(withPaths: false);
             navigator.CycleNext();
+            navigator.ToggleTracking();
             _player = new NavPlayerState(0f, 1.5f, 0f, 0f, 1f);
 
             Assert.True(navigator.TryReadCourse(out NavCourse course));
@@ -193,11 +201,12 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void ASelectionThatLeftTheSceneHasNoCourse()
+        public void ATrackedTargetThatLeftTheSceneHasNoCourse()
         {
             _doors.Targets.Add(new NavTarget("door", "Tavern, door", 0f, 30f, 0f));
             MissionNavigator navigator = CreateNavigator();
             navigator.CycleNext();
+            navigator.ToggleTracking();
 
             _doors.Targets.Clear();
 
@@ -210,6 +219,7 @@ namespace BannerlordAccess.Tests.Narration
             _doors.Targets.Add(new NavTarget("door", "Tavern, door", 0f, 30f, 0f));
             MissionNavigator navigator = CreateNavigator(withPaths: false);
             navigator.CycleNext();
+            navigator.ToggleTracking();
             _player = new NavPlayerState(3f, 4f, 1f, 1f, 0f, headingX: 0f, headingY: -1f);
 
             Assert.True(navigator.TryReadCourse(out NavCourse course));
@@ -234,6 +244,7 @@ namespace BannerlordAccess.Tests.Narration
             MissionNavigator navigator = CreateNavigator(withPaths: false);
             navigator.CycleCategoryNext(); // from the doors' category to the people's
             navigator.CycleNext();
+            navigator.ToggleTracking();
             Assert.Equal("guard", navigator.SelectedId);
             Assert.True(navigator.TryReadCourse(out _)); // finds out which source has it
 
@@ -282,6 +293,7 @@ namespace BannerlordAccess.Tests.Narration
             _people.Targets.Add(new NavTarget("guard", "Prison Guard", 5f, 5f, 0f, NavTargetCategories.Neutral));
             MissionNavigator navigator = CreateNavigator(withPaths: false);
             navigator.CycleNext();
+            navigator.ToggleTracking();
             Assert.True(navigator.TryReadCourse(out _));
 
             // The same id from the other source now (someone who became a quest's person, say).
@@ -303,6 +315,7 @@ namespace BannerlordAccess.Tests.Narration
                 new LogService(_logSink),
                 (x, y, pitch) => { });
             navigator.CycleNext();
+            navigator.ToggleTracking();
 
             Assert.True(navigator.TryReadCourse(out NavCourse course));
 

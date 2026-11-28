@@ -94,7 +94,7 @@ namespace BannerlordAccess.Tests.Audio
             _outputOpens = outputOpens;
             PathBeacon beacon = Create(on: false);
             PathLeads(degrees: 0, meters: 20);
-            beacon.Toggle(targetChosen: true);
+            beacon.Toggle(tracking: true);
             return beacon;
         }
 
@@ -704,13 +704,13 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void SwitchedOnWithoutATarget_ItSaysWhenItWillSound()
+        public void SwitchedOnWithNothingTracked_ItSaysHowToMakeItSound()
         {
             PathBeacon beacon = Create(on: false);
 
-            beacon.Toggle(targetChosen: false);
+            beacon.Toggle(tracking: false);
 
-            Assert.Equal("Path beacon on. It sounds once a target is chosen.", LastSpoken);
+            Assert.Equal("Path beacon on. Choose a target and press Equals to track it.", LastSpoken);
         }
 
         [Fact]
@@ -720,7 +720,7 @@ namespace BannerlordAccess.Tests.Audio
             PathLeads(degrees: 0, meters: 20);
             Frame(beacon);
 
-            beacon.Toggle(targetChosen: true);
+            beacon.Toggle(tracking: true);
             Run(beacon, seconds: 2);
 
             Assert.False(beacon.IsOn);
@@ -775,7 +775,7 @@ namespace BannerlordAccess.Tests.Audio
         public void SwitchedOffWhileTheOutputIsStillOpening_ItStaysOff()
         {
             PathBeacon beacon = SwitchedOn(outputOpens: false);
-            beacon.Toggle(targetChosen: true);
+            beacon.Toggle(tracking: true);
 
             TheOutputOpens();
             Run(beacon, seconds: 1);
@@ -792,7 +792,7 @@ namespace BannerlordAccess.Tests.Audio
             PathBeacon beacon = Create(on: false);
             Assert.False(_cues.Bank.IsPrepared(PathBeacon.OffCourseCue));
 
-            beacon.Toggle(targetChosen: true);
+            beacon.Toggle(tracking: true);
 
             Assert.True(_cues.Bank.IsPrepared(PathBeacon.OnCourseCue));
             Assert.True(_cues.Bank.IsPrepared(PathBeacon.OffCourseCue));
@@ -841,11 +841,11 @@ namespace BannerlordAccess.Tests.Audio
             // Switched off while the output was opening, so nothing was made then.
             _cues = new CuePlayer(_device, new CueBank());
             PathBeacon beacon = SwitchedOn(outputOpens: false);
-            beacon.Toggle(targetChosen: true);
+            beacon.Toggle(tracking: true);
             TheOutputOpens();
             Assert.False(_cues.Bank.IsPrepared(PathBeacon.OffCourseCue));
 
-            beacon.Toggle(targetChosen: true);
+            beacon.Toggle(tracking: true);
 
             Assert.True(_cues.Bank.IsPrepared(PathBeacon.OffCourseCue));
             Frame(beacon);

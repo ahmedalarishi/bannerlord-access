@@ -30,8 +30,10 @@ namespace BannerlordAccess.Audio
 
     /// <summary>
     /// The path beacon (round 108, step 2 of the sound engine): a sound where the next
-    /// stretch of the path to the chosen target leads, so that walking there does not
-    /// take a key press and a spoken line every few steps.
+    /// stretch of the path to the tracked target leads, so that walking there does not
+    /// take a key press and a spoken line every few steps. (The tracked target since
+    /// round 109: the one the player pressed the tracking key on. Until then it was
+    /// whatever the brackets were on, and browsing the list moved the beacon about.)
     ///
     /// Two sounds say how the player stands to the path:
     ///  - the tick, quiet and small, wherever the path lies ahead or to a side: from
@@ -155,7 +157,8 @@ namespace BannerlordAccess.Audio
         public bool IsOn { get; private set; }
 
         /// <summary>The beacon's key. The words say what a player needs to know when nothing will sound yet.</summary>
-        public void Toggle(bool targetChosen)
+        /// <param name="tracking">Whether a target is tracked: the beacon leads to the tracked target and to nothing else.</param>
+        public void Toggle(bool tracking)
         {
             if (IsOn)
             {
@@ -171,7 +174,7 @@ namespace BannerlordAccess.Audio
             _remember?.Invoke(true);
             _log.Info("Path beacon on.");
             _speech.Announce(
-                targetChosen ? "Path beacon on." : "Path beacon on. It sounds once a target is chosen.",
+                tracking ? "Path beacon on." : "Path beacon on. Choose a target and press Equals to track it.",
                 AnnouncementPriority.Interrupt);
             if (_outputReady)
             {
