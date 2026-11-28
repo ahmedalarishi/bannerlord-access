@@ -49,6 +49,46 @@ namespace BannerlordAccess.Tests.Audio
             check.Tick();
         }
 
+        // Round 106: the hearing quiz needs the same sound output. It asks for it here
+        // and is told when it is there; the sound check's own invitation is not spoken.
+        [Fact]
+        public void Another_user_of_the_output_gets_it_opened_quietly_and_is_told_when_it_is_there()
+        {
+            SoundCheck check = Create();
+            var told = new System.Collections.Generic.List<bool>();
+
+            check.EnsureOpen(told.Add);
+            Assert.Empty(told); // the outcome arrives on a tick of the game, never inside the call
+            check.Tick();
+
+            Assert.Equal(new[] { true }, told);
+            Assert.Equal(1, _device.OpenCalls);
+            Assert.Empty(_speech.Announced);
+
+            // Open already: told at once, and nothing is opened twice.
+            check.EnsureOpen(told.Add);
+            Assert.Equal(new[] { true, true }, told);
+            Assert.Equal(1, _device.OpenCalls);
+
+            // And the sound check's own key now plays at once.
+            check.OnKey();
+            Assert.Single(_device.Played);
+        }
+
+        [Fact]
+        public void Another_user_is_told_when_the_output_does_not_open_and_the_reason_is_spoken()
+        {
+            _device.FailureOnOpen = "no sound device could be opened";
+            SoundCheck check = Create();
+            var told = new System.Collections.Generic.List<bool>();
+
+            check.EnsureOpen(told.Add);
+            check.Tick();
+
+            Assert.Equal(new[] { false }, told);
+            Assert.Equal("Sound cues are not available: no sound device could be opened.", LastSpoken);
+        }
+
         [Fact]
         public void The_first_press_opens_the_device_and_says_how_it_renders()
         {

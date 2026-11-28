@@ -80,5 +80,18 @@ namespace BannerlordAccess.Input
         F8 = (int)TaleWorlds.InputSystem.InputKey.F8,
         F9 = (int)TaleWorlds.InputSystem.InputKey.F9,
         F11 = (int)TaleWorlds.InputSystem.InputKey.F11,
+
+        // The numpad's digits: the hearing quiz's compass (round 106). In scenes the game
+        // and the combat keys read them directly; this table is for the mod's own screens.
+        Numpad0 = (int)TaleWorlds.InputSystem.InputKey.Numpad0,
+        Numpad1 = (int)TaleWorlds.InputSystem.InputKey.Numpad1,
+        Numpad2 = (int)TaleWorlds.InputSystem.InputKey.Numpad2,
+        Numpad3 = (int)TaleWorlds.InputSystem.InputKey.Numpad3,
+        Numpad4 = (int)TaleWorlds.InputSystem.InputKey.Numpad4,
+        Numpad5 = (int)TaleWorlds.InputSystem.InputKey.Numpad5,
+        Numpad6 = (int)TaleWorlds.InputSystem.InputKey.Numpad6,
+        Numpad7 = (int)TaleWorlds.InputSystem.InputKey.Numpad7,
+        Numpad8 = (int)TaleWorlds.InputSystem.InputKey.Numpad8,
+        Numpad9 = (int)TaleWorlds.InputSystem.InputKey.Numpad9,
     }
 }

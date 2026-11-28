@@ -65,6 +65,8 @@ namespace BannerlordAccess.Audio
         private DateTime _openingSince;
         private bool _slowOpeningSaid;
         private bool _disposed;
+        private bool _quietOpening;
+        private readonly List<Action<bool>> _waiting = new List<Action<bool>>();
 
         /// <param name="runElsewhere">Where the device is opened. Left out, on a thread of its own; the tests pass their own.</param>
         public SoundCheck(IAudioDevice device, IScreenReaderService speech, LogService log, IClock clock, Action<Action>? runElsewhere = null)
@@ -102,6 +104,41 @@ namespace BannerlordAccess.Audio
         }
 
         /// <summary>
+        /// For another user of the same sound output (the hearing quiz, round 106): opens
+        /// the device if it is not open, without the sound check's own words, and tells
+        /// the caller whether it is there. Told at once when it is open already; otherwise
+        /// on the tick of the game that finds the opening ended. A device that does not
+        /// open is said aloud with its reason, as for the sound check.
+        /// </summary>
+        public void EnsureOpen(Action<bool> whenEnded)
+        {
+            if (whenEnded == null)
+            {
+                throw new ArgumentNullException(nameof(whenEnded));
+            }
+
+            bool ready;
+            lock (_gate)
+            {
+                if (!_disposed && !_ready)
+                {
+                    _waiting.Add(whenEnded);
+                    if (!_opening.UnderWay && !_opening.HasOutcome)
+                    {
+                        _quietOpening = true;
+                        StartOpening(unattended: false);
+                    }
+
+                    return;
+                }
+
+                ready = _ready && !_disposed;
+            }
+
+            whenEnded(ready);
+        }
+
+        /// <summary>
         /// The check without a key, for the smoke start: opens the device, says what comes,
         /// and plays the two ticks once the words have had time to end.
         /// </summary>
@@ -128,42 +165,68 @@ namespace BannerlordAccess.Audio
         public void Tick()
         {
             _watchdog.Beat();
+            List<Action<bool>>? toTell;
+            bool opened;
             lock (_gate)
             {
-                if (_disposed)
-                {
-                    return;
-                }
+                TickLocked(out toTell, out opened);
+            }
 
-                if (_opening.TryTake(out AudioDeviceReport? report, out string? failure))
+            // Whoever waited for the output is told after the lock: what they do next
+            // (showing a screen, playing a sound) is theirs and not this check's.
+            if (toTell != null)
+            {
+                foreach (Action<bool> whenEnded in toTell)
                 {
-                    OnOpeningEnded(report, failure);
+                    whenEnded(opened);
                 }
-                else if (_opening.UnderWay && !_slowOpeningSaid && _clock.UtcNow - _openingSince >= SlowOpening)
-                {
-                    _slowOpeningSaid = true;
-                    _log.Warn($"The sound device has been opening for {SlowOpening.TotalSeconds:F0} seconds.");
-                    _speech.Announce("The sound output is still opening.", AnnouncementPriority.Normal);
-                }
+            }
+        }
 
-                if (_due.Count == 0)
-                {
-                    return;
-                }
+        /// <summary>The tick's work, with the lock held.</summary>
+        private void TickLocked(out List<Action<bool>>? toTell, out bool opened)
+        {
+            toTell = null;
+            opened = false;
+            if (_disposed)
+            {
+                return;
+            }
 
-                DateTime now = _clock.UtcNow;
-                for (int i = 0; i < _due.Count;)
+            if (_opening.TryTake(out AudioDeviceReport? report, out string? failure))
+            {
+                OnOpeningEnded(report, failure);
+                if (_waiting.Count > 0)
                 {
-                    if (_due[i].At <= now)
-                    {
-                        Action run = _due[i].Run;
-                        _due.RemoveAt(i);
-                        run();
-                    }
-                    else
-                    {
-                        i++;
-                    }
+                    toTell = new List<Action<bool>>(_waiting);
+                    _waiting.Clear();
+                    opened = report != null;
+                }
+            }
+            else if (_opening.UnderWay && !_slowOpeningSaid && _clock.UtcNow - _openingSince >= SlowOpening)
+            {
+                _slowOpeningSaid = true;
+                _log.Warn($"The sound device has been opening for {SlowOpening.TotalSeconds:F0} seconds.");
+                _speech.Announce("The sound output is still opening.", AnnouncementPriority.Normal);
+            }
+
+            if (_due.Count == 0)
+            {
+                return;
+            }
+
+            DateTime now = _clock.UtcNow;
+            for (int i = 0; i < _due.Count;)
+            {
+                if (_due[i].At <= now)
+                {
+                    Action run = _due[i].Run;
+                    _due.RemoveAt(i);
+                    run();
+                }
+                else
+                {
+                    i++;
                 }
             }
         }
@@ -243,6 +306,7 @@ namespace BannerlordAccess.Audio
         {
             if (report == null)
             {
+                _quietOpening = false;
                 string reason = failure ?? "no reason was given";
                 _log.Error("Sound cues are not available: " + reason + ".");
                 _speech.Announce("Sound cues are not available: " + reason + ".", AnnouncementPriority.High);
@@ -257,7 +321,12 @@ namespace BannerlordAccess.Audio
 
             _tick = _device.CreateBuffer(CueSynth.Tick(), CueSynth.SampleRate);
             _ready = true;
-            if (_unattended)
+            if (_quietOpening)
+            {
+                // Opened for another user of the output: it says its own words.
+                _quietOpening = false;
+            }
+            else if (_unattended)
             {
                 AnnounceAndPlayUnattended();
             }

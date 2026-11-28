@@ -286,6 +286,20 @@ cached.
   team). The words a hostile entry carries ("mounted", "fleeing") are
   `AgentActivityWords.DescribeHostile`; the order of the categories is
   `MissionNavigator.CategoryRank`, where Hostile leads.
+- A screen of the mod's own, with no view model of the game behind it (the hearing
+  quiz is the first): any object can be a screen. Register a descriptor under the
+  object's own type name (`SubModule`, right after `KnownScreens.RegisterAll`: such a
+  screen is no part of the catalog that is checked against the game's assemblies), put
+  it on the stack with `Coordinator.OnMovieLoaded(name, object, available, alive)` and
+  take it off with `OnMovieReleased(object)`. Its rows are a `PanelRow` list; keys that
+  are not screen keys get a small key table of their own (`Input/HearingQuizHotkeys`).
+  Mind where such a screen may open: the game's own keys keep working under it (arrows
+  steer the party on the map, the numpad switches weapons in a scene), which is why
+  the quiz opens at the main menu only.
+- The hearing quiz says something wrong about a round: the counting and the two marks
+  are `Audio/QuizScore` (pure: `QuizCompass`, `QuizResult`); the session, its timing
+  and its rows are `Audio/HearingQuiz`; the sound output it shares with the sound check
+  comes through `SoundCheck.EnsureOpen`.
 - Anything private in a file, a commit or a built program (a token, an account name, a
   folder that only exists on one machine): `tools\privacy-scan.ps1`, described in
   `docs/BUILDING.md`. A new kind of private thing is one rule in

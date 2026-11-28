@@ -21,7 +21,8 @@ namespace BannerlordAccess.Input
 
         public void Tick()
         {
-            if (_input.IsKeyPressed(Key.F11))
+            // With Control held, F11 is the hearing quiz's key (round 106).
+            if (_input.IsKeyPressed(Key.F11) && !_input.IsKeyDown(Key.LeftControl) && !_input.IsKeyDown(Key.RightControl))
             {
                 _runSoundCheck();
             }

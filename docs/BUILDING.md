@@ -252,6 +252,17 @@ left and one on the right, and the log line "Sound output: ..." says what the de
 and how it renders. Two ticks are heard on the machine's sound output. It is the check
 that a build with the sound library still closes cleanly.
 
+`tools\smoke-start.ps1 -Quiz` runs the hearing quiz without a key press: it opens over
+the main menu, plays a sound on the right and one on the left, closes, and the main menu
+says its name again. It is the check of what the offline tests cannot reach: that a
+screen of the mod's own attaches in the real game, that it gets the sound output from
+the sound check, and that the cue sounds are made and played there.
+
+A lesson for whoever scripts these: never cut a script's output with
+`Select-Object -First`. It stops the script as soon as it has its lines, and a deploy
+stopped that way leaves the old program in the game without saying so. Collect the
+output first (`Out-String`), then pick the lines.
+
 ### The sound library
 
 The sound cues are mixed by OpenAL Soft, vendored as one file under a name of the mod's

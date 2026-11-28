@@ -39,6 +39,15 @@ say so. It proves that the sound library loads inside the game, that the device 
 that the game still closes cleanly with it. Two ticks are heard on this machine's sound
 output. Exit code 0 then also needs "Sound check played" in the log.
 
+.PARAMETER Quiz
+Also runs the mod's hearing quiz without a key press: the game is started with the
+variable BANNERLORDACCESS_QUIZ set, the quiz then opens by itself over the main menu,
+plays a sound on the right and one on the left, and closes, and this script waits for
+the log to say so. It proves that a screen of the mod's own attaches in the real game,
+that it gets the sound output, and that the cue sounds are made and played there. Six
+pings are heard on this machine's sound output. Exit code 0 then also needs "Hearing
+quiz check played" in the log.
+
 .EXAMPLE
 tools\smoke-start.ps1 -Show 'Runtime:'
 
@@ -49,7 +58,8 @@ param(
     [string]$GameDir,
     [int]$TimeoutSeconds = 240,
     [string[]]$Show = @(),
-    [switch]$SoundCheck
+    [switch]$SoundCheck,
+    [switch]$Quiz
 )
 
 $ErrorActionPreference = "Stop"
@@ -147,11 +157,13 @@ $firstLineBefore = if (Test-Path $log) { Get-Content $log -TotalCount 1 } else {
 # The started game inherits this process's variables; the variable is taken away again
 # right after the start, so nothing else started from this window gets it.
 if ($SoundCheck) { $env:BANNERLORDACCESS_SOUNDCHECK = "1" }
+if ($Quiz) { $env:BANNERLORDACCESS_QUIZ = "1" }
 try {
     & (Join-Path $PSScriptRoot "run-bannerlord.ps1") -GameDir $GameDir | Out-Null
 }
 finally {
     Remove-Item Env:\BANNERLORDACCESS_SOUNDCHECK -ErrorAction SilentlyContinue
+    Remove-Item Env:\BANNERLORDACCESS_QUIZ -ErrorAction SilentlyContinue
 }
 
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -196,6 +208,20 @@ if ($SoundCheck -and $reachedMenu) {
     $Show = @($Show) + 'Sound'
 }
 
+# The hearing quiz, when asked for: wait for the log to say that it played, or why not.
+$quizPlayed = $false
+if ($Quiz -and $reachedMenu) {
+    $quizDeadline = (Get-Date).AddSeconds(40)
+    while ((Get-Date) -lt $quizDeadline) {
+        $text = Get-Content $log -Raw
+        if ($text -match 'Hearing quiz check played') { $quizPlayed = $true; break }
+        if ($text -match 'Sound cues are not available') { break }
+        Start-Sleep -Seconds 1
+    }
+    Write-Host ("Hearing quiz: " + $(if ($quizPlayed) { "opened, played and closed." } else { "did not play; see the log lines below." }))
+    $Show = @($Show) + 'Hearing quiz' + 'Sound'
+}
+
 # Close the game through its window; by force only when it does not leave.
 $closedCleanly = $true
 $game = Get-Process -Name Bannerlord -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -224,5 +250,5 @@ if ($reachedMenu -or (Test-Path $log)) {
     }
 }
 
-if ($reachedMenu -and $warnings -eq 0 -and $closedCleanly -and ($soundPlayed -or -not $SoundCheck)) { exit 0 }
+if ($reachedMenu -and $warnings -eq 0 -and $closedCleanly -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz)) { exit 0 }
 exit 1

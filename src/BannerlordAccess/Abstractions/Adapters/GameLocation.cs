@@ -13,10 +13,16 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         public const string CharacterCreationStateName = "CharacterCreationState";
 
+        /// <summary>The game state behind the main menu (TaleWorlds.MountAndBlade.InitialState).</summary>
+        public const string MainMenuStateName = "InitialState";
+
         public bool IsOnCampaignMap => TopMapScreen() != null;
 
         public bool IsInCharacterCreation =>
             GameStateManager.Current?.ActiveState?.GetType().Name == CharacterCreationStateName;
+
+        public bool IsAtMainMenu =>
+            GameStateManager.Current?.ActiveState?.GetType().Name == MainMenuStateName;
 
         /// <summary>The campaign map screen when it is the top screen, as an object (its type stays unreferenced); null otherwise.</summary>
         internal static object? TopMapScreen()

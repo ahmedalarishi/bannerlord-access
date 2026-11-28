@@ -10,5 +10,8 @@ namespace BannerlordAccess.Abstractions
         bool IsOnCampaignMap { get; }
 
         bool IsInCharacterCreation { get; }
+
+        /// <summary>The game's main menu: the one place where the keyboard belongs to nobody else (the hearing quiz, round 106).</summary>
+        bool IsAtMainMenu { get; }
     }
 }

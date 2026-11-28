@@ -33,8 +33,11 @@ namespace BannerlordAccess
         private MapLookupHotkeys? _mapLookupHotkeys;
         private Audio.SoundCheck? _soundCheck;
         private SoundCheckHotkeys? _soundCheckHotkeys;
+        private Audio.HearingQuiz? _hearingQuiz;
+        private HearingQuizHotkeys? _hearingQuizHotkeys;
         private System.Threading.Timer? _soundWatchdogTimer;
         private bool _soundCheckAtStart;
+        private bool _quizAtStart;
         private int _soundWatchdogFailureLogged;
 
         /// <summary>
@@ -44,6 +47,13 @@ namespace BannerlordAccess
         /// without a key press. Read once at load; never set by the mod.
         /// </summary>
         internal const string SoundCheckAtStartVariable = "BANNERLORDACCESS_SOUNDCHECK";
+
+        /// <summary>
+        /// Set to 1 by <c>tools\smoke-start.ps1 -Quiz</c> for the game it starts: the hearing
+        /// quiz then opens by itself once the main menu is there, plays a sound on the
+        /// right and one on the left, and closes (round 106).
+        /// </summary>
+        internal const string QuizAtStartVariable = "BANNERLORDACCESS_QUIZ";
 
         private bool _speechInitialized;
         private bool _tickFailureLogged;
@@ -72,6 +82,9 @@ namespace BannerlordAccess
 
                 var registry = new ScreenDescriptorRegistry();
                 KnownScreens.RegisterAll(registry, settings);
+                // The mod's own screens: no game view model behind them, so they are no part
+                // of the catalog that is checked against the game's assemblies.
+                registry.Register(typeof(Audio.HearingQuiz).FullName!, Audio.HearingQuiz.CreateDescriptor());
 
                 _speechProvider = new TolkSpeechProvider(moduleBinDirectory, Log);
                 _speechController = new SpeechController(_speechProvider, Log);
@@ -116,14 +129,31 @@ namespace BannerlordAccess
                 // F11 press and not before. The timer is the watchdog's: the mixer has a
                 // thread of its own, so a game that stops ticking must have its device
                 // paused from outside the game's thread.
+                var soundDevice = new Abstractions.Adapters.OpenAlDevice(moduleBinDirectory, Log, Path.Combine(moduleRoot, "Logs"));
                 _soundCheck = new Audio.SoundCheck(
-                    new Abstractions.Adapters.OpenAlDevice(moduleBinDirectory, Log, Path.Combine(moduleRoot, "Logs")),
+                    soundDevice,
                     _screenReader,
                     Log,
                     new SystemClock());
                 _soundCheckHotkeys = new SoundCheckHotkeys(input, _soundCheck.OnKey);
+
+                // The hearing quiz (round 106, step 1c): a screen of the mod at the main menu,
+                // on the same sound device. It is put on the screen stack like a screen of
+                // the game, and taken off when it closes.
+                Audio.SoundCheck soundCheck = _soundCheck;
+                _hearingQuiz = new Audio.HearingQuiz(
+                    soundDevice,
+                    _screenReader,
+                    Log,
+                    new SystemClock(),
+                    () => location.IsAtMainMenu,
+                    soundCheck.EnsureOpen,
+                    quiz => Coordinator?.OnMovieLoaded("HearingQuiz", quiz, () => true, () => quiz.IsOpen),
+                    quiz => Coordinator?.OnMovieReleased(quiz));
+                _hearingQuizHotkeys = new HearingQuizHotkeys(input, _hearingQuiz);
                 _soundWatchdogTimer = new System.Threading.Timer(_ => CheckSoundWatchdog(), null, 100, 100);
                 _soundCheckAtStart = Environment.GetEnvironmentVariable(SoundCheckAtStartVariable) == "1";
+                _quizAtStart = Environment.GetEnvironmentVariable(QuizAtStartVariable) == "1";
 
                 var harmony = new Harmony(HarmonyId);
                 harmony.PatchAll(typeof(SubModule).Assembly);
@@ -354,6 +384,17 @@ namespace BannerlordAccess
                 _mapLookupHotkeys?.Tick(dt);
                 _soundCheckHotkeys?.Tick();
                 _soundCheck?.Tick();
+                if (_quizAtStart && _speechInitialized && Coordinator?.HasFocusedNavigation == true)
+                {
+                    // The main menu is up and narrated: the unattended quiz may open over it.
+                    _quizAtStart = false;
+                    Log.Info("Hearing quiz asked for at start (" + QuizAtStartVariable + ").");
+                    _hearingQuiz?.RunUnattended();
+                }
+
+                // After the screen keys: an Escape or a numpad digit is the quiz's own.
+                _hearingQuizHotkeys?.Tick();
+                _hearingQuiz?.Tick();
             }
             catch (Exception exception)
             {

@@ -1029,12 +1029,51 @@ Good to know:
 - The sound library is OpenAL Soft. It is loaded only when you press F11; a player who
   never asks for sound never has it in the game.
 
+## Sound cues: the hearing quiz
+
+The quiz finds out whether the cue sounds tell you where something is. It is a screen
+of the mod at the main menu, the one place where no key belongs to the game. Wear
+headphones, and switch NumLock on.
+
+- **Ctrl plus F11** at the main menu opens it: "Hearing quiz", then how it works. The
+  same keys, or Escape, close it. Away from the main menu it says "The hearing quiz
+  opens at the main menu."
+- **The numpad is a compass.** The key that lies in a direction on the pad stands for
+  that direction: 8 ahead, 9 ahead and to the right, 6 right, 3 behind and to the
+  right, 2 behind, 1 behind and to the left, 4 left, 7 ahead and to the left.
+- **Practice**: press a compass key. The sound plays from that direction, three times,
+  and its name is said afterwards, so that speech never covers the sound. 5 plays once
+  around you, starting ahead and going to the right. 0 says what it is for.
+- **The rows**, with Down and Up: "Sound" (Left and Right choose the ping, the knock
+  or the tick, and you hear the choice), the practice row, "Start the scored round",
+  the result of the last round once there is one, and "Close the quiz".
+- **A scored round**: Enter or Space on "Start the scored round". Forty sounds, five
+  from each direction, in an order drawn by chance, and no words. Press 5 for the first
+  sound. Answer with a compass key, and the next sound comes by itself. 5 plays a sound
+  again. **0 is for a sound you cannot place**: it is counted by itself and is never a
+  wrong direction.
+- **At the end** the quiz says how it went: how many were right, how many within one
+  step of the truth, how often ahead and behind were mixed up, which direction was the
+  hardest and what it was mostly taken for. Two marks were fixed before any round was
+  played: nine in ten within one step, and ahead mixed up with behind at most one time
+  in ten. The quiz says whether they were met.
+- Every answer is written into the mod's log with where the sound really was. That is
+  how the sounds get tuned: nobody has to remember or report numbers.
+- Sounds in the quiz are five meters away and level with you. Height, distance, and the
+  two ways of rendering for headphones come in later forms of the quiz.
+
 ## Testing status
 
 Everything in this guide is built and passes the mod's offline tests, but some of it has
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
+- The hearing quiz: Ctrl plus F11 at the main menu, NumLock on. Try a few compass
+  keys, then "Start the scored round". Whatever it says at the end is also in the log.
+- The bracket list's people: in a fight the first bracket press should land on the
+  nearest enemy ("Hostile"); in a town the people who came with you are under
+  "Friendly" and everyone else under "Neutral"; in an arena the spectators are
+  "Neutral" and the fighters "Hostile".
 - The sound check: press F11 at the main menu ("Sound check ready, binaural..."),
   then F11 again and listen: one tick on the left, one on the right, then "Left,
   then right." Tell me whether left was left, whether anything crackled, and how

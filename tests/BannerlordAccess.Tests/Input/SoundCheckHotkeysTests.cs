@@ -26,6 +26,18 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
+        public void With_Control_held_F11_is_the_hearing_quizs_key_and_not_the_sound_checks()
+        {
+            SoundCheckHotkeys keys = Create();
+            _input.Hold(Key.LeftControl);
+
+            _input.Press(Key.F11);
+            keys.Tick();
+
+            Assert.Equal(0, _runs);
+        }
+
+        [Fact]
         public void A_key_that_stays_down_runs_it_once()
         {
             SoundCheckHotkeys keys = Create();

@@ -8,5 +8,7 @@ namespace BannerlordAccess.Tests.Fakes
         public bool IsOnCampaignMap { get; set; }
 
         public bool IsInCharacterCreation { get; set; }
+
+        public bool IsAtMainMenu { get; set; }
     }
 }
