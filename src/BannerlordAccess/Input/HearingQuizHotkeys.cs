@@ -4,8 +4,9 @@ using BannerlordAccess.Audio;
 namespace BannerlordAccess.Input
 {
     /// <summary>
-    /// The hearing quiz's keys (round 106, step 1c of the sound engine). Ctrl plus F11
-    /// opens and closes it: F11 is the sound check's key, and the game binds F11 in no
+    /// The hearing quiz's keys (round 106, step 1c of the sound engine). Shift plus F11
+    /// opens and closes it since round 111, when the user gave Ctrl plus F11 to the
+    /// options screen: F11 alone is the sound check's key, and the game binds F11 in no
     /// single-player category. While the quiz is open, the numpad's digits are its
     /// compass and Escape closes it. The arrows, Space and Enter reach the quiz as they
     /// reach every screen, through the screen keys.
@@ -29,7 +30,9 @@ namespace BannerlordAccess.Input
 
         public void Tick()
         {
-            if (_input.IsKeyPressed(Key.F11) && (_input.IsKeyDown(Key.LeftControl) || _input.IsKeyDown(Key.RightControl)))
+            bool shift = _input.IsKeyDown(Key.LeftShift) || _input.IsKeyDown(Key.RightShift);
+            bool control = _input.IsKeyDown(Key.LeftControl) || _input.IsKeyDown(Key.RightControl);
+            if (_input.IsKeyPressed(Key.F11) && shift && !control)
             {
                 _quiz.Toggle();
                 return;

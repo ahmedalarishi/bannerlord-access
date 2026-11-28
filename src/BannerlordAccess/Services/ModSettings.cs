@@ -191,7 +191,7 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# PathBeacon: true starts with the path beacon on. Ctrl plus M in a scene switches it and writes this line.");
             builder.AppendLine("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound: Tick, Ping or Tock, the sound the path beacon plays.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
-            builder.AppendLine("# The mod's options screen (Shift plus F11 in the game) changes these lines; a hand edit works too.");
+            builder.AppendLine("# The mod's options screen (Ctrl plus F11 in the game) changes these lines; a hand edit works too.");
             foreach (KeyValuePair<string, string> entry in _values)
             {
                 builder.Append(entry.Key).Append('=').AppendLine(entry.Value);

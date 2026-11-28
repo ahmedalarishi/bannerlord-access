@@ -26,7 +26,7 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void With_Control_held_F11_is_the_hearing_quizs_key_and_not_the_sound_checks()
+        public void With_Control_held_F11_is_the_options_screens_key_and_not_the_sound_checks()
         {
             SoundCheckHotkeys keys = Create();
             _input.Hold(Key.LeftControl);
@@ -40,7 +40,7 @@ namespace BannerlordAccess.Tests.Input
         [Theory]
         [InlineData(Key.LeftShift)]
         [InlineData(Key.RightShift)]
-        public void With_Shift_held_F11_is_the_options_screens_key_and_not_the_sound_checks(Key shift)
+        public void With_Shift_held_F11_is_the_hearing_quizs_key_and_not_the_sound_checks(Key shift)
         {
             // Round 110: Shift plus F11 opens the mod's options.
             SoundCheckHotkeys keys = Create();

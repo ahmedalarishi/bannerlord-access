@@ -11,7 +11,7 @@ namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
     /// The mod's own options screen (round 110, the user's go, with care).
-    /// Shift plus F11 opens it wherever the game is. While it is open it has the
+    /// Ctrl plus F11 opens it wherever the game is (Shift plus F11 in round 110; the user moved it). While it is open it has the
     /// keyboard to itself: it takes it from the game the way the game's own dialogs do,
     /// through a seam these tests script, and gives it back when it closes, whatever
     /// way it closes. It never opens without having the keyboard, because a screen of
@@ -90,7 +90,7 @@ namespace BannerlordAccess.Tests.Narration
             _input.ReleaseAll();
         }
 
-        private void Open() => Press(Key.F11, Key.LeftShift);
+        private void Open() => Press(Key.F11, Key.LeftControl);
 
         private string LastSpoken => _speech.Announced.Last().Text;
 
@@ -114,7 +114,7 @@ namespace BannerlordAccess.Tests.Narration
         // ---- opening and closing ---------------------------------------------------------------------
 
         [Fact]
-        public void ShiftF11OpensIt_ItTakesTheKeyboard_AndSaysWhatItIsAndHowItWorks()
+        public void ControlF11OpensIt_ItTakesTheKeyboard_AndSaysWhatItIsAndHowItWorks()
         {
             Open();
 
@@ -137,11 +137,11 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void F11AloneOrWithControlDoesNotOpenIt()
+        public void F11AloneOrWithShiftDoesNotOpenIt()
         {
-            Press(Key.F11);
-            Press(Key.F11, Key.LeftControl);
-            Press(Key.F11, Key.LeftControl, Key.LeftShift);
+            Press(Key.F11);                                  // the sound check
+            Press(Key.F11, Key.LeftShift);                   // the hearing quiz
+            Press(Key.F11, Key.LeftControl, Key.LeftShift);  // nobody's
 
             Assert.False(_screen.IsOpen);
             Assert.Equal(0, _host.Taken);
@@ -196,7 +196,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void ShiftF11AgainClosesIt_AndGivesTheKeyboardBack()
+        public void ControlF11AgainClosesIt_AndGivesTheKeyboardBack()
         {
             Open();
 
@@ -214,7 +214,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             Open();
 
-            _input.Hold(Key.LeftShift);
+            _input.Hold(Key.LeftControl);
             _input.Press(Key.F11);
             Frame();
             Assert.True(_screen.IsOpen);
@@ -233,7 +233,7 @@ namespace BannerlordAccess.Tests.Narration
             Press(Key.Escape);
             Assert.True(_screen.IsOpen);
 
-            Press(Key.F11, Key.LeftShift);
+            Press(Key.F11, Key.LeftControl);
             Assert.True(_screen.IsOpen);
             Assert.True(_host.IsHeld);
             Assert.Equal(1, _host.Taken);    // never closed and opened again

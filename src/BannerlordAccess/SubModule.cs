@@ -207,7 +207,7 @@ namespace BannerlordAccess
                 store.Changed += OnSettingChanged;
                 _hearingQuizHotkeys = new HearingQuizHotkeys(input, _hearingQuiz);
 
-                // The mod's options screen (round 110): Shift plus F11, wherever the game
+                // The mod's options screen (round 110): Ctrl plus F11, wherever the game
                 // is. While it is open it has the keyboard to itself and a running game
                 // is paused, the way the game's own dialogs do both (GameModalHost).
                 // Nothing of it exists in the game while it is closed.

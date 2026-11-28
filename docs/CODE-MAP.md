@@ -264,7 +264,7 @@ cached.
   program). Two values are read once at the start: the board game's wording, where
   the screens are registered (`KnownScreens.RegisterAll(registry, settings)`), and the
   achievements switch.
-- The options screen (Shift plus F11) says or does something wrong: its rows and its
+- The options screen (Ctrl plus F11) says or does something wrong: its rows and its
   lines are `Narration/ModOptionsScreen`, its keys `Input/ModOptionsHotkeys` (it closes
   as a key comes up, never as it goes down). The keyboard and the pause are the
   `IModalHost` seam: `Hooks/GameModalHost` in the game, a focus-taking global layer of

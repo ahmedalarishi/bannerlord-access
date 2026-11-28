@@ -38,9 +38,9 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void ControlPlusF11_OpensTheQuiz_AndClosesItAgain()
+        public void ShiftPlusF11_OpensTheQuiz_AndClosesItAgain()
         {
-            _input.Hold(Key.LeftControl);
+            _input.Hold(Key.LeftShift);
             Tap(Key.F11);
             Assert.True(_quiz.IsOpen);
 
@@ -57,9 +57,22 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
+        public void ControlPlusF11_IsTheOptionsScreensKeyNow_AndNotTheQuizs()
+        {
+            // Round 111: the user moved the options screen to Ctrl plus F11; the quiz went to Shift plus F11.
+            _input.Hold(Key.LeftControl);
+            Tap(Key.F11);
+            Assert.False(_quiz.IsOpen);
+
+            _input.Hold(Key.LeftShift); // both held: nobody's key
+            Tap(Key.F11);
+            Assert.False(_quiz.IsOpen);
+        }
+
+        [Fact]
         public void WhileOpen_TheNumpadGoesToTheQuiz()
         {
-            _input.Hold(Key.LeftControl);
+            _input.Hold(Key.LeftShift);
             Tap(Key.F11);
             _input.ReleaseAll();
 
@@ -84,7 +97,7 @@ namespace BannerlordAccess.Tests.Input
         [Fact]
         public void EscapeClosesAnOpenQuiz()
         {
-            _input.Hold(Key.LeftControl);
+            _input.Hold(Key.LeftShift);
             Tap(Key.F11);
             _input.ReleaseAll();
 

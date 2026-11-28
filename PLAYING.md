@@ -224,9 +224,9 @@ Your character moves with W A S D relative to where the camera faces, so turning
 - Picking up, dropping, and every weapon switch announce themselves.
 - G drops the wielded weapon.
 - X switches the weapon in hand to its other mode, when it has one: a javelin or a throwing axe between throwing and striking, a long sword between one hand and two. The new mode is spoken with the game's own name for it, for example "Two Handed Sword mode." or "One Handed Polearm mode." A weapon with a single use answers "No other mode.", and empty hands "No weapon in hand."
-- A short press of U does the same as X. Held longer, U opens the game's weapon wheel, which is worked with the mouse and slows time while it is open, and it is one more thing in a campaign scene: the game's fleet panel key, which the game answers with "Can't access fleet menu right now!" on every press, because that panel belongs to the map. The mod leaves that one line unspoken in scenes, so U sounds like X there. To hear it again, switch on "Fleet key message in scenes" on the mod's options screen (Shift plus F11). On the campaign map the line is always spoken.
+- A short press of U does the same as X. Held longer, U opens the game's weapon wheel, which is worked with the mouse and slows time while it is open, and it is one more thing in a campaign scene: the game's fleet panel key, which the game answers with "Can't access fleet menu right now!" on every press, because that panel belongs to the map. The mod leaves that one line unspoken in scenes, so U sounds like X there. To hear it again, switch on "Fleet key message in scenes" on the mod's options screen (Ctrl plus F11). On the campaign map the line is always spoken.
 - Z toggles crouch and CapsLock toggles walking; both announce your stance.
-- R switches between the game's two views and says which one you are in now: "First person view." or "Third person view." The game starts in third person every time you launch it, and a switch holds until you close the game. It matters for your ears: the game's own sounds are heard from the camera, which in third person floats a few steps behind your character, and in first person sits at your character's head, where the mod's sounds are placed from. In first person the game's sounds and the mod's are heard from the same place; press R once after starting the game if you want that, or switch on "Start in first person" on the mod's options screen (Shift plus F11), and the mod does it for you as the first scene of each session begins.
+- R switches between the game's two views and says which one you are in now: "First person view." or "Third person view." The game starts in third person every time you launch it, and a switch holds until you close the game. It matters for your ears: the game's own sounds are heard from the camera, which in third person floats a few steps behind your character, and in first person sits at your character's head, where the mod's sounds are placed from. In first person the game's sounds and the mod's are heard from the same place; press R once after starting the game if you want that, or switch on "Start in first person" on the mod's options screen (Ctrl plus F11), and the mod does it for you as the first scene of each session begins.
 
 ## Missions: combat
 
@@ -516,7 +516,7 @@ say the same with the squares. The game's dice messages and Seega's instruction
 when you cannot move are still read. If you prefer the fuller form (the game's
 move messages read out, and your move repeated in the turn line as "You moved from
 A1 to B2"), switch on "Board game repeats moves" on the mod's options screen
-(Shift plus F11) and restart the game.
+(Ctrl plus F11) and restart the game.
 
 Not covered yet: Seega's blocked-pawn stage (when you have no legal move the game
 lets you remove a pawn of the opponent's by clicking it), and stacked pawns in
@@ -1010,7 +1010,7 @@ effects like coins and equipping.
 The mod has an options screen of its own. It opens wherever you are in the game: at the
 main menu, on the campaign map, in a scene.
 
-- **Shift plus F11** opens it: "Bannerlord Access options", then its keys. The same
+- **Ctrl plus F11** opens it: "Bannerlord Access options", then its keys. The same
   keys, or Escape, close it: "Options closed."
 - **While it is open the game stands still and gets no keys.** The mod takes the
   keyboard the way the game's own dialogs do, pauses a running game the way they do,
@@ -1054,7 +1054,7 @@ Good to know:
 - While a dialog of the game is open, the options do not open: "A dialog of the game
   has the keyboard. Close it first." They do not open during a loading screen or while
   the hearing quiz is open either, and each time the mod says why.
-- If the screen ever seems stuck, Shift plus F11 or Escape closes it, and the game has
+- If the screen ever seems stuck, Ctrl plus F11 or Escape closes it, and the game has
   its keys back.
 - The Steam achievements switch is not on this screen. It stays in the setup program,
   which explains it and asks first.
@@ -1148,7 +1148,7 @@ The quiz finds out whether the cue sounds tell you where something is. It is a s
 of the mod at the main menu, the one place where no key belongs to the game. Wear
 headphones, and switch NumLock on.
 
-- **Ctrl plus F11** at the main menu opens it: "Hearing quiz", then how it works. The
+- **Shift plus F11** at the main menu opens it: "Hearing quiz", then how it works. The
   same keys, or Escape, close it. Away from the main menu it says "The hearing quiz
   opens at the main menu."
 - **The numpad is a compass.** The key that lies in a direction on the pad stands for
@@ -1181,13 +1181,13 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
-- The mod's options screen: press Shift plus F11 at the main menu ("Bannerlord Access
+- The mod's options screen: press Ctrl plus F11 at the main menu ("Bannerlord Access
   options", then its keys). Go Down through the rows, press H from section to section,
   Space on a switch, Left and Right on a sound (you should hear each one), Period on a
   row, then Escape ("Options closed.", then "Main menu"). Then the same on the
   campaign map and in a scene: the game should stand still while the screen is open,
   no key should reach the game, and after Escape everything should carry on as it was.
-  If anything seems stuck, press Shift plus F11 again. Things to tell me: whether the
+  If anything seems stuck, press Ctrl plus F11 again. Things to tell me: whether the
   game ever reacted to a key while the screen was open, and whether anything was
   different after it closed.
 - The beacon's sounds: on the options screen set "Off course sound" to the ping,

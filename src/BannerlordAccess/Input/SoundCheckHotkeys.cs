@@ -21,8 +21,8 @@ namespace BannerlordAccess.Input
 
         public void Tick()
         {
-            // With Control held, F11 is the hearing quiz's key (round 106); with Shift held
-            // it is the options screen's (round 110).
+            // With Control held, F11 is the options screen's key; with Shift held it is the
+            // hearing quiz's (round 111: the user swapped the two).
             if (!_input.IsKeyPressed(Key.F11))
             {
                 return;
