@@ -228,6 +228,20 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void RoutedChildChanges_AreConsumedByAnOverlaySession()
+        {
+            // The order panel's transfer popup raises its flag on a child view model (round 111).
+            var overlay = new ScreenDescriptor("Orders")
+            {
+                IsOverlay = true,
+                ChildViewModelProperties = new[] { "TroopController" },
+                OverlaySession = ("TroopController.IsTransferActive", new ScreenDescriptor("Transfer troops") { AttachHint = "Choose." }),
+            };
+
+            Assert.DoesNotContain(Problems(overlay), p => p.Contains("ChildViewModelProperties"));
+        }
+
+        [Fact]
         public void RestartingOnAChangeNeedsDeclaredChanges()
         {
             var descriptor = ListScreen();

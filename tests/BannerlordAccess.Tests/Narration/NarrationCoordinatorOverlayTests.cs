@@ -52,6 +52,30 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void ALiveOverlaysViewModelCanBeAskedForByItsName_TheNewestOne_AndNoneOnceItIsGone()
+        {
+            // The battle order panel's reader needs the panel's own state (round 111).
+            RegisterObjectiveOverlay();
+            var coordinator = CreateCoordinator();
+            Assert.Null(coordinator.TryGetOverlayViewModel("Objective"));
+
+            var first = new FakeNoticeViewModel();
+            var second = new FakeNoticeViewModel();
+            bool secondAlive = true;
+            coordinator.OnMovieLoaded("TrainingFieldObjectives", first);
+            coordinator.OnMovieLoaded("TrainingFieldObjectives", second, () => true, () => secondAlive);
+
+            Assert.Same(second, coordinator.TryGetOverlayViewModel("Objective"));
+            Assert.Null(coordinator.TryGetOverlayViewModel("Orders"));
+
+            secondAlive = false;
+            Assert.Same(first, coordinator.TryGetOverlayViewModel("Objective"));
+
+            coordinator.OnMovieReleased(first);
+            Assert.Null(coordinator.TryGetOverlayViewModel("Objective"));
+        }
+
+        [Fact]
         public void OverlayLoad_WithEmptyContent_StaysSilent()
         {
             // The tutorial hint host loads at boot with nothing to show.

@@ -164,6 +164,28 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The view model of a live overlay, by its screen name; null when none is live.
+        /// For a game-facing reader that needs the overlay's own state (the battle order
+        /// panel's formations and sets, round 111). When the game has loaded the same
+        /// screen more than once, the newest live one is the answer. It changes nothing:
+        /// an overlay's own composer may ask it while the overlays are being gone through.
+        /// </summary>
+        public object? TryGetOverlayViewModel(string screenName)
+        {
+            for (int index = _overlays.Count - 1; index >= 0; index--)
+            {
+                OverlayEntry overlay = _overlays[index];
+                if (overlay.Descriptor.ScreenName == screenName
+                    && ReflectionAccess.Guard(_log, "overlay liveness probe", false, overlay.IsAlive))
+                {
+                    return overlay.ViewModel;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
         /// Enter pressed with no navigable context: a modal overlay (a full-screen story
         /// notification demanding a click) that declares a modal flag and a dismiss method
         /// gets activated. Returns true when one was.

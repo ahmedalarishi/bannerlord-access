@@ -80,6 +80,15 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private static string? ComposeOrderSets(object viewModel, Services.LogService log)
         {
+            // In a mission the order panel's own reader answers: the formation cards read
+            // live, then the sets with their real keys (round 111). Without it (no
+            // mission behavior of the mod's, or a failed read) the sets alone are read.
+            string? live = ReflectionAccess.Guard<string?>(log, "order panel overview", null, () => DescribeOrderPanel?.Invoke());
+            if (!string.IsNullOrWhiteSpace(live))
+            {
+                return live;
+            }
+
             if (!(ReflectionAccess.ReadProperty<object>(viewModel, "OrderSets", log)
                 is System.Collections.IList sets) || sets.Count == 0)
             {
@@ -106,6 +115,125 @@ namespace BannerlordAccess.Narration
                 ? null
                 : $"Battle orders. {string.Join(", ", parts)}. F9 goes back. Digits select formations.";
         }
+
+        internal const string OrderTransferHint =
+            "Left and Right change how many troops go; with Shift ten at a time, with Ctrl all or one. "
+            + "Down to a formation and Space sends them there. Enter confirms, Escape cancels.";
+
+        /// <summary>
+        /// The troop transfer popup of the battle order panel (round 111; movie 'OrderBar',
+        /// MissionOrderTroopControllerVM, decompiled and prefab-checked v1.5.7). The game
+        /// opens it with every other formation as a possible target and all the selected
+        /// formations' troops as the amount. Its Confirm and Exit keys are the game's own
+        /// while it is open (GauntletOrderUIHandler); the slider and the target were for
+        /// the mouse alone. Rows: the amount, each formation, and the popup's two buttons
+        /// under the game's own labels.
+        /// </summary>
+        internal static ListSource? CreateOrderTransferSource(object viewModel, Services.LogService log)
+        {
+            object? Controller() => ReflectionAccess.ReadProperty<object>(viewModel, "TroopController", log);
+
+            int Value() => ReflectionAccess.ReadProperty<int>(Controller(), "TransferValue", log);
+            int Max() => ReflectionAccess.ReadProperty<int>(Controller(), "TransferMaxValue", log);
+            string Amount() => $"Amount: {Value()} of {Max()}";
+
+            string? AdjustAmount(int direction)
+            {
+                // The screen keys hand over a step of one, a hundred with Shift and a thousand
+                // with Ctrl (the barter screen's gold); here: one, ten, and all the way.
+                int size = Math.Abs(direction);
+                int step = size >= 1000 ? Max() : size >= 100 ? 10 : 1;
+                int wanted = Value() + (direction > 0 ? step : -step);
+                int clamped = Math.Max(1, Math.Min(Max(), wanted));
+                ReflectionAccess.WriteProperty(Controller(), "TransferValue", clamped, log);
+                return Amount();
+            }
+
+            string Contents(object target)
+            {
+                if (ReflectionAccess.ReadProperty<int>(target, "CurrentMemberCount", log) <= 0)
+                {
+                    return "empty";
+                }
+
+                var kinds = new List<string>();
+                foreach (object kind in ReflectionAccess.ReadList(target, "ActiveFormationClasses", log))
+                {
+                    string? word = Services.OrderPanelWords.KindWord(ReflectionAccess.ReadProperty<int>(kind, "FormationClassValue", log));
+                    int count = ReflectionAccess.ReadProperty<int>(kind, "TroopCount", log);
+                    if (word != null && count > 0)
+                    {
+                        kinds.Add($"{word} {count}");
+                    }
+                }
+
+                return kinds.Count > 0
+                    ? string.Join(", ", kinds)
+                    : $"{ReflectionAccess.ReadProperty<int>(target, "CurrentMemberCount", log)} troops";
+            }
+
+            string Number(object target) => ReflectionAccess.ReadProperty<string>(target, "FormationName", log) ?? string.Empty;
+
+            List<PanelRow> Rows()
+            {
+                var rows = new List<PanelRow> { new PanelRow(Amount, adjust: AdjustAmount, refusal: () => "Left and Right change it.") };
+                foreach (object each in ReflectionAccess.ReadList(Controller(), "TransferTargetList", log))
+                {
+                    object target = each;
+                    rows.Add(new PanelRow(
+                        () => $"To formation {Number(target)}: {Contents(target)}"
+                            + (ReflectionAccess.ReadProperty<bool>(target, "IsSelected", log) ? ", selected" : string.Empty),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(target, "IsSelectable", log),
+                        disabledReason: () => "the troops come from it",
+                        activateForResult: () =>
+                        {
+                            ReflectionAccess.InvokeMethodWithArgs(Controller(), "ExecuteSelectTransferTroop", new[] { target }, log);
+                            return ReflectionAccess.ReadProperty<string>(Controller(), "TransferTitleText", log);
+                        }));
+                }
+
+                rows.Add(new PanelRow(
+                    () => ReflectionAccess.ReadProperty<string>(Controller(), "AcceptText", log) ?? "Accept",
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(Controller(), "IsTransferValid", log),
+                    disabledReason: () => "Choose a formation to send them to first",
+                    activateForResult: () =>
+                    {
+                        // What is about to happen, read before the popup closes and empties itself.
+                        int amount = Value();
+                        string to = string.Empty;
+                        foreach (object target in ReflectionAccess.ReadList(Controller(), "TransferTargetList", log))
+                        {
+                            if (ReflectionAccess.ReadProperty<bool>(target, "IsSelected", log))
+                            {
+                                to = Number(target);
+                            }
+                        }
+
+                        ReflectionAccess.TryInvokeParameterlessMethod(Controller(), "ExecuteConfirmTransfer", log);
+                        return $"{amount} sent to formation {to}.";
+                    }));
+                rows.Add(new PanelRow(
+                    () => ReflectionAccess.ReadProperty<string>(Controller(), "CancelText", log) ?? "Cancel",
+                    activateForResult: () =>
+                    {
+                        ReflectionAccess.TryInvokeParameterlessMethod(Controller(), "ExecuteCancelTransfer", log);
+                        return "Transfer canceled.";
+                    }));
+                return rows;
+            }
+
+            return PanelRow.ToSource(Rows);
+        }
+
+        /// <summary>The screen name of the battle order panel's overlay.</summary>
+        public const string OrdersOverlayName = "Orders";
+
+        /// <summary>
+        /// The order panel described live: its formation cards and its sets. Set by the
+        /// mod's mission behavior while a mission runs, null otherwise. The overlay's
+        /// composer asks it, so that Ctrl plus O reads what the game-facing reader sees.
+        /// </summary>
+        public static System.Func<string?>? DescribeOrderPanel { get; set; }
 
         /// <summary>Companion name of the mission name-marker host (quest markers in scenes).</summary>
         public const string NameMarkerCompanion = "NameMarker";
@@ -715,10 +843,23 @@ namespace BannerlordAccess.Narration
             // static events (subscribed in AccessMissionBehavior).
             registry.Register(
                 "TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderVM",
-                new ScreenDescriptor("Orders")
+                new ScreenDescriptor(OrdersOverlayName)
                 {
                     IsOverlay = true,
                     OverlayComposer = ComposeOrderSets,
+                    // The order "Transfer" opens a popup inside this same movie: a slider for
+                    // how many troops go, and the formations to send them to. Its flag is on
+                    // the troop controller, a child view model, whose changes are routed here.
+                    ChildViewModelProperties = new[] { "TroopController" },
+                    OverlaySession = ("TroopController.IsTransferActive", new ScreenDescriptor("Transfer troops")
+                    {
+                        AnnounceProperties = new[] { "TroopController.TransferTitleText" },
+                        AttachHint = OrderTransferHint,
+                        CustomListSource = CreateOrderTransferSource,
+                        SuppressEnterActivation = true,
+                        AdjustMagnitudes = true,
+                        SessionClosedAnnouncement = "Transfer closed.",
+                    }),
                 });
 
             // The tournament lobby (movie 'Tournament', a layer on the arena mission;

@@ -1,0 +1,195 @@
+using System.Collections.Generic;
+using BannerlordAccess.Services;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Services
+{
+    /// <summary>
+    /// The battle order panel in words (round 111, the user's ask: Backspace reads the
+    /// formation cards, and the whole panel is generally accessible).
+    ///
+    /// A sighted player who opens the panel sees a card for each formation: the digit
+    /// that selects it, its troops by kind, a morale bar, an ammunition bar for
+    /// formations that shoot, the captain's portrait, and a highlight on the selected
+    /// ones (the prefab OrderTroopItem.xml, v1.5.7). Under them the order sets with
+    /// their keys, each named after what the selected formations are doing now.
+    /// </summary>
+    public class OrderPanelWordsTests
+    {
+        private static FormationCard Card(
+            string key, int troops, int? morale = 60, int? ammunition = null, string? captain = null, bool selected = true,
+            params (string Kind, int Count)[] kinds)
+        {
+            return new FormationCard(key, kinds.Length == 0 ? new[] { ("Infantry", troops) } : kinds, troops, morale, ammunition, captain, selected);
+        }
+
+        // ---- one card ------------------------------------------------------------------------------
+
+        [Fact]
+        public void ACardSaysItsDigit_ItsTroops_AndItsMorale()
+        {
+            Assert.Equal("1: Infantry 24, morale 62", OrderPanelWords.Card(Card("1", 24, morale: 62)));
+        }
+
+        [Fact]
+        public void AFormationOfOneKindSaysTheCardsOwnTotal_WhichLeavesThePlayerOut()
+        {
+            // The player stands in the formation: the kind's icon counts 25, the card's number says 24.
+            FormationCard withPlayer = Card("1", 24, morale: 62, kinds: new[] { ("Infantry", 25) });
+
+            Assert.Equal("1: Infantry 24, morale 62", OrderPanelWords.Card(withPlayer));
+        }
+
+        [Fact]
+        public void AFormationThatShootsSaysItsAmmunition()
+        {
+            FormationCard archers = Card("2", 12, morale: 55, ammunition: 80, kinds: new[] { ("Archers", 12) });
+
+            Assert.Equal("2: Archers 12, morale 55, ammunition 80 percent", OrderPanelWords.Card(archers));
+        }
+
+        [Fact]
+        public void AMixedFormationNamesEachKindWithItsOwnCount()
+        {
+            FormationCard mixed = Card("1", 24, morale: 61, kinds: new[] { ("Infantry", 20), ("Archers", 4) });
+
+            Assert.Equal("1: Infantry 20, Archers 4, morale 61", OrderPanelWords.Card(mixed));
+        }
+
+        [Fact]
+        public void ACaptainIsNamed()
+        {
+            Assert.Equal("3: Cavalry 8, morale 70, captain Gudra", OrderPanelWords.Card(
+                Card("3", 8, morale: 70, captain: "Gudra", kinds: new[] { ("Cavalry", 8) })));
+        }
+
+        [Fact]
+        public void WhatIsNotKnownIsLeftOut_NeverGuessed()
+        {
+            FormationCard bare = new FormationCard("4", new (string, int)[0], 5, null, null, null, true);
+
+            Assert.Equal("4: 5 troops", OrderPanelWords.Card(bare));
+        }
+
+        // ---- the cards together --------------------------------------------------------------------
+
+        [Fact]
+        public void TheCardsAreSentences_AndWhoIsSelectedIsSaidOnce_AtTheEnd()
+        {
+            var cards = new[] { Card("1", 24, 62), Card("2", 12, 55, kinds: new[] { ("Archers", 12) }) };
+
+            Assert.Equal("1: Infantry 24, morale 62. 2: Archers 12, morale 55. All selected.", OrderPanelWords.Cards(cards));
+        }
+
+        [Theory]
+        [InlineData(true, false, false, "Selected: 1.")]
+        [InlineData(true, false, true, "Selected: 1 and 3.")]
+        [InlineData(false, false, false, "None selected.")]
+        [InlineData(true, true, true, "All selected.")]
+        public void TheSelectionIsNamedByDigits(bool first, bool second, bool third, string expected)
+        {
+            var cards = new[] { Card("1", 10, selected: first), Card("2", 10, selected: second), Card("3", 10, selected: third) };
+
+            Assert.EndsWith(expected, OrderPanelWords.Cards(cards));
+        }
+
+        [Fact]
+        public void ASingleFormationNeedsNoWordAboutSelection_WhenItIsSelected()
+        {
+            Assert.Equal("1: Infantry 24, morale 62.", OrderPanelWords.Cards(new[] { Card("1", 24, 62) }));
+        }
+
+        [Fact]
+        public void WithNoFormationsItSaysSo()
+        {
+            Assert.Equal("No troops to command.", OrderPanelWords.Cards(new FormationCard[0]));
+        }
+
+        // ---- keys and sets --------------------------------------------------------------------------
+
+        [Theory]
+        [InlineData("F1", 0, "F1")]
+        [InlineData("F9", 6, "F9")]      // Return sits at the end of a set and is on the back key, wherever it stands
+        [InlineData("D3", 2, "3")]       // the digit row's keys are named D1 to D9 by the game
+        [InlineData("", 4, "F5")]        // no key known: the place in the list, as the game's default keys have it
+        [InlineData(null, 0, "F1")]
+        public void AKeyIsSaidAsItIsOnTheKeyboard(string? keyId, int index, string expected)
+        {
+            Assert.Equal(expected, OrderPanelWords.KeyWord(keyId, index));
+        }
+
+        [Fact]
+        public void TheSetsAreNamedWithTheirKeys()
+        {
+            var sets = new[] { ("F1", "Charge"), ("F2", "Line"), ("F3", "Toggle") };
+
+            Assert.Equal("F1 Charge, F2 Line, F3 Toggle", OrderPanelWords.Sets(sets));
+        }
+
+        [Fact]
+        public void AnOpenedSetNamesItsOrders_AndMarksWhatTheSelectedFormationsAreDoing()
+        {
+            var orders = new[]
+            {
+                ("F1", "Move", "Default"),
+                ("F2", "Follow Me", "Default"),
+                ("F3", "Charge", "Active"),
+                ("F4", "Fall Back", "PartiallyActive"),
+                ("F5", "Stop", "Disabled"),
+                ("F9", "Return", "Default"),
+            };
+
+            Assert.Equal(
+                "Movement. F1 Move, F2 Follow Me, F3 Charge, active, F4 Fall Back, partly active, F5 Stop, not available, F9 Return.",
+                OrderPanelWords.SetOpened("Movement", orders));
+        }
+
+        // ---- the panel as a whole -------------------------------------------------------------------
+
+        [Fact]
+        public void OpenedByItsKey_ThePanelSaysSo_ThenItsCards_ThenItsSets()
+        {
+            var cards = new[] { Card("1", 24, 62) };
+            var sets = new[] { ("F1", "Charge"), ("F2", "Line") };
+
+            Assert.Equal(
+                "Orders open. 1: Infantry 24, morale 62. F1 Charge, F2 Line.",
+                OrderPanelWords.PanelOpened(cards, sets));
+        }
+
+        [Fact]
+        public void TheOverviewOnDemand_SaysTheSame_AndHowToGetThere()
+        {
+            var cards = new[] { Card("1", 24, 62) };
+            var sets = new[] { ("F1", "Charge") };
+
+            Assert.Equal(
+                "Battle orders. 1: Infantry 24, morale 62. F1 Charge. "
+                + "Backspace opens and closes the order panel. Digits select formations. F9 goes back inside a set.",
+                OrderPanelWords.Overview(cards, sets));
+        }
+
+        [Fact]
+        public void AnExecutedOrderWithNoFormationNamed_IsStillSaid()
+        {
+            Assert.Equal("Ordered: Charge.", OrderPanelWords.Executed(null, "Charge"));
+            Assert.Equal("Infantry, Archers: Charge", OrderPanelWords.Executed("Infantry, Archers: Charge", "Charge"));
+        }
+
+        [Theory]
+        [InlineData(0, "Infantry")]
+        [InlineData(1, "Archers")]
+        [InlineData(2, "Cavalry")]
+        [InlineData(3, "Horse archers")]
+        public void TheFourKindsOfTroopsHaveWords(int formationClass, string expected)
+        {
+            Assert.Equal(expected, OrderPanelWords.KindWord(formationClass));
+        }
+
+        [Fact]
+        public void AKindTheGameAddsLaterHasNoWord_AndIsLeftOut()
+        {
+            Assert.Null(OrderPanelWords.KindWord(9));
+        }
+    }
+}

@@ -144,6 +144,49 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         }
 
+        /// <summary>
+        /// The order panel's transfer popup is hand-built too (KnownScreens.CreateOrderTransferSource,
+        /// round 111): its reads and its three methods, against the game's view models.
+        /// </summary>
+        [Fact]
+        public void TheOrderTransfersHandBuiltReadsExistOnTheGamesViewModels()
+        {
+            var problems = new List<string>();
+            void Missing(string what, string name) => problems.Add($"Order transfer: {what} '{name}' not found.");
+
+            const string order = "TaleWorlds.MountAndBlade.ViewModelCollection.Order.";
+            Type? controller = FindType(order + "MissionOrderTroopControllerVM");
+            Type? target = FindType(order + "OrderTroopItemVM");
+            Type? kind = FindType(order + "OrderTroopItemFormationClassVM");
+            Assert.NotNull(controller);
+            Assert.NotNull(target);
+            Assert.NotNull(kind);
+
+            foreach (string property in new[]
+            {
+                "IsTransferActive", "IsTransferValid", "TransferTitleText", "AcceptText", "CancelText",
+                "TransferValue", "TransferMaxValue", "TransferTargetList",
+            })
+            {
+                CheckPath(controller!, property, "property", Missing);
+            }
+
+            foreach (string method in new[] { "ExecuteSelectTransferTroop", "ExecuteConfirmTransfer", "ExecuteCancelTransfer" })
+            {
+                CheckMethod(controller!, method, "method", Missing);
+            }
+
+            foreach (string property in new[] { "FormationName", "CurrentMemberCount", "IsSelected", "IsSelectable", "ActiveFormationClasses" })
+            {
+                CheckPath(target!, property, "target property", Missing);
+            }
+
+            CheckPath(kind!, "FormationClassValue", "kind property", Missing);
+            CheckPath(kind!, "TroopCount", "kind property", Missing);
+
+            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+        }
+
         private Type? FindType(string fullName)
         {
             foreach (Assembly assembly in _gameAssemblies)

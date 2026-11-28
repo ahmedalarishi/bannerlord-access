@@ -764,10 +764,10 @@ namespace BannerlordAccess.Narration
             }
 
             if (ChildViewModelProperties.Count > 0 && ReannounceOnPropertyChange.Count == 0
-                && TextEchoProperty == null && AutoPopups == null)
+                && TextEchoProperty == null && AutoPopups == null && OverlaySession == null)
             {
                 Problem("ChildViewModelProperties route change events, but nothing consumes them "
-                    + "(ReannounceOnPropertyChange, TextEchoProperty, or AutoPopups).");
+                    + "(ReannounceOnPropertyChange, TextEchoProperty, AutoPopups, or an OverlaySession whose flag is a child's).");
             }
 
             OverlaySession?.Descriptor.Validate(problems, prefix + "OverlaySession: ");

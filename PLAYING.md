@@ -267,15 +267,40 @@ For melee defense objectives like "defend from the left": make sure the Auto blo
 ## Battles: commanding your troops
 
 When a battle starts with troops under your command, the order system announces itself:
-"Battle orders. F1 Movement, F2 Facing..." listing each order group with its key.
-Everything runs on the game's own keys; the mod narrates what happens:
+"Battle orders", a line for each of your formations, then each order group with its key.
+Everything runs on the game's own keys; the mod says what a sighted player sees on the
+order panel.
 
-- Digits 0 to 8 select formations. Every selection change announces who you are
-  commanding, for example "Commanding: Infantry 24, Ranged 12."
-- F1 to F8 open an order group. Opening one reads its orders with their keys, for
-  example "Movement. F1 Charge, F2 Advance, F3 Fall back."
-- Pressing an order's key executes it and announces "Ordered: Charge."
-- F9 goes back a level. Ctrl plus O re-reads the order groups at any time.
+- **Backspace opens the order panel**, and a second press closes it: "Orders open",
+  then the formations, then the order groups, and "Orders closed." While the panel is
+  open the game runs at a quarter of its speed (its own option "Slow Down on Order"),
+  which gives you time to listen and to decide.
+- **The formations** are read the way the panel's cards show them: the digit that
+  selects the formation, its troops by kind, its morale, its ammunition if it shoots,
+  and its captain. For example: "1: Infantry 24, morale 62. 2: Archers 12, morale 55,
+  ammunition 80 percent. All selected."
+- **The order groups** follow with their keys: "F1 Charge, F2 Line, F3 Toggle, F4
+  Firing at will". A group is named after what the selected formations are doing right
+  now, as on the panel.
+- **Digits select formations**: 1 to 8 a single formation, 0 all of them. Every
+  selection change announces who you are commanding, for example "Commanding:
+  Infantry 24, Ranged 12."
+- **F1 to F8 open an order group** or give a single order. An opened group reads its
+  orders with their keys, and marks what the selected formations are doing: "Movement.
+  F1 Move, F2 Follow Me, F3 Charge, active, F4 Fall Back, F5 Stop, F6 Retreat, F9
+  Return."
+- **Pressing an order's key gives the order**, and the mod says the game's own line
+  for it, which names the formations: "Infantry, Archers: Charge".
+- **F9 goes back a level** inside a group, and the groups are read again. Escape
+  closes the panel.
+- **Ctrl plus O reads the formations and the order groups at any time**, without
+  opening the panel and without slowing the battle. It is the quick way to check
+  morale and ammunition in the middle of a fight.
+- **Transferring troops** between formations (the order "Transfer" in the Toggle
+  group): a small screen opens, "Transfer troops". Left and Right change how many
+  troops go: one at a time, ten with Shift, all or one with Ctrl. Down to a formation
+  and Space chooses where they go; a formation the troops come from cannot be chosen.
+  Enter confirms, Escape cancels, and the last two rows are the same two buttons.
 
 In missions without an order interface (the training field, town visits), the function
 keys announce "No battle orders here."

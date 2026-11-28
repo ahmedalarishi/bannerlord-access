@@ -121,6 +121,8 @@ namespace BannerlordAccess.Hooks
             ArrowTurn? arrowTurn = null)
         {
             _arrowTurn = arrowTurn ?? new ArrowTurn();
+            _orderPanel = new OrderPanelNarrator(
+                screenReader, log, () => SubModule.Coordinator?.TryGetOverlayViewModel(KnownScreens.OrdersOverlayName) as MissionOrderVM);
             _screenReader = screenReader;
             _log = log;
             _narrationContextActive = narrationContextActive;
@@ -133,6 +135,9 @@ namespace BannerlordAccess.Hooks
         }
 
         private readonly ArrowTurn _arrowTurn;
+
+        /// <summary>The battle order panel in words (round 111): the cards, the sets, open and closed, an order's own line.</summary>
+        private readonly OrderPanelNarrator _orderPanel;
         private readonly FirstPersonStart? _firstPersonStart;
         private readonly Func<bool>? _startInFirstPerson;
 
@@ -199,6 +204,7 @@ namespace BannerlordAccess.Hooks
                 if (Agent.Main == null || !Agent.Main.IsActive())
                 {
                     _beacon?.Silence();
+                    _orderPanel.Forget();
                     AnnounceDeadKeyPresses();
                     return;
                 }
@@ -211,6 +217,11 @@ namespace BannerlordAccess.Hooks
                 AnnounceWeaponModeChange(Agent.Main);
                 AnnounceHorseTurn();
                 EnsureOrderControllerSubscription();
+                if (_orderPanel.Tick(Mission))
+                {
+                    _formationAnnouncePending = false; // "Orders open" has just said who is selected
+                }
+
                 AnnouncePendingFormations();
                 if (!_narrationContextActive())
                 {
@@ -561,7 +572,7 @@ namespace BannerlordAccess.Hooks
                 // leaked static handler would outlive the mission.
                 _orderEventsSubscribed = true;
                 OrderItemVM.OnExecuteOrder += HandleOrderExecuted;
-                OrderSetVM.OnSelectionStateChanged += HandleOrderSetSelection;
+                KnownScreens.DescribeOrderPanel = () => _orderPanel.Describe(Mission);
             }
 
             if (lateInitialization)
@@ -737,7 +748,7 @@ namespace BannerlordAccess.Hooks
             {
                 _orderEventsSubscribed = false;
                 OrderItemVM.OnExecuteOrder -= HandleOrderExecuted;
-                OrderSetVM.OnSelectionStateChanged -= HandleOrderSetSelection;
+                KnownScreens.DescribeOrderPanel = null;
             }
 
             if (_subscribedOrderController != null)
@@ -791,61 +802,13 @@ namespace BannerlordAccess.Hooks
             }
         }
 
+        /// <summary>
+        /// An order was executed. Said by the order panel's narrator in the game's own
+        /// words, which name the formations (round 111; "Ordered: X." until then).
+        /// </summary>
         private void HandleOrderExecuted(OrderItemVM order)
         {
-            try
-            {
-                string? name = order?.Name;
-                if (!string.IsNullOrWhiteSpace(name))
-                {
-                    _log.Debug($"Order executed: {name}.");
-                    _screenReader.Announce($"Ordered: {name}.", AnnouncementPriority.Interrupt);
-                }
-            }
-            catch (Exception exception)
-            {
-                if (!_tickFailureLogged)
-                {
-                    _tickFailureLogged = true;
-                    _log.Error("Order narration failed (further failures suppressed).", exception);
-                }
-            }
-        }
-
-        private void HandleOrderSetSelection(OrderSetVM orderSet, bool isSelected)
-        {
-            try
-            {
-                if (!isSelected || orderSet == null || orderSet.HasSingleOrder)
-                {
-                    return; // single-order sets execute directly and announce via OnExecuteOrder
-                }
-
-                var parts = new List<string>();
-                for (int i = 0; i < orderSet.Orders.Count; i++)
-                {
-                    OrderItemVM? order = orderSet.Orders[i];
-                    string? name = order?.Name;
-                    if (!string.IsNullOrWhiteSpace(name))
-                    {
-                        parts.Add($"F{i + 1} {name}");
-                    }
-                }
-
-                if (parts.Count > 0)
-                {
-                    _screenReader.Announce(
-                        $"{orderSet.Name}. {string.Join(", ", parts)}.", AnnouncementPriority.Interrupt);
-                }
-            }
-            catch (Exception exception)
-            {
-                if (!_tickFailureLogged)
-                {
-                    _tickFailureLogged = true;
-                    _log.Error("Order set narration failed (further failures suppressed).", exception);
-                }
-            }
+            _orderPanel.OnOrderExecuted(order);
         }
 
         private void HandleFormationsChanged()
