@@ -38,11 +38,20 @@ and where its source is.
 ### System Access client
 
 - What: the small library through which Tolk talks to the System Access screen reader.
+  It asks whether System Access is running and hands it text to speak or to show in
+  braille. Tolk looks for it by name when it starts and does without it when it is
+  missing.
 - File: `bin\Win64_Shipping_Client\SAAPI64.dll`, unmodified, identical to the file in
   Tolk's repository (`libs/x64`).
-- License: its maker's own terms. It was made by Serotek and is redistributed by the Tolk
-  project with Tolk; Tolk's documentation says only that client libraries come under
-  their own license and does not reproduce this one.
+- License of this file: none is stated. It is an older build, made by Serotek, and came
+  without a license text; Tolk's documentation says only that client libraries come
+  under their own license. The makers' own notes for the library say that an
+  application has to ship the library with it.
+- Its makers have since published the library themselves, source and a build: version
+  1.0.0 under the MIT license, February 2025, at
+  <https://github.com/PneumaSolutions/sa-api>. Their notes say that build may be given
+  the old file's name. Replacing the file here with that build is planned; until then
+  this is the old one.
 - The mod works without this file; only System Access needs it.
 
 ### OpenAL Soft

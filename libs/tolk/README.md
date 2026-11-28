@@ -13,10 +13,17 @@ libraries it loads.
   is running. License: GNU Lesser General Public License, version 2.1
   (`LICENSE-NVDA.txt`). Its source is in the NVDA project, under
   `extras/controllerClient`.
-- `x64/SAAPI64.dll`: the System Access client, loaded by Tolk when System Access is
-  running. It comes under its maker's own terms (Serotek); Tolk's documentation says only
-  that client libraries are "distributed under their own license" and does not reproduce
-  this one. Nothing else needs this file.
+- `x64/SAAPI64.dll`: the System Access client. Tolk looks for it by name when it starts
+  (`LoadLibrary` in its `ScreenReaderDriverSA.cpp`) and does without it when it is
+  missing; nothing else needs it. 85,984 bytes. SHA-256
+  `5e7256de486fa91f5fd7d3d3650e7f6e60b75b6a60b09525ad8cac0d4bce29ab`.
+  License: none is stated for this file. It is an older build by Serotek that came
+  without a license text; Tolk's documentation says only that client libraries are
+  "distributed under their own license". Since February 2025 its makers publish the
+  library themselves, source and a build, as version 1.0.0 under the MIT license:
+  <https://github.com/PneumaSolutions/sa-api>. Their `api.txt` says an application has
+  to ship the library with it, and that the new build may be renamed to `SAAPI64.dll`.
+  Replacing this file with that build is planned (round 103).
 
 ## Where they came from
 
