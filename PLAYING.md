@@ -11,6 +11,7 @@ Requirements:
 - Mount and Blade II: Bannerlord v1.5.7 on Steam (the version the mod is built against since November 2026; this build no longer runs on v1.4.8 or earlier)
 - The "Harmony Updated" mod from the Steam Workshop (item 3740878109). The original Harmony item only supports game versions up to 1.3.9, so use the updated one.
 - NVDA running, or nothing: the mod falls back to a SAPI voice automatically.
+- Other screen readers: only NVDA has been tested. The speech library the mod uses (Tolk) also reaches JAWS and ZoomText, by its own documentation. A screen reader it has no line to, such as ZDSR, System Access or Narrator, is not spoken through: with one of those running, the mod speaks with a Windows voice instead.
 
 Installing with the setup program (experimental):
 

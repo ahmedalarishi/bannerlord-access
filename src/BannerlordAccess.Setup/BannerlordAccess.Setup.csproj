@@ -35,7 +35,6 @@
          the setup program is one file to download, and unpacks them before speaking. -->
     <EmbeddedResource Include="..\..\libs\tolk\x64\Tolk.dll" LogicalName="tolk.Tolk.dll" Visible="false" />
     <EmbeddedResource Include="..\..\libs\tolk\x64\nvdaControllerClient64.dll" LogicalName="tolk.nvdaControllerClient64.dll" Visible="false" />
-    <EmbeddedResource Include="..\..\libs\tolk\x64\SAAPI64.dll" LogicalName="tolk.SAAPI64.dll" Visible="false" />
   </ItemGroup>
 
 </Project>

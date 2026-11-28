@@ -30,6 +30,18 @@ if (Test-Path (Join-Path $buildOut "BannerlordAccess.pdb")) {
     Copy-Item (Join-Path $buildOut "BannerlordAccess.pdb") $binDir -Force
 }
 Copy-Item (Join-Path $repoRoot "libs\tolk\x64\*.dll") $binDir -Force
+# A library the mod no longer carries (round 104: the old System Access client, a build
+# without a license text). The copy an earlier deploy left is removed. A file of the same
+# name that someone put there themselves, such as the makers' newer build, is not the
+# same bytes and stays.
+$retired = @{ 'SAAPI64.dll' = '5E7256DE486FA91F5FD7D3D3650E7F6E60B75B6A60B09525AD8CAC0D4BCE29AB' }
+foreach ($name in $retired.Keys) {
+    $old = Join-Path $binDir $name
+    if ((Test-Path -LiteralPath $old) -and (Get-FileHash -LiteralPath $old -Algorithm SHA256).Hash -eq $retired[$name]) {
+        Remove-Item -LiteralPath $old -Force
+        Write-Host "Removed $name (no longer carried)."
+    }
+}
 # The sound library (OpenAL Soft, LGPL) under the mod's own file name, with its license texts.
 Copy-Item (Join-Path $repoRoot "libs\openal\x64\*.dll") $binDir -Force
 $licenseDir = Join-Path $moduleDir "Licenses\OpenAL Soft"

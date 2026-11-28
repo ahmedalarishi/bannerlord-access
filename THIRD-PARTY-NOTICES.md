@@ -35,24 +35,17 @@ and where its source is.
   `extras/controllerClient`. Copyright (c) NV Access Limited and the NVDA contributors.
 - You may replace the file with a build of your own under the same name.
 
-### System Access client
+### System Access client: not carried
 
-- What: the small library through which Tolk talks to the System Access screen reader.
-  It asks whether System Access is running and hands it text to speak or to show in
-  braille. Tolk looks for it by name when it starts and does without it when it is
-  missing.
-- File: `bin\Win64_Shipping_Client\SAAPI64.dll`, unmodified, identical to the file in
-  Tolk's repository (`libs/x64`).
-- License of this file: none is stated. It is an older build, made by Serotek, and came
-  without a license text; Tolk's documentation says only that client libraries come
-  under their own license. The makers' own notes for the library say that an
-  application has to ship the library with it.
-- Its makers have since published the library themselves, source and a build: version
-  1.0.0 under the MIT license, February 2025, at
-  <https://github.com/PneumaSolutions/sa-api>. Their notes say that build may be given
-  the old file's name. Replacing the file here with that build is planned; until then
-  this is the old one.
-- The mod works without this file; only System Access needs it.
+- Tolk can also talk to the System Access screen reader, through a small library named
+  `SAAPI64.dll`. The mod carried that library until November 2026. The file was an old
+  build that came without any license text, so it was taken out.
+- Nothing else is lost: Tolk looks for the library by name when it starts and does
+  without it when it is missing.
+- For System Access users: its makers publish the library themselves, source and a
+  build, under the MIT license, at <https://github.com/PneumaSolutions/sa-api>. Their
+  notes say that build may be given the old name. Put beside `Tolk.dll` in the mod's
+  `bin\Win64_Shipping_Client` folder as `SAAPI64.dll`, it is loaded.
 
 ### OpenAL Soft
 
@@ -71,8 +64,8 @@ and where its source is.
 
 ## Inside the setup program
 
-`BannerlordAccess.Setup.exe` carries the same three speech libraries as the mod (Tolk,
-the NVDA controller client, the System Access client), so that it can speak before
+`BannerlordAccess.Setup.exe` carries the same two speech libraries as the mod (Tolk and
+the NVDA controller client), so that it can speak before
 anything is installed. It unpacks them to a folder of its own under the user's local
 application data and loads them from there. Their licenses are the ones above. The
 program's source is in this repository, so anyone can build it with other versions of

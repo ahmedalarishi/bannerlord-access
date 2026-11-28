@@ -29,8 +29,8 @@ ip-address      value:63e018b9678d    a speaker layout's name inside the sound l
 # ---- Other people's published files -------------------------------------------------------
 
 # The System Access client library (libs\tolk\x64\SAAPI64.dll) carries its maker's own
-# build folder. It is published that way and travels wherever the library does: the
-# repository, the mod's package, and inside the setup program.
+# build folder. It is published that way. The library was carried until round 104, and
+# this entry stays for now.
 account-folder  value:8c28da180d99    the maker's build folder inside the System Access library, as published
 
 # Harmony as BUTR publishes it, unpacked by tools\package.ps1 next to the package.

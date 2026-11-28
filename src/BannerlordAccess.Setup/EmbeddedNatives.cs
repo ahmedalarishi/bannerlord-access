@@ -7,7 +7,8 @@ namespace BannerlordAccess.Setup
     /// <summary>
     /// The speech libraries carried inside the program itself (round 95, the user's
     /// ask: the setup program is one file to download, with nothing beside it). Tolk
-    /// and the two screen-reader client libraries are embedded resources; before speech
+    /// and the NVDA client library are embedded resources (the System Access client was
+    /// carried too until round 104: the bundled build had no license text); before speech
     /// starts they are written once to a folder of this program's own under the user's
     /// local application data, and loaded from there. A copy already there with the same
     /// size is left alone, so a second start writes nothing. Public for the offline
@@ -16,8 +17,8 @@ namespace BannerlordAccess.Setup
     /// </summary>
     public static class EmbeddedNatives
     {
-        /// <summary>The libraries, in the order they must be loaded: the screen-reader clients, then Tolk.</summary>
-        public static readonly string[] FileNames = { "nvdaControllerClient64.dll", "SAAPI64.dll", "Tolk.dll" };
+        /// <summary>The libraries, in the order they must be loaded: the screen-reader client, then Tolk.</summary>
+        public static readonly string[] FileNames = { "nvdaControllerClient64.dll", "Tolk.dll" };
 
         private const string ResourcePrefix = "tolk.";
 

@@ -40,6 +40,14 @@ namespace BannerlordAccess.Tests.Setup
         }
 
         [Fact]
+        public void TheProgramCarriesTolkAndTheNvdaClient_AndNothingElse()
+        {
+            // Round 104: the System Access client is no longer carried (the bundled build
+            // had no license text). The program speaks through NVDA, JAWS or a Windows voice.
+            Assert.Equal(new[] { "nvdaControllerClient64.dll", "Tolk.dll" }, EmbeddedNatives.FileNames);
+        }
+
+        [Fact]
         public void TheLibrariesLoadInDependencyOrder_TolkLast()
         {
             Assert.Equal("Tolk.dll", EmbeddedNatives.FileNames[EmbeddedNatives.FileNames.Length - 1]);

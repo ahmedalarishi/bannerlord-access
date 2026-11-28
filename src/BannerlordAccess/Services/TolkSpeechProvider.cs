@@ -29,6 +29,10 @@ namespace BannerlordAccess.Services
         {
             // Optional clients first: Tolk looks them up only when the matching reader runs.
             Preload("nvdaControllerClient64.dll", required: false);
+
+            // The System Access client is not carried since round 104 (the bundled build had
+            // no license text). Tolk still looks for it by this name, and its makers publish
+            // the library themselves now: a System Access user who puts it here is served.
             Preload("SAAPI64.dll", required: false);
             if (!Preload("Tolk.dll", required: true))
             {
