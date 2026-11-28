@@ -491,8 +491,12 @@ namespace BannerlordAccess.Narration
         {
             switch (category)
             {
-                // Quest markers lead: when a quest points somewhere in this scene, that
-                // is the first thing a player wants to find (fixed rank, never
+                // Enemies lead everything (round 105): with anyone hostile near, the
+                // first bracket press of a fight lands on the nearest of them.
+                case NavTargetCategories.Hostile: return -1;
+
+                // Quest markers lead the rest: when a quest points somewhere in this
+                // scene, that is the first thing a player wants to find (fixed rank, never
                 // first-appearance — the target list is distance-sorted).
                 case NavTargetCategories.Quests: return 0;
                 case NavTargetCategories.PointsOfInterest: return 1;

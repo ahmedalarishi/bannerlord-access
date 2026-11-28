@@ -17,6 +17,13 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>Riderless horses and other mounts, to walk to and mount (round 95).</summary>
         public const string Mounts = "Mounts";
+
+        /// <summary>
+        /// People the game counts as the player's enemies right now (round 105, the user's
+        /// ask and name). One person is in this category or in <see cref="Characters"/>,
+        /// never in both.
+        /// </summary>
+        public const string Hostile = "Hostile";
     }
 
     /// <summary>

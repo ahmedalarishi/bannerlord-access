@@ -277,6 +277,12 @@ cached.
   its body. A thing that is close and still out of reach belongs in the nearby list
   with its reason as the entry's `refusal` (`Adapters/NearbyInteractableSource`), which
   F then says in full.
+- Someone under the wrong heading in the bracket list (an enemy among "Characters", a
+  spectator among "Hostile"): `Adapters/CharacterNavTargetSource` puts each person in
+  one of the two by the engine's own test, `Agent.IsEnemyOf`, asked afresh on every
+  call (a mission changes team relations as it goes). The words a hostile entry
+  carries ("mounted", "fleeing") are `AgentActivityWords.DescribeHostile`; the order of
+  the categories is `MissionNavigator.CategoryRank`, where Hostile leads.
 - Anything private in a file, a commit or a built program (a token, an account name, a
   folder that only exists on one machine): `tools\privacy-scan.ps1`, described in
   `docs/BUILDING.md`. A new kind of private thing is one rule in

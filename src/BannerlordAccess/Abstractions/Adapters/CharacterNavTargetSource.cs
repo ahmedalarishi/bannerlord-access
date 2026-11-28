@@ -18,6 +18,15 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// the mod called arrival, and a person who keeps walking is past them a moment
     /// later. A person close by now carries the game's own talk verdict as "in reach"
     /// (TalkRule.InReach), so "Reached" is said where F would talk.
+    ///
+    /// Round 105 (the user's ask): the people the game counts as the player's enemies
+    /// go under "Hostile" and not under "Characters". The test is the engine's own,
+    /// Agent.IsEnemyOf: the relation between the two agents' teams, which a mission sets
+    /// and changes as it goes (an arena practice makes every fighter the enemy of every
+    /// other; a street fight moves people onto the enemy team and back). It is the test
+    /// the game's own lock-on, its block assistance and its prompt texts use, and it is
+    /// asked afresh on every call. Someone hostile carries what shows at a glance
+    /// (mounted, fleeing) and no talk verdict.
     /// </summary>
     public sealed class CharacterNavTargetSource : IMissionNavTargetSource
     {
@@ -60,6 +69,17 @@ namespace BannerlordAccess.Abstractions.Adapters
                 if (string.IsNullOrWhiteSpace(name))
                 {
                     name = "Character";
+                }
+
+                if (agent.IsEnemyOf(player))
+                {
+                    into.Add(new NavTarget(
+                        $"agent:{agent.Index}",
+                        name,
+                        position.x, position.y, position.z,
+                        NavTargetCategories.Hostile,
+                        status: AgentActivityWords.DescribeHostile(agent.HasMount, agent.IsRunningAway)));
+                    continue;
                 }
 
                 bool? inReach = null;

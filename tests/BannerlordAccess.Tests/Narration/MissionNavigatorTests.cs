@@ -418,6 +418,39 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Items: 2 targets.", _reader.Announced.Last().Text);
         }
 
+        // Round 105 (the user's ask): enemies get a category of their own, and it leads.
+        // With anyone hostile near, the first bracket press lands on the nearest enemy,
+        // whatever else the scene holds. The field log had "Characters: 220 targets." in
+        // an arena, the fighters lost among the spectators.
+        [Fact]
+        public void HostileLeadsEveryOtherCategory()
+        {
+            AddThreeTargets();
+            _source.Targets.Add(new NavTarget("quest", "Headman", 0f, 3f, 0f, NavTargetCategories.Quests));
+            _source.Targets.Add(new NavTarget("agent:3", "Looter", 0f, 20f, 0f, NavTargetCategories.Hostile));
+            _source.Targets.Add(new NavTarget("agent:5", "Looter", 0f, 8f, 0f, NavTargetCategories.Hostile, status: "mounted"));
+            var navigator = CreateNavigator();
+
+            navigator.CycleNext();
+            Assert.Equal("Looter, mounted, straight ahead, 8 meters, 1 of 2.", _reader.Announced.Last().Text);
+
+            navigator.CycleCategoryNext();
+            Assert.Equal("Quest markers: 1 target.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryPrevious();
+            Assert.Equal("Hostile: 2 targets.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void WithNobodyHostileTheOrderIsAsBefore()
+        {
+            AddThreeTargets();
+            _source.Targets.Add(new NavTarget("agent:4", "Townsman", 0f, 6f, 0f, NavTargetCategories.Characters));
+            var navigator = CreateNavigator();
+
+            navigator.CycleNext();
+            Assert.Equal("Bow training, straight ahead, 10 meters, 1 of 3.", _reader.Announced.Last().Text);
+        }
+
         // Round 95: riderless horses get their own category, after the characters.
         [Fact]
         public void MountsRankAfterCharacters()

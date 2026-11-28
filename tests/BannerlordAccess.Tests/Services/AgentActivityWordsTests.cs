@@ -25,6 +25,21 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(words, AgentActivityWords.Describe(behavior));
         }
 
+        /// <summary>
+        /// Round 105: someone hostile says what shows at a glance and matters for a fight:
+        /// that they ride, that they are running away. Nothing else, and nothing when
+        /// neither holds: in a fight the line has to be short.
+        /// </summary>
+        [Theory]
+        [InlineData(false, false, null)]
+        [InlineData(true, false, "mounted")]
+        [InlineData(false, true, "fleeing")]
+        [InlineData(true, true, "mounted, fleeing")]
+        public void SomeoneHostileSaysWhatShowsAtAGlance(bool mounted, bool fleeing, string? expected)
+        {
+            Assert.Equal(expected, AgentActivityWords.DescribeHostile(mounted, fleeing));
+        }
+
         [Fact]
         public void IdleAndUnknownBehaviorsHaveNone()
         {

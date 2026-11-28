@@ -25,6 +25,22 @@ namespace BannerlordAccess.Services
         /// <summary>The interactables ring's reason for a person busy from behind: "busy, come around to face them".</summary>
         public static string BusyReason => $"{Busy}, {ComeAround}";
 
+        /// <summary>
+        /// What someone hostile shows at a glance that matters for a fight (round 105):
+        /// that they ride, that they are running away. Both are the game's own states
+        /// (a mount under the agent; the retreat the game's morale sends a fighter on).
+        /// Null when neither holds: in a fight the line stays short.
+        /// </summary>
+        public static string? DescribeHostile(bool mounted, bool fleeing)
+        {
+            if (mounted)
+            {
+                return fleeing ? "mounted, fleeing" : "mounted";
+            }
+
+            return fleeing ? "fleeing" : null;
+        }
+
         public static string? Describe(string? behaviorTypeName)
         {
             switch (behaviorTypeName)
