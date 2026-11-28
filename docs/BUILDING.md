@@ -310,7 +310,8 @@ it can hold a file that the game wants to save.
 
 With `LogAttackTiming=true` in `Modules\BannerlordAccess\settings.txt`, the log also gets a
 line for each attack of an enemy near the player, starting with "Attack timing:": how
-long the wind-up and the swing took and what the blow met. It is a measuring instrument
+long the wind-up and the swing took, what the blow met, and the game's own measure of
+whether the attack was meant for the player. It is a measuring instrument
 for the sounds that will warn of attacks, off by default; `docs\COMBAT-TIMING.md` says
 what it is for and how to read its lines.
 
