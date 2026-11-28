@@ -224,7 +224,17 @@ namespace BannerlordAccess.Hooks
                         ? AttackPhase.Swing
                         : stage == Agent.ActionStage.AttackReady || stage == Agent.ActionStage.AttackQuickReady ? AttackPhase.WindUp : AttackPhase.None;
                     string direction = phase == AttackPhase.None ? string.Empty : DirectionWord(agent.GetCurrentActionDirection(1));
-                    string? line = _attackTiming.Observe(agent.Index, phase, direction, agent.Position.Distance(here), now, _describeAttacker);
+
+                    // The game's own measure of whether this attack is meant for the player,
+                    // from the very vectors its block assistance takes.
+                    AttackThreat threat = default;
+                    if (phase != AttackPhase.None)
+                    {
+                        Vec3 toEnemy = agent.Position - here, look = player.LookDirection, enemyLook = agent.LookDirection;
+                        threat = AttackThreat.Measure(toEnemy.x, toEnemy.y, toEnemy.z, look.x, look.y, look.z, enemyLook.x, enemyLook.y, enemyLook.z);
+                    }
+
+                    string? line = _attackTiming.Observe(agent.Index, phase, direction, agent.Position.Distance(here), now, _describeAttacker, threat);
                     if (line != null)
                     {
                         _log.Info(line);

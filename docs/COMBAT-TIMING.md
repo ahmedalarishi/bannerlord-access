@@ -121,15 +121,73 @@ their attacks. Nothing is spoken and nothing in the game changes.
 - A wind-up that was given up:
   `... wind-up given up after 450 ms, 1.6 m away.`
 - "wind-up not seen" stands where the swing was the first thing seen of an attack.
+- Since round 103 each line ends with the game's own measure of whether the attack was
+  meant for the player, the rule of the section above as numbers:
+  `..., 1.1 m away, threat 0.30 at the wind-up and 0.61 at the swing (in front 1.00, near 0.63, facing 0.98).`
+  The two values are the three factors multiplied, taken when the wind-up began and when
+  the swing began; the three factors in brackets are those of the later moment. The
+  measure is `Services/AttackThreat` (pure, tested against the rule's angles and
+  distances).
 
 The times are the game's own clock for the scene, read once a frame, so each is exact
 to about one frame. The direction and the distance are the ones at the start of the
 swing. The code is `Services/AttackTimingTracker` (pure, tested) and its wiring in
 `Hooks/AccessMissionBehavior`.
 
-What is wanted: a fight or two against different weapons with the line switched on. The
-training field's melee trainer is a good first source, because his attacks come one at
-a time.
+Where to fight for it. An arena practice gives attacks as fighters really make them. In
+the training field, the first melee trainer (the one who calls out "block left") holds
+each blow back by script until the tutorial lets it go, so his wind-ups are long by
+design; his swings are real. The two trainers of the advanced melee part fight freely.
+
+## The first fight: an arena practice (round 103)
+
+One session with practice weapons against Vlandian arena fighters, most of them with
+one-handed swords: 118 lines.
+
+- 46 blows were measured.
+- 39 attacks near the player reached nobody, or someone else. An arena practice is a
+  fight of all against all, and the instrument listens seven meters around.
+- 7 wind-ups were given up, five of them after a single frame.
+- 26 lines were the instrument's own fault: after a blow landed, the rest of the same
+  swing was counted as a second attack with "wind-up not seen". All 26 followed a
+  blow of the same fighter. Fixed since: a blow's follow-through is not an attack.
+
+The times, for the 46 blows. Each line gives five figures in
+seconds: the shortest, the one a quarter of the blows stayed under, the one half of
+them stayed under, the one a quarter went over, and the longest.
+
+- The wind-up, as seen: 0.24, 0.42, 0.50, 0.51 and 0.60.
+- The swing, to the blow: 0.16, 0.41, 0.43, 0.48 and 0.61.
+- The whole attack: 0.55, 0.87, 0.92, 0.96 and 1.11.
+
+By weapon, the swing to the blow: one-handed sword 0.36 to 0.52 seconds, half of them
+under 0.43 (37 blows); two-handed polearm 0.47 to 0.56, half under 0.54 (5 blows);
+one-handed polearm about 0.59 (4 blows, one of them an odd 0.16). The blows began 1.1
+to 2.8 meters away, most of them under 1.6.
+
+What the numbers say:
+
+- **The wind-up as seen is the drawing back plus the holding.** 36 of the 85 wind-ups
+  seen lasted between 0.50 and 0.55 seconds, and only 8 less than 0.35. That fits the
+  game's rule that an enemy holds a drawn weapon for a quarter of a second at most, and
+  less the better they fight: a drawing back of about a quarter of a second, then a
+  hold of up to another quarter. Better fighters than an arena's will hold less, so
+  their wind-ups will be nearer the short end.
+- **A sound at the start of the wind-up leaves about nine tenths of a second**, and
+  six tenths at the least in this fight. That is room for the whole chain of the next
+  section.
+- **A sound only at the start of the swing leaves about four tenths**, and little more
+  than a third for the fastest swords. After the sound's own delay and a person's fifth
+  of a second, about a sixth of a second is left for the block to rise. Possible, and
+  too tight to be the only warning.
+- **Almost half of the attacks nearby were not for the player.** A sound for every
+  wind-up within reach would cry wolf. The game's own rule is the filter, and since
+  this fight the instrument writes its value beside each attack, so that the next
+  fight shows which values belong to blows that arrive.
+
+What one fight cannot say: other weapons (axes, maces, two-handed swords, spears held
+by better troops), fighters who hold their blows less, mounted attackers, and how fast
+the player's own block rises.
 
 ## What the numbers will be held against
 
@@ -144,7 +202,9 @@ A sound reaches the ear and then the hand after:
 - the block's own rise, which the files make the fastest motion of all.
 
 A sound at the start of the wind-up leaves the whole wind-up and the whole swing for
-that chain. A sound only at the start of the swing leaves the swing alone. Whether the
-second is enough for anything, and how much the first leaves against each kind of
-weapon, is what the measured lines will say. Until then nothing about step 5's sounds
-is decided.
+that chain. A sound only at the start of the swing leaves the swing alone. The first
+fight's numbers are in the section above: about nine tenths of a second for the first,
+about four tenths for the second. So the warning belongs at the wind-up, with the
+swing's start as a second, sharper sign at most. Which attacks get a warning at all is
+the threat measure's question, and the next fights with the line on will answer it.
+Step 5's sounds themselves are still to be designed.

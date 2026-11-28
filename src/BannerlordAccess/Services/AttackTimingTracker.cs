@@ -28,6 +28,13 @@ namespace BannerlordAccess.Services
     /// but the animations' own lengths are inside its binary assets. So the times are
     /// measured where they happen. It runs only when settings.txt asks for it
     /// (<see cref="ModSettings.LogAttackTiming"/>), and it only writes into the log.
+    ///
+    /// Since round 103, from what the first fight with it showed: the rest of a swing
+    /// after its blow has landed is not counted as a second attack, and each line carries
+    /// the game's own measure of whether the attack was meant for the player
+    /// (<see cref="AttackThreat"/>), at the start of the wind-up and at the start of the
+    /// swing. Almost half of the attacks near the player in that fight reached nobody or
+    /// someone else; the measure is what will tell them apart.
     /// </summary>
     internal sealed class AttackTimingTracker
     {
@@ -45,7 +52,8 @@ namespace BannerlordAccess.Services
         /// without touching the player: a wind-up given up, or a swing into the air.
         /// </summary>
         /// <param name="describe">Who this is and what they hold. Asked once for each attack, not at every look.</param>
-        public string? Observe(int attacker, AttackPhase phase, string direction, float meters, float now, Func<int, string> describe)
+        /// <param name="threat">The game's measure of the attacker at this look, when it was taken.</param>
+        public string? Observe(int attacker, AttackPhase phase, string direction, float meters, float now, Func<int, string> describe, AttackThreat threat = default)
         {
             if (!_attacks.TryGetValue(attacker, out Attack? attack))
             {
@@ -56,6 +64,20 @@ namespace BannerlordAccess.Services
 
                 attack = new Attack();
                 _attacks[attacker] = attack;
+            }
+
+            // The weapon carries on through after its blow has landed: that is still the
+            // same swing, already reported. (A new swing that follows it without a single
+            // look at a wind-up in between would be taken for it; wind-ups last a quarter
+            // of a second and more, so a look falls into every one of them.)
+            if (attack.BlowLanded)
+            {
+                if (phase == AttackPhase.Swing)
+                {
+                    return null;
+                }
+
+                attack.BlowLanded = false;
             }
 
             string? ended = null;
@@ -83,6 +105,7 @@ namespace BannerlordAccess.Services
                         attack.Phase = AttackPhase.WindUp;
                         attack.Who = describe(attacker);
                         attack.WindUpAt = now;
+                        attack.ThreatAtWindUp = threat;
                     }
 
                     attack.Direction = direction;
@@ -102,6 +125,7 @@ namespace BannerlordAccess.Services
                         attack.SwingAt = now;
                         attack.Direction = direction;
                         attack.Meters = meters;
+                        attack.ThreatAtSwing = threat;
                     }
 
                     break;
@@ -141,7 +165,9 @@ namespace BannerlordAccess.Services
             string line = attack.WindUpAt < 0
                 ? attack.Line("wind-up not seen, " + swing)
                 : attack.Line($"wind-up {Milliseconds(attack.SwingAt - attack.WindUpAt)} ms, {swing}, {Milliseconds(now - attack.WindUpAt)} ms in all");
+            bool stillSwinging = attack.Phase == AttackPhase.Swing;
             attack.Clear();
+            attack.BlowLanded = stillSwinging;
             return line;
         }
 
@@ -168,6 +194,8 @@ namespace BannerlordAccess.Services
             return ((int)Math.Round(seconds * 1000f)).ToString(CultureInfo.InvariantCulture);
         }
 
+        private static string TwoPlaces(float value) => value.ToString("F2", CultureInfo.InvariantCulture);
+
         private sealed class Attack
         {
             public AttackPhase Phase;
@@ -177,10 +205,30 @@ namespace BannerlordAccess.Services
             public float WindUpAt = -1;
             public float SwingAt = -1;
             public float SwingEndedAt = -1;
+            public AttackThreat ThreatAtWindUp;
+            public AttackThreat ThreatAtSwing;
+
+            /// <summary>The swing's blow has been reported and the swing is still going: its follow-through.</summary>
+            public bool BlowLanded;
 
             public string Line(string what)
             {
-                return $"Attack timing: {Who}, {Direction}: {what}, {Meters.ToString("F1", CultureInfo.InvariantCulture)} m away.";
+                return $"Attack timing: {Who}, {Direction}: {what}, {Meters.ToString("F1", CultureInfo.InvariantCulture)} m away{Threat()}.";
+            }
+
+            /// <summary>The game's measure, where it was taken: its value at each stage, and its three factors at the later one.</summary>
+            private string Threat()
+            {
+                if (!ThreatAtWindUp.IsKnown && !ThreatAtSwing.IsKnown)
+                {
+                    return string.Empty;
+                }
+
+                AttackThreat later = ThreatAtSwing.IsKnown ? ThreatAtSwing : ThreatAtWindUp;
+                string values = ThreatAtWindUp.IsKnown && ThreatAtSwing.IsKnown
+                    ? $"{TwoPlaces(ThreatAtWindUp.Value)} at the wind-up and {TwoPlaces(ThreatAtSwing.Value)} at the swing"
+                    : ThreatAtSwing.IsKnown ? $"{TwoPlaces(ThreatAtSwing.Value)} at the swing" : $"{TwoPlaces(ThreatAtWindUp.Value)} at the wind-up";
+                return $", threat {values} (in front {TwoPlaces(later.InFront)}, near {TwoPlaces(later.Near)}, facing {TwoPlaces(later.Facing)})";
             }
 
             public string EndedInTheAir()
@@ -197,6 +245,9 @@ namespace BannerlordAccess.Services
                 WindUpAt = -1;
                 SwingAt = -1;
                 SwingEndedAt = -1;
+                ThreatAtWindUp = default;
+                ThreatAtSwing = default;
+                BlowLanded = false;
             }
         }
     }

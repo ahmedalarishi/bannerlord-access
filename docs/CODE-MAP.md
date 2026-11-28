@@ -66,7 +66,9 @@ cached.
   `SpokenCount` (the game's "N / M" as "N of M"). `AttackTimingTracker` is a
   measuring instrument, not a composer: with `LogAttackTiming=true` in settings.txt it
   writes each nearby enemy attack's wind-up and swing times into the log (see
-  `docs/COMBAT-TIMING.md`).
+  `docs/COMBAT-TIMING.md`). `AttackThreat` is the game's own measure of whether an
+  attack is meant for the player, as numbers: the rule of its block assistance,
+  written beside each attack in that log.
 - `src/BannerlordAccess/Audio/`: the sound engine, being built in steps (the plan is
   in the project record, round 100).
   - Cue sounds, all pure: `CueSpec` (a cue's recipe as numbers) and `CueSynth`

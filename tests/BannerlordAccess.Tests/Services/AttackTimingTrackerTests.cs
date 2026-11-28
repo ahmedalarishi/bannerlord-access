@@ -168,6 +168,89 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void The_rest_of_a_swing_after_its_blow_landed_is_not_a_second_attack()
+        {
+            // The first fight with the log on (round 103): every blow that landed was
+            // followed by a line "wind-up not seen, swing ended ... without reaching you".
+            // The weapon carries on through after the blow; that is the same swing.
+            Look(7, AttackPhase.WindUp, 10.0f);
+            Look(7, AttackPhase.Swing, 10.3f);
+            Assert.NotNull(_tracker.OnContact(7, "hit on you", 10.5f));
+
+            Assert.Null(Look(7, AttackPhase.Swing, 10.52f));
+            Assert.Null(Look(7, AttackPhase.Swing, 10.7f));
+            Assert.Null(Look(7, AttackPhase.None, 10.8f));
+            Assert.Null(Look(7, AttackPhase.None, 11.5f));
+            Assert.Null(_tracker.OnContact(7, "hit on you", 11.6f));
+        }
+
+        [Fact]
+        public void After_a_blow_and_its_follow_through_the_next_attack_is_timed_as_usual()
+        {
+            Look(7, AttackPhase.WindUp, 10.0f);
+            Look(7, AttackPhase.Swing, 10.3f);
+            _tracker.OnContact(7, "block", 10.5f);
+            Look(7, AttackPhase.Swing, 10.6f);
+            Look(7, AttackPhase.None, 10.7f);
+
+            Look(7, AttackPhase.WindUp, 11.0f);
+            Look(7, AttackPhase.Swing, 11.4f);
+
+            Assert.Contains("wind-up 400 ms, swing 200 ms to the hit on you, 600 ms in all", _tracker.OnContact(7, "hit on you", 11.6f));
+        }
+
+        [Fact]
+        public void A_second_blow_of_the_same_swing_is_no_line()
+        {
+            // One swing can be reported twice by the game (a shield, then the body behind it).
+            Look(7, AttackPhase.WindUp, 10.0f);
+            Look(7, AttackPhase.Swing, 10.3f);
+            Assert.NotNull(_tracker.OnContact(7, "block", 10.5f));
+
+            Look(7, AttackPhase.Swing, 10.52f);
+            Assert.Null(_tracker.OnContact(7, "hit on you", 10.53f));
+        }
+
+        [Fact]
+        public void A_line_carries_the_games_own_measure_of_the_threat_at_the_wind_up_and_at_the_swing()
+        {
+            var early = new AttackThreat(inFront: 1f, near: 0.4f, facing: 0.75f);
+            var late = new AttackThreat(inFront: 1f, near: 0.625f, facing: 0.976f);
+            _tracker.Observe(7, AttackPhase.WindUp, "AttackLeft", 2.0f, 10.0f, Describe, early);
+            _tracker.Observe(7, AttackPhase.WindUp, "AttackLeft", 1.8f, 10.2f, Describe, new AttackThreat(1f, 0.5f, 0.9f));
+            _tracker.Observe(7, AttackPhase.Swing, "AttackLeft", 1.1f, 10.3f, Describe, late);
+
+            string? line = _tracker.OnContact(7, "hit on you", 10.5f);
+
+            Assert.Equal(
+                "Attack timing: Looter, One Handed Axe, AttackLeft: wind-up 300 ms, swing 200 ms to the hit on you, 500 ms in all, 1.1 m away, " +
+                "threat 0.30 at the wind-up and 0.61 at the swing (in front 1.00, near 0.63, facing 0.98).",
+                line);
+        }
+
+        [Fact]
+        public void A_wind_up_that_is_given_up_carries_the_threat_it_began_with()
+        {
+            _tracker.Observe(7, AttackPhase.WindUp, "AttackUp", 3.0f, 1.0f, Describe, new AttackThreat(0.5f, 0.286f, 1f));
+
+            string? line = _tracker.Observe(7, AttackPhase.None, string.Empty, 3.0f, 1.2f, Describe, new AttackThreat(0.5f, 0.286f, 1f));
+
+            Assert.EndsWith("3.0 m away, threat 0.14 at the wind-up (in front 0.50, near 0.29, facing 1.00).", line);
+        }
+
+        [Fact]
+        public void A_swing_into_the_air_carries_the_threat_too()
+        {
+            _tracker.Observe(7, AttackPhase.WindUp, "AttackUp", 3.0f, 1.0f, Describe, new AttackThreat(0.2f, 0.25f, 0.2f));
+            _tracker.Observe(7, AttackPhase.Swing, "AttackUp", 3.0f, 1.4f, Describe, new AttackThreat(0.2f, 0.25f, 0f));
+            _tracker.Observe(7, AttackPhase.None, string.Empty, 3.0f, 1.8f, Describe, default);
+
+            string? line = _tracker.Observe(7, AttackPhase.None, string.Empty, 3.0f, 2.2f, Describe, default);
+
+            Assert.EndsWith("without reaching you, 3.0 m away, threat 0.01 at the wind-up and 0.00 at the swing (in front 0.20, near 0.25, facing 0.00).", line);
+        }
+
+        [Fact]
         public void Attackers_who_are_gone_are_forgotten_without_a_line()
         {
             Look(7, AttackPhase.WindUp, 1.0f);
