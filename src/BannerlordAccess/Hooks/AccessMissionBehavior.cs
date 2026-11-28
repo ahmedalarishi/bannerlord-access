@@ -2026,6 +2026,22 @@ namespace BannerlordAccess.Hooks
         /// <summary>What the path key's turn of the ridden horse has to say when it ends ("Horse on course."): round 107.</summary>
         private void AnnounceHorseTurn()
         {
+            // The horse faces where the path leads: the view is put there too (round 108).
+            // In first person the game carries the view along with a turning horse, so the
+            // view the path key had put on the path has left it by now.
+            if (RiderSteering.TakeViewDirection(out float towardX, out float towardY))
+            {
+                Agent? rider = Agent.Main;
+                if (rider != null)
+                {
+                    Vec3 look = rider.LookDirection;
+                    double off = NavBearingComposer.SignedAngleDegrees(look.x, look.y, towardX, towardY);
+                    _log.Debug($"After the horse's turn the view was {off:F0} degrees off the path; it is put on it.");
+                }
+
+                ApplyFacing(towardX, towardY, 0f);
+            }
+
             string? say = RiderSteering.TakeSpeech();
             if (say != null)
             {

@@ -26,6 +26,9 @@ namespace BannerlordAccess.Services
         /// <summary>How long a turn may take before it is given up.</summary>
         public static readonly TimeSpan GiveUpAfter = TimeSpan.FromSeconds(8);
 
+        /// <summary>What a turn says when the horse faces where it was asked to.</summary>
+        public const string OnCourse = "Horse on course.";
+
         public enum Steer
         {
             None,
@@ -36,12 +39,14 @@ namespace BannerlordAccess.Services
         private float _towardX;
         private float _towardY;
         private DateTime _since;
+        private bool _viewWaits;
 
         public bool Active { get; private set; }
 
         /// <summary>Asks for a turn toward a direction on the ground (east, north). A direction of no length is no turn.</summary>
         public void Begin(float towardX, float towardY, DateTime now)
         {
+            _viewWaits = false;
             double length = Math.Sqrt((double)towardX * towardX + (double)towardY * towardY);
             if (!(length > 0.001))
             {
@@ -55,7 +60,29 @@ namespace BannerlordAccess.Services
             Active = true;
         }
 
-        public void Cancel() => Active = false;
+        public void Cancel()
+        {
+            Active = false;
+            _viewWaits = false;
+        }
+
+        /// <summary>
+        /// After a turn that ended on course, once: the direction the turn led to, for the
+        /// view to be put there (round 108). In first person the game carries the view
+        /// along with a turning horse (MissionScreen adds the mount's turn to the camera's
+        /// bearing while the option "turn camera with horse in first person" applies, its
+        /// default with a melee weapon or empty hands; v1.5.7, decompiled). So the view
+        /// the path key put on the path has left it again by the time the horse faces
+        /// there, and the directions spoken afterwards would count from somewhere else.
+        /// </summary>
+        public bool TakeViewDirection(out float x, out float y)
+        {
+            x = _towardX;
+            y = _towardY;
+            bool waits = _viewWaits;
+            _viewWaits = false;
+            return waits;
+        }
 
         /// <summary>
         /// One frame of the game: which way to hold the turn for the rider, if any, and
@@ -83,7 +110,8 @@ namespace BannerlordAccess.Services
             if (Math.Abs(degrees) <= DoneWithinDegrees)
             {
                 Active = false;
-                say = "Horse on course.";
+                _viewWaits = true;
+                say = OnCourse;
                 return Steer.None;
             }
 

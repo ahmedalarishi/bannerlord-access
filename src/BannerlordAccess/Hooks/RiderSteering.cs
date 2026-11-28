@@ -77,6 +77,12 @@ namespace BannerlordAccess.Hooks
             rider.MovementInputVector = new Vec2(right ? 1f : -1f, input.y);
         }
 
+        /// <summary>
+        /// After a turn that ended on course, once: where the turn led, for the view to be
+        /// put there (round 108; the reason is on <see cref="MountSteering.TakeViewDirection"/>).
+        /// </summary>
+        public static bool TakeViewDirection(out float x, out float y) => Session.TakeViewDirection(out x, out y);
+
         /// <summary>What the turn has to say since the last call, once.</summary>
         public static string? TakeSpeech()
         {

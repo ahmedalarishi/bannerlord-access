@@ -61,6 +61,45 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void ATurnThatEndsOnCourse_SaysWhereItLed_ForTheViewToBePutThere()
+        {
+            // Round 108: in first person the game carries the view along with a turning
+            // horse, so the view the path key put on the path has left it by the time the
+            // horse faces there. The turn's end hands the direction back, once.
+            var steering = new MountSteering();
+            steering.Begin(3f, 4f, Start);
+            Assert.False(steering.TakeViewDirection(out _, out _)); // nothing while it is under way
+
+            steering.Tick(true, false, 0.6f, 0.8f, After(1), out string? say);
+
+            Assert.Equal(MountSteering.OnCourse, say);
+            Assert.True(steering.TakeViewDirection(out float x, out float y));
+            Assert.Equal(0.6f, x, 4);
+            Assert.Equal(0.8f, y, 4);
+            Assert.False(steering.TakeViewDirection(out _, out _)); // once
+        }
+
+        [Fact]
+        public void ATurnThatEndsAnyOtherWay_LeavesTheViewAlone()
+        {
+            var givenUp = new MountSteering();
+            givenUp.Begin(1f, 0f, Start);
+            givenUp.Tick(true, false, 0f, 1f, After(MountSteering.GiveUpAfter.TotalSeconds + 0.1), out _);
+            Assert.False(givenUp.TakeViewDirection(out _, out _));
+
+            var riderTookOver = new MountSteering();
+            riderTookOver.Begin(1f, 0f, Start);
+            riderTookOver.Tick(true, riderSteers: true, 0f, 1f, After(0.5), out _);
+            Assert.False(riderTookOver.TakeViewDirection(out _, out _));
+
+            var replaced = new MountSteering();
+            replaced.Begin(0f, 1f, Start);
+            replaced.Tick(true, false, 0f, 1f, After(0.1), out _); // on course: a direction waits
+            replaced.Begin(1f, 0f, After(0.2));                    // a new turn: the old direction is void
+            Assert.False(replaced.TakeViewDirection(out _, out _));
+        }
+
+        [Fact]
         public void AHorseThatFacesThereAlready_IsOnCourseAtOnce()
         {
             var steering = new MountSteering();

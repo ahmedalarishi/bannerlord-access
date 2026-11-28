@@ -297,6 +297,12 @@ cached.
   the A or D key does, from the postfix in `CombatInputPatches`, after the game has
   built the rider's input for the frame. `MissionNavigator.TurnToPath` asks for the
   turn through its `steerMount` delegate; the facing key never does.
+- After the horse's turn the spoken directions do not fit the horse: at the end of a
+  turn that ended on course, the view is put along the path too
+  (`MountSteering.TakeViewDirection`, applied in `AccessMissionBehavior.AnnounceHorseTurn`).
+  In first person the game carries the view along with a turning horse (`MissionScreen`
+  adds the mount's turn to the camera's bearing under the option "turn camera with
+  horse in first person"). The log says how far off the view was.
 - The path beacon (Ctrl plus M in a scene) is silent, sounds from the wrong place, or
   plays the wrong one of its three sounds:
   - What it sounds and when is `Audio/PathBeacon` (pure, `PathBeaconTests`): the three
