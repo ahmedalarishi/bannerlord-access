@@ -10,6 +10,11 @@ namespace BannerlordAccess.Audio
     /// Every cue has brightness above its corner, because "behind is darker" needs
     /// something to take away: the cue tests check that for each entry. Two cues that could
     /// be confused get different sounds, not only different rhythms.
+    ///
+    /// Round 103, by a listener's ear: both were a little too sharp, the ping more. Each
+    /// lost its top overtone (the ping 13 percent of its sharpness, the knock 5), and each
+    /// corner came down a little, so that behind differs from ahead by more than before.
+    /// The cue tests hold both to the sharpness they have since then.
     /// </summary>
     internal static class CueSounds
     {
@@ -18,10 +23,10 @@ namespace BannerlordAccess.Audio
         {
             FrequencyHz = 1200,
             Milliseconds = 100,
-            Partials = 6,
+            Partials = 5,
             PartialRolloff = 0.85,
             DecayDb = 18,
-            DarkenCornerHz = 3000,
+            DarkenCornerHz = 2600,
         };
 
         /// <summary>A low, dry knock: much shorter to the ear than the ping, and an octave and more below it.</summary>
@@ -29,10 +34,10 @@ namespace BannerlordAccess.Audio
         {
             FrequencyHz = 500,
             Milliseconds = 90,
-            Partials = 7,
+            Partials = 6,
             PartialRolloff = 0.85,
             DecayDb = 30,
-            DarkenCornerHz = 1500,
+            DarkenCornerHz = 1300,
         };
 
         /// <summary>Every cue, with its name.</summary>

@@ -177,6 +177,20 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Throws<ArgumentOutOfRangeException>(() => cue.Samples(CueGlide.Level, -1));
         }
 
+        [Theory]
+        [InlineData("Ping", 1.90)]
+        [InlineData("Tock", 1.08)]
+        public void No_cue_is_sharper_than_a_listener_found_comfortable(string name, double atMost)
+        {
+            // Round 103, by ear: the ping at 2.14 acum was a little too sharp, the knock
+            // at 1.10 less so; the plain tick of the sound check, 1.42, was not too sharp.
+            // The bounds sit just above what the cues measure since then (1.86 and 1.05),
+            // so a change that makes one sharper again has to be made knowingly.
+            double sharpness = Sharpness.Acum(Build(name).Samples(CueGlide.Level, 0), CueSynth.SampleRate);
+
+            Assert.True(sharpness <= atMost, $"{name} is {sharpness:F2} acum");
+        }
+
         [Fact]
         public void The_cues_do_not_sound_alike()
         {

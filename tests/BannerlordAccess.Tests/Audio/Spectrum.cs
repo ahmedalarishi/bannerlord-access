@@ -42,6 +42,32 @@ namespace BannerlordAccess.Tests.Audio
             return power;
         }
 
+        /// <summary>
+        /// The power at each frequency of a whole sound, as it is: no fade is laid over it.
+        /// For a sound that begins and ends in silence by itself, as a cue does.
+        /// </summary>
+        public static double[] Power(double[] samples)
+        {
+            int size = 2;
+            while (size < samples.Length)
+            {
+                size <<= 1;
+            }
+
+            var real = new double[size];
+            var imaginary = new double[size];
+            Array.Copy(samples, real, samples.Length);
+            Transform(real, imaginary);
+
+            var power = new double[size / 2];
+            for (int i = 0; i < power.Length; i++)
+            {
+                power[i] = real[i] * real[i] + imaginary[i] * imaginary[i];
+            }
+
+            return power;
+        }
+
         /// <summary>The share of a stretch's power that lies at or above a frequency.</summary>
         public static double ShareAbove(double[] power, double hertz, int sampleRate)
         {
