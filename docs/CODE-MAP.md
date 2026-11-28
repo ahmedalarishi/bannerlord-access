@@ -68,7 +68,8 @@ cached.
   writes each nearby enemy attack's wind-up and swing times into the log (see
   `docs/COMBAT-TIMING.md`). `AttackThreat` is the game's own measure of whether an
   attack is meant for the player, as numbers: the rule of its block assistance,
-  written beside each attack in that log.
+  written beside each attack in that log, followed by whom the attacker was after
+  (`AttackTarget`, asked of the game directly).
 - `src/BannerlordAccess/Audio/`: the sound engine, being built in steps (the plan is
   in the project record, round 100).
   - Cue sounds, all pure: `CueSpec` (a cue's recipe as numbers) and `CueSynth`
@@ -292,6 +293,10 @@ cached.
   `Audio/CueCoding`, pinned by `PlacementTests`. How a cue sounds is its recipe in
   `Audio/CueSounds`, held to its promises by `CueSoundsTests`. To hear a change,
   run `tools/render-auditions.ps1`.
+- A library added to what a release carries, or taken out of it: `libs/<name>/x64`
+  is what the deploy and package scripts copy, `THIRD-PARTY-NOTICES.md` has to name
+  each file there with its license, and `BundledLibrariesTests` fails when the two
+  disagree. The project's own license is `LICENSE` (MIT), held by `ProjectLicenseTests`.
 - A call into the sound library that fails with "entry point not found": only
   functions the file offers by name may be bound by name (`NativeLibraryTests`
   checks it); newer ones are fetched through `alGetProcAddress`.
