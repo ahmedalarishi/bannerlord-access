@@ -47,14 +47,15 @@ namespace BannerlordAccess.Audio
         internal static readonly TimeSpan NameAfter = TimeSpan.FromMilliseconds(1200);
         internal static readonly TimeSpan AroundApart = TimeSpan.FromMilliseconds(550);
 
-        private static readonly KeyValuePair<string, Func<CueSpec>>[] Sounds =
+        /// <summary>The sounds the quiz offers: the word it says for each, and the cue's name.</summary>
+        private static readonly KeyValuePair<string, string>[] Sounds =
         {
-            new KeyValuePair<string, Func<CueSpec>>("ping", () => CueSounds.Ping),
-            new KeyValuePair<string, Func<CueSpec>>("knock", () => CueSounds.Tock),
-            new KeyValuePair<string, Func<CueSpec>>("tick", () => CueSounds.Tick),
+            new KeyValuePair<string, string>("ping", CueSounds.PingName),
+            new KeyValuePair<string, string>("knock", CueSounds.TockName),
+            new KeyValuePair<string, string>("tick", CueSounds.TickName),
         };
 
-        private readonly IAudioDevice _device;
+        private readonly CuePlayer _cues;
         private readonly IScreenReaderService _speech;
         private readonly LogService _log;
         private readonly IClock _clock;
@@ -62,11 +63,8 @@ namespace BannerlordAccess.Audio
         private readonly Action<Action<bool>> _ensureSoundOutput;
         private readonly Action<HearingQuiz> _show;
         private readonly Action<HearingQuiz> _hide;
-        private readonly CueCoding _coding;
         private readonly Random _seeds;
         private int _rounds;
-        private readonly Dictionary<string, CueVersions> _cues = new Dictionary<string, CueVersions>();
-        private readonly Dictionary<short[], int> _buffers = new Dictionary<short[], int>();
         private readonly List<(DateTime At, Action Run)> _due = new List<(DateTime, Action)>();
         private readonly List<QuizAnswer> _answers = new List<QuizAnswer>();
         private readonly List<(DateTime At, Action Run)> _unattendedSteps = new List<(DateTime, Action)>();
@@ -87,6 +85,7 @@ namespace BannerlordAccess.Audio
         /// <param name="show">Puts the quiz on the screen stack.</param>
         /// <param name="hide">Takes it off again.</param>
         /// <param name="seed">What the order of a round is drawn from. Left out, the clock decides.</param>
+        /// <param name="cues">The mod's cue sounds on the device. Left out, the quiz has its own.</param>
         public HearingQuiz(
             IAudioDevice device,
             IScreenReaderService speech,
@@ -97,9 +96,10 @@ namespace BannerlordAccess.Audio
             Action<HearingQuiz> show,
             Action<HearingQuiz> hide,
             int? seed = null,
-            CueCoding? coding = null)
+            CueCoding? coding = null,
+            CuePlayer? cues = null)
         {
-            _device = device ?? throw new ArgumentNullException(nameof(device));
+            _cues = cues ?? new CuePlayer(device ?? throw new ArgumentNullException(nameof(device)), new CueBank(coding));
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
@@ -107,7 +107,6 @@ namespace BannerlordAccess.Audio
             _ensureSoundOutput = ensureSoundOutput ?? throw new ArgumentNullException(nameof(ensureSoundOutput));
             _show = show ?? throw new ArgumentNullException(nameof(show));
             _hide = hide ?? throw new ArgumentNullException(nameof(hide));
-            _coding = coding ?? new CueCoding();
             _seeds = new Random(seed ?? unchecked((int)clock.UtcNow.Ticks));
         }
 
@@ -487,26 +486,8 @@ namespace BannerlordAccess.Audio
         private void PlayPing(int direction)
         {
             double radians = QuizCompass.Degrees(direction) * Math.PI / 180.0;
-            PlacedCue placed = Placement.Place((float)(Math.Sin(radians) * Meters), 0f, (float)(Math.Cos(radians) * Meters), _coding);
-            short[] samples = Cue().Samples(placed.Glide, placed.Darkness, placed.Lowering);
-            if (!_buffers.TryGetValue(samples, out int buffer))
-            {
-                buffer = _device.CreateBuffer(samples, CueSynth.SampleRate);
-                _buffers[samples] = buffer;
-            }
-
-            _device.Play(buffer, placed.Sound);
-        }
-
-        private CueVersions Cue()
-        {
-            if (!_cues.TryGetValue(SoundName, out CueVersions? cue))
-            {
-                cue = CueVersions.Build(SoundName, Sounds[_sound].Value(), _coding);
-                _cues[SoundName] = cue;
-            }
-
-            return cue;
+            PlacedCue placed = Placement.Place((float)(Math.Sin(radians) * Meters), 0f, (float)(Math.Cos(radians) * Meters), _cues.Coding);
+            _cues.Play(Sounds[_sound].Value, placed);
         }
 
         private void Later(TimeSpan after, Action run) => At(_clock.UtcNow + after, run);

@@ -57,12 +57,19 @@ namespace BannerlordAccess.Audio
             DarkenCornerHz = 1000,
         };
 
+        /// <summary>The cues' names, for whoever asks a <see cref="CuePlayer"/> for one.</summary>
+        public const string PingName = "Ping";
+
+        public const string TockName = "Tock";
+
+        public const string TickName = "Tick";
+
         /// <summary>Every cue, with its name.</summary>
         public static IReadOnlyList<KeyValuePair<string, CueSpec>> All => new[]
         {
-            new KeyValuePair<string, CueSpec>("Ping", Ping),
-            new KeyValuePair<string, CueSpec>("Tock", Tock),
-            new KeyValuePair<string, CueSpec>("Tick", Tick),
+            new KeyValuePair<string, CueSpec>(PingName, Ping),
+            new KeyValuePair<string, CueSpec>(TockName, Tock),
+            new KeyValuePair<string, CueSpec>(TickName, Tick),
         };
     }
 }
