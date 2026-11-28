@@ -301,8 +301,9 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
   came from a listener's asks (round 105): an approach with the meters spoken before
   each stretch, so the pitch can be judged against a number, and the ping against the
   sound check's tick used as a cue.
-- The last two scenes are the path beacon (round 108): its three sounds, each with
-  its meaning said first, and a walk with a bend in it. They are not written sound by
+- The last two scenes are the path beacon (round 108): how it sounds on course, a
+  little and far to each side, and behind, each with its meaning said first, and a
+  walk with a bend in it. They are not written sound by
   sound: `BeaconScript.cs` plays the game's frames to the real `PathBeacon`, sixty a
   second, over a scripted walker (`BeaconWalk`), writes down what it plays, and lays
   that into the scene. A listener hears the beacon as the game plays it, and a change

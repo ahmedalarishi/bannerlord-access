@@ -33,13 +33,17 @@ namespace BannerlordAccess.Audio
     /// stretch of the path to the chosen target leads, so that walking there does not
     /// take a key press and a spoken line every few steps.
     ///
-    /// Three sounds say how the player stands to the path, each the cue that is strong
-    /// where it is used:
-    ///  - on course, the tick: quiet and small, the sound heard most of the time;
-    ///  - off course, the ping, on the side the path lies on: the cue that is placed best
-    ///    by ear;
+    /// Two sounds say how the player stands to the path:
+    ///  - the tick, quiet and small, wherever the path lies ahead or to a side: from
+    ///    straight ahead when the player is on course, from the side the path lies on
+    ///    when they are off it;
     ///  - behind, the knock: low and dull, and darker still by the coding.
-    /// Each is placed and shaped by the codes every cue has (<see cref="CueCoding"/>): the
+    /// Round 108 had a third, the ping, for off course. The user's verdict after the
+    /// first field test (round 109): too different a sound for one beacon, better used
+    /// elsewhere; the tick itself, taking the direction, is the trial. So on course and
+    /// off course differ by where the tick comes from, and by one more thing: crossing
+    /// the edge between them is answered by a tick out of its beat, on that frame.
+    /// Each sound is placed and shaped by the codes every cue has (<see cref="CueCoding"/>): the
     /// nearer the turn, the faster it repeats, the higher and the louder; on the last
     /// stretch a target above or below glides up or down.
     ///
@@ -61,13 +65,16 @@ namespace BannerlordAccess.Audio
     ///
     /// Off by default. Switching it on opens the sound output, which loads the sound
     /// library: a player who never asks for sound never has it in the game's process.
-    /// Its three sounds are made then too, away from the game's thread (it is half a
+    /// Its sounds are made then too, away from the game's thread (it is half a
     /// second of work); until they are there it is silent.
     /// </summary>
     internal sealed class PathBeacon
     {
         public const string OnCourseCue = CueSounds.TickName;
-        public const string OffCourseCue = CueSounds.PingName;
+
+        /// <summary>The same sound as on course since round 109 (the ping until then): where it comes from says the rest.</summary>
+        public const string OffCourseCue = CueSounds.TickName;
+
         public const string BehindCue = CueSounds.TockName;
 
         /// <summary>A path within this of the heading is on course.</summary>
@@ -124,7 +131,7 @@ namespace BannerlordAccess.Audio
         /// <param name="ensureSoundOutput">Opens the sound output if it is not open, and calls back with whether it is.</param>
         /// <param name="on">Whether it is on from the start: the player's choice of last time.</param>
         /// <param name="remember">Told whenever it is switched: keeps the choice for the next start.</param>
-        /// <param name="runElsewhere">Where the three sounds are made. Left out, on a thread of the pool; the tests pass their own.</param>
+        /// <param name="runElsewhere">Where the sounds are made. Left out, on a thread of the pool; the tests pass their own.</param>
         public PathBeacon(
             CuePlayer cues,
             IScreenReaderService speech,
@@ -177,7 +184,7 @@ namespace BannerlordAccess.Audio
         }
 
         /// <summary>
-        /// Has the three sounds made, once, away from the game's thread: making them is
+        /// Has the sounds made, once, away from the game's thread: making them is
         /// half a second of work, and no turn off the path may wait for its sound.
         /// </summary>
         private void PrepareCues()

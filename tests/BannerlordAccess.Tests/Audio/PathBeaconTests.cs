@@ -10,9 +10,11 @@ namespace BannerlordAccess.Tests.Audio
 {
     /// <summary>
     /// The path beacon (round 108, step 2 of the sound engine): a sound where the next
-    /// stretch of the path leads. Three sounds say how the player stands to it: the tick
-    /// on course, the ping off course, the knock behind. The nearer the turn, the faster
-    /// it repeats, the higher and the louder: the codes every cue has.
+    /// stretch of the path leads. Since round 109 it is one sound wherever the path lies
+    /// ahead or to a side, the tick, told by where it comes from (the user's design after
+    /// the first field test: the ping was too different a sound), and the knock behind.
+    /// The nearer the turn, the faster it repeats, the higher and the louder: the codes
+    /// every cue has.
     ///
     /// Every sound is placed from a read of the course made on the very tick it plays.
     /// Between two sounds the beacon only watches the player's turning, to know when to
@@ -159,22 +161,29 @@ namespace BannerlordAccess.Tests.Audio
             throw new InvalidOperationException("A sound was played that is none of the mod's cues.");
         }
 
-        private List<string> CuesPlayed => Enumerable.Range(0, _device.Played.Count).Select(CueOf).ToList();
+        /// <summary>
+        /// Every sound played, as its cue and where it came from in whole degrees
+        /// clockwise from straight ahead: "Tick 40" is the tick, forty degrees to the right.
+        /// </summary>
+        private List<string> Heard => Enumerable.Range(0, _device.Played.Count)
+            .Select(i => $"{CueOf(i)} {(int)Math.Round(Math.Atan2(_device.Played[i].Right, _device.Played[i].Ahead) * 180.0 / Math.PI, MidpointRounding.AwayFromZero)}")
+            .ToList();
 
         private string LastSpoken => _speech.Announced.Last().Text;
 
-        // ---- the three sounds ------------------------------------------------------------------
+        // ---- the sounds ------------------------------------------------------------------------
 
         [Fact]
-        public void TheCuesAreThreeDifferentSounds_SoTheTestsCanTellThemApart()
+        public void ItHasTwoSounds_TheTickAheadAndToTheSides_TheKnockBehind()
         {
+            Assert.Equal(CueSounds.TickName, PathBeacon.OnCourseCue);
+            Assert.Equal(CueSounds.TickName, PathBeacon.OffCourseCue);
+            Assert.Equal(CueSounds.TockName, PathBeacon.BehindCue);
+
+            // The tests tell the mod's cues apart by their length.
             int[] lengths = new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.TickName }
                 .Select(name => _cues.Cue(name).Samples(CueGlide.Level, 0).Length).ToArray();
-
             Assert.Equal(3, lengths.Distinct().Count());
-            Assert.Equal(CueSounds.TickName, PathBeacon.OnCourseCue);
-            Assert.Equal(CueSounds.PingName, PathBeacon.OffCourseCue);
-            Assert.Equal(CueSounds.TockName, PathBeacon.BehindCue);
         }
 
         [Fact]
@@ -185,7 +194,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Frame(beacon);
 
-            Assert.Equal(new[] { CueSounds.TickName }, CuesPlayed);
+            Assert.Equal(new[] { "Tick 0" }, Heard);
             (int _, float right, float up, float ahead, float gain) = _device.Played.Single();
             Assert.Equal(0f, right, 3);
             Assert.Equal(0f, up, 3);
@@ -196,14 +205,14 @@ namespace BannerlordAccess.Tests.Audio
         [Theory]
         [InlineData(60)]
         [InlineData(-60)]
-        public void OffCourse_APingSoundsOnTheSideThePathLiesOn(double degrees)
+        public void OffCourse_TheSameTickSoundsOnTheSideThePathLiesOn(double degrees)
         {
             PathBeacon beacon = Create();
             PathLeads(degrees, meters: 20);
 
             Frame(beacon);
 
-            Assert.Equal(new[] { CueSounds.PingName }, CuesPlayed);
+            Assert.Equal(new[] { $"Tick {degrees}" }, Heard);
             Assert.Equal(Math.Sign(degrees), Math.Sign(_device.Played.Single().Right));
             Assert.True(_device.Played.Single().Ahead > 0f);
         }
@@ -216,7 +225,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Frame(beacon);
 
-            Assert.Equal(new[] { CueSounds.TockName }, CuesPlayed);
+            Assert.Equal(new[] { "Tock 170" }, Heard);
             Assert.True(_device.Played.Single().Ahead < 0f);
             PlacedCue placed = Placement.Place(
                 (float)(Math.Sin(170 * Math.PI / 180) * 20), 0f, (float)(Math.Cos(170 * Math.PI / 180) * 20), _cues.Coding);
@@ -237,7 +246,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Frame(beacon);
 
-            Assert.Equal(new[] { CueSounds.PingName }, CuesPlayed);
+            Assert.Equal(new[] { "Tick -90" }, Heard);
             Assert.Equal(-1f, _device.Played.Single().Right, 3);
             Assert.Equal(0f, _device.Played.Single().Ahead, 3);
         }
@@ -255,7 +264,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Frame(beacon);
 
-            Assert.Equal(new[] { CueSounds.PingName }, CuesPlayed);
+            Assert.Equal(new[] { "Tick 30" }, Heard);
             Assert.Equal(0.5f, _device.Played.Single().Right, 2);
             Assert.Equal(0.866f, _device.Played.Single().Ahead, 2);
             Assert.Equal(0f, _device.Played.Single().Up, 3);
@@ -357,9 +366,7 @@ namespace BannerlordAccess.Tests.Audio
             PathLeads(degrees: 80, meters: 12);
             Run(beacon, seconds: 1.2);
 
-            Assert.Equal(CueSounds.TickName, CueOf(0));
-            Assert.Equal(CueSounds.PingName, CueOf(1));
-            Assert.True(_device.Played[1].Right > 0.9f);
+            Assert.Equal(new[] { "Tick 0", "Tick 80" }, Heard.Take(2));
         }
 
         // ---- turning ---------------------------------------------------------------------------
@@ -370,7 +377,7 @@ namespace BannerlordAccess.Tests.Audio
             PathBeacon beacon = Create();
             PathLeads(degrees: 40, meters: 60); // far: one sound a second
             Frame(beacon);
-            Assert.Equal(new[] { CueSounds.PingName }, CuesPlayed);
+            Assert.Equal(new[] { "Tick 40" }, Heard);
 
             Run(beacon, seconds: 0.3);
             Assert.Single(_device.Played);
@@ -378,8 +385,8 @@ namespace BannerlordAccess.Tests.Audio
             Turn(40); // the path key, or the arrows
             Frame(beacon);
 
-            Assert.Equal(new[] { CueSounds.PingName, CueSounds.TickName }, CuesPlayed);
-            Assert.Equal(0f, _device.Played[1].Right, 2);
+            // The same sound, now from straight ahead, and on this very frame.
+            Assert.Equal(new[] { "Tick 40", "Tick 0" }, Heard);
         }
 
         [Fact]
@@ -425,21 +432,27 @@ namespace BannerlordAccess.Tests.Audio
             PathLeads(degrees: 0, meters: 60);
             Frame(beacon);
 
+            // What is on course and what is off it is heard as a sound out of its beat,
+            // on the frame the edge is crossed: that is how these steps tell the two apart.
             Turn(-13); // the path is now 13 degrees to the right: still on course, having been on it
+            Frame(beacon);
+            Assert.Single(_device.Played);
             Run(beacon, seconds: 1.5);
-            Assert.Equal(new[] { CueSounds.TickName, CueSounds.TickName }, CuesPlayed);
+            Assert.Equal(new[] { "Tick 0", "Tick 13" }, Heard);
 
             Turn(-4); // 17 degrees: off course
             Frame(beacon);
-            Assert.Equal(CueSounds.PingName, CuesPlayed.Last());
+            Assert.Equal(new[] { "Tick 0", "Tick 13", "Tick 17" }, Heard);
 
             Turn(5); // 12 degrees: not back on course yet, having been off it
+            Frame(beacon);
+            Assert.Equal(3, _device.Played.Count);
             Run(beacon, seconds: 1.5);
-            Assert.Equal(new[] { CueSounds.TickName, CueSounds.TickName, CueSounds.PingName, CueSounds.PingName }, CuesPlayed);
+            Assert.Equal(new[] { "Tick 0", "Tick 13", "Tick 17", "Tick 12" }, Heard);
 
             Turn(4); // 8 degrees: on course
             Frame(beacon);
-            Assert.Equal(CueSounds.TickName, CuesPlayed.Last());
+            Assert.Equal(new[] { "Tick 0", "Tick 13", "Tick 17", "Tick 12", "Tick 8" }, Heard);
         }
 
         [Fact]
@@ -452,20 +465,20 @@ namespace BannerlordAccess.Tests.Audio
             PathBeacon beacon = Create();
             PathLeads(degrees: 119, meters: 60);
             Frame(beacon);
-            Assert.Equal(CueSounds.PingName, CuesPlayed.Last());
+            Assert.Equal(new[] { "Tick 119" }, Heard);
             Run(beacon, seconds: 0.3);
 
             Turn(-6); // 125 degrees
             Frame(beacon);
-            Assert.Equal(CueSounds.TockName, CuesPlayed.Last());
+            Assert.Equal(new[] { "Tick 119", "Tock 125" }, Heard);
 
             Turn(10); // 115 degrees: still behind, having been behind
             Run(beacon, seconds: 1.5);
-            Assert.Equal(new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.TockName }, CuesPlayed);
+            Assert.Equal(new[] { "Tick 119", "Tock 125", "Tock 115" }, Heard);
 
             Turn(10); // 105 degrees
             Frame(beacon);
-            Assert.Equal(CueSounds.PingName, CuesPlayed.Last());
+            Assert.Equal(new[] { "Tick 119", "Tock 125", "Tock 115", "Tick 105" }, Heard);
         }
 
         [Fact]
@@ -581,7 +594,7 @@ namespace BannerlordAccess.Tests.Audio
             PathLeads(degrees: 90, meters: 10);
             Frame(beacon, key: "another door");
 
-            Assert.Equal(new[] { CueSounds.TickName, CueSounds.PingName }, CuesPlayed);
+            Assert.Equal(new[] { "Tick 0", "Tick 90" }, Heard);
         }
 
         [Fact]

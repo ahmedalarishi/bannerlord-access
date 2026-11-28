@@ -304,10 +304,11 @@ cached.
   adds the mount's turn to the camera's bearing under the option "turn camera with
   horse in first person"). The log says how far off the view was.
 - The path beacon (Ctrl plus M in a scene) is silent, sounds from the wrong place, or
-  plays the wrong one of its three sounds:
-  - What it sounds and when is `Audio/PathBeacon` (pure, `PathBeaconTests`): the three
-    sounds and their angles, the beat, the gap, when it asks for the course. Its
-    numbers are constants at its top.
+  plays the wrong sound:
+  - What it sounds and when is `Audio/PathBeacon` (pure, `PathBeaconTests`): its sounds
+    (the tick on course and off course since round 109, the knock behind) and their
+    angles, the beat, the gap, when it asks for the course. Its numbers and its cue
+    names are constants at its top.
   - Where the path leads is `MissionNavigator.TryReadCourse`: the point the path key
     would turn to on that tick (`MissionNavigatorCourseTests`). Arrived, it is silent.
   - It counts from `NavPlayerState.HeadingX/Y`: the look on foot, the horse's own
@@ -318,7 +319,7 @@ cached.
   - Its switch is remembered in `settings.txt` (`PathBeacon`), written by
     `SubModule.RememberPathBeacon`. On from the settings, the sound output is opened in
     the first scene, not at the start of the game.
-  - Its three sounds are made on a pool thread when it is switched on; until they are
+  - Its sounds are made on a pool thread when it is switched on; until they are
     there it is silent. "The path beacon's sounds could not be made" in the log is a
     cue that could not reach the common loudness.
   - What reading the course costs is in the log once a minute while it runs: "Path

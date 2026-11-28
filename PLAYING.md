@@ -1045,22 +1045,26 @@ you switch it on. Wear headphones.
 - **It needs a target.** Choose one with the brackets, as always. The beacon then
   sounds from the next bend of the walking path, the very point M turns you to. On the
   last stretch it sounds from where the path ends, at the target.
-- **Three sounds say how you stand to the path.**
-  - The tick, quiet and small: you are on course. Walk on.
-  - The ping, on your left or on your right: the path leads off to that side. Turn
-    toward the sound until it becomes the tick. M does that turn for you.
-  - The low knock: the path is behind you.
+- **Where the tick comes from says how you stand to the path.** The tick is the
+  beacon's sound, quiet and small.
+  - From straight ahead: you are on course. Walk on.
+  - From your left or your right: the path leads off to that side, a little or a lot.
+    Turn toward the tick until it comes from straight ahead. M does that turn for you.
+  - The low knock is another sound: the path is behind you.
+  - In its first days the beacon had a third sound, a ping, for off course. It was too
+    different a sound for one beacon, and the tick itself now says it by its direction.
 - **How fast it repeats says how far the next bend is**: about once a second when it
   is sixty meters away, six times a second when you are almost there. A nearer sound
   is also higher and louder. When you pass a bend, the sound jumps to the next one,
   and "Next: ..." is spoken as before.
-- **Turning is heard at once.** When you turn onto the path the tick answers right
-  away, not at the next beat. With the arrow keys: tap until the ping becomes the tick.
+- **Turning is heard at once.** When you turn onto the path, a tick answers right
+  away from straight ahead, out of its beat, and the same when you leave the path again.
+  With the arrow keys: tap until the tick comes from straight ahead.
 - **On the last stretch** a target that is above you makes each sound glide upward,
   and one below you makes it glide downward.
 - **On a horse** the beacon counts from where the horse is heading, not from where you
-  look: a ping on the right means steer right. Press M and you hear the ping come
-  around to the front and become the tick as the horse turns.
+  look: a tick on the right means steer right. Press M and you hear the tick come
+  around to the front as the horse turns.
 - **It is silent** once you have reached the target, while a menu or a dialog is open,
   in conversations, while the game is paused, and when no target is chosen.
 - Speech does not change: every spoken line is there with the beacon on, as before.
