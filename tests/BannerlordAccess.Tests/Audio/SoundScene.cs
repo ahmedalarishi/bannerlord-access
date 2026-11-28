@@ -219,7 +219,7 @@ namespace BannerlordAccess.Tests.Audio
                     throw new InvalidOperationException("A scene placed a cue at a place that is not a number.");
                 }
 
-                if (run.Device.Play(run.Buffer(cue.Samples(placed.Glide, placed.Darkness)), placed.Sound) == 0)
+                if (run.Device.Play(run.Buffer(cue.Samples(placed.Glide, placed.Darkness, placed.Lowering)), placed.Sound) == 0)
                 {
                     throw new InvalidOperationException($"No voice was free for the cue '{cue.Name}' at {seconds:F2} seconds.");
                 }

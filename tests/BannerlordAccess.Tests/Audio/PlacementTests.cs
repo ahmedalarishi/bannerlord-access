@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using BannerlordAccess.Audio;
 using Xunit;
 
@@ -7,8 +8,8 @@ namespace BannerlordAccess.Tests.Audio
     /// <summary>
     /// One code for each thing a sound tells about a place: the direction goes to the
     /// device, behind is a darker version, above and below are a glide, near and far are
-    /// the rate with the volume second. Places are given from the listener, in meters: to
-    /// the right, up, and ahead.
+    /// the rate, with the volume and the pitch as its second and third sign. Places are
+    /// given from the listener, in meters: to the right, up, and ahead.
     /// </summary>
     public class PlacementTests
     {
@@ -133,6 +134,62 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void Pitch_follows_the_distance_as_the_third_sign_and_nearer_is_higher()
+        {
+            float middle = (float)Math.Sqrt(Coding.NearMeters * Coding.FarMeters);
+            int last = Coding.PitchSteps - 1;
+
+            Assert.True(last >= 1);
+            Assert.Equal(0, Place(0f, 0f, 1f).Lowering);
+            Assert.Equal(0, Place(0f, 0f, Coding.NearMeters).Lowering);
+            Assert.Equal(last, Place(0f, 0f, Coding.FarMeters).Lowering);
+            Assert.Equal(last, Place(0f, 0f, 5000f).Lowering);
+
+            // Half of the way by doublings is half of the way down.
+            Assert.InRange(Place(0f, 0f, middle).Lowering, last / 2, (last + 1) / 2);
+        }
+
+        [Fact]
+        public void The_pitch_never_rises_with_the_distance_and_every_doubling_counts_the_same()
+        {
+            int before = 0;
+            for (float meters = 1f; meters <= 100f; meters *= 1.1f)
+            {
+                int lowering = Place(0f, 0f, meters).Lowering;
+                Assert.True(lowering >= before, $"{meters} meters");
+                before = lowering;
+            }
+
+            // From 3 to 6 meters, 6 to 12, 12 to 24 and 24 to 48: the same drop, give or
+            // take the one step that rounding can move.
+            int Drop(float from) => Place(0f, 0f, 2 * from).Lowering - Place(0f, 0f, from).Lowering;
+            int[] drops = { Drop(3f), Drop(6f), Drop(12f), Drop(24f) };
+
+            Assert.True(drops.Max() - drops.Min() <= 1, string.Join(", ", drops));
+            Assert.True(drops.Min() >= 1);
+        }
+
+        [Fact]
+        public void The_pitch_is_for_the_distance_alone()
+        {
+            // Twenty meters ahead, behind and to the right, and high above: one pitch.
+            Assert.Equal(Place(0f, 0f, 20f).Lowering, Place(12f, 0f, -16f).Lowering);
+            Assert.Equal(Place(0f, 0f, 20f).Lowering, Place(0f, 16f, 12f).Lowering);
+        }
+
+        [Fact]
+        public void The_pitch_steps_follow_the_coding()
+        {
+            float middle = (float)Math.Sqrt(Coding.NearMeters * Coding.FarMeters);
+            var coarse = new CueCoding { PitchSteps = 3 };
+            var single = new CueCoding { PitchSteps = 1 };
+
+            Assert.Equal(2, Placement.Place(0f, 0f, 5000f, coarse).Lowering);
+            Assert.Equal(1, Placement.Place(0f, 0f, middle, coarse).Lowering);
+            Assert.Equal(0, Placement.Place(0f, 0f, 5000f, single).Lowering);
+        }
+
+        [Fact]
         public void The_callers_own_volume_scales_what_the_distance_leaves()
         {
             Assert.Equal(0.5f, Placement.Place(0f, 0f, 1f, Coding, gain: 0.5f).Sound.Gain, 5);
@@ -149,6 +206,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(0f, cue.Sound.Right, 5);
             Assert.Equal(0, cue.Darkness);
             Assert.Equal(CueGlide.Level, cue.Glide);
+            Assert.Equal(0, cue.Lowering);
             Assert.Equal(Coding.NearPeriodSeconds, cue.PeriodSeconds, 5);
         }
 

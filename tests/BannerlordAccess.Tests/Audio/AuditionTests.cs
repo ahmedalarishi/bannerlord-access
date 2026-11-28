@@ -40,7 +40,32 @@ namespace BannerlordAccess.Tests.Audio
             new KeyValuePair<string, RenderLayout>("stereo", RenderLayout.Stereo),
         };
 
+        private static readonly CueVersions Ping = CueVersions.Build("Ping", CueSounds.Ping, Coding);
+        private static readonly CueVersions Tock = CueVersions.Build("Tock", CueSounds.Tock, Coding);
+
         private static Audition Named(string start) => All.Single(audition => audition.FileName.StartsWith(start, StringComparison.Ordinal));
+
+        /// <summary>The ping as a place at this distance gets it: its pitch and its darkening corner there, by the coding.</summary>
+        private static CueSpec PingAt(double meters) => Ping.RecipeAt(Placement.Place(0f, 0f, (float)meters, Coding).Lowering);
+
+        /// <summary>The pitch of the strongest tone of a stretch between two frequencies, looked for in steps of a tenth of a semitone.</summary>
+        private static double StrongestHz(short[] mono, double fromHz, double toHz)
+        {
+            double strongest = -1, at = fromHz, step = Math.Pow(2, 10 / 1200.0);
+            for (double hertz = fromHz; hertz <= toHz; hertz *= step)
+            {
+                double power = CueShapeTests.PowerAt(mono, hertz);
+                if (power > strongest)
+                {
+                    strongest = power;
+                    at = hertz;
+                }
+            }
+
+            return at;
+        }
+
+        private static double Semitones(double fromHz, double toHz) => 12 * Math.Log(toHz / fromHz, 2);
 
         private static float[] Render(Audition audition, int layout) => Render(audition, (RenderLayout)layout);
 
@@ -162,8 +187,10 @@ namespace BannerlordAccess.Tests.Audio
             Audition audition = Named("03");
             float[] samples = Render(audition, layout);
 
-            double ahead = ShareAbove(samples, audition.Scene.Segment(Auditions.Ahead), CueSounds.Ping.DarkenCornerHz);
-            double behind = ShareAbove(samples, audition.Scene.Segment(Auditions.Behind), CueSounds.Ping.DarkenCornerHz);
+            // The scene plays five meters away; the ping's corner moves with its pitch.
+            double corner = PingAt(5).DarkenCornerHz;
+            double ahead = ShareAbove(samples, audition.Scene.Segment(Auditions.Ahead), corner);
+            double behind = ShareAbove(samples, audition.Scene.Segment(Auditions.Behind), corner);
 
             Assert.True(ahead > 2 * behind, $"share above the corner: ahead {ahead:P0}, behind {behind:P0}");
         }
@@ -194,7 +221,7 @@ namespace BannerlordAccess.Tests.Audio
             // pitch, and at the two pitches a gliding cue passes through there.
             Audition audition = Named("04");
             float[] samples = Render(audition, layout);
-            double pitch = CueSounds.Ping.FrequencyHz;
+            double pitch = PingAt(10).FrequencyHz; // all three places of the scene are ten meters away
             double low = pitch * Math.Pow(2, -Coding.GlideSemitones / 36.0), high = pitch * Math.Pow(2, Coding.GlideSemitones / 36.0);
             int cue = (int)(CueSounds.Ping.Milliseconds * SoundScene.Rate / 1000), third = cue / 3;
 
@@ -237,6 +264,87 @@ namespace BannerlordAccess.Tests.Audio
             // At two meters the cue repeats at the coding's fastest: the last gaps say so.
             double lastGap = closer[closer.Count - 1] - closer[closer.Count - 2];
             Assert.InRange(lastGap, Coding.NearPeriodSeconds - 0.02, Coding.NearPeriodSeconds + 0.03);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Coming_closer_the_pitch_rises_and_going_away_it_falls(int layout)
+        {
+            // The third sign of the distance (round 103), measured on every cue of the two
+            // stretches as it leaves the rendering.
+            Audition audition = Named("05");
+            float[] samples = Render(audition, layout);
+            double lowest = PingAt(Auditions.FarMeters).FrequencyHz, asMade = CueSounds.Ping.FrequencyHz;
+            int listen = (int)(0.08 * SoundScene.Rate);
+
+            List<double> Pitches(string label)
+            {
+                (int From, int To) frames = audition.Scene.Segment(label);
+                return Onsets(samples, frames)
+                    .Select(onset => StrongestHz(Mono(samples, frames.From + (int)(onset * SoundScene.Rate), listen), lowest / 1.1, asMade * 1.1))
+                    .ToList();
+            }
+
+            List<double> closer = Pitches(Auditions.ComingCloser), away = Pitches(Auditions.GoingAway);
+
+            // From sixty meters to two the pitch climbs the coding's whole drop, and it
+            // never steps down on the way.
+            Assert.InRange(Semitones(closer.First(), closer.Last()), Coding.FarPitchSemitones - 0.7, Coding.FarPitchSemitones + 0.7);
+            for (int i = 1; i < closer.Count; i++)
+            {
+                Assert.True(Semitones(closer[i - 1], closer[i]) > -0.4, $"closer, cue {i}: {closer[i - 1]:F0} Hz then {closer[i]:F0} Hz");
+            }
+
+            // Going away it falls, and never steps up. The last cue is a little short of
+            // sixty meters, so it may be one step short of the lowest.
+            Assert.True(Semitones(away.First(), away.Last()) < -(Coding.FarPitchSemitones - 1.7), $"away: {away.First():F0} Hz to {away.Last():F0} Hz");
+            for (int i = 1; i < away.Count; i++)
+            {
+                Assert.True(Semitones(away[i - 1], away[i]) < 0.4, $"away, cue {i}: {away[i - 1]:F0} Hz then {away[i]:F0} Hz");
+            }
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Far_is_the_lower_and_quieter_sound_and_behind_the_duller_one(int layout)
+        {
+            // The codes are heard together, so they are measured together: in the scene
+            // that sets far against behind, each sign says its own thing and only that.
+            Audition audition = Named("10");
+            float[] samples = Render(audition, layout);
+            CueSpec near = PingAt(Auditions.NearMeters), far = PingAt(Auditions.FarMeters);
+            int cue = (int)(CueSounds.Ping.Milliseconds * SoundScene.Rate / 1000);
+
+            (int From, int To) First(string label)
+            {
+                int from = audition.Scene.Segment(label).From;
+                return (from, from + cue);
+            }
+
+            double Pitch(string label) => StrongestHz(Mono(samples, First(label).From, cue), far.FrequencyHz / 1.1, near.FrequencyHz * 1.1);
+            double Level(string label) => Energy(samples, 0, First(label)) + Energy(samples, 1, First(label));
+
+            // The pitch says the distance and nothing else: behind keeps the pitch of its distance.
+            Assert.True(Semitones(far.FrequencyHz, near.FrequencyHz) > 5);
+            Assert.InRange(Semitones(near.FrequencyHz, Pitch(Auditions.NearAhead)), -0.4, 0.4);
+            Assert.InRange(Semitones(near.FrequencyHz, Pitch(Auditions.NearBehind)), -0.4, 0.4);
+            Assert.InRange(Semitones(far.FrequencyHz, Pitch(Auditions.FarAhead)), -0.4, 0.4);
+            Assert.InRange(Semitones(far.FrequencyHz, Pitch(Auditions.FarBehind)), -0.4, 0.4);
+
+            // The dullness says behind and nothing else: at each distance, behind has less
+            // above the cue's corner there than ahead has.
+            double nearAhead = ShareAbove(samples, First(Auditions.NearAhead), near.DarkenCornerHz), nearBehind = ShareAbove(samples, First(Auditions.NearBehind), near.DarkenCornerHz);
+            double farAhead = ShareAbove(samples, First(Auditions.FarAhead), far.DarkenCornerHz), farBehind = ShareAbove(samples, First(Auditions.FarBehind), far.DarkenCornerHz);
+            Assert.True(nearBehind < 0.6 * nearAhead, $"near: ahead {nearAhead:P0}, behind {nearBehind:P0}");
+            Assert.True(farBehind < 0.6 * farAhead, $"far: ahead {farAhead:P0}, behind {farBehind:P0}");
+
+            // The volume follows the distance, ahead and behind alike.
+            Assert.True(Level(Auditions.FarAhead) < 0.3 * Level(Auditions.NearAhead));
+            Assert.True(Level(Auditions.FarBehind) < 0.3 * Level(Auditions.NearBehind));
         }
 
         [Theory]
@@ -336,7 +444,8 @@ namespace BannerlordAccess.Tests.Audio
             index.AppendLine("  \"binaural\": for headphones, with the sound library's own ear data, measured on a model of a head.");
             index.AppendLine("  \"head model\": for headphones, with the mod's own simpler model: one ear louder and earlier, the other a little duller.");
             index.AppendLine("  \"stereo\": plain left and right.");
-            index.AppendLine("In all three, behind is the duller sound and height is the gliding pitch: those are made in the cue itself.");
+            index.AppendLine("In all three, behind is the duller sound, height is the pitch gliding up or down inside one sound,");
+            index.AppendLine("and a nearer sound is faster, louder and higher in pitch: those are made in the cue itself.");
             index.AppendLine();
 
             Dictionary<string, float[]> spoken = SpokenLabels.Speak(
@@ -380,11 +489,26 @@ namespace BannerlordAccess.Tests.Audio
         private static string Measurements()
         {
             var text = new StringBuilder();
+            text.AppendLine("The cue sounds as made, before any rendering.");
+            foreach (CueVersions cue in new[] { Ping, Tock })
+            {
+                int lowest = cue.PitchSteps - 1, darkest = cue.DarknessSteps - 1;
+                double Sharp(int darkness, int lowering) => Sharpness.Acum(cue.Samples(CueGlide.Level, darkness, lowering), CueSynth.SampleRate);
+                double Peak(int lowering) => cue.Samples(CueGlide.Level, 0, lowering).Max(sample => Math.Abs((int)sample)) / (double)short.MaxValue;
+                text.AppendLine(
+                    $"  {cue.Name}: {cue.Recipe.FrequencyHz:F0} Hz near, {cue.RecipeAt(lowest).FrequencyHz:F0} Hz at the far end. " +
+                    $"Sharpness {Sharp(0, 0):F2} acum near and ahead, {Sharp(darkest, 0):F2} near and behind, {Sharp(0, lowest):F2} far and ahead. " +
+                    $"Strongest sample at the common loudness: {Peak(0):F2} of full scale near, {Peak(lowest):F2} far.");
+            }
+
+            text.AppendLine($"  For comparison, the plain tick of the sound check: {Sharpness.Acum(CueSynth.Tick(), CueSynth.SampleRate):F2} acum.");
+            text.AppendLine();
             text.AppendLine("Measured on the scenes as rendered, without the spoken labels.");
             foreach (KeyValuePair<string, RenderLayout> rendering in Renderings)
             {
                 text.AppendLine();
                 text.AppendLine(rendering.Key);
+
                 foreach (Audition audition in All)
                 {
                     float[] samples = Render(audition, rendering.Value);
@@ -397,7 +521,8 @@ namespace BannerlordAccess.Tests.Audio
                 {
                     (int From, int To) frames = both.Scene.Segment(label);
                     double level = 10 * Math.Log10((Energy(rendered, 0, frames) + Energy(rendered, 1, frames)) / (2.0 * (frames.To - frames.From)));
-                    text.AppendLine($"  {label} {ShareAbove(rendered, frames, CueSounds.Ping.DarkenCornerHz):P0} of the energy above {CueSounds.Ping.DarkenCornerHz:F0} Hz, level {level:F1} dB");
+                    double corner = PingAt(5).DarkenCornerHz;
+                    text.AppendLine($"  {label} {ShareAbove(rendered, frames, corner):P0} of the energy above {corner:F0} Hz, level {level:F1} dB");
                 }
             }
 

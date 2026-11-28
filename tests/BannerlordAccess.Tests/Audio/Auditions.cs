@@ -43,6 +43,13 @@ namespace BannerlordAccess.Tests.Audio
         public const string GoingAway = "Going away, from two meters to sixty.";
         public const string TurnRight = "A sound ahead of you. You turn to the right, once around.";
         public const string TurnLeft = "Now you turn to the left, once around.";
+        public const string NearAhead = "Near, ahead.";
+        public const string FarAhead = "Far, ahead.";
+        public const string NearBehind = "Near, behind.";
+        public const string FarBehind = "Far, behind.";
+
+        /// <summary>The two distances of the last scene: the coding's near end and its far end.</summary>
+        public const double NearMeters = 2, FarMeters = 60;
 
         public const double TurnSeconds = 8;
         public const double ApproachSeconds = 8;
@@ -65,6 +72,7 @@ namespace BannerlordAccess.Tests.Audio
                 TwoKinds(coding, ping, tock),
                 ACrowd(coding, ping, tock),
                 ASteadyTone(coding),
+                FarOrBehind(coding, ping),
             };
         }
 
@@ -132,7 +140,9 @@ namespace BannerlordAccess.Tests.Audio
 
         private static Audition AboveLevelBelow(CueCoding coding, CueVersions ping)
         {
-            Spot level = Spot.At(0, 10), above = Spot.At(0, 10, up: 6), below = Spot.At(0, 10, up: -6);
+            // All three are ten meters away, so that the pitch that says the distance is
+            // the same for them and only the glide differs.
+            Spot level = Spot.At(0, 10), above = Spot.At(0, 8, up: 6), below = Spot.At(0, 8, up: -6);
             var scene = new SoundScene(coding);
             scene.Say(Level);
             scene.Cues(ping, level, 3, Apart);
@@ -163,7 +173,10 @@ namespace BannerlordAccess.Tests.Audio
             scene.Say(GoingAway);
             scene.Repeat(ping, ApproachSeconds, progress => Spot.At(0, 2 * Math.Pow(30, progress)));
             scene.Wait(ApproachSeconds + Pause);
-            return new Audition("05 near and far", "Do you hear it come closer and go away by the pace alone? Is the far end still easy to hear?", scene);
+            return new Audition(
+                "05 near and far",
+                "Do you hear it come closer and go away? Nearer is faster, louder and, new, higher in pitch. Can you judge the distance by the pitch? Is the far end still easy to hear?",
+                scene);
         }
 
         private static Audition ATurn(CueCoding coding, CueVersions ping)
@@ -220,7 +233,7 @@ namespace BannerlordAccess.Tests.Audio
 
             scene.Repeat(ping, seconds, progress => Spot.At(-60 + 120 * progress, 6), startAfter: 0.03);
             scene.Wait(seconds + Pause);
-            return new Audition("08 a crowd", "Can you follow the ping among the knocks? Can you tell near knocks from far ones?", scene);
+            return new Audition("08 a crowd", "Can you follow the ping among the knocks? Can you tell near knocks from far ones? A far knock is lower in pitch now.", scene);
         }
 
         private static Audition ASteadyTone(CueCoding coding)
@@ -240,6 +253,42 @@ namespace BannerlordAccess.Tests.Audio
             Circle(scene, tone, seconds: 3, turns: 3);
             scene.Wait(3 + Pause);
             return new Audition("09 a steady tone going around", "Is the tone smooth all the way around, without clicks or crackle?", scene);
+        }
+
+        private static Audition FarOrBehind(CueCoding coding, CueVersions ping)
+        {
+            // The two signs that could be mistaken for each other, side by side: far is
+            // the lower and quieter sound, behind the duller one at its own pitch. The
+            // cues come at one fixed pace here, so the pace gives nothing away.
+            var places = new[]
+            {
+                new KeyValuePair<string, Spot>(NearAhead, Spot.At(0, NearMeters)),
+                new KeyValuePair<string, Spot>(FarAhead, Spot.At(0, FarMeters)),
+                new KeyValuePair<string, Spot>(NearBehind, Spot.At(180, NearMeters)),
+                new KeyValuePair<string, Spot>(FarBehind, Spot.At(180, FarMeters)),
+            };
+
+            var scene = new SoundScene(coding);
+            foreach (KeyValuePair<string, Spot> place in places)
+            {
+                scene.Say(place.Key);
+                scene.Cues(ping, place.Value, 3, Apart);
+                scene.Wait(Pause);
+            }
+
+            scene.Say("All four, taking turns, in the same order.");
+            for (int i = 0; i < 2; i++)
+            {
+                foreach (KeyValuePair<string, Spot> place in places)
+                {
+                    scene.Cues(ping, place.Value, 1, 0.6);
+                }
+            }
+
+            return new Audition(
+                "10 far or behind",
+                "Can you tell far from behind? Far is the lower and quieter sound; behind is the duller sound at its own pitch.",
+                scene);
         }
 
         /// <summary>A looping tone from the cursor on, carried around the listener, moved sixty times a second as a game would.</summary>

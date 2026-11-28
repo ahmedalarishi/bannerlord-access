@@ -17,12 +17,13 @@ namespace BannerlordAccess.Audio
     /// </summary>
     internal readonly struct PlacedCue
     {
-        public PlacedCue(SoundPlacement sound, int darkness, CueGlide glide, float periodSeconds, float rearness, float meters)
+        public PlacedCue(SoundPlacement sound, int darkness, CueGlide glide, int lowering, float periodSeconds, float rearness, float meters)
         {
             IsValid = true;
             Sound = sound;
             Darkness = darkness;
             Glide = glide;
+            Lowering = lowering;
             PeriodSeconds = periodSeconds;
             Rearness = rearness;
             Meters = meters;
@@ -39,6 +40,9 @@ namespace BannerlordAccess.Audio
 
         /// <summary>Which glide the cue plays with.</summary>
         public CueGlide Glide { get; }
+
+        /// <summary>Which pitch the cue plays at: 0 as made (near), up to the coding's last step, the lowest (far).</summary>
+        public int Lowering { get; }
 
         /// <summary>For a cue that repeats: the time from one repeat to the next.</summary>
         public float PeriodSeconds { get; }
@@ -89,7 +93,11 @@ namespace BannerlordAccess.Audio
             float rearness = flat < Nowhere ? 0f : Math.Max(0f, -ahead / flat);
             int darkness = (int)Math.Round(rearness * (Math.Max(1, coding.DarknessSteps) - 1), MidpointRounding.AwayFromZero);
 
-            return new PlacedCue(sound, darkness, GlideFor(up, flat, coding), Period(meters, coding), rearness, meters);
+            // Near or far in a single cue: the farther, the lower, each doubling of the
+            // distance by the same step.
+            int lowering = (int)Math.Round(Farness(meters, coding) * (Math.Max(1, coding.PitchSteps) - 1), MidpointRounding.AwayFromZero);
+
+            return new PlacedCue(sound, darkness, GlideFor(up, flat, coding), lowering, Period(meters, coding), rearness, meters);
         }
 
         private static CueGlide GlideFor(float up, float flat, CueCoding coding)

@@ -283,7 +283,8 @@ cached.
   `Adapters/OpenAlDevice.Play`; `OpenAlRenderingTests` and `OpenAlDirectionTests`
   render through the real library into memory and measure where a sound lands.
 - A cue that says the wrong thing about a place (darker when it should not be, the
-  wrong glide, the wrong pace): the rules are `Audio/Placement` with the numbers in
+  wrong glide, the wrong pace, the wrong pitch for its distance): the rules are
+  `Audio/Placement` with the numbers in
   `Audio/CueCoding`, pinned by `PlacementTests`. How a cue sounds is its recipe in
   `Audio/CueSounds`, held to its promises by `CueSoundsTests`. To hear a change,
   run `tools/render-auditions.ps1`.

@@ -10,7 +10,11 @@ namespace BannerlordAccess.Audio
     ///  - Above or below: a glide inside the cue, <see cref="GlideSemitones"/> wide. Rising
     ///    means above, falling below, none level.
     ///  - Near or far: rate. Faster means nearer; volume follows as the second sign and
-    ///    never falls to nothing.
+    ///    never falls to nothing. Since round 103 the pitch is the third sign: a nearer
+    ///    cue is higher, in <see cref="PitchSteps"/> steps down to
+    ///    <see cref="FarPitchSemitones"/> lower at the far end. A listener asked for it:
+    ///    the pace takes two repeats to hear, the pitch is there in one. It is the whole
+    ///    cue moved down, where the glide for height is a move inside the cue.
     ///
     /// Both sides read the same object: <see cref="CueVersions"/> makes each cue's versions
     /// by it, and <see cref="Placement"/> chooses among them by it, so the two cannot
@@ -47,6 +51,18 @@ namespace BannerlordAccess.Audio
 
         /// <summary>The volume left at <see cref="FarMeters"/>, as a share of the volume at <see cref="NearMeters"/>.</summary>
         public float FarGain { get; set; } = 0.35f;
+
+        /// <summary>How many versions of a cue there are from as made (near) to lowest (far).</summary>
+        public int PitchSteps { get; set; } = 8;
+
+        /// <summary>
+        /// How much lower a cue is at <see cref="FarMeters"/> than at <see cref="NearMeters"/>,
+        /// in semitones. Zero switches the sign off. A fifth by default: enough to hear a
+        /// distance in a single cue, and little enough that the lowest ping stays well
+        /// above the highest knock, so that what a cue is does not get mixed up with how
+        /// far it is.
+        /// </summary>
+        public double FarPitchSemitones { get; set; } = 7;
 
         /// <summary>The loudness every cue is brought to, as made and level, by the cue measure of <see cref="Loudness"/>.</summary>
         public double LoudnessLkfs { get; set; } = -26;
