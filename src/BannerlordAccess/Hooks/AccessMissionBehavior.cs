@@ -79,6 +79,7 @@ namespace BannerlordAccess.Hooks
         private IFocusable? _recentFocusB;
         private DateTime _recentFocusBAt;
         private bool _stanceAnnouncePending;
+        private bool _viewAnnouncePending;
         private bool _orderEventsSubscribed;
         private OrderController? _subscribedOrderController;
         private bool _formationAnnouncePending;
@@ -153,6 +154,7 @@ namespace BannerlordAccess.Hooks
                 ObserveAttacksNearby(Agent.Main);
                 AnnounceKeyHintOnce(dt, navigator);
                 AnnouncePendingStance();
+                AnnouncePendingView();
                 AnnounceWeaponModeChange(Agent.Main);
                 AnnounceHorseTurn();
                 EnsureOrderControllerSubscription();
@@ -1394,7 +1396,7 @@ namespace BannerlordAccess.Hooks
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.R))
             {
-                _screenReader.Announce("Camera switched.", AnnouncementPriority.Normal);
+                _viewAnnouncePending = true; // the view is read a tick later: the screen switches it in its own tick
             }
             else if (AnyOrderKeyPressed()
                 && SubModule.Coordinator?.HasLiveOverlayNamed("Orders") != true)
@@ -1416,6 +1418,28 @@ namespace BannerlordAccess.Hooks
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F7)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F8)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F9);
+        }
+
+        /// <summary>
+        /// The camera key's answer (round 109): which view the player is in now, read from
+        /// the game a tick after the press. It is the truth also where the game did not
+        /// switch (it refuses in some moments): the line then names the view that stayed.
+        /// </summary>
+        private void AnnouncePendingView()
+        {
+            if (!_viewAnnouncePending)
+            {
+                return;
+            }
+
+            _viewAnnouncePending = false;
+            Mission? mission = Mission;
+            if (mission == null)
+            {
+                return;
+            }
+
+            _screenReader.Announce(CameraViewWords.Describe(mission.CameraIsFirstPerson), AnnouncementPriority.Normal);
         }
 
         private void AnnouncePendingStance()

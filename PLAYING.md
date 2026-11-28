@@ -225,7 +225,8 @@ Your character moves with W A S D relative to where the camera faces, so turning
 - G drops the wielded weapon.
 - X switches the weapon in hand to its other mode, when it has one: a javelin or a throwing axe between throwing and striking, a long sword between one hand and two. The new mode is spoken with the game's own name for it, for example "Two Handed Sword mode." or "One Handed Polearm mode." A weapon with a single use answers "No other mode.", and empty hands "No weapon in hand."
 - A short press of U does the same as X. Held longer, U opens the game's weapon wheel, which is worked with the mouse and slows time while it is open, and it is one more thing in a campaign scene: the game's fleet panel key, which the game answers with "Can't access fleet menu right now!" on every press, because that panel belongs to the map. The mod leaves that one line unspoken in scenes, so U sounds like X there. To hear it again, add the line SpeakFleetRefusalInScenes=true to the file settings.txt in the mod's folder. On the campaign map the line is always spoken.
-- Z toggles crouch and CapsLock toggles walking; both announce your stance. R switches the camera and announces it.
+- Z toggles crouch and CapsLock toggles walking; both announce your stance.
+- R switches between the game's two views and says which one you are in now: "First person view." or "Third person view." The game starts in third person every time you launch it, and a switch holds until you close the game. It matters for your ears: the game's own sounds are heard from the camera, which in third person floats a few steps behind your character, and in first person sits at your character's head, where the mod's sounds are placed from. In first person the game's sounds and the mod's are heard from the same place; press R once after starting the game if you want that.
 
 ## Missions: combat
 
