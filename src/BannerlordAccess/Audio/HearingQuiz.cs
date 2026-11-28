@@ -63,8 +63,8 @@ namespace BannerlordAccess.Audio
         private readonly Action<HearingQuiz> _show;
         private readonly Action<HearingQuiz> _hide;
         private readonly CueCoding _coding;
-        private readonly int _seed;
-        private readonly Random _random;
+        private readonly Random _seeds;
+        private int _rounds;
         private readonly Dictionary<string, CueVersions> _cues = new Dictionary<string, CueVersions>();
         private readonly Dictionary<short[], int> _buffers = new Dictionary<short[], int>();
         private readonly List<(DateTime At, Action Run)> _due = new List<(DateTime, Action)>();
@@ -108,8 +108,7 @@ namespace BannerlordAccess.Audio
             _show = show ?? throw new ArgumentNullException(nameof(show));
             _hide = hide ?? throw new ArgumentNullException(nameof(hide));
             _coding = coding ?? new CueCoding();
-            _seed = seed ?? unchecked((int)clock.UtcNow.Ticks);
-            _random = new Random(_seed);
+            _seeds = new Random(seed ?? unchecked((int)clock.UtcNow.Ticks));
         }
 
         /// <summary>How often each direction comes in a scored round.</summary>
@@ -269,12 +268,16 @@ namespace BannerlordAccess.Audio
             }
 
             // Drawn by chance, and never in the compass's own order: a listener must not be
-            // able to count along.
+            // able to count along. Each round has a seed of its own, written to the log, so
+            // that its order can be found again.
+            int seed = _seeds.Next();
+            var random = new Random(seed);
+            _rounds++;
             do
             {
                 for (int i = _round.Count - 1; i > 0; i--)
                 {
-                    int j = _random.Next(i + 1);
+                    int j = random.Next(i + 1);
                     (_round[i], _round[j]) = (_round[j], _round[i]);
                 }
             }
@@ -283,7 +286,7 @@ namespace BannerlordAccess.Audio
             _roundIndex = 0;
             _currentPlayed = false;
             _currentReplays = 0;
-            _log.Info($"Hearing quiz round started: sound {SoundName}, {_round.Count} sounds, seed {_seed}.");
+            _log.Info($"Hearing quiz round {_rounds} started: sound {SoundName}, {_round.Count} sounds, seed {seed}.");
             return $"Scored round: {_round.Count} sounds, no words. Press 5 for the first sound. "
                 + "Answer with a compass key. 5 plays a sound again, 0 if you cannot place it.";
         }
@@ -344,7 +347,8 @@ namespace BannerlordAccess.Audio
             {
                 new PanelRow(
                     () => "Sound: " + SoundName,
-                    adjust: ChangeSound),
+                    adjust: ChangeSound,
+                    refusal: () => "Left and Right change the sound."),
                 new PanelRow(
                     () => "Practice: press a compass key on the numpad to hear that direction. 5 plays once around you.",
                     activate: () => PressNumpad(5)),
@@ -462,7 +466,7 @@ namespace BannerlordAccess.Audio
             string summary = result.Summary();
             _round = null;
             _lastResult = $"Last round, {SoundName}: {summary}";
-            _log.Info($"Hearing quiz round done (sound {SoundName}, seed {_seed}): {summary} Median answer time {result.MedianSeconds:F1} s.");
+            _log.Info($"Hearing quiz round {_rounds} done (sound {SoundName}): {summary} Median answer time {result.MedianSeconds:F1} s.");
             foreach (string line in result.TableLines())
             {
                 _log.Info("Hearing quiz table: " + line);

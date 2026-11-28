@@ -49,6 +49,24 @@ namespace BannerlordAccess.Tests.Audio
             check.Tick();
         }
 
+        // Round 107, from the first quiz session's log: at the main menu the game's tick
+        // halts for about a third of a second every half minute, and with a limit of a
+        // quarter second the device was paused each time, once in the middle of a quiz
+        // sound. A halt that short is a hitch, not a stopped game.
+        [Fact]
+        public void A_hitch_of_a_third_of_a_second_does_not_pause_the_device()
+        {
+            SoundCheck check = Opened();
+
+            _clock.Advance(TimeSpan.FromMilliseconds(350));
+            check.CheckWatchdog();
+            _clock.Advance(TimeSpan.FromMilliseconds(400));
+            check.CheckWatchdog();
+
+            Assert.Equal(0, _device.PauseCalls);
+            Assert.True(SoundCheck.StaleAfter >= TimeSpan.FromSeconds(1));
+        }
+
         // Round 106: the hearing quiz needs the same sound output. It asks for it here
         // and is told when it is there; the sound check's own invitation is not spoken.
         [Fact]

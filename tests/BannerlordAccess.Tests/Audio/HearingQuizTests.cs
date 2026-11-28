@@ -257,7 +257,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Contains("Could not tell: 1.", LastSpoken);
 
             List<string> log = _logSink.Entries.Select(entry => entry.Message).ToList();
-            Assert.Contains(log, line => line.StartsWith("Hearing quiz round done (sound ping, seed 7): 6 of 8 right, 7 within one step.", StringComparison.Ordinal));
+            Assert.Contains(log, line => line.StartsWith("Hearing quiz round 1 done (sound ping): 6 of 8 right, 7 within one step.", StringComparison.Ordinal));
             Assert.Contains(log, line => line.Contains("could not tell after") && line.Contains("1 replay"));
             Assert.Equal(8, log.Count(line => line.StartsWith("Hearing quiz table: ", StringComparison.Ordinal)));
         }
@@ -279,6 +279,36 @@ namespace BannerlordAccess.Tests.Audio
 
             // The tick's samples are not the ping's.
             Assert.True(_device.Buffers.Count >= 2);
+        }
+
+        [Fact]
+        public void EveryRoundHasASeedOfItsOwnInTheLog_SoItsOrderCanBeFoundAgain()
+        {
+            HearingQuiz quiz = Create();
+            quiz.Toggle();
+
+            quiz.StartRound();
+            quiz.Close();
+            quiz.Toggle();
+            quiz.StartRound();
+
+            List<string> starts = _logSink.Entries
+                .Select(entry => entry.Message)
+                .Where(line => line.StartsWith("Hearing quiz round ", StringComparison.Ordinal) && line.Contains(" started: "))
+                .ToList();
+            Assert.Equal(2, starts.Count);
+            Assert.StartsWith("Hearing quiz round 1 started: sound ping, 8 sounds, seed ", starts[0]);
+            Assert.StartsWith("Hearing quiz round 2 started: sound ping, 8 sounds, seed ", starts[1]);
+            Assert.NotEqual(starts[0].Substring(starts[0].IndexOf("seed ", StringComparison.Ordinal)), starts[1].Substring(starts[1].IndexOf("seed ", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public void SpaceOnTheSoundRowSaysHowToChangeIt()
+        {
+            HearingQuiz quiz = Create();
+            quiz.Toggle();
+
+            Assert.Equal("Left and Right change the sound.", quiz.CreateSource().ActivationRefusalAt!(0));
         }
 
         [Fact]

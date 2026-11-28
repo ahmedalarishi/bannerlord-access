@@ -40,8 +40,15 @@ namespace BannerlordAccess.Audio
         /// <summary>Unattended: from the announcement to the left tick, room for the words to end.</summary>
         internal static readonly TimeSpan UnattendedLead = TimeSpan.FromSeconds(3);
 
-        /// <summary>A game that has not ticked for this long has its device paused.</summary>
-        internal static readonly TimeSpan StaleAfter = TimeSpan.FromMilliseconds(250);
+        /// <summary>
+        /// A game that has not ticked for this long has its device paused. A second since
+        /// round 107 (it was a quarter): the first quiz session's log showed the game's
+        /// tick halting for about a third of a second every half minute at the main menu,
+        /// and each halt paused the device, once in the middle of a quiz sound. The cues
+        /// are single short sounds; a hitch cannot make them sing on. A game that really
+        /// stopped is still silenced within the second.
+        /// </summary>
+        internal static readonly TimeSpan StaleAfter = TimeSpan.FromSeconds(1);
 
         /// <summary>An opening that has taken this long is said aloud, once: a key press must not end in silence.</summary>
         internal static readonly TimeSpan SlowOpening = TimeSpan.FromSeconds(3);
