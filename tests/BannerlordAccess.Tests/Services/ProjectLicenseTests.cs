@@ -6,7 +6,8 @@ using Xunit;
 namespace BannerlordAccess.Tests.Services
 {
     /// <summary>
-    /// The project's own license (round 104, the owner's choice: MIT). Its one condition is
+    /// The project's own license (round 104, the owner's choice: MIT; round 105: the owner's
+    /// name leads its copyright line, by their word). Its one condition is
     /// that the copyright line and the license text stay with copies, so the text has to
     /// be where copies are made from: at the repository's root, named on the front page,
     /// and copied into every release by the two scripts that build one.
@@ -24,7 +25,10 @@ namespace BannerlordAccess.Tests.Services
             string license = Read("LICENSE");
 
             Assert.StartsWith("MIT License", license);
-            Assert.Contains("Copyright (c) 2026 Bannerlord Access contributors", license);
+            // The owner's name leads the copyright line (round 105, by their word), before
+            // the contributors. The name itself stands in the license and nowhere else: it
+            // is one of the names the privacy scan looks for.
+            Assert.Matches(@"(?m)^Copyright \(c\) 2026 \p{Lu}\p{L}+ \p{Lu}\p{L}+ and Bannerlord Access contributors\r?$", license);
             Assert.Contains("Permission is hereby granted, free of charge, to any person obtaining a copy", license);
             Assert.Contains("The above copyright notice and this permission notice shall be included in all", license);
             Assert.Contains("THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND", license);

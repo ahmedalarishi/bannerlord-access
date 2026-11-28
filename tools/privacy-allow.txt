@@ -39,3 +39,12 @@ account-folder  value:8c28da180d99    the maker's build folder inside the System
 # OpenAL Soft's license for a part it includes names that part's author with his address.
 # The text has to travel unchanged with the library (libs\openal\LICENSE-pffft.txt).
 email           value:9126caa10699    an author's address inside a license text that must stay as published
+
+# ---- The owner's own decisions ------------------------------------------------------------
+
+# Round 105, the owner's word: their name leads the license's copyright line. The name
+# is on the scan's list of private names, so the scan finds it there. It is
+# accepted in that one file and nowhere else; the test that pins the line does not
+# spell the name out.
+*                 path:LICENSE    the owner's name on the license's copyright line, by their own word (round 105)
+
