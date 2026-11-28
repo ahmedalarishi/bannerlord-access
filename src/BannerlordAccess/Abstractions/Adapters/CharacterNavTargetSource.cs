@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BannerlordAccess.Services;
 using TaleWorlds.Library;
@@ -39,6 +40,12 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// the game's own lock-on, its block assistance and its prompt texts use, and it is
     /// asked afresh on every call. Someone hostile carries what shows at a glance
     /// (mounted, fleeing) and no talk verdict.
+    ///
+    /// Round 109: what a person is doing is read when their line is spoken, not for
+    /// everyone on every query (NavTarget's readStatus). The path beacon looks its target
+    /// up a few times a second and the arrival check twice a second, and neither speaks
+    /// a status; the first field log of the beacon showed such a look-up at about four
+    /// milliseconds in a town, against less than half a millisecond for a door.
     /// </summary>
     public sealed class CharacterNavTargetSource : IMissionNavTargetSource
     {
@@ -83,6 +90,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name = "Character";
                 }
 
+                Agent person = agent; // for the status read, which may come after this loop
                 Vec3 chest = agent.GetChestGlobalPosition();
                 (float, float, float) facePoint = (chest.x, chest.y, chest.z);
                 PersonRelation relation = PersonRelationRule.Classify(
@@ -111,9 +119,23 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name,
                     position.x, position.y, position.z,
                     PersonRelationRule.Category(relation),
-                    status: AgentStatusReader.DescribeStatus(agent, _log),
                     inReach: inReach,
-                    facePoint: facePoint));
+                    facePoint: facePoint,
+                    readStatus: () => ReadStatus(person)));
+            }
+        }
+
+        /// <summary>What a person is doing, read now. A failure is logged and leaves them without a status.</summary>
+        private string? ReadStatus(Agent agent)
+        {
+            try
+            {
+                return agent.IsActive() ? AgentStatusReader.DescribeStatus(agent, _log) : null;
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Reading what a person is doing failed; they are read without a status.", exception);
+                return null;
             }
         }
 

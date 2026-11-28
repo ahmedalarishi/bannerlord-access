@@ -250,6 +250,33 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void TheArrivalCheckAsksOnlyTheSourceThatHasTheTarget()
+        {
+            // Twice a second while anything is chosen: it must not ask every source for everything (round 109).
+            _doors.Targets.Add(new NavTarget("door", "Tavern, door", 0f, 30f, 0f));
+            _people.Targets.Add(new NavTarget("guard", "Prison Guard", 5f, 5f, 0f, NavTargetCategories.Neutral));
+            MissionNavigator navigator = CreateNavigator(withPaths: false);
+            navigator.CycleCategoryNext();
+            navigator.CycleNext();
+            navigator.Tick(); // finds out which source has it
+
+            int doorsBefore = _doors.Collected;
+            int peopleBefore = _people.Collected;
+            for (int i = 0; i < 6; i++)
+            {
+                navigator.Tick();
+            }
+
+            Assert.Equal(doorsBefore, _doors.Collected);
+            Assert.Equal(peopleBefore + 6, _people.Collected);
+
+            // And it still says "Reached" when the player gets there.
+            _player = new NavPlayerState(5f, 4f, 0f, 0f, 1f);
+            navigator.Tick();
+            Assert.Equal("Reached Prison Guard.", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
         public void ATargetThatMovedToAnotherSourceIsStillFound()
         {
             _people.Targets.Add(new NavTarget("guard", "Prison Guard", 5f, 5f, 0f, NavTargetCategories.Neutral));

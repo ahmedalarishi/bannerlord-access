@@ -74,6 +74,103 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Null(navigator.SelectedTarget);
         }
 
+        /// <summary>A source that makes its targets afresh on every query, as the game's sources do.</summary>
+        private sealed class FreshTargetSource : IMissionNavTargetSource
+        {
+            private readonly System.Func<IEnumerable<NavTarget>> _make;
+
+            public FreshTargetSource(System.Func<IEnumerable<NavTarget>> make)
+            {
+                _make = make;
+            }
+
+            public void Collect(List<NavTarget> into) => into.AddRange(_make());
+        }
+
+        /// <summary>
+        /// Three people whose status counts how often it is read: a person's is reflection
+        /// work in the game. The navigator that sees them, and the counts.
+        /// </summary>
+        private MissionNavigator WithPeopleWhoseStatusReadsAreCounted(out Dictionary<string, int> reads)
+        {
+            var counts = new Dictionary<string, int> { ["near"] = 0, ["mid"] = 0, ["far"] = 0 };
+            reads = counts;
+            return CreateNavigator(new FreshTargetSource(() => new[]
+            {
+                new NavTarget("near", "Townsman", 0f, 10f, 0f, NavTargetCategories.Neutral,
+                    readStatus: () => { counts["near"]++; return "walking"; }),
+                new NavTarget("mid", "Guard", 20f, 0f, 0f, NavTargetCategories.Neutral,
+                    readStatus: () => { counts["mid"]++; return "standing guard"; }),
+                new NavTarget("far", "Trader", 0f, 40f, 0f, NavTargetCategories.Neutral,
+                    readStatus: () => { counts["far"]++; return null; }),
+            }));
+        }
+
+        [Fact]
+        public void TheSelectionLineReadsTheStatusOfTheOneItSpeaks_AndNobodyElses()
+        {
+            // From the field (round 109): a read of the way to a person cost ten times a
+            // door's, because finding one person read what everyone within reach was doing.
+            MissionNavigator navigator = WithPeopleWhoseStatusReadsAreCounted(out Dictionary<string, int> reads);
+
+            navigator.CycleNext();
+
+            Assert.Equal("Townsman, walking, straight ahead, 10 meters, 1 of 3.", _reader.Announced.Last().Text);
+            Assert.Equal(1, reads["near"]);
+            Assert.Equal(0, reads["mid"]);
+            Assert.Equal(0, reads["far"]);
+
+            navigator.CycleNext();
+            Assert.StartsWith("Guard, standing guard, right,", _reader.Announced.Last().Text);
+            Assert.Equal(1, reads["mid"]);
+            Assert.Equal(0, reads["far"]);
+        }
+
+        [Fact]
+        public void TheArrivalCheckAndTheGuidanceKeysReadNobodysStatus()
+        {
+            MissionNavigator navigator = WithPeopleWhoseStatusReadsAreCounted(out Dictionary<string, int> reads);
+            navigator.CycleNext();
+            int afterChoosing = reads.Values.Sum();
+            Assert.Equal(1, afterChoosing);
+
+            for (int i = 0; i < 10; i++)
+            {
+                navigator.Tick(); // the arrival check, twice a second in the game
+            }
+
+            navigator.TurnToPath();
+            navigator.TurnToTarget();
+            _ = navigator.SelectedTarget;
+            _ = navigator.HasTargets;
+            navigator.CycleCategoryNext();
+
+            Assert.Equal(afterChoosing, reads.Values.Sum());
+        }
+
+        [Fact]
+        public void AStatusIsReadWhenItIsFirstAskedFor_AndOnceForThatTarget()
+        {
+            int reads = 0;
+            var person = new NavTarget("t", "Townsman", 0f, 10f, 0f, NavTargetCategories.Neutral,
+                readStatus: () => { reads++; return "walking"; });
+            Assert.Equal(0, reads);
+
+            Assert.Equal("walking", person.Status);
+            Assert.Equal("Townsman, walking", person.DisplayName);
+            Assert.Equal("walking", person.Status);
+
+            Assert.Equal(1, reads);
+        }
+
+        [Fact]
+        public void AStatusGivenOutrightIsThatStatus_AndNoStatusIsNone()
+        {
+            Assert.Equal("fleeing", new NavTarget("a", "Looter", 0f, 1f, 0f, status: "fleeing").Status);
+            Assert.Null(new NavTarget("b", "Door", 0f, 1f, 0f).Status);
+            Assert.Equal("Door", new NavTarget("b", "Door", 0f, 1f, 0f).DisplayName);
+        }
+
         [Fact]
         public void AStatusRidesTheSelectionLine_NeverTheWalkingGuidance()
         {

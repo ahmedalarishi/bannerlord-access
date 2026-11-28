@@ -323,7 +323,11 @@ cached.
     there it is silent. "The path beacon's sounds could not be made" in the log is a
     cue that could not reach the common loudness.
   - What reading the course costs is in the log once a minute while it runs: "Path
-    beacon course reads in the last minute or less: ...".
+    beacon course reads in the last minute or less: ...". A read looks the target up in
+    the one source that had it last and reads nobody's status: what a person is doing
+    is handed to `NavTarget` as `readStatus` and read when their line is spoken (round
+    109; the first field log showed a person's look-up at ten times a door's). The
+    arrival check (`MissionNavigator.Tick`) goes the same way.
 - What the facing key turns to, and what the "aim N degrees" of a selection line is
   measured to: `NavTarget.FacePoint` (a person's chest from
   `CharacterNavTargetSource`, a horse's body from `MountNavTargetSource`); without one,

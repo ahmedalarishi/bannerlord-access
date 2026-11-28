@@ -310,8 +310,7 @@ namespace BannerlordAccess.Narration
                     return null;
                 }
 
-                NavPlayerState? player = ReadPlayerSafely();
-                return player == null ? null : QueryTargets(player.Value).FirstOrDefault(t => t.Id == _currentId);
+                return ReadPlayerSafely() == null ? null : FindSelected();
             }
         }
 
@@ -389,8 +388,10 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            // One source is asked, the one that had the target last (round 109): this runs
+            // twice a second, and asking every source for everything showed in the cost log.
             NavPlayerState player = playerState.Value;
-            NavTarget? target = QueryTargets(player).FirstOrDefault(t => t.Id == _currentId);
+            NavTarget? target = FindSelected();
             if (target == null)
             {
                 return;

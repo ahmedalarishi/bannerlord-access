@@ -45,7 +45,8 @@ namespace BannerlordAccess.Abstractions
             string category = NavTargetCategories.PointsOfInterest,
             string? status = null,
             bool? inReach = null,
-            (float X, float Y, float Z)? facePoint = null)
+            (float X, float Y, float Z)? facePoint = null,
+            System.Func<string?>? readStatus = null)
         {
             Id = id;
             Name = name;
@@ -53,10 +54,15 @@ namespace BannerlordAccess.Abstractions
             Y = y;
             Z = z;
             Category = category;
-            Status = status;
+            _status = status;
+            _readStatus = readStatus;
             InReach = inReach;
             FacePoint = facePoint;
         }
+
+        private readonly System.Func<string?>? _readStatus;
+        private string? _status;
+        private bool _statusRead;
 
         /// <summary>
         /// The game's own verdict on whether the player can act on this target from where
@@ -86,8 +92,31 @@ namespace BannerlordAccess.Abstractions
         /// guard"): spoken when cycling and reading the selection, never in the walking
         /// guidance (round 84, the user's ask) — a status is for choosing whom to
         /// approach; a route line is for walking.
+        ///
+        /// A status that costs something to read is handed over as <c>readStatus</c> and
+        /// read when it is first asked for, which is when the target is spoken (round
+        /// 109). What a person is doing is reflection work in the game, and finding one
+        /// target among sixty people read it for all sixty: the beacon's cost log showed
+        /// a read of the way to a person at ten times a door's. A target is made afresh on
+        /// every query and thrown away after it, so this is no memory of the game: it is
+        /// the same live read, put off to the moment something needs it.
         /// </summary>
-        public string? Status { get; }
+        public string? Status
+        {
+            get
+            {
+                if (!_statusRead)
+                {
+                    _statusRead = true;
+                    if (_readStatus != null)
+                    {
+                        _status = _readStatus();
+                    }
+                }
+
+                return _status;
+            }
+        }
 
         /// <summary>The name with its status, for the selection line.</summary>
         public string DisplayName => string.IsNullOrWhiteSpace(Status) ? Name : $"{Name}, {Status}";
