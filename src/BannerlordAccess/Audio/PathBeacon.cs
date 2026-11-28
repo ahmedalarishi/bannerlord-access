@@ -72,6 +72,7 @@ namespace BannerlordAccess.Audio
     /// </summary>
     internal sealed class PathBeacon
     {
+        /// <summary>The beacon's sounds until a player chooses others (<see cref="UseSounds"/>, round 110).</summary>
         public const string OnCourseCue = CueSounds.TickName;
 
         /// <summary>The same sound as on course since round 109 (the ping until then): where it comes from says the rest.</summary>
@@ -115,6 +116,10 @@ namespace BannerlordAccess.Audio
         private readonly Action<Action<bool>> _ensureSoundOutput;
         private readonly Action<bool>? _remember;
         private readonly Action<Action> _runElsewhere;
+
+        private string _onCourseCue = OnCourseCue;
+        private string _offCourseCue = OffCourseCue;
+        private string _behindCue = BehindCue;
 
         private bool _outputReady;
         private bool _outputAsked;
@@ -187,6 +192,82 @@ namespace BannerlordAccess.Audio
         }
 
         /// <summary>
+        /// Switches it as the options screen does (round 110): no words of its own, since
+        /// the screen says its row, and the choice is not handed on to be remembered,
+        /// since the screen's store has written it already. Set to what it is, nothing
+        /// happens.
+        /// </summary>
+        public void SetOn(bool on)
+        {
+            if (IsOn == on)
+            {
+                return;
+            }
+
+            IsOn = on;
+            if (!on)
+            {
+                Silence();
+                _log.Info("Path beacon off (from the options).");
+                return;
+            }
+
+            _log.Info("Path beacon on (from the options).");
+            if (_outputReady)
+            {
+                PrepareCues();
+            }
+            else
+            {
+                EnsureOutput();
+            }
+        }
+
+        /// <summary>
+        /// Chooses which of the mod's cue sounds it plays on course, off course and behind
+        /// (round 110; the user: the mod decides which sound plays where, and a player may
+        /// change it). A name that is no cue sound is not taken up: that sound stays what
+        /// it was, and the log says so. A newly chosen sound is made away from the game's
+        /// thread like the first ones; until it is there the beacon is silent.
+        /// </summary>
+        public void UseSounds(string onCourse, string offCourse, string behind)
+        {
+            string on = Known(onCourse, _onCourseCue, "on course");
+            string off = Known(offCourse, _offCourseCue, "off course");
+            string back = Known(behind, _behindCue, "behind");
+            if (on == _onCourseCue && off == _offCourseCue && back == _behindCue)
+            {
+                return;
+            }
+
+            _onCourseCue = on;
+            _offCourseCue = off;
+            _behindCue = back;
+            _soundsAsked = false;
+            _soundsReady = false;
+            _log.Info($"Path beacon sounds: {on} on course, {off} off course, {back} behind.");
+            if (IsOn && _outputReady)
+            {
+                PrepareCues();
+            }
+        }
+
+        /// <summary>A cue sound's name as the mod has it, whatever case it was given in; what it was before when it is none.</summary>
+        private string Known(string? name, string before, string where)
+        {
+            foreach (System.Collections.Generic.KeyValuePair<string, CueSpec> cue in CueSounds.All)
+            {
+                if (string.Equals(cue.Key, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return cue.Key;
+                }
+            }
+
+            _log.Warn($"'{name}' is no cue sound of the mod's; the path beacon keeps {before} for {where}.");
+            return before;
+        }
+
+        /// <summary>
         /// Has the sounds made, once, away from the game's thread: making them is
         /// half a second of work, and no turn off the path may wait for its sound.
         /// </summary>
@@ -200,11 +281,14 @@ namespace BannerlordAccess.Audio
             _soundsAsked = true;
             CueBank bank = _cues.Bank;
             LogService log = _log;
+            string onCourse = _onCourseCue;
+            string offCourse = _offCourseCue;
+            string behind = _behindCue;
             _runElsewhere(() =>
             {
                 try
                 {
-                    bank.Prepare(OnCourseCue, OffCourseCue, BehindCue);
+                    bank.Prepare(onCourse, offCourse, behind);
                 }
                 catch (Exception exception)
                 {
@@ -276,7 +360,7 @@ namespace BannerlordAccess.Audio
             if (!_soundsReady)
             {
                 CueBank bank = _cues.Bank;
-                if (!bank.IsPrepared(OnCourseCue) || !bank.IsPrepared(OffCourseCue) || !bank.IsPrepared(BehindCue))
+                if (!bank.IsPrepared(_onCourseCue) || !bank.IsPrepared(_offCourseCue) || !bank.IsPrepared(_behindCue))
                 {
                     return;
                 }
@@ -404,13 +488,13 @@ namespace BannerlordAccess.Audio
             return $"Path beacon: {word}, the path {where}, {Math.Round(meters, MidpointRounding.AwayFromZero):F0} m.";
         }
 
-        private static string CueFor(Course course)
+        private string CueFor(Course course)
         {
             switch (course)
             {
-                case Course.OnCourse: return OnCourseCue;
-                case Course.Behind: return BehindCue;
-                default: return OffCourseCue;
+                case Course.OnCourse: return _onCourseCue;
+                case Course.Behind: return _behindCue;
+                default: return _offCourseCue;
             }
         }
     }

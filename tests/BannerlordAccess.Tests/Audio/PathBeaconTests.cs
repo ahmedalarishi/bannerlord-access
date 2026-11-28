@@ -302,6 +302,147 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Empty(_device.Played);
         }
 
+        // ---- chosen sounds (round 110) -----------------------------------------------------------
+
+        /// <summary>One sound with the path straight ahead, then a second and a half with it sixty degrees to the right.</summary>
+        private void OnCourseThenOffCourse(PathBeacon beacon)
+        {
+            PathLeads(degrees: 0, meters: 20);
+            Frame(beacon);
+            PathLeads(degrees: 60, meters: 20);
+            Run(beacon, seconds: 1.5);
+        }
+
+        [Fact]
+        public void TheThreeSoundsCanBeChosen_AmongTheModsCueSounds()
+        {
+            PathBeacon beacon = Create();
+            beacon.UseSounds(onCourse: CueSounds.PingName, offCourse: CueSounds.TockName, behind: CueSounds.TickName);
+
+            OnCourseThenOffCourse(beacon);
+            PathLeads(degrees: 170, meters: 20);
+            Run(beacon, seconds: 1.5);
+
+            Assert.Equal("Ping 0", Heard.First());
+            Assert.Contains("Tock 60", Heard);
+            Assert.Equal("Tick 170", Heard.Last());
+        }
+
+        [Fact]
+        public void ANameThatIsNoCueSoundIsNotTakenUp_AndTheLogSaysSo()
+        {
+            PathBeacon beacon = Create();
+
+            beacon.UseSounds(onCourse: "Gong", offCourse: CueSounds.PingName, behind: "");
+            OnCourseThenOffCourse(beacon);
+
+            Assert.Equal("Tick 0", Heard.First()); // on course stays what it was
+            Assert.Contains("Ping 60", Heard);     // the name that is a cue sound is taken up
+            Assert.Equal(2, _logSink.Entries.Count(entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Warning
+                && entry.Message.Contains("is no cue sound")));
+        }
+
+        [Fact]
+        public void ANameIsTakenWhateverItsCase()
+        {
+            PathBeacon beacon = Create();
+            beacon.UseSounds(onCourse: "ping", offCourse: "TICK", behind: "tock");
+
+            PathLeads(degrees: 0, meters: 20);
+            Frame(beacon);
+
+            Assert.Equal(new[] { "Ping 0" }, Heard);
+        }
+
+        [Fact]
+        public void ANewlyChosenSoundIsMadeAwayFromTheGamesThread_AndUntilThenTheBeaconIsSilent()
+        {
+            _cues = new CuePlayer(_device, new CueBank());
+            var making = new List<Action>();
+            _runElsewhere = work => making.Add(work);
+            PathBeacon beacon = SwitchedOn();
+            making.Single()();
+            making.Clear();
+            Frame(beacon);
+            Assert.Single(_device.Played);
+
+            beacon.UseSounds(onCourse: CueSounds.PingName, offCourse: CueSounds.TickName, behind: CueSounds.TockName);
+            Run(beacon, seconds: 2);
+
+            Assert.Single(_device.Played); // nothing with the old sound, nothing with one that is not made yet
+            Assert.False(_cues.Bank.IsPrepared(CueSounds.PingName));
+
+            making.Single()();
+            Run(beacon, seconds: 0.2);
+            Assert.Equal("Ping 0", Heard.Last());
+        }
+
+        [Fact]
+        public void ChoosingTheSoundsItAlreadyHasChangesNothing()
+        {
+            int asked = 0;
+            _runElsewhere = work =>
+            {
+                asked++;
+                work();
+            };
+            PathBeacon beacon = SwitchedOn();
+            Frame(beacon);
+            int before = asked;
+
+            beacon.UseSounds(PathBeacon.OnCourseCue, PathBeacon.OffCourseCue, PathBeacon.BehindCue);
+            Frame(beacon);
+            Run(beacon, seconds: 1.2);
+
+            Assert.Equal(before, asked);
+            Assert.True(_device.Played.Count >= 2);
+        }
+
+        // ---- switched from the options screen (round 110) ------------------------------------------
+
+        [Fact]
+        public void TheOptionsSwitchItOnWithoutItsOwnWords_AndWithoutWritingTheChoiceAgain()
+        {
+            PathBeacon beacon = Create(on: false);
+            PathLeads(degrees: 0, meters: 20);
+
+            beacon.SetOn(true);
+            Frame(beacon);
+
+            Assert.True(beacon.IsOn);
+            Assert.Empty(_speech.Announced); // the options screen says its own line
+            Assert.Empty(_remembered);       // and its store has written the file already
+            Assert.Equal(1, _outputAsked);
+            Assert.Single(_device.Played);
+        }
+
+        [Fact]
+        public void TheOptionsSwitchItOffWithoutItsOwnWords_AndItIsSilent()
+        {
+            PathBeacon beacon = Create();
+            PathLeads(degrees: 0, meters: 20);
+            Frame(beacon);
+
+            beacon.SetOn(false);
+            Run(beacon, seconds: 2);
+
+            Assert.False(beacon.IsOn);
+            Assert.Empty(_speech.Announced);
+            Assert.Empty(_remembered);
+            Assert.Single(_device.Played);
+        }
+
+        [Fact]
+        public void SetToWhatItIsAlready_NothingHappens()
+        {
+            PathBeacon beacon = Create(on: false);
+
+            beacon.SetOn(false);
+
+            Assert.Equal(0, _outputAsked);
+            Assert.DoesNotContain(_logSink.Entries, entry => entry.Message.StartsWith("Path beacon"));
+        }
+
         // ---- the rhythm --------------------------------------------------------------------------
 
         [Theory]
