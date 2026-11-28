@@ -337,6 +337,14 @@ cached.
     status: what a person is doing is handed to `NavTarget` as `readStatus` and read
     when their line is spoken (round 109). The arrival check (`MissionNavigator.Tick`)
     goes the same way.
+- What a direction is counted from: `NavPlayerState.HeadingX/Y`, for every spoken
+  direction and for the beacon (round 109). On foot it is the look; on a horse it is the
+  horse's own direction, and the look (`FacingX/Y`) is only what Comma turns and what
+  the aim readout is about.
+- What R says: the game's two views, by name (`Services/CameraViewWords`), read from
+  `Mission.CameraIsFirstPerson` a tick after the press
+  (`AccessMissionBehavior.AnnouncePendingView`). The game starts in third person at
+  every launch.
 - What the facing key turns to, and what the "aim N degrees" of a selection line is
   measured to: `NavTarget.FacePoint` (a person's chest from
   `CharacterNavTargetSource`, a horse's body from `MountNavTargetSource`); without one,

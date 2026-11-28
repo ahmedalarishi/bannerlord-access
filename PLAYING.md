@@ -1121,16 +1121,19 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
-- The path beacon: in a town, choose a door with the brackets and press Ctrl plus M
-  ("Path beacon on."). You should hear the ping on the side the path leads to, or the
-  tick if you face it already. Press M: the tick should answer at once. Walk: the tick
-  gets faster toward each bend, and after a bend the ping says which way the next
-  stretch goes. Things to tell me: whether the three sounds are easy to tell apart,
-  whether "on course" feels too wide or too narrow, whether it is too busy or too loud
-  beside your screen reader, and whether anything stutters while it runs. On a horse,
-  a ping on the right should mean steer right.
-- After a horse's turn with M ("Horse on course."), press Period: the directions it
-  reads should agree with the horse being on the path.
+- Tracking: in a town, choose a door with the brackets. Nothing should sound yet.
+  Press Equals ("Tracking Tavern, door."): the beacon starts. Browse other targets with
+  the brackets: the beacon should stay with the door. Shift plus Equals should put the
+  brackets back on the door, and Equals on the door should say "Tracking stopped."
+- The path beacon with one sound: the tick should come from straight ahead when you
+  are on course and from a side when the path leads off, a little or a lot; behind is
+  still the knock. Things to tell me: whether you can tell on course from a little off
+  course by the direction alone, and whether the extra tick at the moment you cross
+  onto the path helps or confuses.
+- R: it should say "First person view." or "Third person view."
+- On a horse: the spoken directions and the beacon should agree ("left, 40 degrees"
+  and the tick on your left). After a horse's turn with M ("Horse on course."), press
+  Period: it should read straight ahead.
 - In a fight, the first bracket press should land on the nearest enemy, under
   "Hostile"; in an arena the spectators are "Neutral" and the fighters "Hostile".
 - The hearing quiz again, if you like, with the tick or the knock in its Sound row.
