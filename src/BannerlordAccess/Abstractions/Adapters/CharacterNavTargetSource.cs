@@ -6,8 +6,8 @@ using TaleWorlds.MountAndBlade;
 namespace BannerlordAccess.Abstractions.Adapters
 {
     /// <summary>
-    /// Living humans in the mission (trainers, the brother, soldiers) as "Characters"
-    /// navigation targets, named by the game's own agent names and, since round 79,
+    /// Living humans in the mission (trainers, the brother, soldiers) as navigation
+    /// targets, named by the game's own agent names and, since round 79,
     /// carrying what they are doing — "Game Host, playing a board game", "Townsman,
     /// walking", "Tavern Keeper, busy" — so a blind player knows before walking over
     /// whether a talk is likely (the user's ask). Radius-limited; the player's own
@@ -19,8 +19,13 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// later. A person close by now carries the game's own talk verdict as "in reach"
     /// (TalkRule.InReach), so "Reached" is said where F would talk.
     ///
+    /// Round 106: the people who are not enemies are two kinds, as the game has them.
+    /// Friendly: on a team that is not an enemy's (companions who came along, the
+    /// player's own and allied troops). Neutral: on no team at all (townsfolk, guards,
+    /// spectators). PersonRelationRule holds the rule; this class reads its two facts.
+    ///
     /// Round 105 (the user's ask): the people the game counts as the player's enemies
-    /// go under "Hostile" and not under "Characters". The test is the engine's own,
+    /// go under "Hostile". The test is the engine's own,
     /// Agent.IsEnemyOf: the relation between the two agents' teams, which a mission sets
     /// and changes as it goes (an arena practice makes every fighter the enemy of every
     /// other; a street fight moves people onto the enemy team and back). It is the test
@@ -71,7 +76,10 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name = "Character";
                 }
 
-                if (agent.IsEnemyOf(player))
+                PersonRelation relation = PersonRelationRule.Classify(
+                    agent.IsEnemyOf(player),
+                    hasTeam: agent.Team != null && agent.Team.IsValid);
+                if (relation == PersonRelation.Hostile)
                 {
                     into.Add(new NavTarget(
                         $"agent:{agent.Index}",
@@ -92,7 +100,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     $"agent:{agent.Index}",
                     name,
                     position.x, position.y, position.z,
-                    NavTargetCategories.Characters,
+                    PersonRelationRule.Category(relation),
                     status: AgentStatusReader.DescribeStatus(agent, _log),
                     inReach: inReach));
             }

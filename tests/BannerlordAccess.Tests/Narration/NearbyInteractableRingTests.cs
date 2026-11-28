@@ -430,7 +430,7 @@ namespace BannerlordAccess.Tests.Narration
             new NearbyInteractable(id, name, meters, isPerson: true);
 
         private static NavTarget Target(string id, string name) =>
-            new NavTarget(id, name, 0f, 0f, 0f, NavTargetCategories.Characters);
+            new NavTarget(id, name, 0f, 0f, 0f, NavTargetCategories.Neutral);
 
         /// <summary>
         /// Round 98, from the field: "Rouncey, Mount, 1 of 2" and "Rouncey, Mount, 2 of 2"

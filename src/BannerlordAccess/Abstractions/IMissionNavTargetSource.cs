@@ -7,7 +7,15 @@ namespace BannerlordAccess.Abstractions
     {
         public const string PointsOfInterest = "Points of interest";
         public const string Items = "Items";
-        public const string Characters = "Characters";
+
+        /// <summary>
+        /// People on no side at all: townsfolk, guards, merchants, spectators (round 106;
+        /// until then "Characters", which also held the player's own side).
+        /// </summary>
+        public const string Neutral = "Neutral";
+
+        /// <summary>People on the player's side: their own team or an allied one (round 106).</summary>
+        public const string Friendly = "Friendly";
 
         /// <summary>People and places carrying a quest marker in this scene (round 68).</summary>
         public const string Quests = "Quest markers";
@@ -20,8 +28,8 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>
         /// People the game counts as the player's enemies right now (round 105, the user's
-        /// ask and name). One person is in this category or in <see cref="Characters"/>,
-        /// never in both.
+        /// ask and name). One person is in exactly one of the three: this one,
+        /// <see cref="Friendly"/> or <see cref="Neutral"/>.
         /// </summary>
         public const string Hostile = "Hostile";
     }

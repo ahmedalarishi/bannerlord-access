@@ -66,7 +66,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void AStatusRidesTheSelectionLine_NeverTheWalkingGuidance()
         {
-            _source.Targets.Add(new NavTarget("t", "Townsman", 0f, 10f, 0f, NavTargetCategories.Characters, status: "walking"));
+            _source.Targets.Add(new NavTarget("t", "Townsman", 0f, 10f, 0f, NavTargetCategories.Neutral, status: "walking"));
             var navigator = CreateNavigator();
 
             navigator.CycleNext();
@@ -444,24 +444,42 @@ namespace BannerlordAccess.Tests.Narration
         public void WithNobodyHostileTheOrderIsAsBefore()
         {
             AddThreeTargets();
-            _source.Targets.Add(new NavTarget("agent:4", "Townsman", 0f, 6f, 0f, NavTargetCategories.Characters));
+            _source.Targets.Add(new NavTarget("agent:4", "Townsman", 0f, 6f, 0f, NavTargetCategories.Neutral));
             var navigator = CreateNavigator();
 
             navigator.CycleNext();
             Assert.Equal("Bow training, straight ahead, 10 meters, 1 of 3.", _reader.Announced.Last().Text);
         }
 
-        // Round 95: riderless horses get their own category, after the characters.
+        // Round 106: the people who are not enemies are two kinds, as the game has them:
+        // friendly (on the player's side) and neutral (on no side). Friendly comes first.
+        [Fact]
+        public void FriendlyRanksBeforeNeutral_AndBothAfterItems()
+        {
+            AddTwoItems();
+            _source.Targets.Add(new NavTarget("agent:4", "Townsman", 0f, 6f, 0f, NavTargetCategories.Neutral));
+            _source.Targets.Add(new NavTarget("agent:6", "Gudra the Shieldmaiden", 0f, 9f, 0f, NavTargetCategories.Friendly, status: "following you"));
+            var navigator = CreateNavigator();
+
+            navigator.CycleCategoryNext();
+            Assert.Equal("Friendly: 1 target.", _reader.Announced.Last().Text);
+            navigator.CycleNext();
+            Assert.Equal("Gudra the Shieldmaiden, following you, straight ahead, 9 meters, 1 of 1.", _reader.Announced.Last().Text);
+            navigator.CycleCategoryNext();
+            Assert.Equal("Neutral: 1 target.", _reader.Announced.Last().Text);
+        }
+
+        // Round 95: riderless horses get their own category, after the people.
         [Fact]
         public void MountsRankAfterCharacters()
         {
             AddThreeTargets();
-            _source.Targets.Add(new NavTarget("agent:4", "Townsman", 0f, 6f, 0f, NavTargetCategories.Characters));
+            _source.Targets.Add(new NavTarget("agent:4", "Townsman", 0f, 6f, 0f, NavTargetCategories.Neutral));
             _source.Targets.Add(new NavTarget("agent:9", "Sumpter Horse", 0f, 3f, 0f, NavTargetCategories.Mounts));
             var navigator = CreateNavigator();
 
             navigator.CycleCategoryNext();
-            Assert.Equal("Characters: 1 target.", _reader.Announced.Last().Text);
+            Assert.Equal("Neutral: 1 target.", _reader.Announced.Last().Text);
             navigator.CycleCategoryNext();
             Assert.Equal("Mounts: 1 target.", _reader.Announced.Last().Text);
         }
