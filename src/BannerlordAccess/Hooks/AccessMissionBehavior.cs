@@ -114,9 +114,11 @@ namespace BannerlordAccess.Hooks
 
         /// <param name="logAttackTiming">True writes a line into the log for each attack of an enemy near the player (settings.txt, LogAttackTiming).</param>
         /// <param name="beacon">The path beacon, or none.</param>
+        /// <param name="firstPersonStart">The session's rule for starting in first person; it was told that this scene begins.</param>
+        /// <param name="startInFirstPerson">The option StartInFirstPerson, as it is now.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, Func<bool> narrationContextActive, bool logAttackTiming = false,
-            PathBeacon? beacon = null)
+            PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null)
         {
             _screenReader = screenReader;
             _log = log;
@@ -125,6 +127,54 @@ namespace BannerlordAccess.Hooks
             _describeAttacker = DescribeAttacker;
             _beacon = beacon;
             _readBeaconCourse = ReadBeaconCourse;
+            _firstPersonStart = firstPersonStart;
+            _startInFirstPerson = startInFirstPerson;
+        }
+
+        private readonly FirstPersonStart? _firstPersonStart;
+        private readonly Func<bool>? _startInFirstPerson;
+
+        /// <summary>
+        /// The option to start in first person (round 110, off by default). The game has
+        /// no such option and begins every launch in third person; its view key switches
+        /// until the game closes. The mod switches once, at the start of the session's
+        /// first scene, at a moment the game's own key would act too: not during a
+        /// battle's deployment, not in a cut scene, not while the camera is locked
+        /// (MissionScreen.CanToggleCamera and LockCameraMovement, decompiled v1.5.7), and
+        /// with the scene itself on top. A conversation is left alone as well: the game
+        /// sets the view itself for one and puts the old one back afterwards
+        /// (ConversationMissionLogic). The switch is the game's own public setter, the
+        /// one its key uses, and it is said the way R's is: "First person view.", read
+        /// from the game a tick later.
+        /// </summary>
+        private void StartInFirstPersonIfAsked()
+        {
+            FirstPersonStart? start = _firstPersonStart;
+            Mission? mission = Mission;
+            if (start == null || !start.IsWaiting || mission == null)
+            {
+                return;
+            }
+
+            bool viewCanChange = mission.Mode != MissionMode.Deployment
+                && mission.Mode != MissionMode.CutScene
+                && mission.Mode != MissionMode.Conversation
+                && ScreenManager.TopScreen is MissionScreen screen
+                && !screen.LockCameraMovement;
+            if (!start.ShouldSwitchNow(_startInFirstPerson?.Invoke() == true, viewCanChange))
+            {
+                return;
+            }
+
+            if (mission.CameraIsFirstPerson)
+            {
+                _log.Info("The scene is in first person already; nothing to switch (StartInFirstPerson).");
+                return;
+            }
+
+            mission.CameraIsFirstPerson = true;
+            _viewAnnouncePending = true;
+            _log.Info("Switched to first person at the start of the session's first scene (StartInFirstPerson in settings.txt).");
         }
 
         public override MissionBehaviorType BehaviorType => MissionBehaviorType.Other;
@@ -151,6 +201,7 @@ namespace BannerlordAccess.Hooks
                     return;
                 }
 
+                StartInFirstPersonIfAsked();
                 ObserveAttacksNearby(Agent.Main);
                 AnnounceKeyHintOnce(dt, navigator);
                 AnnouncePendingStance();
