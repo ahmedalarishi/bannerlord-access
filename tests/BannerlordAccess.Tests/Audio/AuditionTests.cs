@@ -42,6 +42,9 @@ namespace BannerlordAccess.Tests.Audio
 
         private static readonly CueVersions Ping = CueVersions.Build("Ping", CueSounds.Ping, Coding);
         private static readonly CueVersions Tock = CueVersions.Build("Tock", CueSounds.Tock, Coding);
+
+        /// <summary>The sound check's tick as a cue (round 105): an audition's candidate, not one of the mod's cue sounds.</summary>
+        private static readonly CueVersions Tick = CueVersions.Build("Tick", Auditions.TickSpec, Coding);
         private static readonly IReadOnlyList<Comparison> Compared = Auditions.Comparisons(Coding);
 
         /// <summary>One part of a comparison as its own rendering renders it.</summary>
@@ -55,6 +58,9 @@ namespace BannerlordAccess.Tests.Audio
 
         /// <summary>The ping as a place at this distance gets it: its pitch and its darkening corner there, by the coding.</summary>
         private static CueSpec PingAt(double meters) => Ping.RecipeAt(Placement.Place(0f, 0f, (float)meters, Coding).Lowering);
+
+        /// <summary>The tick as a place at this distance gets it.</summary>
+        private static CueSpec TickAt(double meters) => Tick.RecipeAt(Placement.Place(0f, 0f, (float)meters, Coding).Lowering);
 
         /// <summary>The pitch of the strongest tone of a stretch between two frequencies, looked for in steps of a tenth of a semitone.</summary>
         private static double StrongestHz(short[] mono, double fromHz, double toHz)
@@ -377,6 +383,145 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(Energy(samples, 0, Around(Auditions.TurnLeft, 3)) > 2 * Energy(samples, 1, Around(Auditions.TurnLeft, 3)));
         }
 
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void With_the_meters_spoken_every_number_has_a_pitch_of_its_own(int layout)
+        {
+            // Round 105, a listener's ask: to judge the pitch that says the distance, the
+            // file has to say the meters with each ping. The spoken numbers are chosen so
+            // that each has a step of pitch to itself; this holds the scene to that.
+            Audition audition = Named("11");
+            float[] samples = Render(audition, layout);
+            double lowest = PingAt(Auditions.FarMeters).FrequencyHz, asMade = CueSounds.Ping.FrequencyHz;
+            int listen = (int)(0.08 * SoundScene.Rate), cue = (int)(CueSounds.Ping.Milliseconds * SoundScene.Rate / 1000);
+
+            Assert.Equal(60, Auditions.SpokenDistances.First().Value);
+            Assert.Equal(2, Auditions.SpokenDistances.Last().Value);
+            Assert.Equal(Coding.PitchSteps, Auditions.SpokenDistances.Count);
+
+            double pitchBefore = 0, levelBefore = 0;
+            int pingsBefore = 0;
+            foreach (KeyValuePair<string, double> spoken in Auditions.SpokenDistances)
+            {
+                (int From, int To) frames = audition.Scene.Segment(spoken.Key);
+                List<double> onsets = Onsets(samples, frames);
+                int first = frames.From + (int)(onsets[0] * SoundScene.Rate);
+                double pitch = StrongestHz(Mono(samples, first, listen), lowest / 1.1, asMade * 1.1);
+                double level = Energy(samples, 0, (first, first + cue)) + Energy(samples, 1, (first, first + cue));
+
+                // The ping is the one the coding gives this distance.
+                Assert.InRange(Semitones(PingAt(spoken.Value).FrequencyHz, pitch), -0.4, 0.4);
+
+                // Nearer than the number before: higher, louder, and more pings in the same time.
+                if (pitchBefore > 0)
+                {
+                    Assert.True(Semitones(pitchBefore, pitch) > 0.6, $"{spoken.Key} {pitchBefore:F0} Hz then {pitch:F0} Hz");
+                    Assert.True(level > levelBefore, $"{spoken.Key} is not louder than the number before");
+                    Assert.True(onsets.Count > pingsBefore, $"{spoken.Key} {pingsBefore} pings then {onsets.Count}");
+                }
+
+                pitchBefore = pitch;
+                levelBefore = level;
+                pingsBefore = onsets.Count;
+            }
+
+            // The same eight once more, one ping each: the steps of pitch as a rising row.
+            (int From, int To) row = audition.Scene.Segment(Auditions.AllEightAgain);
+            List<double> rowOnsets = Onsets(samples, row);
+            Assert.Equal(Auditions.SpokenDistances.Count, rowOnsets.Count);
+            List<double> rowPitches = rowOnsets
+                .Select(onset => StrongestHz(Mono(samples, row.From + (int)(onset * SoundScene.Rate), listen), lowest / 1.1, asMade * 1.1))
+                .ToList();
+            for (int i = 0; i < rowPitches.Count; i++)
+            {
+                Assert.InRange(Semitones(PingAt(Auditions.SpokenDistances[i].Value).FrequencyHz, rowPitches[i]), -0.4, 0.4);
+            }
+        }
+
+        [Fact]
+        public void The_tick_of_the_audition_is_the_sound_checks_tick()
+        {
+            // "Try out the ping from the F11 test" (round 105): the audition's tick is
+            // that very sound, sample for sample, before the codes are laid on it.
+            Assert.Equal(CueSynth.Tick(), CueSynth.Cue(Auditions.TickSpec.With(spec => spec.Peak = 0.5)));
+        }
+
+        [Fact]
+        public void The_tick_is_the_less_sharp_sound_and_as_loud_as_the_ping()
+        {
+            short[] tick = Tick.Samples(CueGlide.Level, 0), ping = Ping.Samples(CueGlide.Level, 0);
+
+            Assert.True(Sharpness.Acum(tick, CueSynth.SampleRate) < 0.85 * Sharpness.Acum(ping, CueSynth.SampleRate));
+            Assert.InRange(Loudness.Momentary(tick, CueSynth.SampleRate) - Loudness.Momentary(ping, CueSynth.SampleRate), -0.2, 0.2);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Ping_or_tick_plays_each_sound_through_the_same_places(int layout)
+        {
+            Audition audition = Named("12");
+            float[] samples = Render(audition, layout);
+            int listen = (int)(0.05 * SoundScene.Rate);
+
+            double PitchOf(string label, int cueNumber, double fromHz, double toHz)
+            {
+                (int From, int To) frames = audition.Scene.Segment(label);
+                List<double> onsets = Onsets(samples, frames);
+                return StrongestHz(Mono(samples, frames.From + (int)(onsets[cueNumber] * SoundScene.Rate), listen), fromHz, toHz);
+            }
+
+            double LevelOf(string label, int cueNumber)
+            {
+                (int From, int To) frames = audition.Scene.Segment(label);
+                int from = frames.From + (int)(Onsets(samples, frames)[cueNumber] * SoundScene.Rate);
+                return Energy(samples, 0, (from, from + listen)) + Energy(samples, 1, (from, from + listen));
+            }
+
+            // Each stretch plays its own sound: the ping at the ping's pitch for five meters,
+            // the tick at the tick's. Each is looked for where its own pitch can lie (a
+            // rendering may make the ping's first overtone its strongest tone).
+            // The far tick (1,335 Hz) lies only a tone above the near ping (1,200 Hz), so
+            // the two are looked for with little room to spare.
+            double pingLow = PingAt(Auditions.FarMeters).FrequencyHz / 1.05, pingHigh = CueSounds.Ping.FrequencyHz * 1.05;
+            double tickLow = TickAt(Auditions.FarMeters).FrequencyHz / 1.05, tickHigh = Auditions.TickSpec.FrequencyHz * 1.05;
+            Assert.True(pingHigh < tickLow, "the ping's pitches and the tick's overlap");
+            Assert.InRange(Semitones(PingAt(5).FrequencyHz, PitchOf(Auditions.PingAround, 0, pingLow, pingHigh)), -0.4, 0.4);
+            Assert.InRange(Semitones(TickAt(5).FrequencyHz, PitchOf(Auditions.TickAround, 0, tickLow, tickHigh)), -0.4, 0.4);
+
+            // And the tick's stretch has nothing to speak of at the ping's pitch.
+            (int From, int To) tickFrames = audition.Scene.Segment(Auditions.TickAround);
+            short[] firstTick = Mono(samples, tickFrames.From + (int)(Onsets(samples, tickFrames)[0] * SoundScene.Rate), listen);
+            Assert.True(CueShapeTests.PowerAt(firstTick, TickAt(5).FrequencyHz) > 20 * CueShapeTests.PowerAt(firstTick, PingAt(5).FrequencyHz));
+
+            // Around you: ahead, right, behind, left, twice. Eight cues of each sound.
+            Assert.Equal(8, Onsets(samples, audition.Scene.Segment(Auditions.PingAround)).Count);
+            Assert.Equal(8, Onsets(samples, audition.Scene.Segment(Auditions.TickAround)).Count);
+
+            // Behind keeps the tick's pitch and takes its loudness: a single tone has no
+            // brightness to lose, so for it "duller" can only be "quieter".
+            Assert.InRange(Semitones(TickAt(5).FrequencyHz, PitchOf(Auditions.TickAround, 2, tickLow, tickHigh)), -0.4, 0.4);
+            Assert.True(LevelOf(Auditions.TickAround, 2) < 0.4 * LevelOf(Auditions.TickAround, 0), "the tick behind is not clearly quieter than ahead");
+
+            // Coming closer, both climb the coding's whole drop of pitch.
+            foreach (KeyValuePair<string, CueVersions> part in new[]
+            {
+                new KeyValuePair<string, CueVersions>(Auditions.PingCloser, Ping),
+                new KeyValuePair<string, CueVersions>(Auditions.TickCloser, Tick),
+            })
+            {
+                (int From, int To) frames = audition.Scene.Segment(part.Key);
+                List<double> onsets = Onsets(samples, frames);
+                double near = part.Value.Recipe.FrequencyHz, far = part.Value.RecipeAt(part.Value.PitchSteps - 1).FrequencyHz;
+                double first = StrongestHz(Mono(samples, frames.From + (int)(onsets.First() * SoundScene.Rate), listen), far / 1.1, near * 1.1);
+                double last = StrongestHz(Mono(samples, frames.From + (int)(onsets.Last() * SoundScene.Rate), listen), far / 1.1, near * 1.1);
+                Assert.InRange(Semitones(first, last), Coding.FarPitchSemitones - 0.8, Coding.FarPitchSemitones + 0.8);
+            }
+        }
+
         [Fact]
         public void A_comparison_plays_one_scene_in_two_renderings_and_does_not_say_which()
         {
@@ -607,6 +752,33 @@ namespace BannerlordAccess.Tests.Audio
             }
 
             text.AppendLine($"  For comparison, the plain tick of the sound check: {Sharpness.Acum(CueSynth.Tick(), CueSynth.SampleRate):F2} acum.");
+            text.AppendLine();
+            text.AppendLine("The sound check's tick as a cue (the scene \"12 ping or tick\"): one tone, no overtones.");
+            text.AppendLine(
+                $"  {Tick.Recipe.FrequencyHz:F0} Hz near, {Tick.RecipeAt(Tick.PitchSteps - 1).FrequencyHz:F0} Hz at the far end. " +
+                $"Behind, it keeps its sound and is {Loudness.Momentary(Tick.Samples(CueGlide.Level, 0), CueSynth.SampleRate) - Loudness.Momentary(Tick.Samples(CueGlide.Level, Tick.DarknessSteps - 1), CueSynth.SampleRate):F1} dB quieter; " +
+                $"the ping behind is {Loudness.Momentary(Ping.Samples(CueGlide.Level, 0), CueSynth.SampleRate) - Loudness.Momentary(Ping.Samples(CueGlide.Level, Ping.DarknessSteps - 1), CueSynth.SampleRate):F1} dB quieter and duller.");
+            foreach (KeyValuePair<string, RenderLayout> rendering in Renderings)
+            {
+                var places = new SoundScene(Coding);
+                var labels = new[] { Auditions.AheadRight, Auditions.Right, Auditions.BehindRight };
+                var degrees = new[] { 45.0, 90.0, 135.0 };
+                for (int i = 0; i < labels.Length; i++)
+                {
+                    places.Say(labels[i]);
+                    places.Cue(Tick, Spot.At(degrees[i], 5));
+                    places.Wait(0.4);
+                }
+
+                float[] heard = places.Render(rendering.Value);
+                int tickFrames = (int)((Auditions.TickSpec.Milliseconds + 3) * SoundScene.Rate / 1000);
+                foreach (string label in labels)
+                {
+                    int from = places.Segment(label).From;
+                    text.AppendLine($"  {rendering.Key}, the tick: {label} {DescribeEars(heard, from, from + tickFrames)}");
+                }
+            }
+
             text.AppendLine();
             text.AppendLine("Measured on the scenes as rendered, without the spoken labels.");
             foreach (KeyValuePair<string, RenderLayout> rendering in Renderings)

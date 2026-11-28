@@ -84,8 +84,52 @@ namespace BannerlordAccess.Tests.Audio
         public const string NearBehind = "Near, behind.";
         public const string FarBehind = "Far, behind.";
 
-        /// <summary>The two distances of the last scene: the coding's near end and its far end.</summary>
+        public const string AllEightAgain = "All eight again, one ping each.";
+        public const string PingAround = "The ping, around you.";
+        public const string PingCloser = "The ping, coming closer.";
+        public const string TickAround = "The tick, around you.";
+        public const string TickCloser = "The tick, coming closer.";
+
+        /// <summary>The two distances of the scene that sets far against behind: the coding's near end and its far end.</summary>
         public const double NearMeters = 2, FarMeters = 60;
+
+        /// <summary>How long the ping plays from each spoken distance.</summary>
+        public const double SpokenDistanceSeconds = 2;
+
+        /// <summary>
+        /// The distances the voice says in the scene with the meters spoken (round 105),
+        /// from the coding's far end to its near end. They are chosen so that each has a
+        /// step of pitch to itself: with eight steps between two meters and sixty, sixty
+        /// and fifty would be one pitch, and so would forty and thirty.
+        /// </summary>
+        public static readonly IReadOnlyList<KeyValuePair<string, double>> SpokenDistances = new[]
+        {
+            new KeyValuePair<string, double>("Sixty.", 60),
+            new KeyValuePair<string, double>("Forty.", 40),
+            new KeyValuePair<string, double>("Twenty.", 20),
+            new KeyValuePair<string, double>("Fifteen.", 15),
+            new KeyValuePair<string, double>("Ten.", 10),
+            new KeyValuePair<string, double>("Six.", 6),
+            new KeyValuePair<string, double>("Four.", 4),
+            new KeyValuePair<string, double>("Two.", 2),
+        };
+
+        /// <summary>
+        /// The sound check's tick (F11) as a cue's recipe: one tone of 2,000 Hz, sixty
+        /// milliseconds, no overtones. A listener asked to try it as a cue (round 105).
+        /// It is an audition's candidate and not one of the mod's cue sounds: a single
+        /// tone has no brightness to lose, so its corner is set below its pitch and
+        /// "behind" takes its loudness instead. That is the honest most a single tone
+        /// can do for the code "behind is duller".
+        /// </summary>
+        public static CueSpec TickSpec => new CueSpec
+        {
+            FrequencyHz = 2000,
+            Milliseconds = 60,
+            Partials = 1,
+            DecayDb = 60,
+            DarkenCornerHz = 1000,
+        };
 
         public const double TurnSeconds = 8;
         public const double ApproachSeconds = 8;
@@ -109,6 +153,8 @@ namespace BannerlordAccess.Tests.Audio
                 ACrowd(coding, ping, tock),
                 ASteadyTone(coding),
                 FarOrBehind(coding, ping),
+                CloserWithTheMetersSpoken(coding, ping),
+                PingOrTick(coding, ping, CueVersions.Build("Tick", TickSpec, coding)),
             };
         }
 
@@ -374,6 +420,77 @@ namespace BannerlordAccess.Tests.Audio
             return new Audition(
                 "10 far or behind",
                 "Can you tell far from behind? Far is the lower and quieter sound; behind is the duller sound at its own pitch.",
+                scene);
+        }
+
+        private static Audition CloserWithTheMetersSpoken(CueCoding coding, CueVersions ping)
+        {
+            // Round 105, a listener's ask: say the meters with the ping, from sixty down to
+            // two, so the pitch can be judged against a number while it plays. From each
+            // spoken distance the ping plays as the game would play it there: at that
+            // distance's pitch, pace and volume.
+            var scene = new SoundScene(coding);
+            scene.Say("Coming closer. A voice says the meters, then the ping plays from there.");
+            foreach (KeyValuePair<string, double> spoken in SpokenDistances)
+            {
+                scene.Say(spoken.Key);
+                scene.Repeat(ping, SpokenDistanceSeconds, _ => Spot.At(0, spoken.Value));
+                scene.Wait(SpokenDistanceSeconds + 0.3);
+            }
+
+            // Once more without the pace and the pauses: the steps of pitch as a row.
+            scene.Say(AllEightAgain);
+            foreach (KeyValuePair<string, double> spoken in SpokenDistances)
+            {
+                scene.Cues(ping, Spot.At(0, spoken.Value), 1, 0.5);
+            }
+
+            return new Audition(
+                "11 closer, with the meters spoken",
+                "Does each ping fit its number? Is the change of pitch from sixty meters to two about right, too small or too big?",
+                scene);
+        }
+
+        private static Audition PingOrTick(CueCoding coding, CueVersions ping, CueVersions tick)
+        {
+            // Round 105, a listener's ask: try the sound check's tick as a cue. The same
+            // places for each sound: around the listener, then an approach.
+            const double closerSeconds = 6;
+            var scene = new SoundScene(coding);
+            scene.Say("First the ping, then the tick.");
+            scene.Say("Each plays around you: ahead, right, behind, left, and again.");
+            scene.Say("Then it comes closer, from sixty meters to two.");
+            foreach (KeyValuePair<CueVersions, string[]> part in new[]
+            {
+                new KeyValuePair<CueVersions, string[]>(ping, new[] { PingAround, PingCloser }),
+                new KeyValuePair<CueVersions, string[]>(tick, new[] { TickAround, TickCloser }),
+            })
+            {
+                scene.Say(part.Value[0]);
+                for (int round = 0; round < 2; round++)
+                {
+                    foreach (double degrees in new[] { 0.0, 90.0, 180.0, 270.0 })
+                    {
+                        scene.Cues(part.Key, Spot.At(degrees, 5), 1, 0.55);
+                    }
+                }
+
+                scene.Wait(Pause);
+                scene.Say(part.Value[1]);
+                scene.Repeat(part.Key, closerSeconds, progress => Spot.At(0, 60 * Math.Pow(2.0 / 60.0, progress)));
+                scene.Wait(closerSeconds + Pause);
+            }
+
+            scene.Say("Ping, then tick, taking turns, ahead of you.");
+            for (int i = 0; i < 4; i++)
+            {
+                scene.Cues(ping, Spot.At(0, 5), 1, 0.5);
+                scene.Cues(tick, Spot.At(0, 5), 1, 0.5);
+            }
+
+            return new Audition(
+                "12 ping or tick",
+                "Which would you rather hear as a cue, the ping or the tick? In which is behind easier to tell from ahead?",
                 scene);
         }
 

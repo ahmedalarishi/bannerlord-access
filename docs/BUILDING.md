@@ -286,7 +286,13 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
   line (`SoundScene.cs`): each of the plan's codes once by itself (left and right, eight
   directions, ahead and behind, above and below, near and far, a turn), then two kinds of
   sound, a crowd, a steady tone going around, where a click would be heard first, and
-  far against behind, the two signs that could be mistaken for each other.
+  far against behind, the two signs that could be mistaken for each other. Two more
+  came from a listener's asks (round 105): an approach with the meters spoken before
+  each stretch, so the pitch can be judged against a number, and the ping against the
+  sound check's tick used as a cue.
+- A spoken label has to fit the quiet slot the scene keeps for it, or the file is
+  refused. A long introduction is several short labels in a row: each gets its own
+  slot.
 - A `compare` folder holds scenes played two ways back to back in one file, for a
   listener who is not told which rendering is which: the file says only "Way one." and
   "Way two.", and `which is which.txt` beside it has the answer for afterwards. The
