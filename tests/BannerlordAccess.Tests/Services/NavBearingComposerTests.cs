@@ -115,6 +115,28 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Target, straight ahead, 20 meters, aim 5 degrees up, 1 of 1.", composed);
         }
 
+        /// <summary>
+        /// Round 107: where the thing to look at is not the place to walk to (a person's
+        /// chest above their feet, a horse's body beside the mounting spot), the aim is
+        /// read to the point the facing key turns to, so the two never disagree.
+        /// </summary>
+        [Fact]
+        public void AimHintIsReadToThePointTheFacingKeyTurnsTo()
+        {
+            // A person 10 m ahead, feet at 0, chest at 1.3 m; eyes at 1.7 m, aiming level.
+            // To the feet it would be 10 degrees down; to the chest it is 2.
+            string composed = NavBearingComposer.ComposeTarget(
+                "Looter", 0f, 0f, 0f, 0f, 1f, 0f, 10f, 0f, 1, 1,
+                eyeZ: 1.7f, aimPitchRadians: 0f, aimAt: (0f, 10f, 1.3f));
+            Assert.Equal("Looter, straight ahead, 10 meters, aim 2 degrees down, 1 of 1.", composed);
+
+            // Aiming at the chest already: nothing to say.
+            string onChest = NavBearingComposer.ComposeTarget(
+                "Looter", 0f, 0f, 0f, 0f, 1f, 0f, 10f, 0f, 1, 1,
+                eyeZ: 1.7f, aimPitchRadians: (float)System.Math.Atan2(1.3 - 1.7, 10.0), aimAt: (0f, 10f, 1.3f));
+            Assert.Equal("Looter, straight ahead, 10 meters, 1 of 1.", onChest);
+        }
+
         [Fact]
         public void AimHintOmittedWhenOnTargetOrUnknown()
         {

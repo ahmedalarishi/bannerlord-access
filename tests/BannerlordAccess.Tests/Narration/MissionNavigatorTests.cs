@@ -309,6 +309,30 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Facing Rouncey, 4 meters.", _reader.Announced.Last().Text);
         }
 
+        // Round 107 (the user's yes): the facing key turns to a person's chest, where it
+        // turned to the ground under their feet. The line read while choosing says the
+        // aim to that same point, so after the key the line has no aim left to correct.
+        [Fact]
+        public void APersonIsFacedAtTheChest_AndTheSelectionLineAimsThereToo()
+        {
+            _player = new NavPlayerState(0f, 0f, 0f, 0f, 1f, eyeZ: 1.7f, aimPitch: 0f);
+            _source.Targets.Add(new NavTarget(
+                "agent:3", "Looter", 0f, 10f, 0f, NavTargetCategories.Hostile, facePoint: (0f, 10f, 1.3f)));
+            var navigator = CreateNavigator();
+
+            navigator.CycleNext();
+            Assert.Equal("Looter, straight ahead, 10 meters, aim 2 degrees down, 1 of 1.", _reader.Announced.Last().Text);
+
+            navigator.TurnToTarget();
+            var applied = Assert.Single(_appliedFacings);
+            Assert.Equal(System.Math.Atan2(1.3 - 1.7, 10.0), applied.Pitch, 3);
+
+            // The view now points at the chest: the line has nothing to add.
+            _player = new NavPlayerState(0f, 0f, 0f, 0f, 1f, eyeZ: 1.7f, aimPitch: applied.Pitch);
+            navigator.AnnounceCurrent();
+            Assert.Equal("Looter, straight ahead, 10 meters, 1 of 1.", _reader.Announced.Last().Text);
+        }
+
         [Fact]
         public void NoArrivalWithoutSelection()
         {

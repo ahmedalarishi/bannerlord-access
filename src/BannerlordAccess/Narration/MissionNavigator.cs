@@ -374,7 +374,8 @@ namespace BannerlordAccess.Narration
                 player.FacingX, player.FacingY,
                 target.X, target.Y, target.Z,
                 position, total,
-                player.EyeZ, player.AimPitch);
+                player.EyeZ, player.AimPitch,
+                target.FacePoint);
             if (!TryGetGuidance(player, target, out IReadOnlyList<(float X, float Y)>? corners))
             {
                 return classic;

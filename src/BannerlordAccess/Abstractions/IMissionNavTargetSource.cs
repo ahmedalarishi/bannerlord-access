@@ -69,8 +69,10 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>
         /// What the facing key turns to, when the place to walk to is not the thing
-        /// itself: a horse is approached at its side and looked at on its body. Null:
-        /// the target's own position.
+        /// itself: a horse is approached at its side and looked at on its body, and a
+        /// person stands on the ground and is looked at on the chest (round 107). The aim
+        /// readout of the selection line is to this point too. Null: the target's own
+        /// position.
         /// </summary>
         public (float X, float Y, float Z)? FacePoint { get; }
 

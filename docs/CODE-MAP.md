@@ -286,6 +286,10 @@ cached.
   team). The words a hostile entry carries ("mounted", "fleeing") are
   `AgentActivityWords.DescribeHostile`; the order of the categories is
   `MissionNavigator.CategoryRank`, where Hostile leads.
+- What the facing key turns to, and what the "aim N degrees" of a selection line is
+  measured to: `NavTarget.FacePoint` (a person's chest from
+  `CharacterNavTargetSource`, a horse's body from `MountNavTargetSource`); without one,
+  the target's own position.
 - A screen of the mod's own, with no view model of the game behind it (the hearing
   quiz is the first): any object can be a screen. Register a descriptor under the
   object's own type name (`SubModule`, right after `KnownScreens.RegisterAll`: such a

@@ -19,6 +19,13 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// later. A person close by now carries the game's own talk verdict as "in reach"
     /// (TalkRule.InReach), so "Reached" is said where F would talk.
     ///
+    /// Round 107 (the user's yes): every person carries a point to face, their chest
+    /// (the game's own Agent.GetChestGlobalPosition). The facing key turned to the
+    /// ground under a person's feet before. For talking it changes nothing: F acts on
+    /// the chosen person wherever the view points, and the game's own crosshair takes
+    /// a body more surely at the chest. Against an enemy it is an aiming aid, which is
+    /// why it was asked first.
+    ///
     /// Round 106: the people who are not enemies are two kinds, as the game has them.
     /// Friendly: on a team that is not an enemy's (companions who came along, the
     /// player's own and allied troops). Neutral: on no team at all (townsfolk, guards,
@@ -76,6 +83,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                     name = "Character";
                 }
 
+                Vec3 chest = agent.GetChestGlobalPosition();
+                (float, float, float) facePoint = (chest.x, chest.y, chest.z);
                 PersonRelation relation = PersonRelationRule.Classify(
                     agent.IsEnemyOf(player),
                     hasTeam: agent.Team != null && agent.Team.IsValid);
@@ -86,7 +95,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                         name,
                         position.x, position.y, position.z,
                         NavTargetCategories.Hostile,
-                        status: AgentActivityWords.DescribeHostile(agent.HasMount, agent.IsRunningAway)));
+                        status: AgentActivityWords.DescribeHostile(agent.HasMount, agent.IsRunningAway),
+                        facePoint: facePoint));
                     continue;
                 }
 
@@ -102,7 +112,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                     position.x, position.y, position.z,
                     PersonRelationRule.Category(relation),
                     status: AgentStatusReader.DescribeStatus(agent, _log),
-                    inReach: inReach));
+                    inReach: inReach,
+                    facePoint: facePoint));
             }
         }
 

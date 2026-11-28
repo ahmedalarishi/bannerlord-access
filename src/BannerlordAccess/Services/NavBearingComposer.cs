@@ -69,7 +69,8 @@ namespace BannerlordAccess.Services
             float facingX, float facingY,
             float targetX, float targetY, float targetZ,
             int position, int total,
-            float eyeZ = float.NaN, float aimPitchRadians = float.NaN)
+            float eyeZ = float.NaN, float aimPitchRadians = float.NaN,
+            (float X, float Y, float Z)? aimAt = null)
         {
             float dx = targetX - playerX;
             float dy = targetY - playerY;
@@ -93,7 +94,16 @@ namespace BannerlordAccess.Services
                 builder.Append(", below you");
             }
 
-            AppendAimHint(builder, playerZ, targetZ, dx, dy, eyeZ, aimPitchRadians);
+            // The aim is read to the point the facing key turns to, when the target has
+            // one of its own (a person's chest, a horse's body): round 107.
+            if (aimAt != null)
+            {
+                AppendAimHint(builder, playerZ, aimAt.Value.Z, aimAt.Value.X - playerX, aimAt.Value.Y - playerY, eyeZ, aimPitchRadians);
+            }
+            else
+            {
+                AppendAimHint(builder, playerZ, targetZ, dx, dy, eyeZ, aimPitchRadians);
+            }
             builder.Append(", ").Append(position).Append(" of ").Append(total).Append('.');
             return builder.ToString();
         }
