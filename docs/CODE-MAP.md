@@ -69,7 +69,11 @@ cached.
   `docs/COMBAT-TIMING.md`). `AttackThreat` is the game's own measure of whether an
   attack is meant for the player, as numbers: the rule of its block assistance,
   written beside each attack in that log, followed by whom the attacker was after
-  (`AttackTarget`, asked of the game directly).
+  (`AttackTarget`, asked of the game directly). Round 111 added `ArrowTurn` (how far
+  and how fast Left and Right turn the player, as the options have it) and the battle
+  order panel in words: `OrderPanelWords` (the formation cards, the order groups, an
+  executed order's line) and `OrderPanelWatch` (when "Orders open" and "Orders closed"
+  are owed).
 - `src/BannerlordAccess/Audio/`: the sound engine, being built in steps (the plan is
   in the project record, round 100).
   - Cue sounds, all pure: `CueSpec` (a cue's recipe as numbers) and `CueSynth`
@@ -83,6 +87,16 @@ cached.
     prepared from another thread, because making a cue takes a tenth of a second and
     more) and `CuePlayer` (a bank on a device: the one thing that plays cues, shared by
     everything that does). `PathBeacon` is the first cue that plays in the game.
+  - What is around the player (round 111, step 3 of the plan): `SurroundSweep` plays
+    the things of one kind one at a time on a key, in the order `SweepPlan` makes
+    (ahead and beside from left to right, then after a pause what is behind), and
+    says one line afterwards. `ListenerSpace` turns a point of the world into meters
+    to the right, up and ahead for the beacon and the sweep alike.
+  - Who is heard: `SoundDirector`, one stage with three ranks (a warning, what the
+    player asked for, standing guidance). The sweep and the sound check's two ticks
+    take the stage; the beacon rests while they have it.
+  - `SoundRendering` names the three renderings a player can choose (the library's ear
+    data, the mod's head model, plain stereo); the device is made with the chosen one.
   - Around the device: `DeviceOpening` (opens it on a thread of its own),
     `SoundWatchdog` (a game that stops ticking has its sound device paused),
     `LibrarySettings` and `LibraryLog` (what the mod pins for the library, and the
@@ -93,7 +107,10 @@ cached.
     the tests. The library file and its notes are in `libs/openal/`.
   - In the tests, `Audio/SoundScene` renders sound events on a time line through
     the real library; `Audio/Auditions` are the scenes a listener judges, written
-    as sound files by `tools/render-auditions.ps1`. `Audio/Sharpness` says how sharp
+    as sound files by `tools/render-auditions.ps1`. `Audio/BeaconScript` plays the real
+    beacon over a scripted walk, and `Audio/StageScript` the real sweep and the real
+    beacon under one director, frame by frame; what they play is laid into a scene
+    and measured. `Audio/Sharpness` says how sharp
     a sound is to an ear, as a number: the cues are held to what a listener found
     comfortable (`CueSoundsTests`). `Audio/EarDifference` reads off a rendered sound
     what tells an ear left from right (how much louder, how much earlier); the
@@ -361,6 +378,41 @@ cached.
     status: what a person is doing is handed to `NavTarget` as `readStatus` and read
     when their line is spoken (round 109). The arrival check (`MissionNavigator.Tick`)
     goes the same way.
+- The sweep (Slash in a scene) plays the wrong things, in the wrong order, or nothing:
+  - What it plays and when is `Audio/SurroundSweep` (pure, `SurroundSweepTests`): one
+    sound a step apart, the pause before what is behind, the line afterwards, what
+    ends it. Its times and its sound are constants at its top.
+  - The order and the line's words are `Audio/SweepPlan` (`SweepPlanTests`): the
+    nearest twelve, left to right by how far to the side a thing is, behind from where
+    the spoken directions say "behind you".
+  - Which things: the list the brackets step through, read by
+    `MissionNavigator.TryReadSurroundings` as the sweep begins; each thing is found
+    again by `TryReadThing` when its sound is due (`MissionNavigatorSurroundingsTests`).
+    Nothing but the order is kept between the two.
+  - The game-facing part is small: the Slash key in
+    `AccessMissionBehavior.PollNavigationKeys`, and `TickSweep`, which ends a sweep
+    when a screen takes the keys or a conversation begins.
+  - Its sound is the option `SweepSound`. The first sweep opens the sound output; if
+    that takes more than four seconds, or fails, the line is said without the sounds.
+- Two of the mod's sounds at once, or the beacon ticking through something the player
+  asked for: `Audio/SoundDirector` (`SoundDirectorTests`). A system asks it before it
+  sounds: the sweep and the sound check take the stage for a stated time, the beacon
+  asks whether it may sound and rests when it may not (`PathBeacon.Tick`). A hold ends
+  by itself, so nothing is silenced for good. Its rules are written at its top.
+- The battle order panel (Backspace in a battle) says something wrong, or nothing:
+  the words are `Services/OrderPanelWords`, when they are owed is
+  `Services/OrderPanelWatch`, and the game-facing reader is `Hooks/OrderPanelNarrator`
+  (the cards are read live from the formations, as the game's own cards do it; the
+  executed order's line mirrors the game's own message). The troop transfer popup is
+  an overlay session of the Orders overlay in `KnownScreens.Missions.cs`
+  (`CreateOrderTransferSource`, `OrderTransferSourceTests`).
+- How far or how fast Left and Right turn the player in a scene: `Services/ArrowTurn`,
+  fed from the two options by `SubModule.OnSettingChanged` and read at every press in
+  `AccessMissionBehavior.HandleLookKeys`.
+- Which rendering the mod's sounds get: the option `SoundRendering` through
+  `Audio/SoundRendering.Layout`, read once where `SubModule` makes the sound device;
+  a device renders one way for as long as it is open, so a change waits for the next
+  start. F11 says which one is on.
 - What a direction is counted from: `NavPlayerState.HeadingX/Y`, for every spoken
   direction and for the beacon (round 109). On foot it is the look; on a horse it is the
   horse's own direction, and the look (`FacingX/Y`) is only what Comma turns and what

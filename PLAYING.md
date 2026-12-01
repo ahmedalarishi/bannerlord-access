@@ -1142,7 +1142,7 @@ target does not take a key press and a spoken line every few steps. It is off un
 you switch it on. Wear headphones.
 
 - **Ctrl plus M** in a scene switches it: "Path beacon on." or "Path beacon off." The
-  mod remembers the choice for the next time you play, and the options screen (Shift
+  mod remembers the choice for the next time you play, and the options screen (Ctrl
   plus F11) has the same switch. The first time, the sound
   output opens, which takes about a second. With nothing tracked it says "Path beacon
   on. Choose a target and press Equals to track it."
@@ -1261,6 +1261,31 @@ Everything in this guide is built and passes the mod's offline tests, but some o
 not yet had its first in-game check with a screen reader. If you are testing, these are
 the parts to try first, newest first:
 
+- The sweep: in a town or a tavern, press Slash. You should hear one ping for each
+  thing of the first category, from left to right, then after a short pause the ones
+  behind you, and then a line such as "Points of interest: 5 targets, 2 of them behind
+  you." Switch the category with Shift plus a bracket (to "Neutral", the people) and
+  press Slash again. Then check a few of them with the brackets. Things to tell me:
+  whether the sounds were where the brackets then said the things are, whether five a
+  second is too fast, and whether the pause before the ones behind you is clear.
+- The sweep with the path beacon on: track a door, and press Slash while the beacon
+  ticks. The ticks should stop for the sweep and come back when its line is said.
+- In a battle: Backspace opens the game's order panel, and the mod now reads it:
+  "Orders open", a card for each formation with its number, its troops, morale,
+  ammunition and captain, then the order groups with their keys. An opened group marks
+  what the selected formations are doing ("Charge, active"). An order you give is said
+  in the game's own words ("Infantry, Archers: Charge"). Backspace again: "Orders
+  closed." Ctrl plus O reads the cards at any time. None of this has been in a battle
+  yet.
+- Arrow turn: on the options screen (Ctrl plus F11), under Scenes, set "Arrow turn,
+  one press" to 30 degrees and "Arrow turn, held" to 120, close, and turn with Left
+  and Right in a scene.
+- Sound rendering: on the options screen, under Sound, set "Sound rendering" to the
+  mod's own head model, restart the game, and press F11: it should say "binaural with
+  the mod's own head model". Then walk with the path beacon: tell me whether a path a
+  little to one side is easier to tell from straight ahead than before.
+- The keys that changed places: Ctrl plus F11 is the options screen now, and Shift
+  plus F11 the hearing quiz.
 - The mod's options screen: press Ctrl plus F11 at the main menu ("Bannerlord Access
   options", then its keys). Go Down through the rows, press H from section to section,
   Space on a switch, Left and Right on a sound (you should hear each one), Period on a
