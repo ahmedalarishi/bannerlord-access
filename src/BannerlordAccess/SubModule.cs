@@ -168,11 +168,18 @@ namespace BannerlordAccess
 
                 var soundDevice = new Abstractions.Adapters.OpenAlDevice(
                     moduleBinDirectory, Log, Path.Combine(moduleRoot, "Logs"), Audio.SoundRendering.Layout(rendering));
+
+                // The director (round 111, step 3 of the sound engine): who is heard when
+                // more than one of the mod's sound systems has something to say. What the
+                // player asks for (a sweep, the sound check's two ticks) goes before
+                // standing guidance (the path beacon).
+                var soundDirector = new Audio.SoundDirector(new SystemClock());
                 _soundCheck = new Audio.SoundCheck(
                     soundDevice,
                     _screenReader,
                     Log,
-                    new SystemClock());
+                    new SystemClock(),
+                    director: soundDirector);
                 _soundCheckHotkeys = new SoundCheckHotkeys(input, _soundCheck.OnKey);
 
                 // The mod's cue sounds on that device (round 108): one bank for everything
@@ -205,7 +212,8 @@ namespace BannerlordAccess
                     new SystemClock(),
                     soundCheck.EnsureOpen,
                     store.IsOn(ModOptions.PathBeacon),
-                    on => store.Set(ModOptions.PathBeacon, on ? "true" : "false"));
+                    on => store.Set(ModOptions.PathBeacon, on ? "true" : "false"),
+                    director: soundDirector);
                 _pathBeacon.UseSounds(
                     store.Get(ModOptions.BeaconOnCourseSound),
                     store.Get(ModOptions.BeaconOffCourseSound),

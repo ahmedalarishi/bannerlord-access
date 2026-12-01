@@ -37,6 +37,9 @@ namespace BannerlordAccess.Audio
         /// <summary>From the right tick to the words that say what was played.</summary>
         internal static readonly TimeSpan WordsDelay = TimeSpan.FromMilliseconds(800);
 
+        /// <summary>How long after the right tick the stage stays the check's: the tick is heard out.</summary>
+        internal static readonly TimeSpan AfterRight = TimeSpan.FromMilliseconds(300);
+
         /// <summary>Unattended: from the announcement to the left tick, room for the words to end.</summary>
         internal static readonly TimeSpan UnattendedLead = TimeSpan.FromSeconds(3);
 
@@ -64,6 +67,7 @@ namespace BannerlordAccess.Audio
         private readonly IClock _clock;
         private readonly SoundWatchdog _watchdog;
         private readonly DeviceOpening _opening;
+        private readonly SoundDirector? _director;
         private readonly object _gate = new object();
         private readonly List<(DateTime At, Action Run)> _due = new List<(DateTime, Action)>();
         private int _tick;
@@ -76,8 +80,12 @@ namespace BannerlordAccess.Audio
         private readonly List<Action<bool>> _waiting = new List<Action<bool>>();
 
         /// <param name="runElsewhere">Where the device is opened. Left out, on a thread of its own; the tests pass their own.</param>
-        public SoundCheck(IAudioDevice device, IScreenReaderService speech, LogService log, IClock clock, Action<Action>? runElsewhere = null)
+        /// <param name="director">Who may sound when more than one system has something to say. Left out, the check asks nobody.</param>
+        public SoundCheck(
+            IAudioDevice device, IScreenReaderService speech, LogService log, IClock clock, Action<Action>? runElsewhere = null,
+            SoundDirector? director = null)
         {
+            _director = director;
             _device = device ?? throw new ArgumentNullException(nameof(device));
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _log = log ?? throw new ArgumentNullException(nameof(log));
@@ -358,7 +366,14 @@ namespace BannerlordAccess.Audio
         /// <summary>The left tick at <paramref name="start"/> (at once when that is now), the right one a gap later. The lock is held.</summary>
         private void PlayPair(DateTime start, bool sayAfterwards)
         {
-            Action left = () => _device.Play(_tick, new SoundPlacement(-Side, 0f, 0f, TickGain));
+            // The two ticks are something the player asked for (round 111): standing
+            // guidance rests from the left tick until the right one is heard out. The
+            // path beacon's own sound is this tick; one heard meanwhile is the check's.
+            Action left = () =>
+            {
+                _director?.Take(SoundRank.Asked, Gap + AfterRight);
+                _device.Play(_tick, new SoundPlacement(-Side, 0f, 0f, TickGain));
+            };
             if (start <= _clock.UtcNow)
             {
                 left();

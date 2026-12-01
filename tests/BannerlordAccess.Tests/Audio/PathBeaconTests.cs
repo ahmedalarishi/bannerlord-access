@@ -28,6 +28,7 @@ namespace BannerlordAccess.Tests.Audio
         private readonly FakeScreenReader _speech = new FakeScreenReader();
         private readonly FakeLogSink _logSink = new FakeLogSink();
         private readonly FakeClock _clock = new FakeClock();
+        private readonly SoundDirector _director;
         private readonly List<bool> _remembered = new List<bool>();
         private readonly List<DateTime> _playedAt = new List<DateTime>();
         private readonly Func<BeaconPoint?> _read;
@@ -50,6 +51,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             // One bank for all these tests: making a cue's versions takes a tenth of a second and more.
             _cues = new CuePlayer(_device, SharedCues.Bank);
+            _director = new SoundDirector(_clock);
             _read = () =>
             {
                 _reads++;
@@ -79,7 +81,8 @@ namespace BannerlordAccess.Tests.Audio
                 },
                 on,
                 remembered => _remembered.Add(remembered),
-                work => _runElsewhere(work));
+                work => _runElsewhere(work),
+                _director);
             if (on && ready)
             {
                 beacon.EnsureOutput();
@@ -991,6 +994,68 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(_cues.Bank.IsPrepared(PathBeacon.OffCourseCue));
             Frame(beacon);
             Assert.Single(_device.Played);
+        }
+
+        // ---- the stage (round 111) -----------------------------------------------------------------
+
+        [Fact]
+        public void WhileSomethingThePlayerAskedForHasTheStage_TheBeaconRests_AndReadsNoCourse()
+        {
+            // Standing guidance is the lowest rank: a sweep the player asks for goes before it.
+            PathBeacon beacon = Create();
+            PathLeads(degrees: 0, meters: 20);
+            Frame(beacon);
+            Assert.Single(_device.Played);
+            int reads = _reads;
+
+            _director.Take(SoundRank.Asked, TimeSpan.FromSeconds(3));
+            Run(beacon, seconds: 2.5);
+
+            Assert.Single(_device.Played);
+            Assert.Equal(reads, _reads);
+        }
+
+        [Fact]
+        public void WhenTheStageIsFreeAgain_TheBeaconsNextSoundComesOnThatFrame_NotAtItsOldBeat()
+        {
+            PathBeacon beacon = Create();
+            PathLeads(degrees: 0, meters: 60); // far: about a second from one sound to the next
+            Frame(beacon);
+            _director.Take(SoundRank.Asked, TimeSpan.FromSeconds(10));
+            Run(beacon, seconds: 0.5);
+            Assert.Single(_device.Played);
+
+            _director.Release(SoundRank.Asked);
+            Frame(beacon);
+
+            Assert.Equal(2, _device.Played.Count);
+        }
+
+        [Fact]
+        public void AHoldThatRunsOut_FreesTheBeaconByItself()
+        {
+            PathBeacon beacon = Create();
+            PathLeads(degrees: 0, meters: 60);
+            Frame(beacon);
+
+            _director.Take(SoundRank.Asked, TimeSpan.FromSeconds(0.5));
+            Run(beacon, seconds: 0.4);
+            Assert.Single(_device.Played);
+
+            Run(beacon, seconds: 0.2);
+            Assert.Equal(2, _device.Played.Count);
+        }
+
+        [Fact]
+        public void ItsOwnRankSilencesNothing_GuidanceTakingTheStageLeavesTheBeaconSounding()
+        {
+            PathBeacon beacon = Create();
+            PathLeads(degrees: 0, meters: 2); // near: six sounds a second
+            _director.Take(SoundRank.Guidance, TimeSpan.FromSeconds(10));
+
+            Run(beacon, seconds: 1);
+
+            Assert.True(_device.Played.Count >= 5);
         }
     }
 }

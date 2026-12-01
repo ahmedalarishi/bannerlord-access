@@ -69,6 +69,10 @@ namespace BannerlordAccess.Audio
     /// library: a player who never asks for sound never has it in the game's process.
     /// Its sounds are made then too, away from the game's thread (it is half a
     /// second of work); until they are there it is silent.
+    ///
+    /// It is standing guidance, the lowest rank on the mod's one stage (round 111): it
+    /// rests while a sweep of what is around the player plays, and comes back by itself
+    /// (<see cref="SoundDirector"/>).
     /// </summary>
     internal sealed class PathBeacon
     {
@@ -116,6 +120,7 @@ namespace BannerlordAccess.Audio
         private readonly Action<Action<bool>> _ensureSoundOutput;
         private readonly Action<bool>? _remember;
         private readonly Action<Action> _runElsewhere;
+        private readonly SoundDirector? _director;
 
         private string _onCourseCue = OnCourseCue;
         private string _offCourseCue = OffCourseCue;
@@ -139,6 +144,7 @@ namespace BannerlordAccess.Audio
         /// <param name="on">Whether it is on from the start: the player's choice of last time.</param>
         /// <param name="remember">Told whenever it is switched: keeps the choice for the next start.</param>
         /// <param name="runElsewhere">Where the sounds are made. Left out, on a thread of the pool; the tests pass their own.</param>
+        /// <param name="director">Who may sound when more than one system has something to say. Left out, the beacon sounds whenever it is ticked.</param>
         public PathBeacon(
             CuePlayer cues,
             IScreenReaderService speech,
@@ -147,8 +153,10 @@ namespace BannerlordAccess.Audio
             Action<Action<bool>> ensureSoundOutput,
             bool on = false,
             Action<bool>? remember = null,
-            Action<Action>? runElsewhere = null)
+            Action<Action>? runElsewhere = null,
+            SoundDirector? director = null)
         {
+            _director = director;
             _runElsewhere = runElsewhere ?? (work => System.Threading.ThreadPool.QueueUserWorkItem(_ => work()));
             _cues = cues ?? throw new ArgumentNullException(nameof(cues));
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
@@ -354,6 +362,16 @@ namespace BannerlordAccess.Audio
         {
             if (!IsOn || !_outputReady)
             {
+                return;
+            }
+
+            // Standing guidance is the lowest rank (round 111): while something the
+            // player asked for has the stage, a sweep of what is around them, the beacon
+            // rests and reads no course. Silenced the way a screen silences it, so its
+            // first sound comes at once when the stage is free again.
+            if (_director != null && !_director.MaySound(SoundRank.Guidance))
+            {
+                Silence();
                 return;
             }
 

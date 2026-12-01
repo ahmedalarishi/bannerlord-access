@@ -205,6 +205,46 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(_device.Played[0].Buffer, _device.Played[1].Buffer);
         }
 
+        // Round 111: the check's two ticks are something the player asked for, and the
+        // path beacon's own sound is this very tick. Standing guidance rests while the
+        // two play, so that a tick heard then is the check's.
+        [Fact]
+        public void While_its_two_ticks_play_standing_guidance_rests_and_comes_back_by_itself()
+        {
+            var director = new SoundDirector(_clock);
+            var check = new SoundCheck(_device, _speech, new LogService(_logSink), _clock, opening => opening(), director);
+            check.OnKey();
+            check.Tick();
+            Assert.True(director.MaySound(SoundRank.Guidance)); // opening the output takes no stage
+
+            check.OnKey(); // the left tick
+            Assert.False(director.MaySound(SoundRank.Guidance));
+
+            _clock.Advance(SoundCheck.Gap);
+            check.Tick(); // the right tick
+            Assert.Equal(2, _device.Played.Count);
+            Assert.False(director.MaySound(SoundRank.Guidance));
+
+            _clock.Advance(SoundCheck.AfterRight + TimeSpan.FromMilliseconds(50));
+            Assert.True(director.MaySound(SoundRank.Guidance));
+        }
+
+        [Fact]
+        public void Unattended_the_stage_is_taken_when_the_ticks_play_not_while_the_words_are_said()
+        {
+            var director = new SoundDirector(_clock);
+            var check = new SoundCheck(_device, _speech, new LogService(_logSink), _clock, opening => opening(), director);
+
+            check.RunUnattended();
+            check.Tick();
+            Assert.True(director.MaySound(SoundRank.Guidance));
+
+            _clock.Advance(SoundCheck.UnattendedLead);
+            check.Tick();
+            Assert.Single(_device.Played);
+            Assert.False(director.MaySound(SoundRank.Guidance));
+        }
+
         [Fact]
         public void A_device_that_cannot_open_is_said_aloud_and_logged()
         {
