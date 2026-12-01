@@ -101,6 +101,67 @@ namespace BannerlordAccess.Tests.Audio
         public const string BeaconWalkStart = "You turn onto it, and walk on to the target.";
         public const string BeaconWalkEnd = "Reached.";
 
+        // ---- the sweep (round 111) ----
+
+        /// <summary>The kind of things the sweeps of the auditions play: its name is in the line the sweep says.</summary>
+        public const string SweepKind = "Neutral";
+
+        public const string SweepThree = "Three things: left, ahead, right.";
+        public const string SweepUntold = "You are told after.";
+        public const string SweepTwoAndTwo = "Two ahead, then two behind.";
+        public const string SweepNearFar = "Left far, ahead near, right far.";
+        public const string SweepFarNear = "Left near, ahead far, right near.";
+        public const string SweepTwelve = "Nine around you, then three behind you.";
+        public const string SweepWithBeacon = "Then the beacon again.";
+
+        /// <summary>The quiet between an untold sweep and the words that say what it was.</summary>
+        public const double SweepAnswerPause = 1.0;
+
+        /// <summary>In the scene with the path beacon: when the sweep key is pressed, and how long the scene goes on after the sweep's line.</summary>
+        public const double SweepBeaconPressAt = 2.5, SweepBeaconAfter = 3.0;
+
+        /// <summary>The things of each sweep, as degrees clockwise from straight ahead and meters.</summary>
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> SweepThreeThings = Places((-80, 6), (0, 6), (75, 6));
+
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> SweepFiveThings = Places((-90, 8), (-40, 5), (0, 12), (45, 6), (90, 9));
+
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> SweepTwoAndTwoThings = Places((-40, 6), (40, 6), (-150, 6), (150, 6));
+
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> SweepFourThings = Places((-70, 6), (0, 6), (60, 6), (150, 6));
+
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> SweepNearFarThings = Places((-60, 40), (0, 3), (60, 40));
+
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> SweepFarNearThings = Places((-60, 3), (0, 40), (60, 3));
+
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> SweepNearFarUntold = Places((-70, 3), (-20, 40), (30, 40), (80, 3));
+
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> SweepTwelveThings = Places(
+            (-100, 14), (-75, 6), (-50, 22), (-30, 4), (-10, 9), (15, 30), (40, 5), (65, 12), (95, 7),
+            (-160, 8), (175, 15), (140, 5));
+
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> SweepWithBeaconThings = Places((-70, 6), (-20, 10), (35, 5), (80, 15), (170, 7));
+
+        private static IReadOnlyList<KeyValuePair<double, double>> Places(params (double Degrees, double Meters)[] places)
+        {
+            return places.Select(place => new KeyValuePair<double, double>(place.Degrees, place.Meters)).ToArray();
+        }
+
+        /// <summary>A listener who stands still and heads north, with these things around them, and one press of the sweep key.</summary>
+        public static StageWorld Standing(IReadOnlyList<KeyValuePair<double, double>> places)
+        {
+            IReadOnlyList<SweepThing> things = StageScript.Things(places);
+            return new StageWorld { Kind = SweepKind, Things = _ => things };
+        }
+
+        /// <summary>The same with the path beacon on, the path leading straight ahead, and the sweep key pressed a while in.</summary>
+        public static StageWorld StandingWithTheBeacon()
+        {
+            StageWorld world = Standing(SweepWithBeaconThings);
+            world.Presses = new[] { SweepBeaconPressAt };
+            world.Path = _ => new BeaconPoint(0f, (float)BeaconMeters, 0f, isTarget: false);
+            return world;
+        }
+
         /// <summary>How far away the path's next bend is in the scene of the beacon's sounds.</summary>
         public const double BeaconMeters = 12;
 
@@ -184,6 +245,11 @@ namespace BannerlordAccess.Tests.Audio
                 PingOrTick(coding, ping, CueVersions.Build("Tick", TickSpec, coding)),
                 TheBeaconsSounds(coding, bank),
                 AWalkWithTheBeacon(coding, bank),
+                ASweepFromLeftToRight(coding, bank),
+                ASweepAheadAndBehind(coding, bank),
+                ASweepNearAndFar(coding, bank),
+                ASweepOfTwelve(coding, bank),
+                ASweepWithTheBeacon(coding, bank),
             };
         }
 
@@ -575,6 +641,109 @@ namespace BannerlordAccess.Tests.Audio
             return new Audition(
                 "14 a walk with the path beacon",
                 "Can you follow the walk: the bend coming closer, the path going off to the right, and the moment you are on course again?",
+                scene);
+        }
+
+        // Round 111, step 3 of the sound engine: the sweep. Every sound of these scenes
+        // is played by the sweep itself, frame by frame, as the game will play it, and
+        // the line it says afterwards is laid in where the screen reader would say it.
+
+        private static Audition ASweepFromLeftToRight(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("A sweep of what is around you.");
+            scene.Say("One sound for each thing, from left to right.");
+            scene.Say(SweepThree);
+            StageScript.Add(scene, Standing(SweepThreeThings), bank);
+            scene.Wait(Pause);
+            scene.Say("The same again.");
+            StageScript.Add(scene, Standing(SweepThreeThings), bank);
+            scene.Wait(Pause);
+            scene.Say("Now five things.");
+            scene.Say(SweepUntold);
+            StageScript.Add(scene, Standing(SweepFiveThings), bank);
+            scene.Wait(SweepAnswerPause);
+            scene.Say("They were.");
+            scene.Say("Left, ahead and to the left, ahead, ahead and to the right, right.");
+            return new Audition(
+                "15 a sweep, from left to right",
+                "In the last sweep, before you were told: could you say where each of the five things was?",
+                scene);
+        }
+
+        private static Audition ASweepAheadAndBehind(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("A sweep with things behind you.");
+            scene.Say("First what is ahead of you, and beside you.");
+            scene.Say("Then, after a pause, what is behind you.");
+            scene.Say(SweepTwoAndTwo);
+            StageScript.Add(scene, Standing(SweepTwoAndTwoThings), bank);
+            scene.Wait(Pause);
+            scene.Say("The same again.");
+            StageScript.Add(scene, Standing(SweepTwoAndTwoThings), bank);
+            scene.Wait(Pause);
+            scene.Say("Now four things.");
+            scene.Say(SweepUntold);
+            StageScript.Add(scene, Standing(SweepFourThings), bank);
+            scene.Wait(SweepAnswerPause);
+            scene.Say("They were.");
+            scene.Say("Left, ahead, right, and one behind you on the right.");
+            return new Audition(
+                "16 a sweep, ahead and behind",
+                "Do the pause and the duller sound tell you which things are behind you?",
+                scene);
+        }
+
+        private static Audition ASweepNearAndFar(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("A sweep with near and far things.");
+            scene.Say("A near thing is higher, and louder.");
+            scene.Say(SweepNearFar);
+            StageScript.Add(scene, Standing(SweepNearFarThings), bank);
+            scene.Wait(Pause);
+            scene.Say("Now the other way around.");
+            scene.Say(SweepFarNear);
+            StageScript.Add(scene, Standing(SweepFarNearThings), bank);
+            scene.Wait(Pause);
+            scene.Say("Now four things.");
+            scene.Say(SweepUntold);
+            StageScript.Add(scene, Standing(SweepNearFarUntold), bank);
+            scene.Wait(SweepAnswerPause);
+            scene.Say("They were.");
+            scene.Say("Near, far, far, near.");
+            return new Audition(
+                "17 a sweep, near and far",
+                "In one sweep, can you tell the near things from the far ones?",
+                scene);
+        }
+
+        private static Audition ASweepOfTwelve(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("A sweep of twelve things.");
+            scene.Say(SweepTwelve);
+            StageScript.Add(scene, Standing(SweepTwelveThings), bank);
+            scene.Wait(Pause);
+            scene.Say("The same again.");
+            StageScript.Add(scene, Standing(SweepTwelveThings), bank);
+            return new Audition(
+                "18 a sweep of twelve",
+                "Is the pace of the sweep right, too fast, or too slow?",
+                scene);
+        }
+
+        private static Audition ASweepWithTheBeacon(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("The path beacon ticks ahead of you.");
+            scene.Say("Then a sweep of five things.");
+            scene.Say(SweepWithBeacon);
+            StageScript.Add(scene, StandingWithTheBeacon(), bank, afterLastLine: SweepBeaconAfter);
+            return new Audition(
+                "19 a sweep while the path beacon ticks",
+                "Is it clear that the beacon rests while the sweep plays, and comes back afterwards?",
                 scene);
         }
 

@@ -595,7 +595,7 @@ namespace BannerlordAccess.Tests.Audio
             {
                 double degrees = Auditions.BeaconParts[part].Value;
                 string expected = Math.Abs(degrees) > PathBeacon.BehindDegrees ? CueSounds.TockName : CueSounds.TickName;
-                List<BeaconSound> sounds = BeaconScript.Run(
+                List<PlayedSound> sounds = BeaconScript.Run(
                     Auditions.BeaconSeconds, _ => BeaconScript.Standing(degrees, Auditions.BeaconMeters), bank);
 
                 Assert.True(sounds.Count >= 6, $"only {sounds.Count} sounds in three seconds at {degrees} degrees");
@@ -691,7 +691,7 @@ namespace BannerlordAccess.Tests.Audio
         public void A_walk_with_the_beacon_is_ticks_ahead_to_the_bend_ticks_on_the_right_ticks_ahead_again_and_then_silence()
         {
             BeaconWalk walk = BeaconWalk.Simulate();
-            List<BeaconSound> sounds = BeaconScript.Run(walk.Seconds, walk.At, new CueBank(Coding));
+            List<PlayedSound> sounds = BeaconScript.Run(walk.Seconds, walk.At, new CueBank(Coding));
             float onCourse = (float)Math.Sin(PathBeacon.OnCourseDegrees * Math.PI / 180) + 0.01f;
             float stillOnCourse = (float)Math.Sin(PathBeacon.OnCourseLeaveDegrees * Math.PI / 180) + 0.01f;
 
@@ -699,7 +699,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.All(sounds, sound => Assert.Equal(CueSounds.TickName, sound.Cue));
 
             // To the bend: from straight ahead, and faster and faster.
-            List<BeaconSound> toTheBend = sounds.Where(sound => sound.Seconds <= walk.BendAt).ToList();
+            List<PlayedSound> toTheBend = sounds.Where(sound => sound.Seconds <= walk.BendAt).ToList();
             Assert.True(toTheBend.Count >= 12);
             Assert.All(toTheBend, sound => Assert.True(Math.Abs(sound.Where.Right) < 0.02f));
             double firstGap = toTheBend[1].Seconds - toTheBend[0].Seconds;
@@ -707,7 +707,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(firstGap > 2.5 * lastGap, $"first gap {firstGap:F2} s, last gap {lastGap:F2} s");
 
             // Past the bend: the path goes off to the right, and the tick says so from there within a beat.
-            List<BeaconSound> afterTheBend = sounds.Where(sound => sound.Seconds > walk.BendAt).ToList();
+            List<PlayedSound> afterTheBend = sounds.Where(sound => sound.Seconds > walk.BendAt).ToList();
             Assert.True(afterTheBend[0].Seconds - walk.BendAt < 0.25);
             Assert.True(afterTheBend[0].Where.Right > 0.9f);
 
@@ -748,7 +748,7 @@ namespace BannerlordAccess.Tests.Audio
         public void The_walk_reaches_the_ears_as_the_beacon_played_it(int layout)
         {
             BeaconWalk walk = BeaconWalk.Simulate();
-            List<BeaconSound> sounds = BeaconScript.Run(walk.Seconds, walk.At, new CueBank(Coding));
+            List<PlayedSound> sounds = BeaconScript.Run(walk.Seconds, walk.At, new CueBank(Coding));
             Audition audition = Named("14");
             float[] samples = Render(audition, layout);
             (int from, int to) = audition.Scene.Segment(Auditions.BeaconWalkStart);
@@ -768,6 +768,187 @@ namespace BannerlordAccess.Tests.Audio
             double whole = Energy(samples, 0, (from, to)) + Energy(samples, 1, (from, to));
             (int, int) after = (At(walk.ReachedAt + 0.2), to);
             Assert.True(Energy(samples, 0, after) + Energy(samples, 1, after) < whole * 1e-6);
+        }
+
+        // ---- the sweep (round 111) -----------------------------------------------------------------
+
+        /// <summary>Each sound of a stretch by itself: from its onset, for as long as a ping and its ringing in the ears last.</summary>
+        private static List<(int From, int To)> Sounds(float[] stereo, (int From, int To) frames)
+        {
+            int length = (int)(0.15 * SoundScene.Rate);
+            return Onsets(stereo, frames)
+                .Select(onset => frames.From + (int)(onset * SoundScene.Rate))
+                .Select(from => (from, Math.Min(frames.To, from + length)))
+                .ToList();
+        }
+
+        [Fact]
+        public void A_sweep_is_one_ping_for_each_thing_a_step_apart_from_left_to_right_and_then_its_line()
+        {
+            StageResult result = StageScript.Run(Auditions.Standing(Auditions.SweepFiveThings), new CueBank(Coding));
+
+            Assert.Equal(5, result.Sounds.Count);
+            Assert.All(result.Sounds, sound => Assert.Equal(CueSounds.PingName, sound.Cue));
+            Assert.Equal(0.0, result.Sounds[0].Seconds); // the first on the frame of the key
+            for (int i = 1; i < result.Sounds.Count; i++)
+            {
+                Assert.True(result.Sounds[i].Where.Right > result.Sounds[i - 1].Where.Right, "sound " + i + " is not further right");
+                Assert.InRange(
+                    result.Sounds[i].Seconds - result.Sounds[i - 1].Seconds,
+                    SurroundSweep.Step.TotalSeconds - 1.0 / StageScript.FramesASecond - 1e-6,
+                    SurroundSweep.Step.TotalSeconds + 1.0 / StageScript.FramesASecond + 1e-6);
+            }
+
+            KeyValuePair<double, string> line = Assert.Single(result.Lines);
+            Assert.Equal("Neutral: 5 targets.", line.Value);
+            Assert.True(line.Key >= result.Sounds.Last().Seconds + SurroundSweep.LineAfter.TotalSeconds - 1e-6);
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void A_sweep_reaches_the_ears_from_left_to_right(int layout)
+        {
+            Audition audition = Named("15");
+            float[] samples = Render(audition, layout);
+
+            List<(int From, int To)> three = Sounds(samples, audition.Scene.Segment(Auditions.SweepThree));
+            Assert.Equal(3, three.Count);
+            Assert.True(RightOverLeftDb(samples, three[0]) < -3, $"the first: {RightOverLeftDb(samples, three[0]):F1} dB");
+            Assert.InRange(RightOverLeftDb(samples, three[1]), -1, 1);
+            Assert.True(RightOverLeftDb(samples, three[2]) > 3, $"the last: {RightOverLeftDb(samples, three[2]):F1} dB");
+
+            // Five: each one further to the right in the ears than the one before, up to
+            // the last pair, where a single-toned sound straight to the side is no
+            // further to that side than one ahead of the side line (the head's bright spot).
+            List<(int From, int To)> five = Sounds(samples, audition.Scene.Segment(Auditions.SweepUntold));
+            Assert.Equal(5, five.Count);
+            double[] sides = five.Select(sound => RightOverLeftDb(samples, sound)).ToArray();
+            Assert.True(sides[0] < -3 && sides[1] < -3, $"the two on the left: {sides[0]:F1} and {sides[1]:F1} dB");
+            Assert.InRange(sides[2], -1, 1);
+            Assert.True(sides[3] > 3 && sides[4] > 3, $"the two on the right: {sides[3]:F1} and {sides[4]:F1} dB");
+        }
+
+        [Fact]
+        public void What_is_behind_is_played_after_the_pause()
+        {
+            StageResult result = StageScript.Run(Auditions.Standing(Auditions.SweepTwoAndTwoThings), new CueBank(Coding));
+
+            Assert.Equal(4, result.Sounds.Count);
+            Assert.True(result.Sounds[0].Where.Ahead > 0 && result.Sounds[1].Where.Ahead > 0);
+            Assert.True(result.Sounds[2].Where.Ahead < 0 && result.Sounds[3].Where.Ahead < 0);
+            Assert.True(result.Sounds[2].Where.Right < result.Sounds[3].Where.Right); // left to right again
+            Assert.InRange(
+                result.Sounds[2].Seconds - result.Sounds[1].Seconds,
+                SurroundSweep.BehindPause.TotalSeconds - 1.0 / StageScript.FramesASecond - 1e-6,
+                SurroundSweep.BehindPause.TotalSeconds + 1.0 / StageScript.FramesASecond + 1e-6);
+            Assert.Equal("Neutral: 4 targets, 2 of them behind you.", result.Lines.Single().Value);
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void What_is_behind_reaches_the_ears_later_and_duller(int layout)
+        {
+            Audition audition = Named("16");
+            float[] samples = Render(audition, layout);
+            (int From, int To) frames = audition.Scene.Segment(Auditions.SweepTwoAndTwo);
+
+            List<double> onsets = Onsets(samples, frames);
+            Assert.Equal(4, onsets.Count);
+            Assert.True(onsets[2] - onsets[1] > 2.5 * (onsets[1] - onsets[0]), "the pause before what is behind is not heard as one");
+
+            List<(int From, int To)> sounds = Sounds(samples, frames);
+            double corner = PingAt(6).DarkenCornerHz;
+            double ahead = (ShareAbove(samples, sounds[0], corner) + ShareAbove(samples, sounds[1], corner)) / 2;
+            double behind = (ShareAbove(samples, sounds[2], corner) + ShareAbove(samples, sounds[3], corner)) / 2;
+            Assert.True(behind < 0.6 * ahead, $"above {corner:F0} Hz: {ahead:P0} ahead, {behind:P0} behind");
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void In_a_sweep_a_near_thing_is_the_higher_and_louder_sound(int layout)
+        {
+            Audition audition = Named("17");
+            float[] samples = Render(audition, layout);
+            double Level((int From, int To) sound) => 10 * Math.Log10(Energy(samples, 0, sound) + Energy(samples, 1, sound));
+            double Pitch((int From, int To) sound) => StrongestHz(Mono(samples, sound.From, (int)(0.08 * SoundScene.Rate)), 600, 1400);
+
+            // Far, near, far.
+            List<(int From, int To)> first = Sounds(samples, audition.Scene.Segment(Auditions.SweepNearFar));
+            Assert.Equal(3, first.Count);
+            Assert.True(Semitones(Pitch(first[0]), Pitch(first[1])) > 4, $"left {Pitch(first[0]):F0} Hz, ahead {Pitch(first[1]):F0} Hz");
+            Assert.True(Semitones(Pitch(first[2]), Pitch(first[1])) > 4);
+            Assert.True(Level(first[1]) > Level(first[0]) + 3);
+            Assert.True(Level(first[1]) > Level(first[2]) + 3);
+
+            // Near, far, near.
+            List<(int From, int To)> second = Sounds(samples, audition.Scene.Segment(Auditions.SweepFarNear));
+            Assert.Equal(3, second.Count);
+            Assert.True(Semitones(Pitch(second[1]), Pitch(second[0])) > 4);
+            Assert.True(Semitones(Pitch(second[1]), Pitch(second[2])) > 4);
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void A_sweep_of_twelve_is_twelve_sounds_that_can_be_told_apart_in_time(int layout)
+        {
+            Audition audition = Named("18");
+            float[] samples = Render(audition, layout);
+
+            List<double> onsets = Onsets(samples, audition.Scene.Segment(Auditions.SweepTwelve));
+
+            Assert.Equal(12, onsets.Count);
+            double longest = Enumerable.Range(1, 11).Max(i => onsets[i] - onsets[i - 1]);
+            Assert.InRange(longest, SurroundSweep.BehindPause.TotalSeconds - 0.03, SurroundSweep.BehindPause.TotalSeconds + 0.05);
+            Assert.InRange(onsets[11] - onsets[0], 2.55, 2.65); // twelve things in two and a half seconds and a bit
+        }
+
+        [Fact]
+        public void While_a_sweep_plays_the_beacon_rests_and_it_is_back_the_moment_the_line_is_said()
+        {
+            StageResult result = StageScript.Run(
+                Auditions.StandingWithTheBeacon(), new CueBank(Coding), afterLastLine: Auditions.SweepBeaconAfter);
+            double frame = 1.0 / StageScript.FramesASecond;
+            double pressed = Auditions.SweepBeaconPressAt;
+            double line = result.Lines.Single().Key;
+            List<PlayedSound> pings = result.Sounds.Where(sound => sound.Cue == CueSounds.PingName).ToList();
+            List<PlayedSound> ticks = result.Sounds.Where(sound => sound.Cue == CueSounds.TickName).ToList();
+
+            // Before the key: the beacon alone.
+            Assert.True(ticks.Count(tick => tick.Seconds < pressed) >= 4);
+            Assert.DoesNotContain(pings, ping => ping.Seconds < pressed - 1e-9);
+
+            // The key: the sweep's first sound on that very frame, and all five of them.
+            Assert.Equal(Auditions.SweepWithBeaconThings.Count, pings.Count);
+            Assert.InRange(pings[0].Seconds - pressed, -1e-9, frame + 1e-9);
+
+            // From the key to the line: no tick at all.
+            Assert.DoesNotContain(ticks, tick => tick.Seconds >= pressed - 1e-9 && tick.Seconds < line - 1e-9);
+            Assert.Equal("Neutral: 5 targets, 1 of them behind you.", result.Lines.Single().Value);
+
+            // The line is said, the stage is free, and the beacon ticks again on the next frame.
+            PlayedSound back = ticks.First(tick => tick.Seconds >= line - 1e-9);
+            Assert.InRange(back.Seconds - line, -1e-9, frame + 1e-9);
+            Assert.True(ticks.Count(tick => tick.Seconds > line) >= 4);
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void The_sweep_with_the_beacon_reaches_the_ears_as_the_two_played_it(int layout)
+        {
+            StageResult result = StageScript.Run(
+                Auditions.StandingWithTheBeacon(), new CueBank(Coding), afterLastLine: Auditions.SweepBeaconAfter);
+            Audition audition = Named("19");
+            float[] samples = Render(audition, layout);
+            (int from, int _) = audition.Scene.Segment(Auditions.SweepWithBeacon);
+            int to = samples.Length / 2;
+
+            // As many sounds as the two systems played, each a sound of its own.
+            Assert.Equal(result.Sounds.Count, Onsets(samples, (from, to)).Count);
         }
 
         [Fact]

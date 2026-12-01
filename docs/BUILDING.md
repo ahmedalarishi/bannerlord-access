@@ -315,6 +315,14 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
   second, over a scripted walker (`BeaconWalk`), writes down what it plays, and lays
   that into the scene. A listener hears the beacon as the game plays it, and a change
   to the beacon changes these files with it.
+- Five more are the sweep of what is around the player (round 111): from left to
+  right, ahead and behind, near and far, twelve things, and a sweep while the path
+  beacon ticks. `StageScript.cs` plays the game's frames to the real `SurroundSweep`
+  and the real `PathBeacon` under one `SoundDirector`, in the order the game ticks
+  them, and lays what they play into the scene. The line a sweep says afterwards is
+  laid in as a spoken label at the moment the screen reader would say it. Some of
+  these scenes play a sweep the listener is not told about first, and say what it
+  was afterwards: a listener can check their own hearing with no one else in the room.
 - A spoken label has to fit the quiet slot the scene keeps for it, or the file is
   refused. A long introduction is several short labels in a row: each gets its own
   slot.

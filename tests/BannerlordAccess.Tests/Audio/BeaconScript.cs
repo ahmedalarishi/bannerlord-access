@@ -34,10 +34,14 @@ namespace BannerlordAccess.Tests.Audio
         public BeaconPoint? Point { get; }
     }
 
-    /// <summary>One sound the beacon played over a scripted stretch: when, which cue, and where.</summary>
-    internal sealed class BeaconSound
+    /// <summary>
+    /// One sound that was played over a scripted stretch: when, which cue, and where. The
+    /// beacon's script writes these down, and so does the script of the sweep and the
+    /// beacon together (<see cref="StageScript"/>).
+    /// </summary>
+    internal sealed class PlayedSound
     {
-        public BeaconSound(double seconds, string cue, short[] samples, SoundPlacement where)
+        public PlayedSound(double seconds, string cue, short[] samples, SoundPlacement where)
         {
             Seconds = seconds;
             Cue = cue;
@@ -67,7 +71,7 @@ namespace BannerlordAccess.Tests.Audio
 
         /// <param name="seconds">How long the stretch lasts.</param>
         /// <param name="world">The walker and the path at a time into the stretch, in seconds.</param>
-        public static List<BeaconSound> Run(double seconds, Func<double, BeaconMoment> world, CueBank bank)
+        public static List<PlayedSound> Run(double seconds, Func<double, BeaconMoment> world, CueBank bank)
         {
             var device = new FakeAudioDevice();
             device.Open(out _);
@@ -84,7 +88,7 @@ namespace BannerlordAccess.Tests.Audio
                 runElsewhere: work => work());
             beacon.EnsureOutput();
 
-            var sounds = new List<BeaconSound>();
+            var sounds = new List<PlayedSound>();
             BeaconMoment moment = default;
             Func<BeaconPoint?> read = () => moment.Point;
             int frames = (int)Math.Round(seconds * FramesASecond);
@@ -98,7 +102,7 @@ namespace BannerlordAccess.Tests.Audio
                 {
                     (int buffer, float right, float up, float ahead, float gain) = device.Played[i];
                     short[] samples = device.Buffers[buffer - 1];
-                    sounds.Add(new BeaconSound(at, CueOf(samples, bank), samples, new SoundPlacement(right, up, ahead, gain)));
+                    sounds.Add(new PlayedSound(at, CueOf(samples, bank), samples, new SoundPlacement(right, up, ahead, gain)));
                 }
 
                 clock.Advance(TimeSpan.FromTicks(TimeSpan.TicksPerSecond / FramesASecond));
@@ -108,13 +112,13 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         /// <summary>Lays a stretch of the beacon into a scene at its cursor, and moves the cursor past it.</summary>
-        public static List<BeaconSound> Add(SoundScene scene, double seconds, Func<double, BeaconMoment> world, CueBank bank)
+        public static List<PlayedSound> Add(SoundScene scene, double seconds, Func<double, BeaconMoment> world, CueBank bank)
         {
-            List<BeaconSound> sounds = Run(seconds, world, bank);
+            List<PlayedSound> sounds = Run(seconds, world, bank);
             double start = scene.Seconds;
-            foreach (BeaconSound sound in sounds)
+            foreach (PlayedSound sound in sounds)
             {
-                BeaconSound played = sound;
+                PlayedSound played = sound;
                 scene.DoAt(start + played.Seconds, run =>
                 {
                     if (run.Device.Play(run.Buffer(played.Samples), played.Where) == 0)
@@ -138,7 +142,7 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         /// <summary>Which cue a sound was: the three differ in length.</summary>
-        private static string CueOf(short[] samples, CueBank bank)
+        internal static string CueOf(short[] samples, CueBank bank)
         {
             foreach (string name in new[] { CueSounds.TickName, CueSounds.PingName, CueSounds.TockName })
             {
@@ -148,7 +152,7 @@ namespace BannerlordAccess.Tests.Audio
                 }
             }
 
-            throw new InvalidOperationException("The beacon played a sound that is none of the mod's cues.");
+            throw new InvalidOperationException("A sound was played that is none of the mod's cues.");
         }
     }
 

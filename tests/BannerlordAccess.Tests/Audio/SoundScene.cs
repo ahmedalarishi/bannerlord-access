@@ -121,9 +121,9 @@ namespace BannerlordAccess.Tests.Audio
         public void Say(string text)
         {
             // Measured on the Windows voice the labels are spoken with (round 102): about
-            // 55 milliseconds a letter and half a second at each comma or full stop inside
+            // 55 milliseconds a letter and half a second at each comma, colon or full stop inside
             // the text. Words that still do not fit are refused when the file is written.
-            int pausesInside = Math.Max(0, text.Count(letter => letter == ',' || letter == '.') - 1);
+            int pausesInside = Math.Max(0, text.Count(letter => letter == ',' || letter == '.' || letter == ':') - 1);
             double slot = 0.65 + 0.055 * text.Length + 0.5 * pausesInside;
             _labels.Add(new SceneLabel(text, _cursor, slot));
             _cursor += slot;
