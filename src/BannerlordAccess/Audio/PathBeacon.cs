@@ -406,21 +406,24 @@ namespace BannerlordAccess.Audio
                 return;
             }
 
-            // The heading is a direction only: a look that points steeply up or down has a
-            // short part along the ground, and must not make the path seem nearer.
+            // The point as the player has it: to the right, up, ahead. A heading that is
+            // no direction places nothing.
             BeaconPoint point = read.Value;
-            float length = (float)Math.Sqrt((double)headingX * headingX + (double)headingY * headingY);
-            if (!(length > 1e-4f))
+            if (!ListenerSpace.TryPlace(
+                new ListenerPose(x, y, z, headingX, headingY), point.X, point.Y, point.Z,
+                out float right, out float up, out float ahead))
             {
                 Rest(now);
                 return;
             }
 
+            if (!point.IsTarget)
+            {
+                up = 0f; // a bend of the path has no height of its own
+            }
+
             float dx = point.X - x;
             float dy = point.Y - y;
-            float ahead = (dx * headingX + dy * headingY) / length;
-            float right = (dx * headingY - dy * headingX) / length;
-            float up = point.IsTarget ? point.Z - z : 0f;
             PlacedCue placed = Placement.Place(right, up, ahead, _cues.Coding);
             if (!placed.IsValid)
             {
