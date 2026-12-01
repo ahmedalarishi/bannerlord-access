@@ -133,6 +133,19 @@ namespace BannerlordAccess.Tests.Services
             Assert.Contains("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound:", text);
         }
 
+        [Fact]
+        public void TheSweepsSoundHasItsLineOfExplanationInTheFile()
+        {
+            var settings = new ModSettings();
+            settings.Set(ModSettings.SweepSoundKey, "Tock");
+
+            string text = settings.Serialize();
+
+            Assert.Contains("SweepSound=Tock", text);
+            Assert.Contains("# SweepSound:", text);
+            Assert.Equal("Tock", ModSettings.Parse(text).Get(ModSettings.SweepSoundKey));
+        }
+
         [Theory]
         [InlineData("true", true, true)]
         [InlineData(" On ", true, true)]

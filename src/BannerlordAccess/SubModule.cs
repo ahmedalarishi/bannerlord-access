@@ -36,6 +36,7 @@ namespace BannerlordAccess
         private Audio.HearingQuiz? _hearingQuiz;
         private HearingQuizHotkeys? _hearingQuizHotkeys;
         private Audio.PathBeacon? _pathBeacon;
+        private Audio.SurroundSweep? _sweep;
         private SettingsStore? _settings;
         private Hooks.GameModalHost? _modalHost;
         private ModOptionsScreen? _modOptions;
@@ -218,6 +219,17 @@ namespace BannerlordAccess
                     store.Get(ModOptions.BeaconOnCourseSound),
                     store.Get(ModOptions.BeaconOffCourseSound),
                     store.Get(ModOptions.BeaconBehindSound));
+
+                // The sweep (round 111, step 3): Slash in a scene plays what is around the
+                // player. Nothing is loaded or opened for it before the first press.
+                _sweep = new Audio.SurroundSweep(
+                    cueSounds,
+                    _screenReader,
+                    Log,
+                    new SystemClock(),
+                    soundCheck.EnsureOpen,
+                    soundDirector);
+                _sweep.UseSound(store.Get(ModOptions.SweepSound));
                 if (store.IsOn(ModOptions.PathBeacon))
                 {
                     Log.Info("The path beacon is on (PathBeacon in settings.txt).");
@@ -360,7 +372,8 @@ namespace BannerlordAccess
                     _pathBeacon,
                     _firstPersonStart,
                     () => settings != null && settings.IsOn(ModOptions.StartInFirstPerson),
-                    _arrowTurn));
+                    _arrowTurn,
+                    _sweep));
                 Log.Info("Mission behavior attached.");
             }
             catch (Exception exception)
@@ -559,6 +572,10 @@ namespace BannerlordAccess
                     store.Get(ModOptions.BeaconOnCourseSound),
                     store.Get(ModOptions.BeaconOffCourseSound),
                     store.Get(ModOptions.BeaconBehindSound));
+            }
+            else if (option == ModOptions.SweepSound)
+            {
+                _sweep?.UseSound(store.Get(ModOptions.SweepSound));
             }
             else if (option == ModOptions.FleetRefusalInScenes)
             {

@@ -43,6 +43,12 @@ namespace BannerlordAccess.Services
 
         public const string BeaconBehindSoundKey = "PathBeaconBehindSound";
 
+        /// <summary>
+        /// Which of the mod's cue sounds a sweep plays for each thing around the player
+        /// (round 111; Slash in a scene): "Tick", "Ping" or "Tock". Left out, the ping.
+        /// </summary>
+        public const string SweepSoundKey = "SweepSound";
+
         /// <summary>Which rendering the mod's sounds get: Library, HeadModel or Stereo (round 111; read when the game starts).</summary>
         public const string SoundRenderingKey = "SoundRendering";
 
@@ -199,6 +205,7 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# LogAttackTiming: true writes a line into the log for each attack of an enemy near you, with its wind-up and swing times.");
             builder.AppendLine("# PathBeacon: true starts with the path beacon on. Ctrl plus M in a scene switches it and writes this line.");
             builder.AppendLine("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound: Tick, Ping or Tock, the sound the path beacon plays.");
+            builder.AppendLine("# SweepSound: Tick, Ping or Tock, the sound a sweep plays for each thing around you (Slash in a scene).");
             builder.AppendLine("# SoundRendering: Library (headphones, the sound library's ear data), HeadModel (headphones, the mod's own) or Stereo (speakers). Read when the game starts.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
             builder.AppendLine("# ArrowTurnStepDegrees, ArrowTurnDegreesPerSecond: how far one press of Left or Right turns you in a scene, and how fast it turns you while held.");

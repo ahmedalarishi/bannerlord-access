@@ -43,6 +43,10 @@ namespace BannerlordAccess.Narration
         private bool _trackedArrivalAnnounced;
         private int _trackedSource;
 
+        // Which source had the thing a sweep asked for last (round 111): a sweep finds
+        // each of its things again as its sound is due, and they are of one category.
+        private int _sweepSource;
+
         public MissionNavigator(
             IScreenReaderService screenReader,
             Func<NavPlayerState?> player,
@@ -351,6 +355,54 @@ namespace BannerlordAccess.Narration
             }
 
             course = new NavCourse(player, target.Id, target.Name, x, y, isLastStretch ? target.Z : player.Z, isLastStretch, arrived);
+            return true;
+        }
+
+        /// <summary>
+        /// What is around the player, for the sweep (round 111, step 3 of the sound
+        /// engine): the things of the category the brackets step through, as they stand
+        /// now, nearest first, with the pose they were read with. The sweep is that list
+        /// made audible, so this is the read a bracket key makes: with no category chosen
+        /// yet it settles on the first, and with nothing to offer it says why ("No
+        /// navigation targets.", "Navigation unavailable.") and answers false. It chooses
+        /// no target and says nothing else.
+        /// </summary>
+        public bool TryReadSurroundings(out NavSurroundings surroundings)
+        {
+            surroundings = default;
+            if (!TryGetContext(out NavPlayerState player, out List<NavTarget> targets))
+            {
+                return false;
+            }
+
+            surroundings = new NavSurroundings(player, _currentCategory ?? string.Empty, targets);
+            return true;
+        }
+
+        /// <summary>
+        /// One thing as it stands now, found by its identity, with the pose now: what a
+        /// sweep asks at the moment a thing's sound is due. One source is asked, the one
+        /// that had the last thing asked for. False when it has left the scene or the
+        /// player cannot be read. It says nothing and changes nothing.
+        /// </summary>
+        public bool TryReadThing(string id, out NavPlayerState player, out NavTarget thing)
+        {
+            thing = null!;
+            NavPlayerState? playerState = ReadPlayerSafely();
+            if (playerState == null)
+            {
+                player = default;
+                return false;
+            }
+
+            player = playerState.Value;
+            NavTarget? found = Find(id, ref _sweepSource);
+            if (found == null)
+            {
+                return false;
+            }
+
+            thing = found;
             return true;
         }
 

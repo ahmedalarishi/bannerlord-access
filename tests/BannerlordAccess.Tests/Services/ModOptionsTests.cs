@@ -84,6 +84,23 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void TheSweepsSoundIsChosenAmongTheModsCueSounds_AndStartsAsThePing()
+        {
+            ModOption option = ModOptions.SweepSound;
+
+            Assert.Equal(ModSettings.SweepSoundKey, option.Key);
+            Assert.Equal("SweepSound", option.Key);
+            Assert.Equal(ModOptions.Sound, option.Section);
+            Assert.False(option.IsSwitch);
+            Assert.True(option.PreviewsSound);
+            Assert.Null(option.TakesEffect); // it holds from the next sweep on
+            Assert.Equal(SurroundSweep.DefaultCue, option.DefaultValue);
+            Assert.Equal(CueSounds.All.Select(cue => cue.Key).OrderBy(name => name), option.Choices.Select(choice => choice.Value).OrderBy(name => name));
+            Assert.Contains("Slash", option.Explanation); // the row says which key starts a sweep
+            Assert.Contains(option, ModOptions.All);
+        }
+
+        [Fact]
         public void TheArrowTurnOptionsAreDegrees_AndStartAsTheKeysAlwaysTurned()
         {
             Assert.Equal(ArrowTurn.DefaultStepDegrees, ModOptions.ArrowTurnStep.DefaultValue);

@@ -133,6 +133,11 @@ namespace BannerlordAccess.Services
             ModSettings.BeaconBehindSoundKey, "Behind sound", Audio.PathBeacon.BehindCue,
             "What the path beacon plays while the path lies behind you.");
 
+        public static readonly ModOption SweepSound = CueChoice(
+            ModSettings.SweepSoundKey, "Sweep sound", SurroundSweep.DefaultCue,
+            "What a sweep plays for each thing around you. Slash in a scene starts a sweep of the list the brackets step through: "
+            + "first what is ahead of you and beside you, from left to right, then after a pause what is behind you. A line with the count follows.");
+
         public static readonly ModOption SoundRendering = Choice(
             ModSettings.SoundRenderingKey, Sound, "Sound rendering",
             "How the mod's sounds are placed around you. The sound library's ear data is the most lifelike. "
@@ -181,7 +186,7 @@ namespace BannerlordAccess.Services
         /// <summary>Every option, in the order of the options screen.</summary>
         public static readonly IReadOnlyList<ModOption> All = new[]
         {
-            PathBeacon, BeaconOnCourseSound, BeaconOffCourseSound, BeaconBehindSound, SoundRendering,
+            PathBeacon, BeaconOnCourseSound, BeaconOffCourseSound, BeaconBehindSound, SweepSound, SoundRendering,
             StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
             BoardGameRepeatsMoves,
             AttackTimingLog,

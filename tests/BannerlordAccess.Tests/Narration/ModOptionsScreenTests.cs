@@ -408,8 +408,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal($"On course sound: tick, 3 of {total}", read[2]);
             Assert.Equal($"Off course sound: tick, 4 of {total}", read[3]);
             Assert.Equal($"Behind sound: knock, 5 of {total}", read[4]);
-            Assert.Equal($"Sound rendering: headphones, the sound library's ear data, 6 of {total}", read[5]);
-            Assert.Equal($"Scenes, heading, 7 of {total}", read[6]);
+            Assert.Equal($"Sweep sound: ping, 6 of {total}", read[5]);
+            Assert.Equal($"Sound rendering: headphones, the sound library's ear data, 7 of {total}", read[6]);
+            Assert.Equal($"Scenes, heading, 8 of {total}", read[7]);
             Assert.Equal($"Close, {total} of {total}", read.Last());
             Assert.Equal(ModOptions.Sections.Count, read.Count(line => line.Contains(", heading,")));
         }

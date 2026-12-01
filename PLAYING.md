@@ -191,6 +191,7 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 - Ctrl plus M: the path beacon, a sound that plays where the path leads. It is off until you switch it on, and it has its own section: "Sound cues: the path beacon".
 - Equals, the key just left of Backspace: track the chosen target. The tracked target is your destination: the path beacon leads to it and to nothing else, so you can go on browsing the list with the brackets without the beacon jumping about. You hear "Tracking Tavern, door." Equals on another target moves the tracking there; Equals on the tracked target stops it: "Tracking stopped." "Reached" is said for the tracked target also while the brackets are on something else. With nothing chosen it says "Choose a target with the brackets first."
 - Shift plus Equals: choose the tracked target again and read its line, as if the brackets had landed on it. M, Comma, Period and F act on the chosen target, so this is the way back to your destination after browsing. With nothing tracked it says "Nothing is tracked."; if the tracked person or thing has moved out of the range the lists cover, "The tracked target is out of range."
+- Slash: a sweep of what is around you, as sound. It plays one sound for each thing of the list the brackets step through, from where that thing is, and then says how many there are. It has its own section: "Sound cues: the sweep".
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming. A person is faced at the chest, not at the ground under their feet, and the "aim N degrees up" or "down" of the line you hear while choosing is the aim to that same point. For talking this changes nothing: F acts on the person you chose wherever you look. Against an enemy it means that Comma puts your view on their body.
 - Period: repeat the current directions from where you stand now, without turning. If your aim is off the target's line vertically, it also says how far to tilt, for example "aim 3 degrees up".
 - On horseback every direction you hear counts from where your horse is heading, not from where you look: "Tavern, door, left, 40 degrees" means steer left. The path beacon counts from the horse too, so the words and the sound agree. Looking is a thing of its own on a horse: Comma turns your view to the target and leaves the horse as it heads, and "aim 3 degrees up" is about your view. (Until the end of November 2026 a rider's directions counted from the view, which could point anywhere after mounting.)
@@ -1061,6 +1062,8 @@ The options, section by section:
   - On course sound, Off course sound, Behind sound: which of the mod's three cue
     sounds the path beacon plays for each: the tick, the ping or the knock. They start
     as tick, tick and knock.
+  - Sweep sound: which of the three a sweep plays for each thing around you (Slash in
+    a scene). It starts as the ping.
   - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
     sound library's ear data" is the most lifelike, and what the mod started with.
     "Headphones, the mod's own head model" is simpler: left and right differ more when
@@ -1127,8 +1130,10 @@ Good to know:
 - Use wired headphones. Bluetooth headphones add a delay that is too long for what the
   cues will be used for.
 - The sound library is OpenAL Soft. It is loaded only when you press F11, open the
-  hearing quiz, switch the path beacon on or choose a sound on the options screen; a
-  player who never asks for sound never has it in the game.
+  hearing quiz, switch the path beacon on, start a sweep or choose a sound on the
+  options screen; a player who never asks for sound never has it in the game.
+- While the two ticks of the check play, the path beacon rests, so a tick you hear
+  then is the check's.
 
 ## Sound cues: the path beacon
 
@@ -1178,6 +1183,44 @@ you switch it on. Wear headphones.
   begin to say "behind you".
 - The beacon does not depend on the game's volume sliders. A volume of its own will
   come to the mod's options screen.
+
+## Sound cues: the sweep
+
+The sweep lets you hear what is around you in a few seconds. Wear headphones.
+
+- **Slash** in a scene starts it. It plays the things of the list the brackets step
+  through: the category you chose with Shift plus the brackets (enemies, people,
+  seats, doors, items, horses), or the first category when you have not chosen yet.
+- **One sound for each thing, one after another**, each from where that thing is, five
+  a second.
+  - First what is ahead of you and beside you, **from left to right**.
+  - Then, after a short pause, what is **behind you**, from left to right again.
+    Behind is what the spoken directions call "behind you".
+- **What each sound says.** Where it comes from is where the thing is. A nearer thing
+  is higher and louder. A thing behind you is the duller sound. A thing well above you
+  glides upward, one below you downward. These are the signs every sound of the mod
+  has.
+- **Then one line is spoken**: the category, how many there are, and how many of them
+  are behind you. "Neutral: 7 targets, 3 of them behind you." "Hostile: 2 targets,
+  both behind you." "Items: 4 targets."
+- **Only the nearest twelve are played.** With more around, the line says so:
+  "Neutral: the nearest 12 of 23 targets, 4 of them behind you."
+- **For names and distances, use the brackets afterwards.** They step through the very
+  list you just heard, nearest first.
+- **Slash again** starts the sweep over, from a fresh look.
+- **Each sound is placed at the moment it plays.** If you turn while the sweep runs,
+  or a person walks on, each sound still comes from where its thing is then.
+- **The path beacon rests while a sweep plays**, and ticks again when the line is
+  said.
+- **The first sweep of a session opens the sound output**, which takes about a second;
+  the sweep starts when it is there. If the output is not there within four seconds,
+  or cannot open, you get the line without the sounds.
+- The sweep's sound is the ping. "Sweep sound" on the options screen (Ctrl plus F11)
+  changes it.
+- It ends without a word when a menu, a dialog or a conversation opens.
+- On a horse, left and right count from where the horse heads, as every direction
+  does.
+- With nothing in the scene it says "No navigation targets.", as the brackets do.
 
 ## Sound cues: the hearing quiz
 
@@ -1376,8 +1419,9 @@ Everything else in this guide has been played through and confirmed.
   pawn).
 - The banner editor announces itself but its design controls are not narrated; Enter
   accepts the default banner.
-- Sound cues beyond the path beacon: what is around you, what is in the way, and
-  warnings for attacks. They are the next steps of the sound work.
+- Sound cues beyond the path beacon and the sweep: things around you that sound by
+  themselves as you move, what is in the way, and warnings for attacks. They are the
+  next steps of the sound work.
 - More rows for the mod's options screen: the path beacon's own volume, how wide "on
   course" is, and a balance between the two ears.
 - On the campaign start screen, typing a world seed (it can be randomized with Space).

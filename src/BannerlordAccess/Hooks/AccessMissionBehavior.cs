@@ -110,16 +110,25 @@ namespace BannerlordAccess.Hooks
         private DateTime _courseCostLoggedAt = DateTime.UtcNow;
         private static readonly TimeSpan CourseCostLogEvery = TimeSpan.FromMinutes(1);
 
+        // The sweep (round 111): one for the whole game, handed to each mission.
+        private readonly SurroundSweep? _sweep;
+        private readonly Func<SweepScene?> _readSweepScene;
+        private readonly Func<string, SweepSighting?> _readSweepThing;
+
         /// <param name="logAttackTiming">True writes a line into the log for each attack of an enemy near the player (settings.txt, LogAttackTiming).</param>
         /// <param name="beacon">The path beacon, or none.</param>
         /// <param name="firstPersonStart">The session's rule for starting in first person; it was told that this scene begins.</param>
         /// <param name="startInFirstPerson">The option StartInFirstPerson, as it is now.</param>
         /// <param name="arrowTurn">How far and how fast Left and Right turn the player: the options' two rows, read at every press.</param>
+        /// <param name="sweep">The sweep of what is around the player, or none.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, Func<bool> narrationContextActive, bool logAttackTiming = false,
             PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
-            ArrowTurn? arrowTurn = null)
+            ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null)
         {
+            _sweep = sweep;
+            _readSweepScene = ReadSweepScene;
+            _readSweepThing = ReadSweepThing;
             _arrowTurn = arrowTurn ?? new ArrowTurn();
             _orderPanel = new OrderPanelNarrator(
                 screenReader, log, () => SubModule.Coordinator?.TryGetOverlayViewModel(KnownScreens.OrdersOverlayName) as MissionOrderVM);
@@ -204,6 +213,7 @@ namespace BannerlordAccess.Hooks
                 if (Agent.Main == null || !Agent.Main.IsActive())
                 {
                     _beacon?.Silence();
+                    _sweep?.Stop();
                     _orderPanel.Forget();
                     AnnounceDeadKeyPresses();
                     return;
@@ -236,6 +246,9 @@ namespace BannerlordAccess.Hooks
                     navigator.Tick();
                 }
 
+                // The sweep before the beacon: on the frame a sweep begins, it has the
+                // stage already when the beacon asks whether it may sound.
+                TickSweep();
                 TickBeacon(navigator);
             }
             catch (Exception exception)
@@ -282,6 +295,69 @@ namespace BannerlordAccess.Hooks
             {
                 LogCourseCost();
             }
+        }
+
+        /// <summary>
+        /// The sweep's frame (round 111, step 3 of the sound engine). A sweep plays with
+        /// the keys in the scene's hands and no conversation under way; anything else
+        /// ends it without a word. A paused game does not come here at all, and a sweep
+        /// that was under way then drops itself when the game comes back.
+        /// </summary>
+        private void TickSweep()
+        {
+            SurroundSweep? sweep = _sweep;
+            if (sweep == null || !sweep.IsRunning)
+            {
+                return;
+            }
+
+            if (_narrationContextActive() || Mission?.Mode == MissionMode.Conversation)
+            {
+                sweep.Stop();
+                return;
+            }
+
+            sweep.Tick();
+        }
+
+        /// <summary>
+        /// What is around the player, for a sweep that begins: the things of the list the
+        /// brackets step through, as the navigator reads them now. With nothing to offer
+        /// the navigator has said why.
+        /// </summary>
+        private SweepScene? ReadSweepScene()
+        {
+            MissionNavigator? navigator = _navigator;
+            if (navigator == null || !navigator.TryReadSurroundings(out NavSurroundings around))
+            {
+                return null;
+            }
+
+            var things = new List<SweepThing>(around.Things.Count);
+            foreach (NavTarget thing in around.Things)
+            {
+                things.Add(new SweepThing(thing.Id, thing.X, thing.Y, thing.Z));
+            }
+
+            return new SweepScene(around.Category, ListenerOf(around.Player), things);
+        }
+
+        /// <summary>One thing of a sweep as it stands at the moment its sound is due, or null when it has left.</summary>
+        private SweepSighting? ReadSweepThing(string id)
+        {
+            MissionNavigator? navigator = _navigator;
+            if (navigator == null || !navigator.TryReadThing(id, out NavPlayerState player, out NavTarget thing))
+            {
+                return null;
+            }
+
+            return new SweepSighting(ListenerOf(player), new SweepThing(thing.Id, thing.X, thing.Y, thing.Z));
+        }
+
+        /// <summary>The player as the mod's sounds hear for them: where they stand, and where their movement goes (a rider's horse).</summary>
+        private static ListenerPose ListenerOf(in NavPlayerState player)
+        {
+            return new ListenerPose(player.X, player.Y, player.Z, player.HeadingX, player.HeadingY);
         }
 
         /// <summary>
@@ -765,6 +841,7 @@ namespace BannerlordAccess.Hooks
 
             RiderSteering.Reset();
             _beacon?.Silence();
+            _sweep?.Stop();
             LogCourseCost();
             UnsubscribeWieldChanges();
             base.OnRemoveBehavior();
@@ -789,6 +866,7 @@ namespace BannerlordAccess.Hooks
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Comma)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Equals)
+                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.B)
                 || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Q)
@@ -1043,6 +1121,15 @@ namespace BannerlordAccess.Hooks
                 }
 
                 NoteBracketListUsed(navigator);
+            }
+            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash))
+            {
+                // The sweep (round 111, step 3 of the sound engine): what is around the
+                // player, as sound. Slash is bound by nothing in the game (v1.5.7: every
+                // hotkey category and every raw key read in the decompiled assemblies);
+                // the mod's own use of it, panel focus, needs a screen that has the keys,
+                // and this is polled only while none has.
+                _sweep?.Start(_readSweepScene, _readSweepThing);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P))
             {
@@ -1600,7 +1687,7 @@ namespace BannerlordAccess.Hooks
                 _screenReader.Announce(
                     "Navigation available. Brackets cycle targets. Shift brackets, categories. "
                     + "M snaps you onto the walking path. Comma faces the target directly. "
-                    + "Period repeats the directions. Arrows turn the view. "
+                    + "Period repeats the directions. Slash plays what is around you. Arrows turn the view. "
                     + "P picks up. B wields next weapon. Q reads equipment.",
                     AnnouncementPriority.High);
             }
