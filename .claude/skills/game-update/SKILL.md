@@ -21,7 +21,7 @@ The method is in `docs/BUILDING.md`, under "After a game update". That is its on
 
 ## Afterwards
 
-- The game's version in `docs/STATUS.md`, in `docs/BUILDING.md` under "What you need", and in the pinned `GameVersion` of `Directory.Build.props` say the same thing.
+- The game's version is pinned as `GameVersion` in `Directory.Build.props`. The status, the build guide, the front page and the manual each name it; a test names every one that did not follow the pin.
 - What the update added and the mod does not cover yet goes into `docs/BACKLOG.md`.
 - Every screen that was mended goes into `docs/FIELD-TESTS.md`: an offline test cannot show that the game still behaves as its code reads.
 - Deploy, run the smoke start, and read the first lines of the log.

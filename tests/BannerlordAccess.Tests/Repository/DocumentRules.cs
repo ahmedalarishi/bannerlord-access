@@ -71,6 +71,9 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly Regex Record = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+\.md$");
         private static readonly Regex RoundMaterial = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+/");
         private static readonly Regex Import = new Regex(@"^@(\S+)[ \t]*$", RegexOptions.Multiline);
+        private static readonly Regex PinnedVersion = new Regex(@"<GameVersion>(\d+\.\d+\.\d+\.\d+)</GameVersion>");
+        private static readonly Regex NamedGameVersion = new Regex(@"Mount and Blade II: Bannerlord,? (?:v|version )(\d+\.\d+\.\d+)");
+        private static readonly Regex NamedChangeset = new Regex(@"changeset (\d+)");
         private static readonly Regex TypeDeclaration = new Regex(
             @"^[ \t]*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|ref)[ \t]+)*(?:class|interface|enum|struct|record)[ \t]+(?<name>\w+)",
             RegexOptions.Multiline);
@@ -319,6 +322,45 @@ namespace BannerlordAccess.Tests.Repository
             return said
                 ? null
                 : $"{name} does not say what it is. Put a /// <summary> right above the type {type.Groups["name"].Value}.";
+        }
+
+        /// <summary>The game version that the build settings pin, such as "1.5.7.125802": version, then changeset. Null when they pin none.</summary>
+        public static string? PinnedGameVersion(string buildSettings)
+        {
+            Match match = PinnedVersion.Match(buildSettings);
+            return match.Success ? match.Groups[1].Value : null;
+        }
+
+        /// <summary>
+        /// What is wrong with how a document names the version of the game that the mod is
+        /// built for, held against the pinned one. A document has to name it once at least,
+        /// with the game's full name before it, and must not name another one that way.
+        /// A changeset, where a document gives one, has to be the pinned one too.
+        /// </summary>
+        public static IReadOnlyList<string> ProblemsOfGameVersion(string name, string text, string pinned)
+        {
+            var problems = new List<string>();
+            int lastDot = pinned.LastIndexOf('.');
+            string version = pinned.Substring(0, lastDot);
+            string changeset = pinned.Substring(lastDot + 1);
+
+            MatchCollection named = NamedGameVersion.Matches(text);
+            if (named.Count == 0)
+            {
+                problems.Add($"{name} does not say which version of the game the mod is built for. It should name \"Mount and Blade II: Bannerlord v{version}\".");
+            }
+
+            foreach (string other in named.Cast<Match>().Select(match => match.Groups[1].Value).Where(found => found != version).Distinct())
+            {
+                problems.Add($"{name} names Bannerlord v{other}, and the build is pinned to v{version} in Directory.Build.props.");
+            }
+
+            foreach (string other in NamedChangeset.Matches(text).Cast<Match>().Select(match => match.Groups[1].Value).Where(found => found != changeset).Distinct())
+            {
+                problems.Add($"{name} names changeset {other}, and the build is pinned to changeset {changeset} in Directory.Build.props.");
+            }
+
+            return problems;
         }
 
         /// <summary>The files a text pulls in: each line that is an at sign and a path, and nothing else.</summary>
