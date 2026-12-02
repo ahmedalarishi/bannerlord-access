@@ -2,7 +2,20 @@
 
 A screen-reader accessibility mod for Mount and Blade II: Bannerlord on Windows (Steam). It speaks through NVDA, JAWS, and other screen readers via Tolk, with a Windows SAPI voice as the fallback when no screen reader is running.
 
-This guide covers everything the mod can do today and how to play with it. The project is in active development, and the playable surface is already wide: menus and options, full character creation including complete appearance customization with named colors, the campaign map with keyboard travel (towns, villages, parties, hideouts, and your quests' own targets), direct party steering, and a lookup that speaks the terrain as you pan the camera, with zoom and a keyboard map click, random travel events, conversations everywhere including party encounters and persuasion with its odds, settlement menus with a stats-and-people panel, full trading with buying, selling, filters, equipping, spoken item stats, price cues and trade rumors, bartering, recruitment, troop upgrades and prisoner recruitment on the party screen, the crew choice before a hideout assault, the save screens, the quest journal, the clan screen with management actions and party roles, the character sheet with perk choices, the kingdom screen with elections, the full encyclopedia with typed search and bookmarks, typing with echo in every text dialog, walking through towns and dungeons with turn-by-turn path guidance along the game's own walkable routes and quest markers as navigation targets, a chooser for what the F key acts on among the people, seats and doors around you, tavern board games, tournaments, the full training field, field battles with troop orders and a pre-battle deployment screen, personal melee and ranged combat on letters or the numpad, the battle scoreboard, automatic reading of the game's news banners and message log, the event log to read those messages back, a spoken mode when a weapon switches between its two uses, and a spoken "Loading." while the game loads. What is not done yet is listed at the end of this guide.
+This guide says how to play with it. If you are new, read "Your first hour" and come back for the rest when you need it. Every section stands by itself, and the last one lists every key by where you are.
+
+## Your first hour
+
+1. **Install and start.** The Setup section has the steps. When the game starts you hear "Bannerlord Access ready.", then "Main menu".
+2. **Menus.** Down and Up move, Enter activates, Escape goes back. Home reads the screen's own text, End jumps to the last row. Every screen in the game works this way; "Menus and screens" has the details.
+3. **One setting first.** Set the game's block assist, as "Recommended game setting for combat" says. Fighting by ear is built around it.
+4. **Start a game.** Campaign starts the story, which begins on a training field. Sandbox starts without the story. While you create your character, Space chooses an option and reads what it gives you, Enter continues, and Escape goes back a step.
+5. **Your first scene.** The left and right bracket step through the things you can walk to, nearest first. M turns you onto the path to the chosen one; walk with W. Period repeats the directions. F acts on what is in front of you. "The training field" walks you through that first scene.
+6. **The campaign map.** The brackets step through destinations, G travels to the chosen one, and Space starts and stops time. F1 to F4 read the date, your party, where you are, and your character.
+7. **A town.** Its menu is a list like any other. Slash moves to the panel with the town's numbers and its people. Inside a town you walk as on the training field.
+8. **When you are lost.** Ctrl plus O reads the objective or hint that is showing. T opens the game's event log, where every message can be read again. "Troubleshooting" says what to do when the mod is silent.
+
+Sound cues are an extra, and they are off until you switch them on. "The mod's options" and the sections on sound say how.
 
 ## Setup
 
