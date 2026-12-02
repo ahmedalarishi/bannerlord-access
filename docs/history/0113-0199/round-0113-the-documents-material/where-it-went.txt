@@ -318,7 +318,7 @@ log skill field-report | came up over the options screen
 log skill field-report | Option changed on the options screen
 log skill field-report | Switched to first person
 log skill field-report | Turning the horse toward
-log skill field-report | Hearing quiz round done
+log skill field-report | Hearing quiz round
 log skill field-report | Hearing quiz table
 log skill field-report | Message log line left unspoken
 log skill field-report | F acts on the bracket target

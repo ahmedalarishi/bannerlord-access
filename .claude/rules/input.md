@@ -1,0 +1,30 @@
+---
+paths:
+  - "src/BannerlordAccess/Input/**"
+  - "tests/BannerlordAccess.Tests/Input/**"
+---
+
+# Rules for keys
+
+## Before a new key, or a key that moves
+
+- Read `docs/KEYS.md`: what the game itself does with the key, where the player is. Read `docs/DECISIONS.md`, under "Keys": what the owner has ruled.
+- A new key and a moved key are the owner's to decide. Ask with the question dialog, with one proposal first.
+- Every key change goes into the manual, `PLAYING.md`, with the feature.
+
+## How keys behave here
+
+- The mod reads keys raw, whoever has the keyboard, and never consumes one. A key the game also reads acts twice.
+- The game's hotkeys take no notice of Shift, Ctrl or Alt. "Shift plus a key of the game" is not a free key.
+- The game reads some keys when they come up. A key of the mod that gives the keyboard back to the game acts at key-up, on what it went down on, or its release lands in the game.
+- A key that is also a typed letter does nothing at all where it has no meaning, speech included. H is the heading key and the letter h of every name field.
+- Typing survives through real focus on the game's own text field, taken one tick after the key that opens it, so that key does not type itself.
+- Silence after a key means the game refused it. The mod cannot swallow a key.
+
+## Tests first
+
+A key table takes the input seam and the location seam, so it runs under the tests. Write the failing gesture first, with `FakeInputSource`, in the table's own test class under `tests/BannerlordAccess.Tests/Input`.
+
+The keys of a scene are still read in `Hooks/AccessMissionBehavior.cs`, around the seam. A key table for scenes is step 6 of `docs/PLAN-2026-12.md`.
+
+Check word of this file: thimble.

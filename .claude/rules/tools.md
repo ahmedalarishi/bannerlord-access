@@ -1,0 +1,36 @@
+---
+paths:
+  - "tools/**"
+---
+
+# Rules for the tool scripts
+
+`docs/BUILDING.md` says what each script does and how it is used. These are the rules for changing one, and for running them.
+
+## Writing a script
+
+- A PowerShell script holds nothing outside ASCII; a test holds every script to that. Windows PowerShell reads a script without a byte order mark in the machine's own code page.
+- No folder of one machine is written into a script. The game is found through `tools/Find-Bannerlord.ps1`, the way the setup program finds it.
+- A script that holds backslashes or quotes is written as a file. Passed through a shell here-document, its backslashes are eaten.
+- A script that edits files reads both kinds of line end, and checks every file it will change before it writes the first.
+- The developer scripts in `tools/dev` take their paths as arguments and print their usage when started without any.
+
+## Running them
+
+- Never cut a script's output short while it runs. `Select-Object -First` stops the script as soon as it has its lines; a deploy stopped that way left the old program in the game without a word. Collect the output first, then pick lines.
+- `tools/deploy.ps1` is the only thing that writes into the game's folder. It fails while the game runs.
+- A check start goes through `tools/smoke-start.ps1`, which closes the game through its window. Copy the owner's two logs aside first.
+- `tools/dev/break-on-purpose.py` works only in a scratch clone.
+
+## Private things
+
+- `tools/privacy-scan.ps1` runs before every push, and with `-Built dist` before a release. It reads and reports; it changes nothing.
+- A finding is told to the owner before anything is done about it.
+- A private value is never written into a file, a commit message, a test or a record. Say what kind of thing it is and where it stands.
+- A scrub or any rewrite of the history happens in a scratch copy, with a backup of the original, and reaches the real repository only on the owner's word.
+
+## Downloads
+
+A file from elsewhere needs the owner's permission first, with its name, its source and its size. It is checked before it is loaded: its checksum, and what it needs from Windows.
+
+Check word of this file: trowel.

@@ -1,0 +1,65 @@
+---
+name: field-report
+description: Handle the owner's notes after they played with the mod. Read the session's logs first, hold every note against them, find root causes, and answer under their numbers. Use whenever the owner reports how something behaved in the game.
+---
+
+# Handling a field report
+
+## First, before anything starts the game
+
+Copy the two logs aside. They are in the game's folder under `Modules\BannerlordAccess\Logs`: `BannerlordAccess.log` and `BannerlordAccess.prev.log`. The mod keeps two sessions, and a check start is a session.
+
+## Then
+
+1. Read the log's first lines: which build ran, on which runtime. A note written from memory may be about an older build than the newest.
+2. Count the warnings and errors. A clean session has none.
+3. For each note, find its moment in the log. The owner's report is usually right: when a note and the code disagree, look for the fault in the code first.
+4. Find the cause before changing anything. A cause that lies in the game is verified in the game's own code: the skill `game-research`.
+5. Nothing is verified by silence. What the notes do not mention has not been tested and stays on `docs/FIELD-TESTS.md`. An item leaves that list when the owner confirms it or the log shows it; say in the round's record which of the two it was.
+6. Go through the last heading of `docs/FIELD-TESTS.md`: the things that are watched for in every log.
+7. A choice that needs the owner's opinion is asked in this same round, with the question dialog, one proposal first.
+8. The notes go into the round's record in your own words: one or two lines an item, never pasted.
+
+## Lines worth knowing in the log
+
+Every one of these is written by the mod. The words in angle brackets change.
+
+What was said and done:
+
+- `Spoke [<priority>]: <text>`: every line the mod spoke.
+- `Activated '<screen>' row: <text>`: every row that was activated.
+- `No descriptor for <type> (movie '<name>')`: a screen of the game that the mod does not know.
+- `Message log line left unspoken`: a line of the game's message log that the mod kept quiet, because a screen says it itself or because it is the fleet key's refusal in a scene.
+- `Enter came up over another screen than it went down on; nothing activated.`
+- `Control key pressed.` and `Space pressed: ctrl=<bool>, shift=<bool>`: what the game reported for the modifier keys.
+- `Clan lists at open: <counts>`: how many entries each list of the clan screen had. It tells missing content from a failed read.
+- `Board game move committed to <square>.`
+- `Formation readout suppressed: a screen owns the keyboard.`
+
+In a scene:
+
+- `F acts on the bracket target: <name>` or `F acts on the chosen interactable: <name>`: which of the two lists the F key followed.
+- `Interaction focus handed to the game's F: <name>`, also with "from the seat": the choice was given to the game. `Object used: <kind>` or `Object released: <kind>` right after it shows that the game acted.
+- `Sitting via F on <name> at <meters> m.`: the sit without aiming.
+- `Player mounted: <name>` and `Player dismounted`.
+- `Character '<name>' has no words for what they do: ...` and `has an unworded behavior`: add the words from that line, with a test.
+- `Tracking <name> (<id>).` and `Tracking stopped (<name>).`
+- `Turning the horse toward (<x>, <y>).` and `Horse turn ended: <how>`.
+- `Switched to first person at the start of the session's first scene`.
+
+Sound:
+
+- `Sound output: device ..., library ..., <rendering>, ... opened in <n> ms`: what the device is and how it renders.
+- `Path beacon: <state>, the path <where>, <meters> m.`: written when the beacon changes what it sounds, never at every sound.
+- `Path beacon course reads in the last minute or less: ...`: what reading the course cost.
+- `Path beacon sounds: <cue> on course, <cue> off course, <cue> behind.`
+- `Sweep of '<category>': <n> of <m> targets, <k> of them behind.`: each sweep that played.
+- `Hearing quiz round <n> done (sound <cue>): ...` and `Hearing quiz table: ...`, one line for each direction with what it was heard as.
+- `Attack timing: ...`: only with the timing log switched on. `docs/COMBAT-TIMING.md` says how to read it.
+
+A screen of the mod's own:
+
+- `The keyboard is taken from the game's layer '<name>' ...` and `The keyboard is given back; the game's layer '<name>' has it.` stand around every opening. The two layers should be the same one.
+- `The keyboard could not be taken: ...`: a dialog of the game was up.
+- `Something of the game's came up over the options screen`: the game brought up a screen of its own, and the mod's closed.
+- `Option changed on the options screen: <key>=<value>.`

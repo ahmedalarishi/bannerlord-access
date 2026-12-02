@@ -1,0 +1,32 @@
+---
+paths:
+  - "tests/**"
+---
+
+# Rules for tests
+
+## Red, then green
+
+- A test is seen failing before the code that makes it pass.
+- A check that cannot fail protects nothing. Each new rule is broken on purpose once, and its tests have to fail. That run happens in a scratch clone, with `tools/dev/break-on-purpose.py`, and never in the real folder: a run that is cut off must not leave a broken rule in the source.
+- A break has to compile, and it has to change what the code does. A break that leaves a field unread does not compile here; a break that changes nothing proves nothing.
+- A test that is not caught: ask first whether the code it broke is needed, then whether the test asserts after each step.
+- After a build error, a run with `--no-build` answers for the last build that worked. Build first, then believe.
+
+## What a test may use
+
+- The tests run offline: no game process, and no assembly of the game loaded to run. The game's reference assemblies are read as metadata only, by the contract test.
+- A fake stands for a seam and lives in `tests/BannerlordAccess.Tests/Fakes`. A fake of a view model carries the game's own member names, so the real reflection code runs over it.
+- A test that reads a file of the repository finds the root with `GitRepository.FindRoot(AppContext.BaseDirectory)`.
+- A public test method cannot take a type that is not public: write a theory's cases as words or numbers.
+- No blocking wait on a task: the analyzer refuses it. Use a plain thread with a time limit.
+
+## The guards over the repository
+
+`tests/BannerlordAccess.Tests/Repository` holds the guards over the documents, the history folder, the tool scripts and the source files' opening comments. The licenses and bundled libraries are guarded under `Services`, private things under `PrivacyScan`. When a guard fails, mend what it found. A guard is loosened only with a reason written beside the number.
+
+## Numbers
+
+A number in a commit message or a record is counted, never estimated: run the count and copy it.
+
+Check word of this file: plumb.

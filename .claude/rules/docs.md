@@ -1,0 +1,53 @@
+---
+paths:
+  - "docs/*.md"
+  - "README.md"
+  - "PLAYING.md"
+  - "CLAUDE.md"
+  - ".claude/**"
+---
+
+# Rules for documents
+
+## How to write here
+
+The project's documents are written for a screen reader as well as for the eye. So:
+
+- Headings, short lists, short sentences, the point first.
+- No tables. No long dashes. No line over 600 characters: a search returns whole lines.
+- A file or folder named in backticks has to exist; a test checks it.
+
+## One purpose each, and one home for each fact
+
+- `docs/STATUS.md`: where things stand. Replaced at the end of a round, never added to.
+- `docs/FIELD-TESTS.md`: what awaits a test in the game, by where the player is.
+- `docs/OPEN-QUESTIONS.md`: what awaits the owner's word.
+- `docs/DECISIONS.md`: what the owner has ruled, and what was measured and decided against.
+- `docs/BACKLOG.md`: what could be built.
+- `docs/KEYS.md`: what the game does with each key.
+- `docs/SOUND-ENGINE.md`: the sound plan as it stands.
+- `docs/CODE-MAP.md`: where to look in the code.
+- `docs/BUILDING.md`: building, testing, deploying, releasing, for a person.
+- `PLAYING.md`: the player's manual. `README.md`: the front page.
+
+A fact stands in one of them, and the others point to it. A procedure that a person also performs stands in the build guide, and its skill points there.
+
+## Sizes
+
+A document's size follows from its use, and a test holds the limits: 20,000 characters for the three the owner reads (status, field tests, open questions), 40,000 for the others, 4,000 for a rule file. `CLAUDE.md` with the status stays under 200 lines. The manual has no limit: it is searched by its headings.
+
+A document that has outgrown its limit is split by purpose. A tracked item is never trimmed to make room.
+
+## What must not be lost, and what must not be written
+
+- An item leaves the field tests only when the owner confirms it or a log shows it. Nothing is verified by silence.
+- An open question leaves when it is answered, and its answer goes into the decisions.
+- The owner's notes go into the repository in the assistant's own words, one or two lines an item. Never pasted, never quoted word for word.
+- Nothing about the owner as a person, about how they play, or about this machine. No clock times of play sessions.
+- A private value is never written. Say what kind of thing it is and where it stands.
+
+## The manual
+
+Every change of a key or of what the player hears goes into `PLAYING.md` in the same round, with the feature. It says what the player does and hears, never how the code does it.
+
+Check word of this file: ledger.

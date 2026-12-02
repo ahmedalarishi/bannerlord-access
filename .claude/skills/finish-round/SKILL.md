@@ -1,0 +1,49 @@
+---
+name: finish-round
+description: Close a round of work on Bannerlord Access. The checks, the documents, the commits, the round's record, the push and the reply to the owner. Use when a round's work is done, and before any push.
+---
+
+# Finishing a round
+
+A round is one set of the owner's notes. Its number is the next one after the newest record under `docs/history`.
+
+## 1. Check the work
+
+1. `dotnet test`: the whole suite passes.
+2. Each new rule was seen failing first. A rule in code was also broken on purpose once, in a scratch clone (`tools/dev/break-on-purpose.py`).
+3. If the mod's code changed: copy the owner's two logs aside, run `tools/deploy.ps1`, then `tools/smoke-start.ps1`. Never end the game by force.
+
+## 2. Bring the documents up to date
+
+Only the ones this round touched:
+
+- `PLAYING.md`: every change of a key or of what the player hears.
+- `docs/FIELD-TESTS.md`: a new item for each thing that awaits its first check in the game, under the place where it can be tested. An item has a short id, what to do, the words to expect, and a "Log:" line where the ear cannot tell. Take out only what the owner confirmed or a log showed.
+- `docs/OPEN-QUESTIONS.md`: what awaits the owner's word. `docs/DECISIONS.md`: what they ruled in this round.
+- `docs/BACKLOG.md`, `docs/KEYS.md`, `docs/SOUND-ENGINE.md`, `docs/CODE-MAP.md`, `docs/BUILDING.md`: where the round changed their subject.
+- `docs/STATUS.md`: written anew. It is replaced, never added to.
+
+## 3. The commits
+
+- One commit for each concern. Each message begins "Round N:" and ends with the co-author line.
+- One file that carries two concerns is staged piece by piece: `tools/dev/stage-by-hunk.py`.
+- The round's record is its own commit, and the last.
+
+## 4. The record
+
+`docs/history/<hundred>/round-NNNN-short-title.md`, first line "# Round N: title", and one line in that folder's `README.md`, newest first. The rule file for the history folder says what a record holds. In short: the owner's notes in your own words, never pasted; what was decided and why; what was verified and how, and what was not; measurements; pointers.
+
+## 5. Before the push
+
+1. Build and test each commit by itself: `python tools/dev/check-each-commit.py <scratch folder> <commit> ...`.
+2. Compare the commits with each other: `tools/compare-commits.ps1`.
+3. Look for private things: `tools/privacy-scan.ps1`. A finding is told to the owner before anything is done about it.
+4. Push.
+
+## 6. The reply to the owner
+
+- Under their own numbers, in their order.
+- For each: what was done, what was verified and how, and what could not be verified here.
+- What now awaits them in the game, by the ids of the field-test list.
+- A choice that needs their opinion is asked with the question dialog, one proposal first. Never "this or that?" in running text.
+- Short sentences, headings, lists. No tables.

@@ -30,12 +30,9 @@ In `Audio/CueSounds.cs`: the ping (bright, bell-like), the knock (low and dry), 
 
 ## Rules for every sound system
 
-- A sound is placed from a read of the game made at the moment it plays. Nothing remembered goes into a sound.
-- A system asks the director before it sounds, with its rank: a warning, before what the player asked for, before standing guidance. A hold on the stage ends by itself.
-- A number the player's ear may change is a named constant at the top of its class, and a candidate for the options screen.
-- The sound output opens away from the game's thread. A game that stops ticking has its sound paused.
-- Tests measure sound: rendered through the real library into memory and compared ear against ear. A test's rule is broken on purpose once.
-- A listening test for the owner is one question for each file, with the values spoken inside the file. A scene may test its listener: it plays without saying what comes, and says it afterwards.
+They stand in `.claude/rules/sound.md`, which is read before any file of the sound engine is changed. In short: a sound is placed from a read of the game made as it plays; a system asks the director before it sounds; a number the ear may change is a named constant; the device opens away from the game's thread; tests measure sound through the real library.
+
+A listening test for the owner is one question for each file, with the values spoken inside the file. A scene may test its listener: it plays without saying what comes, and says it afterwards. The steps are in the skill `listening-test`.
 
 ## The steps
 
