@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
 Builds the mod and copies it into the Bannerlord install.
-This script is the ONLY thing that ever writes into the Steam install —
+This script is the ONLY thing that ever writes into the Steam install:
 the game folder is a deploy target, never a source of truth.
 #>
 param(

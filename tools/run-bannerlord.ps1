@@ -15,7 +15,7 @@ $GameDir = Resolve-BannerlordFolder $GameDir
 $exe = Join-Path $GameDir "bin\Win64_Shipping_Client\Bannerlord.exe"
 
 # Load order: Harmony FIRST (the BUTR convention its module enforces with a
-# load-order warning — it must load before anything it may patch), then the
+# load-order warning: it must load before anything it may patch), then the
 # official modules, then us.
 $modules = @(
     "Bannerlord.Harmony",
@@ -53,7 +53,7 @@ if ($workshopHarmony) {
     $sourceVersion = Get-ModuleVersion (Join-Path $workshopHarmony.FullName "SubModule.xml")
     $destManifest = Join-Path $harmonyDest "SubModule.xml"
     $destVersion = if (Test-Path $destManifest) { Get-ModuleVersion $destManifest } else { $null }
-    # Only a NEWER Workshop copy replaces the installed one — the same rule the setup
+    # Only a NEWER Workshop copy replaces the installed one: the same rule the setup
     # program applies, so a bundled newer Harmony is never downgraded here.
     if (-not $destVersion -or ((ConvertTo-ComparableVersion $sourceVersion) -gt (ConvertTo-ComparableVersion $destVersion))) {
         if (Test-Path $harmonyDest) { Remove-Item $harmonyDest -Recurse -Force }
