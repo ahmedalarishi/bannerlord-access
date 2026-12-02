@@ -85,8 +85,9 @@ The documentation, and what each part is for:
   and the current state with what is next. It is long because it is the project's memory;
   its "Start here" section says how to read it. It is named CLAUDE.md because it is also
   the standing brief for the AI assistant the project is built with.
-- [The player guide](PLAYING.md) again, for its "Testing status" section: the parts built
-  but not yet checked in the game, newest first.
+- [What awaits a test in the game](docs/FIELD-TESTS.md): the parts that are built and not
+  yet checked in the game, ordered by where a player is, each with what to do and the
+  words to expect.
 - [The speech library's notes](libs/tolk/README.md): where the bundled Tolk files come from,
   and their licenses.
 - [The sound library's notes](libs/openal/README.md): where the bundled OpenAL Soft file
