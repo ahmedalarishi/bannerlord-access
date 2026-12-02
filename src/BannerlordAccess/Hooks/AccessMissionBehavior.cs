@@ -17,12 +17,18 @@ using TaleWorlds.ScreenSystem;
 namespace BannerlordAccess.Hooks
 {
     /// <summary>
-    /// Our presence inside every mission, attached from SubModule.OnMissionBehaviorInitialize
-    /// (no Harmony needed). Hosts the mission navigator (bracket keys cycle targets, M repeats
-    /// the bearing, N snaps facing — bare keys, verified unbound in missions), throttled
-    /// arrival detection, and narration of focused interactables via the game's own
-    /// OnFocusGained event, spoken from the game's own interaction prompt (round 92).
-    /// Keys and focus speech idle while a narration context (escape menu, dialogs) is up.
+    /// The mod's presence inside every mission, attached from SubModule.OnMissionBehaviorInitialize
+    /// (no Harmony needed). It reads the keys of a scene and hands each to the piece that acts
+    /// on it: the mission navigator (the bracket keys step through the targets, M turns onto
+    /// the path, Comma turns to the target, Period says it again), the path beacon, the sweep,
+    /// the arrow turn and the order panel. It also watches for arrival, and speaks what the
+    /// player's view comes to rest on, from the game's own OnFocusGained event and in the
+    /// game's own interaction prompt (round 92). Keys and focus speech idle while a narration
+    /// context (escape menu, dialogs) is up.
+    ///
+    /// The keys of a scene have no table of their own yet. Players find them at the end of
+    /// PLAYING.md, and docs/KEYS.md says what the game itself does with each key. A new key
+    /// or a moved one is the owner's to decide: .claude/rules/input.md.
     /// </summary>
     public sealed class AccessMissionBehavior : MissionBehavior
     {

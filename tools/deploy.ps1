@@ -1,8 +1,9 @@
 <#
 .SYNOPSIS
 Builds the mod and copies it into the Bannerlord install.
-This script is the ONLY thing that ever writes into the Steam install:
-the game folder is a deploy target, never a source of truth.
+The game's folder is a deploy target, never a source of truth. Only two scripts write
+into it: this one puts the mod there, and run-bannerlord.ps1 keeps the game's copy of
+Harmony current.
 #>
 param(
     [string]$Configuration = "Release",
