@@ -6,6 +6,8 @@ This file is the ground truth for the project: the user's own operating principl
 
 ## Start here (handoff pointer, added 2026-09-03)
 
+**Round 113 is in progress (since 2026-12-01).** Its record is `docs/history/0113-0199/round-0113-the-documents.md`, and the approved plan it follows is `docs/PLAN-2026-12.md`. Read both before anything else: this file is being replaced in that round, and its "CURRENT STATE" section stops at round 112.
+
 This file is long because it is the project's memory: everything below "Who's building this" through the round-by-round sections is chronological history, oldest first, and stays as the record of what was verified and why. **The live status lives in one place: the section titled "CURRENT STATE" (search for that heading). It is refreshed every round and carries the works/awaiting-field-test/open-items/next-priorities lists, the deploy loop, and a handoff checklist.** Read the principles and architecture sections first, then jump to CURRENT STATE, then read history sections only as needed for a specific screen. The player-facing manual is `PLAYING.md`; `README.md` is the project's front page (the installer first, round 95), and the build/deploy/run commands are in `docs/BUILDING.md`. **The file inventory is the "Current layout" section right below this one: every source file, the screen-family files, the coordinator partials, every seam with its adapter and fake, and the test layout. `docs/CODE-MAP.md` says how to add a screen and where to look for common problems.**
 
 ## Current layout (2026-12-01) — where every file lives, for agents and contributors
