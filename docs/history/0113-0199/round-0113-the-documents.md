@@ -43,7 +43,7 @@ On the fifth draft:
 Step 1 of the plan, by its numbers:
 
 1. The round's record, the plan's copy, the pointer in the old `CLAUDE.md`: done (commit 431ddc1).
-2. The trial in the desktop app: a rule file and a skill made while a session runs are not seen by that session. Whether they load by themselves is checked by the first new session, by marker phrases. Until then `CLAUDE.md` names the rule files and skills itself.
+2. The trial in the desktop app: done as far as this session can see it. Point 12 has what was observed. A wholly new session has not been seen yet: the first session after the move checks it. `CLAUDE.md` names the rule files and the skills itself, so nothing depends on it.
 3. Line ends: done (cb4b959, 707c4ae). The 74 working files were rewritten one by one; a deploy and a check start from the real folder were clean.
 4. Scripts into `tools/dev`: done (05a9678).
 5. Guards: done for the tool scripts, the history folder, the documents and the source files' opening comments. The document guards found real faults on their first run: eight source files opened without a comment (an earlier count had said one), and three documents named a folder of another project's repository as if it were this one's. Still to write: rule files and skills (with point 8); what always loads, and reach (with the cutover); the manual's sections and long lines (with point 13).
@@ -60,9 +60,9 @@ Each commit is built and tested by itself before a push, and the comparison and 
 
 8. Rule files and skills: done (8e661ed). Eight rule files, each under 3,000 characters, and seven skills, with a guard over both. The count of point 7 passes without its allowance since then.
 9. Folders named in letters of many scripts: done (2351f9d). The sound library is tried in a process of its own. Six breaks were named first and tried in a scratch clone; each was caught by the test it was aimed at. Nothing in the mod had to change.
-10. The owner approves the new `CLAUDE.md`: the draft is `CLAUDE.new.md` in the repository's root, not committed. It waits for the owner's word.
-11. The cutover: prepared as one script, not run.
-12. A cold start, checked once before the cutover: one fresh reader answered eight questions from the draft and the files it leads to. All eight answers were right.
+10. The owner approves the new `CLAUDE.md`: done. The draft was put before the owner, and their word was to replace the old file with it.
+11. The cutover: done, as one commit (426aab7). `CLAUDE.md` went from 3,345 lines to 140.
+12. A cold start, checked once before the cutover: one fresh reader answered eight questions from the draft and the files it leads to. All eight answers were right. The check is run a second time after the cutover; this record is finished when its report is in.
     - It was not fully cold: the app had given it the old `CLAUDE.md` as well. The check is run again after the cutover.
     - Two documents said the log names its build, which it does not yet. Mended.
     - The rule on how a source file says what it is rested on a file's first type. It now rests on the type the file is named after, and `tools/dev/list-files.py` lists a folder from it.
@@ -70,6 +70,15 @@ Each commit is built and tested by itself before a push, and the comparison and 
     - Rule files load by themselves in the desktop app: two arrived with their check words. The skills did not show for that reader, which was a helper of this session; a new session has to show it.
 13. The manual: done (450c0c4, dfc7787, a150982, 99ce551, 4434e53, aab0f2b). The testing section left it; its sections stand in the order a player meets things, proven to have moved whole; it opens with the first hour; it ends with every key by where the player is, held against the code's key tables; it says what the game's safe-mode question is; two tests hold the stretch between headings and the count of long lines.
 14. This record finished: not started.
+
+Where the work stood when the session ended, after the cutover:
+
+- Two commits are made and not pushed: the cutover (426aab7) and one walk through the folders for all guards (f7465b5). Each was built and tested by itself and passed, 2,478 and 2,497 tests. The comparison of the commits and the privacy scan have not been run on them.
+- This machine's private notes were pruned: eighteen notes became three. What the others said stands in the repository.
+- Seen in this session since the cutover: four rule files arrived by themselves with their check words, the app lists the six skills a session may start, and the status came in with `CLAUDE.md` when the session's context was rebuilt.
+- The second cold-start reader was started. Its report was not in yet.
+- Since the build that is in the game's folder, only comment lines changed in the mod's source. No new deploy was needed.
+- Left to do, in this order: the reader's report and its mends; a line in the backlog for the test that failed once; the plan's state and the full list for the first session after the move; the status written anew; this record finished; the two remaining checks; the push; the backup; the move's script tried on a scratch copy.
 
 One commit of point 13 failed one test once, when it was built by itself. It passed in 17 more runs of that commit, quiet and under load, and the commit after it passed in 9. The tool had kept no output, so the test is not known. The tool now names the tests that fail and keeps the run's output.
 
