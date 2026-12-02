@@ -36,6 +36,18 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The record up to round 112: frozen, and under no rule but its checksums.</summary>
         public const string FrozenRecord = "docs/history/0001-0112";
 
+        /// <summary>The file every session loads, with the files it pulls in.</summary>
+        public const string AlwaysLoaded = "CLAUDE.md";
+
+        /// <summary>The status, which the always-loaded file pulls in.</summary>
+        public const string Status = "docs/STATUS.md";
+
+        /// <summary>The most lines the always-loaded file and what it pulls in may have together.</summary>
+        public const int AlwaysLoadedLines = 200;
+
+        /// <summary>The most characters the always-loaded file and what it pulls in may have together.</summary>
+        public const int AlwaysLoadedCharacters = 20000;
+
         private static readonly string[] SkippedFolders = { "bin", "obj", ".git", ".vs", "dist", "TestResults", "artifacts", "packages" };
 
         private static readonly string[] OwnerRead = { "docs/STATUS.md", "docs/FIELD-TESTS.md", "docs/OPEN-QUESTIONS.md" };
@@ -59,6 +71,8 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly Regex Ticked = new Regex(@"`([^`\n]+)`");
         private static readonly Regex MarkdownLink = new Regex(@"\]\(([^)\s#]+)(?:#[^)]*)?\)");
         private static readonly Regex Record = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+\.md$");
+        private static readonly Regex RoundMaterial = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+/");
+        private static readonly Regex Import = new Regex(@"^@(\S+)[ \t]*$", RegexOptions.Multiline);
         private static readonly Regex TypeDeclaration = new Regex(
             @"^[ \t]*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|ref)[ \t]+)*(?:class|interface|enum|struct|record)[ \t]+(?<name>\w+)",
             RegexOptions.Multiline);
@@ -310,6 +324,156 @@ namespace BannerlordAccess.Tests.Repository
             return said
                 ? null
                 : $"{name} does not say what it is. Put a /// <summary> right above the type {type.Groups["name"].Value}.";
+        }
+
+        /// <summary>The files a text pulls in: each line that is an at sign and a path, and nothing else.</summary>
+        public static IReadOnlyList<string> Imports(string text)
+        {
+            return Import.Matches(text.Replace("\r\n", "\n")).Cast<Match>().Select(match => match.Groups[1].Value.Replace('\\', '/')).ToList();
+        }
+
+        /// <summary>
+        /// What is wrong with what every session loads: the always-loaded file and the files
+        /// it pulls in, together, against their budget. Every line of them is paid for at
+        /// every step of every session, so this is the one place where the smallest size wins.
+        /// </summary>
+        public static IReadOnlyList<string> ProblemsOfWhatAlwaysLoads(string root)
+        {
+            var problems = new List<string>();
+            var loaded = new List<string> { AlwaysLoaded };
+            int lines = 0;
+            int characters = 0;
+            for (int index = 0; index < loaded.Count; index++)
+            {
+                string path = Path.Combine(root, loaded[index].Replace('/', Path.DirectorySeparatorChar));
+                if (!File.Exists(path))
+                {
+                    problems.Add($"{loaded[index]} is pulled in by what always loads, and is not there.");
+                    continue;
+                }
+
+                string text = File.ReadAllText(path).Replace("\r\n", "\n");
+                lines += text.TrimEnd('\n').Split('\n').Length;
+                characters += text.Length;
+                foreach (string import in Imports(text))
+                {
+                    if (!loaded.Contains(import))
+                    {
+                        loaded.Add(import);
+                    }
+                }
+            }
+
+            if (!loaded.Contains(Status))
+            {
+                problems.Add($"{AlwaysLoaded} does not pull in {Status} with a line \"@{Status}\". A session would start without knowing where the work stands.");
+            }
+
+            const string remedy = "Every session loads all of it. Move what one area needs into that area's rule file, a procedure into a skill, and a fact into its document.";
+            string what = string.Join(" with ", loaded);
+            if (lines > AlwaysLoadedLines)
+            {
+                problems.Add($"{what}: {lines} lines, more than {AlwaysLoadedLines}. {remedy}");
+            }
+
+            if (characters > AlwaysLoadedCharacters)
+            {
+                problems.Add($"{what}: {characters} characters, more than {AlwaysLoadedCharacters}. {remedy}");
+            }
+
+            return problems;
+        }
+
+        /// <summary>
+        /// The documents that cannot be reached from the always-loaded file in one or two
+        /// steps. A document that nothing points to is a document that no session opens.
+        /// A round's record and its material are found through their folder's index and are
+        /// left out.
+        /// </summary>
+        public static IReadOnlyList<string> ProblemsOfReach(string root)
+        {
+            IReadOnlyList<string> documents = Documents(root);
+            var reached = new HashSet<string>(StringComparer.Ordinal) { AlwaysLoaded };
+            var frontier = new List<string> { AlwaysLoaded };
+            for (int hop = 0; hop < 2; hop++)
+            {
+                var next = new List<string>();
+                foreach (string name in frontier)
+                {
+                    string path = Path.Combine(root, name.Replace('/', Path.DirectorySeparatorChar));
+                    if (!File.Exists(path))
+                    {
+                        continue;
+                    }
+
+                    foreach (string named in NamedDocuments(name, File.ReadAllText(path), documents))
+                    {
+                        if (reached.Add(named))
+                        {
+                            next.Add(named);
+                        }
+                    }
+                }
+
+                frontier = next;
+            }
+
+            return documents
+                .Where(name => !Record.IsMatch(name) && !RoundMaterial.IsMatch(name) && !reached.Contains(name))
+                .Select(name => $"{name} cannot be reached from {AlwaysLoaded} in two steps. Name it there, or in a document that is named there, or take it out.")
+                .ToList();
+        }
+
+        /// <summary>
+        /// The documents a text names: by path in backticks, as a link, as a line that pulls a
+        /// file in, by the folder they are the index of, or, for a skill, by its name.
+        /// </summary>
+        private static IEnumerable<string> NamedDocuments(string name, string text, IReadOnlyList<string> documents)
+        {
+            var named = new HashSet<string>(Imports(text), StringComparer.Ordinal);
+            foreach (Match match in Ticked.Matches(text))
+            {
+                string ticked = match.Groups[1].Value.Trim();
+                string? path = AsRepositoryPath(ticked);
+                if (path != null)
+                {
+                    named.Add(path);
+                    named.Add(path + "/README.md");
+                }
+
+                named.Add(".claude/skills/" + ticked + "/SKILL.md");
+            }
+
+            string folder = name.Contains("/") ? name.Substring(0, name.LastIndexOf('/') + 1) : string.Empty;
+            foreach (Match match in MarkdownLink.Matches(text))
+            {
+                string target = match.Groups[1].Value;
+                if (!target.Contains("://"))
+                {
+                    named.Add(Normalize(folder + Uri.UnescapeDataString(target)));
+                }
+            }
+
+            return documents.Where(named.Contains);
+        }
+
+        /// <summary>A path with its "." and ".." parts resolved, with forward slashes.</summary>
+        private static string Normalize(string path)
+        {
+            var parts = new List<string>();
+            foreach (string part in path.Replace('\\', '/').Split('/'))
+            {
+                if (part == ".." && parts.Count > 0)
+                {
+                    parts.RemoveAt(parts.Count - 1);
+                }
+                else if (part.Length > 0 && part != "." && part != "..")
+                {
+                    parts.Add(part);
+                }
+            }
+
+            return string.Join("/", parts);
         }
 
         private static bool Exists(string root, string path)

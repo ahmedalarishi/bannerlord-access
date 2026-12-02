@@ -64,13 +64,15 @@ by their id, because an id changes if the history is ever rewritten and a subjec
   number: documentation sweeps and research notes, named as such. The last commit of this
   kind is "Round 94: activity words in place of
   "busy", F on the latest choice, one line per board move, menus without "Menu""
-  (2026-11-26). To read such a commit, read the section "Round N" in `CLAUDE.md`
-  beside it: the section is the commit's table of contents.
+  (2026-11-26). To read such a commit, read its round's section in the record under
+  `docs/history/0001-0112`: the section is the commit's table of contents.
 - **One commit per concern, since round 95** (2026-11-26): the change of practice. The
   first commit of this kind is "Round 95: people at a plain spot read "standing",
   partners and seat kinds are named". Every commit still begins "Round N:", so
   `git log --grep="^Round 95:"` lists a round as one group, and the round's last commit
-  is always "Round N: the round's record", which carries the `CLAUDE.md` section.
+  is always the round's record. Up to round 112 that record was a section of `CLAUDE.md`,
+  which is kept under `docs/history/0001-0112`; since round 113 it is a file of its own
+  under `docs/history`.
 
 What was added to the routine afterwards: comparing a round's commits before the push
 (round 96), and the privacy scan before the push (round 97, the next section).

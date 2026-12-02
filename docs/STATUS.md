@@ -4,7 +4,7 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 113 is in progress: the documents are being rebuilt after the code review of round 112. Its record is `docs/history/0113-0199/round-0113-the-documents.md`, and its "Progress" section says where the work stands. The plan it follows is `docs/PLAN-2026-12.md`, step 1.
+- Round 113 is being finished: the documents were rebuilt after the code review of round 112. Its record is `docs/history/0113-0199/round-0113-the-documents.md`, and its "Progress" section says where the work stands. The plan it follows is `docs/PLAN-2026-12.md`, step 1.
 - The mod itself has not changed since round 111.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
 - The build in the game's folder was made in this round from the unchanged mod code, and passed the smoke start.
@@ -21,7 +21,7 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game. F
 
 ## Next
 
-1. Finish round 113: the owner approves the new `CLAUDE.md`, then it replaces the old one, and a fresh session checks that it can start from it. Then the owner moves the repository's folder to another place.
+1. The owner moves the repository's folder to another place. The first session there checks that everything arrived: the plan's section "The move of the folder" has the list.
 2. Step 2 of the plan, on the owner's word: tooling. A faster privacy scan that runs by itself before a push, faster tests, small repairs.
 3. The owner's verdict on the sweep decides step 3 of the plan and the next piece of the sound engine.
 

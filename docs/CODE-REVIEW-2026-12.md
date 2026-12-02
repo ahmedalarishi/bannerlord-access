@@ -5,6 +5,11 @@ measured on the repository as it stood after round 111 (2026-12-01); how each wa
 measured is in "Method" at the end. The earlier review (September 2026) led to the
 refactor rounds 71 to 76; this one looks at what has grown since.
 
+What became of it: round 113 measured what this review had left unverified, and corrected
+it in places. The corrections, and the plan that followed, are in `docs/PLAN-2026-12.md`.
+Since that round `CLAUDE.md` holds the instructions only, and the record this review
+describes is kept whole under `docs/history/0001-0112`. The text below is as it was written.
+
 ## The short version
 
 1. **The project record is the largest problem, and it is not a code problem.**

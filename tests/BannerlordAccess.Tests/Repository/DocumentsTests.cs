@@ -19,10 +19,6 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
 
-        // Until the cutover commit of round 113 this file is still the old record. That commit
-        // replaces it, takes it off this list, and adds the test of what always loads.
-        private static readonly string[] ReplacedAtTheCutover = { "CLAUDE.md" };
-
         // The manual is searched by its headings and never read whole. Its long lines are counted
         // down by a test of their own.
         private const string Manual = "PLAYING.md";
@@ -39,7 +35,7 @@ namespace BannerlordAccess.Tests.Repository
 
         private static IReadOnlyList<string> Documents()
         {
-            return DocumentRules.Documents(Root).Where(name => !ReplacedAtTheCutover.Contains(name)).ToList();
+            return DocumentRules.Documents(Root);
         }
 
         private static string Text(string name)

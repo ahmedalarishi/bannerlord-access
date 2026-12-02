@@ -74,17 +74,24 @@ The documentation, and what each part is for:
 - [Building and running from source](docs/BUILDING.md): what to install, how to build and
   test (the tests need no game), how to put a build into the game and start it, how a
   release is packaged, and where the log files are.
-- [The code map](docs/CODE-MAP.md): where things live, how to add a screen, and where to
-  look for common problems. Start here before reading code.
+- [The code map](docs/CODE-MAP.md): the one idea behind the code, the folders in a line
+  each, how to add a screen, and where to look for common problems. Start here before
+  reading code.
+- [The game's keys](docs/KEYS.md): what the game itself does with each key, by where the
+  player is, and the keys that looked free and were not.
+- [The sound engine](docs/SOUND-ENGINE.md): the plan for the sound cues as it stands.
 - [Combat timing](docs/COMBAT-TIMING.md): what the game's code and files say about an
   attack's stages and speed, the game's own rule for who is attacking the player, and
   how the times that cannot be read are measured. Groundwork for sounds that warn of an
   attack.
-- [The project record](CLAUDE.md): the working principles, every fact verified against the
-  game's own code, the architecture decisions with their reasons, a round-by-round history,
-  and the current state with what is next. It is long because it is the project's memory;
-  its "Start here" section says how to read it. It is named CLAUDE.md because it is also
-  the standing brief for the AI assistant the project is built with.
+- [Where things stand](docs/STATUS.md), [what could be built](docs/BACKLOG.md), and
+  [the decisions](docs/DECISIONS.md): what has been ruled, and what was measured or tried
+  and decided against, one line each.
+- [The project's history](docs/history/README.md): one record for each round of work, with
+  what was verified against the game's own code and why each decision was made.
+- [CLAUDE.md](CLAUDE.md): the standing instructions for the AI assistant the project is
+  built with. They are the project's working rules: its principles, who decides what, and
+  how work is checked.
 - [What awaits a test in the game](docs/FIELD-TESTS.md): the parts that are built and not
   yet checked in the game, ordered by where a player is, each with what to do and the
   words to expect.
