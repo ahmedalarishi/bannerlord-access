@@ -1,0 +1,10 @@
+# One kind of line end in every working folder, whatever a machine's git settings say.
+# The repository itself has always stored LF; this makes a checkout write LF too.
+* text=auto eol=lf
+
+# Files that are never text.
+*.dll binary
+*.exe binary
+*.pdb binary
+*.wav binary
+*.zip binary

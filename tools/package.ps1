@@ -90,8 +90,10 @@ if ($SkipHarmony) {
     }
 }
 
-# A short text for whoever opens the package by hand.
-@"
+# A short text for whoever opens the package by hand. Its line ends are written as
+# Windows ones on purpose: left alone they would follow this script's own, and a
+# package must not depend on how its script happened to be checked out.
+$readmeText = @"
 Bannerlord Access $version, the mod's package.
 
 The easy way: download BannerlordAccess.Setup.exe from the same page and run it. It is a
@@ -104,7 +106,8 @@ Without an internet connection: unpack this package, put BannerlordAccess.Setup.
 the Modules folder, and run it. It then installs from here.
 
 Keys inside the game are described in PLAYING.md on the project page.
-"@ | Set-Content (Join-Path $stage "README.txt") -Encoding UTF8
+"@
+($readmeText -replace "`r?`n", "`r`n") | Set-Content (Join-Path $stage "README.txt") -Encoding UTF8
 
 $zip = Join-Path $distRoot "BannerlordAccess-$version.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
