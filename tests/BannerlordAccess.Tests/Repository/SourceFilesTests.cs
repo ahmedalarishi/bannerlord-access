@@ -18,41 +18,19 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
 
-        private static readonly string[] SourceFolders = { "src", Path.Combine("tools", "PrivacyScan") };
-
-        private static readonly string[] BuildOutput = { "bin", "obj" };
+        private static readonly string[] SourceFolders = { "src/", "tools/PrivacyScan/" };
 
         [Fact]
         public void Every_source_file_opens_with_a_comment_that_says_what_it_is()
         {
-            List<string> files = SourceFolders.SelectMany(folder => SourceFilesUnder(Path.Combine(Root, folder))).ToList();
+            List<string> files = RepositoryTree.Files(Root, ".cs")
+                .Where(name => SourceFolders.Any(folder => name.StartsWith(folder, StringComparison.Ordinal)))
+                .ToList();
 
             // A moved folder must not pass as "every file is fine".
             Assert.True(files.Count >= 200, $"Only {files.Count} source files were found.");
 
-            Problems.AssertNone(files.Select(file =>
-                DocumentRules.ProblemOfOpening(file.Substring(Root.Length + 1).Replace(Path.DirectorySeparatorChar, '/'), File.ReadAllText(file))));
-        }
-
-        private static IEnumerable<string> SourceFilesUnder(string folder)
-        {
-            foreach (string file in Directory.GetFiles(folder, "*.cs"))
-            {
-                yield return file;
-            }
-
-            foreach (string sub in Directory.GetDirectories(folder))
-            {
-                if (BuildOutput.Contains(Path.GetFileName(sub)))
-                {
-                    continue;
-                }
-
-                foreach (string file in SourceFilesUnder(sub))
-                {
-                    yield return file;
-                }
-            }
+            Problems.AssertNone(files.Select(name => DocumentRules.ProblemOfOpening(name, File.ReadAllText(RepositoryTree.FullPath(Root, name)))));
         }
     }
 }

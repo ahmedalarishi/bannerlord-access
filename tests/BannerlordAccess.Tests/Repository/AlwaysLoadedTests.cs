@@ -156,7 +156,7 @@ namespace BannerlordAccess.Tests.Repository
 
         private void Write(string name, string text)
         {
-            string path = Path.Combine(_scratch, name.Replace('/', Path.DirectorySeparatorChar));
+            string path = RepositoryTree.FullPath(_scratch, name);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, text);
         }

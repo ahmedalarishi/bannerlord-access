@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -17,8 +16,6 @@ namespace BannerlordAccess.Tests.Repository
     {
         /// <summary>The most characters a skill's description may have.</summary>
         public const int DescriptionLimit = 1024;
-
-        private static readonly string[] SkippedFolders = { "bin", "obj", ".git", ".vs", "dist", "TestResults", "artifacts", "packages" };
 
         private static readonly Regex CheckWord = new Regex(@"^Check word of this file: ([a-z]+)\.$", RegexOptions.Multiline);
         private static readonly Regex SkillName = new Regex(@"^[a-z0-9]+(?:-[a-z0-9]+)*$");
@@ -152,34 +149,10 @@ namespace BannerlordAccess.Tests.Repository
             return problems;
         }
 
-        /// <summary>Every file of the repository outside build output, as paths with forward slashes from the root.</summary>
-        public static IReadOnlyCollection<string> RepositoryFiles(string root)
-        {
-            var found = new List<string>();
-            Collect(root.TrimEnd(Path.DirectorySeparatorChar), root, found);
-            return found;
-        }
-
         private static string? Value(IReadOnlyList<string> front, string key)
         {
             string? line = front.FirstOrDefault(candidate => candidate.StartsWith(key + ":", StringComparison.Ordinal));
             return line?.Substring(key.Length + 1).Trim();
-        }
-
-        private static void Collect(string root, string folder, List<string> found)
-        {
-            foreach (string file in Directory.GetFiles(folder))
-            {
-                found.Add(file.Substring(root.Length + 1).Replace(Path.DirectorySeparatorChar, '/'));
-            }
-
-            foreach (string sub in Directory.GetDirectories(folder))
-            {
-                if (!SkippedFolders.Contains(Path.GetFileName(sub)))
-                {
-                    Collect(root, sub, found);
-                }
-            }
         }
     }
 }

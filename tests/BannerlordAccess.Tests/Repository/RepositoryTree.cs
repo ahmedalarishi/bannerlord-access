@@ -1,0 +1,72 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+
+namespace BannerlordAccess.Tests.Repository
+{
+    /// <summary>
+    /// The files of the repository's working folder as the guards see them (round 113): one
+    /// walk, and one list of the folders it passes over, so that no guard looks at a
+    /// different repository than the others. Files are named from the root with forward
+    /// slashes, as documents and git name them.
+    /// </summary>
+    internal static class RepositoryTree
+    {
+        private const string GitFolder = ".git";
+
+        // Build output, and what an editor, a test run or a package restore leaves behind.
+        // Each is a folder that git ignores here; a test holds the list against the ignore file.
+        private static readonly string[] PassedOver = { "bin", "obj", "artifacts", "dist", ".vs", ".vscode", ".idea", "TestResults", "packages", GitFolder };
+
+        /// <summary>Every file under the root, in order, outside the folders that hold nothing of the project.</summary>
+        public static IReadOnlyList<string> Files(string root)
+        {
+            string trimmed = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var found = new List<string>();
+            Collect(trimmed, trimmed, found);
+            found.Sort(StringComparer.Ordinal);
+            return found;
+        }
+
+        /// <summary>Those of the files whose name ends with an ending such as ".md", whatever the case of its letters.</summary>
+        public static IReadOnlyList<string> Files(string root, string ending)
+        {
+            return Files(root).Where(name => name.EndsWith(ending, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+
+        /// <summary>The path on this system of a file or folder that is named from the root with forward slashes.</summary>
+        public static string FullPath(string root, string name)
+        {
+            return Path.Combine(root, name.Replace('/', Path.DirectorySeparatorChar));
+        }
+
+        /// <summary>
+        /// The folders the walk passes over that an ignore file of git does not name as a
+        /// folder to ignore. The folder of git itself is left out: git never lists it.
+        /// </summary>
+        public static IReadOnlyList<string> PassedOverButNotIgnored(string ignoreFile)
+        {
+            var ignored = new HashSet<string>(
+                ignoreFile.Replace("\r\n", "\n").Split('\n').Select(line => line.Trim()).Where(line => line.EndsWith("/", StringComparison.Ordinal)).Select(line => line.TrimEnd('/')),
+                StringComparer.Ordinal);
+            return PassedOver.Where(folder => folder != GitFolder && !ignored.Contains(folder)).ToList();
+        }
+
+        private static void Collect(string root, string folder, List<string> found)
+        {
+            foreach (string file in Directory.GetFiles(folder))
+            {
+                found.Add(file.Substring(root.Length + 1).Replace(Path.DirectorySeparatorChar, '/'));
+            }
+
+            foreach (string sub in Directory.GetDirectories(folder))
+            {
+                if (!PassedOver.Contains(Path.GetFileName(sub)))
+                {
+                    Collect(root, sub, found);
+                }
+            }
+        }
+    }
+}

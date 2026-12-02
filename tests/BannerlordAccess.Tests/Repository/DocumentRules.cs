@@ -48,8 +48,6 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The most characters the always-loaded file and what it pulls in may have together.</summary>
         public const int AlwaysLoadedCharacters = 20000;
 
-        private static readonly string[] SkippedFolders = { "bin", "obj", ".git", ".vs", "dist", "TestResults", "artifacts", "packages" };
-
         private static readonly string[] OwnerRead = { "docs/STATUS.md", "docs/FIELD-TESTS.md", "docs/OPEN-QUESTIONS.md" };
 
         // Searched, never read whole. A limit on its size would press someone to trim what players need.
@@ -83,10 +81,7 @@ namespace BannerlordAccess.Tests.Repository
         /// </summary>
         public static IReadOnlyList<string> Documents(string root)
         {
-            var found = new List<string>();
-            Collect(root, root, found);
-            found.Sort(StringComparer.Ordinal);
-            return found;
+            return RepositoryTree.Files(root, ".md").Where(name => !name.StartsWith(FrozenRecord + "/", StringComparison.Ordinal)).ToList();
         }
 
         /// <summary>Tables and lines that are too long, outside fenced blocks of code.</summary>
@@ -245,7 +240,7 @@ namespace BannerlordAccess.Tests.Repository
                 }
             }
 
-            string folder = Path.GetDirectoryName(Path.Combine(root, name.Replace('/', Path.DirectorySeparatorChar)))!;
+            string folder = Path.GetDirectoryName(RepositoryTree.FullPath(root, name))!;
             foreach (Match match in MarkdownLink.Matches(text))
             {
                 string target = match.Groups[1].Value;
@@ -254,7 +249,7 @@ namespace BannerlordAccess.Tests.Repository
                     continue;
                 }
 
-                string full = Path.GetFullPath(Path.Combine(folder, Uri.UnescapeDataString(target).Replace('/', Path.DirectorySeparatorChar)));
+                string full = Path.GetFullPath(RepositoryTree.FullPath(folder, Uri.UnescapeDataString(target)));
                 if (!File.Exists(full) && !Directory.Exists(full))
                 {
                     problems.Add($"{name} links to {target}, which is not there.");
@@ -345,7 +340,7 @@ namespace BannerlordAccess.Tests.Repository
             int characters = 0;
             for (int index = 0; index < loaded.Count; index++)
             {
-                string path = Path.Combine(root, loaded[index].Replace('/', Path.DirectorySeparatorChar));
+                string path = RepositoryTree.FullPath(root, loaded[index]);
                 if (!File.Exists(path))
                 {
                     problems.Add($"{loaded[index]} is pulled in by what always loads, and is not there.");
@@ -400,7 +395,7 @@ namespace BannerlordAccess.Tests.Repository
                 var next = new List<string>();
                 foreach (string name in frontier)
                 {
-                    string path = Path.Combine(root, name.Replace('/', Path.DirectorySeparatorChar));
+                    string path = RepositoryTree.FullPath(root, name);
                     if (!File.Exists(path))
                     {
                         continue;
@@ -478,29 +473,8 @@ namespace BannerlordAccess.Tests.Repository
 
         private static bool Exists(string root, string path)
         {
-            string full = Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
+            string full = RepositoryTree.FullPath(root, path);
             return File.Exists(full) || Directory.Exists(full) || (Path.GetExtension(full).Length == 0 && File.Exists(full + ".cs"));
-        }
-
-        private static void Collect(string root, string folder, List<string> found)
-        {
-            foreach (string file in Directory.GetFiles(folder, "*.md"))
-            {
-                found.Add(Relative(root, file));
-            }
-
-            foreach (string sub in Directory.GetDirectories(folder))
-            {
-                if (!SkippedFolders.Contains(Path.GetFileName(sub)) && Relative(root, sub) != FrozenRecord)
-                {
-                    Collect(root, sub, found);
-                }
-            }
-        }
-
-        private static string Relative(string root, string path)
-        {
-            return path.Substring(root.TrimEnd(Path.DirectorySeparatorChar).Length + 1).Replace(Path.DirectorySeparatorChar, '/');
         }
     }
 }

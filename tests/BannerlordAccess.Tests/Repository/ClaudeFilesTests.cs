@@ -29,7 +29,7 @@ namespace BannerlordAccess.Tests.Repository
         public void Every_rule_file_has_patterns_that_match_files_and_a_check_word()
         {
             string[] rules = Directory.GetFiles(Rules, "*.md");
-            IReadOnlyCollection<string> files = ClaudeFiles.RepositoryFiles(Root);
+            IReadOnlyList<string> files = RepositoryTree.Files(Root);
 
             // A moved folder must not pass as "every rule file is fine".
             Assert.True(rules.Length >= 8, $"Only {rules.Length} rule files were found.");

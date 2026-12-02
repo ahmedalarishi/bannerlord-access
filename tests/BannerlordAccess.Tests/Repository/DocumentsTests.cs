@@ -40,7 +40,7 @@ namespace BannerlordAccess.Tests.Repository
 
         private static string Text(string name)
         {
-            return File.ReadAllText(Path.Combine(Root, name.Replace('/', Path.DirectorySeparatorChar)));
+            return File.ReadAllText(RepositoryTree.FullPath(Root, name));
         }
 
         // ---- the real documents ----
