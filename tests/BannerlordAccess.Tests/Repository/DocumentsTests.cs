@@ -226,30 +226,59 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Empty(DocumentRules.ProblemsOfLinks(root, "docs/A.md", "See " + text + "."));
         }
 
-        // ---- the checks can fail: how a source file opens ----
+        // ---- the checks can fail: how a source file says what it is ----
 
         [Fact]
         public void A_source_file_that_says_what_it_is_has_no_problem()
         {
             string text = "using System;\n\nnamespace A\n{\n    /// <summary>\n    /// What it is.\n    /// </summary>\n    public sealed class Thing\n    {\n    }\n}\n";
 
-            Assert.Null(DocumentRules.ProblemOfOpening("Thing.cs", text));
+            Assert.Null(DocumentRules.ProblemOfOpening("src/A/Thing.cs", text));
         }
 
         [Theory]
-        [InlineData("    public sealed class Thing")]
-        [InlineData("    internal static partial class Thing")]
-        [InlineData("    public interface IThing")]
-        [InlineData("    public enum Thing")]
-        [InlineData("    internal readonly struct Thing")]
-        public void A_source_file_without_a_comment_above_its_first_type_is_found(string declaration)
+        [InlineData("    public sealed class Thing", "Thing")]
+        [InlineData("    internal static partial class Thing", "Thing")]
+        [InlineData("    public interface IThing", "IThing")]
+        [InlineData("    public enum Thing", "Thing")]
+        [InlineData("    internal readonly struct Thing", "Thing")]
+        public void A_source_file_whose_type_has_no_comment_is_found(string declaration, string type)
         {
             string text = "using System;\n\nnamespace A\n{\n" + declaration + "\n    {\n        /// <summary>A member's comment does not count.</summary>\n        public int Value;\n    }\n}\n";
 
-            string? problem = DocumentRules.ProblemOfOpening("Thing.cs", text);
+            Assert.Equal($"src/A/Thing.cs does not say what it is. Put a /// <summary> right above the type {type}.", DocumentRules.ProblemOfOpening("src/A/Thing.cs", text));
+        }
 
-            Assert.NotNull(problem);
-            Assert.StartsWith("Thing.cs does not open with a comment that says what it is.", problem);
+        [Fact]
+        public void A_small_type_that_comes_first_does_not_stand_for_its_file()
+        {
+            const string Helper = "    /// <summary>One part of a thing.</summary>\n    public enum ThingPart\n    {\n        One,\n    }\n\n";
+            const string Own = "    public sealed class Thing\n    {\n    }\n";
+
+            Assert.Equal(
+                "src/A/Thing.cs does not say what it is. Put a /// <summary> right above the type Thing.",
+                DocumentRules.ProblemOfOpening("src/A/Thing.cs", "namespace A\n{\n" + Helper + Own + "}\n"));
+            Assert.Null(DocumentRules.ProblemOfOpening(
+                "src/A/Thing.cs",
+                "namespace A\n{\n    public enum ThingPart\n    {\n        One,\n    }\n\n    /// <summary>What the file is.</summary>\n" + Own + "}\n"));
+        }
+
+        [Fact]
+        public void A_file_of_a_class_in_parts_is_named_after_the_class()
+        {
+            string text = "namespace A\n{\n    /// <summary>The menus of the catalog.</summary>\n    public static partial class Catalog\n    {\n    }\n}\n";
+
+            Assert.Null(DocumentRules.ProblemOfOpening("src/A/Catalog.Menus.cs", text));
+        }
+
+        [Fact]
+        public void The_comment_has_to_stand_right_above_the_type_with_only_attributes_between()
+        {
+            const string Comment = "    /// <summary>What it is.</summary>\n";
+            const string Type = "    public sealed class Thing\n    {\n    }\n}\n";
+
+            Assert.Null(DocumentRules.ProblemOfOpening("src/A/Thing.cs", "namespace A\n{\n" + Comment + "    [Serializable]\n" + Type));
+            Assert.NotNull(DocumentRules.ProblemOfOpening("src/A/Thing.cs", "namespace A\n{\n" + Comment + "    public delegate void Told();\n" + Type));
         }
 
         [Fact]
@@ -257,7 +286,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             string text = "using System.Runtime.CompilerServices;\n\n[assembly: InternalsVisibleTo(\"Tests\")]\n";
 
-            Assert.Null(DocumentRules.ProblemOfOpening("AssemblyInfo.cs", text));
+            Assert.Null(DocumentRules.ProblemOfOpening("src/A/AssemblyInfo.cs", text));
         }
 
         private string ScratchRepository()

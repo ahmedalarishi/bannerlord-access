@@ -2,7 +2,9 @@
 
 Where to look first, for a developer or an AI agent opening this repository cold: the one idea, the folders in a line each, how a screen is added, and a list that leads from a symptom to a file.
 
-It holds no list of files. Every source file opens with a comment that says what it is, so a search of a folder for `/// <summary>` gives a list that is always true. The screen families are found the same way: each `KnownScreens.<Family>.cs` names its screens in its first lines.
+It holds no list of files. Every source file says what it is, in the comment above the type it is named after, and `python tools/dev/list-files.py <folder>` prints a folder's files with those comments. That list is always true, because it is made from the files. The screen families are found the same way: each `KnownScreens.<Family>.cs` names its screens in that comment.
+
+Types that are named below without a folder: `ScreenDescriptor`, `NarrationCoordinator`, `ListNavigator`, `ListSource`, `PanelRow` and `MissionNavigator` are in `Narration`, each in the file of its name. `NavTarget` and `NavPlayerState` are in `Abstractions/IMissionNavTargetSource.cs`. `AccessMissionBehavior` is in `Hooks`.
 
 The player manual is `PLAYING.md`. How the sound engine is put together is `docs/SOUND-ENGINE.md`. What the game itself does with each key is `docs/KEYS.md`. Building, testing, deploying and releasing are in `docs/BUILDING.md`. The project's history is under `docs/history`.
 
@@ -30,7 +32,7 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 2. Decompile the view model and verify every property and method name you plan to use. Then open the screen's prefab (`Modules\<module>\GUI\Prefabs\<movie>.xml`) and check what it really shows: a view model says what could be on screen, the prefab says what is. The chat view model has a text being typed; the single-player prefab has no text field.
 3. Add a `registry.Register("<type full name>", new ScreenDescriptor("<spoken name>") { ... })` to the family file it belongs to. Prefer the declarative options; `ScreenDescriptor.cs` documents each one where it is declared. Write a `Create...Source` with `PanelRow` rows only for a shape the factory cannot express, and a `CustomGridSource` only for a surface that really has two dimensions.
 4. Add a test for any composition logic, then raise the count in `KnownScreensCatalogTests`. Two guards run on every build: the registry refuses a half-configured descriptor (`ScreenDescriptor.Validate` says what is wrong), and `KnownScreensContractTests` checks every declared name against the game's reference assemblies. A name read inside a hand-built source is outside that net unless the source says which view model types it reads.
-5. Say in the family file's opening comment that the screen is there, and describe its keys and behavior in `PLAYING.md`.
+5. Say in the comment above the family file's class that the screen is there, and describe its keys and behavior in `PLAYING.md`.
 
 ## Where to look for
 

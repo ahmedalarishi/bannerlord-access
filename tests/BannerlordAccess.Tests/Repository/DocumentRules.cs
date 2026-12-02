@@ -60,7 +60,7 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly Regex MarkdownLink = new Regex(@"\]\(([^)\s#]+)(?:#[^)]*)?\)");
         private static readonly Regex Record = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+\.md$");
         private static readonly Regex TypeDeclaration = new Regex(
-            @"^[ \t]*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|ref)[ \t]+)*(?:class|interface|enum|struct|record)[ \t]+\w",
+            @"^[ \t]*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|ref)[ \t]+)*(?:class|interface|enum|struct|record)[ \t]+(?<name>\w+)",
             RegexOptions.Multiline);
 
         /// <summary>
@@ -273,21 +273,43 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         /// <summary>
-        /// What is wrong with how a source file opens, or null. Every source file says what it
-        /// is in a comment above its first type, so a search for those comments gives a list of
-        /// files that is always true, and no list has to be kept by hand.
+        /// What is wrong with how a source file says what it is, or null. Every source file
+        /// says it in the comment above the type it is named after, so a list of a folder's
+        /// files can be made from the files themselves (tools/dev/list-files.py), and no list
+        /// has to be kept by hand. A file that declares no type of its own name says it above
+        /// its first type; a small helper type that comes first does not stand for its file.
         /// </summary>
         public static string? ProblemOfOpening(string name, string text)
         {
-            Match type = TypeDeclaration.Match(text);
-            if (!type.Success)
+            string normalized = text.Replace("\r\n", "\n");
+            MatchCollection types = TypeDeclaration.Matches(normalized);
+            if (types.Count == 0)
             {
                 return null;
             }
 
-            return text.Substring(0, type.Index).Contains("/// <summary>")
+            string file = name.Substring(name.LastIndexOf('/') + 1);
+            string own = file.Split('.')[0];
+            Match type = types.Cast<Match>().FirstOrDefault(match => match.Groups["name"].Value == own) ?? types[0];
+
+            // The lines right above the declaration: attributes are passed over, then the comment has to stand there.
+            string[] above = normalized.Substring(0, type.Index).TrimEnd('\n').Split('\n');
+            int line = above.Length - 1;
+            while (line >= 0 && above[line].TrimStart().StartsWith("[", StringComparison.Ordinal))
+            {
+                line--;
+            }
+
+            bool said = false;
+            while (line >= 0 && above[line].TrimStart().StartsWith("///", StringComparison.Ordinal))
+            {
+                said |= above[line].Contains("<summary>");
+                line--;
+            }
+
+            return said
                 ? null
-                : $"{name} does not open with a comment that says what it is. Put a /// <summary> above its first type.";
+                : $"{name} does not say what it is. Put a /// <summary> right above the type {type.Groups["name"].Value}.";
         }
 
         private static bool Exists(string root, string path)

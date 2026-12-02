@@ -23,7 +23,7 @@ paths:
 
 ## The guards over the repository
 
-`tests/BannerlordAccess.Tests/Repository` holds the guards over the documents, the history folder, the tool scripts and the source files' opening comments. The licenses and bundled libraries are guarded under `Services`, private things under `PrivacyScan`. When a guard fails, mend what it found. A guard is loosened only with a reason written beside the number.
+`tests/BannerlordAccess.Tests/Repository` holds the guards over the documents, the history folder, the tool scripts, and the comment by which every source file says what it is. The licenses and bundled libraries are guarded under `Services`, private things under `PrivacyScan`. When a guard fails, mend what it found. A guard is loosened only with a reason written beside the number.
 
 ## Numbers
 
