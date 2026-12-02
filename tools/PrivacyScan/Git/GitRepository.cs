@@ -8,6 +8,7 @@ using System.Text;
 
 namespace BannerlordAccess.PrivacyScan.Git
 {
+    /// <summary>What went wrong when git was asked for something, in words for the person who runs the tool.</summary>
     public sealed class GitException : Exception
     {
         public GitException(string message)

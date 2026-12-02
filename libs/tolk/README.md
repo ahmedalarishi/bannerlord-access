@@ -33,7 +33,7 @@ library it needs a file for.
 
 - Upstream source: <https://github.com/dkager/tolk>. The project publishes no builds of its
   own (no releases, no tags), and its code has not changed since 2019.
-- The NVDA client library is the very file in Tolk's repository (`libs/x64`): its git
+- The NVDA client library is the very file in the `x64` folder of Tolk's own `libs`: its git
   object id is the same (checked 2026-11-28).
 - `Tolk.dll` is the stock build that Tolk-based games and accessibility mods redistribute
   (the same file that Paladin Oath and Terraria Access ship). Which exact commit it was

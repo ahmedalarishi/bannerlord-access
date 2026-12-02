@@ -1,5 +1,6 @@
 namespace BannerlordAccess.Abstractions
 {
+    /// <summary>The levels a log line can have, from the most detailed to the most serious.</summary>
     public enum LogLevel
     {
         Debug,

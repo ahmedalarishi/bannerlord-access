@@ -1,0 +1,264 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+
+namespace BannerlordAccess.Tests.Repository
+{
+    /// <summary>
+    /// What the repository's documents have to keep to (round 113), as functions that take
+    /// a text and hand back what is wrong with it. The same checks run over the real
+    /// documents and over samples with a fault planted in them.
+    ///
+    /// A document's size follows from how it is used. One that is opened whole when a task
+    /// calls for it should mostly matter to that task. One that is searched and never read
+    /// whole may be as long as its subject; there the size of a line counts, because a
+    /// search returns whole lines and an edit has to match them.
+    /// </summary>
+    internal static class DocumentRules
+    {
+        /// <summary>The longest line a document may have, in characters.</summary>
+        public const int LineLimit = 600;
+
+        /// <summary>The size limit of the documents the owner reads.</summary>
+        public const int OwnerReadLimit = 20000;
+
+        /// <summary>The size limit of a document that is opened whole when a task calls for it.</summary>
+        public const int OpenedWholeLimit = 40000;
+
+        /// <summary>The size limit of one round's record.</summary>
+        public const int RecordLimit = 25000;
+
+        /// <summary>The size limit of a rule file, which loads whenever a matching file is opened.</summary>
+        public const int RuleFileLimit = 4000;
+
+        /// <summary>The record up to round 112: frozen, and under no rule but its checksums.</summary>
+        public const string FrozenRecord = "docs/history/0001-0112";
+
+        private static readonly string[] SkippedFolders = { "bin", "obj", ".git", ".vs", "dist", "TestResults", "artifacts", "packages" };
+
+        private static readonly string[] OwnerRead = { "docs/STATUS.md", "docs/FIELD-TESTS.md", "docs/OPEN-QUESTIONS.md" };
+
+        // Searched, never read whole. A limit on its size would press someone to trim what players need.
+        private static readonly string[] Searched = { "PLAYING.md" };
+
+        private static readonly string[] RootFiles =
+        {
+            "README.md", "PLAYING.md", "CLAUDE.md", "LICENSE", "THIRD-PARTY-NOTICES.md", "Directory.Build.props", "BannerlordAccess.sln",
+            ".gitattributes", ".editorconfig", ".gitignore",
+        };
+
+        private static readonly string[] RootPrefixes = { "src/", "tests/", "tools/", "docs/", "libs/", ".claude/", "_Module/" };
+
+        // Folders of the mod's own source, which documents name without the path that leads to them.
+        private static readonly string[] SourceFolders = { "Narration", "Services", "Input", "Audio", "Abstractions", "Hooks" };
+
+        private const string SourceRoot = "src/BannerlordAccess/";
+
+        private static readonly Regex Ticked = new Regex(@"`([^`\n]+)`");
+        private static readonly Regex MarkdownLink = new Regex(@"\]\(([^)\s#]+)(?:#[^)]*)?\)");
+        private static readonly Regex Record = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+\.md$");
+        private static readonly Regex TypeDeclaration = new Regex(
+            @"^[ \t]*(?:(?:public|internal|private|protected|static|sealed|abstract|partial|readonly|unsafe|ref)[ \t]+)*(?:class|interface|enum|struct|record)[ \t]+\w",
+            RegexOptions.Multiline);
+
+        /// <summary>
+        /// Every Markdown document the rules apply to, as paths from the root with forward
+        /// slashes: all of them outside build output and outside the frozen record.
+        /// </summary>
+        public static IReadOnlyList<string> Documents(string root)
+        {
+            var found = new List<string>();
+            Collect(root, root, found);
+            found.Sort(StringComparer.Ordinal);
+            return found;
+        }
+
+        /// <summary>Tables and lines that are too long, outside fenced blocks of code.</summary>
+        public static IReadOnlyList<string> ProblemsOfForm(string name, string text, bool limitLines = true)
+        {
+            var problems = new List<string>();
+            string[] lines = text.Replace("\r\n", "\n").Split('\n');
+            bool fenced = false;
+            for (int index = 0; index < lines.Length; index++)
+            {
+                string line = lines[index];
+                if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
+                {
+                    fenced = !fenced;
+                    continue;
+                }
+
+                if (fenced)
+                {
+                    continue;
+                }
+
+                if (line.TrimStart().StartsWith("|", StringComparison.Ordinal))
+                {
+                    problems.Add($"{name}, line {index + 1}: a table. A screen reader reads a table cell by cell, and one line of it means little alone: write a list.");
+                }
+
+                if (limitLines && line.Length > LineLimit)
+                {
+                    problems.Add($"{name}, line {index + 1}: {line.Length} characters, more than {LineLimit}. "
+                        + "A search returns whole lines and an edit has to match them: give each sentence or each item a line of its own.");
+                }
+            }
+
+            return problems;
+        }
+
+        /// <summary>The most characters a document may have, by how it is used; null where size is no measure.</summary>
+        public static int? LimitFor(string name)
+        {
+            if (Searched.Contains(name))
+            {
+                return null;
+            }
+
+            if (OwnerRead.Contains(name))
+            {
+                return OwnerReadLimit;
+            }
+
+            if (Record.IsMatch(name))
+            {
+                return RecordLimit;
+            }
+
+            return name.StartsWith(".claude/rules/", StringComparison.Ordinal) ? RuleFileLimit : OpenedWholeLimit;
+        }
+
+        /// <summary>What to do about a document that has outgrown its use, or null when it has not.</summary>
+        public static string? ProblemOfSize(string name, int characters)
+        {
+            int? limit = LimitFor(name);
+            if (limit == null || characters <= limit.Value)
+            {
+                return null;
+            }
+
+            string remedy;
+            if (Record.IsMatch(name))
+            {
+                remedy = "A round's record holds the owner's notes in the assistant's words, decisions with their reasons, what was verified and how, "
+                    + "measurements, and pointers. An inventory, a list of keys or a standing rule belongs in its own document.";
+            }
+            else if (limit.Value == RuleFileLimit)
+            {
+                remedy = "A rule file loads whenever a matching file is opened: keep what must be known before the first edit, and point to the area's document for the rest.";
+            }
+            else
+            {
+                remedy = "Split it by purpose, or move what is far off into a second file. Never trim a tracked item to make it fit.";
+            }
+
+            return $"{name} has {characters} characters, more than {limit.Value}. {remedy}";
+        }
+
+        /// <summary>
+        /// The files and folders a document names that are not in the repository: paths in
+        /// backticks, and the targets of Markdown links.
+        /// </summary>
+        public static IReadOnlyList<string> ProblemsOfLinks(string root, string name, string text)
+        {
+            var problems = new List<string>();
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (Match match in Ticked.Matches(text))
+            {
+                string? path = AsRepositoryPath(match.Groups[1].Value);
+                if (path != null && seen.Add(path) && !Exists(root, path))
+                {
+                    problems.Add($"{name} names `{match.Groups[1].Value}`, which is not in the repository.");
+                }
+            }
+
+            string folder = Path.GetDirectoryName(Path.Combine(root, name.Replace('/', Path.DirectorySeparatorChar)))!;
+            foreach (Match match in MarkdownLink.Matches(text))
+            {
+                string target = match.Groups[1].Value;
+                if (target.Contains("://") || target.StartsWith("mailto:", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string full = Path.GetFullPath(Path.Combine(folder, Uri.UnescapeDataString(target).Replace('/', Path.DirectorySeparatorChar)));
+                if (!File.Exists(full) && !Directory.Exists(full))
+                {
+                    problems.Add($"{name} links to {target}, which is not there.");
+                }
+            }
+
+            return problems;
+        }
+
+        /// <summary>
+        /// The path inside the repository that a text in backticks names, or null when it
+        /// names none: a member, a command that is no script, a pattern with a placeholder,
+        /// or a path somewhere else, such as the game's folder.
+        /// </summary>
+        public static string? AsRepositoryPath(string ticked)
+        {
+            string first = ticked.Trim().Split(' ')[0].Replace('\\', '/').TrimEnd('/');
+            if (first.Length == 0 || first.IndexOfAny(new[] { '<', '>', '*', '{', '(', '|', '"' }) >= 0 || first.Contains("..."))
+            {
+                return null;
+            }
+
+            if (RootFiles.Contains(first) || RootPrefixes.Any(prefix => first.StartsWith(prefix, StringComparison.Ordinal)))
+            {
+                return first;
+            }
+
+            string head = first.Split('/')[0];
+            return SourceFolders.Contains(head) ? SourceRoot + first : null;
+        }
+
+        /// <summary>
+        /// What is wrong with how a source file opens, or null. Every source file says what it
+        /// is in a comment above its first type, so a search for those comments gives a list of
+        /// files that is always true, and no list has to be kept by hand.
+        /// </summary>
+        public static string? ProblemOfOpening(string name, string text)
+        {
+            Match type = TypeDeclaration.Match(text);
+            if (!type.Success)
+            {
+                return null;
+            }
+
+            return text.Substring(0, type.Index).Contains("/// <summary>")
+                ? null
+                : $"{name} does not open with a comment that says what it is. Put a /// <summary> above its first type.";
+        }
+
+        private static bool Exists(string root, string path)
+        {
+            string full = Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar));
+            return File.Exists(full) || Directory.Exists(full) || (Path.GetExtension(full).Length == 0 && File.Exists(full + ".cs"));
+        }
+
+        private static void Collect(string root, string folder, List<string> found)
+        {
+            foreach (string file in Directory.GetFiles(folder, "*.md"))
+            {
+                found.Add(Relative(root, file));
+            }
+
+            foreach (string sub in Directory.GetDirectories(folder))
+            {
+                if (!SkippedFolders.Contains(Path.GetFileName(sub)) && Relative(root, sub) != FrozenRecord)
+                {
+                    Collect(root, sub, found);
+                }
+            }
+        }
+
+        private static string Relative(string root, string path)
+        {
+            return path.Substring(root.TrimEnd(Path.DirectorySeparatorChar).Length + 1).Replace(Path.DirectorySeparatorChar, '/');
+        }
+    }
+}

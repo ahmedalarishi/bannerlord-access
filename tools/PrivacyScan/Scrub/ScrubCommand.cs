@@ -5,6 +5,7 @@ using BannerlordAccess.PrivacyScan.Git;
 
 namespace BannerlordAccess.PrivacyScan.Scrub
 {
+    /// <summary>What a scrub ended with: the rewrite's counts, the problems its proof found, and the copy's folder.</summary>
     public sealed class ScrubResult
     {
         public ScrubResult(RewriteOutcome outcome, List<string> problems, string folder)

@@ -86,7 +86,7 @@ and the settings arrive.
   folder under the file name above.
 - Parts of it: BSD 3-Clause (`BSD-3Clause.txt`) and the PFFFT license
   (`LICENSE-pffft.txt`).
-- The built-in ear data for binaural sound is, by the library's own `docs/hrtf.txt` at
+- The built-in ear data for binaural sound is, by `hrtf.txt` in the library's own documentation at
   this version, based on the KEMAR measurements published by the MIT Media Lab.
 
 ## Updating it

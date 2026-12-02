@@ -9,6 +9,7 @@ using BannerlordAccess.PrivacyScan.Git;
 
 namespace BannerlordAccess.PrivacyScan
 {
+    /// <summary>What a scan is asked to look at: the repository, its history or not, built files, and what is accepted.</summary>
     public sealed class ScanOptions
     {
         public string RepositoryRoot { get; set; } = ".";

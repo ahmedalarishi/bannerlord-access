@@ -42,9 +42,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void The_record_up_to_round_112_is_as_it_was_frozen()
         {
-            IReadOnlyList<string> problems = HistoryFolder.ProblemsOfFrozenFolder(Path.Combine(History, Archive));
-
-            Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+            Problems.AssertNone(HistoryFolder.ProblemsOfFrozenFolder(Path.Combine(History, Archive)));
         }
 
         [Fact]

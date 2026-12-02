@@ -1,5 +1,6 @@
 namespace BannerlordAccess.Services
 {
+    /// <summary>How urgent a spoken line is: whether it cuts off speech, waits its turn, or may be dropped.</summary>
     public enum AnnouncementPriority
     {
         /// <summary>Cuts off in-progress speech and bypasses dedup (e.g. explicit user navigation).</summary>

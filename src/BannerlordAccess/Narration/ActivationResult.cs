@@ -1,5 +1,6 @@
 namespace BannerlordAccess.Narration
 {
+    /// <summary>What came of an attempt to activate a row: whether it was activated, and what to say about it.</summary>
     public readonly struct ActivationResult
     {
         public ActivationResult(bool activated, string announcement, bool speak = false, bool nothingToActivate = false)

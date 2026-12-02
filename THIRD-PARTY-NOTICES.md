@@ -29,7 +29,7 @@ and where its source is.
 
 - What: the small library through which Tolk talks to NVDA.
 - File: `bin\Win64_Shipping_Client\nvdaControllerClient64.dll`, unmodified, identical to
-  the file in Tolk's repository (`libs/x64`).
+  the file in the `x64` folder of Tolk's own `libs`.
 - License: GNU Lesser General Public License, version 2.1. The text is in
   `Licenses\Tolk\LICENSE-NVDA.txt`.
 - Source: the NVDA project, <https://github.com/nvaccess/nvda>, under

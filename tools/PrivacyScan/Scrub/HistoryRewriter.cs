@@ -5,6 +5,7 @@ using BannerlordAccess.PrivacyScan.Git;
 
 namespace BannerlordAccess.PrivacyScan.Scrub
 {
+    /// <summary>What a rewrite did, as counts: commits, file versions changed and removed, messages changed.</summary>
     public sealed class RewriteOutcome
     {
         public int Commits { get; set; }
