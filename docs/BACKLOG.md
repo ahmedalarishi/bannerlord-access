@@ -97,3 +97,4 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 
 - When the fleet panel is narrated: what U does in naval scenes, and whether the muted fleet message still tells the truth. [98]
 - After a game update: the method in `docs/BUILDING.md`.
+- A test that failed once. One commit of round 113 failed one test when it was built and tested by itself. It passed in 17 more runs of that commit and in 9 of the next. The tool had kept no output, so the test is not known. `tools/dev/check-each-commit.py` now names the tests that fail and keeps each run's output: when it happens again, read the name there before anything else. [113]
