@@ -45,6 +45,76 @@ Set the game's block assist before fighting anything:
 
 With this set, holding the block key automatically blocks in the direction of the incoming attack. It is an official single player assist and the mod's block key is built around it.
 
+## The mod's options
+
+The mod has an options screen of its own. It opens wherever you are in the game: at the
+main menu, on the campaign map, in a scene.
+
+- **Ctrl plus F11** opens it: "Bannerlord Access options", then its keys. The same
+  keys, or Escape, close it: "Options closed."
+- **While it is open the game stands still and gets no keys.** The mod takes the
+  keyboard the way the game's own dialogs do, pauses a running game the way they do,
+  and gives both back when the screen closes. Nothing you press on the screen can
+  reach the game.
+- **Down and Up** move through the options. **H** jumps to the next section, Shift
+  plus H to the one before.
+- **Space** switches an option on or off. **Left and Right** choose: on a switch Right
+  is on and Left is off; on a sound they step through the sounds, and you hear the one
+  you land on.
+- **Period** explains the option under the cursor, with its default and with when a
+  change takes hold.
+- **A change holds at once and is saved at once.** There is no save step and nothing
+  to confirm. Where a change takes hold only later, the screen says so: "It takes
+  effect in the next scene."
+- The last row is "Close".
+
+The options, section by section:
+
+- **Sound**
+  - Path beacon: on or off. The same switch as Ctrl plus M in a scene.
+  - On course sound, Off course sound, Behind sound: which of the mod's three cue
+    sounds the path beacon plays for each: the tick, the ping or the knock. They start
+    as tick, tick and knock.
+  - Sweep sound: which of the three a sweep plays for each thing around you (Slash in
+    a scene). It starts as the ping.
+  - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
+    sound library's ear data" is the most lifelike, and what the mod started with.
+    "Headphones, the mod's own head model" is simpler: left and right differ more when
+    a sound is only a little to one side. "Speakers, plain stereo" is for speakers. A
+    change takes hold the next time the game starts. F11 then says which one is on:
+    "binaural", "binaural with the mod's own head model" or "stereo".
+- **Scenes**
+  - Start in first person: off at first. The game starts every session in third
+    person and has no option of its own for it. With this on, the mod switches to
+    first person once, as the first scene of a session begins, and says "First person
+    view." R still switches at any time.
+  - Arrow turn, one press: how far one press of Left or Right turns you in a scene,
+    from 5 to 45 degrees. It starts at 15.
+  - Arrow turn, held: how fast you turn while Left or Right is held, from 30 to 180
+    degrees a second. It starts at 60. With Shift held, both are a third of what you
+    chose.
+  - Fleet key message in scenes: off at first. On, the game's line about the fleet
+    menu is spoken again when U is pressed in a scene.
+- **Speech**
+  - Board game repeats moves: off at first. A change takes hold the next time the game
+    starts.
+- **Diagnostics**
+  - Attack timing log: off at first. On, the times of enemy attacks near you are
+    written into the mod's log, for the work on warning sounds. Nothing is spoken.
+
+Good to know:
+
+- While a dialog of the game is open, the options do not open: "A dialog of the game
+  has the keyboard. Close it first." They do not open during a loading screen or while
+  the hearing quiz is open either, and each time the mod says why.
+- If the screen ever seems stuck, Ctrl plus F11 or Escape closes it, and the game has
+  its keys back.
+- The Steam achievements switch is not on this screen. It stays in the setup program,
+  which explains it and asks first.
+- The options are kept in the file settings.txt in the mod's folder (Modules, then
+  BannerlordAccess, in the game's folder). The screen reads that file again each time
+  it opens, so an edit made by hand shows there too.
+
 ## Menus and screens
 
 - Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
@@ -83,6 +153,80 @@ Persuasion: when you try to persuade someone, each argument reads with the same 
 
 Text dialogs (your family name after the hideout, save names) echo your typing: each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters, digits, and punctuation speak by name. If the game rejects the current text, the reason is spoken once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
 
+## Saved games
+
+The save and load screen (Saved Games in the main menu; Save, Save As, and Load in the
+pause menu) groups saves by campaign. Up and Down browse the campaigns; press Right on
+a campaign to open its saves, and Left to come back up. Each save reads its name,
+level, in-game date, and when it was really saved. Browsing a save selects it, so the
+game's own keys work directly: Enter loads it (or overwrites it when saving), Delete
+removes it, Escape closes the screen. Both load and delete ask their own spoken
+confirmation first.
+
+This screen debuts a general pattern: in grouped lists, Right goes deeper and Left
+comes back up.
+
+## The message log
+
+The game also writes small feedback lines to a log in the corner of the screen:
+why a panel key refused ("You cannot open the clan screen right now"), relation
+changes, quest progress notes, and battle notices. These lines are read
+automatically as they appear, without interrupting what you are doing. Pressing
+a refused key repeatedly speaks the refusal once, not once per press.
+
+### Reading the log back: the event log
+
+T, Y or either Enter key opens that log in full: on the campaign map, also while a
+settlement's or an encounter's menu is up there, and while you walk in a scene. The
+game calls it the event log. You hear "Event log", and then:
+
+- Down and Up read the messages, newest first. End jumps to the oldest, Home back to
+  the top.
+- The first row is the panel's one checkbox, "Combat Log: on" or "off", and Space
+  flips it. It is the same switch as the game's Report Damage option. While it is on,
+  the game writes every hit you deal or take in a fight into the log: the damage and
+  its kind, a head shot, a blow to your horse, a fall, and details such as the body
+  part hit and what the armor absorbed. Those lines are read as they come, like every
+  other line, which in a large fight is a lot of speech. While it is off, the game
+  writes none of them.
+- Enter or Escape closes it. "Event log closed." tells you the keyboard is yours
+  again: while the log is open the game ignores every other key, so your character
+  does not move and the map does not respond.
+
+On a settlement menu, then, Enter is the game's key for this log and not a way to
+choose: Space chooses. Enter on one of the mod's own screens does not reach the log.
+
+Nothing can be typed there in a campaign. T and Y are the multiplayer chat keys, T
+for everyone and Y for your team; in single player both simply open the log, as Enter
+does. If you would rather the three keys did nothing, switch off "Enable Event Log"
+in Options, on the Gameplay tab under User Interface. New messages are still read as
+they arrive, but the game then keeps no history to read back.
+
+## Event news banners
+
+The game shows quick news banners in the center of the screen: "You have met" a
+new character, quest outcomes, towns falling to factions, and similar campaign
+events. These are read automatically as they appear, at a priority that never
+interrupts what you are doing. When a character announces one, their name leads:
+"Ellea: You have met Ellea the Wanderer." Nothing needs pressing; the banners
+fade on their own.
+
+## Loading screens
+
+When the game puts up its loading screen (continuing or loading a save, entering or
+leaving a scene, starting a battle) you hear "Loading." The screen itself is only a
+picture and the game's logo, with no text and no progress bar, so there is nothing
+more to read and no way to tell how far along a load is. The end of a load is not
+announced as such, because what comes next says its own name: a menu its title, the
+map "Campaign map", a scene its navigation line.
+
+## Feedback sounds
+
+Successful activations through the mod play the game's own button click, so a press is
+always audible even before speech confirms it. Actions the game handles natively (Enter
+to complete a trade, Delete on a save) already carry their own sounds, as do world
+effects like coins and equipping.
+
 ## Starting a Sandbox campaign
 
 Since game version 1.5.7, choosing Sandbox from the main menu opens the campaign start
@@ -111,70 +255,39 @@ Options that do not apply to your current choices are hidden or read as disabled
 exactly as the game shows them; picking a scenario, for example, reveals its faction
 choices. The world seed can be randomized but not typed in yet.
 
-## Campaign map
+## The appearance screen
 
-On the map, these status keys are always available:
+Press V on the campaign map, or reach the appearance stage of character creation —
+both are the same screen with the same keys.
 
-- F1: date, time, and whether time is paused.
-- F2: gold, influence, party size and wounded, party morale, and your party's speed (the number the map bar shows).
-- F3: current location.
-- F4: your character's level, attributes, and top skills. Also works during character creation.
-- F5: the game's own quicksave, an instant save with no menu. It appears in
-  Saved Games like any other save.
-- Ctrl plus O: re-read current objectives and tutorial hints anywhere. The game hides
-  a tutorial hint on every screen change and shows it again when you return; the mod
-  speaks a hint once and stays quiet while the same hint comes back, until a different
-  hint has been spoken. Ctrl plus O always reads the current one.
+The first row is the category row: it reads where you are, for example "Body, 1 of 7",
+and Left and Right on it switch between Body, Face, Eyes, Nose, Mouth, Hair, and
+Tattoo. Tab and Shift plus Tab switch categories from anywhere.
 
-The game binds nothing to F1 through F4 on the map or in character creation; inside missions they are battle-order keys, and these status keys stay silent there.
+Below it, the active category's rows:
 
-A discovery worth knowing: on the campaign map, the arrow keys are the game's own
-direct party steering. Holding an arrow drives your party in that direction (relative to
-the camera) and time runs while you steer. It is a genuine way to move around, and it
-pairs well with the bracket keys' compass bearings. Steering and destination travel
-override each other: pressing G hands control back to a destination, and touching an
-arrow takes it back to manual driving.
+- Gender (on Body): Left or Right toggles male and female where the game allows it.
+- Colors (skin, hair, tattoo): Left and Right move through the palette, and every
+  color is named from its actual value: "Hair color: auburn, 5 of 20", black, brown,
+  blonde, gray, red, and so on. Works with any culture's palette. Palettes contain
+  many near-identical shades, so repeats are told apart as "black, shade 2 of 4".
+- Sliders: each reads its own name and value both ways, "Nose width: 40 percent,
+  medium". Left and Right adjust; changes apply immediately. Eye color is the one
+  exception: the game implements it as a nameless color gradient with no swatches
+  anywhere in its data, so it honestly reads as a percent position along that
+  gradient.
+- Pickers (voice type, teeth, eyebrows): "option 2 of 5" with Left and Right; on the
+  voice row, Space plays the current voice sample. The separate Voice pitch slider is
+  a true percentage.
+- Styles (hair, beard, tattoo): the game gives them no names, so they read as honest
+  positions, "Hair style: 3 of 12"; Left and Right try the previous or next style.
+- Flip hair: a toggle.
 
-Travel by keyboard:
+At the end of every category: Undo, Redo, Randomize this category, Randomize
+everything, Reset this category, Reset everything — Space presses them.
 
-- Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, for example "Poros, southeast, about 2 hours away, 3 of 12." A settlement whose notables have work for you adds "quest available" (or "2 quests available"), the same information sighted players get from the question mark over its name. Once you accept a quest given there, it changes to "your quest here", and a settlement one of your quests merely points at adds "part of your quest". Villages carry these markers too; available work is simply rarer on a village than in a town, which gathers many notables.
-- Shift plus a bracket: switch destination category. Categories are Towns, Castles, Villages, Parties, Hideouts, and Quest targets.
-  - Parties are the mobile groups your party can currently see on the map (raiders, lords, caravans); traveling to one chases and engages it, which is how you hunt the tutorial's raider bands.
-  - Hideouts are bandit hideouts the game has revealed to you. On screen a hideout is an unmarked cluster of rocks near a floating label that even sighted players struggle to find by hovering; here it is just a destination.
-  - Quest targets are every objective your active quests are pointing at (settlements, people, parties), each read with its quest's name, for example "Radagos' Hideout, northeast, about 2 hours away, for Find the Hideout of Radagos' Gang". Toggling a quest's tracking with Space in the quest journal adds or removes its targets here. Tip: from Towns, Shift plus Left bracket reaches Quest targets in one press. A quest person who is nowhere on the map right now (not in any settlement or traveling party) is not listed, the same way the sighted map shows no marker for them; check the quest journal with J for what the quest wants instead.
-- M: repeat the selected destination from your current position.
-- G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused (press Space to let time flow; 1, 2, 3 set the time speed). After some battles the game briefly force-marches your party away; G then says "Your party is not under your control right now" until the escape ends, usually after an in-game hour or two.
-- Shift plus G: the map click, described under looking around the map below. On your own party it holds position ("Holding position."), on a spot you panned to it travels there.
-
-Looking around the map:
-
-Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys. W, A, S and D pan the camera (hold Shift to pan faster), Q and E rotate it. Each time the camera comes to rest after a pan, the point under it is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed, for example "Plain, east, about 2 hours away." Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain, Swamp, Dune, Lake, River, Fording, Bridge, Beach, Cliff, Canyon, Water, Coastal Sea, Open Sea. Beyond the map's edge you hear "Off the map." While the camera follows your party, nothing is read, since it moves with every step.
-
-- Period: the point's details. After the short line come the terrain's effect on travel (see below) and the nearest settlement from that point with its direction and travel time, for example "Forest, east, about 1 hour away. Slows travel by up to 30 percent. Nearest settlement: Poros, north, about 2 hours away." On your party ("Plain, your party is here") it reads your party's own speed breakdown instead, the same hover tooltip sighted players get on the map bar's speed number: the base speed, then every bonus and penalty by name (cavalry, cargo, wounded, forest, night, and so on), then the total.
-- Shift plus G: the map click, on whatever the camera looks at. On a spot you panned to it travels there: "Traveling there, about 2 hours away." follows the same rules as G, the pause reminder and the game's own refusals ("Cannot travel there." for open sea without a ship or ground no party can cross, "Your party is in an encounter." during one), and afterwards the camera goes back to following your party, as it does after a sighted click. On your own party it is the click on your party, which the game treats as an order to stop: "Holding position." The game itself has no keyboard key for the click, so this one is the mod's.
-- PageUp and PageDown: zoom in and out. A tap is one notch of the mouse wheel; holding the key keeps zooming. The result is read as a height between the closest and the farthest view the game allows ("Camera height 40 percent.", "Closest view.", "Farthest view."). Zoomed out, W A S D cover more ground per second; zoomed in, fine positioning is easier.
-- Home: bring the camera back to your party, with the game's own camera move ("Camera back on your party.").
-
-Terrain and travel speed: the game's speed rule (as of v1.5.7) slows a party in forest by 20 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". The lookup reads these numbers from the game itself, so they stay right when an update changes them. Snow on the ground costs nothing by itself, but snowy weather slows everyone by 12.5 percent, and night on land by 25 percent. Sighted players do not see a number for a distant spot either; they see their current speed on the map bar, which F2 reads, and its breakdown on hover, which Period reads on your party.
-
-Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
-
-## Random events while traveling
-
-Now and then the game interrupts travel with a small event popup: a sick traveler
-begging for help, food spoiling in your stores, strange dreams, and similar moments.
-Each plays its own short sound, announces itself ("Event", then its story), and
-pauses time until you answer; there is no way to dismiss one without choosing.
-
-Browse the choices with Up and Down; every choice reads its consequences with it,
-in the order the event's outcome panel lists them, for example "Give them 100 denars.
-Lose 100 denars. Gain 1 Mercy." Chances read the way the panel shows them: "Refuse.
-One of the following happens: 70%: Nothing happens, 30%: Lose 5 health." The choice
-you have selected says "selected" right after its name. Press Space to choose, then
-Enter to confirm. The outcome lines ("You paid 100")
-read automatically afterwards. An event keeps the keyboard even when it fires just
-as you arrive somewhere and the settlement menu opens underneath — answer the
-event first, and the menu takes over when it closes.
+Enter confirms and closes (or continues to the next stage during character creation);
+Escape cancels (or goes back a stage).
 
 ## Missions: moving through the 3D world
 
@@ -250,6 +363,19 @@ Ranged weapons use the same keys: hold any attack key to draw or aim, release to
 
 Blocking: hold H or Numpad 0. With the recommended Auto block setting, the direction matches the incoming attack automatically. The block only raises against a real attack, so the key can feel idle when nothing is incoming; that is the game's behavior.
 
+## Keys to avoid in missions
+
+- T, Y and Enter open the game's event log, which holds the whole keyboard until Enter or Escape closes it. It is announced now ("Event log", and "Event log closed." afterwards) and can be read while it is open: see The message log.
+- O makes your character cheer. Ctrl plus O still reads objectives, but in missions the cheer fires too.
+- Backspace is the game's own "view orders" key: in a battle it opens and closes the order panel. That is why tracking sits on Equals, the key beside it.
+- In campaign missions the game keeps its panel keys live (B banner, C character,
+  I inventory, J quests, K kingdom, L clan, N encyclopedia, P party, U fleet). Where
+  a panel cannot open, each press is answered with a "Can't access ... right now!"
+  message, which the mod reads. The letter combat keys J, L, I and K, and B and P,
+  trigger those messages in battle; the numpad attack cluster and H do not.
+- With NumLock off, NVDA uses the numeric keypad for its review commands and none of the numpad keys reach the game: not the mod's Numpad 7/8/9/5 attacks and Numpad 0 block, and not the game's Numpad 1 to 4 weapon keys. Turn NumLock on to fight from the numpad; B cycles weapons either way.
+- F1 through F9 are the game's battle order keys, fully narrated in battles (see Battles: commanding your troops). In missions without an order interface the mod answers "No battle orders here."
+
 ## The training field (tutorial)
 
 The tutorial's training field has one important rule built into the game: while no training session is active, the field confiscates every weapon you hold, instantly. Do not try to arm yourself by picking up the display weapons.
@@ -265,70 +391,97 @@ For archery: after selecting the bow training, navigate to "Shooting position". 
 
 For melee defense objectives like "defend from the left": make sure the Auto block setting is on, then hold H while the trainer attacks.
 
-## Battles: commanding your troops
+## Campaign map
 
-When a battle starts with troops under your command, the order system announces itself:
-"Battle orders", a line for each of your formations, then each order group with its key.
-Everything runs on the game's own keys; the mod says what a sighted player sees on the
-order panel.
+On the map, these status keys are always available:
 
-- **Backspace opens the order panel**, and a second press closes it: "Orders open",
-  then the formations, then the order groups, and "Orders closed." While the panel is
-  open the game runs at a quarter of its speed (its own option "Slow Down on Order"),
-  which gives you time to listen and to decide.
-- **The formations** are read the way the panel's cards show them: the digit that
-  selects the formation, its troops by kind, its morale, its ammunition if it shoots,
-  and its captain. For example: "1: Infantry 24, morale 62. 2: Archers 12, morale 55,
-  ammunition 80 percent. All selected."
-- **The order groups** follow with their keys: "F1 Charge, F2 Line, F3 Toggle, F4
-  Firing at will". A group is named after what the selected formations are doing right
-  now, as on the panel.
-- **Digits select formations**: 1 to 8 a single formation, 0 all of them. Every
-  selection change announces who you are commanding, for example "Commanding:
-  Infantry 24, Ranged 12."
-- **F1 to F8 open an order group** or give a single order. An opened group reads its
-  orders with their keys, and marks what the selected formations are doing: "Movement.
-  F1 Move, F2 Follow Me, F3 Charge, active, F4 Fall Back, F5 Stop, F6 Retreat, F9
-  Return."
-- **Pressing an order's key gives the order**, and the mod says the game's own line
-  for it, which names the formations: "Infantry, Archers: Charge".
-- **F9 goes back a level** inside a group, and the groups are read again. Escape
-  closes the panel.
-- **Ctrl plus O reads the formations and the order groups at any time**, without
-  opening the panel and without slowing the battle. It is the quick way to check
-  morale and ammunition in the middle of a fight.
-- **Transferring troops** between formations (the order "Transfer" in the Toggle
-  group): a small screen opens, "Transfer troops". Left and Right change how many
-  troops go: one at a time, ten with Shift, all or one with Ctrl. Down to a formation
-  and Space chooses where they go; a formation the troops come from cannot be chosen.
-  Enter confirms, Escape cancels, and the last two rows are the same two buttons.
+- F1: date, time, and whether time is paused.
+- F2: gold, influence, party size and wounded, party morale, and your party's speed (the number the map bar shows).
+- F3: current location.
+- F4: your character's level, attributes, and top skills. Also works during character creation.
+- F5: the game's own quicksave, an instant save with no menu. It appears in
+  Saved Games like any other save.
+- Ctrl plus O: re-read current objectives and tutorial hints anywhere. The game hides
+  a tutorial hint on every screen change and shows it again when you return; the mod
+  speaks a hint once and stays quiet while the same hint comes back, until a different
+  hint has been spoken. Ctrl plus O always reads the current one.
 
-In missions without an order interface (the training field, town visits), the function
-keys announce "No battle orders here."
+The game binds nothing to F1 through F4 on the map or in character creation; inside missions they are battle-order keys, and these status keys stay silent there.
 
-Holding Tab reads the scoreboard: your side and the enemy side with remaining, dead,
-and wounded counts. When the battle ends, the result announces itself the same way.
+A discovery worth knowing: on the campaign map, the arrow keys are the game's own
+direct party steering. Holding an arrow drives your party in that direction (relative to
+the camera) and time runs while you steer. It is a genuine way to move around, and it
+pairs well with the bracket keys' compass bearings. Steering and destination travel
+override each other: pressing G hands control back to a destination, and touching an
+arrow takes it back to manual driving.
 
-If you fall in battle, the mod announces it, including who struck you down. Your
-formation orders keep working while your troops fight on; personal action keys answer
-"You are down. The battle continues."
+Travel by keyboard:
 
-## Keys to avoid in missions
+- Right and left brackets: cycle destinations, nearest first. Each announcement gives the name, compass direction, and travel time at your current speed, for example "Poros, southeast, about 2 hours away, 3 of 12." A settlement whose notables have work for you adds "quest available" (or "2 quests available"), the same information sighted players get from the question mark over its name. Once you accept a quest given there, it changes to "your quest here", and a settlement one of your quests merely points at adds "part of your quest". Villages carry these markers too; available work is simply rarer on a village than in a town, which gathers many notables.
+- Shift plus a bracket: switch destination category. Categories are Towns, Castles, Villages, Parties, Hideouts, and Quest targets.
+  - Parties are the mobile groups your party can currently see on the map (raiders, lords, caravans); traveling to one chases and engages it, which is how you hunt the tutorial's raider bands.
+  - Hideouts are bandit hideouts the game has revealed to you. On screen a hideout is an unmarked cluster of rocks near a floating label that even sighted players struggle to find by hovering; here it is just a destination.
+  - Quest targets are every objective your active quests are pointing at (settlements, people, parties), each read with its quest's name, for example "Radagos' Hideout, northeast, about 2 hours away, for Find the Hideout of Radagos' Gang". Toggling a quest's tracking with Space in the quest journal adds or removes its targets here. Tip: from Towns, Shift plus Left bracket reaches Quest targets in one press. A quest person who is nowhere on the map right now (not in any settlement or traveling party) is not listed, the same way the sighted map shows no marker for them; check the quest journal with J for what the quest wants instead.
+- M: repeat the selected destination from your current position.
+- G: travel to the selected destination. The game's own travel rules apply, and the announcement reminds you if time is paused (press Space to let time flow; 1, 2, 3 set the time speed). After some battles the game briefly force-marches your party away; G then says "Your party is not under your control right now" until the escape ends, usually after an in-game hour or two.
+- Shift plus G: the map click, described under looking around the map below. On your own party it holds position ("Holding position."), on a spot you panned to it travels there.
 
-- T, Y and Enter open the game's event log, which holds the whole keyboard until Enter or Escape closes it. It is announced now ("Event log", and "Event log closed." afterwards) and can be read while it is open: see The message log.
-- O makes your character cheer. Ctrl plus O still reads objectives, but in missions the cheer fires too.
-- Backspace is the game's own "view orders" key: in a battle it opens and closes the order panel. That is why tracking sits on Equals, the key beside it.
-- In campaign missions the game keeps its panel keys live (B banner, C character,
-  I inventory, J quests, K kingdom, L clan, N encyclopedia, P party, U fleet). Where
-  a panel cannot open, each press is answered with a "Can't access ... right now!"
-  message, which the mod reads. The letter combat keys J, L, I and K, and B and P,
-  trigger those messages in battle; the numpad attack cluster and H do not.
-- With NumLock off, NVDA uses the numeric keypad for its review commands and none of the numpad keys reach the game: not the mod's Numpad 7/8/9/5 attacks and Numpad 0 block, and not the game's Numpad 1 to 4 weapon keys. Turn NumLock on to fight from the numpad; B cycles weapons either way.
-- F1 through F9 are the game's battle order keys, fully narrated in battles (see Battles: commanding your troops). In missions without an order interface the mod answers "No battle orders here."
+Looking around the map:
 
-## Troubleshooting
+Sighted players pan the map camera away from their party to study the land, and so can you, with the game's own keys. W, A, S and D pan the camera (hold Shift to pan faster), Q and E rotate it. Each time the camera comes to rest after a pan, the point under it is read in one short line, the way a destination is read: the terrain there, its direction from your party, and the travel time at your current speed, for example "Plain, east, about 2 hours away." Terrain words are the game's own: Plain, Steppe, Forest, Desert, Snow, Mountain, Swamp, Dune, Lake, River, Fording, Bridge, Beach, Cliff, Canyon, Water, Coastal Sea, Open Sea. Beyond the map's edge you hear "Off the map." While the camera follows your party, nothing is read, since it moves with every step.
 
-Everything the mod does is logged to `Modules\BannerlordAccess\Logs\BannerlordAccess.log` inside the game folder, one fresh file per session. Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
+- Period: the point's details. After the short line come the terrain's effect on travel (see below) and the nearest settlement from that point with its direction and travel time, for example "Forest, east, about 1 hour away. Slows travel by up to 30 percent. Nearest settlement: Poros, north, about 2 hours away." On your party ("Plain, your party is here") it reads your party's own speed breakdown instead, the same hover tooltip sighted players get on the map bar's speed number: the base speed, then every bonus and penalty by name (cavalry, cargo, wounded, forest, night, and so on), then the total.
+- Shift plus G: the map click, on whatever the camera looks at. On a spot you panned to it travels there: "Traveling there, about 2 hours away." follows the same rules as G, the pause reminder and the game's own refusals ("Cannot travel there." for open sea without a ship or ground no party can cross, "Your party is in an encounter." during one), and afterwards the camera goes back to following your party, as it does after a sighted click. On your own party it is the click on your party, which the game treats as an order to stop: "Holding position." The game itself has no keyboard key for the click, so this one is the mod's.
+- PageUp and PageDown: zoom in and out. A tap is one notch of the mouse wheel; holding the key keeps zooming. The result is read as a height between the closest and the farthest view the game allows ("Camera height 40 percent.", "Closest view.", "Farthest view."). Zoomed out, W A S D cover more ground per second; zoomed in, fine positioning is easier.
+- Home: bring the camera back to your party, with the game's own camera move ("Camera back on your party.").
+
+Terrain and travel speed: the game's speed rule (as of v1.5.7) slows a party in forest by 20 percent, crossing rivers, fords and bridges by 30 percent, and in desert or dunes by 10 percent; scouting perks and a matching culture reduce these, which is why the lookup says "up to". The lookup reads these numbers from the game itself, so they stay right when an update changes them. Snow on the ground costs nothing by itself, but snowy weather slows everyone by 12.5 percent, and night on land by 25 percent. Sighted players do not see a number for a distant spot either; they see their current speed on the map bar, which F2 reads, and its breakdown on hover, which Period reads on your party.
+
+Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
+
+## Random events while traveling
+
+Now and then the game interrupts travel with a small event popup: a sick traveler
+begging for help, food spoiling in your stores, strange dreams, and similar moments.
+Each plays its own short sound, announces itself ("Event", then its story), and
+pauses time until you answer; there is no way to dismiss one without choosing.
+
+Browse the choices with Up and Down; every choice reads its consequences with it,
+in the order the event's outcome panel lists them, for example "Give them 100 denars.
+Lose 100 denars. Gain 1 Mercy." Chances read the way the panel shows them: "Refuse.
+One of the following happens: 70%: Nothing happens, 30%: Lose 5 health." The choice
+you have selected says "selected" right after its name. Press Space to choose, then
+Enter to confirm. The outcome lines ("You paid 100")
+read automatically afterwards. An event keeps the keyboard even when it fires just
+as you arrive somewhere and the settlement menu opens underneath — answer the
+event first, and the menu takes over when it closes.
+
+## The quest journal
+
+Press J on the campaign map to open your quests. Active quests read first, then old
+ones, each with its name, time remaining, and whether it is the main quest, tracked, or
+completed. Right opens the focused quest's log entries (the story so far, with dates),
+Left comes back. Space toggles tracking on a quest. Escape closes.
+
+## Finishing the tutorial: Radagos' hideout
+
+After defeating the raider parties and rescuing the traveller, the story reveals Radagos' hideout on the map. Switch the travel category to Hideouts (or Quest targets) with Shift plus a bracket, select "Radagos' Hideout" with the brackets, and press G.
+
+Before attacking, make sure your party has at least four members; F2 reads your party size. With fewer, the Attack option is disabled and says why. Recruit in the village if needed.
+
+At the hideout, the arrival menu offers Attack and Leave. Attack starts a normal mission: use the mission navigation and combat keys, with your brother and troops fighting beside you. The assault ends in a conversation with Radagos himself. Choose by number: duel him one on one, or send your men in together. Losing here is safe by design; the story rescues you, heals everyone, and lets you attack again once you are ready.
+
+After the victory conversations, a chest menu continues the story, your brother asks you to choose a family name (a text dialog with typing echoed), and then the banner editor opens. It is a visual design screen, so just press Enter to accept the default banner and continue. The campaign proper begins there.
+
+## Choosing who comes along: the Manage Troops popup
+
+Some missions take only part of your party. Attacking a hideout, for instance, lets a handful of troops in, and the game opens a "Manage Troops" popup before the assault. It announces the crew so far against the limit, for example "Chosen crew 15 of 15", and lists your troop stacks as "Imperial Archer, 6 of 6" (chosen of available). The game pre-selects your strongest troops, which is why pressing Enter straight away has always worked; now you can hear that choice and change it.
+
+- Right or Space adds one of the focused troop, Left removes one, and every change re-reads the row and the crew total. Hold Shift for five at a time, or Ctrl for the whole stack, the game's own modifiers.
+- Wounded troops cannot come, and a stack that cannot be changed (you yourself, for one) reads as locked.
+- The first row, "Clear Selection", empties the crew so you can build it from scratch.
+- Ctrl plus Period opens the focused troop's encyclopedia page.
+- Enter confirms; the game only accepts it while the crew is within the limits, and the opening announcement carries its reason when it is not ("You must select at least 5 troops"). If room is left, a yes-or-no dialog asks whether to proceed anyway. Escape cancels.
 
 ## Trading: buying and selling
 
@@ -456,24 +609,6 @@ thing is offered; those read as disabled.
 Enter proposes the deal (the other side accepts or refuses, and the outcome is
 read), Escape calls the whole thing off, and R clears the table.
 
-## Tournaments
-
-In a town with a tournament running, the arena menu's "Join the tournament" opens
-the tournament lobby. It announces the tournament and reads as a list: the prize,
-the current round, the fighters of each team ("Team 1: Polmarc, you"), the bet row,
-and the action buttons (join, watch, skip, leave).
-
-On the bet row, Left and Right set your wager in steps of ten, and Space places it;
-the row reads the odds and your possible winnings. Betting on yourself pays out if
-you win the whole tournament.
-
-Space on "Join" starts your match: the lobby goes quiet and you are in a normal
-arena fight with the usual combat keys, brackets to find opponents, and the blunt
-weapons the game hands you. When the round ends the lobby returns and announces the
-new round. Skip watches rounds you are not in resolve instantly; Leave exits the
-tournament (with a warning dialog if you still have matches to fight). Win it all
-and the winner announcement plus the prize are read.
-
 ## Board games in taverns
 
 Every tavern has a game host who plays the local board game for a bet (the "In and
@@ -549,79 +684,207 @@ Not covered yet: Seega's blocked-pawn stage (when you have no legal move the gam
 lets you remove a pawn of the opponent's by clicking it), and stacked pawns in
 Puluc read as off the board until they are on top.
 
-## Saved games
+## Tournaments
 
-The save and load screen (Saved Games in the main menu; Save, Save As, and Load in the
-pause menu) groups saves by campaign. Up and Down browse the campaigns; press Right on
-a campaign to open its saves, and Left to come back up. Each save reads its name,
-level, in-game date, and when it was really saved. Browsing a save selects it, so the
-game's own keys work directly: Enter loads it (or overwrites it when saving), Delete
-removes it, Escape closes the screen. Both load and delete ask their own spoken
-confirmation first.
+In a town with a tournament running, the arena menu's "Join the tournament" opens
+the tournament lobby. It announces the tournament and reads as a list: the prize,
+the current round, the fighters of each team ("Team 1: Polmarc, you"), the bet row,
+and the action buttons (join, watch, skip, leave).
 
-This screen debuts a general pattern: in grouped lists, Right goes deeper and Left
-comes back up.
+On the bet row, Left and Right set your wager in steps of ten, and Space places it;
+the row reads the odds and your possible winnings. Betting on yourself pays out if
+you win the whole tournament.
 
-## The quest journal
+Space on "Join" starts your match: the lobby goes quiet and you are in a normal
+arena fight with the usual combat keys, brackets to find opponents, and the blunt
+weapons the game hands you. When the round ends the lobby returns and announces the
+new round. Skip watches rounds you are not in resolve instantly; Leave exits the
+tournament (with a warning dialog if you still have matches to fight). Win it all
+and the winner announcement plus the prize are read.
 
-Press J on the campaign map to open your quests. Active quests read first, then old
-ones, each with its name, time remaining, and whether it is the main quest, tracked, or
-completed. Right opens the focused quest's log entries (the story so far, with dates),
-Left comes back. Space toggles tracking on a quest. Escape closes.
+## Battle deployment
 
-## Finishing the tutorial: Radagos' hideout
+Once your party has twenty or more troops, every battle opens with a deployment
+screen: the order of battle. It announces itself and reads as one list, and every
+row ends with a short hint saying what its keys do right now, computed from the
+current selection.
 
-After defeating the raider parties and rescuing the traveller, the story reveals Radagos' hideout on the map. Switch the travel category to Hideouts (or Quest targets) with Shift plus a bracket, select "Radagos' Hideout" with the brackets, and press G.
+- A status line first: whether you command this battle. When you are not the
+  general (fighting in someone else's army), you can only place yourself.
+- "Selected heroes" shows how many heroes you have picked and the last one;
+  Space on it clears the selection.
+- Each formation reads its number, troop type, size, and captain: "Formation 1:
+  Infantry, 24 troops, captain none", plus its hero troops when it has any.
+  Under a formation, one row per troop type it holds gives that type's share,
+  "Infantry: 60 percent, 12 of 30 troops". Formations the battle does not use
+  read "not in use".
+- Then the heroes to assign, marked ", you" for yourself and ", selected" once
+  picked. Then the two buttons: the auto-deploy button (it reads "Reset
+  Deployment") and Ready.
 
-Before attacking, make sure your party has at least four members; F2 reads your party size. With fewer, the Attack option is disabled and says why. Recruit in the village if needed.
+Building your army:
 
-At the hideout, the arrival menu offers Attack and Leave. Attack starts a normal mission: use the mission navigation and combat keys, with your brother and troops fighting beside you. The assault ends in a conversation with Radagos himself. Choose by number: duel him one on one, or send your men in together. Losing here is safe by design; the story rescues you, heals everyone, and lets you attack again once you are ready.
+- Space on a hero selects it. Select exactly one, then Space on a formation
+  makes that hero its captain, yourself included. This is also how you join a
+  formation when you are not the general.
+- Ctrl plus Space on a formation adds every selected hero to it as hero troops
+  (heroes who fight in it without leading it). Ctrl plus Space on a formation
+  that already has a captain removes the captain back to the pool. U does not
+  work here: inside missions U is the game's fleet key, and the game answers it
+  with "Can't access fleet menu right now!".
+- Left and Right on a formation cycle its troop type through the game's own
+  choices (infantry, ranged, cavalry, horse archers, and mixes); the game
+  redistributes the troops as you do.
 
-After the victory conversations, a chest menu continues the story, your brother asks you to choose a family name (a text dialog with typing echoed), and then the banner editor opens. It is a visual design screen, so just press Enter to accept the default banner and continue. The campaign proper begins there.
+How shares work, in the game's own model:
 
-## Choosing who comes along: the Manage Troops popup
+- A troop-type row is that formation's share of all your troops of that type.
+  While a single formation holds infantry, its share is all of it and cannot
+  move; the row says so, and Left and Right explain the way out: give another
+  formation infantry too, with Left and Right on that formation's row. Once two
+  formations hold the same type, Left and Right move a share in steps of five
+  percent and the other formations of that type rebalance automatically.
+- Space on a share row locks or unlocks it, and says so. A locked share keeps
+  its value while the others rebalance. Locking never makes a share adjustable;
+  it only protects one. Period on a share row reads the game's own hint for the
+  lock.
+- Period elsewhere reads the hover details: a hero's skills that matter for
+  captaincy (Leadership, Tactics, and the weapon skills), or a formation's
+  composition. Ctrl plus Period opens a hero's encyclopedia page.
+- The auto-deploy button lets the game arrange everything again. The Ready row
+  begins the battle and refuses with the game's reason while a formation still
+  lacks a troop type; End then Enter is the quick way to it. Escape clears your
+  hero selection.
+- While this screen is open, the battle-orders readout ("Commanding..." and "No
+  formation selected") stays quiet, because the screen rewrites the game's formation
+  selection every time you pick a hero. It resumes as soon as the battle begins.
 
-Some missions take only part of your party. Attacking a hideout, for instance, lets a handful of troops in, and the game opens a "Manage Troops" popup before the assault. It announces the crew so far against the limit, for example "Chosen crew 15 of 15", and lists your troop stacks as "Imperial Archer, 6 of 6" (chosen of available). The game pre-selects your strongest troops, which is why pressing Enter straight away has always worked; now you can hear that choice and change it.
+## Battles: commanding your troops
 
-- Right or Space adds one of the focused troop, Left removes one, and every change re-reads the row and the crew total. Hold Shift for five at a time, or Ctrl for the whole stack, the game's own modifiers.
-- Wounded troops cannot come, and a stack that cannot be changed (you yourself, for one) reads as locked.
-- The first row, "Clear Selection", empties the crew so you can build it from scratch.
-- Ctrl plus Period opens the focused troop's encyclopedia page.
-- Enter confirms; the game only accepts it while the crew is within the limits, and the opening announcement carries its reason when it is not ("You must select at least 5 troops"). If room is left, a yes-or-no dialog asks whether to proceed anyway. Escape cancels.
+When a battle starts with troops under your command, the order system announces itself:
+"Battle orders", a line for each of your formations, then each order group with its key.
+Everything runs on the game's own keys; the mod says what a sighted player sees on the
+order panel.
 
-## The appearance screen
+- **Backspace opens the order panel**, and a second press closes it: "Orders open",
+  then the formations, then the order groups, and "Orders closed." While the panel is
+  open the game runs at a quarter of its speed (its own option "Slow Down on Order"),
+  which gives you time to listen and to decide.
+- **The formations** are read the way the panel's cards show them: the digit that
+  selects the formation, its troops by kind, its morale, its ammunition if it shoots,
+  and its captain. For example: "1: Infantry 24, morale 62. 2: Archers 12, morale 55,
+  ammunition 80 percent. All selected."
+- **The order groups** follow with their keys: "F1 Charge, F2 Line, F3 Toggle, F4
+  Firing at will". A group is named after what the selected formations are doing right
+  now, as on the panel.
+- **Digits select formations**: 1 to 8 a single formation, 0 all of them. Every
+  selection change announces who you are commanding, for example "Commanding:
+  Infantry 24, Ranged 12."
+- **F1 to F8 open an order group** or give a single order. An opened group reads its
+  orders with their keys, and marks what the selected formations are doing: "Movement.
+  F1 Move, F2 Follow Me, F3 Charge, active, F4 Fall Back, F5 Stop, F6 Retreat, F9
+  Return."
+- **Pressing an order's key gives the order**, and the mod says the game's own line
+  for it, which names the formations: "Infantry, Archers: Charge".
+- **F9 goes back a level** inside a group, and the groups are read again. Escape
+  closes the panel.
+- **Ctrl plus O reads the formations and the order groups at any time**, without
+  opening the panel and without slowing the battle. It is the quick way to check
+  morale and ammunition in the middle of a fight.
+- **Transferring troops** between formations (the order "Transfer" in the Toggle
+  group): a small screen opens, "Transfer troops". Left and Right change how many
+  troops go: one at a time, ten with Shift, all or one with Ctrl. Down to a formation
+  and Space chooses where they go; a formation the troops come from cannot be chosen.
+  Enter confirms, Escape cancels, and the last two rows are the same two buttons.
 
-Press V on the campaign map, or reach the appearance stage of character creation —
-both are the same screen with the same keys.
+In missions without an order interface (the training field, town visits), the function
+keys announce "No battle orders here."
 
-The first row is the category row: it reads where you are, for example "Body, 1 of 7",
-and Left and Right on it switch between Body, Face, Eyes, Nose, Mouth, Hair, and
-Tattoo. Tab and Shift plus Tab switch categories from anywhere.
+Holding Tab reads the scoreboard: your side and the enemy side with remaining, dead,
+and wounded counts. When the battle ends, the result announces itself the same way.
 
-Below it, the active category's rows:
+If you fall in battle, the mod announces it, including who struck you down. Your
+formation orders keep working while your troops fight on; personal action keys answer
+"You are down. The battle continues."
 
-- Gender (on Body): Left or Right toggles male and female where the game allows it.
-- Colors (skin, hair, tattoo): Left and Right move through the palette, and every
-  color is named from its actual value: "Hair color: auburn, 5 of 20", black, brown,
-  blonde, gray, red, and so on. Works with any culture's palette. Palettes contain
-  many near-identical shades, so repeats are told apart as "black, shade 2 of 4".
-- Sliders: each reads its own name and value both ways, "Nose width: 40 percent,
-  medium". Left and Right adjust; changes apply immediately. Eye color is the one
-  exception: the game implements it as a nameless color gradient with no swatches
-  anywhere in its data, so it honestly reads as a percent position along that
-  gradient.
-- Pickers (voice type, teeth, eyebrows): "option 2 of 5" with Left and Right; on the
-  voice row, Space plays the current voice sample. The separate Voice pitch slider is
-  a true percentage.
-- Styles (hair, beard, tattoo): the game gives them no names, so they read as honest
-  positions, "Hair style: 3 of 12"; Left and Right try the previous or next style.
-- Flip hair: a toggle.
+## The party screen
 
-At the end of every category: Undo, Redo, Randomize this category, Randomize
-everything, Reset this category, Reset everything — Space presses them.
+The party screen (P on the map, and automatically after battles for prisoners and
+rescued troops) reads all four rosters as one list: their troops, their prisoners, your
+troops, your prisoners, each section announced as you reach it. Space moves one member
+of the focused stack to the other side; the game's own modifiers apply, so Shift plus
+Space moves five and Ctrl plus Space moves the whole stack. Enter confirms and closes,
+Escape cancels. The "leave them behind?" confirmation reads itself.
 
-Enter confirms and closes (or continues to the next stage during character creation);
-Escape cancels (or goes back a stage).
+Because Ctrl and Shift change what a transfer does on this screen, use U here for the
+upgrade and recruit actions described below rather than Ctrl plus Space; U is free on
+the party screen, which is not inside a mission.
+
+Troop rows tell you everything without extra key presses. Troops ready to advance
+name their next rank, for example "Imperial Recruit, 12, 5 ready to upgrade to
+Imperial Infantryman"; a troop with two possible paths names both ("to Imperial
+Trained Infantryman or Imperial Archer").
+
+Upgrading is a browse-then-commit flow, so you can compare paths before spending:
+
+- Left and Right preview the troop's upgrade paths without buying anything:
+  "Path 1 of 2: Imperial Trained Infantryman", "Path 2 of 2: Imperial Archer".
+- Ctrl plus Period, while a path is previewed, opens that troop's encyclopedia
+  page, its tier, class, and full skills, the real deciding factors. (Sighted
+  players get these from the encyclopedia too; the hover tooltip only shows
+  costs.) Left arrow walks back out of the encyclopedia as usual.
+- Prisoner rows: Left and Right say "Prisoners cannot upgrade. Recruit them into
+  your party first.", the game's rule (their stacks hold no experience). To see what
+  a prisoner troop grows into, press Ctrl plus Period on the row for its
+  encyclopedia page, where the "Upgrades to" rows list the paths; sighted players
+  get there the same way, by a right-click on the card. If the page does not open,
+  the mod now says why.
+- Period reads the paths' cost tooltips: experience, gold, and any required
+  items or perks.
+- U upgrades one troop along the previewed path and confirms it by name:
+  "Upgraded one to Imperial Archer." On a troop with a single path, U upgrades
+  directly, no preview needed.
+
+Prisoners are different by game rule: they can never be upgraded while captive,
+which is why their paths always read unavailable. Recruit them into your party
+first (U when the row says "recruitable now"), let them earn experience, and
+upgrade them then.
+
+Prisoner stacks read their real readiness: "3 recruitable now" means U will recruit
+one into your party right away, while "none recruitable yet" means they need more
+time in your keeping first. Prisoners become recruitable gradually as days pass and
+battles are won, a game rule called conformity; check back after traveling. Note:
+the loot screen after battles is the same screen as trading and reads the same way.
+
+## The character sheet
+
+Press C on the campaign map. The screen announces the hero it is showing, then
+browses as one list:
+
+- The hero row first: "Hero: your name, 1 of N". Left and Right on it switch between
+  your heroes (you, your companions, your family); the game's own Q and E keys switch
+  too, and the screen re-announces either way.
+- Your level with its experience progress, then your unspent focus points and
+  attribute points.
+- The Attributes section: each attribute with its value, "can increase" when a point
+  can go into it, the skills it governs, and its description. Attributes are spoken
+  by their full names ("Vigor"), while the screen itself shows abbreviations like
+  "VIG". Space spends an attribute point on the focused attribute.
+- The Skills section: all skills as "name, level, focus, perks to choose, can add
+  focus". Space spends a focus point on the focused skill. Right opens the skill's
+  details: its description, governing attribute, learning rate, how the skill is
+  actually learned (the same hover text sighted players get), its effect lines, and
+  every perk with its unlock level, state (locked, ready to choose, active, or not
+  chosen), and description. Left goes back to the main list.
+- The Character section (age and other facts) and your Traits, each trait read with
+  the hover text sighted players get: its level name, its explanation, and its effects.
+
+When a perk reads "ready to choose", press Space on it: the game's own chooser opens
+and reads each candidate with its full name, role, and description. Space picks one,
+and the chooser closes.
+
+Spent points stay pending until you leave: Enter saves and closes the screen, R
+resets your pending points, Escape cancels.
 
 ## The clan screen
 
@@ -784,36 +1047,6 @@ cost, and distance. Space adds or removes the focused party. When you lead an
 army, rows for boosting cohesion and disbanding the army follow. Enter confirms
 and pays the influence, Escape cancels, and the game's R key resets your changes.
 
-## The character sheet
-
-Press C on the campaign map. The screen announces the hero it is showing, then
-browses as one list:
-
-- The hero row first: "Hero: your name, 1 of N". Left and Right on it switch between
-  your heroes (you, your companions, your family); the game's own Q and E keys switch
-  too, and the screen re-announces either way.
-- Your level with its experience progress, then your unspent focus points and
-  attribute points.
-- The Attributes section: each attribute with its value, "can increase" when a point
-  can go into it, the skills it governs, and its description. Attributes are spoken
-  by their full names ("Vigor"), while the screen itself shows abbreviations like
-  "VIG". Space spends an attribute point on the focused attribute.
-- The Skills section: all skills as "name, level, focus, perks to choose, can add
-  focus". Space spends a focus point on the focused skill. Right opens the skill's
-  details: its description, governing attribute, learning rate, how the skill is
-  actually learned (the same hover text sighted players get), its effect lines, and
-  every perk with its unlock level, state (locked, ready to choose, active, or not
-  chosen), and description. Left goes back to the main list.
-- The Character section (age and other facts) and your Traits, each trait read with
-  the hover text sighted players get: its level name, its explanation, and its effects.
-
-When a perk reads "ready to choose", press Space on it: the game's own chooser opens
-and reads each candidate with its full name, role, and description. Space picks one,
-and the chooser closes.
-
-Spent points stay pending until you leave: Enter saves and closes the screen, R
-resets your pending points, Escape cancels.
-
 ## The encyclopedia
 
 Press N on the campaign map (it also opens in settlement scenes). The encyclopedia
@@ -864,243 +1097,6 @@ them. A dead hero's page announces their death notice.
 
 Not narrated yet inside the encyclopedia: filters and sorting, the full troop tree
 beyond a troop's direct neighbours, and troop equipment sets.
-
-## Battle deployment
-
-Once your party has twenty or more troops, every battle opens with a deployment
-screen: the order of battle. It announces itself and reads as one list, and every
-row ends with a short hint saying what its keys do right now, computed from the
-current selection.
-
-- A status line first: whether you command this battle. When you are not the
-  general (fighting in someone else's army), you can only place yourself.
-- "Selected heroes" shows how many heroes you have picked and the last one;
-  Space on it clears the selection.
-- Each formation reads its number, troop type, size, and captain: "Formation 1:
-  Infantry, 24 troops, captain none", plus its hero troops when it has any.
-  Under a formation, one row per troop type it holds gives that type's share,
-  "Infantry: 60 percent, 12 of 30 troops". Formations the battle does not use
-  read "not in use".
-- Then the heroes to assign, marked ", you" for yourself and ", selected" once
-  picked. Then the two buttons: the auto-deploy button (it reads "Reset
-  Deployment") and Ready.
-
-Building your army:
-
-- Space on a hero selects it. Select exactly one, then Space on a formation
-  makes that hero its captain, yourself included. This is also how you join a
-  formation when you are not the general.
-- Ctrl plus Space on a formation adds every selected hero to it as hero troops
-  (heroes who fight in it without leading it). Ctrl plus Space on a formation
-  that already has a captain removes the captain back to the pool. U does not
-  work here: inside missions U is the game's fleet key, and the game answers it
-  with "Can't access fleet menu right now!".
-- Left and Right on a formation cycle its troop type through the game's own
-  choices (infantry, ranged, cavalry, horse archers, and mixes); the game
-  redistributes the troops as you do.
-
-How shares work, in the game's own model:
-
-- A troop-type row is that formation's share of all your troops of that type.
-  While a single formation holds infantry, its share is all of it and cannot
-  move; the row says so, and Left and Right explain the way out: give another
-  formation infantry too, with Left and Right on that formation's row. Once two
-  formations hold the same type, Left and Right move a share in steps of five
-  percent and the other formations of that type rebalance automatically.
-- Space on a share row locks or unlocks it, and says so. A locked share keeps
-  its value while the others rebalance. Locking never makes a share adjustable;
-  it only protects one. Period on a share row reads the game's own hint for the
-  lock.
-- Period elsewhere reads the hover details: a hero's skills that matter for
-  captaincy (Leadership, Tactics, and the weapon skills), or a formation's
-  composition. Ctrl plus Period opens a hero's encyclopedia page.
-- The auto-deploy button lets the game arrange everything again. The Ready row
-  begins the battle and refuses with the game's reason while a formation still
-  lacks a troop type; End then Enter is the quick way to it. Escape clears your
-  hero selection.
-- While this screen is open, the battle-orders readout ("Commanding..." and "No
-  formation selected") stays quiet, because the screen rewrites the game's formation
-  selection every time you pick a hero. It resumes as soon as the battle begins.
-
-## The party screen
-
-The party screen (P on the map, and automatically after battles for prisoners and
-rescued troops) reads all four rosters as one list: their troops, their prisoners, your
-troops, your prisoners, each section announced as you reach it. Space moves one member
-of the focused stack to the other side; the game's own modifiers apply, so Shift plus
-Space moves five and Ctrl plus Space moves the whole stack. Enter confirms and closes,
-Escape cancels. The "leave them behind?" confirmation reads itself.
-
-Because Ctrl and Shift change what a transfer does on this screen, use U here for the
-upgrade and recruit actions described below rather than Ctrl plus Space; U is free on
-the party screen, which is not inside a mission.
-
-Troop rows tell you everything without extra key presses. Troops ready to advance
-name their next rank, for example "Imperial Recruit, 12, 5 ready to upgrade to
-Imperial Infantryman"; a troop with two possible paths names both ("to Imperial
-Trained Infantryman or Imperial Archer").
-
-Upgrading is a browse-then-commit flow, so you can compare paths before spending:
-
-- Left and Right preview the troop's upgrade paths without buying anything:
-  "Path 1 of 2: Imperial Trained Infantryman", "Path 2 of 2: Imperial Archer".
-- Ctrl plus Period, while a path is previewed, opens that troop's encyclopedia
-  page, its tier, class, and full skills, the real deciding factors. (Sighted
-  players get these from the encyclopedia too; the hover tooltip only shows
-  costs.) Left arrow walks back out of the encyclopedia as usual.
-- Prisoner rows: Left and Right say "Prisoners cannot upgrade. Recruit them into
-  your party first.", the game's rule (their stacks hold no experience). To see what
-  a prisoner troop grows into, press Ctrl plus Period on the row for its
-  encyclopedia page, where the "Upgrades to" rows list the paths; sighted players
-  get there the same way, by a right-click on the card. If the page does not open,
-  the mod now says why.
-- Period reads the paths' cost tooltips: experience, gold, and any required
-  items or perks.
-- U upgrades one troop along the previewed path and confirms it by name:
-  "Upgraded one to Imperial Archer." On a troop with a single path, U upgrades
-  directly, no preview needed.
-
-Prisoners are different by game rule: they can never be upgraded while captive,
-which is why their paths always read unavailable. Recruit them into your party
-first (U when the row says "recruitable now"), let them earn experience, and
-upgrade them then.
-
-Prisoner stacks read their real readiness: "3 recruitable now" means U will recruit
-one into your party right away, while "none recruitable yet" means they need more
-time in your keeping first. Prisoners become recruitable gradually as days pass and
-battles are won, a game rule called conformity; check back after traveling. Note:
-the loot screen after battles is the same screen as trading and reads the same way.
-
-## The message log
-
-The game also writes small feedback lines to a log in the corner of the screen:
-why a panel key refused ("You cannot open the clan screen right now"), relation
-changes, quest progress notes, and battle notices. These lines are read
-automatically as they appear, without interrupting what you are doing. Pressing
-a refused key repeatedly speaks the refusal once, not once per press.
-
-### Reading the log back: the event log
-
-T, Y or either Enter key opens that log in full: on the campaign map, also while a
-settlement's or an encounter's menu is up there, and while you walk in a scene. The
-game calls it the event log. You hear "Event log", and then:
-
-- Down and Up read the messages, newest first. End jumps to the oldest, Home back to
-  the top.
-- The first row is the panel's one checkbox, "Combat Log: on" or "off", and Space
-  flips it. It is the same switch as the game's Report Damage option. While it is on,
-  the game writes every hit you deal or take in a fight into the log: the damage and
-  its kind, a head shot, a blow to your horse, a fall, and details such as the body
-  part hit and what the armor absorbed. Those lines are read as they come, like every
-  other line, which in a large fight is a lot of speech. While it is off, the game
-  writes none of them.
-- Enter or Escape closes it. "Event log closed." tells you the keyboard is yours
-  again: while the log is open the game ignores every other key, so your character
-  does not move and the map does not respond.
-
-On a settlement menu, then, Enter is the game's key for this log and not a way to
-choose: Space chooses. Enter on one of the mod's own screens does not reach the log.
-
-Nothing can be typed there in a campaign. T and Y are the multiplayer chat keys, T
-for everyone and Y for your team; in single player both simply open the log, as Enter
-does. If you would rather the three keys did nothing, switch off "Enable Event Log"
-in Options, on the Gameplay tab under User Interface. New messages are still read as
-they arrive, but the game then keeps no history to read back.
-
-## Loading screens
-
-When the game puts up its loading screen (continuing or loading a save, entering or
-leaving a scene, starting a battle) you hear "Loading." The screen itself is only a
-picture and the game's logo, with no text and no progress bar, so there is nothing
-more to read and no way to tell how far along a load is. The end of a load is not
-announced as such, because what comes next says its own name: a menu its title, the
-map "Campaign map", a scene its navigation line.
-
-## Event news banners
-
-The game shows quick news banners in the center of the screen: "You have met" a
-new character, quest outcomes, towns falling to factions, and similar campaign
-events. These are read automatically as they appear, at a priority that never
-interrupts what you are doing. When a character announces one, their name leads:
-"Ellea: You have met Ellea the Wanderer." Nothing needs pressing; the banners
-fade on their own.
-
-## Feedback sounds
-
-Successful activations through the mod play the game's own button click, so a press is
-always audible even before speech confirms it. Actions the game handles natively (Enter
-to complete a trade, Delete on a save) already carry their own sounds, as do world
-effects like coins and equipping.
-
-## The mod's options
-
-The mod has an options screen of its own. It opens wherever you are in the game: at the
-main menu, on the campaign map, in a scene.
-
-- **Ctrl plus F11** opens it: "Bannerlord Access options", then its keys. The same
-  keys, or Escape, close it: "Options closed."
-- **While it is open the game stands still and gets no keys.** The mod takes the
-  keyboard the way the game's own dialogs do, pauses a running game the way they do,
-  and gives both back when the screen closes. Nothing you press on the screen can
-  reach the game.
-- **Down and Up** move through the options. **H** jumps to the next section, Shift
-  plus H to the one before.
-- **Space** switches an option on or off. **Left and Right** choose: on a switch Right
-  is on and Left is off; on a sound they step through the sounds, and you hear the one
-  you land on.
-- **Period** explains the option under the cursor, with its default and with when a
-  change takes hold.
-- **A change holds at once and is saved at once.** There is no save step and nothing
-  to confirm. Where a change takes hold only later, the screen says so: "It takes
-  effect in the next scene."
-- The last row is "Close".
-
-The options, section by section:
-
-- **Sound**
-  - Path beacon: on or off. The same switch as Ctrl plus M in a scene.
-  - On course sound, Off course sound, Behind sound: which of the mod's three cue
-    sounds the path beacon plays for each: the tick, the ping or the knock. They start
-    as tick, tick and knock.
-  - Sweep sound: which of the three a sweep plays for each thing around you (Slash in
-    a scene). It starts as the ping.
-  - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
-    sound library's ear data" is the most lifelike, and what the mod started with.
-    "Headphones, the mod's own head model" is simpler: left and right differ more when
-    a sound is only a little to one side. "Speakers, plain stereo" is for speakers. A
-    change takes hold the next time the game starts. F11 then says which one is on:
-    "binaural", "binaural with the mod's own head model" or "stereo".
-- **Scenes**
-  - Start in first person: off at first. The game starts every session in third
-    person and has no option of its own for it. With this on, the mod switches to
-    first person once, as the first scene of a session begins, and says "First person
-    view." R still switches at any time.
-  - Arrow turn, one press: how far one press of Left or Right turns you in a scene,
-    from 5 to 45 degrees. It starts at 15.
-  - Arrow turn, held: how fast you turn while Left or Right is held, from 30 to 180
-    degrees a second. It starts at 60. With Shift held, both are a third of what you
-    chose.
-  - Fleet key message in scenes: off at first. On, the game's line about the fleet
-    menu is spoken again when U is pressed in a scene.
-- **Speech**
-  - Board game repeats moves: off at first. A change takes hold the next time the game
-    starts.
-- **Diagnostics**
-  - Attack timing log: off at first. On, the times of enemy attacks near you are
-    written into the mod's log, for the work on warning sounds. Nothing is spoken.
-
-Good to know:
-
-- While a dialog of the game is open, the options do not open: "A dialog of the game
-  has the keyboard. Close it first." They do not open during a loading screen or while
-  the hearing quiz is open either, and each time the mod says why.
-- If the screen ever seems stuck, Ctrl plus F11 or Escape closes it, and the game has
-  its keys back.
-- The Steam achievements switch is not on this screen. It stays in the setup program,
-  which explains it and asks first.
-- The options are kept in the file settings.txt in the mod's folder (Modules, then
-  BannerlordAccess, in the game's folder). The screen reads that file again each time
-  it opens, so an edit made by hand shows there too.
 
 ## Sound cues: the sound check
 
@@ -1254,6 +1250,10 @@ headphones, and switch NumLock on.
   how the sounds get tuned: nobody has to remember or report numbers.
 - Sounds in the quiz are five meters away and level with you. Height, distance, and the
   two ways of rendering for headphones come in later forms of the quiz.
+
+## Troubleshooting
+
+Everything the mod does is logged to `Modules\BannerlordAccess\Logs\BannerlordAccess.log` inside the game folder, one fresh file per session. Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
 
 ## What is not done yet
 
