@@ -31,12 +31,12 @@ Only the ones this round touched:
 
 ## 4. The record
 
-`docs/history/<hundred>/round-NNNN-short-title.md`, first line "# Round N: title", and one line in that folder's `README.md`, newest first. The rule file for the history folder says what a record holds. In short: the owner's notes in your own words, never pasted; what was decided and why; what was verified and how, and what was not; measurements; pointers.
+`docs/history/<hundred>/round-NNNN-short-title.md`, first line "# Round N: title", and one line in that folder's `README.md`, newest first. What a record holds is said in one place, the rule file for the history folder: `.claude/rules/history.md`.
 
 ## 5. Before the push
 
-1. Build and test each commit by itself: `python tools/dev/check-each-commit.py <scratch folder> <commit> ...`.
-2. Compare the commits with each other: `tools/compare-commits.ps1`.
+1. Build and test each commit by itself: `python tools/dev/check-each-commit.py <scratch folder> <commit> ...`. The commits that are not pushed yet are named by `git log --reverse --format=%h origin/main..HEAD`.
+2. Compare the commits with each other: `tools/compare-commits.ps1`. It has no pass or fail. A file that two commits change is often right; a run of lines written twice usually wants to become one.
 3. Look for private things: `tools/privacy-scan.ps1`. A finding is told to the owner before anything is done about it.
 4. Push.
 

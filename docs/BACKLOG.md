@@ -23,7 +23,7 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 - A script that turns the attack timing log into numbers: how long a wind-up lasts, whom each attacker was after. The earlier ones were written for one session and are gone. [105]
 - Switching the rendering while the game runs. [111]
 - Cue sounds that differ in more than pitch: the synthesizer has no noise, no inharmonic tones and no tremolo. [103]
-- The library's cheaper binaural modes for crowds, not yet verified. [102]
+- The library's cheaper binaural modes for crowds, not tried yet. [102]
 - More measures that stand in for hearing: which directions would be confused; how much a crowd of cues covers speech. [103]
 
 ## Options screen candidates

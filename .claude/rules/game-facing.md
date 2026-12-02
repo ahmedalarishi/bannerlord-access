@@ -20,7 +20,7 @@ No offline test reaches this code. So it stays thin: every decision lives in a p
 - A mission behavior is added before the mission's behaviors are initialized. One that is added later never gets its initialize call and stays dead.
 - Never match one of the game's enum names by a part of it. The game's normal play mode has "Stop" in its name.
 - A flag of the game means what the code that sets it means, not what its name says. Read who sets it. The focus flag never says "busy" for a person; a prisoner flag meant "is a prisoner", not "can be recruited now".
-- A direction is verified against something outside the mod: the game's input code, or a physical outcome. Words and keys that share one mirrored sign agree with each other for weeks.
+- A direction is checked against something outside the mod: the game's input code, or a physical outcome. Words and keys that share one mirrored sign agree with each other for weeks.
 - In a campaign scene the game reads the map's panel keys too, and its hotkeys take no notice of Shift, Ctrl or Alt. `docs/KEYS.md` has the game's side.
 
 ## Patches

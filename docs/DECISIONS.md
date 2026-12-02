@@ -4,7 +4,7 @@ The owner's rulings and the proposals they refused, one line each, with the roun
 
 The second part lists what was measured or tried and decided against, so that nobody builds it without new evidence.
 
-A date in brackets is from before rounds were numbered. The round's record is under `docs/history`.
+A date in brackets is from before rounds were numbered. The round's record is under `docs/history`. For a round before 88, the index `docs/history/0001-0112/README.md` names the file and the lines.
 
 ## How the work is done
 
@@ -16,7 +16,12 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - A choice that needs the owner's opinion is asked in the same round with the question dialog, the assistant's proposal first. [113]
 - Wording can be overruled at any time until the mod is mature. [113]
 - The owner's notes go into the repository in the assistant's words only. [113]
+- A round's record is one file, in a folder for each hundred rounds. Grouping rounds into shared files was weighed and dropped: it only divides the number of files by four, and every lookup pays for it. [113]
+- A document's size follows from how it is used. The limits are in `.claude/rules/docs.md`, and a test holds them. [113]
+- The manual stays one page, searched by its headings. Chapters by area are the fallback if one page is too long. [113]
+- The privacy scan is to run by itself before every push, as a git hook on the owner's machine: approved for step 2 of the plan. [113]
 - One commit per concern, the round's number first, the round's record last. [95]
+- Commits go to `main` and are pushed at every meaningful checkpoint: a push is also the backup against a lost disk. [2026-07-16]
 - Refactors go through their own branch and merge after the owner's check in the game. [73]
 - A changed behavior is revertible where the owner asked for that, and listed as a candidate for the options screen. [94]
 - Privacy findings are reported before anything is fixed. Scrubs and history rewrites happen in a scratch copy with a backup. [97, 98]
@@ -27,7 +32,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Steam first; single player only. [2026-07-15]
 - NVDA is the screen reader tested with; a Windows voice is the fallback. [2026-07-15]
 - The source lives outside the game's folder, which only receives builds. [2026-07-15]
-- Only a part of the repository's path may change. [113]
+- The folder above the repository may move, and the repository's own folder is named like the repository, `bannerlord-access`. The owner does the move, never a fresh clone. [113]
 - The project's license is MIT, with the owner's name alone on its copyright line. [104, 106]
 - The System Access library is not carried. [104]
 - Harmony stays bundled with the installer. [103]
@@ -91,7 +96,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 
 - No reflection cache. A read costs about half a microsecond and an idle frame makes less than one. The cost of a key press on a long list is the row list being rebuilt, not the lookup. [113]
 - No test groups that skip tests. The suite is made fast instead. [113]
-- No file inventory, kept by hand or generated. A search for the comment that opens each source file gives a true list. [113]
+- No file inventory kept by hand. Each source file says what it is in the comment above the type it is named after, and `tools/dev/list-files.py` lists a folder from those comments. [113]
 - No coverage target. Coverage is a map of where tests have never been. [113]
 - No copy of the game's talk rule in the mod. The game's own prompt and verdict are asked. [92]
 - No guessing of a "dismiss" method on an unknown popup. A guessed call could accept something. [2026-07-18]

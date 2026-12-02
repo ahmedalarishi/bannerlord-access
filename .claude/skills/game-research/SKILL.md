@@ -9,7 +9,7 @@ Never assume what the game does. Comparisons with other games give a shape, not 
 
 ## Where things are
 
-- The game's folder is found by `tools/Find-Bannerlord.ps1`. Its managed libraries are in `bin\Win64_Shipping_Client` and in each module's `bin` folder under `Modules`.
+- The game's folder is named in PowerShell by `. tools\Find-Bannerlord.ps1; Find-BannerlordFolder`. Started by itself, `tools/Find-Bannerlord.ps1` prints nothing. Its managed libraries are in `bin\Win64_Shipping_Client` and in each module's `bin` folder under `Modules`.
 - Screens are described twice. The view model says what could be shown. The prefab, an XML file under a module's `GUI\Prefabs`, says what is shown, and which commands a widget is wired to. Read both.
 - Texts are in each module's `ModuleData` as XML, and translated under `ModuleData\Languages`.
 - Scenes and their spots are XML too: `scene.xscene` files and the prefab files under `Modules`.

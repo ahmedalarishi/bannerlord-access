@@ -6,7 +6,7 @@ The list is ordered by where you are in the game, so that one sitting in one pla
 
 ## Sound files that await your ear
 
-In `dist\sound-auditions\listen next`, with `questions.txt` beside them:
+In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That folder is in the working folder only, never in git: a fresh clone does not have these files.
 
 - **E1.** "1 a sweep, from left to right". [111]
 - **E2.** "2 a sweep, ahead and behind". [111]
@@ -125,7 +125,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them:
 These need no test of their own. They are looked for whenever a log is read.
 
 - Any warning or error line. A clean session has none, and each one names what failed.
-- A sweep that was answered in words alone ("Sweep without sounds"), or dropped ("the game stood still"). [111]
+- A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of '...' without sounds: ..." once. [111]
 - "Order executed" spoken twice in a row for one order: the mod's line and the game's would then differ by a letter. [111]
 - A "Path beacon:" line right after a bracket press with no tracking line before it. [109]
 - The sound output taking seconds to open ("opened in N ms" in the thousands). It did once. [110]

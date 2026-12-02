@@ -24,7 +24,7 @@ Each fact names the game version it was read on, from the decompiled code. After
 - Tab is "Leave" while a settlement or encounter menu is open. [1.4.8]
 - The panel keys: B banner, C character, I inventory, N encyclopedia, K kingdom, L clan, J quests, P party, V face, U fleet. [1.4.8]
 - T, Y and Enter open the event log, on the key's release. [1.5.7]
-- Free of the game on the map, verified: the brackets, M, G, F1 to F4, Period, PageUp, PageDown, Home, Equals, Slash. [1.5.7]
+- Free of the game on the map, read from its code: the brackets, M, G, F1 to F4, Period, PageUp, PageDown, Home, Equals, Slash. [1.5.7]
 
 ## A scene or a battle
 
@@ -39,7 +39,7 @@ Each fact names the game version it was read on, from the decompiled code. After
 - T, Y and Enter open the event log, on the key's release. [1.5.7]
 - In a campaign scene the panel keys are read too: B, C, I, N, K, L, J, P, V and U each open their panel or draw "Can't access ... right now!". [1.5.7]
 - H hides the interface in photo mode only; in single player nothing else reads it. [1.5.7]
-- Free of the game in a scene, verified: the arrow keys, the brackets, M, Comma, Period, SemiColon, Apostrophe, Slash, Minus, Equals, Home, End, Insert, Delete, PageUp, PageDown, F10, F11, Numpad 5 to 9, Numpad 0, NumpadPeriod. [1.5.7]
+- Free of the game in a scene, read from its code: the arrow keys, the brackets, M, Comma, Period, SemiColon, Apostrophe, Slash, Minus, Equals, Home, End, Insert, Delete, PageUp, PageDown, F10, F11, Numpad 5 to 9, Numpad 0, NumpadPeriod. [1.5.7]
 
 ## A conversation
 
@@ -57,7 +57,7 @@ Each fact names the game version it was read on, from the decompiled code. After
 - The trade screen: Enter keeps what was traded, Escape reverts it. [1.4.8]
 - The deployment screen: its confirm and auto-deploy hotkeys work with a gamepad only. [1.4.8]
 - A board game: Escape forfeits. [1.4.8]
-- Free of the game on panels, verified: Home, End, Slash, Period, U (outside missions), H. [1.5.7]
+- Free of the game on panels, read from its code: Home, End, Slash, Period, U (outside missions), H. [1.5.7]
 
 ## Keys that looked free and were not
 

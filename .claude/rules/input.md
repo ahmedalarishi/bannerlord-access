@@ -1,6 +1,7 @@
 ---
 paths:
   - "src/BannerlordAccess/Input/**"
+  - "src/BannerlordAccess/Hooks/AccessMissionBehavior.cs"
   - "tests/BannerlordAccess.Tests/Input/**"
 ---
 
@@ -25,6 +26,6 @@ paths:
 
 A key table takes the input seam and the location seam, so it runs under the tests. Write the failing gesture first, with `FakeInputSource`, in the table's own test class under `tests/BannerlordAccess.Tests/Input`.
 
-The keys of a scene are still read in `Hooks/AccessMissionBehavior.cs`, around the seam. A key table for scenes is step 6 of `docs/PLAN-2026-12.md`.
+The keys of a scene are still read in `Hooks/AccessMissionBehavior.cs`, around the seam, which is why this file loads with it too. A key table for scenes is step 6 of `docs/PLAN-2026-12.md`.
 
 Check word of this file: thimble.

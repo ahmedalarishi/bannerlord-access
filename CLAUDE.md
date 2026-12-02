@@ -46,7 +46,8 @@ When a plan is put to the owner in the plan dialog, say that text typed into its
 
 ## What "verified" means
 
-- Verified: the owner said so, or a log of their session shows it.
+- Verified, also written "confirmed": the owner said so, or a log of their session shows it. The word is about what the mod does in the game.
+- A fact about the game itself is "read from the game's code", with the game's version.
 - A check of your own is called "verified on the development machine", in those words, and never plain "verified".
 - Nothing is verified by silence. What the owner's notes do not mention has not been tested. It stays on `docs/FIELD-TESTS.md`.
 - What the manual describes and that list does not name has been confirmed in the game.
@@ -76,14 +77,14 @@ Every source file says what it is, in the comment above the type it is named aft
 
 ## A round
 
-A round is one set of the owner's notes. It is cut into steps only when it is too big to check in one go, and that is said first. Notes on a round that is still open, such as answers to its plan, belong to that round. Notes that come after its record is finished open the next one.
+A round is one set of the owner's notes. It is cut into steps only when it is too big to check in one go, and that is said first. Notes on a round that is still open, such as answers to its plan, belong to that round. All other notes open the next round: notes that come after a record is finished, and notes on another subject while a round is still open.
 
 1. Open the round's record first: the next number after the newest record under `docs/history`. `.claude/rules/history.md` says how it is named and what it holds. The notes go into it in your own words, one or two lines an item, never pasted and never quoted. While the round runs, its "Progress" section says where the work stands. Where it and the commits disagree, the commits are right: `git log --grep="^Round N:"`.
-2. For a report from the game: copy the logs aside and read them before answering.
+2. For a report from the game: copy the logs aside before anything starts the game, and read them before answering.
 3. Research, then ask what has to be asked, then build, tests first.
 4. Bring the documents the round touched up to date: the manual with every change a player meets, the field tests, the status. The skill `finish-round` has the list.
 5. One commit for each concern. Each message begins "Round N:" and ends with the co-author line that the session's own instructions give. The record is finished in the round's last commit.
-6. A round's commits go to `main` and are pushed at every checkpoint, after the three checks. That is the owner's standing word; it needs no asking each time.
+6. A round's commits go to `main` and are pushed at every checkpoint, after the three checks. A checkpoint is whenever a part of the round is whole, and at the latest the round's end: a push is also the backup against a lost disk. That is the owner's standing word; it needs no asking each time.
 7. Answer under the owner's own numbers: what was done, what was verified and how, what was not, and what awaits them in the game.
 
 A refactor is the exception: it goes through its own branch, `refactor/<topic>`, is deployed and checked in the game by the owner, and is merged after that.
@@ -104,7 +105,7 @@ Write replies and documents so that a screen reader reads them well too: short s
 
 ## Lessons that cost a round each
 
-1. What agrees with itself is not thereby right. A direction is verified against something outside the mod; mirrored words and mirrored keys agreed with each other for weeks.
+1. What agrees with itself is not thereby right. A direction is checked against something outside the mod; mirrored words and mirrored keys agreed with each other for weeks.
 2. The view model is not the screen. Read the prefab too.
 3. The files are not the process. What lies in a folder may never run: ask the running code.
 4. A method's name does not say what it does, and a flag means what the code that sets it means. Read the body.

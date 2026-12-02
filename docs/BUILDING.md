@@ -95,7 +95,8 @@ its standard library, and each prints its usage when it is started without argum
   itself, in a checkout of its own. A commit that only works together with the next one is
   found here, before the push. Where a commit does not pass, it names the tests that
   failed and keeps the run's whole output, so a test that fails only now and then can be
-  found. It ends with 1 when any commit did not pass.
+  found. It ends with 1 when any commit did not pass. The commits that are not pushed yet
+  are named by `git log --reverse --format=%h origin/main..HEAD`.
 - `list-files.py <folder>` lists the source files of a folder, each with what it says it
   is: the opening of the comment above the type the file is named after. No list of
   files is kept by hand anywhere.
@@ -279,7 +280,9 @@ It exists because both of its steps have gone wrong by hand:
   next start "Game shut down unexpectedly on previous session. Would you like to enable safe
   mode?" and loads nothing until someone answers. The script closes the game through its
   window, as Alt+F4 does, which the game treats as a normal exit. If such a question is
-  already waiting, the script answers No (a normal start) and says so.
+  already waiting, the script answers No (a normal start) and says so. Only when the game
+  has not left 45 seconds after it was asked does the script end it by force. It says so,
+  and the next start then asks that question.
 - **The log of the session before also holds "Main menu".** The script waits for a new
   first line in the log before it looks for the main menu.
 
@@ -386,8 +389,8 @@ per session; the previous session is kept as `BannerlordAccess.prev.log`. Speech
 initialization, Harmony patching, every screen attaching and detaching, every spoken line and
 every failure are recorded. Silence at the menu: read the log. No log file at all: the module
 did not load (check the Harmony subscription and the run script's warnings). If the game's
-own settings or saves fail to write, check the antivirus first:
-it can hold a file that the game wants to save.
+own settings or saves fail to write, check the antivirus first: it can block
+the game's own programs, `Bannerlord.exe` and `Watchdog.exe`.
 
 With `LogAttackTiming=true` in `Modules\BannerlordAccess\settings.txt`, the log also gets a
 line for each attack of an enemy near the player, starting with "Attack timing:": how
@@ -417,11 +420,17 @@ more files, written anew in each session:
 
 The game updates itself through Steam. What to do then, in this order:
 
-1. Wait for BUTR's `Bannerlord.ReferenceAssemblies` packages of the new version, set
+1. Find out what is installed. In the game's folder, `bin\Win64_Shipping_Client\Version.xml`
+   names the version and `package_info.txt` names the changeset. An update can keep the
+   version and change only the changeset.
+2. Wait for BUTR's `Bannerlord.ReferenceAssemblies` packages of the new version, set
    `GameVersion` in `Directory.Build.props` to it, restore, and run `dotnet test`. The
-   build names every compile break. The contract test names every game member that a
-   screen's registration declares and the game no longer has.
-2. Neither of them sees four things: a member name that a hand-built list builder reads
+   restore fetches the new packages: that is a download, so the owner is asked first, with
+   the packages' name, their source and their size.
+   The build names every compile break. The contract test names every game member that a
+   screen's registration declares and the game no longer has. A third test names every
+   document that still gives the old version.
+3. None of them sees four things: a member name that a hand-built list builder reads
    by reflection, a change in what the game's code does, a new screen, and a new key
    binding. Round 88 did the update to v1.5.7 and has the method in full:
    - Write every type and member of the old and the new reference assemblies into text
@@ -438,8 +447,8 @@ The game updates itself through Steam. What to do then, in this order:
      finds only declarations.
    - Hold the game's official modules against the load order in
      `src/BannerlordAccess.Setup/Core/LaunchCommand.cs` and `tools/run-bannerlord.ps1`.
-3. Prove that a checker finds a planted hit before trusting its clean result.
-4. Deploy, run the smoke start, and read the first session's log: the line "Runtime:"
+4. Prove that a checker finds a planted hit before trusting its clean result.
+5. Deploy, run the smoke start, and read the first session's log: the line "Runtime:"
    names the runtime the game runs the mod on, and a line with "has no property or
    field" names a member the checks missed.
 

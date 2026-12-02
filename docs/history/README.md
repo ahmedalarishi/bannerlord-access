@@ -17,15 +17,8 @@ Search `docs/history` for a word. Because a round is one file, the files a searc
 
 ## What a round's record holds
 
-A record is a file named `round-` with the round's number in four digits and a short title, and its first line is `# Round N: ` followed by its title. It holds:
+A record is a file named `round-` with the round's number in four digits and a short title, and its first line is `# Round N: ` followed by its title. What it holds, and what it must not hold, is said in one place: `.claude/rules/history.md`, under "What a record holds".
 
-- the owner's notes, in the assistant's own words, never pasted;
-- what was done, and the decisions with their reasons;
-- what was verified, and how;
-- measurements;
-- what is left open;
-- pointers to where lasting facts now live.
-
-It does not hold inventories, key lists or standing rules. A fact that lasts is written where it is used: a comment at the code, the list of the game's keys, the sound plan, the decisions. The record points there. A record that grows past 25,000 characters is carrying something that belongs elsewhere.
+A fact that lasts is written where it is used: a comment at the code, the list of the game's keys, the sound plan, the decisions. The record points there.
 
 A record is opened when its round starts and finished as that round's last commit. After that it is not edited. One-time material of a round, such as a script that proved something, lies in a folder beside the record, named after it and ending in `-material`.

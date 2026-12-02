@@ -25,11 +25,14 @@ To find something, search the folder for a word. The frozen record's index, `doc
 
 - The owner's notes, in the assistant's own words: one or two lines an item, never pasted.
 - What was decided, and why.
-- What was verified and how; what was not.
+- What was done, in short, with its commits.
+- What was verified and how; what was not, and what is left open.
 - Measurements, in short.
-- Pointers to the commits and the documents.
+- Pointers to the documents where lasting facts now stand.
 
 It holds no list of files, no list of keys and no standing rule: those have documents of their own. A record past 25,000 characters is carrying something that belongs elsewhere.
+
+This list has its one home here. A record is also a document like the others: no tables, no long dashes, no line over 600 characters. `.claude/rules/docs.md` says how to write one.
 
 ## When
 

@@ -9,8 +9,9 @@ The method is in `docs/BUILDING.md`, under "After a game update". That is its on
 
 ## First
 
-1. Find out what is installed: the game's `Version.xml`, through the folder that `tools/Find-Bannerlord.ps1` returns. Find out whether the matching reference assemblies are published. Until they are, the old build may still run: read the owner's log for warnings before changing anything.
-2. Tell the owner in one or two lines what changed and what you are about to check. An update is not a round of its own unless they say so.
+1. Find out what is installed. In the game's folder, `bin\Win64_Shipping_Client\Version.xml` names the version and `package_info.txt` names the changeset; an update can change the changeset alone. The game's folder is named in PowerShell by `. tools\Find-Bannerlord.ps1; Find-BannerlordFolder`. Started by itself, `tools/Find-Bannerlord.ps1` prints nothing.
+2. Find out whether the matching reference assemblies are published. Until they are, the old build may still run: read the owner's log for warnings before changing anything. Fetching them is a download: ask the owner first, with their name, their source and their size.
+3. Tell the owner in one or two lines what changed and what you are about to check. An update is not a round of its own unless they say so.
 
 ## While going through the method
 

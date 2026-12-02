@@ -43,10 +43,11 @@ Good to know:
 
 ## Playing
 
-[The player guide](PLAYING.md) is the manual: every key, how each screen reads, combat, the
-training field, a walkthrough of the tutorial, troubleshooting, and at its end the list of
-what still waits for its first check in the game and what is not done yet. It is written to
-be read with a screen reader, by headings.
+[The player guide](PLAYING.md) is the manual: your first hour, how each screen reads,
+combat, the training field, a walkthrough of the tutorial, troubleshooting, and at its end
+every key by where you are in the game. It is written to be read with a screen reader, by
+headings. What is built and still waits for its first check in the game is a list of its
+own: [what awaits a test in the game](docs/FIELD-TESTS.md).
 
 ## What the mod covers today
 
