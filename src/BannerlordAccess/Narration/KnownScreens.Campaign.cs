@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// Campaign ambience: game menus, map incidents, story and news notifications, tutorial hints, and training objectives.
+    /// Campaign ambience: game menus, the Manage Troops popup, map incidents, story and news notifications, tutorial hints,
+    /// and training objectives.
     /// </summary>
     public static partial class KnownScreens
     {

@@ -4,7 +4,8 @@ using System.Collections.Generic;
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// Main menu, the campaign start screen, notices, the options screen, the pause menu, campaign options, the banner editor, and the standard dialogs.
+    /// Main menu, the campaign start screen, notices, the options screen, the pause menu, campaign options, the banner editor,
+    /// the standard dialogs, the game's event log, and its loading screen.
     /// </summary>
     public static partial class KnownScreens
     {
