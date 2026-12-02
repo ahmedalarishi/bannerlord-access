@@ -15,6 +15,8 @@ For developers and contributors. Players install with the setup program instead:
   1.3.9). The mod is built against the 1.5.7 reference assemblies since November 2026; this
   build no longer runs on v1.4.8 or earlier.
 - A screen reader (NVDA recommended), or none: Windows' SAPI voice is the fallback.
+- Python 3, only for the developer tools in `tools/dev` and for the second check of a
+  scrubbed copy. Building, testing and deploying do not need it.
 
 ## Build and test
 
@@ -22,7 +24,7 @@ For developers and contributors. Players install with the setup program instead:
 dotnet test
 ```
 
-The tests run offline in about twelve seconds and need no game process. They include two guards
+The tests run offline in well under a minute and need no game process. They include two guards
 over the screen catalog: every registration validates itself, and every game member a
 registration names is checked against the game's reference assemblies.
 
@@ -77,6 +79,30 @@ Two more things explain what the history shows:
   refactors still go that way.
 - Nearly every commit carries a co-author line for Claude: the project is written in
   sessions with Claude Code, and the line says which model wrote with the author.
+
+## Developer tools in `tools/dev`
+
+Small tools that earned their place over many rounds. They need Python 3 and nothing but
+its standard library, and each prints its usage when it is started without arguments.
+
+- `check-each-commit.py <scratch folder> <commit> ...` builds and tests each commit by
+  itself, in a checkout of its own. A commit that only works together with the next one is
+  found here, before the push.
+- `stage-by-hunk.py <plan file> plan` or `commit` makes one commit per concern out of a
+  working folder, also where one file carries two concerns: that file's changes are staged
+  piece by piece. Check the result with the tool above.
+- `break-on-purpose.py <clone> <breaks file>` breaks each new rule once and requires its
+  tests to fail. It works only in a scratch clone, and it refuses
+  the repository it lives in: a run that is cut off must not leave a broken rule in the
+  real source.
+- `test-times.py <file.trx>` says where a test run's time goes, by class and by test.
+- `coverage-summary.py <file.cobertura.xml>` says which lines the tests ran, by folder and
+  by file. It is a map of where tests have never been, not a target.
+- `game-api-diff/` is for a game update. A small C# program writes every type and member
+  of a set of the game's reference assemblies into text files, one line a member.
+  `analyze.py` compares two such dumps and looks every removed or changed name up among the
+  text literals of the mod's source. `resolve.py` checks dotted member paths against a dump.
+  Round 88 used them for the update to v1.5.7.
 
 ## Looking for private things before a push or a release
 
