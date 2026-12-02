@@ -118,6 +118,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them:
 - **X8.** A published release: the setup program downloaded alone, "Install or repair the mod", "Check for updates". If an antivirus holds a file, it says "The download was interrupted. Trying again." [95]
 - **X9.** Your own Steam: the setup program's button that makes Steam's Play start the game with the mod. [80]
 - **X10.** A travel event on the map: while it is up, press N. Expect: if the encyclopedia opens over it, the encyclopedia has the keys, and the event has them again when it closes. [88]
+- **X11.** If the game ever shuts down unexpectedly: at its next start it asks about safe mode, in a Windows dialog named "Safe Mode". To tell me: is the dialog read to you, and does N answer it. The manual's troubleshooting section says so without that having been tried with a screen reader. [113]
 
 ## Still being watched for in the logs
 

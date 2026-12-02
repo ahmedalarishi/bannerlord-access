@@ -276,6 +276,7 @@ M-END | dropped | the section's closing sentence
 new OPEN-QUESTIONS Q3 | found while the old record was frozen in this round
 new OPEN-QUESTIONS Q9 | raised in round 90's section of the old record, and never listed among its open items
 new OPEN-QUESTIONS Q23 | the plan of this round
+new FIELD-TESTS X11 | the manual's new line on the game's safe-mode question, which no screen reader has been tried on
 
 log FIELD-TESTS | Sweep without sounds
 log FIELD-TESTS | the game stood still
