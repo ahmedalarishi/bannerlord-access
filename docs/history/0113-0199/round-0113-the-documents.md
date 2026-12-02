@@ -42,13 +42,22 @@ On the fifth draft:
 
 Step 1 of the plan, by its numbers:
 
-1. The round's record, the plan's copy, the pointer in the old `CLAUDE.md`: done with this file's first commit.
-2. The trial in the desktop app: not started.
-3. Line ends: not started.
-4. Scripts into `tools/dev`: not started.
-5. Guards: not started.
-6. The old record kept whole: not started.
-7. The living documents and the list of where each tracked item went: not started.
+1. The round's record, the plan's copy, the pointer in the old `CLAUDE.md`: done (commit 431ddc1).
+2. The trial in the desktop app: a rule file and a skill made while a session runs are not seen by that session. Whether they load by themselves is checked by the first new session, by marker phrases. Until then `CLAUDE.md` names the rule files and skills itself.
+3. Line ends: done (cb4b959, 707c4ae). The 74 working files were rewritten one by one; a deploy and a check start from the real folder were clean.
+4. Scripts into `tools/dev`: done (05a9678).
+5. Guards: done for the tool scripts, the history folder, the documents and the source files' opening comments. The document guards found real faults on their first run: eight source files opened without a comment (an earlier count had said one), and three documents named a folder of another project's repository as if it were this one's. Still to write: rule files and skills (with point 8); what always loads, and reach (with the cutover); the manual's sections and long lines (with point 13).
+6. The old record kept whole: done and proven (fec0a2b). 39 files; joined they equal the original, 730,711 bytes, SHA-256 81d9caf4b8636dca97ec4eea7f5e1b8bd849ba76c8583179edbf20698e24d5c6.
+7. The living documents: done (bbc2fc1, 6c76eae, 6183b67, 1d5f77a).
+   - Seven new documents: `docs/STATUS.md`, `FIELD-TESTS.md`, `OPEN-QUESTIONS.md`, `BACKLOG.md`, `DECISIONS.md`, `KEYS.md`, `SOUND-ENGINE.md`.
+   - The code map cut from 35,000 to 13,400 characters. The build guide gained "After a game update" and "Before a first public release".
+   - The count that nothing tracked was lost: `list-old-status.py` cuts the old status and the manual's old "Testing status" section into 240 entries, 25 of them with a mark of untested work. `where-it-went.txt` gives each one line. `count-where-it-went.py` holds the two sides against each other: 240 entries, 240 lines, all 83 field tests and all 23 open questions reached, 78 phrases of the log placed. It was tried with eleven planted faults and caught each.
+   - 49 places of that list are rule files and skills that point 8 writes. The count passes without `--pending` only then.
+   - Writing the list found what reading had missed. Two checks had no item: a door and a person named in turns (S18), and a travel event with the encyclopedia opened over it (X10). Eight items lacked the log line that settles them. About ten smaller things were added to the field tests, the backlog and the sound plan.
+   - Stale in the old status, and dropped with the round that confirmed each: a travel event's outcome tree, an event arriving with a settlement menu, the prisoner line and the role candidates (round 89); the listening tests of rounds 102, 103 and 105. In the manual's old section: the options screen, the beacon's sounds, the first-person start, tracking, the one-sound beacon, R, a rider's directions and the sound check (rounds 101, 110 and 111).
+
+Each commit is built and tested by itself before a push, and the comparison and the privacy scan are run.
+
 8. Rule files and skills: not started.
 9. Folders with unusual names, tested: not started.
 10. The owner approves the new `CLAUDE.md`: not started.
