@@ -58,13 +58,20 @@ Step 1 of the plan, by its numbers:
 
 Each commit is built and tested by itself before a push, and the comparison and the privacy scan are run.
 
-8. Rule files and skills: not started.
-9. Folders with unusual names, tested: not started.
-10. The owner approves the new `CLAUDE.md`: not started.
-11. The cutover: not started.
-12. Cold start checked, private notes pruned: not started.
-13. The manual: not started.
+8. Rule files and skills: done (8e661ed). Eight rule files, each under 3,000 characters, and seven skills, with a guard over both. The count of point 7 passes without its allowance since then.
+9. Folders named in letters of many scripts: done (2351f9d). The sound library is tried in a process of its own. Six breaks were named first and tried in a scratch clone; each was caught by the test it was aimed at. Nothing in the mod had to change.
+10. The owner approves the new `CLAUDE.md`: the draft is `CLAUDE.new.md` in the repository's root, not committed. It waits for the owner's word.
+11. The cutover: prepared as one script, not run.
+12. A cold start, checked once before the cutover: one fresh reader answered eight questions from the draft and the files it leads to. All eight answers were right.
+    - It was not fully cold: the app had given it the old `CLAUDE.md` as well. The check is run again after the cutover.
+    - Two documents said the log names its build, which it does not yet. Mended.
+    - The rule on how a source file says what it is rested on a file's first type. It now rests on the type the file is named after, and `tools/dev/list-files.py` lists a folder from it.
+    - Smaller gaps in the draft were mended: where a round's commits go, what to do with notes on a round that is still open, where the logs are copied to.
+    - Rule files load by themselves in the desktop app: two arrived with their check words. The skills did not show for that reader, which was a helper of this session; a new session has to show it.
+13. The manual: done (450c0c4, dfc7787, a150982, 99ce551, 4434e53, aab0f2b). The testing section left it; its sections stand in the order a player meets things, proven to have moved whole; it opens with the first hour; it ends with every key by where the player is, held against the code's key tables; it says what the game's safe-mode question is; two tests hold the stretch between headings and the count of long lines.
 14. This record finished: not started.
+
+One commit of point 13 failed one test once, when it was built by itself. It passed in 17 more runs of that commit, quiet and under load, and the commit after it passed in 9. The tool had kept no output, so the test is not known. The tool now names the tests that fail and keeps the run's output.
 
 ## What was measured before the plan
 
