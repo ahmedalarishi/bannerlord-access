@@ -1,8 +1,8 @@
 # Round 113: the review answered, and the documents rebuilt
 
-Started 2026-12-01. State: in progress.
+Started 2026-12-01, with the owner's answers to the review. The plan was approved on 2026-12-02, and every commit is of that day. State: finished 2026-12-02.
 
-The plan this round follows is `docs/PLAN-2026-12.md`. This record is opened first and finished last. Until it is finished, its "Progress" section says where the work stands.
+The review of round 112, `docs/CODE-REVIEW-2026-12.md`, named one thing first: the project's whole record was one file, `CLAUDE.md`, of 740,000 characters, and every session loaded all of it. The owner answered the review. This round measured what the review had left unverified, wrote the plan `docs/PLAN-2026-12.md` with the owner, and carried out its step 1, the documents. What the mod does did not change: in its source, only comments did.
 
 ## The owner's notes
 
@@ -38,55 +38,101 @@ On the fifth draft:
 
 1. The owner's notes are never pasted into the record as they are.
 
-## Progress
+At the stop before the new `CLAUDE.md` replaced the old one:
 
-Step 1 of the plan, by its numbers:
+1. The new file replaces the old one.
+2. The cold-start check is run once more afterwards, with a second fresh reader.
 
-1. The round's record, the plan's copy, the pointer in the old `CLAUDE.md`: done (commit 431ddc1).
-2. The trial in the desktop app: done as far as this session can see it. Point 12 has what was observed. A wholly new session has not been seen yet: the first session after the move checks it. `CLAUDE.md` names the rule files and the skills itself, so nothing depends on it.
-3. Line ends: done (cb4b959, 707c4ae). The 74 working files were rewritten one by one; a deploy and a check start from the real folder were clean.
-4. Scripts into `tools/dev`: done (05a9678).
-5. Guards: done for the tool scripts, the history folder, the documents and the source files' opening comments. The document guards found real faults on their first run: eight source files opened without a comment (an earlier count had said one), and three documents named a folder of another project's repository as if it were this one's. Still to write: rule files and skills (with point 8); what always loads, and reach (with the cutover); the manual's sections and long lines (with point 13).
-6. The old record kept whole: done and proven (fec0a2b). 39 files; joined they equal the original, 730,711 bytes, SHA-256 81d9caf4b8636dca97ec4eea7f5e1b8bd849ba76c8583179edbf20698e24d5c6.
-7. The living documents: done (bbc2fc1, 6c76eae, 6183b67, 1d5f77a).
-   - Seven new documents: `docs/STATUS.md`, `FIELD-TESTS.md`, `OPEN-QUESTIONS.md`, `BACKLOG.md`, `DECISIONS.md`, `KEYS.md`, `SOUND-ENGINE.md`.
-   - The code map cut from 35,000 to 13,400 characters. The build guide gained "After a game update" and "Before a first public release".
-   - The count that nothing tracked was lost: `list-old-status.py` cuts the old status and the manual's old "Testing status" section into 240 entries, 25 of them with a mark of untested work. `where-it-went.txt` gives each one line. `count-where-it-went.py` holds the two sides against each other: 240 entries, 240 lines, all 83 field tests and all 23 open questions reached, 78 phrases of the log placed. It was tried with eleven planted faults and caught each.
-   - 49 places of that list are rule files and skills that point 8 writes. The count passes without `--pending` only then.
-   - Writing the list found what reading had missed. Two checks had no item: a door and a person named in turns (S18), and a travel event with the encyclopedia opened over it (X10). Eight items lacked the log line that settles them. About ten smaller things were added to the field tests, the backlog and the sound plan.
-   - Stale in the old status, and dropped with the round that confirmed each: a travel event's outcome tree, an event arriving with a settlement menu, the prisoner line and the role candidates (round 89); the listening tests of rounds 102, 103 and 105. In the manual's old section: the options screen, the beacon's sounds, the first-person start, tracking, the one-sound beacon, R, a rider's directions and the sound check (rounds 101, 110 and 111).
+## What was decided, and why
 
-Each commit is built and tested by itself before a push, and the comparison and the privacy scan are run.
+The rulings stand in `docs/DECISIONS.md` under this round's number. Their reasons, in short:
 
-8. Rule files and skills: done (8e661ed). Eight rule files, each under 3,000 characters, and seven skills, with a guard over both. The count of point 7 passes without its allowance since then.
-9. Folders named in letters of many scripts: done (2351f9d). The sound library is tried in a process of its own. Six breaks were named first and tried in a scratch clone; each was caught by the test it was aimed at. Nothing in the mod had to change.
-10. The owner approves the new `CLAUDE.md`: done. The draft was put before the owner, and their word was to replace the old file with it.
-11. The cutover: done, as one commit (426aab7). `CLAUDE.md` went from 3,345 lines to 140.
-12. A cold start, checked once before the cutover: one fresh reader answered eight questions from the draft and the files it leads to. All eight answers were right. The check is run a second time after the cutover; this record is finished when its report is in.
-    - It was not fully cold: the app had given it the old `CLAUDE.md` as well. The check is run again after the cutover.
-    - Two documents said the log names its build, which it does not yet. Mended.
-    - The rule on how a source file says what it is rested on a file's first type. It now rests on the type the file is named after, and `tools/dev/list-files.py` lists a folder from it.
-    - Smaller gaps in the draft were mended: where a round's commits go, what to do with notes on a round that is still open, where the logs are copied to.
-    - Rule files load by themselves in the desktop app: two arrived with their check words. The skills did not show for that reader, which was a helper of this session; a new session has to show it.
-13. The manual: done (450c0c4, dfc7787, a150982, 99ce551, 4434e53, aab0f2b). The testing section left it; its sections stand in the order a player meets things, proven to have moved whole; it opens with the first hour; it ends with every key by where the player is, held against the code's key tables; it says what the game's safe-mode question is; two tests hold the stretch between headings and the count of long lines.
-14. This record finished: not started.
+- `CLAUDE.md` holds the instructions and nothing else. What always loads is paid for at every step of every session. Everything else is delivered when it is needed: a rule file when a file of its area is opened, a skill when its task comes up, a document when it is read.
+- A document's size follows from how it is used. A draft had allowed 70,000 characters. The owner asked whether that was still huge, and it was: two thirds of what one read of a file returns, carried along for the rest of a session.
+- One file for each round, in a folder for each hundred rounds. A draft had grouped rounds into shared files, to keep the number of files down. Worked out, grouping only divides that number by four, and every lookup pays for it. A file that is not read costs a session nothing.
+- The manual stays one page. A player finds everything with one search, and a session searches it by heading. Chapters are the fallback.
+- No list of files kept by hand. The old one was a third of the code map and had gone wrong. Each source file says what it is, and a tool lists a folder from that.
+- A rule that a document or a script has to keep is a test, seen failing first. A list kept by hand is what goes wrong.
+- The folder above the repository moves to another place, and the repository's folder is named `bannerlord-access`. The owner does the move, between two sessions.
 
-Where the work stood when the session ended, after the cutover:
+## What was done
 
-- Two commits are made and not pushed: the cutover (426aab7) and one walk through the folders for all guards (f7465b5). Each was built and tested by itself and passed, 2,478 and 2,497 tests. The comparison of the commits and the privacy scan have not been run on them.
-- This machine's private notes were pruned: eighteen notes became three. What the others said stands in the repository.
-- Seen in this session since the cutover: four rule files arrived by themselves with their check words, the app lists the six skills a session may start, and the status came in with `CLAUDE.md` when the session's context was rebuilt.
-- The second cold-start reader was started. Its report was not in yet.
-- Since the build that is in the game's folder, only comment lines changed in the mod's source. No new deploy was needed.
-- Left to do, in this order: the reader's report and its mends; a line in the backlog for the test that failed once; the plan's state and the full list for the first session after the move; the status written anew; this record finished; the two remaining checks; the push; the backup; the move's script tried on a scratch copy.
+Step 1 of the plan, by its numbers. A commit's message says more than its line here: `git log --grep="^Round 113:"`.
 
-One commit of point 13 failed one test once, when it was built by itself. It passed in 17 more runs of that commit, quiet and under load, and the commit after it passed in 9. The tool had kept no output, so the test is not known. The tool now names the tests that fail and keeps the run's output.
+1. The record was opened first, and the plan put into the repository (431ddc1).
+2. The trial of what the desktop app gives a session by itself: under "What was verified, and how".
+3. Line ends (cb4b959, 707c4ae). The repository had always stored one kind; 74 of the 435 working files were mixed. Git's settings now hold every working folder to one kind, and a test holds the tool scripts to plain ASCII.
+4. The developer scripts moved from a session's folder into `tools/dev` (05a9678).
+5. Guards, as tests (f0e0c91, 3b9b0dc, 8e661ed, aab0f2b, 426aab7, f7465b5, 05c3bea, cce28f1). They hold:
+   - the frozen record's checksums, and the history folder's names and indexes;
+   - no table, no line over 600 characters, and no document past the size its use allows;
+   - every file that a document names exists, and every document can be reached from `CLAUDE.md` in two steps;
+   - what always loads stays under 200 lines and 20,000 characters;
+   - every rule file's patterns match files, and every skill has a name and a description;
+   - every source file says what it is;
+   - the manual's stretches between two headings, and its count of long lines;
+   - the game's version says the same wherever a document names it;
+   - no text file of the project holds a control character.
+6. The old record kept whole (fec0a2b): 39 files under `docs/history/0001-0112`.
+7. The living documents (bbc2fc1, 6c76eae, 6183b67, 1d5f77a): seven new ones, the code map cut from 35,000 characters to 13,400, and the build guide with what to do after a game update and before a first release.
+8. Eight rule files and seven skills (8e661ed).
+9. Folders named in letters of many scripts, tested on purpose (2351f9d). Nothing in the mod had to change.
+10. The new `CLAUDE.md` went to the owner before it replaced the old one.
+11. The cutover, one commit (426aab7): 3,345 lines became 140. With the status it pulls in, a session now loads 170 lines and 14,025 characters.
+12. Two cold starts, each with a fresh reader, and their mends (db81b91, 57481df, 74f4508, 5ab83e3, 82d4650). This machine's private notes were pruned: seventeen of eighteen said what the repository now says and were deleted, one was kept, and two were written new.
+13. The manual (450c0c4, dfc7787, a150982, 99ce551, 4434e53, aab0f2b): its testing section became the field-test list; its sections stand in the order a player meets things; it opens with the first hour and ends with every key by where the player is.
+14. This record.
+
+Beside the plan's points: the per-commit check names the tests that fail and keeps its output (32ddaf6); the guards walk the folders in one place (f7465b5); the status and the plan at the end of the step (863c9f9).
+
+## What the checks found
+
+Writing guards and counting found what reading had missed.
+
+- The guards' first run: eight source files opened without a comment, where an earlier count had said one. Three documents named a folder of another project's repository as if it were this one's.
+- The count of what was tracked: two checks had no item at all, a door and a person named in turns (S18) and a travel event with the encyclopedia opened over it (X10). Eight items lacked the log line that settles them.
+- Stale in the old status, and dropped with the round that had confirmed each: a travel event's outcome tree, an event arriving with a settlement menu, the prisoner line and the role candidates (round 89); the listening tests of rounds 102, 103 and 105.
+- Stale in the manual's old testing section, and dropped the same way: the options screen, the beacon's sounds, the first-person start, tracking, the one-sound beacon, R, a rider's directions and the sound check (rounds 101, 110 and 111).
+- The first reader: two documents said the log names its build, which it does not yet. A search for the comment that opens a file returned members' comments too, and 38 of 204 files open with a helper type; the rule now rests on the type a file is named after.
+- The second reader: a command in the build guide, for the scan before a release. Started as written, the second file's name became the file the report is written to, and the scan would have written its report over the release's package. The script now stops at a word that belongs to no parameter, and a test holds that. The other seven tool scripts take words the same way; that is in the backlog.
+- The second reader also found: the rule file for keys did not arrive with the file where a scene's keys are read; that file's opening comment named keys of an earlier design; "verified" was used for two things; "checkpoint" was explained nowhere; and the full list for the first session after the move stood only in the private notes that the move would have left behind.
+- A slip of this round's own, found by reading a mend once more before the push. The edit had been made by a script whose text went through a shell first, and a backslash with the letter b behind it arrived as one backspace character, inside a folder's path in a skill. Nothing shows such a character. The commit was made again without it, and a guard now looks for control characters in every text file. Its first run found one more: an escape character typed straight into a character literal of the setup program, there since round 81.
+
+## What was verified, and how
+
+All of it on the development machine. Nothing in this round is for the owner to check in the game.
+
+- The old record is whole. A second script that shares no code with the split joins the 39 files and compares them with the original: 730,711 bytes, SHA-256 81d9caf4b8636dca97ec4eea7f5e1b8bd849ba76c8583179edbf20698e24d5c6.
+- Nothing tracked was lost. `list-old-status.py` cuts the old status and the manual's old testing section into 240 entries, 25 of them with a mark of untested work. `where-it-went.txt` gives each one line: its new place, or why it was dropped. `count-where-it-went.py` holds the two sides against each other: 240 entries, 240 lines, all 84 field tests and all 23 open questions reached, 78 phrases of the log placed. Tried with eleven planted faults, it caught each.
+- The manual's sections moved whole: 40 sections and 1,063 lines that are not blank, proven by a script. Its key reference was held against the code by a script: the nine key tables read keys in 157 places, and none is unnamed.
+- Each guard was seen failing before it passed. Rules in code were also broken on purpose in a scratch clone: six breaks for the folders named in many scripts, eleven for the guards' one walk, five for the game's version, five for control characters. Each was caught by the test class it was aimed at.
+- The whole suite passes: 2,515 tests, where the round began with 2,338. Each commit was built and tested by itself before its push.
+- The build in the game's folder was made after the line ends were set right, and passed a check start. After it, only comment lines changed in the mod's source: read from the difference between the commits.
+- In the setup program one character literal is now spelled as an escape. The compiled method is the same before and after, by its checksum.
+- What the app gives a session by itself. The status came in with `CLAUDE.md`, in this round's own session after its context was rebuilt and for the second reader. A rule file arrived when a file of its area was opened, each with its check word: six of the eight in this session, all eight for the second reader. The six skills that a session may start were listed in both.
+- A cold start, twice. One fresh reader before the cutover and one after it each answered eight questions from what a session is given and what that leads to. All sixteen answers were right. The first reader was not fully cold: the app had given it the old `CLAUDE.md` as well. The second opened the frozen record for one question only, the one that asks for an old round's story.
+
+## What was not verified, and what is left open
+
+- A wholly new session has not been seen. The first session after the move checks what it is given: the plan's section "The move of the folder" has the list.
+- One commit failed one test once, when it was built by itself. It passed in 17 more runs of that commit, quiet and under load, and the commit after it passed in 9. The tool had kept no output, so the test is not known. It is in the backlog.
+- The move of the folder, with its backup before it: prepared, not done. The move's script was tried on scratch copies of the layout in eight cases, and eleven breaks planted in it were each noticed by the trial.
+- The owner has not read the manual's three new parts: the first hour, the line on the game's safe-mode question, the key reference. Whether a screen reader reads that question is field test X11.
+- Everything that awaited a test in the game before this round still does: `docs/FIELD-TESTS.md`.
 
 ## What was measured before the plan
 
-To be written out when the record is finished. In short: line ends, the slow privacy test, what a reflection read costs, which lines the tests run, where the test time goes. The plan's first section has the corrections these made to the review.
+In a scratch copy. These corrected the review, and the plan's first section says how.
+
+- Line ends: the repository stores one kind. Only working folders were mixed, from a setting of Git for Windows. The suite passes with either kind.
+- The privacy test that took 21 seconds: 15 seconds are the scan, and 11 of them go to the vendored sound library, which falls into about a million tiny fragments of text. Skipping fragments that are too short for any rule turned 7 of those seconds into 2.
+- Reflection: about half a microsecond a read, and an idle frame makes less than one read. No cache is needed.
+- Coverage, measured for the first time: 80 percent of the code that can run without the game. Five screen builders are nearly untouched by any test: kingdom, character sheet, appearance, settlement panel, journal.
+- Test time: one class sets the clock, the audition tests. Rendering its scenes side by side cut the suite by about 40 percent in a trial, with every test still in it.
 
 ## Pointers
 
-- The review: `docs/CODE-REVIEW-2026-12.md`.
-- The plan: `docs/PLAN-2026-12.md`.
+- The review: `docs/CODE-REVIEW-2026-12.md`. The plan, with the state of each step: `docs/PLAN-2026-12.md`.
+- The rulings: `docs/DECISIONS.md`. What awaits a test: `docs/FIELD-TESTS.md`. What awaits the owner's word: `docs/OPEN-QUESTIONS.md`.
+- How the documents are meant to be used: `CLAUDE.md`, under "When you do this, open that", and `.claude/rules/docs.md`.
+- This round's one-time material, the scripts and the list named above: the folder beside this record whose name ends in "-material".
