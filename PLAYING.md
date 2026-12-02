@@ -1297,3 +1297,62 @@ If the game seems to hang at its start, before any speech: after it was closed b
 - More rows for the mod's options screen: the path beacon's own volume, how wide "on
   course" is, and a balance between the two ears.
 - On the campaign start screen, typing a world seed (it can be randomized with Space).
+
+## Every key, by where you are
+
+A short reference. Each key is described in full in the section that deals with it.
+
+### Anywhere
+
+- F11: the sound check.
+- Ctrl plus F11: the mod's options.
+- Shift plus F11, at the main menu: the hearing quiz.
+- Ctrl plus O: reads the objectives and hints that are showing, and in a battle the formation cards.
+
+### On any menu or screen
+
+- Down and Up: the next and the previous row. Up from the first row reads the screen's own text.
+- Home: the screen's own text. End: the last row.
+- Enter: activates the row, or is the game's own confirm where a section says so.
+- Space: activates or switches the row. Ctrl plus Space, or U: the row's second action.
+- Left and Right: change a value, step through choices, open and close a group or a row's panel.
+- Tab and Shift plus Tab: the next and the previous tab or category. On a settlement's menu Tab is the game's own "leave".
+- H and Shift plus H: the next and the previous heading.
+- Period: details of the row. Ctrl plus Period: the encyclopedia page of the person or troop on the row.
+- Slash: moves between a screen's panels. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
+- 1 to 9: choose that answer in a conversation.
+- Escape: the game's own "back" or "cancel".
+
+### On the campaign map
+
+- Right and left bracket: the next and the previous destination. With Shift: the next and the previous category.
+- M: repeats the chosen destination. G: travel to it.
+- Shift plus G: the map's click where the camera looks. It travels to that spot, or holds position when the camera is on your party.
+- W, A, S and D: the game's keys to move the camera. When it rests, the mod says what is under it.
+- Period: details of the spot under the camera. PageUp and PageDown: zoom. Home: the camera back to your party.
+- The arrow keys: the game's own direct steering of your party.
+- Space and 1, 2, 3: the game's time keys. The mod says the result.
+- F1: date and time. F2: gold, party and speed. F3: where you are. F4: your character.
+- T, Y or Enter: the game's event log.
+
+### In a scene
+
+- Right and left bracket: the next and the previous thing to walk to. With Shift: the next and the previous category.
+- M: turns you onto the path to it; on horseback it also turns the horse. Comma: faces it directly. Period: repeats the directions.
+- Equals: tracks the chosen target for the path beacon. Shift plus Equals: chooses the tracked target again.
+- Ctrl plus M: the path beacon on and off. Slash: the sweep of what is around you.
+- Apostrophe and Semicolon: the next and the previous thing nearby that F can act on. F: the game's action key, on your latest choice.
+- The arrow keys: turn and tilt your view. With Shift: in finer steps. Ctrl plus an arrow: levels the view.
+- P: picks up the nearest item in reach. B: the next weapon. Q: what you hold and what you carry.
+- X, or a short press of U: the weapon's other mode, spoken.
+- R: first or third person, spoken.
+- G, Z and CapsLock: the game's own keys to drop, to crouch and to walk. The mod says what happened.
+- J, L, I and K: swing left, swing right, overhead, thrust. H: block. On the numpad, with NumLock on: 7, 9, 8, 5, and 0 to block.
+- In a battle, Backspace: the order panel, read aloud. F1 to F9 and the digits are the game's order keys.
+- T, Y or Enter: the game's event log.
+
+### In the hearing quiz
+
+- Numpad 8, 9, 6, 3, 2, 1, 4 and 7: where the sound came from, as on a compass with 8 ahead.
+- Numpad 5: plays the sound. Numpad 0: a sound you cannot place.
+- Escape, or Shift plus F11: closes the quiz.

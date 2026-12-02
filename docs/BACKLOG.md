@@ -90,6 +90,7 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 - Grouping the descriptor's options.
 - Interfaces and fakes for the adapters that have none.
 - A pass through the history for explanations a player would want and that only the record holds.
+- A standing test that holds the manual's key reference to the key tables, once the keys of a scene have a table of their own. Round 113 checked it once, with a script in that round's material. [113]
 
 ## Things to check when their time comes
 
