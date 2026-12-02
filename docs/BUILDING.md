@@ -17,6 +17,10 @@ For developers and contributors. Players install with the setup program instead:
 - A screen reader (NVDA recommended), or none: Windows' SAPI voice is the fallback.
 - Python 3, only for the developer tools in `tools/dev` and for the second check of a
   scrubbed copy. Building, testing and deploying do not need it.
+- To read the game's own code: `ilspycmd` 9.1.0.7988 as a .NET tool. Where only a newer
+  .NET runtime is installed, start it with `DOTNET_ROLL_FORWARD=LatestMajor`. The 10.x
+  packages of the tool did not install when they were tried in July 2026.
+- To publish a release: GitHub's command line tool `gh`, signed in.
 
 ## Build and test
 
@@ -402,6 +406,36 @@ more files, written anew in each session:
   `Audio\EarDataFile.cs`). The game's sound uses the library's own ear data so far; this
   file is there so that a device can be opened with the mod's.
 
+## After a game update
+
+The game updates itself through Steam. What to do then, in this order:
+
+1. Wait for BUTR's `Bannerlord.ReferenceAssemblies` packages of the new version, set
+   `GameVersion` in `Directory.Build.props` to it, restore, and run `dotnet test`. The
+   build names every compile break. The contract test names every game member that a
+   screen's registration declares and the game no longer has.
+2. Neither of them sees four things: a member name that a hand-built list builder reads
+   by reflection, a change in what the game's code does, a new screen, and a new key
+   binding. Round 88 did the update to v1.5.7 and has the method in full:
+   - Write every type and member of the old and the new reference assemblies into text
+     files with `tools/dev/game-api-diff` and compare them. `analyze.py` looks every
+     removed or changed name up among the text literals of the mod's source, because a
+     reflection read is invisible to the compiler. `resolve.py` checks the dotted member
+     paths the hand-built builders read.
+   - Read the new SandBox, StoryMode, CampaignSystem and MountAndBlade assemblies with
+     `ilspycmd` for what changed in behavior, and the prefab files for what a screen
+     shows.
+   - Search every hotkey category of the new version for the mod's keys, and bring
+     `docs/KEYS.md` up to date. To find who reads a newly bound key, search the game's
+     libraries as two-byte text: compiled text literals are UTF-16, and a plain search
+     finds only declarations.
+   - Hold the game's official modules against the load order in
+     `src/BannerlordAccess.Setup/Core/LaunchCommand.cs` and `tools/run-bannerlord.ps1`.
+3. Prove that a checker finds a planted hit before trusting its clean result.
+4. Deploy, run the smoke start, and read the first session's log: the line "Runtime:"
+   names the runtime the game runs the mod on, and a line with "has no property or
+   field" names a member the checks missed.
+
 ## The setup program and a release
 
 `src\BannerlordAccess.Setup` builds `BannerlordAccess.Setup.exe`, the player's installer: one
@@ -458,24 +492,47 @@ gh release create v0.1.0 dist\BannerlordAccess.Setup.exe dist\BannerlordAccess-v
 The setup program's update check and its install-by-download read the latest release of this
 repository, which works once the repository is public.
 
+### Before a first public release
+
+Nothing is published yet, and nothing is without the owner's word. This is the list of
+what has to be settled first. The number in brackets is the round whose record has the
+reasons.
+
+1. One check start with the bundled Harmony in place of the Workshop copy. The bundled
+   copy has never run on game version 1.5.7 here. [103]
+2. The setup program is one file. It has to carry the project's license text and the
+   libraries' notices inside itself, and say where it unpacks them. [101]
+3. A release offers the source of the LGPL libraries (Tolk, the NVDA client, OpenAL Soft)
+   beside their built files, or at least the links the notices give. [101]
+4. The privacy scan with `-Built dist` over the packaged release. The release's
+   `Licenses\LICENSE.txt` carries the owner's name, as `LICENSE` does by their word:
+   accept it for that built file in `tools\privacy-allow.txt`. [105]
+5. The history is published by pushing it, whole, into a newly created repository, never
+   by switching the present one to public: GitHub names no time after which commits that
+   a forced push removed are gone. Every commit keeps its own dates, so the timeline
+   since July 2026 shows in the new repository. Then switch on GitHub's secret scanning
+   with push protection. [106]
+6. TaleWorlds' own terms about mods, read in a browser: its website answers automated
+   reading with a bot check. [101]
+7. The owner's judgement on the wording of the old record: questions Q1 to Q3
+   in `docs/OPEN-QUESTIONS.md`. [99]
+8. Screen readers that Tolk does not know: decide whether the first release speaks to
+   them directly. The facts are in `docs/BACKLOG.md`. [105]
+9. A version number that moves. The update check compares version numbers, and the
+   module's has been `v0.1.0` since the first day. Each release raises it in
+   `_Module\SubModule.xml` and is tagged with it. [112]
+10. A changelog for players. [113]
+11. Continuous integration, under these conditions: the test suite is fast first; three
+    green runs in a row before it is trusted; no secrets in it; read-only permissions;
+    the .NET version pinned. [113]
+12. Take `LogAttackTiming=true` out of the settings file in the game folder once the
+    timing work is done. This is tidying, not a condition. [103]
+
 ## Layout
 
-Start with [the code map](CODE-MAP.md): it says where things live, which file holds which
-screen family, and how to add a screen. In outline:
+[The code map](CODE-MAP.md) has the folders in a line each, how a screen is added, and a
+list that leads from a symptom to a file. Two folders it does not name:
 
-- `src/BannerlordAccess/Services`: the speech pipeline, the sanitizer, logging, the settings
-  file, and the pure composers that turn game facts into sentences.
-- `src/BannerlordAccess/Narration`: the generic engine (descriptors, registry, navigators,
-  the coordinator, reflection access) and the screen catalog, one `KnownScreens.*.cs` file
-  per screen family.
-- `src/BannerlordAccess/Hooks`: the Harmony patches, the mission behavior, and the other
-  code that needs the running game.
-- `src/BannerlordAccess/Abstractions`: the seams over the game (interfaces, adapters, and
-  the fakes' counterparts).
-- `src/BannerlordAccess/Input`: the key tables, all running under the tests.
-- `src/BannerlordAccess.Setup`: the setup program; its pure core is tested.
-- `tests/`: the offline tests.
-- `libs/tolk`: the bundled Tolk binaries with their licenses and where they came from.
-- `tools/`: the deploy, run and package scripts, the commit comparison, and the privacy scan
-  (`privacy-scan.ps1`, its program in `tools/PrivacyScan`, its accepted findings in
-  `privacy-allow.txt`).
+- `libs/tolk` and `libs/openal`: the bundled speech and sound libraries, each with its
+  licenses and a note on where it came from.
+- `_Module`: the module's manifest, which the game reads.
