@@ -110,6 +110,62 @@ namespace BannerlordAccess.Tests.Repository
             return problems;
         }
 
+        /// <summary>
+        /// The stretches between two headings that are too long. A listener moves through a
+        /// long document by its headings, and a search lands in the middle of a stretch: the
+        /// distance between headings is what a reader meets, whatever the document's size.
+        /// </summary>
+        public static IReadOnlyList<string> ProblemsOfSections(string name, string text, int limit)
+        {
+            var problems = new List<string>();
+            string heading = "the opening";
+            int characters = 0;
+            bool fenced = false;
+            foreach (string line in (text.Replace("\r\n", "\n") + "\n#").Split('\n'))
+            {
+                if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
+                {
+                    fenced = !fenced;
+                }
+
+                if (!fenced && line.StartsWith("#", StringComparison.Ordinal))
+                {
+                    if (characters > limit)
+                    {
+                        problems.Add($"{name}: \"{heading}\" runs for {characters} characters before the next heading, more than {limit}. "
+                            + "Give its parts headings of their own.");
+                    }
+
+                    heading = line.TrimStart('#').Trim();
+                    characters = 0;
+                }
+
+                characters += line.Length + 1;
+            }
+
+            return problems;
+        }
+
+        /// <summary>How many lines of a text are longer than the line limit, outside blocks of code.</summary>
+        public static int LongLines(string text)
+        {
+            int count = 0;
+            bool fenced = false;
+            foreach (string line in text.Replace("\r\n", "\n").Split('\n'))
+            {
+                if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
+                {
+                    fenced = !fenced;
+                }
+                else if (!fenced && line.Length > LineLimit)
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
         /// <summary>The most characters a document may have, by how it is used; null where size is no measure.</summary>
         public static int? LimitFor(string name)
         {
