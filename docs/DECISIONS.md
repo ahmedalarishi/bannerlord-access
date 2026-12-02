@@ -1,0 +1,103 @@
+# Decisions
+
+The owner's rulings and the proposals they refused, one line each, with the round that holds the reasons. Open this before proposing a key, a wording or a default: what is here is settled, and proposing it again wastes a round.
+
+The second part lists what was measured or tried and decided against, so that nobody builds it without new evidence.
+
+A date in brackets is from before rounds were numbered. The round's record is under `docs/history`.
+
+## How the work is done
+
+- Guide, don't handhold. No auto-walk, no teleport: navigation points the way and walking stays the player's. [47]
+- Narration mirrors what sighted players see. A departure from it is put to the owner before it ships. [44]
+- Two standing exceptions: attributes by their full names, also in a skill's "Governed by" line; and the game's window title without the engine's additions. [44, 82, 90]
+- A round is one set of the owner's notes. It is cut into steps only when it is too big to check in one go, and that is said first. [113]
+- Nothing counts as verified by silence. What the owner's notes do not mention has not been tested yet. No ceiling on untested work. [113]
+- A choice that needs the owner's opinion is asked in the same round with the question dialog, the assistant's proposal first. [113]
+- Wording can be overruled at any time until the mod is mature. [113]
+- The owner's notes go into the repository in the assistant's words only. [113]
+- One commit per concern, the round's number first, the round's record last. [95]
+- Refactors go through their own branch and merge after the owner's check in the game. [73]
+- A changed behavior is revertible where the owner asked for that, and listed as a candidate for the options screen. [94]
+- Privacy findings are reported before anything is fixed. Scrubs and history rewrites happen in a scratch copy with a backup. [97, 98]
+- No release, public repository or forced push without the owner's word. [98]
+
+## The project
+
+- Steam first; single player only. [2026-07-15]
+- NVDA is the screen reader tested with; a Windows voice is the fallback. [2026-07-15]
+- The source lives outside the game's folder, which only receives builds. [2026-07-15]
+- Only a part of the repository's path may change. [113]
+- The project's license is MIT, with the owner's name alone on its copyright line. [104, 106]
+- The System Access library is not carried. [104]
+- Harmony stays bundled with the installer. [103]
+- The repository goes public later, by pushing the history into a newly created repository. [95, 106]
+- Support for screen readers that Tolk does not know is decided before a release. [105]
+- Continuous integration: not now. It is on the list of things before the repository is public. [113]
+- Translating the mod's words matters later. The rule "spoken text through one lookup" is staged, not retired. [113]
+- The hearing-model tools that need large downloads are parked. [106]
+
+## Keys
+
+- Option categories switch on Tab and Shift plus Tab. [2026-07-16]
+- Actions pressed all the time get free keys without a modifier. Rare status keys may use combinations. [2026-07-17]
+- Conversation answers are chosen by number. Space and Enter stay the game's "continue". [2026-07-17]
+- Combat on the numpad (7, 9, 8, 5, and 0 to block), with the letters J, L, I, K and H kept beside it. [26]
+- The mission's letter keys stay as they are for now. A later "combat mode" may reshape them. [90]
+- The status keys are F1 to F4, on the map and in character creation. They are not taken over in scenes. [86, 91]
+- Shift plus G is the map click. [86]
+- Ctrl plus Space is the alternate action everywhere. U stays the game's on screens inside a mission. [70]
+- M snaps onto the path, Comma faces the target, Period repeats the directions. [47]
+- Right arrow means "open a submenu". It is never used to step through things inside a text. [98]
+- Equals tracks the chosen target. Shift plus Backspace was refused: Backspace is the game's order key in battles. [109, 110]
+- The options screen is on Ctrl plus F11, the hearing quiz on Shift plus F11, the sound check on F11. [111]
+
+## Wording and what is spoken
+
+- A direction is a word and exact degrees: "slightly right, 12 degrees". [2026-07-17]
+- The interaction prompt is the name, then the bare action: "Chair, Sit". [92]
+- A focused person the game will not talk to reads ", busy". [92]
+- What a person is doing is spoken while choosing a target, never in guidance lines. [84]
+- "Board game seat" for the seat at the board. [78]
+- Game menus open with the game's own title or text, never with the word "Menu". [94]
+- A conversation says "Conversation" once, when it opens. [91]
+- "Hostile" is the name of the category of enemies, and it leads the list. [105]
+- The path beacon is the tick ahead and to the sides, and the knock behind. [109]
+- The board game says a move once. [94]
+
+## Design
+
+- The screen's own text is a position above the first item. Home goes to it, End to the last item. [30]
+- Left and Right open and close a group inside a list. [2026-08-11]
+- Upgrade paths: Left and Right preview, U commits. [64]
+- The board is a grid, read like a chess board. [78]
+- The clan screen is a drill: Right opens a row's panel, Left returns. [90]
+- F acts on the latest choice from either list. [94]
+- H steps between headings; a heading says "heading", a row that opens another list says "submenu". [95]
+- The beacon leads to the tracked target and to nothing else. [109]
+- Sound: an engine of the mod's own, with OpenAL Soft as the mixing core behind a seam. [100]
+- Sound: headphones; first person. One code for each thing a sound says. [100]
+- Sound: a nearer cue is higher in pitch. [103]
+- Combat warning sounds follow sight and fade toward its edge; nothing for a foe straight behind. Under question since the fights of rounds 104 and 105: see the open questions. [100]
+- The game's own "Lock Target" stays the game's. A key for it may come later. [107]
+
+## Settings
+
+- Start in first person: an option, off by default. [110]
+- Steam achievements: an opt-in switch, off by default, in the setup program and not on the in-game options screen. Cheat detection is untouched. [83]
+- A change on the options screen holds, is spoken and is saved at once, with no confirm step. [110]
+
+## Measured or tried, and decided against
+
+- No reflection cache. A read costs about half a microsecond and an idle frame makes less than one. The cost of a key press on a long list is the row list being rebuilt, not the lookup. [113]
+- No test groups that skip tests. The suite is made fast instead. [113]
+- No file inventory, kept by hand or generated. A search for the comment that opens each source file gives a true list. [113]
+- No coverage target. Coverage is a map of where tests have never been. [113]
+- No copy of the game's talk rule in the mod. The game's own prompt and verdict are asked. [92]
+- No guessing of a "dismiss" method on an unknown popup. A guessed call could accept something. [2026-07-18]
+- No gamepad emulation. The game's screens are reachable through their view models. [2026-07-15]
+- No sound banks for the game's own sound engine: code cannot set a sound's pitch or filter there, and the engine drops sounds in battles. [98]
+- No instant turn of a ridden horse. The path key holds the rider's own turn key. [107]
+- No hand-mirrored "threat" measure as the gate for warning sounds. The attacker's own target, asked of the game, sorts the blows. [105]
+- No dip of cue volume while the screen reader speaks: the mod cannot know when it speaks. [100]
+- Giving each thing a slightly different pitch, and pressing a crowd's volume together: both were tried and dropped by the two mods studied. [99]

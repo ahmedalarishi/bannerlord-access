@@ -1,0 +1,73 @@
+# The game's keys
+
+What the game itself binds, by where the player is, and what it leaves free. Open this before giving the mod a new key: a key the game also reads acts twice, and that has cost more than one round.
+
+This list is the game's side only. "Free" here means free of the game. Whether the mod already uses a key is answered by the mod's own key tables under `src/BannerlordAccess/Input` and in `Hooks/AccessMissionBehavior.cs`, and for players by the manual.
+
+Each fact names the game version it was read on, from the decompiled code. After a game update, search every hotkey category again for the mod's keys before trusting this list.
+
+## Rules that hold everywhere
+
+- **The game's hotkeys ignore modifiers.** A game key fires on its base key whether Shift, Ctrl or Alt is held or not. So "Shift plus a game key" is not a free key. [1.5.7]
+- **The game reads some keys when they come up, not when they go down.** Enter is one: the confirm key of panels and the event log's key. A mod action at key-down that closes a screen hands the key's release to whatever has the keyboard next. A mod key that gives the keyboard back to the game acts at key-up. [1.5.7]
+- **One layer has the keyboard in a frame.** The mod reads keys raw, whoever has the keyboard, and never consumes one. Silence after a key means the game refused it. [1.5.7]
+- **A focused text field silences the game's hotkeys** on that screen. Real focus on the field is how typing survives there. [1.4.8]
+- **The numpad belongs to NVDA while NumLock is off.** [observed]
+
+## The campaign map
+
+- W, A, S, D pan the camera; Shift pans faster; Q and E rotate it. Zoom is the mouse wheel only. [1.4.8]
+- The arrow keys steer the party directly. [1.4.8]
+- Space pauses; 1, 2 and 3 set the speed. [1.4.7]
+- F5 saves. [1.4.7]
+- The map click is the mouse button only. [1.5.7]
+- Tab is "Leave" while a settlement or encounter menu is open. [1.4.8]
+- The panel keys: B banner, C character, I inventory, N encyclopedia, K kingdom, L clan, J quests, P party, V face, U fleet. [1.4.8]
+- T, Y and Enter open the event log, on the key's release. [1.5.7]
+- Free of the game on the map, verified: the brackets, M, G, F1 to F4, Period, PageUp, PageDown, Home, Equals, Slash. [1.5.7]
+
+## A scene or a battle
+
+- W, A, S, D move; Space jumps; E kicks; Z crouches; CapsLock walks. [1.4.7]
+- F is the action key: talk, sit, pick up, mount, use. [1.4.7]
+- X changes the weapon's mode. U does the same on a short press; held, it opens the weapon wheel. In a campaign scene U is also the fleet panel's key, and the game answers it with a refusal. [1.5.7]
+- G drops; BackSlash sheathes; Numpad 1 to 4 choose a weapon slot; NumpadPlus and NumpadMinus zoom. [1.4.8]
+- R switches between first and third person. [1.5.7]
+- O cheers. Tab holds the scoreboard. Tilde shows the character view. [1.4.7]
+- The middle mouse button is "Lock target", when that option is on. [1.5.7]
+- F1 to F8 are orders, F9 goes back, 0 selects everyone, 1 to 8 select formations. Backspace opens and closes the order panel. [1.5.7]
+- T, Y and Enter open the event log, on the key's release. [1.5.7]
+- In a campaign scene the panel keys are read too: B, C, I, N, K, L, J, P, V and U each open their panel or draw "Can't access ... right now!". [1.5.7]
+- H hides the interface in photo mode only; in single player nothing else reads it. [1.5.7]
+- Free of the game in a scene, verified: the arrow keys, the brackets, M, Comma, Period, SemiColon, Apostrophe, Slash, Minus, Equals, Home, End, Insert, Delete, PageUp, PageDown, F10, F11, Numpad 5 to 9, Numpad 0, NumpadPeriod. [1.5.7]
+
+## A conversation
+
+- Space, Enter and NumpadEnter all mean "continue". [1.4.7]
+- The digits are free. [1.4.7]
+
+## Panels and screens
+
+- Enter and NumpadEnter confirm; Escape leaves. On some screens both close the screen: the clan screen, the kingdom screen, the arena leaderboard. [1.4.8]
+- The options screen: Enter saves and closes, Escape discards and closes, Q and E switch its tabs. [1.4.7]
+- The inventory: Q and E switch whose equipment is shown. It has no keyboard keys for its filters. [1.4.8]
+- The party screen: Ctrl held moves a whole stack, Shift five. [1.4.8]
+- The encyclopedia: Q and E go back and forward, Backspace goes back, N closes; all four are silent while its search field has focus. [1.4.8]
+- The save screen: Enter loads or overwrites the selected save; Delete deletes it. [1.4.8]
+- The trade screen: Enter keeps what was traded, Escape reverts it. [1.4.8]
+- The deployment screen: its confirm and auto-deploy hotkeys work with a gamepad only. [1.4.8]
+- A board game: Escape forfeits. [1.4.8]
+- Free of the game on panels, verified: Home, End, Slash, Period, U (outside missions), H. [1.5.7]
+
+## Keys that looked free and were not
+
+Each of these cost a round. They are why this list exists.
+
+- Space in conversations: it chose an answer and continued past the reply in one press. [2026-07-17]
+- T and Y: they open the event log, which then holds the keyboard. [2026-07-18, 96]
+- The arrow keys on the map: they steer the party and leave a flag that undoes every travel order until it is cleared. [23]
+- Tab on settlement menus: it leaves the settlement. [53]
+- U on screens inside a mission: it is the fleet panel's key. [70]
+- Enter after a screen closes: its release opens the event log. [96]
+- Backspace in battles: it is the order panel's key. [109]
+- The letter keys in campaign scenes: they are the panel keys. [89]

@@ -1,0 +1,97 @@
+# What could be built
+
+Candidates for later rounds, by area. Opened when new work is proposed. What the owner has to decide first is in `docs/OPEN-QUESTIONS.md`; what they have already decided is in `docs/DECISIONS.md`.
+
+New work and refactors are chosen from what the owner is testing where they are in the game. Other places get offline tests only.
+
+The number in brackets is the round whose record has the details.
+
+## The plan in progress
+
+`docs/PLAN-2026-12.md` has eight steps with their state: the documents; tooling; one shared piece for the sound systems; tests for the screens no test runs; research on translation and on an unattended tour in the game; the mission behavior; wiring; the screen builders.
+
+## Sound
+
+The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
+
+- Pulses: things of a kind that sound by themselves, each on its own clock, faster when nearer. With them the director needs a budget of voices. [111]
+- Battles recorded to a file while a fight goes on, and replayed in the tests and as listening tests. [100]
+- A sound of its own for each kind of thing, for a sweep of everything at once. [111]
+- The hearing quiz's later forms: height and distance; the two headphone renderings scored side by side; turning to face a hidden sound; speech against a crowd of sounds. [106]
+- What is in the way: a person, something solid with its distance, a person on the next stretch of the path, the test for being stuck. [94]
+- Warnings for attacks, gated by the attacker's own target. [105]
+- A script that turns the attack timing log into numbers: how long a wind-up lasts, whom each attacker was after. The earlier ones were written for one session and are gone. [105]
+- Switching the rendering while the game runs. [111]
+- Cue sounds that differ in more than pitch: the synthesizer has no noise, no inharmonic tones and no tremolo. [103]
+- The library's cheaper binaural modes for crowds, not yet verified. [102]
+- More measures that stand in for hearing: which directions would be confused; how much a crowd of cues covers speech. [103]
+
+## Options screen candidates
+
+Each is one entry in `Services/ModOptions.cs` and one consumer.
+
+- The path beacon's own volume; how wide "on course" is.
+- The sweep's pace, its pause before what is behind, how many things it plays.
+- How much the pitch drops with distance.
+- What F acts on: the latest choice from either list, or the nearby list only. [94]
+- Screen type words such as "Dialog" and "Selection" before a screen's own text, or not. [94]
+- The loading line: off, the start of a load, or its start and its end. [96]
+- How a direction is worded: the word with exact degrees as today, or another style. [2026-07-17]
+
+## The campaign map
+
+- A "Your parties" travel category from the game's tracker list: the clan's parties, caravans and the kingdom's armies anywhere on the map. The owner ranked it above the rest of this list. [90, 91]
+- Battle sites and wreckages as a travel category. [88]
+- Typing the world seed on the campaign start screen. [88]
+- Ferry and mooring menus: generic menu narration should cover them; confirm when met. [88]
+
+## Scenes
+
+- Riding guidance beyond the beacon; a door needs a dismount first. [98]
+- A key that sets the game's "Lock Target" on the chosen enemy. [107]
+- The weapon in an enemy's hand as a status; enemies beyond 75 meters; enemy formations as targets; the player's own troops apart from allies. [105]
+- The weapon wheel that a held U opens. [96]
+- A "ground lookup" in a scene: slope, water, surface. [84]
+- Real words for the animations the log still names as unworded. [94]
+
+## Battles
+
+- Siege deployment in the order of battle. [88]
+- The screens that pass unspoken: the countdown for leaving the battlefield, the health and ammunition readout, the kill feed, the leave prompt, the spectator controls after falling. [69]
+- Formation filters on the deployment screen; formations as navigation targets. [67]
+
+## Screens
+
+- Clan screen: the clan's rename and banner buttons, the troop lists behind the troop-kind icons, sorting. [90]
+- Encyclopedia: filters and sorting, inline links in concept texts, equipment sets on troop pages. [59]
+- Trade: the search fields; the second mode of a weapon in the item popup. [96]
+- Board games: Seega's stage of removing a blocked pawn, Puluc's stacked pawns, names for special pawns. [78]
+- Blood feud notifications. [88]
+- Lists that change while they are open, spoken as they change. [2026-07-15]
+- Selectors for a captain and for a party's behavior on screens that show them, as an old note has it. Check first what game version 1.5.7 still shows. [39]
+- A hand-written table of names for hair and beard styles, which the game does not name. [38]
+
+## Screen readers and languages
+
+- Screen readers that Tolk does not know (ZDSR, BoyPCReader, PC-Talker): a speech provider of the mod's own behind `ISpeechProvider`, or a move to a library that knows them. Needs someone who runs one. [104]
+- Translation of the mod's words: the research is step 5 of the plan.
+
+## Before a release
+
+The checklist is in `docs/BUILDING.md`, under "Before a first public release".
+
+## Code, deferred from the review of round 112
+
+- Two extractions from the coordinator: the search session and the popup mechanics.
+- The 220-line key method in `NavigationHotkeys`.
+- Fakes that are written again in many test files.
+- Four descriptor options that nothing sets.
+- A second assembly, so that the compiler keeps pure code and game-facing code apart.
+- Grouping the descriptor's options.
+- Interfaces and fakes for the adapters that have none.
+- A pass through the history for explanations a player would want and that only the record holds.
+
+## Things to check when their time comes
+
+- When the fleet panel is narrated: what U does in naval scenes, and whether the muted fleet message still tells the truth. [98]
+- After a game update: the method in `docs/BUILDING.md`.
