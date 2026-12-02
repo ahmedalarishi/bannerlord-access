@@ -12,7 +12,7 @@ No offline test reaches this code. So it stays thin: every decision lives in a p
 ## Before writing
 
 - Verify against the game's own code, decompiled, and say which version it was read on. The skill `game-research` has the steps.
-- What lies in a folder is not what runs. Ask the running code: the log's first lines name the runtime and the build.
+- What lies in a folder is not what runs. Ask the running code: the log's first lines name the runtime the game runs the mod on.
 - Mirror the game's own path for an action, call for call, and not a shortcut to its end. The game's click on the map clears a flag that its arrow keys leave up; a travel order that skips the flag is undone every frame.
 
 ## Traps that cost a round each

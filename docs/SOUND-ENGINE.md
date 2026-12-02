@@ -26,7 +26,7 @@ The numbers are in `Audio/CueCoding.cs`: a glide of 7 semitones; five steps of d
 
 ## The cue sounds
 
-In `Audio/CueSounds.cs`: the ping (bright, bell-like), the knock (low and dry), the tick (one plain tone, quiet and small). The tick has two limits: behind it is only quieter, and at the side it is the hardest to place. [105, 106]
+In `Audio/CueSounds.cs`: the ping (bright, bell-like), the knock (low and dry), the tick (one plain tone, soft and short). The tick has two limits: behind it is only quieter, and at the side it is the hardest to place. [105, 106]
 
 ## Rules for every sound system
 
@@ -37,7 +37,7 @@ A listening test for the owner is one question for each file, with the values sp
 ## The steps
 
 - **1a. The library runs inside the game.** Done. The sound check on F11. [100, 101]
-- **1b. Cues, codes, placement, auditions without the game.** Done; every code confirmed by the owner's ear. [102, 103]
+- **1b. Cues, codes, placement, auditions without the game.** Done; every code was confirmed by ear. [102, 103]
 - **1c. The hearing quiz.** Its first form is done: eight directions on the numpad, practice, a scored round. The hard pair is a side against the diagonal ahead of it. Still to come: height and distance; the two headphone renderings scored side by side; a moving task in a scene; speech against a crowd of sounds. [106, 107]
 - **2. The path beacon.** Done and confirmed in the field. A tick where the next stretch of the path leads, the knock behind; it leads to the tracked target only. [108, 109]
 - **3. What is around you, and the director.** Begun. The sweep on Slash and the director are built and await the field. Still to come: pulses (things that sound by themselves, each on its own clock); battles recorded to a file and replayed in tests; a sound of its own for each kind of thing; the quiz and the options screen's preview asking the director. [111]

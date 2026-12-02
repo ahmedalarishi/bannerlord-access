@@ -18,7 +18,7 @@ paths:
 ## Running them
 
 - Never cut a script's output short while it runs. `Select-Object -First` stops the script as soon as it has its lines; a deploy stopped that way left the old program in the game without a word. Collect the output first, then pick lines.
-- `tools/deploy.ps1` is the only thing that writes into the game's folder. It fails while the game runs.
+- Only two scripts write into the game's folder: `tools/deploy.ps1` puts the mod there, and `tools/run-bannerlord.ps1` keeps the game's copy of Harmony current. The deploy fails while the game runs.
 - A check start goes through `tools/smoke-start.ps1`, which closes the game through its window. Copy the owner's two logs aside first.
 - `tools/dev/break-on-purpose.py` works only in a scratch clone.
 

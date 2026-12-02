@@ -16,12 +16,12 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game. F
 
 1. The four sound files of the sweep: E1 to E4.
 2. In a town or a tavern: the sweep on Slash (S1, S2) and the arrow turn (S3).
-3. On the options screen: the sound rendering (A2), then a walk with the path beacon (S4).
+3. On the options screen: the sound rendering set to the mod's own head model (A2), then a walk with the path beacon through it (S4). The beacon itself is confirmed.
 4. In a fight: the first bracket press (F1), and the order panel on Backspace (F2 to F6).
 
 ## Next
 
-1. Finish round 113: the rule files and skills, the new `CLAUDE.md`, the manual. Then the repository's folder moves.
+1. Finish round 113: the owner approves the new `CLAUDE.md`, then it replaces the old one, and a fresh session checks that it can start from it. Then the owner moves the repository's folder to another place.
 2. Step 2 of the plan, on the owner's word: tooling. A faster privacy scan that runs by itself before a push, faster tests, small repairs.
 3. The owner's verdict on the sweep decides step 3 of the plan and the next piece of the sound engine.
 

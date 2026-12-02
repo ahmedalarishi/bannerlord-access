@@ -76,7 +76,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - H steps between headings; a heading says "heading", a row that opens another list says "submenu". [95]
 - The beacon leads to the tracked target and to nothing else. [109]
 - Sound: an engine of the mod's own, with OpenAL Soft as the mixing core behind a seam. [100]
-- Sound: headphones; first person. One code for each thing a sound says. [100]
+- Sound is designed for headphones and for first person, where the game hears from the character's head. One code for each thing a sound says. [100]
 - Sound: a nearer cue is higher in pitch. [103]
 - Combat warning sounds follow sight and fade toward its edge; nothing for a foe straight behind. Under question since the fights of rounds 104 and 105: see the open questions. [100]
 - The game's own "Lock Target" stays the game's. A key for it may come later. [107]

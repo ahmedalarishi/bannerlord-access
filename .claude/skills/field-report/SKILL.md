@@ -7,13 +7,13 @@ description: Handle the owner's notes after they played with the mod. Read the s
 
 ## First, before anything starts the game
 
-Copy the two logs aside. They are in the game's folder under `Modules\BannerlordAccess\Logs`: `BannerlordAccess.log` and `BannerlordAccess.prev.log`. The mod keeps two sessions, and a check start is a session.
+Copy the two logs into the session's scratch folder, never into the repository: they carry the times of play. They are in the game's folder under `Modules\BannerlordAccess\Logs`: `BannerlordAccess.log` and `BannerlordAccess.prev.log`. `tools/Find-Bannerlord.ps1` says where the game's folder is. The mod keeps two sessions, and a check start is a session.
 
 ## Then
 
-1. Read the log's first lines: which build ran, on which runtime. A note written from memory may be about an older build than the newest.
+1. Read the log's first lines: the runtime, and when the session started. The log does not name its build yet; that is a repair in step 2 of `docs/PLAN-2026-12.md`. Until then, tell the build from the session's time against the time of the last deploy. A note written from memory may be about an older build than the newest.
 2. Count the warnings and errors. A clean session has none.
-3. For each note, find its moment in the log. The owner's report is usually right: when a note and the code disagree, look for the fault in the code first.
+3. For each note, find its moment in the log. A report from the game is usually right: when a note and the code disagree, look for the fault in the code first.
 4. Find the cause before changing anything. A cause that lies in the game is verified in the game's own code: the skill `game-research`.
 5. Nothing is verified by silence. What the notes do not mention has not been tested and stays on `docs/FIELD-TESTS.md`. An item leaves that list when the owner confirms it or the log shows it; say in the round's record which of the two it was.
 6. Go through the last heading of `docs/FIELD-TESTS.md`: the things that are watched for in every log.
@@ -53,7 +53,7 @@ Sound:
 - `Path beacon: <state>, the path <where>, <meters> m.`: written when the beacon changes what it sounds, never at every sound.
 - `Path beacon course reads in the last minute or less: ...`: what reading the course cost.
 - `Path beacon sounds: <cue> on course, <cue> off course, <cue> behind.`
-- `Sweep of '<category>': <n> of <m> targets, <k> of them behind.`: each sweep that played.
+- `Sweep of '<category>': <n> of <m> targets, <k> of them behind.`: each sweep that played. It says how many sounded, not in which order: the order is asked of the owner, or rebuilt from the bracket presses around it.
 - `Hearing quiz round <n> done (sound <cue>): ...` and `Hearing quiz table: ...`, one line for each direction with what it was heard as.
 - `Attack timing: ...`: only with the timing log switched on. `docs/COMBAT-TIMING.md` says how to read it.
 
