@@ -91,7 +91,9 @@ its standard library, and each prints its usage when it is started without argum
 
 - `check-each-commit.py <scratch folder> <commit> ...` builds and tests each commit by
   itself, in a checkout of its own. A commit that only works together with the next one is
-  found here, before the push.
+  found here, before the push. Where a commit does not pass, it names the tests that
+  failed and keeps the run's whole output, so a test that fails only now and then can be
+  found. It ends with 1 when any commit did not pass.
 - `stage-by-hunk.py <plan file> plan` or `commit` makes one commit per concern out of a
   working folder, also where one file carries two concerns: that file's changes are staged
   piece by piece. Check the result with the tool above.
