@@ -33,7 +33,7 @@ namespace BannerlordAccess.Setup
                     return true;
                 }
 
-                if (key == 'n' || key == 'N' || key == '')
+                if (key == 'n' || key == 'N' || key == '\u001b')
                 {
                     Say("No.");
                     return false;

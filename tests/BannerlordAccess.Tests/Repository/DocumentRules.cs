@@ -363,6 +363,35 @@ namespace BannerlordAccess.Tests.Repository
             return problems;
         }
 
+        /// <summary>
+        /// The lines of a text that hold a control character: anything below a space that is
+        /// no tab and no line end, and the delete character. Nobody types one on purpose. It
+        /// arrives when a script's text goes through a shell first and a backslash with the
+        /// letter after it is taken for an escape; a reader does not see it, and a screen
+        /// reader does not speak it.
+        /// </summary>
+        public static IReadOnlyList<string> ProblemsOfControlCharacters(string name, string text)
+        {
+            var problems = new List<string>();
+            string[] lines = text.Replace("\r\n", "\n").Split('\n');
+            for (int index = 0; index < lines.Length; index++)
+            {
+                List<string> found = lines[index]
+                    .Where(character => (character < ' ' && character != '\t' && character != '\r') || character == (char)127)
+                    .Select(character => "U+" + ((int)character).ToString("X4"))
+                    .Distinct()
+                    .ToList();
+                if (found.Count > 0)
+                {
+                    problems.Add($"{name}, line {index + 1}: a control character ({string.Join(", ", found)}). "
+                        + "Where it is meant, write it as an escape. Where it is not, a backslash and the letter after it were taken for an escape "
+                        + "on the way into the file: write the text again, from a file and not through a shell.");
+                }
+            }
+
+            return problems;
+        }
+
         /// <summary>The files a text pulls in: each line that is an at sign and a path, and nothing else.</summary>
         public static IReadOnlyList<string> Imports(string text)
         {

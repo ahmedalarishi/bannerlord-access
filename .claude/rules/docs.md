@@ -15,6 +15,7 @@ The project's documents are written for a screen reader as well as for the eye. 
 
 - Headings, short lists, short sentences, the point first.
 - No tables. No long dashes. No line over 600 characters: a search returns whole lines.
+- No control character. One arrives when an edit goes through a shell and a backslash with the letter after it is taken for an escape; nobody sees it, and a screen reader does not speak it. A test names the line.
 - A file or folder named in backticks has to exist; a test checks it.
 
 ## One purpose each, and one home for each fact
