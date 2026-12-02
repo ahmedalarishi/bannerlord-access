@@ -1,0 +1,357 @@
+# Round 113: where each tracked item of the old status went.
+#
+# The old live status (the "CURRENT STATE" section of CLAUDE.md at commit b02bc1f) and the
+# manual's old "Testing status" section were cut into single entries by list-old-status.py.
+# Every entry has one line here. count-where-it-went.py checks the two sides against each other.
+#
+# A line is:   id | places | note
+# Places, separated by semicolons:
+#   FIELD-TESTS A1 S2 watch   items of docs/FIELD-TESTS.md, or its last heading
+#   OPEN-QUESTIONS Q7         questions of docs/OPEN-QUESTIONS.md
+#   BACKLOG, DECISIONS, KEYS, SOUND-ENGINE, BUILDING, STATUS, CODE-MAP, PLAN, PLAYING, README, CLAUDE
+#   rule <name>               .claude/rules/<name>.md
+#   skill <name>              .claude/skills/<name>/SKILL.md
+#   history                   kept in the frozen record under docs/history/0001-0112, and needed nowhere else
+#   code                      a fact of the code, which states it
+#   dropped                   no longer true or no longer needed; the note says why
+#
+# An entry that carried a mark of untested work must name a place where it is still tracked,
+# or the round in which it was confirmed.
+#
+# Lines that begin with "new" name an item of the two lists the owner reads that has no entry
+# of the old status behind it, and say where it comes from.
+# Lines that begin with "log" name a phrase of the mod's log that the old watch items explained,
+# and the place where its meaning stands now.
+
+S-OPENING | STATUS; CLAUDE | the game's version, where to start reading, what guards the screen catalog
+S-MILESTONES | history; README | milestones are history; the front page says what the mod covers
+
+W00 | FIELD-TESTS | the heading of "What works"; the queue it points to is the field-test list
+W01 | PLAYING; DECISIONS | field-verified since round 30; the manual describes the model
+W02 | FIELD-TESTS A4; PLAYING | the campaign start screen awaits its test; the rest is field-verified
+W03 | PLAYING | field-verified; the appearance screen in round 38
+W04 | FIELD-TESTS M1 M2 M3 M4 M5 M6 M7 M8; PLAYING | the reshaped map lookup awaits its test; an event's outcome tree and an event arriving with a menu were confirmed in round 89
+W05 | PLAYING | field-verified in rounds 61 to 69
+W06 | PLAYING | field-verified; the prisoner line was confirmed in round 89
+W07 | FIELD-TESTS X2 | waits until the story reaches a kingdom
+W08 | PLAYING | the role candidates were confirmed in round 89 and again in round 92, the rest in rounds 62 and 63
+W09 | PLAYING | field-verified in round 63
+W10 | FIELD-TESTS X1 |
+W11 | FIELD-TESTS X7; PLAYING | barter itself was field-verified in round 69
+W12 | FIELD-TESTS F9 F10; PLAYING | the basics were field-verified in rounds 69 and 70
+W13 | FIELD-TESTS P1 P2 P3 P4; PLAYING | the party panel and the popup's words were field-verified in rounds 91 to 93
+W14 | FIELD-TESTS P13; PLAYING | the rest is field-verified
+W15 | FIELD-TESTS B1 B2 B3 B4; PLAYING | moves and the star board were field-verified in rounds 87 and 92
+W16 | FIELD-TESTS S10 S11 H4; PLAYING | the rest is field-verified
+W17 | FIELD-TESTS T1 S12 S9; PLAYING | the rest was field-verified in round 95
+W18 | FIELD-TESTS S8 X8; PLAYING | headings, partners and Get Up were field-verified in round 96, mounting and dismounting in round 98
+W19 | FIELD-TESTS S14 M9 S13 F8 T2 F7; PLAYING | the event log itself was field-verified in round 97
+W20 | FIELD-TESTS H1 H2; PLAYING | the mount was field-verified in round 98
+W21 | FIELD-TESTS S5 S6 S7; PLAYING | the fleet line was field-verified in round 99
+W22 | PLAYING | field-verified in round 101
+W23 | dropped | its listening tests were judged in round 103, and the timing log went through three fights in rounds 103 to 105
+W24 | dropped | its listening tests were answered in round 105
+W25 | DECISIONS; BUILDING | the license and the dropped library; verified on the development machine in round 104
+W26 | FIELD-TESTS F1 | its two sound files were answered in round 106
+W27 | FIELD-TESTS F1 A3 | the quiz was field-verified in round 107, Friendly and Neutral in round 108
+W28 | PLAYING | field-verified in round 108
+W29 | FIELD-TESTS H5; PLAYING; SOUND-ENGINE | the beacon was field-verified in round 109; the view after a horse's turn matters in first person only
+W30 | PLAYING | field-verified in round 110
+W31 | PLAYING | field-verified in round 111
+W32 | FIELD-TESTS S1 S2 F2 F3 F4 F5 F6 S3 A1 A2 E1 E2 E3 E4 |
+
+S-TOOLBOX | CODE-MAP; code | every option is documented where ScreenDescriptor.cs declares it; the code map leads from a symptom to the option
+S-DEPLOY | BUILDING; CLAUDE; skill field-report | how to deploy, where the logs are, what a log holds
+S-METHOD | CLAUDE; KEYS; rule game-facing; rule screens; rule input | the method and its lessons; a lesson about a key is in the keys document
+S-KEYS | PLAYING; KEYS; code | the mod's own keys are answered by its key tables and by the manual; the game's side is the keys document
+
+H00 | dropped | a heading
+H01 | STATUS; CLAUDE; DECISIONS | where the repository stands, and the rules for commits and pushes
+H02 | BUILDING | "After a game update"
+H03 | BUILDING | "What you need"; the antivirus note is under "Logs and troubleshooting"
+H04 | CLAUDE; BUILDING | the loop: edit, test, deploy, smoke start, play, read the log
+H05 | CLAUDE; skill finish-round | which documents a round keeps true
+
+A-HEAD | FIELD-TESTS | the heading of the queue
+A00.1 | FIELD-TESTS S1 |
+A00.2 | FIELD-TESTS S1 S2 F2 F3 F4 F5 F6 S3 |
+A00.3 | FIELD-TESTS A2 S4 F1 |
+A00.4 | FIELD-TESTS H5; STATUS | that the timing log is still on is in the status
+A01.1 | FIELD-TESTS S5 |
+A01.2 | FIELD-TESTS S6 |
+A01.3 | FIELD-TESTS S7 H1 H2 H3 |
+A02.1 | FIELD-TESTS S14 |
+A02.2 | FIELD-TESTS M9 S13 F8 |
+A02.3 | FIELD-TESTS T2 |
+A02.4 | FIELD-TESTS F7 |
+A03.1 | FIELD-TESTS P8 | the inventory part was confirmed in round 98
+A03.2 | FIELD-TESTS A5 |
+A03.3 | FIELD-TESTS S8 |
+A03.4 | FIELD-TESTS X8 |
+A04.1 | FIELD-TESTS S9 |
+A04.2 | FIELD-TESTS S12 |
+A04.3 | FIELD-TESTS T1 |
+A04.4 | FIELD-TESTS M10 |
+A04.5 | FIELD-TESTS B5 |
+A05.1 | FIELD-TESTS S10 |
+A05.2 | FIELD-TESTS S11 |
+A05.3 | FIELD-TESTS H4 |
+A05.4 | FIELD-TESTS S11 H4 |
+A05.5 | FIELD-TESTS S10 S9 |
+A05.6 | FIELD-TESTS S12 |
+A06.1 | FIELD-TESTS X3 |
+A07.1 | FIELD-TESTS P1 P2 P3 P4 |
+A08.1 | FIELD-TESTS P5 |
+A08.2 | FIELD-TESTS P12 |
+A08.3 | FIELD-TESTS P7 |
+A08.4 | FIELD-TESTS M11 |
+A08.5 | FIELD-TESTS A4 |
+A08.6 | FIELD-TESTS P6 X4 |
+A08.7 | FIELD-TESTS M4 |
+A09.1 | FIELD-TESTS S15 |
+A09.2 | FIELD-TESTS S16 |
+A09.3 | FIELD-TESTS P11 |
+A09.4 | FIELD-TESTS P10 |
+A10.1 | FIELD-TESTS M4 M5 |
+A10.2 | FIELD-TESTS X5 |
+A10.3 | FIELD-TESTS X6 |
+A10.4 | FIELD-TESTS P9 |
+A11.1 | FIELD-TESTS M1 |
+A11.2 | FIELD-TESTS M2 |
+A11.3 | FIELD-TESTS M3 |
+A11.4 | FIELD-TESTS M6 |
+A11.5 | FIELD-TESTS M7 |
+A11.6 | FIELD-TESTS M8 |
+A12.1 | FIELD-TESTS X9 X8 |
+A12.2 | FIELD-TESTS S17 S18 |
+A13.1 | FIELD-TESTS B1 |
+A13.2 | FIELD-TESTS B2 |
+A13.3 | FIELD-TESTS B3 |
+A13.4 | FIELD-TESTS B4 |
+A13.5 | FIELD-TESTS P13 |
+A14.1 | FIELD-TESTS F9 |
+A14.2 | FIELD-TESTS F9 |
+A14.3 | FIELD-TESTS F10 |
+A14.4 | FIELD-TESTS F9 |
+A14.5 | FIELD-TESTS F9 |
+A15.1 | FIELD-TESTS X7 |
+A16.1 | FIELD-TESTS X1 |
+A17.1 | FIELD-TESTS X2 |
+
+S-VERIFIED | history | what was confirmed and in which round; each round's record says it for its own round
+
+X-HEAD | FIELD-TESTS watch | the heading of the watch items
+X111 | FIELD-TESTS watch S2 A2; skill field-report |
+X110 | FIELD-TESTS watch; skill field-report | the keyboard lines were seen as expected in round 111
+X109 | FIELD-TESTS watch H5; skill field-report | the cost before and after the change was read in round 110
+X108 | FIELD-TESTS watch S2; SOUND-ENGINE; skill field-report |
+X107 | FIELD-TESTS watch; skill field-report | a horse turning away from the path was not seen in round 108
+X106 | FIELD-TESTS watch A3; skill field-report | the first scored round was read in round 107
+X105 | FIELD-TESTS watch F1; BACKLOG | the script for the timing statistics is in the backlog
+X104 | SOUND-ENGINE; BACKLOG; BUILDING | answered in round 105: the attacker's own target sorts the blows
+X103 | SOUND-ENGINE; BACKLOG; BUILDING | the threat measure was answered in round 104; the crowd's loudest sample is in the budget
+X102 | FIELD-TESTS watch; SOUND-ENGINE; BUILDING |
+X100 | FIELD-TESTS watch; BUILDING |
+X98 | FIELD-TESTS watch; BUILDING; skill field-report | the runtime line is in "After a game update"
+X97 | FIELD-TESTS watch H1; skill field-report |
+X96 | FIELD-TESTS watch M9 S14; BACKLOG; skill field-report |
+X95 | FIELD-TESTS watch X8; BACKLOG; skill field-report | the Get Up handoff was confirmed in round 96
+X94 | FIELD-TESTS watch; BACKLOG; skill field-report |
+X92 | FIELD-TESTS watch S11 |
+X91 | FIELD-TESTS X3 |
+X90 | FIELD-TESTS watch; skill field-report |
+X89 | FIELD-TESTS watch M11 P9 P10 X10; BACKLOG; skill field-report | the talk from the seat was confirmed in round 90
+
+O00 | dropped | a heading
+O01 | FIELD-TESTS A1 A2 F2 F3 F4 F5 F6 S1; OPEN-QUESTIONS Q14 Q15; BACKLOG | plain wording is quoted in its field-test item; the defaults that need the owner's word are questions
+O02 | SOUND-ENGINE; BACKLOG |
+O03 | OPEN-QUESTIONS Q1 Q2; BUILDING; PLAN | the old backups are dealt with at the move
+O04 | OPEN-QUESTIONS Q20 |
+O05 | FIELD-TESTS H1 |
+O06 | FIELD-TESTS S5 S7 |
+O07 | OPEN-QUESTIONS Q19; BACKLOG; FIELD-TESTS H5; DECISIONS |
+O08 | OPEN-QUESTIONS Q16 Q21; BACKLOG; DECISIONS; FIELD-TESTS F1 H5 | the words and defaults of rounds 108 and 109 were heard in the field in rounds 109 and 110
+O09 | DECISIONS; FIELD-TESTS F1 |
+O10 | DECISIONS | the sound check's sentences were heard in round 101
+O11 | FIELD-TESTS watch | "still opening" was heard in round 110; the warning sentences are watched for
+O12 | SOUND-ENGINE |
+O13 | SOUND-ENGINE; BACKLOG |
+O14 | BACKLOG; DECISIONS |
+O15 | SOUND-ENGINE; BACKLOG |
+O16 | SOUND-ENGINE; OPEN-QUESTIONS Q17 Q18; BACKLOG; FIELD-TESTS E1 E2 E3 E4 S1 |
+O17 | DECISIONS |
+O18 | BUILDING | "Before a first public release"
+O18+ | BUILDING |
+O18+~2 | BUILDING |
+O18+~3 | BUILDING |
+O18+~4 | BUILDING |
+O18+~5 | BUILDING |
+O18+~6 | BUILDING |
+O18+~7 | BUILDING; OPEN-QUESTIONS Q1 Q2 |
+O18+~8 | BUILDING; STATUS |
+O18+~9 | BUILDING; BACKLOG |
+O18+~10 | BUILDING |
+O19 | BACKLOG; BUILDING |
+O20 | BACKLOG |
+O21 | CLAUDE; BUILDING; PLAYING | check starts close the game through its window; the manual gets a line on the game's safe-mode question in point 13 of the plan
+O22 | BACKLOG; DECISIONS |
+O23 | DECISIONS | done in round 91
+O24 | FIELD-TESTS X3 | the other words were heard in rounds 92 and 93
+O25 | dropped | resolved in round 92
+O26 | OPEN-QUESTIONS Q12; FIELD-TESTS S10 S11; DECISIONS |
+O27 | SOUND-ENGINE; BACKLOG | answered in round 94
+O28 | DECISIONS | built in round 95 and heard in round 96
+O29 | FIELD-TESTS S14 | the other words were heard in rounds 97 and 98
+O30 | OPEN-QUESTIONS Q13; BACKLOG | that a refused mode switch stays silent is a limit: the game gives no reason to read
+O31 | BACKLOG |
+O32 | FIELD-TESTS S8 H3; DECISIONS | the other words were heard in rounds 96 to 98
+O33 | FIELD-TESTS P8; BUILDING | the Mounts category and the mount words were used in the field in rounds 97 and 98; the setup program's verbs are in the build guide
+O34 | FIELD-TESTS S8 | the activity words and the sitting notice were heard in round 95
+O35 | FIELD-TESTS F2 F3 F4 F5; KEYS; DECISIONS |
+O36 | DECISIONS | the screen and its words were used in the field in round 111
+O37 | BACKLOG; OPEN-QUESTIONS Q18 Q19 | the screen it waited for was built in round 110
+O38 | SOUND-ENGINE; BACKLOG |
+O39 | OPEN-QUESTIONS Q4 Q5 Q6 |
+O40 | BACKLOG; FIELD-TESTS F6 |
+O41 | BUILDING; DECISIONS; FIELD-TESTS X8 X9 |
+O42 | DECISIONS | field-verified in round 84
+O43 | OPEN-QUESTIONS Q11 |
+O44 | OPEN-QUESTIONS Q22 |
+O45 | DECISIONS; KEYS |
+O46 | FIELD-TESTS X9 | resolved in round 80
+O47 | BUILDING; code | the list stands in LaunchCommand.cs and tools/run-bannerlord.ps1
+O48 | DECISIONS; OPEN-QUESTIONS Q7 Q8 Q10; FIELD-TESTS S17 |
+
+N1 | PLAN; STATUS; FIELD-TESTS E1 E2 E3 E4; BACKLOG; OPEN-QUESTIONS Q19 Q20 |
+N2 | BACKLOG; FIELD-TESTS F9 F10 |
+N3 | FIELD-TESTS; BACKLOG |
+N4 | FIELD-TESTS X2 |
+N5 | BACKLOG |
+N6 | BACKLOG |
+
+M00 | FIELD-TESTS | the section's opening; the field-test list replaces the section
+M01 | FIELD-TESTS S1 |
+M02 | FIELD-TESTS S2 |
+M03 | FIELD-TESTS F2 F3 F4 F5 |
+M04 | FIELD-TESTS S3 |
+M05 | FIELD-TESTS A2 S4 |
+M06 | FIELD-TESTS A1 |
+M07 | dropped | confirmed in round 111
+M08 | dropped | confirmed in round 111
+M09 | dropped | confirmed in round 111
+M10 | dropped | confirmed in round 110
+M11 | dropped | confirmed in round 110
+M12 | dropped | confirmed in round 110
+M13 | FIELD-TESTS H5 | that words and beacon agree was confirmed in round 110; the first-person part stays
+M14 | FIELD-TESTS F1 |
+M15 | FIELD-TESTS A3 |
+M16 | dropped | confirmed in round 101
+M17 | FIELD-TESTS H1 H3 | mounting and dismounting were confirmed in round 98
+M18 | FIELD-TESTS M9 S13 F8 T2 F7 |
+M19 | FIELD-TESTS S14 |
+M20 | FIELD-TESTS P8 A5 | the inventory part was confirmed in round 98
+M21 | FIELD-TESTS S8 |
+M22 | FIELD-TESTS X8 X9 |
+M23 | FIELD-TESTS S9 S12 T1 M10 |
+M24 | FIELD-TESTS S11 H4 S10 |
+M25 | FIELD-TESTS S10 S9 |
+M26 | FIELD-TESTS S12 |
+M27 | FIELD-TESTS X3 |
+M28 | FIELD-TESTS P1 P2 P3 P4 |
+M29 | FIELD-TESTS P5 P12 P7 |
+M30 | FIELD-TESTS A4 P6 |
+M31 | FIELD-TESTS S15 S17 B1 B3 B4 |
+M32 | FIELD-TESTS P11 P10 |
+M33 | FIELD-TESTS M1 M2 M3 M4 M5 M7 |
+M34 | FIELD-TESTS X5 |
+M35 | FIELD-TESTS X6 |
+M36 | FIELD-TESTS P13 |
+M37 | FIELD-TESTS F9 F10 |
+M38 | FIELD-TESTS X7 | an event arriving with a menu and the prisoner line were confirmed in round 89
+M39 | FIELD-TESTS X1 |
+M40 | FIELD-TESTS X9 X8 |
+M41 | FIELD-TESTS X2 |
+M-END | dropped | the section's closing sentence
+
+new OPEN-QUESTIONS Q3 | found while the old record was frozen in this round
+new OPEN-QUESTIONS Q9 | raised in round 90's section of the old record, and never listed among its open items
+new OPEN-QUESTIONS Q23 | the plan of this round
+
+log FIELD-TESTS | Sweep without sounds
+log FIELD-TESTS | the game stood still
+log FIELD-TESTS | Order executed
+log FIELD-TESTS | Sound rendering:
+log FIELD-TESTS | opened in
+log FIELD-TESTS | After the horse's turn the view was
+log FIELD-TESTS | Path beacon:
+log FIELD-TESTS | Sweep of
+log FIELD-TESTS | Horse turn ended
+log FIELD-TESTS | Sound device paused
+log FIELD-TESTS | The sound library says
+log FIELD-TESTS | Overlay session opened
+log FIELD-TESTS | Weapon mode changed
+log FIELD-TESTS | The download was interrupted
+log FIELD-TESTS | Screen back in charge
+log FIELD-TESTS | Focus prompt for
+log FIELD-TESTS | closed after
+log FIELD-TESTS | stayed quiet
+log FIELD-TESTS | has no property or field
+log FIELD-TESTS | Encyclopedia link
+log FIELD-TESTS | Space pressed: ctrl=
+log FIELD-TESTS | Cleared a stuck game popup
+log BUILDING | Attack timing:
+log BUILDING | Sound library settings:
+log BUILDING | Sound output:
+log BUILDING | Runtime:
+log CODE-MAP | No descriptor for
+log skill field-report | Spoke [
+log skill field-report | Activated '
+log skill field-report | Sweep of
+log skill field-report | Path beacon:
+log skill field-report | Path beacon course reads
+log skill field-report | Path beacon sounds:
+log skill field-report | Tracking
+log skill field-report | The keyboard is taken
+log skill field-report | The keyboard is given back
+log skill field-report | The keyboard could not be taken
+log skill field-report | came up over the options screen
+log skill field-report | Option changed on the options screen
+log skill field-report | Switched to first person
+log skill field-report | Turning the horse toward
+log skill field-report | Hearing quiz round done
+log skill field-report | Hearing quiz table
+log skill field-report | Message log line left unspoken
+log skill field-report | F acts on the bracket target
+log skill field-report | F acts on the chosen interactable
+log skill field-report | Interaction focus handed to the game's F
+log skill field-report | Object used
+log skill field-report | Object released
+log skill field-report | Player mounted
+log skill field-report | Enter came up over another screen
+log skill field-report | has no words for what they do
+log skill field-report | has an unworded behavior
+log skill field-report | Clan lists at open
+log skill field-report | Control key pressed
+log skill field-report | Board game move committed
+log skill field-report | Formation readout suppressed
+log skill field-report | Sitting via F on
+log code | Sweep cut short
+log code | Reading the scene for a sweep failed
+log code | lost the keyboard to
+log code | Reading what a person is doing failed
+log code | Path beacon off: the sound output did not open
+log code | The path beacon's sounds could not be made
+log code | could not be written to settings.txt
+log code | Hearing quiz closed: the game left the main menu
+log code | The attack timing log failed
+log code | the ear data in use is
+log code | Sound library prepared
+log code | The sound device has been opening for
+log code | The sound device was still opening when the mod unloaded
+log code | binaural sound was asked for and not given
+log code | Sound cues are not available
+log code | sound voices are busy
+log code | has no _pairState field
+log code | GetPairEntityUsers is not readable
+log code | Reading the game's interaction prompt for
+log dropped | is using AnimationPoint | replaced in round 94 by the line "has no words for what they do"
