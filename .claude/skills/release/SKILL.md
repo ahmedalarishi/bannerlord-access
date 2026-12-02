@@ -19,7 +19,7 @@ The same section has a list, "Before a first public release". Every point of it 
 1. The whole test suite passes, and the build that is packaged is the one that was checked in the game.
 2. The module's version in `_Module/SubModule.xml` is higher than the last release's. The update check compares version numbers.
 3. `tools/package.ps1` builds the two files into `dist`.
-4. The privacy scan reads both files: `tools/privacy-scan.ps1 -NoHistory -Built` with the two files. Under "built file" it may name the repository's public name, and the owner's name in the license text that the package carries. Anything else is told to the owner before going on.
+4. The privacy scan reads both files, one run for each: `tools/privacy-scan.ps1 -NoHistory -Built` with one file. Never both in one command; the build guide says why. Under "built file" it may name the repository's public name, and the owner's name in the license text that the package carries. Anything else is told to the owner before going on.
 5. Say to the owner exactly what will be published: the two file names, their sizes, the version, and the address. Wait for their yes.
 6. Publish with the one command of the build guide.
 7. Afterwards: install from the published release with the setup program, on this machine, and start the game once.

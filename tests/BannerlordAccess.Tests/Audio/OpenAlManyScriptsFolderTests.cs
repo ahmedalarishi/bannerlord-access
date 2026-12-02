@@ -77,13 +77,7 @@ namespace BannerlordAccess.Tests.Audio
 
         private static string RunProbe(string folder, string resultFile)
         {
-            var info = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"" + Script + "\"")
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
+            var info = new ProcessStartInfo("powershell.exe", "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command \"" + Script + "\"");
 
             // Through the environment, which is Unicode: a command line would be read in a code page on the way.
             info.EnvironmentVariables["BLA_PROBE_ASSEMBLY"] = Path.Combine(folder, "BannerlordAccess.Tests.dll");
@@ -97,23 +91,7 @@ namespace BannerlordAccess.Tests.Audio
                 info.EnvironmentVariables.Remove(name);
             }
 
-            using (Process process = Process.Start(info)!)
-            {
-                var output = new StringBuilder();
-                process.OutputDataReceived += (_, line) => output.AppendLine(line.Data);
-                process.ErrorDataReceived += (_, line) => output.AppendLine(line.Data);
-                process.BeginOutputReadLine();
-                process.BeginErrorReadLine();
-
-                if (!process.WaitForExit(120000))
-                {
-                    process.Kill();
-                    Assert.Fail("The probe did not finish within two minutes. Its output: " + output);
-                }
-
-                process.WaitForExit();
-                return output.ToString();
-            }
+            return OtherProcess.Run(info, 120000, "The probe").Output;
         }
     }
 }

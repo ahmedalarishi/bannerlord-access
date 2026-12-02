@@ -147,8 +147,8 @@ Where it looks:
   that was removed later, or a file that was deleted, is still found;
 - every commit and tag message, and the names and addresses commits are signed with;
 - the repository's local git settings;
-- built files, when asked: `-Built dist` before a release reads the setup program, the
-  mod's libraries and debug files, and the zip package from the inside. A build writes
+- built files, when asked: `-Built` with a file or a folder reads a program, the mod's
+  libraries and debug files, and a zip package from the inside. A build writes
   the folder it ran in into what it produces, as single bytes and as the two-byte
   characters of .NET strings; the scan reads both.
 
@@ -479,11 +479,20 @@ powershell -ExecutionPolicy Bypass -File tools\package.ps1
   7-Zip to unpack it; `-SkipHarmony` leaves it out). The setup program uses a bundled
   Harmony only when none is installed.
 
-Before publishing, read the two files for anything private:
+Before publishing, read the two files for anything private, one run for each:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1 -NoHistory -Built dist\BannerlordAccess.Setup.exe, dist\BannerlordAccess-v0.1.0.zip
+powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1 -NoHistory -Built dist\BannerlordAccess.Setup.exe
 ```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1 -NoHistory -Built dist\BannerlordAccess-v0.1.0.zip
+```
+
+Never both files in one command with a comma between them. Started this way, the shell does
+not read that as a list. Until round 113 the second file's name then became the file the
+report is written to, and the report would have been written over the package. The script
+now stops at a word that belongs to no parameter, and a test holds that.
 
 Under "built file" the report may name the repository's public name and nothing else. A
 build maps every folder path it writes into a program or a debug file to `/_/`
@@ -511,7 +520,7 @@ reasons.
    libraries' notices inside itself, and say where it unpacks them. [101]
 3. A release offers the source of the LGPL libraries (Tolk, the NVDA client, OpenAL Soft)
    beside their built files, or at least the links the notices give. [101]
-4. The privacy scan with `-Built dist` over the packaged release. The release's
+4. The privacy scan with `-Built` over each of the release's two files. The release's
    `Licenses\LICENSE.txt` carries the owner's name, as `LICENSE` does by their word:
    accept it for that built file in `tools\privacy-allow.txt`. [105]
 5. The history is published by pushing it, whole, into a newly created repository, never

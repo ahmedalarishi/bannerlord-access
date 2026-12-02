@@ -14,6 +14,7 @@ paths:
 - A script that holds backslashes or quotes is written as a file. Passed through a shell here-document, its backslashes are eaten.
 - A script that edits files reads both kinds of line end, and checks every file it will change before it writes the first.
 - The developer scripts in `tools/dev` take their paths as arguments and print their usage when started without any.
+- A script that can write a file takes named parameters only: `[CmdletBinding(PositionalBinding = $false)]` above its `param`. A word that belongs to no parameter then stops the script. Without that line a plain word goes to the next parameter in line, which may be the file to write to, and a misspelled switch is passed over without a word.
 
 ## Running them
 
@@ -24,7 +25,7 @@ paths:
 
 ## Private things
 
-- `tools/privacy-scan.ps1` runs before every push, and with `-Built dist` before a release. It reads and reports; it changes nothing.
+- `tools/privacy-scan.ps1` runs before every push, and before a release with `-Built` over each of the release's two files, one run for each. Started with `powershell -File`, a list after a parameter is not read as a list. It reads and reports; it changes nothing.
 - A finding is told to the owner before anything is done about it.
 - A private value is never written into a file, a commit message, a test or a record. Say what kind of thing it is and where it stands.
 - A scrub or any rewrite of the history happens in a scratch copy, with a backup of the original, and reaches the real repository only on the owner's word.

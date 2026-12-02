@@ -29,7 +29,9 @@ tools\privacy-allow.txt; the scan prints the short id to put there.
 Exit code 0: nothing open. 1: findings to decide on. 2: something could not be examined.
 
 .PARAMETER Built
-Folders or files that were built from the repository, to read as well: -Built dist
+A folder or a file that was built from the repository, to read as well: -Built dist
+For two files, run the scan once for each. Started with "powershell -File", a list after
+-Built is not read as a list; the script stops at the second name and reads nothing.
 
 .PARAMETER Details
 Line numbers and every file, instead of the short lists.
@@ -51,6 +53,12 @@ What makes the exit code 1: secret, identity, personal (the default) or review.
 tools\privacy-scan.ps1
 tools\privacy-scan.ps1 -Built dist -Details
 #>
+
+# Every parameter has to be named. Without this line a plain word that belongs to no
+# parameter is handed to the next one in line: a second file after -Built became the file
+# that the report is written to, and the report would have been written over it. A
+# misspelled switch was passed over without a word; now it stops the script too.
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string[]]$Built = @(),
     [switch]$Details,
