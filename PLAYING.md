@@ -1114,8 +1114,10 @@ there says "No action here." Enter or Escape closes the kingdom screen.
 When your kingdom votes on something, a dialog first announces that a decision
 needs you. Confirming it opens the decision itself, which announces its title, its
 description, and your current influence, then browses as a list of options. Each
-option reads its name, description, win chance, sponsor, and whether you already
-chose it.
+option reads its name, description, win chance, and sponsor, then who backs it,
+each with the weight they put behind it, as the option's card shows them:
+"sponsor Derthert fully pushes, Aldric slightly favors". Last comes whether you
+already chose it.
 
 - Space votes for the focused option.
 - After voting, Left and Right raise or lower how strongly you support it:
@@ -1133,8 +1135,10 @@ simply decides the matter.
 Creating or managing an army opens the army management screen over the kingdom
 screen. Its first row reads the totals as the screen shows them, the cost over
 your influence: "Strength: 304, Total Cost: 36 / 250". Then come the parties
-already in the army, then every party of your kingdom that could be called, each
-with its men, distance, and cost, in the order of the screen's columns. A party
+already in the army, each by its leader's name, as the army's cards show it, with
+its men, its ships while it has any, and its distance: "Aldric, 64 men, Nearby, in
+the army". Then every party of your kingdom that could be called, each by its
+name, with its men, distance, and cost, in the order of the screen's columns. A party
 that cannot join is unavailable and says the game's reason, such as "Already in
 another army." Space adds or removes the focused party.
 
