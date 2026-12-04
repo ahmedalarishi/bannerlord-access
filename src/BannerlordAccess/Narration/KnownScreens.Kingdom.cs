@@ -81,6 +81,10 @@ namespace BannerlordAccess.Narration
 
             string Join(List<string> parts) => string.Join(", ", parts);
 
+            // A list's heading with its count, as the game writes it: "Active Policies (1)".
+            PanelRow CountedHeading(object tab, string labelProperty, string countProperty) =>
+                PanelRow.Heading(() => $"{Text(tab, labelProperty)} {Text(tab, countProperty)}".Trim());
+
             PanelRow ActionRow(
                 object target, string label, string method, string enabledProperty, string reasonPath)
             {
@@ -215,35 +219,38 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                // One list at a time: the active policies, as the game's view model
-                // starts, or the policies you could propose, after the game's own
-                // ExecuteSwitchMode (KingdomPoliciesVM, read from the game's code, v1.5.7).
-                // The screen shows both lists, each under its heading: Q39 of
-                // docs/OPEN-QUESTIONS.md asks.
-                bool proposeMode = ReflectionAccess.ReadProperty<bool>(tab, "IsInProposeMode", log);
-                string countText = Text(tab, proposeMode ? "NumOfOtherPoliciesText" : "NumOfActivePoliciesText");
-                rows.Add(PanelRow.Heading(() => $"{Text(tab, "CurrentActiveModeText")} {countText}".Trim()));
-                foreach (object policy in ReflectionAccess.ReadList(tab, proposeMode ? "OtherPolicies" : "ActivePolicies", log))
+                // Both lists, each under its heading with its count, as the screen shows them
+                // side by side (PoliciesPanel, read from the screen's prefab, v1.5.7): the
+                // owner's answer to Q39. The screen has no switch between them.
+                foreach ((string label, string count, string list) in new[]
                 {
-                    object item = policy;
-                    rows.Add(new PanelRow(
-                        text: () =>
-                        {
-                            var parts = new List<string> { Text(item, "Name") };
-                            AddPart(parts, Text(item, "Explanation"));
-                            foreach (object effect in ReflectionAccess.ReadList(item, "PolicyEffectList", log))
+                    ("ActivePoliciesText", "NumOfActivePoliciesText", "ActivePolicies"),
+                    ("OtherPoliciesText", "NumOfOtherPoliciesText", "OtherPolicies"),
+                })
+                {
+                    rows.Add(CountedHeading(tab, label, count));
+                    foreach (object policy in ReflectionAccess.ReadList(tab, list, log))
+                    {
+                        object item = policy;
+                        rows.Add(new PanelRow(
+                            text: () =>
                             {
-                                AddPart(parts, Text(effect, "Text"));
-                            }
+                                var parts = new List<string> { Text(item, "Name") };
+                                AddPart(parts, Text(item, "Explanation"));
+                                foreach (object effect in ReflectionAccess.ReadList(item, "PolicyEffectList", log))
+                                {
+                                    AddPart(parts, Text(effect, "Text"));
+                                }
 
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
-                            {
-                                parts.Add("selected");
-                            }
+                                if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
+                                {
+                                    parts.Add("selected");
+                                }
 
-                            return Join(parts);
-                        },
-                        item: () => item));
+                                return Join(parts);
+                            },
+                            item: () => item));
+                    }
                 }
 
                 rows.Add(new PanelRow(
@@ -253,9 +260,6 @@ namespace BannerlordAccess.Narration
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteProposeOrDisavow", log),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanProposeOrDisavowPolicy", log),
                     disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DoneHint.HintText", log)));
-                rows.Add(new PanelRow(
-                    text: () => Text(tab, "CurrentActionText"),
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteSwitchMode", log)));
             }
 
             void AddArmyRows(List<PanelRow> rows, object host)
@@ -333,8 +337,7 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                rows.Add(PanelRow.Heading(
-                    () => $"{Text(tab, "PlayerWarsText")} {Text(tab, "NumOfPlayerWarsText")}".Trim()));
+                rows.Add(CountedHeading(tab, "PlayerWarsText", "NumOfPlayerWarsText"));
                 foreach (object war in ReflectionAccess.ReadList(tab, "PlayerWars", log))
                 {
                     object item = war;
@@ -362,8 +365,7 @@ namespace BannerlordAccess.Narration
                         item: () => item));
                 }
 
-                rows.Add(PanelRow.Heading(
-                    () => $"{Text(tab, "PlayerTrucesText")} {Text(tab, "NumOfPlayerTrucesText")}".Trim()));
+                rows.Add(CountedHeading(tab, "PlayerTrucesText", "NumOfPlayerTrucesText"));
                 foreach (object truce in ReflectionAccess.ReadList(tab, "PlayerTruces", log))
                 {
                     object item = truce;

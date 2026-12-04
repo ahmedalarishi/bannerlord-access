@@ -319,39 +319,22 @@ namespace BannerlordAccess.Tests.Fakes
     }
 
     /// <summary>
-    /// The Policies tab. The game keeps two lists, the active policies and the others. Its
-    /// mode starts in propose mode and its constructor switches it once, so the tab starts on
-    /// the active policies; a switch goes back and forth (KingdomPoliciesVM, read from the
-    /// game's code, v1.5.7).
+    /// The Policies tab. The game keeps two lists, the active policies and the others, and the
+    /// screen shows both. When the tab opens, the game selects the first active policy, or none
+    /// when the kingdom has none (KingdomPoliciesVM, read from the game's code, v1.5.7).
     /// </summary>
     [StandsFor(KingdomTypes.Management + "Policies.KingdomPoliciesVM")]
     internal sealed class FakeKingdomPolicies : FakeKingdomTab
     {
-        public FakeKingdomPolicies()
-        {
-            ExecuteSwitchMode();
-        }
-
         public List<FakeKingdomPolicy> ActivePolicies { get; } = new List<FakeKingdomPolicy>();
 
         public List<FakeKingdomPolicy> OtherPolicies { get; } = new List<FakeKingdomPolicy>();
 
         public FakeKingdomPolicy? CurrentSelectedPolicy { get; set; }
 
-        /// <summary>True before the constructor's switch, as the game's field starts.</summary>
-        public bool IsInProposeMode { get; set; } = true;
-
         public string ActivePoliciesText { get; set; } = "Active Policies";
 
         public string OtherPoliciesText { get; set; } = "Other Policies";
-
-        public string ProposeNewPolicyText { get; set; } = "Propose New Policy";
-
-        public string DisavowPolicyText { get; set; } = "Disavow a Policy";
-
-        public string CurrentActiveModeText { get; set; } = string.Empty;
-
-        public string CurrentActionText { get; set; } = string.Empty;
 
         public string NumOfActivePoliciesText => $"({ActivePolicies.Count})";
 
@@ -374,21 +357,13 @@ namespace BannerlordAccess.Tests.Fakes
 
         public void ExecuteProposeOrDisavow() => Pressed.Add($"{ProposeOrDisavowText} {CurrentSelectedPolicy?.Name}");
 
-        public void ExecuteSwitchMode()
-        {
-            IsInProposeMode = !IsInProposeMode;
-            CurrentActiveModeText = IsInProposeMode ? OtherPoliciesText : ActivePoliciesText;
-            CurrentActionText = IsInProposeMode ? DisavowPolicyText : ProposeNewPolicyText;
-            OnPolicySelect((IsInProposeMode ? OtherPolicies : ActivePolicies).FirstOrDefault());
-        }
-
         [OnlyInTheFake]
         public FakeKingdomPolicy Add(bool active, string name, string explanation, params string[] effects)
         {
             var policy = new FakeKingdomPolicy(OnPolicySelect, name) { Explanation = explanation };
             policy.PolicyEffectList.AddRange(effects.Select(effect => new FakeStringItemWithHint(effect)));
             (active ? ActivePolicies : OtherPolicies).Add(policy);
-            if (CurrentSelectedPolicy == null && active != IsInProposeMode)
+            if (CurrentSelectedPolicy == null && active)
             {
                 OnPolicySelect(policy);
             }
