@@ -68,6 +68,7 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 - Board games: Seega's stage of removing a blocked pawn, Puluc's stacked pawns, names for special pawns. [78]
 - Puluc's two home bases: the game keeps them as two tiles after the eleven of the track, the player's first (read from the game's code, v1.5.7). The grid reads them as spaces 12 and 13. Name them, once it is known from the game what stands on them during play. [116]
 - The game's reset of pending changes on the character sheet, barter and army management: in game version 1.5.7 it is a gamepad button only, so a keyboard player has none. A key or a row of the mod's own would give it back; a new key is the owner's to decide. [116]
+- Enter refused by the game where the game owns Enter: army management's Done while the army cannot be confirmed, the gift popup with no clan chosen. The game then does nothing, and the mod says nothing. The keys name the reason when the screen opens; saying it at the press would cover a refusal that comes later. [116]
 - Blood feud notifications. [88]
 - Lists that change while they are open, spoken as they change. [2026-07-15]
 - Selectors for a captain and for a party's behavior on screens that show them, as an old note has it. Check first what game version 1.5.7 still shows. [39]
