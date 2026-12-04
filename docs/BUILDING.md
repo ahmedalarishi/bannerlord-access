@@ -15,8 +15,8 @@ For developers and contributors. Players install with the setup program instead:
   1.3.9). The mod is built against the 1.5.7 reference assemblies since November 2026; this
   build no longer runs on v1.4.8 or earlier.
 - A screen reader (NVDA recommended), or none: Windows' SAPI voice is the fallback.
-- Python 3, only for the developer tools in `tools/dev` and for the second check of a
-  scrubbed copy. Building, testing and deploying do not need it.
+- Python 3, for the developer tools in `tools/dev`, which the tests also run, and for the second check of a
+  scrubbed copy. Building and deploying do not need it.
 - To read the game's own code: `ilspycmd` 9.1.0.7988 as a .NET tool. Where only a newer
   .NET runtime is installed, start it with `DOTNET_ROLL_FORWARD=LatestMajor`. The 10.x
   packages of the tool did not install when they were tried in July 2026.
@@ -90,6 +90,8 @@ Two more things explain what the history shows:
 
 Small tools that earned their place over many rounds. They need Python 3 and nothing but
 its standard library, and each prints its usage when it is started without arguments.
+The tests run each of them the way a person does (`DevToolsTests`), so a script that
+stopped working is found by `dotnet test`, and the tests need Python 3 too.
 
 - `check-each-commit.py <scratch folder> <commit> ...` builds and tests each commit by
   itself, in a checkout of its own. A commit that only works together with the next one is

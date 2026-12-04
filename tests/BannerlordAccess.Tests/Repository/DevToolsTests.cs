@@ -1,0 +1,167 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using BannerlordAccess.PrivacyScan.Git;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Repository
+{
+    /// <summary>
+    /// The developer scripts under tools/dev work as the build guide says (round 115). They
+    /// came from one round's work into the repository in round 113, taking their paths as
+    /// arguments. Each is run here the way a person runs it, with Python 3, which the build
+    /// guide names as a developer's tool: started bare it says how to use it, and each
+    /// that reads a file or refuses a folder is tried on a small one made for the purpose.
+    /// </summary>
+    public sealed class DevToolsTests : IDisposable
+    {
+        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
+            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+
+        private readonly string _scratch = Path.Combine(Path.GetTempPath(), "bannerlord-access-devtools-" + Guid.NewGuid().ToString("N"));
+
+        public DevToolsTests()
+        {
+            Directory.CreateDirectory(_scratch);
+        }
+
+        public void Dispose()
+        {
+            foreach (string file in Directory.EnumerateFiles(_scratch, "*", SearchOption.AllDirectories))
+            {
+                File.SetAttributes(file, FileAttributes.Normal);
+            }
+
+            Directory.Delete(_scratch, recursive: true);
+        }
+
+        public static IEnumerable<object[]> Scripts()
+        {
+            return RepositoryTree.Files(Root, ".py")
+                .Where(name => name.StartsWith("tools/dev/", StringComparison.Ordinal))
+                .Select(name => new object[] { name });
+        }
+
+        private static (int ExitCode, string Output) Python(string workingDirectory, string script, params string[] arguments)
+        {
+            string line = "-I \"" + RepositoryTree.FullPath(Root, script) + "\""
+                + string.Concat(arguments.Select(argument => " \"" + argument + "\""));
+            var info = new ProcessStartInfo("python", line) { WorkingDirectory = workingDirectory };
+            info.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
+            return OtherProcess.Run(info, 120000, script);
+        }
+
+        private string Write(string name, string text)
+        {
+            string path = Path.Combine(_scratch, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, text, new UTF8Encoding(false));
+            return path;
+        }
+
+        [Fact]
+        public void The_developer_scripts_are_found()
+        {
+            Assert.True(Scripts().Count() >= 8, "Fewer developer scripts than the repository is known to have were found under tools/dev.");
+        }
+
+        [Theory]
+        [MemberData(nameof(Scripts))]
+        public void A_developer_script_started_bare_says_how_to_use_it(string script)
+        {
+            (int exitCode, string output) = Python(Root, script);
+
+            Assert.NotEqual(0, exitCode);
+            Assert.True(output.IndexOf("Usage", StringComparison.OrdinalIgnoreCase) >= 0, script + " said:" + Environment.NewLine + output);
+        }
+
+        [Fact]
+        public void The_list_of_a_folder_names_each_file_with_what_it_says_it_is()
+        {
+            Write("code/Alpha.cs", "namespace X\n{\n    /// <summary>The first thing, for a test.</summary>\n    public class Alpha { }\n}\n");
+            Write("code/Beta.cs", "namespace X\n{\n    /// <summary>The second thing.</summary>\n    internal static class Beta { }\n}\n");
+
+            (int exitCode, string output) = Python(Root, "tools/dev/list-files.py", Path.Combine(_scratch, "code"));
+
+            Assert.Equal(0, exitCode);
+            Assert.Contains("Alpha.cs: The first thing, for a test.", output);
+            Assert.Contains("Beta.cs: The second thing.", output);
+        }
+
+        [Fact]
+        public void The_test_times_name_the_slowest_class_first()
+        {
+            string results = Write("run.trx",
+                "<TestRun><Results>"
+                + "<UnitTestResult testName=\"A.Quick.One\" duration=\"00:00:00.0100000\" outcome=\"Passed\" />"
+                + "<UnitTestResult testName=\"A.Slow.One\" duration=\"00:00:02.5000000\" outcome=\"Passed\" />"
+                + "<UnitTestResult testName=\"A.Slow.Two\" duration=\"00:00:01.0000000\" outcome=\"Failed\" />"
+                + "</Results></TestRun>");
+
+            (int exitCode, string output) = Python(Root, "tools/dev/test-times.py", results);
+
+            Assert.Equal(0, exitCode);
+            string[] lines = output.Replace("\r\n", "\n").Split('\n');
+            Assert.Contains("3 results, 3.5 s summed", lines[0]);
+            Assert.EndsWith("A.Slow", lines[2].TrimEnd());
+            Assert.Contains("3.5 s", lines[2]);
+        }
+
+        [Fact]
+        public void The_coverage_summary_counts_the_lines_the_tests_ran_by_folder()
+        {
+            string coverage = Write("run.cobertura.xml",
+                "<coverage><packages><package name=\"BannerlordAccess\"><classes>"
+                + "<class filename=\"/build/src/BannerlordAccess/Audio/Cue.cs\"><lines>"
+                + "<line number=\"1\" hits=\"3\" /><line number=\"2\" hits=\"0\" /><line number=\"3\" hits=\"1\" /><line number=\"4\" hits=\"0\" />"
+                + "</lines></class></classes></package></packages></coverage>");
+
+            (int exitCode, string output) = Python(Root, "tools/dev/coverage-summary.py", coverage);
+
+            Assert.Equal(0, exitCode);
+            Assert.Contains("=== the mod's library by folder", output);
+            Assert.Matches(@"Audio\s+1 files\s+2 /\s+4\s+50\.0%", output);
+            Assert.Matches(@"2 not run of\s+4\s+50\.0% run\s+Audio/Cue\.cs", output);
+        }
+
+        [Fact]
+        public void The_break_runner_refuses_the_repository_it_lives_in_and_a_folder_that_is_no_checkout()
+        {
+            string breaks = Write("breaks.py", "MUTATIONS = []\n");
+
+            (int ownCode, string own) = Python(Root, "tools/dev/break-on-purpose.py", Root, breaks);
+            (int plainCode, string plain) = Python(Root, "tools/dev/break-on-purpose.py", _scratch, breaks);
+
+            Assert.NotEqual(0, ownCode);
+            Assert.Contains("Refused: this is the repository the script lives in", own);
+            Assert.NotEqual(0, plainCode);
+            Assert.Contains("is not a git checkout", plain);
+        }
+
+        [Fact]
+        public void The_check_of_each_commit_says_when_a_commit_did_not_pass_and_how_long_it_took()
+        {
+            string repository = Path.Combine(_scratch, "repository");
+            Directory.CreateDirectory(repository);
+            var git = new GitRepository(repository);
+            git.Run("init", "-q", "-b", "main");
+            git.Run("config", "user.name", "Scratch Dev");
+            git.Run("config", "user.email", "scratch@users.noreply.github.com");
+            git.Run("config", "commit.gpgsign", "false");
+            File.WriteAllText(Path.Combine(repository, "notes.txt"), "no project here\n");
+            git.Run("add", "-A");
+            git.Run("commit", "-q", "-m", "a commit without tests");
+            string commit = git.Run("rev-parse", "--short", "HEAD").Trim();
+
+            (int exitCode, string output) = Python(repository, "tools/dev/check-each-commit.py", Path.Combine(_scratch, "trees"), commit);
+
+            Assert.Equal(1, exitCode);
+            Assert.Matches(commit + @" a commit without tests \| \d+ s \| NO TEST RUN", output);
+            Assert.Contains("1 of 1 commits did not pass", output);
+        }
+    }
+}

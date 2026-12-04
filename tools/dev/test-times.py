@@ -20,6 +20,8 @@ def seconds(text):
 
 
 def main():
+    if len(sys.argv) < 2:
+        raise SystemExit(__doc__)
     path = sys.argv[1]
     top = int(sys.argv[2]) if len(sys.argv) > 2 else 15
     with open(path, "r", encoding="utf-8-sig") as f:

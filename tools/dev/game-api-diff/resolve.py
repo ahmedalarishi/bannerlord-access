@@ -8,6 +8,8 @@ import os
 import re
 import sys
 
+if len(sys.argv) < 3:
+    raise SystemExit(__doc__)
 dump_dir, checks_file = sys.argv[1:3]
 bases = {}
 members = collections.defaultdict(dict)  # type -> name -> member type (or "" for methods)

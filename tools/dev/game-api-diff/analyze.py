@@ -7,6 +7,8 @@ import os
 import re
 import sys
 
+if len(sys.argv) < 5:
+    raise SystemExit(__doc__)
 old_dir, new_dir, src_dir, out_dir = sys.argv[1:5]
 os.makedirs(out_dir, exist_ok=True)
 
