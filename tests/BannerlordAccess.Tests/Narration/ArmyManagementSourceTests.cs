@@ -55,8 +55,8 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Strength: 184, Total Cost: 0 / 250",
                     "In the army: 2",
-                    "Talia's Party, 120 men, your party",
-                    "Aldric's Party, 64 men, Nearby, in the army",
+                    "Talia, 120 men, your party",
+                    "Aldric, 64 men, Nearby, in the army",
                     "Available parties: 2",
                     "Aldric's Party, 64 men, Nearby, in the army",
                     "Bryn's Party, 40 men, 0d 6hr, cost 12 influence",
@@ -114,7 +114,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void DuringYourSiegeAPartyIsGreyedOut_WithTheGamesReason()
         {
-            var party = new FakeArmyParty("Bryn's Party", 40, 12, "0d 6hr") { IsTransferDisabled = true };
+            var party = new FakeArmyParty("Bryn", 40, 12, "0d 6hr") { IsTransferDisabled = true };
             party.CannotJoin("You cannot perform this action while you are in a siege.");
             _army.PartyList.Add(party);
             ListSource source = Source();
@@ -162,7 +162,7 @@ namespace BannerlordAccess.Tests.Narration
         public void WithoutAnArmyTheListEndsWithTheParties()
         {
             _army.PartiesInCart.Add(You());
-            _army.PartyList.Add(new FakeArmyParty("Bryn's Party", 40, 12, "0d 6hr"));
+            _army.PartyList.Add(new FakeArmyParty("Bryn", 40, 12, "0d 6hr"));
             _army.TotalStrength = 120;
             _army.TotalCostNumbersText = "0 / 250";
 
@@ -171,7 +171,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Strength: 120, Total Cost: 0 / 250",
                     "In the army: 1",
-                    "Talia's Party, 120 men, your party",
+                    "Talia, 120 men, your party",
                     "Available parties: 1",
                     "Bryn's Party, 40 men, 0d 6hr, cost 12 influence",
                 },
@@ -185,9 +185,9 @@ namespace BannerlordAccess.Tests.Narration
         /// </summary>
         private (FakeArmyParty Ally, FakeArmyParty Free) LeadAnArmy()
         {
-            var ally = new FakeArmyParty("Aldric's Party", 64, 0, "Nearby") { IsInCart = true, IsCostRelevant = false };
+            var ally = new FakeArmyParty("Aldric", 64, 0, "Nearby") { IsInCart = true, IsCostRelevant = false };
             ally.CannotJoin("Already in army.");
-            var free = new FakeArmyParty("Bryn's Party", 40, 12, "0d 6hr");
+            var free = new FakeArmyParty("Bryn", 40, 12, "0d 6hr");
             _army.PartiesInCart.Add(You());
             _army.PartiesInCart.Add(ally);
             _army.PartyList.Add(ally);
@@ -235,7 +235,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void APartyThatCannotJoinSaysTheGamesReason()
         {
-            var busy = new FakeArmyParty("Aldric's Party", 64, 12, "Nearby");
+            var busy = new FakeArmyParty("Aldric", 64, 12, "Nearby");
             busy.CannotJoin("Already in another army.");
             _army.PartyList.Add(busy);
             ListSource source = Source();
@@ -257,7 +257,7 @@ namespace BannerlordAccess.Tests.Narration
             _army.PartiesInCart.Add(You());
             ListSource source = Source();
 
-            Assert.Equal("Talia's Party, 120 men, your party", Spoken(source)[2]);
+            Assert.Equal("Talia, 120 men, your party", Spoken(source)[2]);
             Assert.True(source.IsDisabledAt(2));
             Assert.Null(source.DisabledReasonAt!(2));
         }
@@ -268,7 +268,7 @@ namespace BannerlordAccess.Tests.Narration
         /// </summary>
         private static FakeArmyParty You()
         {
-            var you = new FakeArmyParty("Talia's Party", 120, 0, string.Empty)
+            var you = new FakeArmyParty("Talia", 120, 0, string.Empty)
             {
                 IsMainHero = true,
                 IsInCart = true,
@@ -286,9 +286,30 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void APartyReadsTheColumnsOfTheScreensRowInTheirOrder()
         {
-            _army.PartyList.Add(new FakeArmyParty("Aldric's Party", 64, 12, "Nearby"));
+            _army.PartyList.Add(new FakeArmyParty("Aldric", 64, 12, "Nearby"));
 
             Assert.Equal("Aldric's Party, 64 men, Nearby, cost 12 influence", Spoken(Source())[3]);
+        }
+
+        /// <summary>
+        /// A party in the army reads its leader's name, as its card shows it, and its ships while
+        /// it has any; the card of a party that could join shows the party's name and no ships
+        /// (ArmyCartItem and GatherArmyTuple, read from the screen's prefabs, v1.5.7). Only the
+        /// naval expansion gives a party ships (read from the game's code, v1.5.7). The owner
+        /// asked for both in round 117.
+        /// </summary>
+        [Fact]
+        public void APartyInTheArmyReadsItsLeadersName_AndItsShipsWhileItHasAny()
+        {
+            (FakeArmyParty ally, _) = LeadAnArmy();
+            ally.ShipCount = 3;
+            ListSource source = Source();
+
+            Assert.Equal("Aldric, 64 men, 3 ships, Nearby, in the army", Spoken(source)[3]);
+            Assert.Equal("Aldric's Party, 64 men, Nearby, in the army", Spoken(source)[5]);
+
+            ally.ShipCount = 1;
+            Assert.Equal("Aldric, 64 men, 1 ship, Nearby, in the army", Spoken(source)[3]);
         }
 
         /// <summary>

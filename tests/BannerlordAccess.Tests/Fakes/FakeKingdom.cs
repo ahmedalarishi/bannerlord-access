@@ -1207,7 +1207,10 @@ namespace BannerlordAccess.Tests.Fakes
         public void ExecuteDisbandArmy() => Pressed.Add(DisbandArmyText);
     }
 
-    /// <summary>A party of the army management screen, in the army or free to join.</summary>
+    /// <summary>
+    /// A party of the army management screen, in the army or free to join: its leader's name,
+    /// and the party's name after it, "Aldric's Party".
+    /// </summary>
     [StandsFor(KingdomTypes.ArmyManagement + "ArmyManagementItemVM")]
     internal sealed class FakeArmyParty
     {
@@ -1215,9 +1218,10 @@ namespace BannerlordAccess.Tests.Fakes
         private string? _eligibilityReason;
 #pragma warning restore CS0414
 
-        public FakeArmyParty(string name, int strength, int cost, string distance)
+        public FakeArmyParty(string leader, int strength, int cost, string distance)
         {
-            NameText = name;
+            LeaderNameText = leader;
+            NameText = $"{leader}'s Party";
             Strength = strength;
             Cost = cost;
             DistanceText = distance;
@@ -1226,7 +1230,11 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string NameText { get; set; }
 
+        public string LeaderNameText { get; set; }
+
         public int Strength { get; set; }
+
+        public int ShipCount { get; set; }
 
         public bool IsCostRelevant { get; set; } = true;
 

@@ -915,7 +915,7 @@ namespace BannerlordAccess.Narration
             int Int(object? target, string property) =>
                 ReflectionAccess.ReadProperty<int>(target, property, log);
 
-            void AddPartyRows(List<PanelRow> rows, string listProperty, string header)
+            void AddPartyRows(List<PanelRow> rows, string listProperty, string header, bool armyCards)
             {
                 var parties = ReflectionAccess.ReadList(viewModel, listProperty, log);
                 rows.Add(PanelRow.Heading(() => $"{header}: {parties.Count}"));
@@ -925,11 +925,18 @@ namespace BannerlordAccess.Narration
                     rows.Add(new PanelRow(
                         text: () =>
                         {
-                            // The screen's columns, in their order: Name, Strength,
-                            // Distance, Cost; the Clan column is a banner (GatherArmyTuple,
-                            // read from the screen's prefabs, v1.5.7).
-                            var parts = new List<string> { Text(item, "NameText") };
+                            // The army's own cards read the party's leader, its men, and its
+                            // ships while it has any (ArmyCartItem). The cards of the parties
+                            // that could join read the list's columns, in their order: Name,
+                            // Strength, Distance, Cost; the Clan column is a banner
+                            // (GatherArmyTuple). Read from the screen's prefabs, v1.5.7.
+                            var parts = new List<string> { Text(item, armyCards ? "LeaderNameText" : "NameText") };
                             parts.Add($"{Int(item, "Strength")} men");
+                            if (armyCards)
+                            {
+                                AddShips(parts, Int(item, "ShipCount"));
+                            }
+
                             string distance = Text(item, "DistanceText");
                             if (distance.Length > 0)
                             {
@@ -991,8 +998,8 @@ namespace BannerlordAccess.Narration
                         Services.LabelValue.Join(Text(viewModel, "TotalStrengthText"), $"{Int(viewModel, "TotalStrength")}")
                         + ", " + Services.LabelValue.Join(Text(viewModel, "TotalCostText"), Text(viewModel, "TotalCostNumbersText"))),
                 };
-                AddPartyRows(rows, "PartiesInCart", "In the army");
-                AddPartyRows(rows, "PartyList", "Available parties");
+                AddPartyRows(rows, "PartiesInCart", "In the army", armyCards: true);
+                AddPartyRows(rows, "PartyList", "Available parties", armyCards: false);
                 if (ReflectionAccess.ReadProperty<bool>(viewModel, "PlayerHasArmy", log))
                 {
                     // The cohesion as the screen shows it, with the boosts chosen here,

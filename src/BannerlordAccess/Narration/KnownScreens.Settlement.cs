@@ -24,6 +24,19 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// A party's ships, where it has any, as the screen shows their count beside the party,
+        /// on the settlement panel and on army management's cards: "1 ship", "3 ships". Only the
+        /// naval expansion gives a party ships (read from the game's code, v1.5.7).
+        /// </summary>
+        internal static void AddShips(List<string> parts, int ships)
+        {
+            if (ships > 0)
+            {
+                parts.Add(ships == 1 ? "1 ship" : $"{ships} ships");
+            }
+        }
+
+        /// <summary>
         /// The settlement panel's title as the screen shows it, a village's state said in words.
         /// The game joins the name and a state that is not normal with no space, and writes the
         /// state as one word (v1.5.7): "Ulbas(BeingRaided)" is said "Ulbas (Being Raided)".
@@ -144,11 +157,7 @@ namespace BannerlordAccess.Narration
                     parts.Add(size.Trim());
                 }
 
-                int ships = ReflectionAccess.ReadProperty<int>(party, "ShipCount", log);
-                if (ships > 0)
-                {
-                    parts.Add(ships == 1 ? "1 ship" : $"{ships} ships");
-                }
+                AddShips(parts, ReflectionAccess.ReadProperty<int>(party, "ShipCount", log));
 
                 return string.Join(", ", parts) + QuestLines(party);
             }
