@@ -20,6 +20,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **A3.** The hearing quiz again, with the tick or the knock chosen in its Sound row. Optional. [106]
 - **A4.** Sandbox from the main menu opens the campaign start screen. Space on a start, then Enter. On the advanced options: Left and Right, Space on Fast Mode and on the seed, Period on an option and on a group's name, Escape back a stage. [88]
 - **A5.** Type a name with the letter h in it: a save name, a clan name, the encyclopedia search. Expect: the letter echoed, and nothing else spoken. [95]
+- **A6.** Saved Games. Expect each campaign by its heading alone, such as "Campaign 1". Right on it: each save reads its hero after its name, as in "saveauto2, Polmarc, Level: 11, Day: 38". [117]
 
 ## The campaign map
 
@@ -108,6 +109,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **P13.** An encyclopedia page's bookmark row; a list entry that reads ", bookmarked". [68]
 - **P14.** The appearance screen, V on the map: any slider. Expect one colon after its name, as in "Nose Width: 40 percent, medium". Log: the slider's line has one colon. [116]
 - **P15.** Character sheet: the keys end "Enter saves and closes, Escape cancels." Spend a point, then press R. Expect: the point stays spent, as R is not the game's reset. [116]
+- **P16.** The quest journal, J on the map. Expect an old quest to end "succeeded" or "failed", and no time on a quest whose screen row shows none. Right on a quest with a task: its entry ends with the task and its progress, as in "Poachers defeated 2/5". [117]
 
 ## What needs something special first
 

@@ -169,9 +169,10 @@ Text dialogs (your family name after the hideout, save names) echo your typing: 
 ## Saved games
 
 The save and load screen (Saved Games in the main menu; Save, Save As, and Load in the
-pause menu) groups saves by campaign. Up and Down browse the campaigns; press Right on
-a campaign to open its saves, and Left to come back up. Each save reads its name,
-level, in-game date, and when it was really saved. Browsing a save selects it, so the
+pause menu) groups saves by campaign. Up and Down browse the campaigns, each read by its
+heading on the screen, such as "Campaign 1"; press Right on a campaign to open its saves,
+and Left to come back up. Each save reads its name, its hero, level, in-game date, and
+when it was really saved. Browsing a save selects it, so the
 game's own keys work directly: Enter loads it (or overwrites it when saving), Delete
 removes it, Escape closes the screen. Both load and delete ask their own spoken
 confirmation first.
@@ -472,9 +473,11 @@ event first, and the menu takes over when it closes.
 ## The quest journal
 
 Press J on the campaign map to open your quests. Active quests read first, then old
-ones, each with its name, time remaining, and whether it is the main quest, tracked, or
-completed. Right opens the focused quest's log entries (the story so far, with dates),
-Left comes back. Space toggles tracking on a quest. Escape closes.
+ones, each with its name, the time remaining where the screen shows one, and whether it
+is the main quest or tracked. An old quest says whether it succeeded or failed. Right
+opens the focused quest's log entries (the story so far, with dates), Left comes back.
+An entry with a task reads the task last, with its progress, as in "Poachers defeated
+2/5". Space toggles tracking on a quest. Escape closes.
 
 ## Finishing the tutorial: Radagos' hideout
 
