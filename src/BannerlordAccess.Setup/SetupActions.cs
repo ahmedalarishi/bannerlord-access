@@ -229,11 +229,19 @@ namespace BannerlordAccess.Setup
             }
         }
 
-        /// <summary>The mod's achievement switch as written in its settings file; false when not installed.</summary>
+        /// <summary>The mod's achievement switch as written in its settings file; false when not installed or not readable.</summary>
         public bool AchievementsEnabled()
         {
             GameInstall? game = GameInstall.FromProgramLocation(_programDirectory) ?? GameInstall.FromSteam();
-            return game != null && game.IsModInstalled && game.LoadSettings().EnableAchievements;
+            try
+            {
+                return game != null && game.IsModInstalled && game.LoadSettings().EnableAchievements;
+            }
+            catch (Exception exception)
+            {
+                _ui.Say("The mod's settings file could not be read: " + exception.Message);
+                return false;
+            }
         }
 
         /// <summary>Writes the achievement switch; it takes effect the next time the game starts.</summary>

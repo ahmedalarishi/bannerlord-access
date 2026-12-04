@@ -97,9 +97,18 @@ namespace BannerlordAccess
                 // patching). Everything else is read through the store, which the options
                 // screen changes while the game runs (round 110).
                 string settingsPath = Path.Combine(moduleRoot, ModSettings.FileName);
-                ModSettings settings = ModSettings.Load(settingsPath);
+                ModSettings settings;
+                try
+                {
+                    settings = ModSettings.Load(settingsPath);
+                }
+                catch (Exception exception)
+                {
+                    Log.Error("settings.txt could not be read; the mod starts with its defaults, and the file is left as it is.", exception);
+                    settings = new ModSettings();
+                }
                 var store = new SettingsStore(
-                    () => File.Exists(settingsPath) ? ModSettings.Parse(File.ReadAllText(settingsPath)) : new ModSettings(),
+                    () => ModSettings.Load(settingsPath),
                     current => current.Save(settingsPath),
                     Log);
                 _settings = store;

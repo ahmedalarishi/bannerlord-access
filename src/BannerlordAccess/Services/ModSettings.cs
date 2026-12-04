@@ -218,17 +218,14 @@ namespace BannerlordAccess.Services
             return builder.ToString();
         }
 
-        /// <summary>The settings in a file, or the defaults when it is missing or unreadable.</summary>
+        /// <summary>
+        /// The settings in a file, or the defaults when there is no file. A file that is there
+        /// and cannot be read throws (round 115): a caller that writes the settings back must
+        /// not write the defaults over the player's own, and the caller says what failed.
+        /// </summary>
         public static ModSettings Load(string path)
         {
-            try
-            {
-                return File.Exists(path) ? Parse(File.ReadAllText(path)) : new ModSettings();
-            }
-            catch (Exception)
-            {
-                return new ModSettings();
-            }
+            return File.Exists(path) ? Parse(File.ReadAllText(path)) : new ModSettings();
         }
 
         public void Save(string path)
