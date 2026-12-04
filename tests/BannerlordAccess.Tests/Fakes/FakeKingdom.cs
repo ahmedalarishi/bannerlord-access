@@ -1,0 +1,917 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace BannerlordAccess.Tests.Fakes
+{
+    /// <summary>The namespaces of the kingdom screen's view models.</summary>
+    internal static class KingdomTypes
+    {
+        public const string Management = "TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.";
+
+        public const string ArmyManagement = "TaleWorlds.CampaignSystem.ViewModelCollection.ArmyManagement.";
+    }
+
+    /// <summary>
+    /// The kingdom screen as its view model keeps it (read from the game's code, v1.5.7): the
+    /// kingdom's name and leader, five tabs of which one is shown, the leave or abdicate button
+    /// and the rename button, and the election and gift popups. The tabs go round both ways, as
+    /// the game's own tab keys do.
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "KingdomManagementVM")]
+    internal sealed class FakeKingdomScreen
+    {
+        private int _currentCategory;
+
+        public FakeKingdomScreen()
+        {
+            SetSelectedCategory(0);
+        }
+
+        public string Name { get; set; } = "Vlandia";
+
+        public string ClansText { get; set; } = "Clans";
+
+        public string FiefsText { get; set; } = "Fiefs";
+
+        public string PoliciesText { get; set; } = "Policies";
+
+        public string ArmiesText { get; set; } = "Armies";
+
+        public string DiplomacyText { get; set; } = "Diplomacy";
+
+        public string LeaderText { get; set; } = "Leader";
+
+        public FakeHeroVM? Leader { get; set; } = new FakeHeroVM("Derthert");
+
+        public string KingdomActionText { get; set; } = "Leave Kingdom";
+
+        public bool IsKingdomActionEnabled { get; set; } = true;
+
+        public bool PlayerCanChangeKingdomName { get; set; }
+
+        public FakeHint ChangeKingdomNameHint { get; } = new FakeHint("Only the ruler of the kingdom can change its name.");
+
+        public FakeKingdomClans Clan { get; } = new FakeKingdomClans();
+
+        public FakeKingdomFiefs Settlement { get; } = new FakeKingdomFiefs();
+
+        public FakeKingdomPolicies Policy { get; } = new FakeKingdomPolicies();
+
+        public FakeKingdomArmies Army { get; } = new FakeKingdomArmies();
+
+        public FakeKingdomDiplomacy Diplomacy { get; } = new FakeKingdomDiplomacy();
+
+        public FakeKingdomDecisions Decision { get; } = new FakeKingdomDecisions();
+
+        public FakeGiftFief GiftFief { get; } = new FakeGiftFief();
+
+        /// <summary>The buttons pressed, by their label.</summary>
+        [OnlyInTheFake]
+        public List<string> Pressed { get; } = new List<string>();
+
+        public void SelectNextCategory() => SetSelectedCategory((_currentCategory + 1) % 5);
+
+        public void SelectPreviousCategory() => SetSelectedCategory(_currentCategory == 0 ? 4 : _currentCategory - 1);
+
+        public void ExecuteKingdomAction() => Pressed.Add(KingdomActionText);
+
+        public void ExecuteChangeKingdomName() => Pressed.Add("Change Kingdom Name");
+
+        /// <summary>As the game's: the one tab shown, the other four hidden.</summary>
+        public void SetSelectedCategory(int index)
+        {
+            _currentCategory = index;
+            Clan.Show = index == 0;
+            Settlement.Show = index == 1;
+            Policy.Show = index == 2;
+            Army.Show = index == 3;
+            Diplomacy.Show = index == 4;
+        }
+    }
+
+    /// <summary>A tab of the kingdom screen: shown or hidden by the screen's category switch.</summary>
+    [StandsFor(KingdomTypes.Management + "KingdomCategoryVM")]
+    internal abstract class FakeKingdomTab
+    {
+        public bool Show { get; set; }
+    }
+
+    /// <summary>
+    /// An entry of a tab's list. A click on it, OnSelect, makes it the tab's current entry. Each
+    /// tab selects its first entry by itself, as the game's do; an empty list leaves none.
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "KingdomItemVM")]
+    internal abstract class FakeKingdomItem
+    {
+        public bool IsSelected { get; set; }
+
+        public abstract void OnSelect();
+    }
+
+    /// <summary>
+    /// The Clans tab: the kingdom's clans, and support and expel for the selected one, each with
+    /// its cost, its explanation, and its hint for when the game greys the button out.
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "Clans.KingdomClanVM")]
+    internal sealed class FakeKingdomClans : FakeKingdomTab
+    {
+        public List<FakeKingdomClan> Clans { get; } = new List<FakeKingdomClan>();
+
+        public FakeKingdomClan? CurrentSelectedClan { get; set; }
+
+        public string SupportText { get; set; } = "Support";
+
+        public int SupportCost { get; set; } = 50;
+
+        public string SupportActionExplanationText { get; set; } =
+            "Spend your own influence to increase the influence of the selected clan";
+
+        public bool CanSupportCurrentClan { get; set; } = true;
+
+        public FakeHint SupportHint { get; } = new FakeHint();
+
+        public string ExpelActionText { get; set; } = "Propose";
+
+        public int ExpelCost { get; set; } = 200;
+
+        public string ExpelActionExplanationText { get; set; } =
+            "Propose to expel this clan from the kingdom (Low support)";
+
+        public bool CanExpelCurrentClan { get; set; } = true;
+
+        public FakeHint ExpelHint { get; } = new FakeHint();
+
+        [OnlyInTheFake]
+        public List<string> Pressed { get; } = new List<string>();
+
+        public void ExecuteSupport() => Pressed.Add($"Support {CurrentSelectedClan?.Name}");
+
+        public void ExecuteExpelCurrentClan() => Pressed.Add($"Expel {CurrentSelectedClan?.Name}");
+
+        /// <summary>A clan of the list. Its type is the game's: 0 a clan, 1 the ruling clan, 2 mercenaries.</summary>
+        [OnlyInTheFake]
+        public FakeKingdomClan Add(string name, int type, int tier, int members, int fiefs, int influence)
+        {
+            var clan = FakeKingdomClan.Of(OnClanSelection, name, type, tier, members, fiefs, influence);
+            Clans.Add(clan);
+            if (CurrentSelectedClan == null)
+            {
+                OnClanSelection(clan);
+            }
+
+            return clan;
+        }
+
+        private void OnClanSelection(FakeKingdomClan clan)
+        {
+            if (CurrentSelectedClan != null)
+            {
+                CurrentSelectedClan.IsSelected = false;
+            }
+
+            CurrentSelectedClan = clan;
+            clan.IsSelected = true;
+        }
+    }
+
+    /// <summary>A clan as the Clans tab and the gift popup list it.</summary>
+    [StandsFor(KingdomTypes.Management + "Clans.KingdomClanItemVM")]
+    internal sealed class FakeKingdomClan : FakeKingdomItem
+    {
+        private readonly Action<FakeKingdomClan> _onSelect;
+
+        public FakeKingdomClan(Action<FakeKingdomClan> onSelect, string name)
+        {
+            _onSelect = onSelect;
+            Name = name;
+        }
+
+        public string Name { get; set; }
+
+        public int ClanType { get; set; }
+
+        /// <summary>The game's text ends with a space: "Clan Tier: {TIER} ".</summary>
+        public string TierText { get; set; } = string.Empty;
+
+        public int NumOfMembers { get; set; }
+
+        public int NumOfFiefs { get; set; }
+
+        public int Influence { get; set; }
+
+        public override void OnSelect() => _onSelect(this);
+
+        [OnlyInTheFake]
+        public static FakeKingdomClan Of(
+            Action<FakeKingdomClan> onSelect, string name, int type, int tier, int members, int fiefs, int influence)
+        {
+            return new FakeKingdomClan(onSelect, name)
+            {
+                ClanType = type,
+                TierText = $"Clan Tier: {tier} ",
+                NumOfMembers = members,
+                NumOfFiefs = fiefs,
+                Influence = influence,
+            };
+        }
+    }
+
+    /// <summary>
+    /// The Fiefs tab: the kingdom's towns and castles, and one action on the selected fief. The
+    /// game words the action by the case: "Propose" to annex, "Gift" or "Give Away" for a fief of
+    /// your own, "Resolve Decision" while a vote on it waits.
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "Settlements.KingdomSettlementVM")]
+    internal sealed class FakeKingdomFiefs : FakeKingdomTab
+    {
+        public List<FakeKingdomFief> Settlements { get; } = new List<FakeKingdomFief>();
+
+        public FakeKingdomFief? CurrentSelectedSettlement { get; set; }
+
+        public string AnnexText { get; set; } = "Propose";
+
+        public bool HasCost { get; set; } = true;
+
+        public int AnnexCost { get; set; } = 100;
+
+        public string AnnexActionExplanationText { get; set; } =
+            "Bring forward the proposal to give this settlement to someone else (Low support)";
+
+        public bool CanAnnexCurrentSettlement { get; set; } = true;
+
+        public FakeHint AnnexHint { get; } = new FakeHint();
+
+        [OnlyInTheFake]
+        public List<string> Pressed { get; } = new List<string>();
+
+        public void ExecuteAnnex() => Pressed.Add($"{AnnexText} {CurrentSelectedSettlement?.Name}");
+
+        [OnlyInTheFake]
+        public FakeKingdomFief Add(string name, string owner, int prosperity, int defenders, params string[] villages)
+        {
+            var fief = new FakeKingdomFief(OnSettlementSelection, name)
+            {
+                Owner = new FakeHeroVM(owner),
+                Prosperity = prosperity,
+                Defenders = defenders,
+            };
+            fief.Villages.AddRange(villages);
+            Settlements.Add(fief);
+            if (CurrentSelectedSettlement == null)
+            {
+                OnSettlementSelection(fief);
+            }
+
+            return fief;
+        }
+
+        private void OnSettlementSelection(FakeKingdomFief fief)
+        {
+            if (CurrentSelectedSettlement != null)
+            {
+                CurrentSelectedSettlement.IsSelected = false;
+            }
+
+            CurrentSelectedSettlement = fief;
+            fief.IsSelected = true;
+        }
+    }
+
+    /// <summary>
+    /// A town or castle of the Fiefs tab. The game fills its prosperity and its defenders: for a
+    /// town or a castle, the men of the garrison. It never fills the row's garrison, militia or
+    /// governor, which this fake therefore leaves out (read from the game's code, v1.5.7).
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "Settlements.KingdomSettlementItemVM")]
+    internal sealed class FakeKingdomFief : FakeKingdomItem
+    {
+        private readonly Action<FakeKingdomFief> _onSelect;
+
+        public FakeKingdomFief(Action<FakeKingdomFief> onSelect, string name)
+        {
+            _onSelect = onSelect;
+            Name = name;
+        }
+
+        public string Name { get; set; }
+
+        public FakeHeroVM? Owner { get; set; }
+
+        public int Prosperity { get; set; }
+
+        public int Defenders { get; set; }
+
+        /// <summary>The villages bound to the fief, by name.</summary>
+        public List<string> Villages { get; } = new List<string>();
+
+        public override void OnSelect() => _onSelect(this);
+    }
+
+    /// <summary>
+    /// The Policies tab. The game keeps two lists, the active policies and the others. Its
+    /// constructor switches the mode once, so the tab starts in propose mode, on the other
+    /// policies; a switch goes back and forth (read from the game's code, v1.5.7).
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "Policies.KingdomPoliciesVM")]
+    internal sealed class FakeKingdomPolicies : FakeKingdomTab
+    {
+        public FakeKingdomPolicies()
+        {
+            ExecuteSwitchMode();
+        }
+
+        public List<FakeKingdomPolicy> ActivePolicies { get; } = new List<FakeKingdomPolicy>();
+
+        public List<FakeKingdomPolicy> OtherPolicies { get; } = new List<FakeKingdomPolicy>();
+
+        public FakeKingdomPolicy? CurrentSelectedPolicy { get; set; }
+
+        public bool IsInProposeMode { get; set; }
+
+        public string ActivePoliciesText { get; set; } = "Active Policies";
+
+        public string OtherPoliciesText { get; set; } = "Other Policies";
+
+        public string ProposeNewPolicyText { get; set; } = "Propose New Policy";
+
+        public string DisavowPolicyText { get; set; } = "Disavow a Policy";
+
+        public string CurrentActiveModeText { get; set; } = string.Empty;
+
+        public string CurrentActionText { get; set; } = string.Empty;
+
+        public string NumOfActivePoliciesText => $"({ActivePolicies.Count})";
+
+        public string NumOfOtherPoliciesText => $"({OtherPolicies.Count})";
+
+        public string ProposeOrDisavowText { get; set; } = "Propose";
+
+        public int ProposalAndDisavowalCost { get; set; } = 100;
+
+        public string PolicyLikelihoodText { get; set; } = "45%";
+
+        public string ProposeActionExplanationText { get; set; } = "Consider enacting this policy";
+
+        public bool CanProposeOrDisavowPolicy { get; set; } = true;
+
+        public FakeHint DoneHint { get; } = new FakeHint();
+
+        [OnlyInTheFake]
+        public List<string> Pressed { get; } = new List<string>();
+
+        public void ExecuteProposeOrDisavow() => Pressed.Add($"{ProposeOrDisavowText} {CurrentSelectedPolicy?.Name}");
+
+        public void ExecuteSwitchMode()
+        {
+            IsInProposeMode = !IsInProposeMode;
+            CurrentActiveModeText = IsInProposeMode ? OtherPoliciesText : ActivePoliciesText;
+            CurrentActionText = IsInProposeMode ? DisavowPolicyText : ProposeNewPolicyText;
+            OnPolicySelect((IsInProposeMode ? OtherPolicies : ActivePolicies).FirstOrDefault());
+        }
+
+        [OnlyInTheFake]
+        public FakeKingdomPolicy Add(bool active, string name, string explanation, params string[] effects)
+        {
+            var policy = new FakeKingdomPolicy(OnPolicySelect, name) { Explanation = explanation };
+            policy.PolicyEffectList.AddRange(effects.Select(effect => new FakeStringItemWithHint(effect)));
+            (active ? ActivePolicies : OtherPolicies).Add(policy);
+            if (CurrentSelectedPolicy == null && active != IsInProposeMode)
+            {
+                OnPolicySelect(policy);
+            }
+
+            return policy;
+        }
+
+        private void OnPolicySelect(FakeKingdomPolicy? policy)
+        {
+            if (CurrentSelectedPolicy != null)
+            {
+                CurrentSelectedPolicy.IsSelected = false;
+            }
+
+            CurrentSelectedPolicy = policy;
+            if (policy != null)
+            {
+                policy.IsSelected = true;
+            }
+        }
+    }
+
+    /// <summary>A policy: its name, its description, and its effects, one line each.</summary>
+    [StandsFor(KingdomTypes.Management + "Policies.KingdomPolicyItemVM")]
+    internal sealed class FakeKingdomPolicy : FakeKingdomItem
+    {
+        private readonly Action<FakeKingdomPolicy> _onSelect;
+
+        public FakeKingdomPolicy(Action<FakeKingdomPolicy> onSelect, string name)
+        {
+            _onSelect = onSelect;
+            Name = name;
+        }
+
+        public string Name { get; set; }
+
+        public string Explanation { get; set; } = string.Empty;
+
+        public List<FakeStringItemWithHint> PolicyEffectList { get; } = new List<FakeStringItemWithHint>();
+
+        public override void OnSelect() => _onSelect(this);
+    }
+
+    /// <summary>
+    /// The Armies tab: the kingdom's armies, and create or manage, disband and show on map. The
+    /// game words the first button "Create Army", or "Manage Army" while you lead one.
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "Armies.KingdomArmyVM")]
+    internal sealed class FakeKingdomArmies : FakeKingdomTab
+    {
+        public List<FakeKingdomArmy> Armies { get; } = new List<FakeKingdomArmy>();
+
+        public FakeKingdomArmy? CurrentSelectedArmy { get; set; }
+
+        public string CreateArmyText { get; set; } = "Create Army";
+
+        public bool CanCreateArmy { get; set; } = true;
+
+        public FakeHint CreateArmyHint { get; } = new FakeHint();
+
+        public string ManageText { get; set; } = "Manage";
+
+        public bool CanManageCurrentArmy { get; set; }
+
+        public FakeHint ManageArmyHint { get; } = new FakeHint();
+
+        public string DisbandText { get; set; } = "Disband";
+
+        public int DisbandCost { get; set; } = 100;
+
+        public bool CanDisbandCurrentArmy { get; set; } = true;
+
+        public FakeHint DisbandHint { get; } = new FakeHint();
+
+        public string ShowOnMapText { get; set; } = "Show on map";
+
+        public bool CanShowLocationOfCurrentArmy { get; set; } = true;
+
+        [OnlyInTheFake]
+        public List<string> Pressed { get; } = new List<string>();
+
+        public void ExecuteManageArmy() => Pressed.Add($"Manage {CurrentSelectedArmy?.ArmyName}");
+
+        public void ExecuteDisbandCurrentArmy() => Pressed.Add($"Disband {CurrentSelectedArmy?.ArmyName}");
+
+        public void ExecuteShowOnMap() => Pressed.Add($"Show {CurrentSelectedArmy?.ArmyName}");
+
+        [OnlyInTheFake]
+        public FakeKingdomArmy Add(string name, string leader, int parties, int strength, int cohesion, string location, string behavior)
+        {
+            var army = new FakeKingdomArmy(OnArmySelection, name)
+            {
+                Leader = new FakeHeroVM(leader),
+                Strength = strength,
+                Cohesion = cohesion,
+                Location = location,
+                Behavior = behavior,
+            };
+            army.Parties.AddRange(Enumerable.Range(1, parties).Select(index => $"party {index}"));
+            Armies.Add(army);
+            if (CurrentSelectedArmy == null)
+            {
+                OnArmySelection(army);
+            }
+
+            return army;
+        }
+
+        private void OnArmySelection(FakeKingdomArmy army)
+        {
+            if (CurrentSelectedArmy != null)
+            {
+                CurrentSelectedArmy.IsSelected = false;
+            }
+
+            CurrentSelectedArmy = army;
+            army.IsSelected = true;
+        }
+    }
+
+    /// <summary>An army: its leader, its parties, its men, its cohesion, where it is and what it does.</summary>
+    [StandsFor(KingdomTypes.Management + "Armies.KingdomArmyItemVM")]
+    internal sealed class FakeKingdomArmy : FakeKingdomItem
+    {
+        private readonly Action<FakeKingdomArmy> _onSelect;
+
+        public FakeKingdomArmy(Action<FakeKingdomArmy> onSelect, string name)
+        {
+            _onSelect = onSelect;
+            ArmyName = name;
+        }
+
+        public string ArmyName { get; set; }
+
+        public FakeHeroVM? Leader { get; set; }
+
+        /// <summary>The parties of the army, by name.</summary>
+        public List<string> Parties { get; } = new List<string>();
+
+        public int Strength { get; set; }
+
+        public int Cohesion { get; set; }
+
+        public string Location { get; set; } = string.Empty;
+
+        /// <summary>The game writes it with links, as in "Besieging &lt;a href=...&gt;Pravend&lt;/a&gt;".</summary>
+        public string Behavior { get; set; } = string.Empty;
+
+        public bool IsMainArmy { get; set; }
+
+        public override void OnSelect() => _onSelect(this);
+    }
+
+    /// <summary>
+    /// The Diplomacy tab: the kingdoms at war with yours, those at peace, the war strategy of a
+    /// war you rule, and the proposals on the selected kingdom.
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomDiplomacyVM")]
+    internal sealed class FakeKingdomDiplomacy : FakeKingdomTab
+    {
+        public string PlayerWarsText { get; set; } = "At War";
+
+        public List<FakeKingdomWar> PlayerWars { get; } = new List<FakeKingdomWar>();
+
+        public string NumOfPlayerWarsText => $"({PlayerWars.Count})";
+
+        public string PlayerTrucesText { get; set; } = "At Peace";
+
+        public List<FakeKingdomTruce> PlayerTruces { get; } = new List<FakeKingdomTruce>();
+
+        public string NumOfPlayerTrucesText => $"({PlayerTruces.Count})";
+
+        public FakeKingdomDiplomacyItem? CurrentSelectedDiplomacyItem { get; set; }
+
+        /// <summary>The game sets it when a war is selected, and clears it for a kingdom at peace.</summary>
+        public bool IsWar => CurrentSelectedDiplomacyItem is FakeKingdomWar;
+
+        public string BehaviorSelectionTitle { get; set; } = "War Strategy";
+
+        public FakeSelector BehaviorSelection { get; } = new FakeSelector(0, "Balanced", "Defensive", "Offensive");
+
+        public List<FakeDiplomacyAction> Actions { get; } = new List<FakeDiplomacyAction>();
+
+        [OnlyInTheFake]
+        public FakeKingdomWar AddWar(string enemy, string days, int score, int ourCasualties, int theirCasualties)
+        {
+            var war = new FakeKingdomWar(OnDiplomacyItemSelection, enemy)
+            {
+                WarName = $"Vlandia vs {enemy}",
+                NumberOfDaysSinceWarBegan = days,
+                Score = score,
+                CasualtiesOfFaction1 = ourCasualties,
+                CasualtiesOfFaction2 = theirCasualties,
+            };
+            PlayerWars.Add(war);
+            if (CurrentSelectedDiplomacyItem == null)
+            {
+                OnDiplomacyItemSelection(war);
+            }
+
+            return war;
+        }
+
+        [OnlyInTheFake]
+        public FakeKingdomTruce AddTruce(string kingdom)
+        {
+            var truce = new FakeKingdomTruce(OnDiplomacyItemSelection, kingdom);
+            PlayerTruces.Add(truce);
+            if (CurrentSelectedDiplomacyItem == null)
+            {
+                OnDiplomacyItemSelection(truce);
+            }
+
+            return truce;
+        }
+
+        private void OnDiplomacyItemSelection(FakeKingdomDiplomacyItem item)
+        {
+            if (CurrentSelectedDiplomacyItem != null)
+            {
+                CurrentSelectedDiplomacyItem.IsSelected = false;
+            }
+
+            CurrentSelectedDiplomacyItem = item;
+            item.IsSelected = true;
+        }
+    }
+
+    /// <summary>Your kingdom and another, the other one second, with the tribute either one pays.</summary>
+    [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomDiplomacyItemVM")]
+    internal abstract class FakeKingdomDiplomacyItem : FakeKingdomItem
+    {
+        protected FakeKingdomDiplomacyItem(string kingdom)
+        {
+            Faction2Name = kingdom;
+        }
+
+        public string Faction2Name { get; set; }
+
+        /// <summary>What your kingdom pays, as in "Paying 50 (coin) per day, 20 days remaining."; empty when nothing.</summary>
+        public string Faction1TributeText { get; set; } = string.Empty;
+
+        /// <summary>What the other kingdom pays yours, worded the same; empty when nothing.</summary>
+        public string Faction2TributeText { get; set; } = string.Empty;
+    }
+
+    /// <summary>A war: its name, how long it lasts, its score and each side's casualties.</summary>
+    [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomWarItemVM")]
+    internal sealed class FakeKingdomWar : FakeKingdomDiplomacyItem
+    {
+        private readonly Action<FakeKingdomWar> _onSelect;
+
+        public FakeKingdomWar(Action<FakeKingdomWar> onSelect, string kingdom)
+            : base(kingdom)
+        {
+            _onSelect = onSelect;
+        }
+
+        public string WarName { get; set; } = string.Empty;
+
+        public string NumberOfDaysSinceWarBegan { get; set; } = string.Empty;
+
+        public int Score { get; set; }
+
+        public int CasualtiesOfFaction1 { get; set; }
+
+        public int CasualtiesOfFaction2 { get; set; }
+
+        /// <summary>Only the ruler sets a war's strategy (read from the game's code, v1.5.7).</summary>
+        public bool IsBehaviorSelectionEnabled { get; set; }
+
+        public override void OnSelect() => _onSelect(this);
+    }
+
+    /// <summary>A kingdom at peace with yours, with an alliance or a trade agreement and when it ends.</summary>
+    [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomTruceItemVM")]
+    internal sealed class FakeKingdomTruce : FakeKingdomDiplomacyItem
+    {
+        private readonly Action<FakeKingdomDiplomacyItem> _onSelection;
+
+        public FakeKingdomTruce(Action<FakeKingdomDiplomacyItem> onSelection, string kingdom)
+            : base(kingdom)
+        {
+            _onSelection = onSelection;
+        }
+
+        public bool HasAlliance { get; set; }
+
+        public string AllianceEndTimeStr { get; set; } = string.Empty;
+
+        public bool HasTradeAgreement { get; set; }
+
+        public string TradeAgreementEndTimeStr { get; set; } = string.Empty;
+
+        public override void OnSelect() => _onSelection(this);
+    }
+
+    /// <summary>
+    /// A proposal on the selected kingdom. The game names each button "Propose", or "Enact" in a
+    /// kingdom of one clan, and tells them apart by the explanation above it: "Consider making
+    /// peace (Low support)".
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomDiplomacyProposalActionItemVM")]
+    internal sealed class FakeDiplomacyAction
+    {
+        public FakeDiplomacyAction(string name, string explanation, int influenceCost)
+        {
+            Name = name;
+            Explanation = explanation;
+            InfluenceCost = influenceCost;
+        }
+
+        public string Name { get; set; }
+
+        public string Explanation { get; set; }
+
+        public int InfluenceCost { get; set; }
+
+        public bool IsEnabled { get; set; } = true;
+
+        public FakeHint Hint { get; } = new FakeHint();
+
+        [OnlyInTheFake]
+        public int Runs { get; private set; }
+
+        public void ExecuteAction() => Runs++;
+    }
+
+    /// <summary>The election popup's host: open while a decision waits for you.</summary>
+    [StandsFor(KingdomTypes.Management + "Decisions.KingdomDecisionsVM")]
+    internal sealed class FakeKingdomDecisions
+    {
+        public bool IsActive { get; set; }
+
+        public FakeDecision? CurrentDecision { get; set; }
+    }
+
+    /// <summary>
+    /// A decision of the kingdom: its title and description, your influence, its options, and
+    /// whether it can be closed now, with the game's reason when not.
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "Decisions.ItemTypes.DecisionItemBaseVM")]
+    internal sealed class FakeDecision
+    {
+        public string TitleText { get; set; } = "Declare War on Battania";
+
+        public string DescriptionText { get; set; } = "Vlandia is considering declaring war on Battania.";
+
+        public string TotalInfluenceText { get; set; } = "Total Influence: 300";
+
+        public string InfluenceCostText { get; set; } = string.Empty;
+
+        public string RelationChangeText { get; set; } = string.Empty;
+
+        public bool IsPlayerSupporter { get; set; } = true;
+
+        public bool CanEndDecision { get; set; }
+
+        public FakeHint EndDecisionHint { get; } =
+            new FakeHint("You need to select an outcome and how much you want to support that outcome.");
+
+        public List<FakeDecisionOption> DecisionOptionsList { get; } = new List<FakeDecisionOption>();
+    }
+
+    /// <summary>How strongly a supporter backs an option, as the game numbers it.</summary>
+    internal enum FakeSupportWeight
+    {
+        Choose,
+        StayNeutral,
+        SlightlyFavor,
+        StronglyFavor,
+        FullyPush,
+    }
+
+    /// <summary>
+    /// An option of a decision: its name and description, its chance, its sponsor, and what
+    /// each of the three strengths of support costs. Choosing a strength sets the weight, as the
+    /// game's buttons do (read from the game's code, v1.5.7).
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "Decisions.DecisionOptionVM")]
+    internal sealed class FakeDecisionOption
+    {
+        public FakeDecisionOption(string name)
+        {
+            Name = name;
+        }
+
+        public string Name { get; set; }
+
+        public string Description { get; set; } = string.Empty;
+
+        public string WinPercentageStr { get; set; } = string.Empty;
+
+        public FakeHeroVM? Sponsor { get; set; }
+
+        public bool IsSelected { get; set; }
+
+        public bool CanBeChosen { get; set; } = true;
+
+        public FakeHint OptionHint { get; } = new FakeHint();
+
+        public bool IsOptionForAbstain { get; set; }
+
+        public FakeSupportWeight CurrentSupportWeight { get; set; }
+
+        public string SupportOption1Text { get; set; } = "20";
+
+        public string SupportOption2Text { get; set; } = "40";
+
+        public string SupportOption3Text { get; set; } = "60";
+
+        public bool IsSupportOption1Enabled { get; set; } = true;
+
+        public bool IsSupportOption2Enabled { get; set; } = true;
+
+        public bool IsSupportOption3Enabled { get; set; } = true;
+
+        [OnlyInTheFake]
+        public int Selections { get; private set; }
+
+        public void ExecuteSelection() => Selections++;
+
+        public void OnSupportStrengthChange(int index) => CurrentSupportWeight = FakeSupportWeight.SlightlyFavor + index;
+    }
+
+    /// <summary>The ruler's popup for giving a fief away: the kingdom's clans, one of them chosen.</summary>
+    [StandsFor(KingdomTypes.Management + "KingdomGiftFiefPopupVM")]
+    internal sealed class FakeGiftFief
+    {
+        public bool IsOpen { get; set; }
+
+        public string TitleText { get; set; } = "Gift Settlement";
+
+        public List<FakeKingdomClan> Clans { get; } = new List<FakeKingdomClan>();
+
+        public FakeKingdomClan? CurrentSelectedClan { get; set; }
+
+        [OnlyInTheFake]
+        public FakeKingdomClan Add(string name, int fiefs, int members, int influence)
+        {
+            var clan = FakeKingdomClan.Of(OnClanSelection, name, 0, 1, members, fiefs, influence);
+            Clans.Add(clan);
+            return clan;
+        }
+
+        private void OnClanSelection(FakeKingdomClan clan)
+        {
+            if (CurrentSelectedClan != null)
+            {
+                CurrentSelectedClan.IsSelected = false;
+            }
+
+            CurrentSelectedClan = clan;
+            clan.IsSelected = true;
+        }
+    }
+
+    /// <summary>
+    /// The army management screen: the army's strength and cost, the parties in it and those
+    /// that could join, and, while you lead an army, its cohesion boost and its disbanding.
+    /// </summary>
+    [StandsFor(KingdomTypes.ArmyManagement + "ArmyManagementVM")]
+    internal sealed class FakeArmyManagement
+    {
+        public string TitleText { get; set; } = "Army Management";
+
+        public int TotalStrength { get; set; }
+
+        public int TotalCost { get; set; }
+
+        public List<FakeArmyParty> PartiesInCart { get; } = new List<FakeArmyParty>();
+
+        public List<FakeArmyParty> PartyList { get; } = new List<FakeArmyParty>();
+
+        public bool PlayerHasArmy { get; set; }
+
+        public string BoostTitleText { get; set; } = "Boost Cohesion";
+
+        public int Cohesion { get; set; }
+
+        public int NewCohesion { get; set; }
+
+        public int CohesionBoostCost { get; set; }
+
+        public bool CanBoostCohesion { get; set; } = true;
+
+        public FakeHint BoostCohesionHint { get; } = new FakeHint();
+
+        public string DisbandArmyText { get; set; } = "Disband Army";
+
+        public bool CanDisbandArmy { get; set; } = true;
+
+        public FakeHint DisbandArmyHint { get; } = new FakeHint();
+
+        [OnlyInTheFake]
+        public List<string> Pressed { get; } = new List<string>();
+
+        public void ExecuteBoostCohesionManual() => Pressed.Add(BoostTitleText);
+
+        public void ExecuteDisbandArmy() => Pressed.Add(DisbandArmyText);
+    }
+
+    /// <summary>A party of the army management screen, in the army or free to join.</summary>
+    [StandsFor(KingdomTypes.ArmyManagement + "ArmyManagementItemVM")]
+    internal sealed class FakeArmyParty
+    {
+        public FakeArmyParty(string name, int strength, int cost, string distance)
+        {
+            NameText = name;
+            Strength = strength;
+            Cost = cost;
+            DistanceText = distance;
+        }
+
+        public string NameText { get; set; }
+
+        public int Strength { get; set; }
+
+        public bool IsCostRelevant { get; set; } = true;
+
+        public int Cost { get; set; }
+
+        public string DistanceText { get; set; }
+
+        public bool IsMainHero { get; set; }
+
+        public bool IsInCart { get; set; }
+
+        public bool IsTransferDisabled { get; set; }
+
+        public bool IsEligible { get; set; } = true;
+
+        [OnlyInTheFake]
+        public int Runs { get; private set; }
+
+        public void ExecuteAction() => Runs++;
+    }
+}
