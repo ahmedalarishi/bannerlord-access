@@ -1,0 +1,337 @@
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// The quest journal and the saved games screen (round 116, step 4 of the plan): every row
+    /// each one speaks at both of its levels, and what Space, Left and Right do. The fakes stand
+    /// for the game's own view models of v1.5.7, with the game's own kinds of text in them, and
+    /// the contract test holds them to the game. Both screens have been in the field since the
+    /// early rounds. Where a pinned line differs from what the screen shows, the line names the
+    /// open question that holds it.
+    /// </summary>
+    public class JournalSourceTests : ScreenBuilderTests
+    {
+        private const string Quests = "TaleWorlds.CampaignSystem.ViewModelCollection.Quests.";
+        private const string SaveLoad = "SandBox.ViewModelCollection.SaveLoad.";
+
+        [StandsFor(Quests + "QuestsVM")]
+        private sealed class FakeJournal
+        {
+            public List<object> ActiveQuestsList { get; } = new List<object>();
+
+            public List<object> OldQuestsList { get; } = new List<object>();
+        }
+
+        [StandsFor(Quests + "QuestItemVM")]
+        private sealed class FakeQuest
+        {
+            public FakeQuest(string? name, string remaining = "")
+            {
+                Name = name;
+                RemainingDaysTextCombined = remaining;
+            }
+
+            public string? Name { get; }
+
+            public string RemainingDaysTextCombined { get; }
+
+            public bool IsMainQuest { get; set; }
+
+            public bool IsTracked { get; set; }
+
+            public bool IsCompleted { get; set; }
+
+            public List<object> Stages { get; } = new List<object>();
+
+            public void ExecuteToggleQuestTrack() => IsTracked = !IsTracked;
+        }
+
+        [StandsFor(Quests + "QuestStageVM")]
+        private sealed class FakeStage
+        {
+            public FakeStage(string date, string description)
+            {
+                DateText = date;
+                DescriptionText = description;
+            }
+
+            public string DateText { get; }
+
+            public string DescriptionText { get; }
+        }
+
+        [StandsFor(SaveLoad + "SaveLoadVM")]
+        private sealed class FakeSaveScreen
+        {
+            public bool IsSaving { get; set; }
+
+            public List<object> SaveGroups { get; } = new List<object>();
+        }
+
+        [StandsFor(SaveLoad + "SavedGameGroupVM")]
+        private sealed class FakeCampaign
+        {
+            public FakeCampaign(string? identifier)
+            {
+                IdentifierID = identifier;
+            }
+
+            public string? IdentifierID { get; }
+
+            public List<object> SavedGamesList { get; } = new List<object>();
+        }
+
+        [StandsFor(SaveLoad + "SavedGameVM")]
+        private sealed class FakeSave
+        {
+            public FakeSave(string hero, string name, int level, int day)
+            {
+                CharacterNameText = hero;
+                NameText = name;
+                LevelText = $"Level : {level}";
+                GameTimeText = $"Day : {day}";
+            }
+
+            public string CharacterNameText { get; }
+
+            public string NameText { get; }
+
+            public string LevelText { get; }
+
+            public string GameTimeText { get; }
+
+            public string RealTimeText1 { get; set; } = "01/02/2026";
+
+            public string RealTimeText2 { get; set; } = "10:00";
+
+            public bool IsCorrupted { get; set; }
+
+            [OnlyInTheFake]
+            public int LoadsStarted { get; private set; }
+
+            public void ExecuteSaveLoad() => LoadsStarted++;
+        }
+
+        private static string[] Rows(ListSource source) => Enumerable.Range(0, source.Count()).Select(source.TextAt).ToArray();
+
+        private static RowMarks[] Marks(ListSource source) => Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
+
+        /// <summary>Two active quests, one of them with three log entries, and two old ones.</summary>
+        private static (FakeJournal Journal, FakeQuest Poachers) Journal()
+        {
+            var journal = new FakeJournal();
+            journal.ActiveQuestsList.Add(new FakeQuest("Neretzes' Folly", "18 days") { IsMainQuest = true, IsTracked = true });
+
+            var poachers = new FakeQuest("Army of Poachers", "Less than a day");
+            poachers.Stages.Add(new FakeStage("3 days ago", "The headman asked you to deal with the poachers."));
+            poachers.Stages.Add(new FakeStage("Yesterday", string.Empty));
+            poachers.Stages.Add(new FakeStage(string.Empty, "You found their camp."));
+            journal.ActiveQuestsList.Add(poachers);
+
+            journal.OldQuestsList.Add(new FakeQuest("Deliver Grain") { IsCompleted = true });
+            journal.OldQuestsList.Add(new FakeQuest("Escort the Caravan") { IsCompleted = true });
+            return (journal, poachers);
+        }
+
+        /// <summary>One campaign with two saves, the game's group of corrupted saves, and an empty group.</summary>
+        private static (FakeSaveScreen Screen, FakeSave Latest, FakeSave Older) Saves()
+        {
+            var screen = new FakeSaveScreen();
+            var latest = new FakeSave("Polmarc", "Before the siege", 12, 40);
+            var older = new FakeSave("Polmarc", "saveauto2", 11, 38) { RealTimeText2 = "09:00" };
+            var campaign = new FakeCampaign("Campaign 1");
+            campaign.SavedGamesList.Add(latest);
+            campaign.SavedGamesList.Add(older);
+            screen.SaveGroups.Add(campaign);
+
+            var corrupted = new FakeCampaign("Corrupted");
+            corrupted.SavedGamesList.Add(new FakeSave(string.Empty, "saveauto1", 3, 5) { IsCorrupted = true });
+            screen.SaveGroups.Add(corrupted);
+
+            screen.SaveGroups.Add(new FakeCampaign("Uncategorized"));
+            return (screen, latest, older);
+        }
+
+        // ---- the quest journal ----
+
+        [Fact]
+        public void The_journal_reads_active_quests_then_old_ones_and_names_each_part_once()
+        {
+            ListSource source = KnownScreens.CreateQuestsSource(Journal().Journal, Log)!;
+
+            Assert.Equal(
+                new[]
+                {
+                    // Q24: where the screen hides a time, the game still fills one in, and it is read.
+                    "Active quests: Neretzes' Folly, 18 days, main quest, tracked",
+                    "Army of Poachers, Less than a day",
+
+                    // Q25: the game's "completed" means ended, and a failed quest says it too.
+                    "Old quests: Deliver Grain, completed",
+                    "Escort the Caravan, completed",
+                },
+                Rows(source));
+        }
+
+        [Fact]
+        public void Every_quest_opens_its_log_and_the_first_of_each_part_starts_a_section()
+        {
+            ListSource source = KnownScreens.CreateQuestsSource(Journal().Journal, Log)!;
+
+            Assert.Equal(
+                new[] { RowMarks.Submenu | RowMarks.SectionStart, RowMarks.Submenu, RowMarks.Submenu | RowMarks.SectionStart, RowMarks.Submenu },
+                Marks(source));
+        }
+
+        [Fact]
+        public void Right_opens_a_quests_log_entries_and_Left_comes_back()
+        {
+            (FakeJournal journal, FakeQuest poachers) = Journal();
+            ListSource source = KnownScreens.CreateQuestsSource(journal, Log)!;
+
+            Assert.Same(poachers, source.ItemAt!(1));
+            Assert.Equal("Army of Poachers. 3 log entries. Left goes back.", source.AdjustAt!(1, 1));
+
+            // Q26: the screen also shows an entry's task with its progress, such as 2/5.
+            Assert.Equal(
+                new[]
+                {
+                    "3 days ago. The headman asked you to deal with the poachers.",
+                    "Yesterday. Log entry",
+                    "You found their camp.",
+                },
+                Rows(source));
+            Assert.Equal(new[] { RowMarks.None, RowMarks.None, RowMarks.None }, Marks(source));
+            Assert.Same(poachers.Stages[2], source.ItemAt!(2));
+            Assert.Null(source.AdjustAt!(0, 1));
+
+            Assert.Equal("Quests. 4 total.", source.AdjustAt!(0, -1));
+            Assert.Equal("Active quests: Neretzes' Folly, 18 days, main quest, tracked", source.TextAt(0));
+            Assert.Null(source.AdjustAt!(0, -1));
+        }
+
+        [Fact]
+        public void A_quest_with_one_entry_and_a_quest_without_a_name_still_read()
+        {
+            var journal = new FakeJournal();
+            var nameless = new FakeQuest(null);
+            nameless.Stages.Add(new FakeStage(string.Empty, string.Empty));
+            journal.OldQuestsList.Add(nameless);
+            ListSource source = KnownScreens.CreateQuestsSource(journal, Log)!;
+
+            Assert.Equal(new[] { "Old quests: Quest" }, Rows(source));
+            Assert.Equal("Quest. 1 log entry. Left goes back.", source.AdjustAt!(0, 1));
+            Assert.Equal(new[] { "Log entry" }, Rows(source));
+            Assert.Equal("Quests. 1 total.", source.AdjustAt!(0, -1));
+        }
+
+        [Fact]
+        public void Space_toggles_tracking_on_a_quest_and_does_nothing_in_its_log()
+        {
+            (FakeJournal journal, FakeQuest poachers) = Journal();
+            var folly = (FakeQuest)journal.ActiveQuestsList[0];
+            ListSource source = KnownScreens.CreateQuestsSource(journal, Log)!;
+
+            source.ActivateAt(1);
+            Assert.Equal("Army of Poachers, Less than a day, tracked", source.TextAt(1));
+            Assert.True(folly.IsTracked);
+
+            source.AdjustAt!(1, 1);
+            source.ActivateAt(0);
+            source.ActivateAt(1);
+            Assert.True(folly.IsTracked);
+            Assert.True(poachers.IsTracked);
+        }
+
+        // ---- the saved games ----
+
+        [Fact]
+        public void The_saved_games_read_each_campaign_with_its_count_and_leave_out_empty_ones()
+        {
+            ListSource source = KnownScreens.CreateSaveLoadSource(Saves().Screen, Log)!;
+
+            // Q27: the screen heads a campaign "Campaign 1", and shows no count.
+            Assert.Equal(new[] { "Polmarc, 2 saves", "Corrupted, 1 save" }, Rows(source));
+            Assert.Equal(new[] { RowMarks.Submenu, RowMarks.Submenu }, Marks(source));
+        }
+
+        [Fact]
+        public void Right_opens_a_campaigns_saves_and_Left_comes_back()
+        {
+            (FakeSaveScreen screen, FakeSave latest, FakeSave older) = Saves();
+            ListSource source = KnownScreens.CreateSaveLoadSource(screen, Log)!;
+
+            Assert.Equal("Polmarc, 2 saves. Up and down browse saves, Left goes back.", source.AdjustAt!(0, 1));
+            Assert.Equal(
+                new[]
+                {
+                    "Before the siege, Level: 12, Day: 40, saved 01/02/2026 10:00",
+                    "saveauto2, Level: 11, Day: 38, saved 01/02/2026 09:00",
+                },
+                Rows(source));
+            Assert.Equal(new[] { RowMarks.None, RowMarks.None }, Marks(source));
+            Assert.Same(latest, source.ItemAt!(0));
+            Assert.Same(older, source.ItemAt!(1));
+            Assert.Null(source.AdjustAt!(0, 1));
+
+            Assert.Equal("Campaigns. 2 campaigns.", source.AdjustAt!(0, -1));
+            Assert.Same(screen.SaveGroups[1], source.ItemAt!(1));
+            Assert.Equal("Corrupted, 1 save. Up and down browse saves, Left goes back.", source.AdjustAt!(1, 1));
+            Assert.Equal(new[] { "saveauto1, Level: 3, Day: 5, saved 01/02/2026 10:00, corrupted" }, Rows(source));
+        }
+
+        [Fact]
+        public void One_campaign_is_counted_alone_and_a_campaign_without_names_still_reads()
+        {
+            var screen = new FakeSaveScreen();
+            var campaign = new FakeCampaign(null);
+            campaign.SavedGamesList.Add(new FakeSave(string.Empty, "Save one", 1, 1));
+            screen.SaveGroups.Add(campaign);
+            ListSource source = KnownScreens.CreateSaveLoadSource(screen, Log)!;
+
+            Assert.Equal(new[] { "Campaign, 1 save" }, Rows(source));
+            source.AdjustAt!(0, 1);
+            Assert.Null(source.AdjustAt!(0, 1));
+            Assert.Equal("Campaigns. 1 campaign.", source.AdjustAt!(0, -1));
+        }
+
+        [Fact]
+        public void Space_loads_or_overwrites_only_the_focused_save()
+        {
+            (FakeSaveScreen screen, FakeSave latest, FakeSave older) = Saves();
+            ListSource source = KnownScreens.CreateSaveLoadSource(screen, Log)!;
+
+            source.ActivateAt(0);
+            Assert.Equal(0, latest.LoadsStarted + older.LoadsStarted);
+
+            source.AdjustAt!(0, 1);
+            source.ActivateAt(1);
+            Assert.Equal(0, latest.LoadsStarted);
+            Assert.Equal(1, older.LoadsStarted);
+        }
+
+        [Fact]
+        public void The_hint_says_what_Enter_does_when_loading_and_when_saving()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            ScreenDescriptor saved = registry.Find(SaveLoad + "SaveLoadVM")!;
+            var screen = new FakeSaveScreen();
+
+            Assert.Equal(
+                "Right arrow opens a campaign's saves. Enter loads the selected save. Delete removes it. Escape closes.",
+                saved.DynamicAttachHint!(screen, Log));
+
+            screen.IsSaving = true;
+            Assert.Equal(
+                "Right arrow opens a campaign's saves. Enter overwrites the selected save. Delete removes it. Escape closes.",
+                saved.DynamicAttachHint!(screen, Log));
+        }
+    }
+}

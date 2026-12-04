@@ -13,7 +13,7 @@ namespace BannerlordAccess.Narration
         /// and a quest's log entries (stages). Right drills into the log, Left returns;
         /// browsing selects the quest in the game; Space toggles tracking.
         /// </summary>
-        private static ListSource? CreateQuestsSource(object viewModel, Services.LogService log)
+        internal static ListSource? CreateQuestsSource(object viewModel, Services.LogService log)
         {
             object? currentQuest = null;
 
@@ -182,7 +182,7 @@ namespace BannerlordAccess.Narration
         /// ExecuteSelection (via ItemFocusMethod), so the game's own Enter (load or
         /// overwrite) and Delete keys act on the focused save.
         /// </summary>
-        private static ListSource? CreateSaveLoadSource(object viewModel, Services.LogService log)
+        internal static ListSource? CreateSaveLoadSource(object viewModel, Services.LogService log)
         {
             object? currentGroup = null;
 
