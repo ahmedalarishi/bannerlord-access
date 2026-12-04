@@ -105,7 +105,8 @@ namespace BannerlordAccess.PrivacyScan.Core
                     "own-account-folder", "this machine's own account folder", Severity.Identity,
                     ProfileFolderPattern(_profileFolder),
                     ignoreCase: true,
-                    select: (match, line) => canonical));
+                    select: (match, line) => canonical,
+                    minimumLength: ShortestProfileFolder(_profileFolder)));
             }
 
             // The bare account name is searched for only when it is a name of its own; an
@@ -143,7 +144,18 @@ namespace BannerlordAccess.PrivacyScan.Core
                 Bounded(term),
                 ignoreCase: true,
                 hints: new[] { term },
-                select: (match, line) => canonical);
+                select: (match, line) => canonical,
+                minimumLength: term.Length);
+        }
+
+        /// <summary>
+        /// The account folder at its shortest: its parts with one separator between each two.
+        /// The shell's spelling is as long: "/c/" stands where "C:\" stood.
+        /// </summary>
+        private static int ShortestProfileFolder(string folder)
+        {
+            string[] parts = folder.Split(new[] { '\\', '/' }, StringSplitOptions.RemoveEmptyEntries);
+            return parts.Sum(part => part.Length) + parts.Length - 1;
         }
 
         /// <summary>The literal, not glued to more letters or digits where it starts or ends with one.</summary>

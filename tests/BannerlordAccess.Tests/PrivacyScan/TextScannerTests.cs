@@ -69,6 +69,20 @@ namespace BannerlordAccess.Tests.PrivacyScan
         }
 
         [Fact]
+        public void ALineThatARuleGivesUpOnIsNamedWithItsSourceAndItsLineNumber()
+        {
+            // The name of a line is put together only when a rule gives up on it, never for
+            // the lines that pass: a program read as text has a million of them.
+            var slow = new Rule("slow", "a slow rule", Severity.Review, "^(a+)+$", matchTimeout: TimeSpan.FromMilliseconds(40));
+            var scanner = new TextScanner(new[] { slow });
+
+            Assert.Empty(scanner.ScanText("fine\r\n" + new string('a', 4000) + "!\nfine", "notes.txt").ToList());
+
+            string problem = Assert.Single(scanner.Problems);
+            Assert.Contains("notes.txt, line 2", problem);
+        }
+
+        [Fact]
         public void AHintOnlySkipsLinesThatCannotMatch()
         {
             var rule = new Rule("word", "a word", Severity.Review, "needle[0-9]+", hints: new[] { "needle" });

@@ -76,6 +76,7 @@ namespace BannerlordAccess.PrivacyScan.Core
         /// </param>
         /// <param name="select">Canonical value or null to drop the match; default is the whole match.</param>
         /// <param name="matchTimeout">How long one line may hold this rule; the default suits every real rule.</param>
+        /// <param name="minimumLength">How long the shortest line is that can hold one of this rule's findings.</param>
         public Rule(
             string id,
             string title,
@@ -84,7 +85,8 @@ namespace BannerlordAccess.PrivacyScan.Core
             bool ignoreCase = false,
             string[]? hints = null,
             ValueSelector? select = null,
-            TimeSpan? matchTimeout = null)
+            TimeSpan? matchTimeout = null,
+            int minimumLength = 1)
         {
             Id = id;
             Title = title;
@@ -99,6 +101,14 @@ namespace BannerlordAccess.PrivacyScan.Core
             _hints = hints ?? new string[0];
             _hintComparison = ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             _select = select ?? ((match, line) => match.Value);
+
+            int shortestHint = int.MaxValue;
+            foreach (string hint in _hints)
+            {
+                shortestHint = Math.Min(shortestHint, hint.Length);
+            }
+
+            MinimumLength = Math.Max(Math.Max(1, minimumLength), _hints.Length == 0 ? 1 : shortestHint);
         }
 
         public string Id { get; }
@@ -108,13 +118,20 @@ namespace BannerlordAccess.PrivacyScan.Core
         public Severity Severity { get; }
 
         /// <summary>
+        /// How long the shortest line is that can hold one of this rule's findings; a shorter
+        /// line is not examined (round 115). A line must also hold one of the hints, so the
+        /// shortest hint is a minimum too.
+        /// </summary>
+        public int MinimumLength { get; }
+
+        /// <summary>
         /// Every finding of this rule in one line. A line the regex cannot finish in time
         /// throws <see cref="RegexMatchTimeoutException"/>: the caller reports it, because a
         /// line that was not examined must never look like a clean one.
         /// </summary>
         public IEnumerable<RuleHit> Find(string line)
         {
-            if (!MayMatch(line))
+            if (line.Length < MinimumLength || !MayMatch(line))
             {
                 yield break;
             }

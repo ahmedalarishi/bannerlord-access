@@ -28,9 +28,13 @@ namespace BannerlordAccess.PrivacyScan.Core
         private readonly IReadOnlyList<Rule> _rules;
         private readonly List<string> _problems = new List<string>();
 
+        // A line shorter than this holds no finding of any rule and is passed over unread.
+        private readonly int _shortest;
+
         public TextScanner(IEnumerable<Rule> rules)
         {
             _rules = rules.ToList();
+            _shortest = _rules.Count == 0 ? int.MaxValue : _rules.Min(rule => rule.MinimumLength);
         }
 
         /// <summary>
@@ -39,23 +43,28 @@ namespace BannerlordAccess.PrivacyScan.Core
         /// </summary>
         public IReadOnlyList<string> Problems => _problems;
 
+        /// <summary>
+        /// Every finding in a text, with its line. A program read as text is a million short
+        /// fragments, so the lines are cut with a plain loop, a line too short for every rule
+        /// is never copied out, and a line's name for a problem report is put together only
+        /// when a rule gives up on it (round 115).
+        /// </summary>
         public IEnumerable<TextHit> ScanText(string text, string sourceForProblems)
         {
             int lineNumber = 0;
             int start = 0;
             while (start <= text.Length)
             {
-                int end = text.IndexOfAny(new[] { '\n', '\r' }, start);
-                if (end < 0)
+                int end = start;
+                while (end < text.Length && text[end] != '\n' && text[end] != '\r')
                 {
-                    end = text.Length;
+                    end++;
                 }
 
                 lineNumber++;
-                if (end > start)
+                if (end - start >= _shortest)
                 {
-                    string line = text.Substring(start, end - start);
-                    foreach (RuleHit hit in ScanLine(line, sourceForProblems + ", line " + lineNumber))
+                    foreach (RuleHit hit in Scan(text.Substring(start, end - start), sourceForProblems, lineNumber))
                     {
                         yield return new TextHit(hit, lineNumber);
                     }
@@ -68,6 +77,11 @@ namespace BannerlordAccess.PrivacyScan.Core
 
         public IReadOnlyList<RuleHit> ScanLine(string line, string sourceForProblems = "a line")
         {
+            return line.Length < _shortest ? new RuleHit[0] : Scan(line, sourceForProblems, lineNumber: 0);
+        }
+
+        private IReadOnlyList<RuleHit> Scan(string line, string source, int lineNumber)
+        {
             var hits = new List<RuleHit>();
             foreach (Rule rule in _rules)
             {
@@ -77,7 +91,8 @@ namespace BannerlordAccess.PrivacyScan.Core
                 }
                 catch (RegexMatchTimeoutException)
                 {
-                    _problems.Add("Rule '" + rule.Id + "' gave up on " + sourceForProblems
+                    string where = lineNumber > 0 ? source + ", line " + lineNumber : source;
+                    _problems.Add("Rule '" + rule.Id + "' gave up on " + where
                         + " (" + line.Length + " characters); that line was not examined for it.");
                 }
             }

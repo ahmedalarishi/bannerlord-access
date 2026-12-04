@@ -74,55 +74,70 @@ namespace BannerlordAccess.PrivacyScan.Core
 
         private static IReadOnlyList<Rule> BuildStandard()
         {
+            // Each rule's minimumLength is the length of the shortest line that can hold one of
+            // its findings, worked out from its pattern and from what its filter lets through.
+            // RuleLengthTests holds that shortest finding for every rule and requires it found:
+            // a minimum set one too high fails there, because a shorter line is not examined.
             return new[]
             {
                 // ---- Credentials, by the shapes their issuers publish ---------------------------
                 new Rule(
                     "github-token", "a GitHub access token", Severity.Secret,
                     @"(?<![A-Za-z0-9_])(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})",
-                    hints: new[] { "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_" }),
+                    hints: new[] { "ghp_", "gho_", "ghu_", "ghs_", "ghr_", "github_pat_" },
+                    minimumLength: 33),
                 new Rule(
                     "anthropic-key", "an Anthropic API key", Severity.Secret,
                     @"(?<![A-Za-z0-9_\-])sk-ant-[A-Za-z0-9_\-]{24,}",
-                    hints: new[] { "sk-ant-" }),
+                    hints: new[] { "sk-ant-" },
+                    minimumLength: 31),
                 new Rule(
                     "openai-key", "an OpenAI API key", Severity.Secret,
                     @"(?<![A-Za-z0-9_\-])sk-(?!ant-)(?:proj-|svcacct-|admin-)?[A-Za-z0-9_\-]{32,}",
-                    hints: new[] { "sk-" }),
+                    hints: new[] { "sk-" },
+                    minimumLength: 35),
                 new Rule(
                     "aws-access-key", "an AWS access key id", Severity.Secret,
                     @"(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])",
-                    hints: new[] { "AKIA", "ASIA" }),
+                    hints: new[] { "AKIA", "ASIA" },
+                    minimumLength: 20),
                 new Rule(
                     "google-api-key", "a Google API key", Severity.Secret,
                     @"(?<![A-Za-z0-9_\-])AIza[0-9A-Za-z_\-]{35}(?![A-Za-z0-9_\-])",
-                    hints: new[] { "AIza" }),
+                    hints: new[] { "AIza" },
+                    minimumLength: 39),
                 new Rule(
                     "slack-token", "a Slack token", Severity.Secret,
                     @"(?<![A-Za-z0-9])xox[abeprs]-[A-Za-z0-9\-]{10,}",
-                    hints: new[] { "xox" }),
+                    hints: new[] { "xox" },
+                    minimumLength: 15),
                 new Rule(
                     "stripe-key", "a Stripe live key", Severity.Secret,
                     @"(?<![A-Za-z0-9])[rs]k_live_[A-Za-z0-9]{16,}",
-                    hints: new[] { "k_live_" }),
+                    hints: new[] { "k_live_" },
+                    minimumLength: 24),
                 new Rule(
                     "nuget-key", "a NuGet API key", Severity.Secret,
                     @"(?<![A-Za-z0-9])oy2[a-z0-9]{43}(?![A-Za-z0-9])",
-                    hints: new[] { "oy2" }),
+                    hints: new[] { "oy2" },
+                    minimumLength: 46),
                 new Rule(
                     "private-key", "a private key block", Severity.Secret,
                     @"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----",
-                    hints: new[] { "PRIVATE KEY" }),
+                    hints: new[] { "PRIVATE KEY" },
+                    minimumLength: 27),
                 new Rule(
                     "web-token", "a signed web token (JWT)", Severity.Secret,
                     @"(?<![A-Za-z0-9_\-])eyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}",
-                    hints: new[] { "eyJ" }),
+                    hints: new[] { "eyJ" },
+                    minimumLength: 32),
                 new Rule(
                     "address-with-password", "a password inside a web address", Severity.Secret,
                     @"\b[a-z][a-z0-9+.\-]{1,15}://[^\s/:@'""<>]+:([^\s/@'""<>]+)@[A-Za-z0-9\[]",
                     ignoreCase: true,
                     hints: new[] { "://" },
-                    select: SelectUrlPassword),
+                    select: SelectUrlPassword,
+                    minimumLength: 10),
                 new Rule(
                     "named-secret", "a value assigned to a name that says password, secret, token or key", Severity.Secret,
                     // In quotes (program text, JSON), or bare as settings files write it: KEY=value.
@@ -131,13 +146,15 @@ namespace BannerlordAccess.PrivacyScan.Core
                     + @"(?:[""'](?<value>[^""'\s]{12,200})[""']|(?<value>[A-Za-z0-9+/_\-=]{16,200})(?![A-Za-z0-9(.\[""']))",
                     ignoreCase: true,
                     hints: new[] { "password", "passwd", "secret", "token", "key" },
-                    select: SelectNamedSecret),
+                    select: SelectNamedSecret,
+                    minimumLength: 20),
                 new Rule(
                     "authorization-header", "a credential in an authorization header", Severity.Secret,
                     @"authorization[""']?\s{0,4}[:=]\s{0,4}[""']?(?:bearer|basic|token)\s+([A-Za-z0-9+/_\-.=]{16,})",
                     ignoreCase: true,
                     hints: new[] { "authorization" },
-                    select: (match, line) => match.Groups[1].Value),
+                    select: (match, line) => match.Groups[1].Value,
+                    minimumLength: 36),
 
                 // ---- Personal data of anyone ----------------------------------------------------
                 new Rule(
@@ -146,33 +163,39 @@ namespace BannerlordAccess.PrivacyScan.Core
                     + @"|(?<![A-Za-z0-9./:\\])/(?:mnt/)?[a-z]/Users/(?<name>[^\\/\s""'<>|:*?\x00-\x1f%$`]+))",
                     ignoreCase: true,
                     hints: new[] { "Users", "Documents and Settings" },
-                    select: (match, line) => SelectAccount(match.Groups["name"].Value, lower: true)),
+                    select: (match, line) => SelectAccount(match.Groups["name"].Value, lower: true),
+                    minimumLength: 10),
                 new Rule(
                     "home-folder", "an account name in a home folder path", Severity.Personal,
                     @"(?<![A-Za-z0-9._\-:])/(?:home|Users)/([A-Za-z0-9._\-]{1,64})",
                     hints: new[] { "/home/", "/Users/" },
-                    select: (match, line) => SelectAccount(match.Groups[1].Value, lower: false)),
+                    select: (match, line) => SelectAccount(match.Groups[1].Value, lower: false),
+                    minimumLength: 7),
                 new Rule(
                     "email", "an e-mail address", Severity.Personal,
                     @"(?<![A-Za-z0-9._%+\-])[A-Za-z0-9._%+\-]{1,64}@(?:[A-Za-z0-9\-]{1,63}\.){1,8}[A-Za-z]{2,24}(?![A-Za-z0-9\-])",
                     hints: new[] { "@" },
-                    select: (match, line) => SelectEmail(match.Value)),
+                    select: (match, line) => SelectEmail(match.Value),
+                    minimumLength: 6),
                 new Rule(
                     "steam-id", "a Steam account id", Severity.Personal,
                     @"(?<![0-9])7656119[0-9]{10}(?![0-9])",
                     hints: new[] { "7656119" },
                     // The number every Steam id is counted from is arithmetic, not an account.
-                    select: (match, line) => match.Value == "76561197960265728" ? null : match.Value),
+                    select: (match, line) => match.Value == "76561197960265728" ? null : match.Value,
+                    minimumLength: 17),
                 new Rule(
                     "steam-account-folder", "a Steam account number in a userdata folder path", Severity.Personal,
                     @"userdata[\\/]+([0-9]{3,12})(?![0-9A-Za-z])",
                     ignoreCase: true,
                     hints: new[] { "userdata" },
-                    select: (match, line) => match.Groups[1].Value),
+                    select: (match, line) => match.Groups[1].Value,
+                    minimumLength: 12),
                 new Rule(
                     "windows-sid", "a Windows account identifier (SID)", Severity.Personal,
                     @"(?<![A-Za-z0-9\-])S-1-5-21-[0-9]{5,12}-[0-9]{5,12}-[0-9]{5,12}-[0-9]{3,10}(?![0-9])",
-                    hints: new[] { "S-1-5-21-" }),
+                    hints: new[] { "S-1-5-21-" },
+                    minimumLength: 30),
 
                 // ---- Worth a look: one machine's layout ------------------------------------------
                 new Rule(
@@ -182,13 +205,15 @@ namespace BannerlordAccess.PrivacyScan.Core
                     @"(?:(?<![A-Za-z0-9])(?<drive>[a-z]):(?<sep>[\\/]+)(?!(?:Users|Documents and Settings)[\\/])(?<rest>[^\s""'<>|*?\x00-\x1f`]+)"
                     + @"|(?-i:(?<![A-Za-z0-9./:\\])/(?:mnt/)?(?<drive>[a-z])/)(?!Users/)(?<rest>[A-Za-z0-9._\-]+/[^\s""'<>|*?\x00-\x1f`]+))",
                     ignoreCase: true,
-                    select: SelectMachineFolder),
+                    select: SelectMachineFolder,
+                    minimumLength: 5),
                 new Rule(
                     "cloud-folder", "a cloud-synced folder path", Severity.Review,
                     @"(?<![A-Za-z0-9])(OneDrive(?: - [^\\/\r\n""'<>|*?]{1,60}?)?|Dropbox|Google Drive|iCloudDrive)[\\/]+([^\\/\s""'<>|*?\x00-\x1f`]+)",
                     ignoreCase: true,
                     hints: new[] { "OneDrive", "Dropbox", "Google Drive", "iCloudDrive" },
-                    select: SelectCloudFolder),
+                    select: SelectCloudFolder,
+                    minimumLength: 9),
                 new Rule(
                     "network-share", "a network share path", Severity.Review,
                     // Two backslashes, a host, one backslash; or, in program text that doubles
@@ -196,16 +221,19 @@ namespace BannerlordAccess.PrivacyScan.Core
                     // such text (a folder below the current one, as code spells it), not a share.
                     @"(?<![\\:A-Za-z0-9/.%])(?:\\\\\\\\(?<host>[A-Za-z0-9][A-Za-z0-9._\-]{1,62})\\\\|\\\\(?<host>[A-Za-z0-9][A-Za-z0-9._\-]{1,62})\\)(?=[A-Za-z0-9$])",
                     hints: new[] { @"\\" },
-                    select: SelectShareHost),
+                    select: SelectShareHost,
+                    minimumLength: 6),
                 new Rule(
                     "ip-address", "a network address", Severity.Review,
                     @"(?<![0-9A-Za-z.\-])(?:(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])\.){3}(?:25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])(?![0-9A-Za-z\-]|\.[0-9])",
-                    select: SelectIpAddress),
+                    select: SelectIpAddress,
+                    minimumLength: 7),
                 new Rule(
                     "network-card-address", "a network card address (MAC)", Severity.Review,
                     // One separator throughout: "10:18:31-10:18:45" is two times of day, not an address.
                     @"(?<![0-9A-Za-z:\-])(?:(?:[0-9A-Fa-f]{2}:){5}|(?:[0-9A-Fa-f]{2}-){5})[0-9A-Fa-f]{2}(?![0-9A-Za-z:\-])",
-                    select: (match, line) => match.Value.ToLowerInvariant()),
+                    select: (match, line) => match.Value.ToLowerInvariant(),
+                    minimumLength: 17),
             };
         }
 

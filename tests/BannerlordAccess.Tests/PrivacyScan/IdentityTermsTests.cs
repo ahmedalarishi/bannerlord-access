@@ -42,6 +42,30 @@ namespace BannerlordAccess.Tests.PrivacyScan
         }
 
         [Fact]
+        public void EachOwnNameRuleKnowsItsShortestFinding_AndFindsIt()
+        {
+            // The account folder is shortest with one separator between its parts, and the
+            // shell's spelling, a slash and the drive's letter in place of the drive, is as long.
+            IdentityTerms terms = Machine(privateTerms: new[] { "Zub" });
+            IReadOnlyList<Rule> rules = terms.ToRules();
+            TextScanner scanner = ScannerFor(terms);
+            string windows = Sample.Profile(Account).ToLowerInvariant();
+            string shell = Sample.Shell('c', "Users", Account);
+
+            Assert.Equal(windows.Length, rules.Single(rule => rule.Id == "own-account-folder").MinimumLength);
+            Assert.Equal(shell.Length, windows.Length);
+            Assert.Equal(new[] { "own-account-folder" }, Rules(scanner, windows));
+            Assert.Equal(new[] { "own-account-folder" }, Rules(scanner, shell));
+            Assert.Contains(scanner.ScanText(windows, "a test"), hit => hit.Hit.Rule.Id == "own-account-folder");
+
+            // A name is as long as itself; a private term of three letters is found alone on its line.
+            Assert.Equal(Account.Length, rules.Single(rule => rule.Id == "own-account-name").MinimumLength);
+            Assert.Equal("WORKBENCH-7Q".Length, rules.Single(rule => rule.Id == "own-computer-name").MinimumLength);
+            Assert.Equal(3, rules.Single(rule => rule.Id == "private-term").MinimumLength);
+            Assert.Contains(scanner.ScanText("zub", "a test"), hit => hit.Hit.Rule.Id == "private-term");
+        }
+
+        [Fact]
         public void SomeoneElsesAccountFolderStaysUnderTheGeneralRule()
         {
             TextScanner scanner = ScannerFor(Machine());
