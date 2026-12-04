@@ -12,7 +12,7 @@ Each item has a short name, and the round whose record holds the details.
 
 ## Departures from what sighted players see
 
-The rule is that narration mirrors the screen. These go beyond it or differ from it. Most were shipped with a note and no ruling; Q24 to Q34 were found later, in the game's own files.
+The rule is that narration mirrors the screen. These go beyond it or differ from it. Most were shipped with a note and no ruling; Q24 to Q37 were found later, in the game's own files.
 
 - **Q4.** A clan party's role row still speaks the role's effects. Since game version 1.5.7 the sighted row no longer shows them; they are on the candidate cards. [88]
 - **Q5.** An unassigned role reads "not assigned, Polmarc by default". The screen shows the party leader's portrait dimmed under a crown, without words. [88]
@@ -33,6 +33,9 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q32.** The appearance screen's words differ from the game's in three places. The seventh category is "Tattoo"; the game calls it "Markings". The buttons read "Randomize this category", "Randomize everything", "Reset this category" and "Reset everything"; the game's are "Randomize", "Randomize All", "Reset" and "Reset All". The screen is announced as "Appearance"; its title is "Character Customization". The style grids and color swatches have no words on screen, and the mod names them, as in "Hair style". Use the game's words, and keep the mod's names where the screen has none? [116]
 - **Q33.** The appearance screen shows two things the mod lacks: the Face category's "Skin Type" picker, and the "Change Clothing" button. The mod reads three things the screen hides: the gender where the game does not let it change; "Flip Hair", which no screen of game version 1.5.7 shows; and "Randomize everything" and "Reset everything" where only some categories are open. Follow the screen? [116]
 - **Q34.** The appearance screen's order. The eyebrow picker is read under Mouth, where the game's own number for it points; the screen shows it under Eyes. Within a category the screen shows the picker or the color first: the voice before Body's sliders, the teeth before Mouth's sliders, the color before the styles in Hair and Markings. The mod reads them last. Follow the screen? [116]
+- **Q35.** The clan screen's order, in four places. The Other tab lists the alleys before the supporters. A party's panel has Change leader on the portrait at the top, and the wage at the bottom; the mod reads the wage before the switches, and Change leader last. A workshop's panel has Manage Workshop beside the name, and the warehouse's three rows before the goods; the mod reads Manage last, and the warehouse after the goods. A fief's panel has the governor last, and the villages after the notables and the members. Follow the screen? [116]
+- **Q36.** A party's panel reads two things the screen of game version 1.5.7 does not show: a Members line naming the party's heroes, and the roles of a party whose only hero is its leader. The screen shows the roles only when a companion is in the party. Leave both out? [116]
+- **Q37.** The clan screen leaves out what the screen shows in four places. A fief's row shows its governor's portrait. A town's loyalty below the line where rebellion starts, and a workshop's capital below its low limit, are drawn in a warning colour; the capital's hover text then says the workshop is losing money. A workshop's panel shows how many inputs and outputs its warehouse holds. The supporters' panel has a title, as in "Influential Supporters (2)"; the mod reads the list row's "Influential (2)" there, with the group's total. Read them? [116]
 
 ## Wording that came from an either-or question
 
