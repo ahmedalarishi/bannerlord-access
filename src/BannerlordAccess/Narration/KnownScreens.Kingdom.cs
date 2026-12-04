@@ -662,6 +662,10 @@ namespace BannerlordAccess.Narration
                             return !ReflectionAccess.ReadProperty<bool>(item, "IsInCart", log)
                                 && !ReflectionAccess.ReadProperty<bool>(item, "IsEligible", log);
                         },
+                        // What the party's hover shows while the game finds it not
+                        // eligible, such as "Already in another army."; empty while it
+                        // is (ArmyManagementItemVM, read from the game's code, v1.5.7).
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(item, "_eligibilityReason", log),
                         item: () => item));
                 }
             }

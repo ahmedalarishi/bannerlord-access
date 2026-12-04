@@ -886,12 +886,17 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(KingdomTypes.ArmyManagement + "ArmyManagementItemVM")]
     internal sealed class FakeArmyParty
     {
+#pragma warning disable CS0414 // mirrors the real type: only the mod reads it, by reflection
+        private string? _eligibilityReason;
+#pragma warning restore CS0414
+
         public FakeArmyParty(string name, int strength, int cost, string distance)
         {
             NameText = name;
             Strength = strength;
             Cost = cost;
             DistanceText = distance;
+            _eligibilityReason = null;
         }
 
         public string NameText { get; set; }
@@ -914,6 +919,14 @@ namespace BannerlordAccess.Tests.Fakes
 
         [OnlyInTheFake]
         public int Runs { get; private set; }
+
+        /// <summary>As the game's eligibility check: the party cannot join, and its hover says why.</summary>
+        [OnlyInTheFake]
+        public void CannotJoin(string reason)
+        {
+            IsEligible = false;
+            _eligibilityReason = reason;
+        }
 
         public void ExecuteAction() => Runs++;
     }
