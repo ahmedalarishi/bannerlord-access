@@ -79,6 +79,7 @@ At the round's end, the code map's steps for a screen, the screen rules and the 
 - Army management first gave your own party the game's reason for a party that cannot join: the game's check holds one, but your party's card takes no hover and shows none. The row now says no reason.
 - The kingdom's fakes began the Policies tab on the policies you could propose, from a misreading of the game's code: the game's view model starts on the active policies. The pins, the manual, X2 and Q39 had followed the fake, and agreed with each other. A second reading of the code, and of the prefab, found it, and one commit mended them all. The mod's code reads the game's mode, and was right.
 - A commit message counted three long dashes where a count gave five. The commit was the newest and not yet pushed, and its message was corrected.
+- The comparison of the commits found the selection of a clan written twice, in the fakes of the Clans tab and of the gift popup. It now stands once, in a commit of its own.
 
 ## Pointers
 
