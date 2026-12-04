@@ -1,0 +1,436 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// The character sheet (round 116, step 4 of the plan): every row it speaks, in order, the
+    /// skill details behind Right, and what Space and Left and Right do. The fakes stand for
+    /// the game's own view models of v1.5.7 and carry their names; the contract test holds them
+    /// to the game. The sheet has been in the field since round 43; two of its lines still wait
+    /// for an ear (P7 of docs/FIELD-TESTS.md) and say so where they are pinned.
+    /// </summary>
+    public class CharacterSheetSourceTests
+    {
+        private const string Developer = "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.";
+
+        [StandsFor(Developer + "CharacterDeveloperVM")]
+        private sealed class FakeSheet
+        {
+            public FakeHero CurrentCharacter { get; set; } = new FakeHero();
+
+            public string CurrentCharacterNameText { get; set; } = "Polmarc";
+
+            public FakeSelector CharacterList { get; } = new FakeSelector();
+
+            public string SkillsText { get; set; } = "Skills";
+        }
+
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
+        private sealed class FakeSelector
+        {
+            public int SelectedIndex { get; set; }
+
+            public List<object> ItemList { get; } = new List<object> { new object() };
+
+            public void ExecuteSelectNextItem() => SelectedIndex = Math.Min(SelectedIndex + 1, ItemList.Count - 1);
+
+            public void ExecuteSelectPreviousItem() => SelectedIndex = Math.Max(SelectedIndex - 1, 0);
+        }
+
+        [StandsFor(Developer + "CharacterDeveloperHeroItemVM")]
+        private sealed class FakeHero
+        {
+            public string HeroNextLevelText { get; set; } = "Level 12";
+
+            public string LevelProgressText { get; set; } = "340/500";
+
+            public string FocusPointsText { get; set; } = "Focus points";
+
+            public int UnspentCharacterPoints { get; set; } = 3;
+
+            public int UnspentAttributePoints { get; set; } = 1;
+
+            public List<object> Attributes { get; } = new List<object>();
+
+            public List<object> Skills { get; } = new List<object>();
+
+            public List<object> CharacterStats { get; } = new List<object>();
+
+            public List<object> Traits { get; } = new List<object>();
+        }
+
+        [StandsFor(Developer + "CharacterAttributeItemVM")]
+        private sealed class FakeAttribute
+        {
+            public FakeAttribute(string name, string abbreviation, int value)
+            {
+                AttributeType = new FakeAttributeType(name, name + " is how strong you are.");
+                Name = abbreviation;
+                AttributeValue = value;
+            }
+
+            public FakeAttributeType? AttributeType { get; set; }
+
+            public string Name { get; }
+
+            public int AttributeValue { get; }
+
+            public bool CanAddPoint { get; set; }
+
+            public List<object> BoundSkills { get; } = new List<object>();
+
+            [OnlyInTheFake]
+            public int PointsAdded { get; private set; }
+
+            public void ExecuteAddAttributePoint() => PointsAdded++;
+        }
+
+        [StandsFor("TaleWorlds.Core.CharacterAttribute")]
+        private sealed class FakeAttributeType
+        {
+            public FakeAttributeType(string name, string description)
+            {
+                Name = name;
+                Description = description;
+            }
+
+            public string Name { get; }
+
+            public string Description { get; }
+        }
+
+        [StandsFor(Developer + "AttributeBoundSkillItemVM")]
+        private sealed class FakeBoundSkill
+        {
+            public FakeBoundSkill(string name)
+            {
+                Name = name;
+            }
+
+            public string Name { get; }
+        }
+
+        [StandsFor(Developer + "SkillVM")]
+        private sealed class FakeSkill
+        {
+            public FakeSkill(string name, int level, int focus)
+            {
+                NameText = name;
+                Level = level;
+                CurrentFocusLevel = focus;
+            }
+
+            public string NameText { get; }
+
+            public int Level { get; }
+
+            public int CurrentFocusLevel { get; }
+
+            public int NumOfUnopenedPerks { get; set; }
+
+            public bool CanAddFocus { get; set; }
+
+            public string DescriptionText { get; set; } = string.Empty;
+
+            public FakeSkillObject Skill { get; } = new FakeSkillObject();
+
+            public string AttributesText { get; set; } = string.Empty;
+
+            public string CurrentLearningRateText { get; set; } = string.Empty;
+
+            public string HowToLearnText { get; set; } = string.Empty;
+
+            public string HowToLearnTitle { get; set; } = "How to learn";
+
+            public List<object> SkillEffects { get; } = new List<object>();
+
+            public List<object> Perks { get; } = new List<object>();
+
+            [OnlyInTheFake]
+            public int FocusAdded { get; private set; }
+
+            public void ExecuteAddFocus() => FocusAdded++;
+        }
+
+        [StandsFor("TaleWorlds.Core.SkillObject")]
+        private sealed class FakeSkillObject
+        {
+            public List<object> Attributes { get; } = new List<object>();
+        }
+
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Generic.BindingListStringItem")]
+        private sealed class FakeEffect
+        {
+            public FakeEffect(string item)
+            {
+                Item = item;
+            }
+
+            public string Item { get; }
+        }
+
+        [StandsFor(Developer + "PerkVM")]
+        private sealed class FakePerk
+        {
+            public FakePerk(string name, int level, int state, string description = "")
+            {
+                Perk = new FakePerkObject(name, description);
+                Level = level;
+                PerkState = state;
+            }
+
+            public FakePerkObject? Perk { get; set; }
+
+            public string PerkId { get; set; } = string.Empty;
+
+            public int Level { get; }
+
+            public int PerkState { get; }
+
+            [OnlyInTheFake]
+            public int SelectionsStarted { get; private set; }
+
+            public void ExecuteStartSelection() => SelectionsStarted++;
+        }
+
+        [StandsFor("TaleWorlds.CampaignSystem.CharacterDevelopment.PerkObject")]
+        private sealed class FakePerkObject
+        {
+            public FakePerkObject(string name, string description)
+            {
+                Name = name;
+                Description = description;
+            }
+
+            public string Name { get; }
+
+            public string Description { get; }
+        }
+
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Generic.StringPairItemVM")]
+        private sealed class FakeStat
+        {
+            public FakeStat(string definition, string value)
+            {
+                Definition = definition;
+                Value = value;
+            }
+
+            public string Definition { get; }
+
+            public string Value { get; }
+        }
+
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaTraitItemVM")]
+        private sealed class FakeTrait
+        {
+            public FakeTrait(string id, int value)
+            {
+                TraitId = id;
+                Value = value;
+            }
+
+            public string TraitId { get; }
+
+            public int Value { get; }
+
+            public object? Hint { get; set; }
+        }
+
+        private readonly LogService _log = new LogService(new FakeLogSink());
+
+        /// <summary>One hero with an attribute, two skills, a stat of each kind and a trait.</summary>
+        private static (FakeSheet Sheet, FakeAttribute Vigor, FakeSkill OneHanded, FakeSkill Riding) Polmarc()
+        {
+            var sheet = new FakeSheet();
+            FakeHero hero = sheet.CurrentCharacter;
+
+            var vigor = new FakeAttribute("Vigor", "VIG", 4) { CanAddPoint = true };
+            vigor.BoundSkills.Add(new FakeBoundSkill("One Handed"));
+            vigor.BoundSkills.Add(new FakeBoundSkill("Two Handed"));
+            hero.Attributes.Add(vigor);
+
+            var oneHanded = new FakeSkill("One Handed", 45, 2) { NumOfUnopenedPerks = 1, CanAddFocus = true };
+            oneHanded.DescriptionText = "Mastery of fighting with one-handed weapons.";
+            oneHanded.Skill.Attributes.Add(new FakeAttributeType("Vigor", "unused"));
+            oneHanded.AttributesText = "VIG";
+            oneHanded.CurrentLearningRateText = "Learning rate: x1.20";
+            oneHanded.HowToLearnText = "Hit enemies with one-handed weapons.";
+            oneHanded.SkillEffects.Add(new FakeEffect("Damage: +4.5%"));
+            oneHanded.Perks.Add(new FakePerk("Deadly Purpose", 25, 1, "Increases damage."));
+            oneHanded.Perks.Add(new FakePerk("Wrapped Handles", 50, 0));
+            hero.Skills.Add(oneHanded);
+
+            var riding = new FakeSkill("Riding", 10, 0);
+            hero.Skills.Add(riding);
+
+            hero.CharacterStats.Add(new FakeStat("Surgeon", string.Empty));
+            hero.CharacterStats.Add(new FakeStat("Clan", "Polmarc's clan"));
+            hero.Traits.Add(new FakeTrait("Mercy", 1));
+            return (sheet, vigor, oneHanded, riding);
+        }
+
+        private static string[] Rows(ListSource source) => Enumerable.Range(0, source.Count()).Select(source.TextAt).ToArray();
+
+        // ---- what the sheet says ----
+
+        [Fact]
+        public void The_sheet_reads_the_hero_the_points_and_each_section_in_order()
+        {
+            ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, _log)!;
+
+            Assert.Equal(
+                new[]
+                {
+                    "Hero: Polmarc",
+                    "Level 12, 340/500",
+                    "Focus points: 3",
+                    "Attribute points: 1",
+                    "Attributes",
+                    "Vigor: 4, can increase, governs One Handed, Two Handed. Vigor is how strong you are.",
+                    "Skills",
+                    "One Handed 45, focus 2, 1 perk to choose, can add focus",
+                    "Riding 10, focus 0",
+                    "Character",
+
+                    // P7: a whole text in the definition, and no colon after it. Not yet confirmed by ear.
+                    "Surgeon",
+                    "Clan: Polmarc's clan",
+                    "Traits",
+                    "Mercy 1",
+                },
+                Rows(source));
+        }
+
+        [Fact]
+        public void The_section_rows_are_headings_and_a_skill_row_opens_a_submenu()
+        {
+            ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, _log)!;
+            RowMarks[] marks = Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
+
+            Assert.Equal(new[] { 4, 6, 9, 12 }, Enumerable.Range(0, marks.Length).Where(index => marks[index] == RowMarks.Heading).ToArray());
+            Assert.Equal(new[] { 7, 8 }, Enumerable.Range(0, marks.Length).Where(index => marks[index] == RowMarks.Submenu).ToArray());
+        }
+
+        [Fact]
+        public void A_hero_among_several_is_counted_and_Left_and_Right_switch_heroes()
+        {
+            FakeSheet sheet = Polmarc().Sheet;
+            sheet.CharacterList.ItemList.Add(new object());
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+
+            Assert.Equal("Hero: Polmarc, 1 of 2", source.TextAt(0));
+
+            sheet.CurrentCharacterNameText = "Gudra";
+            Assert.Equal("Hero: Gudra, 2 of 2", source.AdjustAt!(0, 1));
+            Assert.Equal(1, sheet.CharacterList.SelectedIndex);
+            Assert.Equal("Hero: Gudra, 1 of 2", source.AdjustAt!(0, -1));
+        }
+
+        [Fact]
+        public void Empty_traits_and_an_attribute_without_its_full_name_still_read()
+        {
+            (FakeSheet sheet, FakeAttribute vigor, _, _) = Polmarc();
+            sheet.CurrentCharacter.Traits.Clear();
+            vigor.AttributeType = null;
+            vigor.CanAddPoint = false;
+            sheet.SkillsText = string.Empty;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+            string[] rows = Rows(source);
+
+            Assert.Equal("VIG: 4, governs One Handed, Two Handed", rows[5]);
+            Assert.Equal("Skills", rows[6]);
+            Assert.Equal("Traits, none", rows.Last());
+        }
+
+        // ---- a skill's details ----
+
+        [Fact]
+        public void Right_on_a_skill_opens_its_details_and_perks_and_Left_goes_back()
+        {
+            ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, _log)!;
+
+            Assert.Equal("One Handed. 2 perks. Left goes back.", source.AdjustAt!(7, 1));
+            Assert.Equal(
+                new[]
+                {
+                    "One Handed 45, focus 2, 1 perk to choose, can add focus",
+                    "Mastery of fighting with one-handed weapons.",
+
+                    // P7: the attribute by its full name. Not yet confirmed by ear.
+                    "Governed by Vigor",
+                    "Learning rate: x1.20",
+                    "How to learn: Hit enemies with one-handed weapons.",
+                    "Damage: +4.5%",
+                    "Perks",
+                    "Deadly Purpose, at 25, ready to choose. Increases damage.",
+                    "Wrapped Handles, at 50, locked",
+                },
+                Rows(source));
+
+            Assert.Equal("Skills.", source.AdjustAt!(0, -1));
+            Assert.Equal("Hero: Polmarc", source.TextAt(0));
+        }
+
+        [Fact]
+        public void A_skill_without_perks_or_attribute_names_says_so_in_its_details()
+        {
+            (FakeSheet sheet, _, _, FakeSkill riding) = Polmarc();
+            riding.AttributesText = "END";
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+
+            Assert.Equal("Riding. 0 perks. Left goes back.", source.AdjustAt!(8, 1));
+            Assert.Equal(new[] { "Riding 10, focus 0", "Governed by END", "Perks, none" }, Rows(source));
+        }
+
+        [Fact]
+        public void A_perk_without_its_name_reads_its_id_without_the_path()
+        {
+            (FakeSheet sheet, _, FakeSkill oneHanded, _) = Polmarc();
+            var perk = (FakePerk)oneHanded.Perks[1];
+            perk.Perk = null;
+            perk.PerkId = "SPPerks\\OneHandedWrappedHandles";
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+            source.AdjustAt!(7, 1);
+
+            Assert.Equal("One Handed Wrapped Handles, at 50, locked", Rows(source).Last());
+        }
+
+        // ---- what Space does ----
+
+        [Fact]
+        public void Space_spends_a_point_only_where_the_game_allows_one()
+        {
+            (FakeSheet sheet, FakeAttribute vigor, FakeSkill oneHanded, FakeSkill riding) = Polmarc();
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+
+            source.ActivateAt(5);
+            source.ActivateAt(7);
+            source.ActivateAt(8);
+
+            Assert.Equal(1, vigor.PointsAdded);
+            Assert.Equal(1, oneHanded.FocusAdded);
+            Assert.Equal(0, riding.FocusAdded);
+        }
+
+        [Fact]
+        public void Space_opens_the_games_chooser_only_for_a_perk_that_is_ready_to_choose()
+        {
+            (FakeSheet sheet, _, FakeSkill oneHanded, _) = Polmarc();
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+            source.AdjustAt!(7, 1);
+
+            source.ActivateAt(7);
+            source.ActivateAt(8);
+
+            Assert.Equal(1, ((FakePerk)oneHanded.Perks[0]).SelectionsStarted);
+            Assert.Equal(0, ((FakePerk)oneHanded.Perks[1]).SelectionsStarted);
+        }
+    }
+}

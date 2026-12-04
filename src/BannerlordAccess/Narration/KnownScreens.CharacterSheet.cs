@@ -59,7 +59,7 @@ namespace BannerlordAccess.Narration
         /// it opens the game's own chooser (the ActivationPopup mechanic, IsActive
         /// probe). All reads live per call.
         /// </summary>
-        private static ListSource? CreateCharacterSheetSource(object viewModel, Services.LogService log)
+        internal static ListSource? CreateCharacterSheetSource(object viewModel, Services.LogService log)
         {
             object? drilledSkill = null;
 

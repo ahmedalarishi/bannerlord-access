@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using BannerlordAccess.Tests.Fakes;
+using BannerlordAccess.Tests.Repository;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// Every fake that stands for a game type carries only names that type has (round 116).
+    /// This is how a hand-built screen's names are checked exactly: its tests run the builder
+    /// over the fakes, and the fakes are held to the game here. The samples planted below
+    /// stand for real types with names those types lack; the real check leaves them out.
+    /// </summary>
+    public sealed class FakeContractTests : IDisposable
+    {
+        private readonly GameMetadata _game = new GameMetadata();
+
+        public void Dispose() => _game.Dispose();
+
+        private Type? FindGameType(string fullName)
+        {
+            return _game.Assemblies.Select(assembly => assembly.GetType(fullName)).FirstOrDefault(type => type != null);
+        }
+
+        // ---- the real fakes ----
+
+        [Fact]
+        public void Every_fake_of_a_game_type_carries_only_names_the_type_has()
+        {
+            List<Type> fakes = typeof(StandsForAttribute).Assembly.GetTypes()
+                .Where(type => type.GetCustomAttribute<StandsForAttribute>() != null && type.DeclaringType != typeof(FakeContractTests))
+                .ToList();
+
+            // A moved attribute must not pass as "every fake is fine".
+            Assert.True(fakes.Count >= 13, $"Only {fakes.Count} fakes that stand for a game type were found.");
+
+            Problems.AssertNone(fakes.SelectMany(fake => FakeContract.ProblemsOf(fake, FindGameType)));
+        }
+
+        // ---- the check can fail ----
+
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.SkillVM")]
+        private sealed class PlantedSkill
+        {
+            public int Level { get; set; }
+
+            public string NoSuchMemberOnSkills { get; set; } = string.Empty;
+
+            [OnlyInTheFake]
+            public int Counted { get; set; }
+
+            public void ExecuteAddFocus()
+            {
+            }
+
+            public void NoSuchMethodOnSkills()
+            {
+            }
+        }
+
+        [StandsFor("TaleWorlds.CampaignSystem.CharacterDevelopment.PerkObject")]
+        private sealed class PlantedPerkObject
+        {
+            /// <summary>Declared on a base type of the game's, not on the type itself.</summary>
+            public string StringId { get; set; } = string.Empty;
+        }
+
+        [StandsFor("TaleWorlds.NoSuchNamespace.NoSuchViewModel")]
+        private sealed class PlantedNowhere
+        {
+            public int Anything { get; set; }
+        }
+
+        [Fact]
+        public void A_name_the_game_type_lacks_is_named_and_one_it_has_is_not()
+        {
+            IReadOnlyList<string> problems = FakeContract.ProblemsOf(typeof(PlantedSkill), FindGameType);
+
+            Assert.Equal(2, problems.Count);
+            Assert.Contains(problems, problem => problem.Contains("NoSuchMemberOnSkills"));
+            Assert.Contains(problems, problem => problem.Contains("NoSuchMethodOnSkills"));
+        }
+
+        [Fact]
+        public void A_name_from_a_base_type_of_the_game_counts()
+        {
+            Assert.Empty(FakeContract.ProblemsOf(typeof(PlantedPerkObject), FindGameType));
+        }
+
+        [Fact]
+        public void A_game_type_that_is_not_there_is_named()
+        {
+            string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedNowhere), FindGameType));
+
+            Assert.Contains("TaleWorlds.NoSuchNamespace.NoSuchViewModel", problem);
+        }
+    }
+}
