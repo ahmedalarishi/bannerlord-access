@@ -89,6 +89,7 @@ namespace BannerlordAccess
                 _fileSink = FileLogSink.TryCreate(Path.Combine(moduleRoot, "Logs"));
                 Log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
                 Log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
+                LogBuild();
 
                 // The settings file first: it decides the behaviors a player can switch.
                 // Two things are read once here and hold until the game closes: the board
@@ -332,6 +333,25 @@ namespace BannerlordAccess
         /// name instead (user request, round 82). Re-applied on every return to the
         /// main menu in case the window was recreated.
         /// </summary>
+        /// <summary>
+        /// Which build this is (round 115): a report from the game is held against the build
+        /// it was made with. <see cref="BuildName"/> puts the name together.
+        /// </summary>
+        private static void LogBuild()
+        {
+            try
+            {
+                System.Reflection.Assembly assembly = typeof(SubModule).Assembly;
+                string? version = (Attribute.GetCustomAttribute(assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute))
+                    as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion;
+                Log.Info("Build: " + BuildName.Of(version, File.GetLastWriteTime(assembly.Location)) + ".");
+            }
+            catch (Exception exception)
+            {
+                Log.Error("The build could not be named.", exception);
+            }
+        }
+
         private static void SetPlainWindowTitle()
         {
             try

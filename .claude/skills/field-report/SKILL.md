@@ -11,7 +11,7 @@ Copy the two logs into the session's scratch folder, never into the repository: 
 
 ## Then
 
-1. Read the log's first lines: the runtime, and when the session started. The log does not name its build yet; that is a repair in step 2 of `docs/PLAN-2026-12.md`. Until then, tell the build from the session's time against the time of the last deploy: the file time of `BannerlordAccess.dll` under `Modules\BannerlordAccess\bin\Win64_Shipping_Client` in the game's folder. A note written from memory may be about an older build than the newest.
+1. Read the log's first lines: when the session started, the build, and the runtime. The line "Build:" names the version, the commit and when the library was built. A deploy made in the middle of a round carries changes that no commit has yet: its line names the commit before them, and its time tells it apart. A note written from memory may be about an older build than the newest.
 2. Count the warnings and errors. A clean session has none.
 3. For each note, find its moment in the log. A report from the game is usually right: when a note and the code disagree, look for the fault in the code first.
 4. Find the cause before changing anything. A cause that lies in the game is read from the game's own code: the skill `game-research`.
@@ -23,6 +23,10 @@ Copy the two logs into the session's scratch folder, never into the repository: 
 ## Lines worth knowing in the log
 
 Every one of these is written by the mod. The words in angle brackets change.
+
+Which build:
+
+- `Build: <version>, commit <commit>, built <date and time>.`: the build that wrote this log.
 
 What was said and done:
 

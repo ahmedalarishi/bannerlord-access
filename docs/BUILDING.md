@@ -405,7 +405,9 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
 ## Logs and troubleshooting
 
 Everything logs to `<game>\Modules\BannerlordAccess\Logs\BannerlordAccess.log`, a fresh file
-per session; the previous session is kept as `BannerlordAccess.prev.log`. Speech
+per session; the previous session is kept as `BannerlordAccess.prev.log`. Its first lines name
+the build ("Build:", with the version, the commit and when the library was built) and the
+runtime the game runs the mod on ("Runtime:"). Speech
 initialization, Harmony patching, every screen attaching and detaching, every spoken line and
 every failure are recorded. Silence at the menu: read the log. No log file at all: the module
 did not load (check the Harmony subscription and the run script's warnings). If the game's
