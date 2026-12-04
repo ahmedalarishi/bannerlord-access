@@ -115,28 +115,6 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// A kingdom at peace reads its agreements as the screen shows them: each an icon named
-        /// on hover, "Trade Agreement" or "Alliance", with the game's "Expires in 12 days." beside
-        /// it, the trade agreement first (read from the game's code and the screen's prefab,
-        /// v1.5.7). The mod's own "until" before the game's text read "alliance until Expires in
-        /// 30 days.".
-        /// </summary>
-        [Fact]
-        public void AKingdomAtPeaceReadsItsAgreementsInTheGamesWords()
-        {
-            _kingdom.SetSelectedCategory(4);
-            FakeKingdomTruce truce = _kingdom.Diplomacy.AddTruce("Sturgia");
-            truce.HasAlliance = true;
-            truce.AllianceEndTimeStr = "Expires in 30 days.";
-            truce.HasTradeAgreement = true;
-            truce.TradeAgreementEndTimeStr = "Expires in 12 days.";
-
-            Assert.Equal(
-                "Sturgia, Trade Agreement: Expires in 12 days., Alliance: Expires in 30 days., selected",
-                Spoken(Source())[4]);
-        }
-
-        /// <summary>
         /// The leader row and the war strategy row join the game's label and its value through
         /// the shared joiner, as every screen does: a label that arrives ending in a colon, as
         /// the game's labels do on other screens, still gives one colon.
@@ -146,7 +124,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _kingdom.LeaderText = "Leader:";
             _kingdom.SetSelectedCategory(4);
-            _kingdom.Diplomacy.AddWar("Battania", "For 32 days", 3, 420, 380);
+            _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days").IsBehaviorSelectionEnabled = true;
             _kingdom.Diplomacy.BehaviorSelectionTitle = "War Strategy:";
 
             string[] spoken = Spoken(Source());
@@ -756,19 +734,31 @@ namespace BannerlordAccess.Tests.Narration
         // ---- Diplomacy ----
 
         /// <summary>
-        /// The Diplomacy tab reads the wars and the kingdoms at peace, each under its heading with
-        /// the count, then the war strategy of the selected war and the proposals on the selected
-        /// kingdom, with their costs. Q41 holds the war score, a number the screen does not show,
-        /// the casualties, which the screen shows as bars, and the tribute, which the screen
-        /// shows under the kingdom that pays. Q42 holds the days and the tribute in every row.
+        /// The Diplomacy tab reads its two lists, each under its heading with its count, and each
+        /// row as the screen's row shows it: a war its enemy's name; a kingdom at peace its name,
+        /// then its icons by the names their hovers give (WarTuple and TruceTuple, read from the
+        /// screen's prefabs, v1.5.7). The war and peace icons on every row say what the list's
+        /// heading says. Then the selected kingdom's panel, as rows of its own in the screen's
+        /// order: the title; your kingdom and the other on either side of it, each with its
+        /// leader and its clans, the war's days between them; under it the war strategy on the
+        /// left and the other kingdom's other wars on the right; the bars, each with the number
+        /// at either end; the two toggles beside them; then the proposals (DiplomacyPanel,
+        /// v1.5.7). The owner's answers to Q42 and Q41: no war score, which the screen does not
+        /// show, and the casualties as the numbers at the ends of their bar.
         /// </summary>
         [Fact]
-        public void TheDiplomacyTabReadsTheWarsAndThePeace_ThenTheStrategyAndTheProposals()
+        public void TheDiplomacyTabReadsItsRows_ThenTheSelectedWarsPanel()
         {
             _kingdom.SetSelectedCategory(4);
-            _kingdom.Diplomacy.AddWar("Battania", "For 32 days", 3, 420, 380).IsBehaviorSelectionEnabled = true;
-            _kingdom.Diplomacy.AddTruce("Sturgia").Faction2TributeText =
-                "Paying 50<img src=\"General\\Icons\\Coin@2x\" extend=\"8\"> per day, 20 days remaining.";
+            FakeKingdomWar war = _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days");
+            war.IsBehaviorSelectionEnabled = true;
+            war.Faction1OwnedClans.Add(new FakeDiplomacyFaction("dey Meroc"));
+            war.Faction1OwnedClans.Add(new FakeDiplomacyFaction("dey Tervagne"));
+            war.Faction2OwnedClans.Add(new FakeDiplomacyFaction("fen Derngil"));
+            war.Faction2OtherWars.Add(new FakeDiplomacyFaction("Sturgia"));
+            war.Stats.Add(new FakeWarStat("Total Strength", 5200, 4100));
+            war.Stats.Add(new FakeWarStat("Casualties Inflicted", 380, 420));
+            _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad").TributePaid = 50;
             _kingdom.Diplomacy.Actions.Add(new FakeDiplomacyAction("Propose", "Consider making peace (Low support)", 150));
             ListSource source = Source();
 
@@ -778,38 +768,172 @@ namespace BannerlordAccess.Tests.Narration
                     "Diplomacy tab, 5 of 5",
                     "Leader: Derthert",
                     "At War (1)",
-                    "Vlandia vs Battania, For 32 days, war score 3, casualties: yours 420, theirs 380, selected",
+                    "Battania, selected",
                     "At Peace (1)",
-                    "Sturgia, Paying 50 per day, 20 days remaining.",
+                    "Sturgia, Receiving Tribute from Vlandia",
+                    "Vlandia, At War, Battania",
+                    "Vlandia, leader Derthert",
+                    "Clans: dey Meroc, dey Tervagne",
+                    "For 32 days",
+                    "Battania, leader Caladog",
+                    "Clans: fen Derngil",
                     "War Strategy: Balanced, 1 of 3",
+                    "Battania, At War: Sturgia",
+                    "Total Strength: Vlandia 5200, Battania 4100",
+                    "Casualties Inflicted: Vlandia 380, Battania 420",
+                    "Show kingdom comparison bars, selected",
+                    "Show recent events in this war",
                     "Propose, Consider making peace (Low support), costs 150 influence",
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
                 Spoken(source));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(2));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(4));
+            Assert.Equal(new[] { RowMarks.Heading, RowMarks.Heading, RowMarks.Heading }, new[] { 2, 4, 6 }.Select(source.MarksAt!));
+            Assert.Equal(
+                Enumerable.Repeat("No action here.", 8),
+                new[] { 7, 8, 9, 10, 11, 13, 14, 15 }.Select(source.ActivationRefusalAt!));
+        }
+
+        /// <summary>
+        /// A kingdom at peace reads its row's icons by their hovers' names, in the row's order:
+        /// the tribute, by who pays it, then the trade agreement and the alliance. Its panel reads
+        /// the tribute under the kingdom that pays it, each agreement with the game's "Expires in
+        /// 12 days." beside it, and the bars (read from the screen's prefabs and the game's code,
+        /// v1.5.7). The owner's answers to Q42 and Q41.
+        /// </summary>
+        [Fact]
+        public void AKingdomAtPeaceReadsItsRowsIcons_ThenItsPanel()
+        {
+            _kingdom.SetSelectedCategory(4);
+            FakeKingdomTruce truce = _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad");
+            truce.TributePaid = 50;
+            truce.Faction1TributeText = "Paying 50 per day, 20 days remaining.";
+            truce.HasTradeAgreement = true;
+            truce.TradeAgreementEndTimeStr = "Expires in 12 days.";
+            truce.HasAlliance = true;
+            truce.AllianceEndTimeStr = "Expires in 30 days.";
+            truce.Stats.Add(new FakeWarStat("Tribute Received", 0, 1000));
+
+            Assert.Equal(
+                new[]
+                {
+                    "Sturgia, Receiving Tribute from Vlandia, Trade Agreement, Alliance, selected",
+                    "Vlandia, At Peace, Sturgia",
+                    "Vlandia, leader Derthert, Paying 50 per day, 20 days remaining.",
+                    "Sturgia, leader Raganvad",
+                    "Trade Agreement: Expires in 12 days.",
+                    "Alliance: Expires in 30 days.",
+                    "Tribute Received: Vlandia 0, Sturgia 1000",
+                    "Leave Kingdom",
+                },
+                Spoken(Source()).Skip(4).Take(8));
+        }
+
+        /// <summary>
+        /// Where the other kingdom pays the tribute, its row's icon says so, and the panel reads
+        /// the tribute under that kingdom, where the screen shows it (Q41).
+        /// </summary>
+        [Fact]
+        public void ATributeTheOtherKingdomPaysIsReadUnderIt()
+        {
+            _kingdom.SetSelectedCategory(4);
+            FakeKingdomTruce truce = _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad");
+            truce.TributePaid = -50;
+            truce.Faction2TributeText = "Paying 50 per day, 20 days remaining.";
+
+            Assert.Equal(
+                new[]
+                {
+                    "Sturgia, Paying Tribute to Vlandia, selected",
+                    "Vlandia, At Peace, Sturgia",
+                    "Vlandia, leader Derthert",
+                    "Sturgia, leader Raganvad, Paying 50 per day, 20 days remaining.",
+                },
+                Spoken(Source()).Skip(4).Take(4));
+        }
+
+        /// <summary>
+        /// Under the title on the right, the screen lists the other kingdom's other trade
+        /// agreements, wars and alliances, each under its icon, each kingdom a banner named on
+        /// hover, each list only while it has any (DiplomacyPanel and KingdomDiplomacyItemVM,
+        /// read from the screen's prefab and the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheOtherKingdomsOtherAgreementsAndWarsAreReadByTheirIconsNames()
+        {
+            _kingdom.SetSelectedCategory(4);
+            FakeKingdomWar war = _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days");
+            war.Faction2OtherTradeAgreements.Add(new FakeDiplomacyFaction("Aserai"));
+            war.Faction2OtherWars.Add(new FakeDiplomacyFaction("Sturgia"));
+            war.Faction2OtherWars.Add(new FakeDiplomacyFaction("Khuzait Khanate"));
+            war.Faction2OtherAlliances.Add(new FakeDiplomacyFaction("Western Empire"));
+
+            Assert.Equal(
+                new[]
+                {
+                    "Battania, Trade Agreement: Aserai",
+                    "Battania, At War: Sturgia, Khuzait Khanate",
+                    "Battania, Alliance: Western Empire",
+                },
+                Spoken(Source()).Skip(9).Take(3));
+        }
+
+        /// <summary>
+        /// The second toggle shows the war's recent events in place of the bars, each with when
+        /// it happened; the first brings the bars back (DiplomacyPanel and KingdomDiplomacyVM,
+        /// read from the screen's prefab and the game's code, v1.5.7). The choice stays while
+        /// another kingdom is browsed: a kingdom at peace has no war log, so its panel then
+        /// shows neither the log nor the bars, as the screen's does.
+        /// </summary>
+        [Fact]
+        public void TheTogglesSwitchBetweenTheBarsAndTheWarsRecentEvents()
+        {
+            _kingdom.SetSelectedCategory(4);
+            FakeKingdomWar war = _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days");
+            war.Stats.Add(new FakeWarStat("Casualties Inflicted", 380, 420));
+            war.WarLog.Add(new FakeWarLogEntry("Battania captured Sargot.", "Summer 3, 1085"));
+            _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad").Stats.Add(new FakeWarStat("Tribute Received", 0, 1000));
+            ListSource source = Source();
+
+            source.ActivateAt(12);
+
+            Assert.Equal(
+                new[]
+                {
+                    "Battania captured Sargot, Summer 3, 1085",
+                    "Show kingdom comparison bars",
+                    "Show recent events in this war, selected",
+                },
+                Spoken(source).Skip(10).Take(3));
+
+            source.ActivateAt(11);
+            Assert.Equal("Casualties Inflicted: Vlandia 380, Battania 420", Spoken(source)[10]);
+
+            source.ActivateAt(12);
+            Focus(source, 5);
+            Assert.DoesNotContain(Spoken(source), line => line.StartsWith("Tribute Received", StringComparison.Ordinal));
         }
 
         /// <summary>
         /// The war strategy goes round the game's three both ways, through the game's own
-        /// selector; it is greyed out where the game lets only the ruler set it.
+        /// selector. The screen shows it only where the game lets you set it, which only the
+        /// ruler may (DiplomacyPanel and KingdomWarItemVM, read from the screen's prefab and the
+        /// game's code, v1.5.7): elsewhere the row is not there.
         /// </summary>
         [Fact]
-        public void TheWarStrategyGoesRoundBothWays_AndOnlyTheRulerSetsIt()
+        public void TheWarStrategyGoesRoundBothWays_AndShowsOnlyWhereTheRulerMaySetIt()
         {
             _kingdom.SetSelectedCategory(4);
-            FakeKingdomWar war = _kingdom.Diplomacy.AddWar("Battania", "For 32 days", 3, 420, 380);
+            FakeKingdomWar war = _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days");
             war.IsBehaviorSelectionEnabled = true;
             ListSource source = Source();
 
-            Assert.Equal("Defensive", source.AdjustAt!(5, 1));
-            Assert.Equal("Balanced", source.AdjustAt!(5, -1));
-            Assert.Equal("Offensive", source.AdjustAt!(5, -1));
-            Assert.Equal("War Strategy: Offensive, 3 of 3", Spoken(source)[5]);
-            Assert.False(source.IsDisabledAt(5));
+            Assert.Equal("Defensive", source.AdjustAt!(9, 1));
+            Assert.Equal("Balanced", source.AdjustAt!(9, -1));
+            Assert.Equal("Offensive", source.AdjustAt!(9, -1));
+            Assert.Equal("War Strategy: Offensive, 3 of 3", Spoken(source)[9]);
             war.IsBehaviorSelectionEnabled = false;
-            Assert.True(source.IsDisabledAt(5));
+            Assert.DoesNotContain(Spoken(source), line => line.StartsWith("War Strategy", StringComparison.Ordinal));
         }
 
         /// <summary>A kingdom at peace, once browsed, has no war strategy: the row goes, as on the screen.</summary>
@@ -817,9 +941,10 @@ namespace BannerlordAccess.Tests.Narration
         public void BrowsingAKingdomAtPeaceTakesTheWarStrategyAway()
         {
             _kingdom.SetSelectedCategory(4);
-            _kingdom.Diplomacy.AddWar("Battania", "For 32 days", 3, 420, 380);
-            _kingdom.Diplomacy.AddTruce("Sturgia");
+            _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days").IsBehaviorSelectionEnabled = true;
+            _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad");
             ListSource source = Source();
+            Assert.Contains(Spoken(source), line => line.StartsWith("War Strategy", StringComparison.Ordinal));
 
             Focus(source, 5);
 
@@ -832,7 +957,7 @@ namespace BannerlordAccess.Tests.Narration
         public void AProposalActs_AndSaysTheGamesReasonWhenGreyedOut()
         {
             _kingdom.SetSelectedCategory(4);
-            _kingdom.Diplomacy.AddTruce("Sturgia");
+            _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad");
             var peace = new FakeDiplomacyAction("Propose", "Consider declaring war (Low support)", 0);
             var alliance = new FakeDiplomacyAction("Propose", "Consider an alliance (Low support)", 200) { IsEnabled = false };
             alliance.Hint.HintText = "You don't have enough influence.";
@@ -840,12 +965,12 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Diplomacy.Actions.Add(alliance);
             ListSource source = Source();
 
-            source.ActivateAt(5);
+            source.ActivateAt(8);
 
-            Assert.Equal("Propose, Consider declaring war (Low support)", Spoken(source)[5]);
+            Assert.Equal("Propose, Consider declaring war (Low support)", Spoken(source)[8]);
             Assert.Equal(1, peace.Runs);
-            Assert.True(source.IsDisabledAt(6));
-            Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(6));
+            Assert.True(source.IsDisabledAt(9));
+            Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(9));
         }
 
         // ---- the kingdom's own two buttons ----

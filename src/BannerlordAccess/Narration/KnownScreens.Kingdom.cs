@@ -449,32 +449,17 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
+                // The rows as the screen's two lists show them (WarTuple and TruceTuple, read
+                // from the screen's prefabs, v1.5.7): a war its enemy's name; a kingdom at peace
+                // its name, then its icons by the names their hovers give: the tribute by who
+                // pays it, the trade agreement, the alliance. The war and peace icons on every
+                // row say what the list's heading says. The owner's answer to Q42; the war
+                // score, which the screen does not show, is gone (Q41).
                 rows.Add(CountedHeading(tab, "PlayerWarsText", "NumOfPlayerWarsText"));
                 foreach (object war in ReflectionAccess.ReadList(tab, "PlayerWars", log))
                 {
                     object item = war;
-                    rows.Add(new PanelRow(
-                        text: () =>
-                        {
-                            string name = Text(item, "WarName");
-                            var parts = new List<string>
-                            {
-                                name.Length > 0 ? name : $"War with {Text(item, "Faction2Name")}",
-                            };
-                            AddPart(parts, Text(item, "NumberOfDaysSinceWarBegan"));
-                            parts.Add($"war score {Int(item, "Score")}");
-                            parts.Add($"casualties: yours {Int(item, "CasualtiesOfFaction1")}, "
-                                + $"theirs {Int(item, "CasualtiesOfFaction2")}");
-                            AddPart(parts, Text(item, "Faction1TributeText"));
-                            AddPart(parts, Text(item, "Faction2TributeText"));
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
-                            {
-                                parts.Add("selected");
-                            }
-
-                            return Join(parts);
-                        },
-                        item: () => item));
+                    rows.Add(new PanelRow(text: () => KingdomRow(item, new List<string>()), item: () => item));
                 }
 
                 rows.Add(CountedHeading(tab, "PlayerTrucesText", "NumOfPlayerTrucesText"));
@@ -484,31 +469,24 @@ namespace BannerlordAccess.Narration
                     rows.Add(new PanelRow(
                         text: () =>
                         {
-                            var parts = new List<string> { Text(item, "Faction2Name") };
-                            AddPart(parts, Text(item, "Faction1TributeText"));
-                            AddPart(parts, Text(item, "Faction2TributeText"));
-                            // Each agreement is an icon on the screen, named on hover, with
-                            // the game's "Expires in 30 days." beside it; the trade agreement
-                            // comes first (KingdomTruceItemVM and KingdomDiplomacyVM, read from
-                            // the game's code and the screen's prefab, v1.5.7).
+                            var icons = new List<string>();
+                            int tribute = Int(item, "TributePaid");
+                            if (tribute != 0)
+                            {
+                                AddPart(icons, Text(tab, tribute > 0 ? "ReceivingTributeHint.HintText" : "PayingTributeHint.HintText"));
+                            }
+
                             if (ReflectionAccess.ReadProperty<bool>(item, "HasTradeAgreement", log))
                             {
-                                AddPart(parts, Services.LabelValue.Join(
-                                    Text(tab, "TradeAgreementHint.HintText"), Text(item, "TradeAgreementEndTimeStr")));
+                                AddPart(icons, Text(tab, "TradeAgreementHint.HintText"));
                             }
 
                             if (ReflectionAccess.ReadProperty<bool>(item, "HasAlliance", log))
                             {
-                                AddPart(parts, Services.LabelValue.Join(
-                                    Text(tab, "AllianceHint.HintText"), Text(item, "AllianceEndTimeStr")));
+                                AddPart(icons, Text(tab, "AllianceHint.HintText"));
                             }
 
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
-                            {
-                                parts.Add("selected");
-                            }
-
-                            return Join(parts);
+                            return KingdomRow(item, icons);
                         },
                         item: () => item));
                 }
@@ -516,12 +494,50 @@ namespace BannerlordAccess.Narration
                 AddSelectedPanel(rows, tab, () => AddDiplomacyPanel(rows, tab));
             }
 
-            // The selected kingdom's panel: the war strategy of a war, then the proposals.
+            // A kingdom's row on the Diplomacy tab: its name, what its icons say, and whether
+            // it is selected.
+            string KingdomRow(object item, List<string> icons)
+            {
+                var parts = new List<string> { Text(item, "Faction2Name") };
+                parts.AddRange(icons);
+                if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
+                {
+                    parts.Add("selected");
+                }
+
+                return Join(parts);
+            }
+
+            // The selected kingdom's panel, in the screen's order (DiplomacyPanel, read from
+            // the screen's prefab, v1.5.7): the title; your kingdom and the other on either
+            // side of it, the war's days between them; under it the war strategy on the left,
+            // the agreements in the middle, the other kingdom's other wars and agreements on the
+            // right; the bars or the war's recent events, with the two toggles beside them;
+            // then the proposals. The owner's answers to Q42 and Q41.
             void AddDiplomacyPanel(List<PanelRow> rows, object tab)
             {
-                // War strategy (ruler-only writes; the game gates internally): a selector
-                // row shown while the selected diplomacy item is a war.
-                if (ReflectionAccess.ReadProperty<bool>(tab, "IsWar", log))
+                const string Item = "CurrentSelectedDiplomacyItem.";
+                bool isWar = ReflectionAccess.ReadProperty<bool>(tab, "IsWar", log);
+
+                // The title: the two kingdoms on either side of the war or the peace icon,
+                // named by its hover.
+                rows.Add(PanelTitle(() => Join(new List<string>
+                {
+                    Text(tab, Item + "Faction1Name"),
+                    Text(tab, isWar ? "WarHint.HintText" : "PeaceHint.HintText"),
+                    Text(tab, Item + "Faction2Name"),
+                })));
+                AddDiplomacySide(rows, tab, "Faction1Name", "Faction1Leader.NameText", "Faction1TributeText", "Faction1OwnedClans");
+                if (isWar)
+                {
+                    AddLine(rows, tab, Item + "NumberOfDaysSinceWarBegan");
+                }
+
+                AddDiplomacySide(rows, tab, "Faction2Name", "Faction2Leader.NameText", "Faction2TributeText", "Faction2OwnedClans");
+
+                // War strategy (ruler-only writes): the screen shows the selector only where the
+                // game lets you set it, on a war.
+                if (isWar && ReflectionAccess.ReadProperty<bool>(tab, Item + "IsBehaviorSelectionEnabled", log))
                 {
                     rows.Add(new PanelRow(
                         text: () =>
@@ -540,9 +556,74 @@ namespace BannerlordAccess.Narration
                             ReflectionAccess.InvokeParameterlessMethod(
                                 selector, direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem", log);
                             return $"{Text(selector, "SelectedItem.StringItem")}";
-                        },
-                        disabled: () => !ReflectionAccess.ReadProperty<bool>(
-                            tab, "CurrentSelectedDiplomacyItem.IsBehaviorSelectionEnabled", log)));
+                        }));
+                }
+
+                // The agreements, each icon named by its hover with the game's "Expires in 12
+                // days." beside it; a war has none.
+                if (!isWar)
+                {
+                    foreach ((string flag, string hint, string endTime) in new[]
+                    {
+                        ("HasTradeAgreement", "TradeAgreementHint.HintText", "TradeAgreementEndTimeStr"),
+                        ("HasAlliance", "AllianceHint.HintText", "AllianceEndTimeStr"),
+                    })
+                    {
+                        if (ReflectionAccess.ReadProperty<bool>(tab, Item + flag, log))
+                        {
+                            rows.Add(InfoRow(() => Services.LabelValue.Join(Text(tab, hint), Text(tab, Item + endTime))));
+                        }
+                    }
+                }
+
+                // The other kingdom's other trade agreements, wars and alliances, each list
+                // under its icon and shown while it has any, each kingdom a banner named on hover.
+                foreach ((string flag, string hint, string list) in new[]
+                {
+                    ("IsFaction2OtherTradeAgreementsVisible", "TradeAgreementHint.HintText", "Faction2OtherTradeAgreements"),
+                    ("IsFaction2OtherWarsVisible", "WarHint.HintText", "Faction2OtherWars"),
+                    ("IsFaction2OtherAlliancesVisible", "AllianceHint.HintText", "Faction2OtherAlliances"),
+                })
+                {
+                    if (ReflectionAccess.ReadProperty<bool>(tab, Item + flag, log))
+                    {
+                        rows.Add(InfoRow(() => $"{Text(tab, Item + "Faction2Name")}, " + Services.LabelValue.Join(
+                            Text(tab, hint), ClanNames(tab, Item + list, "Hint.HintText", log))));
+                    }
+                }
+
+                // The bars, each with the number at either end, by the side it stands on; or,
+                // once chosen, the war's recent events in their place. A kingdom at peace has no
+                // war log, so while it is chosen the screen shows neither there.
+                if (!ReflectionAccess.ReadProperty<bool>(tab, "IsDisplayingWarLogs", log))
+                {
+                    foreach (object stat in ReflectionAccess.ReadList(tab, Item + "Stats", log))
+                    {
+                        rows.Add(InfoRow(() => Services.LabelValue.Join(
+                            Text(stat, "Name"),
+                            $"{Text(tab, Item + "Faction1Name")} {Int(stat, "Faction1Value")}, "
+                                + $"{Text(tab, Item + "Faction2Name")} {Int(stat, "Faction2Value")}")));
+                    }
+                }
+                else if (isWar)
+                {
+                    foreach (object entry in ReflectionAccess.ReadList(tab, Item + "WarLog", log))
+                    {
+                        rows.Add(InfoRow(() =>
+                        {
+                            var parts = new List<string>();
+                            AddPart(parts, Text(entry, "WarLogText").Trim().TrimEnd('.'));
+                            AddPart(parts, Text(entry, "WarLogTimeText"));
+                            return Join(parts);
+                        }));
+                    }
+                }
+
+                // The two toggles beside the bars, icons named by their hovers, shown on a war.
+                if (isWar)
+                {
+                    rows.Add(DiplomacyToggle(tab, "ShowStatBarsHint.HintText", "IsDisplayingStatComparisons", "ExecuteShowStatComparisons"));
+                    rows.Add(DiplomacyToggle(tab, "ShowWarLogsHint.HintText", "IsDisplayingWarLogs", "ExecuteShowWarLogs"));
                 }
 
                 foreach (object action in ReflectionAccess.ReadList(tab, "Actions", log))
@@ -566,6 +647,36 @@ namespace BannerlordAccess.Narration
                         disabledReason: () => ReflectionAccess.ReadPropertyAsText(item, "Hint.HintText", log)));
                 }
             }
+
+            // One side of the diplomacy panel's title: the kingdom's name with its leader, whose
+            // portrait the screen shows, and the tribute it pays, which the screen shows under
+            // the kingdom that pays (Q41); then its clans, banners named on hover. Each member
+            // comes by its whole name, so that a search for the game's name finds this read.
+            void AddDiplomacySide(List<PanelRow> rows, object tab, string name, string leader, string tribute, string clans)
+            {
+                const string Item = "CurrentSelectedDiplomacyItem.";
+                rows.Add(InfoRow(() =>
+                {
+                    var parts = new List<string> { Text(tab, Item + name) };
+                    string leaderName = Text(tab, Item + leader);
+                    if (leaderName.Length > 0)
+                    {
+                        parts.Add($"leader {leaderName}");
+                    }
+
+                    AddPart(parts, Text(tab, Item + tribute));
+                    return Join(parts);
+                }));
+                if (ReflectionAccess.ReadList(tab, Item + clans, log).Count > 0)
+                {
+                    rows.Add(InfoRow(() => Services.LabelValue.Join("Clans", ClanNames(tab, Item + clans, "Hint.HintText", log))));
+                }
+            }
+
+            // A toggle beside the bars: Space chooses it, and the row says whether it is chosen.
+            PanelRow DiplomacyToggle(object tab, string hint, string flag, string method) => new PanelRow(
+                text: () => ReflectionAccess.ReadProperty<bool>(tab, flag, log) ? $"{Text(tab, hint)}, selected" : Text(tab, hint),
+                activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, method, log));
 
             List<PanelRow> BuildRows()
             {

@@ -726,16 +726,41 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The name of the alliance's icon, on hover.</summary>
         public FakeHint AllianceHint { get; } = new FakeHint("Alliance");
 
+        /// <summary>The war icon's name on hover, on a war's row and in the panel's title.</summary>
+        public FakeHint WarHint { get; } = new FakeHint("At War");
+
+        /// <summary>The peace icon's name on hover, on a row at peace and in the panel's title.</summary>
+        public FakeHint PeaceHint { get; } = new FakeHint("At Peace");
+
+        /// <summary>
+        /// The tribute icon's name on a row at peace, from the other kingdom's side: it receives
+        /// your kingdom's tribute while the row's TributePaid is above nought, and pays it while
+        /// below (KingdomDiplomacyVM and TruceTuple, read from the game's code and the screen's
+        /// prefab, v1.5.7).
+        /// </summary>
+        public FakeHint ReceivingTributeHint { get; } = new FakeHint("Receiving Tribute from Vlandia");
+
+        public FakeHint PayingTributeHint { get; } = new FakeHint("Paying Tribute to Vlandia");
+
+        /// <summary>The names of the two toggles beside the bars, icons shown while a war is selected.</summary>
+        public FakeHint ShowStatBarsHint { get; } = new FakeHint("Show kingdom comparison bars");
+
+        public FakeHint ShowWarLogsHint { get; } = new FakeHint("Show recent events in this war");
+
+        /// <summary>
+        /// As the game's: the bars show at first, and the war's recent events in their place once
+        /// chosen. Browsing another kingdom leaves the choice as it is.
+        /// </summary>
+        public bool IsDisplayingWarLogs { get; set; }
+
+        public bool IsDisplayingStatComparisons { get; set; } = true;
+
         [OnlyInTheFake]
-        public FakeKingdomWar AddWar(string enemy, string days, int score, int ourCasualties, int theirCasualties)
+        public FakeKingdomWar AddWar(string enemy, string leader, string days)
         {
-            var war = new FakeKingdomWar(OnDiplomacyItemSelection, enemy)
+            var war = new FakeKingdomWar(OnDiplomacyItemSelection, enemy, leader)
             {
-                WarName = $"Vlandia vs {enemy}",
                 NumberOfDaysSinceWarBegan = days,
-                Score = score,
-                CasualtiesOfFaction1 = ourCasualties,
-                CasualtiesOfFaction2 = theirCasualties,
             };
             PlayerWars.Add(war);
             if (CurrentSelectedDiplomacyItem == null)
@@ -747,9 +772,9 @@ namespace BannerlordAccess.Tests.Fakes
         }
 
         [OnlyInTheFake]
-        public FakeKingdomTruce AddTruce(string kingdom)
+        public FakeKingdomTruce AddTruce(string kingdom, string leader)
         {
-            var truce = new FakeKingdomTruce(OnDiplomacyItemSelection, kingdom);
+            var truce = new FakeKingdomTruce(OnDiplomacyItemSelection, kingdom, leader);
             PlayerTruces.Add(truce);
             if (CurrentSelectedDiplomacyItem == null)
             {
@@ -770,50 +795,88 @@ namespace BannerlordAccess.Tests.Fakes
             item.IsSelected = true;
             IsAcceptableItemSelected = true;
         }
+
+        private void ExecuteShowWarLogs()
+        {
+            IsDisplayingWarLogs = true;
+            IsDisplayingStatComparisons = false;
+        }
+
+        private void ExecuteShowStatComparisons()
+        {
+            IsDisplayingWarLogs = false;
+            IsDisplayingStatComparisons = true;
+        }
     }
 
-    /// <summary>Your kingdom and another, the other one second, with the tribute either one pays.</summary>
+    /// <summary>
+    /// Your kingdom and another, yours first: each with its leader, its clans and the tribute it
+    /// pays; the bars that compare them; and the other kingdom's other wars, trade agreements and
+    /// alliances, each shown while it has any (KingdomDiplomacyItemVM, read from the game's code,
+    /// v1.5.7).
+    /// </summary>
     [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomDiplomacyItemVM")]
     internal abstract class FakeKingdomDiplomacyItem : FakeKingdomItem
     {
-        protected FakeKingdomDiplomacyItem(string kingdom)
+        protected FakeKingdomDiplomacyItem(string kingdom, string leader)
         {
             Faction2Name = kingdom;
+            Faction2Leader = new FakeHeroVM(leader);
         }
 
+        public string Faction1Name { get; set; } = "Vlandia";
+
         public string Faction2Name { get; set; }
+
+        public FakeHeroVM Faction1Leader { get; set; } = new FakeHeroVM("Derthert");
+
+        public FakeHeroVM Faction2Leader { get; set; }
+
+        /// <summary>Each kingdom's clans, banners named on hover.</summary>
+        public List<FakeDiplomacyFaction> Faction1OwnedClans { get; } = new List<FakeDiplomacyFaction>();
+
+        public List<FakeDiplomacyFaction> Faction2OwnedClans { get; } = new List<FakeDiplomacyFaction>();
 
         /// <summary>What your kingdom pays, as in "Paying 50 (coin) per day, 20 days remaining."; empty when nothing.</summary>
         public string Faction1TributeText { get; set; } = string.Empty;
 
         /// <summary>What the other kingdom pays yours, worded the same; empty when nothing.</summary>
         public string Faction2TributeText { get; set; } = string.Empty;
+
+        public List<FakeWarStat> Stats { get; } = new List<FakeWarStat>();
+
+        public List<FakeDiplomacyFaction> Faction2OtherTradeAgreements { get; } = new List<FakeDiplomacyFaction>();
+
+        public List<FakeDiplomacyFaction> Faction2OtherWars { get; } = new List<FakeDiplomacyFaction>();
+
+        public List<FakeDiplomacyFaction> Faction2OtherAlliances { get; } = new List<FakeDiplomacyFaction>();
+
+        public bool IsFaction2OtherTradeAgreementsVisible => Faction2OtherTradeAgreements.Count > 0;
+
+        public bool IsFaction2OtherWarsVisible => Faction2OtherWars.Count > 0;
+
+        public bool IsFaction2OtherAlliancesVisible => Faction2OtherAlliances.Count > 0;
     }
 
-    /// <summary>A war: its name, how long it lasts, its score and each side's casualties.</summary>
+    /// <summary>A war: how long it lasts, its recent events, and whether you may set its strategy.</summary>
     [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomWarItemVM")]
     internal sealed class FakeKingdomWar : FakeKingdomDiplomacyItem
     {
         private readonly Action<FakeKingdomWar> _onSelect;
 
-        public FakeKingdomWar(Action<FakeKingdomWar> onSelect, string kingdom)
-            : base(kingdom)
+        public FakeKingdomWar(Action<FakeKingdomWar> onSelect, string kingdom, string leader)
+            : base(kingdom, leader)
         {
             _onSelect = onSelect;
         }
 
-        public string WarName { get; set; } = string.Empty;
-
+        /// <summary>The game's, as in "For 32 days".</summary>
         public string NumberOfDaysSinceWarBegan { get; set; } = string.Empty;
-
-        public int Score { get; set; }
-
-        public int CasualtiesOfFaction1 { get; set; }
-
-        public int CasualtiesOfFaction2 { get; set; }
 
         /// <summary>Only the ruler sets a war's strategy (read from the game's code, v1.5.7).</summary>
         public bool IsBehaviorSelectionEnabled { get; set; }
+
+        public List<FakeWarLogEntry> WarLog { get; } = new List<FakeWarLogEntry>();
 
         public override void OnSelect() => _onSelect(this);
     }
@@ -827,11 +890,14 @@ namespace BannerlordAccess.Tests.Fakes
     {
         private readonly Action<FakeKingdomDiplomacyItem> _onSelection;
 
-        public FakeKingdomTruce(Action<FakeKingdomDiplomacyItem> onSelection, string kingdom)
-            : base(kingdom)
+        public FakeKingdomTruce(Action<FakeKingdomDiplomacyItem> onSelection, string kingdom, string leader)
+            : base(kingdom, leader)
         {
             _onSelection = onSelection;
         }
+
+        /// <summary>The game's: the daily tribute your kingdom pays this one, below nought when this one pays yours.</summary>
+        public int TributePaid { get; set; }
 
         public bool HasAlliance { get; set; }
 
@@ -842,6 +908,51 @@ namespace BannerlordAccess.Tests.Fakes
         public string TradeAgreementEndTimeStr { get; set; } = string.Empty;
 
         public override void OnSelect() => _onSelection(this);
+    }
+
+    /// <summary>A kingdom or a clan in the diplomacy panel: a banner, named on hover.</summary>
+    [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomDiplomacyFactionItemVM")]
+    internal sealed class FakeDiplomacyFaction
+    {
+        public FakeDiplomacyFaction(string name)
+        {
+            Hint = new FakeHint(name);
+        }
+
+        public FakeHint Hint { get; }
+    }
+
+    /// <summary>A bar that compares the two kingdoms, a number at either end of it.</summary>
+    [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomWarComparableStatVM")]
+    internal sealed class FakeWarStat
+    {
+        public FakeWarStat(string name, int faction1Value, int faction2Value)
+        {
+            Name = name;
+            Faction1Value = faction1Value;
+            Faction2Value = faction2Value;
+        }
+
+        public string Name { get; set; }
+
+        public int Faction1Value { get; set; }
+
+        public int Faction2Value { get; set; }
+    }
+
+    /// <summary>A recent event of a war, and when it happened.</summary>
+    [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomWarLogItemVM")]
+    internal sealed class FakeWarLogEntry
+    {
+        public FakeWarLogEntry(string text, string time)
+        {
+            WarLogText = text;
+            WarLogTimeText = time;
+        }
+
+        public string WarLogText { get; set; }
+
+        public string WarLogTimeText { get; set; }
     }
 
     /// <summary>
