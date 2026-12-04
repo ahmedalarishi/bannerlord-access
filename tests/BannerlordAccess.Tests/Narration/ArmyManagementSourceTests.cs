@@ -48,6 +48,21 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Aldric's Party, 64 men, Nearby, cost 12 influence", Spoken(Source())[3]);
         }
 
+        /// <summary>
+        /// The first row reads the army's totals as the screen shows them, in the game's words:
+        /// the strength, and the cost over your influence (ArmyManagementVM, read from the game's
+        /// code and the screen's prefab, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheFirstRowReadsTheTotalsInTheGamesWords_WithYourInfluence()
+        {
+            _army.TotalStrength = 304;
+            _army.TotalCost = 36;
+            _army.TotalCostNumbersText = "36 / 250";
+
+            Assert.Equal("Strength: 304, Total Cost: 36 / 250", Spoken(Source())[0]);
+        }
+
         private ListSource Source()
         {
             var registry = new ScreenDescriptorRegistry();

@@ -693,11 +693,14 @@ namespace BannerlordAccess.Narration
 
             List<PanelRow> BuildRows()
             {
+                // The totals as the screen shows them, in the game's words: "Strength: 304,
+                // Total Cost: 36 / 250", the cost over your influence (ArmyManagementVM,
+                // read from the game's code and the screen's prefab, v1.5.7).
                 var rows = new List<PanelRow>
                 {
                     new PanelRow(text: () =>
-                        $"Army strength {Int(viewModel, "TotalStrength")}, "
-                        + $"total cost {Int(viewModel, "TotalCost")} influence"),
+                        Services.LabelValue.Join(Text(viewModel, "TotalStrengthText"), $"{Int(viewModel, "TotalStrength")}")
+                        + ", " + Services.LabelValue.Join(Text(viewModel, "TotalCostText"), Text(viewModel, "TotalCostNumbersText"))),
                 };
                 AddPartyRows(rows, "PartiesInCart", "In the army");
                 AddPartyRows(rows, "PartyList", "Available parties");

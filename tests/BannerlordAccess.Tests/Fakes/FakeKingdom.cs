@@ -855,9 +855,18 @@ namespace BannerlordAccess.Tests.Fakes
     {
         public string TitleText { get; set; } = "Army Management";
 
+        /// <summary>The game's label, with its colon and a space: "Strength: ".</summary>
+        public string TotalStrengthText { get; set; } = "Strength: ";
+
         public int TotalStrength { get; set; }
 
         public int TotalCost { get; set; }
+
+        /// <summary>The game's label, with its colon and a space: "Total Cost: ".</summary>
+        public string TotalCostText { get; set; } = "Total Cost: ";
+
+        /// <summary>The cost over your influence, as the game writes it: "36 / 250".</summary>
+        public string TotalCostNumbersText { get; set; } = string.Empty;
 
         public List<FakeArmyParty> PartiesInCart { get; } = new List<FakeArmyParty>();
 
