@@ -309,19 +309,50 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// With no clan in the list, the action rows stay, naming nobody. Q44 holds them: the
-        /// screen shows "No Clan Selected" in their place.
+        /// With nothing selected, as with no clan in the list, a tab says the screen's words in
+        /// place of the selected entry's panel and its buttons, as "No Clan Selected"
+        /// (KingdomCategoryVM and the tabs' prefabs, read from the game's code and the screen's
+        /// prefabs, v1.5.7). Create Army stays: it stands under the list, not in the panel. Space
+        /// on the words says there is no action. The owner's answer to Q44.
+        /// </summary>
+        [Theory]
+        [InlineData(0, "No Clan Selected", "Leader: Derthert")]
+        [InlineData(1, "No Settlement Selected", "Leader: Derthert")]
+        [InlineData(2, "No Policy Selected", "Other Policies (0)")]
+        [InlineData(3, "No Army Selected", "Create Army")]
+        [InlineData(4, "No War Selected", "At Peace (0)")]
+        public void WithNothingSelected_ATabSaysTheScreensWords_InPlaceOfThePanel(int tab, string words, string before)
+        {
+            _kingdom.SetSelectedCategory(tab);
+            ListSource source = Source();
+            string[] spoken = Spoken(source);
+            int index = Array.IndexOf(spoken, words);
+
+            Assert.Equal(before, spoken[index - 1]);
+            Assert.Equal(new[] { "Leave Kingdom", "Change kingdom name" }, spoken.Skip(index + 1));
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(index));
+        }
+
+        /// <summary>
+        /// The words are the game's, read again on every call, and follow the game's own flag:
+        /// the game can hold a clan as selected and still show "No Clan Selected", as it does
+        /// while a vote to expel that clan waits (KingdomClanVM.SetCurrentSelectedClan, read from
+        /// the game's code, v1.5.7).
         /// </summary>
         [Fact]
-        public void WithNoClanTheActionRowsStayAndNameNobody()
+        public void TheWordsAreTheGames_AndFollowTheGamesOwnFlag()
         {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+            _kingdom.Clan.IsAcceptableItemSelected = false;
+            _kingdom.Clan.NoItemSelectedText = "Aucun clan choisi";
+
             Assert.Equal(
                 new[]
                 {
                     "Clans tab, 1 of 5",
                     "Leader: Derthert",
-                    "Support : costs 50 influence. Spend your own influence to increase the influence of the selected clan",
-                    "Propose: expel , costs 200 influence. Propose to expel this clan from the kingdom (Low support)",
+                    "dey Meroc, ruling clan, Clan Tier: 6, influence 1650, members 9, fiefs 4, selected",
+                    "Aucun clan choisi",
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
@@ -646,17 +677,16 @@ namespace BannerlordAccess.Tests.Narration
         public void TheLeaveButtonActs_ReadsAbdicateForTheRuler_AndGoesOutsideAKingdom()
         {
             ListSource source = Source();
-            source.ActivateAt(4);
+            source.ActivateAt(3);
             Assert.Equal(new[] { "Leave Kingdom" }, _kingdom.Pressed);
 
             _kingdom.KingdomActionText = "Abdicate Leadership";
-            Assert.Equal("Abdicate Leadership", Spoken(Source())[4]);
+            Assert.Equal("Abdicate Leadership", Spoken(Source())[3]);
 
             _kingdom.KingdomActionText = string.Empty;
-            Assert.Equal(new[] { "Clans tab, 1 of 5", "Leader: Derthert", "Support : costs 50 influence. "
-                + "Spend your own influence to increase the influence of the selected clan",
-                "Propose: expel , costs 200 influence. Propose to expel this clan from the kingdom (Low support)",
-                "Change kingdom name" }, Spoken(Source()));
+            Assert.Equal(
+                new[] { "Clans tab, 1 of 5", "Leader: Derthert", "No Clan Selected", "Change kingdom name" },
+                Spoken(Source()));
         }
 
         /// <summary>

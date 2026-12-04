@@ -93,11 +93,26 @@ namespace BannerlordAccess.Tests.Fakes
         }
     }
 
-    /// <summary>A tab of the kingdom screen: shown or hidden by the screen's category switch.</summary>
+    /// <summary>
+    /// A tab of the kingdom screen: shown or hidden by the screen's category switch. The tab
+    /// sets its flag when it selects an entry; while the flag is down, the screen shows the
+    /// tab's words, as "No Clan Selected", in place of the entry's panel and buttons
+    /// (KingdomCategoryVM and the tabs' prefabs, read from the game's code and the screen's
+    /// prefabs, v1.5.7).
+    /// </summary>
     [StandsFor(KingdomTypes.Management + "KingdomCategoryVM")]
     internal abstract class FakeKingdomTab
     {
+        protected FakeKingdomTab(string noItemSelectedText)
+        {
+            NoItemSelectedText = noItemSelectedText;
+        }
+
         public bool Show { get; set; }
+
+        public string NoItemSelectedText { get; set; }
+
+        public bool IsAcceptableItemSelected { get; set; }
     }
 
     /// <summary>
@@ -119,6 +134,11 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(KingdomTypes.Management + "Clans.KingdomClanVM")]
     internal sealed class FakeKingdomClans : FakeKingdomTab
     {
+        public FakeKingdomClans()
+            : base("No Clan Selected")
+        {
+        }
+
         public List<FakeKingdomClan> Clans { get; } = new List<FakeKingdomClan>();
 
         public FakeKingdomClan? CurrentSelectedClan { get; set; }
@@ -166,7 +186,11 @@ namespace BannerlordAccess.Tests.Fakes
             return clan;
         }
 
-        private void OnClanSelection(FakeKingdomClan clan) => CurrentSelectedClan = FakeKingdomClan.Choose(CurrentSelectedClan, clan);
+        private void OnClanSelection(FakeKingdomClan clan)
+        {
+            CurrentSelectedClan = FakeKingdomClan.Choose(CurrentSelectedClan, clan);
+            IsAcceptableItemSelected = true;
+        }
     }
 
     /// <summary>A clan as the Clans tab and the gift popup list it.</summary>
@@ -235,6 +259,11 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(KingdomTypes.Management + "Settlements.KingdomSettlementVM")]
     internal sealed class FakeKingdomFiefs : FakeKingdomTab
     {
+        public FakeKingdomFiefs()
+            : base("No Settlement Selected")
+        {
+        }
+
         public List<FakeKingdomFief> Settlements { get; } = new List<FakeKingdomFief>();
 
         public FakeKingdomFief? CurrentSelectedSettlement { get; set; }
@@ -285,6 +314,7 @@ namespace BannerlordAccess.Tests.Fakes
 
             CurrentSelectedSettlement = fief;
             fief.IsSelected = true;
+            IsAcceptableItemSelected = true;
         }
     }
 
@@ -326,6 +356,11 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(KingdomTypes.Management + "Policies.KingdomPoliciesVM")]
     internal sealed class FakeKingdomPolicies : FakeKingdomTab
     {
+        public FakeKingdomPolicies()
+            : base("No Policy Selected")
+        {
+        }
+
         public List<FakeKingdomPolicy> ActivePolicies { get; } = new List<FakeKingdomPolicy>();
 
         public List<FakeKingdomPolicy> OtherPolicies { get; } = new List<FakeKingdomPolicy>();
@@ -390,6 +425,8 @@ namespace BannerlordAccess.Tests.Fakes
                     ? "Consider abolishing this policy"
                     : "Consider enacting this policy";
             }
+
+            IsAcceptableItemSelected = policy != null;
         }
     }
 
@@ -421,6 +458,11 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(KingdomTypes.Management + "Armies.KingdomArmyVM")]
     internal sealed class FakeKingdomArmies : FakeKingdomTab
     {
+        public FakeKingdomArmies()
+            : base("No Army Selected")
+        {
+        }
+
         public List<FakeKingdomArmy> Armies { get; } = new List<FakeKingdomArmy>();
 
         public FakeKingdomArmy? CurrentSelectedArmy { get; set; }
@@ -488,6 +530,7 @@ namespace BannerlordAccess.Tests.Fakes
 
             CurrentSelectedArmy = army;
             army.IsSelected = true;
+            IsAcceptableItemSelected = true;
         }
     }
 
@@ -531,6 +574,11 @@ namespace BannerlordAccess.Tests.Fakes
     [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomDiplomacyVM")]
     internal sealed class FakeKingdomDiplomacy : FakeKingdomTab
     {
+        public FakeKingdomDiplomacy()
+            : base("No War Selected")
+        {
+        }
+
         public string PlayerWarsText { get; set; } = "At War";
 
         public List<FakeKingdomWar> PlayerWars { get; } = new List<FakeKingdomWar>();
@@ -602,6 +650,7 @@ namespace BannerlordAccess.Tests.Fakes
 
             CurrentSelectedDiplomacyItem = item;
             item.IsSelected = true;
+            IsAcceptableItemSelected = true;
         }
     }
 

@@ -85,6 +85,25 @@ namespace BannerlordAccess.Narration
             PanelRow CountedHeading(object tab, string labelProperty, string countProperty) =>
                 PanelRow.Heading(() => $"{Text(tab, labelProperty)} {Text(tab, countProperty)}".Trim());
 
+            // A line to hear, with nothing to press: Space says so.
+            PanelRow InfoRow(Func<string> text) => new PanelRow(text, refusal: () => NoActionHere);
+
+            // The selected entry's panel and its buttons, shown while the game holds an
+            // entry as selected; in their place the screen's words, as "No Clan Selected"
+            // (KingdomCategoryVM and the tabs' prefabs, read from the game's code and the
+            // screen's prefabs, v1.5.7): the owner's answer to Q44.
+            void AddSelectedPanel(List<PanelRow> rows, object tab, Action addPanel)
+            {
+                if (ReflectionAccess.ReadProperty<bool>(tab, "IsAcceptableItemSelected", log))
+                {
+                    addPanel();
+                }
+                else
+                {
+                    rows.Add(InfoRow(() => Text(tab, "NoItemSelectedText")));
+                }
+            }
+
             PanelRow ActionRow(
                 object target, string label, string method, string enabledProperty, string reasonPath)
             {
@@ -139,18 +158,21 @@ namespace BannerlordAccess.Narration
                         item: () => item));
                 }
 
-                rows.Add(new PanelRow(
-                    text: () => $"{Text(tab, "SupportText")} {Text(tab, "CurrentSelectedClan.Name")}: "
-                        + $"costs {Int(tab, "SupportCost")} influence. {Text(tab, "SupportActionExplanationText")}",
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteSupport", log),
-                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanSupportCurrentClan", log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "SupportHint.HintText", log)));
-                rows.Add(new PanelRow(
-                    text: () => $"{Text(tab, "ExpelActionText")}: expel {Text(tab, "CurrentSelectedClan.Name")}, "
-                        + $"costs {Int(tab, "ExpelCost")} influence. {Text(tab, "ExpelActionExplanationText")}",
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteExpelCurrentClan", log),
-                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanExpelCurrentClan", log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "ExpelHint.HintText", log)));
+                AddSelectedPanel(rows, tab, () =>
+                {
+                    rows.Add(new PanelRow(
+                        text: () => $"{Text(tab, "SupportText")} {Text(tab, "CurrentSelectedClan.Name")}: "
+                            + $"costs {Int(tab, "SupportCost")} influence. {Text(tab, "SupportActionExplanationText")}",
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteSupport", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanSupportCurrentClan", log),
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "SupportHint.HintText", log)));
+                    rows.Add(new PanelRow(
+                        text: () => $"{Text(tab, "ExpelActionText")}: expel {Text(tab, "CurrentSelectedClan.Name")}, "
+                            + $"costs {Int(tab, "ExpelCost")} influence. {Text(tab, "ExpelActionExplanationText")}",
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteExpelCurrentClan", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanExpelCurrentClan", log),
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "ExpelHint.HintText", log)));
+                });
             }
 
             void AddFiefRows(List<PanelRow> rows, object host)
@@ -197,7 +219,7 @@ namespace BannerlordAccess.Narration
                         item: () => item));
                 }
 
-                rows.Add(new PanelRow(
+                AddSelectedPanel(rows, tab, () => rows.Add(new PanelRow(
                     text: () =>
                     {
                         string cost = ReflectionAccess.ReadProperty<bool>(tab, "HasCost", log)
@@ -208,7 +230,7 @@ namespace BannerlordAccess.Narration
                     },
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteAnnex", log),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanAnnexCurrentSettlement", log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "AnnexHint.HintText", log)));
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "AnnexHint.HintText", log))));
             }
 
             void AddPolicyRows(List<PanelRow> rows, object host)
@@ -253,13 +275,13 @@ namespace BannerlordAccess.Narration
                     }
                 }
 
-                rows.Add(new PanelRow(
+                AddSelectedPanel(rows, tab, () => rows.Add(new PanelRow(
                     text: () => $"{Text(tab, "ProposeOrDisavowText")}: {Text(tab, "CurrentSelectedPolicy.Name")}, "
                         + $"costs {Int(tab, "ProposalAndDisavowalCost")} influence. "
                         + $"{Text(tab, "PolicyLikelihoodText")} likelihood. {Text(tab, "ProposeActionExplanationText")}",
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteProposeOrDisavow", log),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanProposeOrDisavowPolicy", log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DoneHint.HintText", log)));
+                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DoneHint.HintText", log))));
             }
 
             void AddArmyRows(List<PanelRow> rows, object host)
@@ -312,21 +334,24 @@ namespace BannerlordAccess.Narration
                 // both (read from the game's code, v1.5.7).
                 rows.Add(ActionRow(tab, Text(tab, "CreateArmyText"), "ExecuteManageArmy",
                     "CanCreateArmy", "CreateArmyHint.HintText"));
-                rows.Add(new PanelRow(
-                    text: () => $"{Text(tab, "ManageText")} {Text(tab, "CurrentSelectedArmy.ArmyName")}",
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteManageArmy", log),
-                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanManageCurrentArmy", log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "ManageArmyHint.HintText", log)));
-                rows.Add(new PanelRow(
-                    text: () => $"{Text(tab, "DisbandText")} {Text(tab, "CurrentSelectedArmy.ArmyName")}: "
-                        + $"costs {Int(tab, "DisbandCost")} influence",
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteDisbandCurrentArmy", log),
-                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanDisbandCurrentArmy", log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DisbandHint.HintText", log)));
-                rows.Add(new PanelRow(
-                    text: () => $"{Text(tab, "ShowOnMapText")}: closes this screen",
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteShowOnMap", log),
-                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanShowLocationOfCurrentArmy", log)));
+                AddSelectedPanel(rows, tab, () =>
+                {
+                    rows.Add(new PanelRow(
+                        text: () => $"{Text(tab, "ManageText")} {Text(tab, "CurrentSelectedArmy.ArmyName")}",
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteManageArmy", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanManageCurrentArmy", log),
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "ManageArmyHint.HintText", log)));
+                    rows.Add(new PanelRow(
+                        text: () => $"{Text(tab, "DisbandText")} {Text(tab, "CurrentSelectedArmy.ArmyName")}: "
+                            + $"costs {Int(tab, "DisbandCost")} influence",
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteDisbandCurrentArmy", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanDisbandCurrentArmy", log),
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DisbandHint.HintText", log)));
+                    rows.Add(new PanelRow(
+                        text: () => $"{Text(tab, "ShowOnMapText")}: closes this screen",
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteShowOnMap", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanShowLocationOfCurrentArmy", log)));
+                });
             }
 
             void AddDiplomacyRows(List<PanelRow> rows, object host)
@@ -401,6 +426,12 @@ namespace BannerlordAccess.Narration
                         item: () => item));
                 }
 
+                AddSelectedPanel(rows, tab, () => AddDiplomacyPanel(rows, tab));
+            }
+
+            // The selected kingdom's panel: the war strategy of a war, then the proposals.
+            void AddDiplomacyPanel(List<PanelRow> rows, object tab)
+            {
                 // War strategy (ruler-only writes; the game gates internally): a selector
                 // row shown while the selected diplomacy item is a war.
                 if (ReflectionAccess.ReadProperty<bool>(tab, "IsWar", log))
