@@ -32,7 +32,10 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            return 1; // the game's initial category (Fiefs)
+            // The game always shows one tab, and opens on the one shown last; for a tab it
+            // cannot open it falls back to the first (KingdomManagementVM, read from the
+            // game's code, v1.5.7). So does the mod, should no tab read as shown.
+            return 0;
         }
 
         private static string? ComposeKingdomTab(object viewModel, Services.LogService log)

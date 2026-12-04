@@ -216,6 +216,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Policies tab, 3 of 5", Source().TextAt(0));
         }
 
+        /// <summary>
+        /// The game always shows one tab, and opens on the one shown last (KingdomManagementVM,
+        /// read from the game's code, v1.5.7). Should no tab read as shown, the first stands in,
+        /// as it does in the game's own fallback for a tab it cannot open.
+        /// </summary>
+        [Fact]
+        public void WithNoTabShownTheFirstStandsIn_AsInTheGamesOwnFallback()
+        {
+            _kingdom.Clan.Show = false;
+            _kingdom.Settlement.Show = false;
+            _kingdom.Policy.Show = false;
+            _kingdom.Army.Show = false;
+            _kingdom.Diplomacy.Show = false;
+
+            Assert.Equal("Clans tab, 1 of 5", Source().TextAt(0));
+        }
+
         // ---- Clans ----
 
         /// <summary>
