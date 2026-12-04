@@ -235,11 +235,17 @@ namespace BannerlordAccess.Abstractions.Adapters
                 board, "MovePawnToTile", new[] { pawn, tile, (object)false, (object)true }, _log, out _);
         }
 
-        /// <summary>Konane's opening: the pawns the game lets you remove (public RemovablePawns list).</summary>
+        /// <summary>
+        /// Konane's opening: the pawns the game lets you remove. Only Konane's board has the
+        /// list, a public field (BoardGameKonane.RemovablePawns, read from the game's code,
+        /// v1.5.7). Seega and Bagh Chal have a placing stage and no such list, so a board
+        /// without it is quietly a board without that opening; the contract test holds the
+        /// field's name to Konane's board.
+        /// </summary>
         public List<object> RemovablePawns(object board)
         {
             var pawns = new List<object>();
-            if (ReflectionAccess.ReadProperty<object>(board, "RemovablePawns", _log) is IList list)
+            if (ReflectionAccess.TryReadInheritedField(board, "RemovablePawns", out object? removable) && removable is IList list)
             {
                 foreach (object? pawn in list)
                 {

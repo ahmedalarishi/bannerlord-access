@@ -68,6 +68,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **B3.** A game with dice: Enter rolls. [78]
 - **B4.** Konane: the opening where a pawn is removed, marked "removable". [78]
 - **B5.** A capture is still spoken, though a plain move is said only once. [94]
+- **B6.** Seega or Bagh Chal, while you place your pawns. Expect squares that read "place here", as before. Log: no warning that a board has no "RemovablePawns". [116]
 
 ## On a horse
 

@@ -13,19 +13,19 @@ namespace BannerlordAccess.Tests.Narration
     /// and names its moves, Space on a marked square moves there through the game's own
     /// select-then-move path, wrong squares refuse and keep the selection, placement
     /// stages place, Konane's opening removes, and Enter rolls the dice in dice games.
+    /// The board writes no warning while it does so.
     /// </summary>
-    public class BoardGameGridTests
+    public class BoardGameGridTests : ScreenBuilderTests
     {
         private readonly FakeBoard _board = new FakeBoard(3, 3);
         private readonly FakeBoardGameViewModel _viewModel = new FakeBoardGameViewModel();
-        private readonly LogService _log = new LogService(new FakeLogSink());
 
         private GridSource Grid() => Grid(_board);
 
         private GridSource Grid(FakeBoard board)
         {
-            var adapter = new BoardGameAdapter(_log, () => new FakeBoardLogic(board));
-            return BoardGameNarration.CreateGrid(_viewModel, _log, adapter);
+            var adapter = new BoardGameAdapter(Log, () => new FakeBoardLogic(board));
+            return BoardGameNarration.CreateGrid(_viewModel, Log, adapter);
         }
 
         private FakePawn MyPawnAtA1WithAMoveToA2()
@@ -68,18 +68,18 @@ namespace BannerlordAccess.Tests.Narration
         {
             MyPawnAtA1WithAMoveToA2();
             FakePawn theirs = _board.Place(new FakePawn("theirs"), mine: false, 2, 2);
-            var adapter = new BoardGameAdapter(_log, () => new FakeBoardLogic(_board));
-            GridSource grid = BoardGameNarration.CreateGrid(_viewModel, _log, adapter);
-            Assert.Null(BoardGameNarration.AnnounceLead(_viewModel, _log, adapter, repeatSpokenMoves: false));
+            var adapter = new BoardGameAdapter(Log, () => new FakeBoardLogic(_board));
+            GridSource grid = BoardGameNarration.CreateGrid(_viewModel, Log, adapter);
+            Assert.Null(BoardGameNarration.AnnounceLead(_viewModel, Log, adapter, repeatSpokenMoves: false));
 
             grid.ActivateCell(0, 0);
             Assert.Equal("Moved to A2.", grid.ActivateCell(0, 1));
-            Assert.Null(BoardGameNarration.AnnounceLead(_viewModel, _log, adapter, repeatSpokenMoves: false));
+            Assert.Null(BoardGameNarration.AnnounceLead(_viewModel, Log, adapter, repeatSpokenMoves: false));
 
             _board.MovePawnToTile(theirs, _board.TileAt(2, 1), instant: true, message: false);
             Assert.Equal(
                 "Opponent moved from C3 to C2.",
-                BoardGameNarration.AnnounceLead(_viewModel, _log, adapter, repeatSpokenMoves: false));
+                BoardGameNarration.AnnounceLead(_viewModel, Log, adapter, repeatSpokenMoves: false));
         }
 
         /// <summary>The setting that brings the old wording back (settings.txt, BoardGameRepeatsMoves=true).</summary>
@@ -87,16 +87,16 @@ namespace BannerlordAccess.Tests.Narration
         public void WithTheRepeatSetting_TheTurnLineSaysThePlayersMoveAgain()
         {
             MyPawnAtA1WithAMoveToA2();
-            var adapter = new BoardGameAdapter(_log, () => new FakeBoardLogic(_board));
-            GridSource grid = BoardGameNarration.CreateGrid(_viewModel, _log, adapter);
-            BoardGameNarration.AnnounceLead(_viewModel, _log, adapter, repeatSpokenMoves: true);
+            var adapter = new BoardGameAdapter(Log, () => new FakeBoardLogic(_board));
+            GridSource grid = BoardGameNarration.CreateGrid(_viewModel, Log, adapter);
+            BoardGameNarration.AnnounceLead(_viewModel, Log, adapter, repeatSpokenMoves: true);
 
             grid.ActivateCell(0, 0);
             grid.ActivateCell(0, 1);
 
             Assert.Equal(
                 "You moved from A1 to A2.",
-                BoardGameNarration.AnnounceLead(_viewModel, _log, adapter, repeatSpokenMoves: true));
+                BoardGameNarration.AnnounceLead(_viewModel, Log, adapter, repeatSpokenMoves: true));
         }
 
         [Fact]
@@ -158,6 +158,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Not your turn.", grid.ActivateCell(0, 0));
         }
 
+        /// <summary>
+        /// Seega and Bagh Chal begin by placing pawns, and only Konane's board has removable
+        /// pawns (read from the game's code, v1.5.7). So a board in its placing stage is read
+        /// without a warning about a list it does not have.
+        /// </summary>
         [Fact]
         public void InAPlacementStage_SpaceOnAPlacementSquarePlacesAnOffBoardPawn()
         {
