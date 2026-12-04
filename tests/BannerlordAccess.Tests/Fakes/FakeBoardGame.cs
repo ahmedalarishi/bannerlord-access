@@ -277,12 +277,13 @@ namespace BannerlordAccess.Tests.Fakes
     /// The board game screen, as the game's BoardGameVM (read from the game's code, v1.5.7): the
     /// turn text, the game's type, the dice, the roll button's text, the rules, and the roll and
     /// forfeit commands. Its texts are the game's own, on the player's turn of a game without
-    /// dice: "Your Turn", "Roll Dice", and "-" for dice not rolled.
+    /// dice: "Your Turn", "Roll Dice", and "-" for dice not rolled. The turn text is not set
+    /// before the game's first turn.
     /// </summary>
     [StandsFor("SandBox.ViewModelCollection.BoardGame.BoardGameVM")]
     public sealed class FakeBoardGameViewModel
     {
-        public string TurnOwnerText { get; set; } = "Your Turn";
+        public string? TurnOwnerText { get; set; } = "Your Turn";
 
         public string BoardGameType { get; set; } = "Tablut";
 

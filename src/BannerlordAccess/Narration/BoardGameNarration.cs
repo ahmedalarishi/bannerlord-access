@@ -129,9 +129,11 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Period: the whole board, row by row.</summary>
-        public static string? Inspect(object viewModel, LogService log)
+        public static string? Inspect(object viewModel, LogService log) =>
+            Inspect(viewModel, log, new BoardGameAdapter(log));
+
+        internal static string? Inspect(object viewModel, LogService log, BoardGameAdapter adapter)
         {
-            var adapter = new BoardGameAdapter(log);
             object? board = FindBoard(adapter);
             if (board == null)
             {
@@ -174,9 +176,11 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>The controls behind Slash: status, the dice, the rules, forfeit.</summary>
-        public static ListSource CreateSource(object viewModel, LogService log)
+        public static ListSource CreateSource(object viewModel, LogService log) =>
+            CreateSource(viewModel, log, new BoardGameAdapter(log));
+
+        internal static ListSource CreateSource(object viewModel, LogService log, BoardGameAdapter adapter)
         {
-            var adapter = new BoardGameAdapter(log);
             return PanelRow.ToSource(() =>
             {
                 var rows = new List<PanelRow>();

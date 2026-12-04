@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
@@ -172,6 +173,8 @@ namespace BannerlordAccess.Tests.Narration
             _board.Moves[offBoard] = new List<IFakeTile> { _board.TileAt(1, 1) };
             GridSource grid = Grid();
 
+            Assert.Equal("A1, empty", grid.CellText(0, 0));
+            Assert.Equal("Empty square.", grid.ActivateCell(0, 0));
             Assert.Equal("B2, empty, place here", grid.CellText(1, 1));
             Assert.Equal("Placed a pawn at B2.", grid.ActivateCell(1, 1));
             Assert.Same(offBoard, _board.Committed[0].Pawn);
@@ -206,6 +209,99 @@ namespace BannerlordAccess.Tests.Narration
 
             _viewModel.IsGameUsingDice = false;
             Assert.Null(Grid().Enter!());
+        }
+
+        [Fact]
+        public void WithoutABoard_TheGridSaysSo()
+        {
+            var adapter = new BoardGameAdapter(Log, () => null);
+            GridSource grid = BoardGameNarration.CreateGrid(_viewModel, Log, adapter);
+
+            Assert.Equal(0, grid.Width());
+            Assert.Equal(0, grid.Height());
+            Assert.Equal("No board found.", grid.CellText(0, 0));
+            Assert.Equal("No board game is running.", grid.ActivateCell(0, 0));
+        }
+
+        [Fact]
+        public void WhileTheBoardIsSetUp_SpaceMovesNothing()
+        {
+            MyPawnAtA1WithAMoveToA2();
+            _board.IsReady = false;
+
+            Assert.Equal("The board is not ready yet.", Grid().ActivateCell(0, 0));
+            Assert.Null(_board.SelectedUnit);
+        }
+
+        /// <summary>
+        /// A pawn of yours without a move says so and is not selected. Space on another of your
+        /// pawns while one is selected selects that one instead.
+        /// </summary>
+        [Fact]
+        public void APawnWithoutMovesSaysSo_AndAnotherOfYourPawnsTakesTheSelection()
+        {
+            MyPawnAtA1WithAMoveToA2();
+            FakePawn second = _board.Place(new FakePawn("second"), mine: true, 1, 0);
+            _board.Moves[second] = new List<IFakeTile> { _board.TileAt(1, 1) };
+            _board.Place(new FakePawn("stuck"), mine: true, 2, 0);
+            GridSource grid = Grid();
+
+            Assert.Equal("This pawn has no moves.", grid.ActivateCell(2, 0));
+            Assert.Equal("A2, empty", grid.CellText(0, 1));
+
+            grid.ActivateCell(0, 0);
+            Assert.Equal("Selected B1, 1 move: B2.", grid.ActivateCell(1, 0));
+            Assert.Equal("A1, your pawn, 1 move", grid.CellText(0, 0));
+            Assert.Equal("B1, your pawn, 1 move, selected", grid.CellText(1, 0));
+            Assert.Equal("B2, empty, move here", grid.CellText(1, 1));
+        }
+
+        /// <summary>A pawn with many moves names the first twelve, then counts the rest.</summary>
+        [Fact]
+        public void APawnNamesItsFirstTwelveMoves_AndCountsTheRest()
+        {
+            var board = new FakeBoard(4, 4);
+            FakePawn pawn = board.Place(new FakePawn("mine"), mine: true, 0, 0);
+            board.Moves[pawn] = new List<IFakeTile>(board.Tiles.Skip(1).Take(14));
+
+            Assert.Equal(
+                "Selected A1, 14 moves: B1, C1, D1, A2, B2, C2, D2, A3, B3, C3, D3, A4, and 2 more.",
+                Grid(board).ActivateCell(0, 0));
+        }
+
+        /// <summary>A selected pawn that the opponent captures is no longer selected, and its squares no longer read "move here".</summary>
+        [Fact]
+        public void ACapturedPawnLosesTheSelection()
+        {
+            FakePawn pawn = MyPawnAtA1WithAMoveToA2();
+            GridSource grid = Grid();
+            grid.ActivateCell(0, 0);
+
+            _board.SetPawnCaptured(pawn, fake: false);
+
+            Assert.Equal("A2, empty", grid.CellText(0, 1));
+            Assert.Equal("Empty square.", grid.ActivateCell(0, 1));
+            Assert.Empty(_board.Committed);
+        }
+
+        /// <summary>A one-line track, as Puluc's, reads space by space, and its moves are named the same way.</summary>
+        [Fact]
+        public void ATrackReadsSpaceBySpace()
+        {
+            FakeBoard track = FakeBoard.Track(11);
+            FakePawn pawn = track.Place(new FakePawn("mine"), mine: true, track.Tiles[0]);
+            track.Moves[pawn] = new List<IFakeTile> { track.Tiles[2] };
+            track.Place(new FakePawn("theirs"), mine: false, track.Tiles[10]);
+            GridSource grid = Grid(track);
+
+            Assert.Equal(11, grid.Width());
+            Assert.Equal(1, grid.Height());
+            Assert.Equal("space 1, your pawn, 1 move", grid.CellText(0, 0));
+            Assert.Equal("space 2, empty", grid.CellText(1, 0));
+            Assert.Equal("space 11, opponent's pawn", grid.CellText(10, 0));
+            Assert.Equal("Selected space 1, 1 move: space 3.", grid.ActivateCell(0, 0));
+            Assert.Equal("Moved to space 3.", grid.ActivateCell(2, 0));
+            Assert.Same(track.Tiles[2], track.Committed[0].Tile);
         }
     }
 }
