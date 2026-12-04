@@ -48,7 +48,8 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The most characters the always-loaded file and what it pulls in may have together.</summary>
         public const int AlwaysLoadedCharacters = 20000;
 
-        private static readonly string[] OwnerRead = { "docs/STATUS.md", "docs/FIELD-TESTS.md", "docs/OPEN-QUESTIONS.md" };
+        private static readonly string[] OwnerRead =
+            { "docs/STATUS.md", "docs/FIELD-TESTS.md", "docs/FIELD-TESTS-SPECIAL.md", "docs/OPEN-QUESTIONS.md" };
 
         // Searched, never read whole. A limit on its size would press someone to trim what players need.
         private static readonly string[] Searched = { "PLAYING.md" };

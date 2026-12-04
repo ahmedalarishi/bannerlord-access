@@ -12,7 +12,7 @@ namespace BannerlordAccess.Tests.Narration
     /// two buttons. Browsing an entry selects it in the game, so the action rows act on the entry
     /// last focused. Round 116, step 4 of the plan: every row is pinned over fakes that stand for
     /// the game's own view models, with the game's own texts. The screen has not been in the
-    /// field yet: X2 of docs/FIELD-TESTS.md waits for a kingdom. Where a pinned line differs from
+    /// field yet: X2 of docs/FIELD-TESTS-SPECIAL.md waits for a kingdom. Where a pinned line differs from
     /// what the screen shows, the line names the open question that holds it.
     /// </summary>
     public class KingdomSourceTests : ScreenBuilderTests
