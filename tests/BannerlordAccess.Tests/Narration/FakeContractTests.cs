@@ -74,6 +74,21 @@ namespace BannerlordAccess.Tests.Narration
             public int Anything { get; set; }
         }
 
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Information.BasicTooltipViewModel")]
+        private sealed class PlantedTooltip
+        {
+#pragma warning disable CS0414 // only the names count here
+            private readonly Func<string>? _hintProperty;
+            private readonly Func<string>? _noSuchFieldOnTooltips;
+#pragma warning restore CS0414
+
+            public PlantedTooltip()
+            {
+                _hintProperty = null;
+                _noSuchFieldOnTooltips = null;
+            }
+        }
+
         [Fact]
         public void A_name_the_game_type_lacks_is_named_and_one_it_has_is_not()
         {
@@ -88,6 +103,14 @@ namespace BannerlordAccess.Tests.Narration
         public void A_name_from_a_base_type_of_the_game_counts()
         {
             Assert.Empty(FakeContract.ProblemsOf(typeof(PlantedPerkObject), FindGameType));
+        }
+
+        [Fact]
+        public void A_private_field_is_held_to_the_game_as_well()
+        {
+            string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedTooltip), FindGameType));
+
+            Assert.Contains("_noSuchFieldOnTooltips", problem);
         }
 
         [Fact]
