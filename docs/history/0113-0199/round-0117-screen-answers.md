@@ -36,6 +36,13 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
    Q33: Face starts with the Skin Type picker, and Change Clothing ends the buttons. Left out where the screen hides them: the gender on the map, Flip Hair, and Randomize All and Reset All at a barber, who opens Hair alone.
    Thirty-four breaks were tried in a scratch clone, and each was caught.
    Chosen while building, to be named to the owner at the round's end: the buttons follow the screen's column too, with Undo and Redo after Reset All; the game's English where a hover text is empty; a female figure's beards and the empty lists of sliders under Hair and Markings left out, by the same rule; Change Clothing said without whether the figure is dressed.
-5. Clan screen: not started.
+5. Clan screen: done. Four commits answer Q35, Q36, Q4 and Q37, tests first. One points the comments to the rulings on Q5 and Q9, and one brings the manual and P20 to P26 along.
+   The field tests had reached 19,899 characters of their 20,000. As the plan of round 113 says, what waits for a kingdom, a tournament, a siege or a release moved word for word to a second file, `docs/FIELD-TESTS-SPECIAL.md`, under the same limit and a test of its own.
+   Q35, read from the game's layouts, v1.5.7: the income part lists the alleys before the supporters. A party's switches come before its wage and limit. A workshop's Manage Workshop follows its name, and its goods follow the warehouse rows. A fief's notables, members and Send members come before its villages, and the governor with its button comes last.
+   Q36: a party's panel no longer lists its heroes, which the screen does not show, and reads the roles only while the party has a hero besides its leader. A garrison keeps its troop counts: the screen shows them, since the game gives a garrison a mobile party (read from the game's code, v1.5.7).
+   Q4: a role row says its holder alone. The candidates' cards still read the effects, as the screen shows them there.
+   Q37: a fief's row reads its governor under the screen's heading word; a value in the game's warning colour says "warning" after it; a workshop's goods say what the warehouse holds; the supporters' panel opens with its title.
+   Twenty breaks were tried in a scratch clone, and each was caught.
+   Chosen while building, to be named to the owner at the round's end: Change leader stays last, as the layout puts it at the foot of the leader's figure, low on the left, not at the top as Q35 said; a party's size stays beside its name, though the screen shows it low, beside the wage; the words "warning" and "warehouse" for a colour and an icon; a halted workshop marked by the same rule; the supporters' title without the total, which stays on the list's row.
 6. Board game: not started.
 7. Kingdom screens: not started.
