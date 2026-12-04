@@ -407,23 +407,37 @@ namespace BannerlordAccess.Narration
                     if (ReflectionAccess.ReadProperty<bool>(tab, "CanShowLocationOfCurrentArmy", log))
                     {
                         AddLine(rows, tab, "CurrentSelectedArmy.Behavior");
+
+                        // The map button is an icon: its hover names it (Q40).
                         rows.Add(new PanelRow(
-                            text: () => $"{Text(tab, "ShowOnMapText")}: closes this screen",
+                            text: () => Text(tab, "ShowOnMapHint.HintText"),
                             activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteShowOnMap", log)));
                     }
 
                     AddNames(rows, tab, "PartiesText", "CurrentSelectedArmy.Parties", "Name");
-                    rows.Add(new PanelRow(
-                        text: () => $"{Text(tab, "ManageText")} {Text(tab, "CurrentSelectedArmy.ArmyName")}",
-                        activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteManageArmy", log),
-                        disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanManageCurrentArmy", log),
-                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "ManageArmyHint.HintText", log)));
-                    rows.Add(new PanelRow(
-                        text: () => $"{Text(tab, "DisbandText")} {Text(tab, "CurrentSelectedArmy.ArmyName")}: "
-                            + $"costs {Int(tab, "DisbandCost")} influence",
-                        activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteDisbandCurrentArmy", log),
-                        disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanDisbandCurrentArmy", log),
-                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DisbandHint.HintText", log)));
+
+                    // One button by whose army it is, as the screen shows one at a time: Manage
+                    // for your own, Disband for another's, each with the game's line over it
+                    // (ArmiesPanel, read from the screen's prefab, v1.5.7). The owner's answer
+                    // to Q40.
+                    if (ReflectionAccess.ReadProperty<bool>(tab, "CurrentSelectedArmy.IsMainArmy", log))
+                    {
+                        rows.Add(new PanelRow(
+                            text: () => $"{Text(tab, "ManageText")}: {Text(tab, "CurrentSelectedArmy.ArmyName")}. "
+                                + Text(tab, "ManageActionExplanationText"),
+                            activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteManageArmy", log),
+                            disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanManageCurrentArmy", log),
+                            disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "ManageArmyHint.HintText", log)));
+                    }
+                    else
+                    {
+                        rows.Add(new PanelRow(
+                            text: () => $"{Text(tab, "DisbandText")}: {Text(tab, "CurrentSelectedArmy.ArmyName")}, "
+                                + $"costs {Int(tab, "DisbandCost")} influence. {Text(tab, "DisbandActionExplanationText")}",
+                            activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteDisbandCurrentArmy", log),
+                            disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanDisbandCurrentArmy", log),
+                            disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DisbandHint.HintText", log)));
+                    }
                 });
             }
 

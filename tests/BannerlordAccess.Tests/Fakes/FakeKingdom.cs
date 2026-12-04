@@ -546,11 +546,17 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string ManageText { get; set; } = "Manage";
 
+        /// <summary>The game's line over Manage, which shows for your own army only.</summary>
+        public string ManageActionExplanationText { get; set; } = "Manage your army";
+
         public bool CanManageCurrentArmy { get; set; }
 
         public FakeHint ManageArmyHint { get; } = new FakeHint();
 
         public string DisbandText { get; set; } = "Disband";
+
+        /// <summary>The game's line over Disband, which shows for another's army only.</summary>
+        public string DisbandActionExplanationText { get; set; } = "Force this army to disband";
 
         public int DisbandCost { get; set; } = 100;
 
@@ -558,7 +564,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeHint DisbandHint { get; } = new FakeHint();
 
-        public string ShowOnMapText { get; set; } = "Show on map";
+        /// <summary>The map button is an icon: its hover names it.</summary>
+        public FakeHint ShowOnMapHint { get; } = new FakeHint("Show on map");
 
         public bool CanShowLocationOfCurrentArmy { get; set; } = true;
 

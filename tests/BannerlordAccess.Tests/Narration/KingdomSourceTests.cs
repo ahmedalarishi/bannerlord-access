@@ -616,10 +616,9 @@ namespace BannerlordAccess.Tests.Narration
                     "Men Count: 450",
                     "Cohesion: 80",
                     "Besieging Sargot",
-                    "Show on map: closes this screen",
+                    "Show on map",
                     "Parties: Derthert's Party, Aldric's Party",
-                    "Manage Derthert's Army",
-                    "Disband Derthert's Army: costs 100 influence",
+                    "Disband: Derthert's Army, costs 100 influence. Force this army to disband",
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
@@ -628,6 +627,34 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[] { "No action here.", "No action here.", "No action here.", "No action here." },
                 new[] { 6, 7, 8, 10 }.Select(source.ActivationRefusalAt!));
+        }
+
+        /// <summary>
+        /// The panel's one button goes by whose army it is, as the screen shows one at a time:
+        /// Manage for your own army, Disband for another's, each with the game's line over it
+        /// (ArmiesPanel, read from the screen's prefab, v1.5.7). The map button is an icon, and
+        /// reads the game's name for it alone. The owner's answer to Q40.
+        /// </summary>
+        [Fact]
+        public void YourOwnArmyHasManage_AnotherHasDisband_EachWithTheGamesLine()
+        {
+            _kingdom.SetSelectedCategory(3);
+            _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
+            _kingdom.Army.Add("Polmarc's Army", "Polmarc", 2, 120, 100, "Pravend", "Waiting").IsMainArmy = true;
+            _kingdom.Army.ShowOnMapHint.HintText = "Montrer sur la carte";
+            ListSource source = Source();
+
+            Focus(source, 3);
+
+            Assert.Equal(
+                new[]
+                {
+                    "Montrer sur la carte",
+                    "Parties: party 1, party 2",
+                    "Manage: Polmarc's Army. Manage your army",
+                    "Leave Kingdom",
+                },
+                Spoken(source).Skip(9).Take(4));
         }
 
         /// <summary>
@@ -675,18 +702,19 @@ namespace BannerlordAccess.Tests.Narration
         {
             _kingdom.SetSelectedCategory(3);
             _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
-            _kingdom.Army.Add("Aldric's Army", "Aldric", 3, 300, 60, "Sargot", "Waiting");
+            _kingdom.Army.Add("Polmarc's Army", "Polmarc", 3, 300, 60, "Sargot", "Waiting").IsMainArmy = true;
             _kingdom.Army.CanManageCurrentArmy = true;
             ListSource source = Source();
 
             Focus(source, 3);
             source.ActivateAt(4);
             source.ActivateAt(11);
-            source.ActivateAt(12);
             source.ActivateAt(9);
+            Focus(source, 2);
+            source.ActivateAt(11);
 
             Assert.Equal(
-                new[] { "Manage Aldric's Army", "Manage Aldric's Army", "Disband Aldric's Army", "Show Aldric's Army" },
+                new[] { "Manage Polmarc's Army", "Manage Polmarc's Army", "Show Polmarc's Army", "Disband Derthert's Army" },
                 _kingdom.Army.Pressed);
         }
 
@@ -698,31 +726,31 @@ namespace BannerlordAccess.Tests.Narration
         public void TheArmyButtonsSayTheGamesReason()
         {
             _kingdom.SetSelectedCategory(3);
-            _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
+            FakeKingdomArmy army = _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
             _kingdom.Army.CanCreateArmy = false;
             _kingdom.Army.CreateArmyHint.HintText = "You don't have enough influence.";
-            _kingdom.Army.ManageArmyHint.HintText = "You are not leading this army.";
+            _kingdom.Army.ManageArmyHint.HintText = "You cannot manage an army during a battle.";
             _kingdom.Army.CanDisbandCurrentArmy = false;
             _kingdom.Army.DisbandHint.HintText = "You cannot disband an army while you're in that army.";
             ListSource source = Source();
-            int[] buttons = { 3, 10, 11 };
+            int[] buttons = { 3, 10 };
 
-            Assert.Equal(new[] { true, true, true }, buttons.Select(source.IsDisabledAt));
+            Assert.Equal(new[] { true, true }, buttons.Select(source.IsDisabledAt));
             Assert.Equal(
-                new[]
-                {
-                    "You don't have enough influence.",
-                    "You are not leading this army.",
-                    "You cannot disband an army while you're in that army.",
-                },
+                new[] { "You don't have enough influence.", "You cannot disband an army while you're in that army." },
                 buttons.Select(source.DisabledReasonAt!));
+            army.IsMainArmy = true;
+            Assert.True(source.IsDisabledAt(10));
+            Assert.Equal("You cannot manage an army during a battle.", source.DisabledReasonAt!(10));
 
             _kingdom.Army.CanCreateArmy = true;
-            Assert.Equal(new[] { false, true, true }, buttons.Select(source.IsDisabledAt));
+            Assert.Equal(new[] { false, true }, buttons.Select(source.IsDisabledAt));
             _kingdom.Army.CanManageCurrentArmy = true;
-            Assert.Equal(new[] { false, false, true }, buttons.Select(source.IsDisabledAt));
+            Assert.Equal(new[] { false, false }, buttons.Select(source.IsDisabledAt));
+            army.IsMainArmy = false;
+            Assert.True(source.IsDisabledAt(10));
             _kingdom.Army.CanDisbandCurrentArmy = true;
-            Assert.Equal(new[] { false, false, false }, buttons.Select(source.IsDisabledAt));
+            Assert.False(source.IsDisabledAt(10));
         }
 
         // ---- Diplomacy ----
