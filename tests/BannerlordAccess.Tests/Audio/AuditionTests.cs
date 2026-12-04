@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Audio;
 using Xunit;
@@ -26,7 +27,11 @@ namespace BannerlordAccess.Tests.Audio
 
         private static readonly CueCoding Coding = new CueCoding();
         private static readonly IReadOnlyList<Audition> All = Auditions.All(Coding);
-        private static readonly ConcurrentDictionary<string, float[]> Rendered = new ConcurrentDictionary<string, float[]>();
+
+        // Each scene is rendered once, by whoever asks first: a test, or one of the threads
+        // that render ahead in the background. A test waits only for its own scene.
+        private static readonly ConcurrentDictionary<string, Lazy<float[]>> Rendered = new ConcurrentDictionary<string, Lazy<float[]>>();
+        private static int _renderingAhead;
 
         /// <summary>
         /// The renderings a listener compares, with the folder each is written into: the
@@ -47,11 +52,77 @@ namespace BannerlordAccess.Tests.Audio
         private static readonly CueVersions Tick = CueVersions.Build("Tick", Auditions.TickSpec, Coding);
         private static readonly IReadOnlyList<Comparison> Compared = Auditions.Comparisons(Coding);
 
+        /// <summary>
+        /// The first test to start sets every scene rendering in the background, side by side
+        /// (round 115): the scenes were rendered one after another, and this class alone set
+        /// the time of the whole run. Never from a static constructor: rendering started
+        /// there hangs the test run.
+        /// </summary>
+        public AuditionTests()
+        {
+            RenderAhead();
+        }
+
+        private static void RenderAhead()
+        {
+            if (Interlocked.Exchange(ref _renderingAhead, 1) == 1)
+            {
+                return;
+            }
+
+            var work = new ConcurrentQueue<Action>();
+            foreach (Audition audition in All)
+            {
+                foreach (KeyValuePair<string, RenderLayout> rendering in Renderings)
+                {
+                    work.Enqueue(() => Render(audition, rendering.Value));
+                }
+            }
+
+            foreach (Comparison comparison in Compared)
+            {
+                for (int part = 0; part < comparison.Parts.Count; part++)
+                {
+                    int chosen = part;
+                    work.Enqueue(() => Render(comparison, chosen));
+                }
+            }
+
+            // One processor stays free for the test that waits for its own scene.
+            for (int worker = 0; worker < Math.Max(1, Environment.ProcessorCount - 1); worker++)
+            {
+                var thread = new Thread(() =>
+                {
+                    while (work.TryDequeue(out Action? next))
+                    {
+                        try
+                        {
+                            next();
+                        }
+                        catch (Exception)
+                        {
+                            // The scene keeps its failure, and the test that asks for it fails with it.
+                        }
+                    }
+                })
+                {
+                    IsBackground = true,
+                    Name = "Audition rendering",
+                };
+                thread.Start();
+            }
+        }
+
+        private static float[] Rendering(string key, Func<float[]> render)
+        {
+            return Rendered.GetOrAdd(key, _ => new Lazy<float[]>(render, LazyThreadSafetyMode.ExecutionAndPublication)).Value;
+        }
+
         /// <summary>One part of a comparison as its own rendering renders it.</summary>
         private static float[] Render(Comparison comparison, int part)
         {
             KeyValuePair<RenderLayout, SoundScene> chosen = comparison.Parts[part];
-            return Rendered.GetOrAdd(comparison.FileName + "|part " + part, _ => chosen.Value.Render(chosen.Key));
+            return Rendering(comparison.FileName + "|part " + part, () => chosen.Value.Render(chosen.Key));
         }
 
         private static Audition Named(string start) => All.Single(audition => audition.FileName.StartsWith(start, StringComparison.Ordinal));
@@ -85,7 +156,7 @@ namespace BannerlordAccess.Tests.Audio
 
         private static float[] Render(Audition audition, RenderLayout layout)
         {
-            return Rendered.GetOrAdd(audition.FileName + "|" + layout, _ => audition.Scene.Render(layout));
+            return Rendering(audition.FileName + "|" + layout, () => audition.Scene.Render(layout));
         }
 
         /// <summary>The energy of one channel over a stretch of frames.</summary>
