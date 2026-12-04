@@ -668,12 +668,14 @@ itself is under the arrow keys:
 - Enter rolls the dice in games with dice; the result is announced when it lands
   ("Dice 3"). Your pawns show no moves until you have rolled.
 - Period reads the whole board, row by row: "Row 1: A1 yours, E1 theirs. Row 2:
-  empty." Home reads the state: whose turn it is and which game ("Your turn. Tablut
-  against Sarkan, bet 50 denars").
-- Slash switches to the controls list: the state line, the dice line, "How to play"
-  (Space reads the game's own rules pages) and "Forfeit the game" (Space, with the
-  game's confirmation; Escape does the same from anywhere). Slash again returns to
-  the board, where your square is remembered.
+  empty." Home reads the screen's name and whose turn it is ("Board game. Your
+  Turn."), with the dice once they are rolled.
+- Slash switches to the controls list. Its first row, the state line, says whose
+  turn it is, which game, against whom and for what bet ("Your Turn. Tablut against
+  Sarkan, bet 50 denars"). Then come the dice line, "How to play" (Space reads the
+  game's own rules pages) and "Forfeit the game" (Space, with the game's
+  confirmation; Escape does the same from anywhere). Slash again returns to the
+  board, where your square is remembered.
 
 After each turn the new turn is announced with what changed on the board, so the
 opponent's move is never silent. What happened comes first and whose turn it is

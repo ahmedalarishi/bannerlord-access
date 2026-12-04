@@ -64,7 +64,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 ## In a tavern, at the board
 
 - **B1.** A board with two dimensions (Tablut, Seega, Bagh Chal). Expect ", edge" at the border on both axes. [78]
-- **B2.** Period reads the whole board; Home reads the status. [78]
+- **B2.** Period reads the whole board, and Home reads "Board game. Your Turn." Slash, then the first row: the turn, the game, the opponent and the bet, as in "Your Turn. Tablut against Sarkan, bet 50 denars". [78, 116]
 - **B3.** A game with dice: Enter rolls. [78]
 - **B4.** Konane: the opening where a pawn is removed, marked "removable". [78]
 - **B5.** A capture is still spoken, though a plain move is said only once. [94]
