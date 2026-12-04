@@ -178,10 +178,10 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The parties tab's right panel for one party (ClanPartyItemVM,
         /// ClanPartiesRightPanel prefab), in the screen's order (game version 1.5.7): name,
-        /// size and army or disbanding state, the troop types, the heroes, the roles (Space
-        /// opens the game's candidates), the switches (garrison auto recruitment; for your
-        /// other parties joining armies, raiding, donating troops, and the fleet with War
-        /// Sails), the wage and its limit, and Change leader.
+        /// size and army or disbanding state, the troop types, the roles while a companion
+        /// is in the party (Space opens the game's candidates), the switches (garrison auto
+        /// recruitment; for your other parties joining armies, raiding, donating troops, and
+        /// the fleet with War Sails), the wage and its limit, and Change leader.
         /// </summary>
         private static List<PanelRow> ClanPartyPanel(object party, Func<string> back, Action select, Services.LogService log)
         {
@@ -204,15 +204,10 @@ namespace BannerlordAccess.Narration
                     back),
             };
 
-            if (Flag("IsMembersAndRolesVisible"))
+            // The screen shows no list of the party's heroes, and its roles only while a
+            // companion is in the party (ClanPartiesRightPanel prefab, game version 1.5.7).
+            if (Flag("IsMembersAndRolesVisible") && Flag("HasCompanion"))
             {
-                if (ReflectionAccess.ReadList(party, "HeroMembers", log).Count > 0)
-                {
-                    rows.Add(ClanInfoRow(
-                        () => Services.LabelValue.Join(Text("MembersText") ?? "Members", ClanNames(party, "HeroMembers", "Name", log)),
-                        back));
-                }
-
                 List<object> roles = ReflectionAccess.ReadList(party, "Roles", log);
                 if (roles.Count > 0)
                 {

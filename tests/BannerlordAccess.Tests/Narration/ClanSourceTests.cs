@@ -106,7 +106,8 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsMembersAndRolesVisible { get; set; } = true;
 
-            public string MembersText { get; set; } = "Members";
+            /// <summary>The game's: more than one hero in the party, its leader and a companion.</summary>
+            public bool HasCompanion { get; set; }
 
             public string RolesText { get; set; } = "Roles";
 
@@ -781,6 +782,7 @@ namespace BannerlordAccess.Tests.Narration
             clan.ClanParties.Parties.Add(other);
             main.HeroMembers.Add(new FakePartyMember { Name = "Polmarc" });
             main.HeroMembers.Add(new FakePartyMember { Name = "Ellea" });
+            main.HasCompanion = true;
             var surgeon = new FakeRole(main, "Surgeon")
             {
                 IsNotAssigned = true,
@@ -1071,8 +1073,6 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Polmarc's Party, 12 / 85",
                     "Infantry 8, Ranged 3, Cavalry 1, Horse archers 0",
-                    // Q36: the screen of game version 1.5.7 shows no list of the party's heroes.
-                    "Members: Polmarc, Ellea",
                     "Roles",
                     "Surgeon: not assigned, Polmarc by default, +1% healing rate",
                     "Scout: Ellea, +6% spotting range, +2 track detection",
@@ -1084,6 +1084,37 @@ namespace BannerlordAccess.Tests.Narration
                     "Change leader",
                 },
                 Spoken(source));
+        }
+
+        /// <summary>
+        /// The game fills a party's roles whenever it shows members and roles, but the screen
+        /// shows them only while a companion is in the party (HasCompanion in the
+        /// ClanPartiesRightPanel prefab, game version 1.5.7): a party whose only hero is its
+        /// leader reads no roles.
+        /// </summary>
+        [Fact]
+        public void APartyWhoseOnlyHeroIsItsLeaderReadsNoRoles_AsTheScreenHidesThem()
+        {
+            var (clan, _, other, _, _) = PartyClan();
+            other.HeroMembers.Add(new FakePartyMember { Name = "Gudra" });
+            other.Roles.Add(new FakeRole(other, "Quartermaster") { EffectiveOwner = new FakePartyMember { Name = "Gudra" } });
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            Open(source, "Gudra's Party");
+
+            Assert.Equal(
+                new[]
+                {
+                    "Gudra's Party, 12 / 85",
+                    "Infantry 8, Ranged 3, Cavalry 1, Horse archers 0",
+                    "Allow joining other armies: on",
+                    "Allow raiding villages: off",
+                    "Allow donating troops to garrisons: off",
+                    "Change leader",
+                },
+                Spoken(source));
+
+            other.HasCompanion = true;
+            Assert.Equal("Quartermaster: Gudra", source.TextAt(IndexOf(source, "Roles") + 1));
         }
 
         [Fact]
