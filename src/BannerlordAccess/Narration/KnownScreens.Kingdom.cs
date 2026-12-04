@@ -873,11 +873,7 @@ namespace BannerlordAccess.Narration
 
                             foreach (object supporter in ReflectionAccess.ReadList(item, "SupportersOfThisOption", log))
                             {
-                                string name = Text(supporter, "Name");
-                                if (name.Length > 0)
-                                {
-                                    parts.Add(Supporting(name, Text(supporter, "SupportWeightImagePath")));
-                                }
+                                parts.Add(Supporting(Text(supporter, "Name"), Text(supporter, "SupportWeightImagePath")));
                             }
 
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
