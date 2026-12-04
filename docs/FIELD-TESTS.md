@@ -112,7 +112,8 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 ## What needs something special first
 
 - **X1.** A tournament: the lobby. Join, bet, skip, leave; it speaks again each round. [61]
-- **X2.** A kingdom: the kingdom screen, elections, army management. [45]
+- **X2.** A kingdom: the kingdom screen and its election popup, never heard yet. Expect a clan to read "Clan Tier: 4, influence 610, members 7, fiefs 2", in that order; a fief its prosperity and defenders; the Policies tab to start on "Other Policies"; an army "450 men, 4 parties, Near Pravend, cohesion 80"; a kingdom at peace its agreements, such as "Trade Agreement: Expires in 12 days."; and a greyed-out button, Leave Kingdom among them, the game's reason. [116]
+- **X14.** A kingdom: army management, never heard yet. Expect the first row "Strength: ..., Total Cost: ... / ...", with your influence after the slash; a party that cannot join to say why. While you lead an army: "Cohesion: N, +10, costs N influence", and Space raises it by 10. With only your party in a new army, the keys end "You need more than 1 party to create an army". Your own party reads unavailable, with no reason. [116]
 - **X3.** A second party, or a free party slot: the "Change leader" and "Create New Party" popups saying "Done." or "Canceled." Log: "closed after Confirmed" or "closed after Canceled" says which key closed the popup. [91]
 - **X4.** A companion who leads a party: Space on that party changes that party's leader. [88]
 - **X5.** A hideout assault: the Manage Troops popup. The crew count, Right, Left and Space on a stack, the locked row, Clear Selection, and Enter, with the reason when it is refused. [86]

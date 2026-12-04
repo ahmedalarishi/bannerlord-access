@@ -1006,37 +1006,50 @@ kingdom's name, then browses as one list:
 - The top row is the category row, for example "Fiefs tab, 2 of 5". Left and Right
   on it switch between the five categories: Clans, Fiefs, Policies, Armies, and
   Diplomacy. Tab and Shift plus Tab also switch categories from anywhere. The rows
-  below always show the active category.
-- Then a leader row naming the kingdom's ruler.
+  below always show the active category. The screen opens on the category you had
+  open last.
+- Then a leader row naming the kingdom's ruler, such as "Leader: Derthert".
 - Then the active category's entries. Browsing an entry selects it in the game, so
   the action rows that follow always act on the entry you last focused.
 - At the end come the kingdom actions: leave the kingdom (or abdicate, if you rule)
-  and change the kingdom's name (rulers only).
+  and change the kingdom's name (rulers only). Each says the game's reason when it
+  is unavailable.
 
 What each category holds:
 
-- Clans: every clan with its tier, members, fiefs, and influence. After the list,
-  two action rows: support the selected clan (spends influence to raise relations)
-  and propose expelling it, each reading its influence cost, its chance of passing,
-  and the reason when it is unavailable.
-- Fiefs: every town and castle with its owner, governor, prosperity, garrison,
-  militia, and villages. The action row proposes annexing the selected fief, or
-  offers to give a fief away when you own it and rule the kingdom. Giving a fief
-  opens a popup listing your clans; browsing selects the receiver, Enter gives it,
-  Escape cancels.
-- Policies: the active policies normally, each read with its description and
-  effects. The action rows propose or disavow the selected policy with its cost and
-  likelihood, and switch between the active list and the list of policies you could
-  propose.
-- Armies: every army with its leader, parties, men, cohesion, location, and
-  behavior. Action rows: create an army, manage your own army, disband the selected
-  army, and show it on the map (that last one closes the screen).
-- Diplomacy: the wars first, each with its war score, casualties, and any tribute,
-  then the kingdoms at peace. When a war is selected, a war strategy row lets the
-  ruler pick balanced, defensive, or offensive with Left and Right. After the
-  lists come the proposal rows for the selected kingdom: propose peace (with the
-  tribute spelled out), declare war, propose an alliance, or a trade agreement,
-  each with its influence cost and the reason when it is unavailable.
+- Clans: every clan with its tier, then its influence, members, and fiefs, in the
+  order of the screen's columns: "dey Tervagne, Clan Tier: 4, influence 610,
+  members 7, fiefs 2". The ruling clan and mercenaries say so. After the list, two
+  action rows: support the selected clan (spends your influence to raise the
+  clan's) and propose expelling it, each reading its influence cost, the game's
+  explanation, and the reason when it is unavailable.
+- Fiefs: every town and castle with its owner, prosperity, defenders, and
+  villages: "Pravend, owner Derthert, prosperity 5200, defenders 220, 2 villages".
+  The action row proposes annexing the selected fief, or offers to give a fief
+  away when you own it and rule the kingdom, with the game's reason when it is
+  unavailable. Giving a fief opens a popup listing your clans; browsing selects
+  the receiver, Enter gives it, Escape cancels.
+- Policies: the tab starts on the policies you could propose, as the game's does,
+  under "Other Policies" with their count, each read with its description and
+  effects. The proposal row proposes the selected policy, with its cost, its
+  likelihood, and the game's line "Consider enacting this policy". The row after
+  it, "Disavow a Policy", switches to the active policies, where the proposal row
+  reads "Consider abolishing this policy" and "Propose New Policy" leads back.
+- Armies: every army with its leader, men, parties, location, cohesion, and what
+  it is doing, in the order of the screen's columns: "Derthert's Army, leader
+  Derthert, 450 men, 4 parties, Near Pravend, cohesion 80, Besieging Sargot". Your
+  own army says so. Action rows: create an army, manage or disband the selected
+  army, and show it on the map (that last one closes the screen). Each says the
+  game's reason when it is unavailable.
+- Diplomacy: the wars first, each with its days, war score, and casualties; then
+  the kingdoms at peace, each with any tribute and its agreements in the game's
+  words: "Sturgia, Trade Agreement: Expires in 12 days.". When a war is selected,
+  a war strategy row, such as "War Strategy: Balanced, 1 of 3", lets the ruler
+  pick balanced, defensive, or offensive with Left and Right; it goes away while a
+  kingdom at peace is selected. After the lists come the proposal rows for the
+  selected kingdom: propose peace (with the tribute spelled out), declare war,
+  propose an alliance, or a trade agreement, each with its influence cost and the
+  reason when it is unavailable.
 
 Space acts on the focused row. Enter or Escape closes the kingdom screen.
 
@@ -1062,12 +1075,21 @@ simply decides the matter.
 ### Managing an army
 
 Creating or managing an army opens the army management screen over the kingdom
-screen. It reads your army's strength and total influence cost, then the parties
-already in the army, then the available parties, each with its men, influence
-cost, and distance. Space adds or removes the focused party. When you lead an
-army, rows for boosting cohesion and disbanding the army follow. Enter confirms
-and pays the influence, and Escape cancels. The game's own reset has no key on the
-keyboard.
+screen. Its first row reads the totals as the screen shows them, the cost over
+your influence: "Strength: 304, Total Cost: 36 / 250". Then come the parties
+already in the army, then every party of your kingdom that could be called, each
+with its men, distance, and cost, in the order of the screen's columns. A party
+that cannot join is unavailable and says the game's reason, such as "Already in
+another army." Space adds or removes the focused party.
+
+When you lead an army, a cohesion row follows, as the screen shows it beside its
+boost button: "Cohesion: 70, +10, costs 30 influence". Space boosts. Then comes
+Disband Army. Each says the game's reason when it is unavailable.
+
+Enter confirms and pays the influence, and Escape cancels. When the game will not
+confirm, as when a new army holds only your party, the keys read on opening end
+with the game's reason: "You need more than 1 party to create an army". The
+game's own reset has no key on the keyboard.
 
 ## The encyclopedia
 
