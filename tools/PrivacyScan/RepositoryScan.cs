@@ -17,6 +17,13 @@ namespace BannerlordAccess.PrivacyScan
         /// <summary>Every file version, message and signature in the history, not just the files as they are now.</summary>
         public bool History { get; set; } = true;
 
+        /// <summary>
+        /// Only what a push would send (round 115): the commits that no remote has yet, with
+        /// their file versions, messages and signatures. Neither the working folder nor the
+        /// local git settings is read: a push sends neither. The scan before every push uses it.
+        /// </summary>
+        public bool OnlyUnpushed { get; set; }
+
         /// <summary>Folders or files that were built from the repository: programs, libraries, packages.</summary>
         public List<string> BuiltPaths { get; } = new List<string>();
 
@@ -59,13 +66,21 @@ namespace BannerlordAccess.PrivacyScan
                 AllowListName = _options.AllowListName,
             };
 
-            ScanWorkingTree(repository, report);
-            if (_options.History)
+            if (_options.OnlyUnpushed)
             {
-                ScanHistory(repository, report);
+                ScanHistory(repository, report, repository.UnpushedObjectIds());
+                report.Stats.OnlyUnpushed = true;
             }
+            else
+            {
+                ScanWorkingTree(repository, report);
+                if (_options.History)
+                {
+                    ScanHistory(repository, report, repository.AllObjectIds());
+                }
 
-            ScanGitSettings(repository, report);
+                ScanGitSettings(repository, report);
+            }
             foreach (string built in _options.BuiltPaths)
             {
                 ScanBuilt(root, built, report);
@@ -115,7 +130,7 @@ namespace BannerlordAccess.PrivacyScan
             }
         }
 
-        private void ScanHistory(GitRepository repository, ScanReport report)
+        private void ScanHistory(GitRepository repository, ScanReport report, IReadOnlyList<string> ids)
         {
             Dictionary<string, BlobOrigin> origins = repository.BlobOrigins();
             var authors = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -123,7 +138,6 @@ namespace BannerlordAccess.PrivacyScan
             var coAuthors = new Dictionary<string, int>(StringComparer.Ordinal);
             report.Stats.HistoryScanned = true;
 
-            IReadOnlyList<string> ids = repository.AllObjectIds();
             int read = repository.ReadObjects(ids.ToList(), item =>
             {
                 string shortId = GitRepository.Short(item.Id);

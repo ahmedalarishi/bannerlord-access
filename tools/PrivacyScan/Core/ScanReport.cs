@@ -138,6 +138,9 @@ namespace BannerlordAccess.PrivacyScan.Core
         public bool HistoryScanned { get; set; }
 
         public bool GitSettingsScanned { get; set; }
+
+        /// <summary>Only what a push would send was read: no working folder, and only the history no remote has.</summary>
+        public bool OnlyUnpushed { get; set; }
     }
 
     /// <summary>Everything a scan found, grouped so that one private thing is one entry.</summary>
@@ -210,12 +213,20 @@ namespace BannerlordAccess.PrivacyScan.Core
             text.AppendLine("Privacy scan of \"" + RepositoryName + "\"");
             text.AppendLine();
             text.AppendLine("Looked at:");
-            text.AppendLine("- " + Count(Stats.TreeFiles, "file") + " in the working folder ("
-                + Stats.UncommittedFiles.ToString("N0", CultureInfo.InvariantCulture) + " not committed yet).");
-            if (Stats.HistoryScanned)
+            if (Stats.OnlyUnpushed)
             {
                 text.AppendLine("- " + Count(Stats.FileVersions, "file version") + " and " + Count(Stats.Commits, "commit")
-                    + " in the history, with their messages and signatures.");
+                    + " that no remote has yet, with their messages and signatures: what a push would send.");
+            }
+            else
+            {
+                text.AppendLine("- " + Count(Stats.TreeFiles, "file") + " in the working folder ("
+                    + Stats.UncommittedFiles.ToString("N0", CultureInfo.InvariantCulture) + " not committed yet).");
+                if (Stats.HistoryScanned)
+                {
+                    text.AppendLine("- " + Count(Stats.FileVersions, "file version") + " and " + Count(Stats.Commits, "commit")
+                        + " in the history, with their messages and signatures.");
+                }
             }
 
             if (Stats.GitSettingsScanned)

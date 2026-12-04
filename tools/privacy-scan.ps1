@@ -46,6 +46,11 @@ Shows this machine's names in full. Secrets are never shown in full.
 .PARAMETER NoHistory
 Only the files as they are now.
 
+.PARAMETER Unpushed
+Only what a push would send: the commits that no remote has yet, with their file
+versions, messages and signatures. The hook before every push runs the scan this way
+(tools\hooks\pre-push). It takes seconds where the whole scan takes most of a minute.
+
 .PARAMETER FailOn
 What makes the exit code 1: secret, identity, personal (the default) or review.
 
@@ -65,6 +70,7 @@ param(
     [string]$Report,
     [switch]$ShowValues,
     [switch]$NoHistory,
+    [switch]$Unpushed,
     [ValidateSet("secret", "identity", "personal", "review")]
     [string]$FailOn = "personal"
 )
@@ -86,6 +92,7 @@ if ($Details) { $arguments += "--details" }
 if ($Report) { $arguments += @("--report", $Report) }
 if ($ShowValues) { $arguments += "--show-values" }
 if ($NoHistory) { $arguments += "--no-history" }
+if ($Unpushed) { $arguments += "--unpushed" }
 
 & (Join-Path $PSScriptRoot "PrivacyScan\bin\Release\BannerlordAccess.PrivacyScan.exe") @arguments
 exit $LASTEXITCODE

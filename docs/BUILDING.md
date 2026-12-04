@@ -123,7 +123,27 @@ powershell -ExecutionPolicy Bypass -File tools\privacy-scan.ps1
 ```
 
 The scan reads and reports; it changes nothing. It builds a small program
-(`tools\PrivacyScan`) and runs it over the whole repository, in about half a minute.
+(`tools\PrivacyScan`) and runs it over the whole repository, in under a minute. A line too
+short to hold anything any rule looks for is passed over, so a program read as text, which
+falls apart into a million tiny pieces, costs seconds where it cost minutes. Round 115
+measured it, and the reports before and after were the same.
+
+### The scan before every push, by itself
+
+Git runs `tools/hooks/pre-push` before a push sends anything, from a terminal and from
+a graphical program alike. The hook runs the scan with `-Unpushed`: it reads only what the push
+would send, the commits that no remote has yet, with their file versions, messages and
+signatures. That takes seconds. A finding refuses the push, and the scan says what it found
+and where. The hook is switched on once on each machine, in the repository's folder:
+
+```powershell
+git config core.hooksPath tools/hooks
+```
+
+The whole scan above stays the check before a push that a person runs: it also reads the
+working folder, and the whole history again whenever the rules or the private terms change.
+After the scanner is built anew, an antivirus may hold its program for a few seconds the
+first time it runs.
 
 What it looks for:
 

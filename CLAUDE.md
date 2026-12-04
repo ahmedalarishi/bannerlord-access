@@ -60,7 +60,7 @@ When a plan is put to the owner in the plan dialog, say that text typed into its
 - `tools/deploy.ps1` puts a build into the game. It fails while the game runs.
 - `tools/smoke-start.ps1` starts the game with the build, waits for the main menu, reports the log's warnings, and closes the game through its window. Never end the game by force: its next start then asks about safe mode.
 - The logs are in the game's folder under `Modules\BannerlordAccess\Logs`: the last session and the one before it. Every spoken line is in them. Copy both into the session's scratch folder before any check start, and never into the repository.
-- The three checks before a push: each commit built and tested by itself with `tools/dev/check-each-commit.py`, then `tools/compare-commits.ps1`, then `tools/privacy-scan.ps1`.
+- The three checks before a push: each commit built and tested by itself with `tools/dev/check-each-commit.py`, then `tools/compare-commits.ps1`, then `tools/privacy-scan.ps1`. A git hook also scans what each push sends, by itself; a finding refuses the push.
 
 ## Where things live
 

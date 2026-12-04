@@ -1,0 +1,12 @@
+#!/bin/sh
+# The privacy scan before every push (round 115).
+#
+# Git runs this before a push sends anything, from a terminal and from a graphical program
+# alike, once the local setting points here. It reads only what the push would send:
+# the commits that no remote has yet. A finding stops the push, and the scan says what it
+# found and where. Nothing here changes a file.
+#
+# Set up once on a machine, in the repository's folder:
+#   git config core.hooksPath tools/hooks
+root="$(git rev-parse --show-toplevel)" || exit 1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$root/tools/privacy-scan.ps1" -Unpushed

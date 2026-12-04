@@ -73,6 +73,9 @@ namespace BannerlordAccess.PrivacyScan
                     case "--no-history":
                         options.History = false;
                         break;
+                    case "--unpushed":
+                        options.OnlyUnpushed = true;
+                        break;
                     case "--terms":
                         termsFile = Next(args, ref i);
                         break;
@@ -294,6 +297,7 @@ namespace BannerlordAccess.PrivacyScan
   --repo <folder>     the repository (default: the current folder's)
   --built <path>      also read built files there: programs, libraries, zip packages (repeatable)
   --no-history        only the files as they are now, not every version in the history
+  --unpushed          only what a push would send: the commits no remote has yet (the scan before a push)
   --terms <file>      private terms to search for, one per line (default: .git/info/privacy-terms.txt)
   --allow <file>      accepted findings (default: tools/privacy-allow.txt)
   --details           line numbers and every file, not the short lists

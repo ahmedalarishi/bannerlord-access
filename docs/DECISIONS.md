@@ -19,7 +19,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - A round's record is one file, in a folder for each hundred rounds. Grouping rounds into shared files was weighed and dropped: it only divides the number of files by four, and every lookup pays for it. [113]
 - A document's size follows from how it is used. The limits are in `.claude/rules/docs.md`, and a test holds them. [113]
 - The manual stays one page, searched by its headings. Chapters by area are the fallback if one page is too long. [113]
-- The privacy scan is to run by itself before every push, as a git hook on the owner's machine: approved for step 2 of the plan. [113]
+- The privacy scan runs by itself before every push, as a git hook that reads what the push sends: approved with the plan, built in step 2. [113, 115]
 - One commit per concern, the round's number first, the round's record last. [95]
 - Commits go to `main` and are pushed at every meaningful checkpoint: a push is also the backup against a lost disk. [2026-07-16]
 - Refactors go through their own branch and merge after the owner's check in the game. [73]

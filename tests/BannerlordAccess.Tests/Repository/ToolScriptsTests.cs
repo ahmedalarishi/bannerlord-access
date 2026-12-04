@@ -34,6 +34,23 @@ namespace BannerlordAccess.Tests.Repository
             Assert.True(Scripts().Count() >= 9, "Fewer tool scripts than the repository is known to have were found under tools.");
         }
 
+        [Fact]
+        public void The_hook_before_a_push_runs_the_scan_of_what_the_push_sends_and_answers_with_its_result()
+        {
+            // Git runs the hook with a shell, which takes a carriage return for part of a
+            // command: one Windows line end, and the hook fails before it scans anything.
+            byte[] bytes = File.ReadAllBytes(Path.Combine(Root, "tools", "hooks", "pre-push"));
+            Assert.DoesNotContain(bytes, value => value == (byte)'\r' || value > 127);
+
+            string[] lines = System.Text.Encoding.ASCII.GetString(bytes).Split('\n').Where(line => line.Length > 0).ToArray();
+            Assert.Equal("#!/bin/sh", lines[0]);
+
+            // The scan is the last command, so its exit code is the hook's: a finding stops the push.
+            string last = lines.Last(line => !line.StartsWith("#", StringComparison.Ordinal));
+            Assert.Contains("tools/privacy-scan.ps1", last);
+            Assert.EndsWith(" -Unpushed", last);
+        }
+
         [Theory]
         [MemberData(nameof(Scripts))]
         public void A_tool_script_holds_nothing_outside_ASCII(string script)

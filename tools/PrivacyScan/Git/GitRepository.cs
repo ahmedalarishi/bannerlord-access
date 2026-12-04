@@ -120,8 +120,22 @@ namespace BannerlordAccess.PrivacyScan.Git
         /// <summary>Every object any branch, tag or remote branch can reach: commits, tags, trees, file versions.</summary>
         public IReadOnlyList<string> AllObjectIds()
         {
+            return ObjectIds(Run("rev-list", "--all", "--objects"));
+        }
+
+        /// <summary>
+        /// Every object that the local branches and tags reach and no remote branch does:
+        /// what a push can send. With no remote at all, that is the whole history.
+        /// </summary>
+        public IReadOnlyList<string> UnpushedObjectIds()
+        {
+            return ObjectIds(Run("rev-list", "--objects", "--branches", "--tags", "--not", "--remotes"));
+        }
+
+        private static IReadOnlyList<string> ObjectIds(string listing)
+        {
             var ids = new List<string>();
-            foreach (string line in Lines(Run("rev-list", "--all", "--objects")))
+            foreach (string line in Lines(listing))
             {
                 int space = line.IndexOf(' ');
                 ids.Add(space < 0 ? line : line.Substring(0, space));
