@@ -101,8 +101,39 @@ namespace BannerlordAccess.Narration
             {
                 string? date = ReflectionAccess.ReadProperty<string>(stage, "DateText", log);
                 string? description = ReflectionAccess.ReadProperty<string>(stage, "DescriptionText", log);
-                string text = string.IsNullOrWhiteSpace(description) ? "Log entry" : description!;
-                return string.IsNullOrWhiteSpace(date) ? text : $"{date}. {text}";
+
+                // An entry's task stands under it, with the progress the game writes into its
+                // name, as in "Poachers defeated 2/5", where the game says the entry has one
+                // (QuestStageVM, QuestStageTaskVM and QuestsStageItem, read from the game's
+                // code and prefab, v1.5.7).
+                string? task = ReflectionAccess.ReadProperty<bool>(stage, "HasATask", log)
+                    ? ReflectionAccess.ReadProperty<string>(stage, "StageTask.TaskName", log)
+                    : null;
+                string text = Sentences(description, task);
+                return Sentences(date, text.Length == 0 ? "Log entry" : text);
+            }
+
+            // Joins the parts that have words, each a sentence of its own.
+            string Sentences(params string?[] parts)
+            {
+                var text = new System.Text.StringBuilder();
+                foreach (string? part in parts)
+                {
+                    if (string.IsNullOrWhiteSpace(part))
+                    {
+                        continue;
+                    }
+
+                    if (text.Length > 0)
+                    {
+                        char last = text[text.Length - 1];
+                        text.Append(last == '.' || last == '!' || last == '?' ? " " : ". ");
+                    }
+
+                    text.Append(part!.Trim());
+                }
+
+                return text.ToString();
             }
 
             return new ListSource(

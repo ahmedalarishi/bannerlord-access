@@ -68,6 +68,23 @@ namespace BannerlordAccess.Tests.Narration
             public string DateText { get; }
 
             public string DescriptionText { get; }
+
+            public bool HasATask { get; set; }
+
+            /// <summary>The game gives every entry a task, an empty one where the entry has none.</summary>
+            public FakeStageTask StageTask { get; set; } = new FakeStageTask(string.Empty);
+        }
+
+        [StandsFor(Quests + "QuestStageTaskVM")]
+        private sealed class FakeStageTask
+        {
+            /// <summary>The game writes the progress into the name: "{TASK_NAME} {CURRENT_PROGRESS}/{TARGET_PROGRESS}".</summary>
+            public FakeStageTask(string name)
+            {
+                TaskName = name;
+            }
+
+            public string TaskName { get; }
         }
 
         [StandsFor(SaveLoad + "SaveLoadVM")]
@@ -123,7 +140,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// Three active quests, one of them with three log entries and one whose time the screen
+        /// Three active quests, one of them with five log entries and one whose time the screen
         /// hides, and two old ones, one that succeeded and one that failed.
         /// </summary>
         private static (FakeJournal Journal, FakeQuest Poachers) Journal()
@@ -134,7 +151,19 @@ namespace BannerlordAccess.Tests.Narration
             var poachers = new FakeQuest("Army of Poachers", "Less than a day");
             poachers.Stages.Add(new FakeStage("3 days ago", "The headman asked you to deal with the poachers."));
             poachers.Stages.Add(new FakeStage("Yesterday", string.Empty));
-            poachers.Stages.Add(new FakeStage(string.Empty, "You found their camp."));
+
+            // A name the screen does not show: it shows a task only where the game says the entry has one.
+            poachers.Stages.Add(new FakeStage(string.Empty, "You found their camp.") { StageTask = new FakeStageTask("Camp found 1/1") });
+            poachers.Stages.Add(new FakeStage("Today", "You swore to hunt them down.")
+            {
+                HasATask = true,
+                StageTask = new FakeStageTask("Poachers defeated 2/5"),
+            });
+            poachers.Stages.Add(new FakeStage("Today", string.Empty)
+            {
+                HasATask = true,
+                StageTask = new FakeStageTask("Camps burned 1/3"),
+            });
             journal.ActiveQuestsList.Add(poachers);
 
             // Where the screen hides the time, the game still writes one, such as "0 day".
@@ -214,18 +243,20 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = KnownScreens.CreateQuestsSource(journal, Log)!;
 
             Assert.Same(poachers, source.ItemAt!(1));
-            Assert.Equal("Army of Poachers. 3 log entries. Left goes back.", source.AdjustAt!(1, 1));
-
-            // Q26: the screen also shows an entry's task with its progress, such as 2/5.
+            Assert.Equal("Army of Poachers. 5 log entries. Left goes back.", source.AdjustAt!(1, 1));
             Assert.Equal(
                 new[]
                 {
                     "3 days ago. The headman asked you to deal with the poachers.",
                     "Yesterday. Log entry",
                     "You found their camp.",
+
+                    // Q26: an entry's task, under it on the screen, with the progress the game writes in.
+                    "Today. You swore to hunt them down. Poachers defeated 2/5",
+                    "Today. Camps burned 1/3",
                 },
                 Rows(source));
-            Assert.Equal(new[] { RowMarks.None, RowMarks.None, RowMarks.None }, Marks(source));
+            Assert.Equal(new[] { RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None }, Marks(source));
             Assert.Same(poachers.Stages[2], source.ItemAt!(2));
             Assert.Null(source.AdjustAt!(0, 1));
 
