@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using BannerlordAccess.Abstractions.Adapters;
@@ -14,8 +13,8 @@ namespace BannerlordAccess.Narration
     /// and names its moves; the squares it can reach then read "move here", and Space
     /// on one commits the move through the game's own select-then-move path. Placement
     /// stages mark "place here", Konane's opening marks "removable". Enter rolls the
-    /// dice in dice games. The controls (status, dice, rules, forfeit) are a separate
-    /// list reached with Slash. Between turns the announce body speaks what changed on
+    /// dice in dice games. The controls (the turn, the dice, the rules, forfeit) are a
+    /// separate list reached with Slash. Between turns the announce body speaks what changed on
     /// the board — the opponent's move made audible. Everything is re-read from the
     /// live board on every access; the selection and the last announced board are the
     /// only state, kept per ViewModel so a new game starts clean.
@@ -122,9 +121,9 @@ namespace BannerlordAccess.Narration
         /// <summary>The dice, after the turn text: the state the turn stands in.</summary>
         public static string? AnnounceBody(object viewModel, LogService log)
         {
-            string dice = ReflectionAccess.ReadProperty<string>(viewModel, "DiceResult", log) ?? NoDice;
-            return ReflectionAccess.ReadProperty<bool>(viewModel, "IsGameUsingDice", log) && dice != NoDice && dice.Length > 0
-                ? $"Dice {dice}."
+            string? rolled = Rolled(viewModel, log);
+            return ReflectionAccess.ReadProperty<bool>(viewModel, "IsGameUsingDice", log) && rolled != null
+                ? $"Dice {rolled}."
                 : null;
         }
 
@@ -175,40 +174,45 @@ namespace BannerlordAccess.Narration
                 enter: () => RollDice(viewModel, log));
         }
 
-        /// <summary>The controls behind Slash: status, the dice, the rules, forfeit.</summary>
+        /// <summary>The controls behind Slash: the turn, the dice, the rules, forfeit.</summary>
         public static ListSource CreateSource(object viewModel, LogService log) =>
             CreateSource(viewModel, log, new BoardGameAdapter(log));
 
+        /// <summary>
+        /// The screen's column, top to bottom (BoardGame prefab, game version 1.5.7): whose turn
+        /// it is, once the first turn has begun; in a dice game the roll and Roll Dice; How to
+        /// Play; Forfeit. Each in the game's words, the owner's answer to Q38.
+        /// </summary>
         internal static ListSource CreateSource(object viewModel, LogService log, BoardGameAdapter adapter)
         {
             return PanelRow.ToSource(() =>
             {
                 var rows = new List<PanelRow>();
-                object? logic = adapter.FindLogic();
-                object? board = logic == null ? null : adapter.Board(logic);
-                if (logic == null || board == null)
+                if (FindBoard(adapter) == null)
                 {
                     rows.Add(new PanelRow(() => "No board game is running.", item: () => viewModel));
                     return rows;
                 }
 
-                rows.Add(new PanelRow(() => StatusText(viewModel, adapter, logic, log), item: () => viewModel));
-                if (!adapter.IsReady(board))
+                // The game sets the turn text when the first turn begins (BoardGameVM.Activate).
+                if (!string.IsNullOrWhiteSpace(TurnText(viewModel, log)))
                 {
-                    rows.Add(new PanelRow(() => "The board is being set up.", item: () => viewModel));
+                    rows.Add(new PanelRow(() => TurnText(viewModel, log), item: () => viewModel));
                 }
 
                 if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsGameUsingDice", log))
                 {
-                    rows.Add(DiceRow(viewModel, log));
+                    rows.Add(RollRow(viewModel, log));
+                    rows.Add(RollDiceRow(viewModel, log));
                 }
 
                 rows.Add(new PanelRow(
-                    () => "How to play",
-                    activateForResult: () => Instructions(viewModel, log),
+                    () => ReflectionAccess.ReadProperty<string>(viewModel, "Instructions.InstructionsText", log) ?? "How to Play",
+                    adjust: direction => TurnPage(viewModel, direction, log),
+                    activateForResult: () => RulesPage(viewModel, withTitle: true, log),
                     item: () => viewModel));
                 rows.Add(new PanelRow(
-                    () => "Forfeit the game",
+                    () => ReflectionAccess.ReadProperty<string>(viewModel, "ForfeitText", log) ?? "Forfeit",
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteForfeit", log),
                     item: () => viewModel));
                 return rows;
@@ -460,56 +464,69 @@ namespace BannerlordAccess.Narration
                 : "Rolling failed.";
         }
 
-        private static string StatusText(object viewModel, BoardGameAdapter adapter, object logic, LogService log)
+        private static string TurnText(object viewModel, LogService log) =>
+            ReflectionAccess.ReadProperty<string>(viewModel, "TurnOwnerText", log) ?? string.Empty;
+
+        /// <summary>What the dice box shows once the dice land; null while it shows the game's "-".</summary>
+        private static string? Rolled(object viewModel, LogService log)
         {
-            string turn = ReflectionAccess.ReadProperty<string>(viewModel, "TurnOwnerText", log) ?? string.Empty;
-            string game = BoardGameComposer.GameName(ReflectionAccess.ReadProperty<string>(viewModel, "BoardGameType", log));
-            string opponent = adapter.OpponentName(logic) ?? "the host";
-            int bet = adapter.BetAmount(logic);
-            string stake = bet > 0 ? $"bet {bet} denars" : "no bet";
-            string status = $"{game} against {opponent}, {stake}";
-            return string.IsNullOrWhiteSpace(turn) ? status : $"{turn.TrimEnd('.')}. {status}";
+            string dice = ReflectionAccess.ReadProperty<string>(viewModel, "DiceResult", log) ?? NoDice;
+            return dice == NoDice || dice.Length == 0 ? null : dice;
         }
 
-        private static PanelRow DiceRow(object viewModel, LogService log)
-        {
-            return new PanelRow(
-                () =>
-                {
-                    string label = ReflectionAccess.ReadProperty<string>(viewModel, "RollDiceText", log) ?? "Roll the dice";
-                    bool canRoll = ReflectionAccess.ReadProperty<bool>(viewModel, "CanRoll", log);
-                    string dice = ReflectionAccess.ReadProperty<string>(viewModel, "DiceResult", log) ?? NoDice;
-                    return canRoll
-                        ? $"{label}, needed before you can move"
-                        : dice == NoDice ? $"{label}, not now" : $"{label}, rolled {dice}";
-                },
-                activateForResult: () => RollDice(viewModel, log) ?? "This game has no dice.",
+        /// <summary>The roll, in the box above the button.</summary>
+        private static PanelRow RollRow(object viewModel, LogService log) =>
+            new PanelRow(
+                () => Rolled(viewModel, log) is string rolled ? $"Dice {rolled}" : "Dice, not rolled",
                 item: () => viewModel);
-        }
 
-        private static string Instructions(object viewModel, LogService log)
+        /// <summary>
+        /// Roll Dice, greyed out while the game allows no roll (its IsEnabled binds CanRoll). The
+        /// screen gives no reason, so the row gives none.
+        /// </summary>
+        private static PanelRow RollDiceRow(object viewModel, LogService log) =>
+            new PanelRow(
+                () => ReflectionAccess.ReadProperty<string>(viewModel, "RollDiceText", log) ?? "Roll Dice",
+                activateForResult: () => RollDice(viewModel, log) ?? "This game has no dice.",
+                disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanRoll", log),
+                item: () => viewModel);
+
+        /// <summary>
+        /// The page of the rules the screen shows (the one whose IsEnabled is set): its title, its
+        /// number, its text. On Space, the window's title before it, the game's name with its
+        /// words apart (BoardGame prefab, game version 1.5.7).
+        /// </summary>
+        private static string RulesPage(object viewModel, bool withTitle, LogService log)
         {
-            var pages = new List<string>();
-            if (ReflectionAccess.ReadProperty<object>(viewModel, "Instructions.InstructionList", log) is IList list)
+            List<object> pages = ReflectionAccess.ReadList(viewModel, "Instructions.InstructionList", log);
+            int shown = pages.FindIndex(page => ReflectionAccess.ReadProperty<bool>(page, "IsEnabled", log));
+            if (shown < 0)
             {
-                foreach (object? page in list)
-                {
-                    if (page == null)
-                    {
-                        continue;
-                    }
-
-                    string title = ReflectionAccess.ReadProperty<string>(page, "TitleText", log) ?? string.Empty;
-                    string body = ReflectionAccess.ReadProperty<string>(page, "DescriptionText", log) ?? string.Empty;
-                    string text = string.IsNullOrWhiteSpace(title) ? body : $"{title.TrimEnd('.')}. {body}";
-                    if (!string.IsNullOrWhiteSpace(text))
-                    {
-                        pages.Add(text.Trim());
-                    }
-                }
+                return "No instructions available.";
             }
 
-            return pages.Count == 0 ? "No instructions available." : string.Join(" ", pages);
+            string title = ReflectionAccess.ReadProperty<string>(pages[shown], "TitleText", log) ?? string.Empty;
+            string body = ReflectionAccess.ReadProperty<string>(pages[shown], "DescriptionText", log) ?? string.Empty;
+            string number = $"{shown + 1} of {pages.Count}";
+            string page = (string.IsNullOrWhiteSpace(title) ? $"{number}. {body}" : $"{title.TrimEnd('.')}, {number}. {body}").Trim();
+            return withTitle
+                ? $"{BoardGameComposer.GameName(ReflectionAccess.ReadProperty<string>(viewModel, "BoardGameType", log))}. {page}"
+                : page;
+        }
+
+        /// <summary>
+        /// Right and Left on How to Play: the window's Next and Previous (Next stands on the right),
+        /// then the page shown. At either end the game's button does nothing, and the same page is read.
+        /// </summary>
+        private static string TurnPage(object viewModel, int direction, LogService log)
+        {
+            object? rules = ReflectionAccess.ReadProperty<object>(viewModel, "Instructions", log);
+            if (rules != null)
+            {
+                ReflectionAccess.InvokeParameterlessMethod(rules, direction > 0 ? "ExecuteShowNext" : "ExecuteShowPrevious", log);
+            }
+
+            return RulesPage(viewModel, withTitle: false, log);
         }
     }
 }

@@ -12,9 +12,9 @@ namespace BannerlordAccess.Tests.Narration
     /// What the board game screen says beside the board itself (round 116): the controls behind
     /// Slash, the dice after the turn, the whole board on Period, and the screen's name, keys and
     /// muted messages. Every line is pinned over fakes held to the game's types. The board has
-    /// been in the field since round 87; the controls, the status and the rules are not yet
-    /// confirmed by ear: B2 and B3 of docs/FIELD-TESTS.md. A pinned line that differs from the
-    /// screen names its open question.
+    /// been in the field since round 87. Since round 117 the controls follow the screen's column,
+    /// the owner's answer to Q38; they are not yet confirmed by ear: B2, B3, B7 and B8 of
+    /// docs/FIELD-TESTS.md.
     /// </summary>
     public class BoardGameScreenTests : ScreenBuilderTests
     {
@@ -26,7 +26,7 @@ namespace BannerlordAccess.Tests.Narration
 
         public BoardGameScreenTests()
         {
-            _logic = new FakeBoardLogic(_board) { BetAmount = 50, OpposingAgent = new FakeAgent("Sarkan") };
+            _logic = new FakeBoardLogic(_board);
         }
 
         private BoardGameAdapter Adapter() => new BoardGameAdapter(Log, () => _logic);
@@ -43,137 +43,131 @@ namespace BannerlordAccess.Tests.Narration
         // ---- the controls behind Slash ----
 
         /// <summary>
-        /// A game without dice: the status, then the rules and forfeit, each row the screen's
-        /// own. The status names the game, the opponent and the bet, which the screen does not
-        /// show, and the screen's button reads "Forfeit": Q38.
+        /// A game without dice: the screen's column (BoardGame prefab, game version 1.5.7), whose
+        /// turn it is, then its two buttons, each in the game's words. The screen names neither
+        /// the opponent nor the bet: Q38.
         /// </summary>
         [Fact]
-        public void TheControlsReadTheStatus_TheRules_AndForfeit()
+        public void TheControlsReadTheTurn_HowToPlay_AndForfeit_InTheScreensWords()
         {
             ListSource controls = Controls();
 
-            Assert.Equal(
-                new[]
-                {
-                    "Your Turn. Tablut against Sarkan, bet 50 denars",
-                    "How to play",
-                    "Forfeit the game",
-                },
-                Spoken(controls));
+            Assert.Equal(new[] { "Your Turn", "How to Play", "Forfeit" }, Spoken(controls));
             Assert.All(Enumerable.Range(0, controls.Count()), row => Assert.Same(_viewModel, controls.ItemAt!(row)));
+
+            _viewModel.ForfeitText = "Abandonner";
+            _viewModel.Instructions.InstructionsText = "Comment jouer";
+            Assert.Equal(new[] { "Your Turn", "Comment jouer", "Abandonner" }, Spoken(controls));
         }
 
         /// <summary>
-        /// The status follows the game live: whose turn it is, the game's name with its words
-        /// apart, the opponent, and the bet. Before the opponent sits down it says "the host";
-        /// before the first turn it leaves the turn out.
+        /// The turn row follows the turn live. The game sets its text when the first turn begins
+        /// (BoardGameVM.Activate), and the screen shows nothing there before it; nor does the list.
         /// </summary>
         [Fact]
-        public void TheStatusFollowsTheTurn_TheGame_TheOpponentAndTheBet()
+        public void TheTurnRowFollowsTheTurn_AndIsLeftOutBeforeTheFirstTurn()
         {
             ListSource controls = Controls();
 
             _viewModel.TurnOwnerText = "Opponent's Turn";
-            _viewModel.BoardGameType = "BaghChal";
-            _logic.BetAmount = 0;
-            Assert.Equal("Opponent's Turn. Bagh Chal against Sarkan, no bet", controls.TextAt(0));
-
-            _viewModel.BoardGameType = "MuTorere";
-            _logic.OpposingAgent = null;
-            Assert.Equal("Opponent's Turn. Mu Torere against the host, no bet", controls.TextAt(0));
+            Assert.Equal("Opponent's Turn", controls.TextAt(0));
 
             _viewModel.TurnOwnerText = null;
-            Assert.Equal("Mu Torere against the host, no bet", controls.TextAt(0));
+            Assert.Equal(new[] { "How to Play", "Forfeit" }, Spoken(controls));
+
+            _viewModel.TurnOwnerText = string.Empty;
+            Assert.Equal(new[] { "How to Play", "Forfeit" }, Spoken(controls));
         }
 
-        /// <summary>While the game sets the board up, a row after the status says so. The screen shows nothing of it: Q38.</summary>
+        /// <summary>While the game sets the board up, the screen shows nothing of it, and the list adds no row: Q38.</summary>
         [Fact]
-        public void ABoardBeingSetUpSaysSo_AfterTheStatus()
+        public void ABoardBeingSetUpAddsNoRow_AsTheScreenShowsNone()
         {
             _board.IsReady = false;
 
-            Assert.Equal(
-                new[]
-                {
-                    "Your Turn. Tablut against Sarkan, bet 50 denars",
-                    "The board is being set up.",
-                    "How to play",
-                    "Forfeit the game",
-                },
-                Spoken(Controls()));
+            Assert.Equal(new[] { "Your Turn", "How to Play", "Forfeit" }, Spoken(Controls()));
         }
 
         /// <summary>
-        /// Puluc, the one game with dice: the dice row comes after the status, with the game's
-        /// button text. It says whether a roll is needed, and what was rolled; Space rolls once.
-        /// The screen shows the result above its button and greys the button out: Q38.
+        /// Puluc, the one game with dice: the screen shows the roll in a box, "-" until the dice
+        /// land, and under it Roll Dice, greyed out while the game allows no roll (its IsEnabled
+        /// binds CanRoll). The list reads the two rows in that order; the button gives no reason
+        /// when it is greyed out, so the row gives none either. Space rolls once: Q38.
         /// </summary>
         [Fact]
-        public void InADiceGame_TheDiceRowSaysWhetherToRoll_AndWhatWasRolled()
+        public void InADiceGame_TheRollComesFirst_ThenRollDice_GreyedOutWhileNoRollIsAllowed()
         {
             _viewModel.BoardGameType = "Puluc";
             _viewModel.IsGameUsingDice = true;
             _viewModel.CanRoll = true;
             ListSource controls = Controls();
 
-            Assert.Equal(
-                new[]
-                {
-                    "Your Turn. Puluc against Sarkan, bet 50 denars",
-                    "Roll Dice, needed before you can move",
-                    "How to play",
-                    "Forfeit the game",
-                },
-                Spoken(controls));
-            Assert.Equal("Rolling.", controls.ActivateForResultAt!(1));
-            Assert.Equal(1, _viewModel.Rolls);
-            Assert.Equal("Roll Dice, not now", controls.TextAt(1));
-            Assert.Equal("You cannot roll now.", controls.ActivateForResultAt!(1));
+            Assert.Equal(new[] { "Your Turn", "Dice, not rolled", "Roll Dice", "How to Play", "Forfeit" }, Spoken(controls));
+            Assert.False(controls.IsDisabledAt(2));
+            Assert.Equal("Rolling.", controls.ActivateForResultAt!(2));
             Assert.Equal(1, _viewModel.Rolls);
 
+            Assert.True(controls.IsDisabledAt(2));
+            Assert.Null(controls.DisabledReasonAt!(2));
+            Assert.False(controls.IsDisabledAt(1));
+
             _viewModel.DiceResult = "4";
-            Assert.Equal("Roll Dice, rolled 4", controls.TextAt(1));
+            Assert.Equal("Dice 4", controls.TextAt(1));
         }
 
         /// <summary>
-        /// Space on "How to play" reads every page of the game's rules, each title before its
-        /// text, the line breaks spoken as pauses. The screen shows one page at a time, with its
-        /// number: Q38.
+        /// Space on "How to Play" reads what the rules window shows: its title, the game's name
+        /// with its words apart, then the page the screen shows, its title, its number and its
+        /// text. Right and Left turn the page, as the window's Next and Previous do (Next stands on
+        /// the right, BoardGame prefab, game version 1.5.7), and read only the page. At the last
+        /// page the game's Next does nothing, and Right reads the same page: Q38.
         /// </summary>
         [Fact]
-        public void HowToPlayReadsEveryPageOfTheRules_EachTitleFirst()
+        public void HowToPlayReadsThePageTheScreenShows_WithItsNumber_AndTheArrowsTurnIt()
         {
             _viewModel.BoardGameType = "MuTorere";
             _viewModel.Instructions.InstructionList.Add(new FakeBoardGameInstruction(
                 "Movement",
                 "You can only move a pawn that has an opposing pawn next to it, to the center tile.\n"
-                    + "Every pawn can freely be moved one tile along the outer edge."));
+                    + "Every pawn can freely be moved one tile along the outer edge.")
+            {
+                IsEnabled = true,
+            });
             _viewModel.Instructions.InstructionList.Add(new FakeBoardGameInstruction(
                 "Victory",
                 "A player wins if his opponent has been blocked and can no longer make any moves."));
             ListSource controls = Controls();
+            int rules = IndexOf(controls, "How to Play");
+            const string Movement = "Movement, 1 of 2. You can only move a pawn that has an opposing pawn next to it, "
+                + "to the center tile. Every pawn can freely be moved one tile along the outer edge.";
+            const string Victory = "Victory, 2 of 2. A player wins if his opponent has been blocked and can no longer make any moves.";
 
-            Assert.Equal(
-                "Movement. You can only move a pawn that has an opposing pawn next to it, to the center tile. "
-                    + "Every pawn can freely be moved one tile along the outer edge. "
-                    + "Victory. A player wins if his opponent has been blocked and can no longer make any moves.",
-                TextSanitizer.Sanitize(controls.ActivateForResultAt!(IndexOf(controls, "How to play"))));
+            Assert.Equal("Mu Torere. " + Movement, TextSanitizer.Sanitize(controls.ActivateForResultAt!(rules)));
+            Assert.Equal(Victory, TextSanitizer.Sanitize(controls.AdjustAt!(rules, 1)));
+            Assert.Equal(Victory, TextSanitizer.Sanitize(controls.AdjustAt!(rules, 1)));
+            Assert.Equal("Mu Torere. " + Victory, TextSanitizer.Sanitize(controls.ActivateForResultAt!(rules)));
+            Assert.Equal(Movement, TextSanitizer.Sanitize(controls.AdjustAt!(rules, -1)));
+            Assert.Equal(Movement, TextSanitizer.Sanitize(controls.AdjustAt!(rules, -1)));
+            Assert.True(_viewModel.Instructions.InstructionList[0].IsEnabled);
+            Assert.False(_viewModel.Instructions.InstructionList[1].IsEnabled);
         }
 
         [Fact]
         public void RulesWithoutPages_SaySo()
         {
             ListSource controls = Controls();
+            int rules = IndexOf(controls, "How to Play");
 
-            Assert.Equal("No instructions available.", controls.ActivateForResultAt!(IndexOf(controls, "How to play")));
+            Assert.Equal("No instructions available.", controls.ActivateForResultAt!(rules));
+            Assert.Equal("No instructions available.", controls.AdjustAt!(rules, 1));
         }
 
-        /// <summary>Space on "Forfeit the game" runs the game's own forfeit, which asks to confirm.</summary>
+        /// <summary>Space on "Forfeit" runs the game's own forfeit, which asks to confirm.</summary>
         [Fact]
         public void ForfeitRunsTheGamesOwn()
         {
             ListSource controls = Controls();
-            int forfeit = IndexOf(controls, "Forfeit the game");
+            int forfeit = IndexOf(controls, "Forfeit");
 
             Assert.Null(controls.ActivateForResultAt!(forfeit));
             controls.ActivateAt(forfeit);

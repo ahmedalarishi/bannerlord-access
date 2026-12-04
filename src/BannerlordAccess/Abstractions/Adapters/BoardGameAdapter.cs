@@ -124,12 +124,6 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         public bool IsGameInProgress(object logic) => ReflectionAccess.ReadProperty<bool>(logic, "IsGameInProgress", _log);
 
-        public int BetAmount(object logic) => ReflectionAccess.ReadProperty<int>(logic, "BetAmount", _log);
-
-        /// <summary>The host's name (OpposingAgent.Name); null before the opponent is seated.</summary>
-        public string? OpponentName(object logic) =>
-            ReflectionAccess.ReadProperty<string>(logic, "OpposingAgent.Name", _log);
-
         public bool IsReady(object board) => ReflectionAccess.ReadProperty<bool>(board, "IsReady", _log);
 
         public bool InPlacementStage(object board) => ReflectionAccess.ReadProperty<bool>(board, "InPreMovementStage", _log);

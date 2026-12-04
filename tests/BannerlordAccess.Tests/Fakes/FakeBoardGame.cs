@@ -251,11 +251,7 @@ namespace BannerlordAccess.Tests.Fakes
         public FakePawn Place(FakePawn pawn, bool mine, int tile) => Place(pawn, mine, Tiles[tile]);
     }
 
-    /// <summary>
-    /// The mission's board game logic, as the game's MissionBoardGameLogic: the board, whether a
-    /// game is on, the bet, and the opponent at the board. There is no bet until a test sets one,
-    /// as before the conversation sets it.
-    /// </summary>
+    /// <summary>The mission's board game logic, as the game's MissionBoardGameLogic: the board, and whether a game is on.</summary>
     [StandsFor("SandBox.BoardGames.MissionLogics.MissionBoardGameLogic")]
     public sealed class FakeBoardLogic
     {
@@ -267,18 +263,14 @@ namespace BannerlordAccess.Tests.Fakes
         public object Board { get; }
 
         public bool IsGameInProgress { get; set; } = true;
-
-        public int BetAmount { get; set; }
-
-        public FakeAgent? OpposingAgent { get; set; }
     }
 
     /// <summary>
     /// The board game screen, as the game's BoardGameVM (read from the game's code, v1.5.7): the
-    /// turn text, the game's type, the dice, the roll button's text, the rules, and the roll and
+    /// turn text, the game's type, the dice, the two buttons' texts, the rules, and the roll and
     /// forfeit commands. Its texts are the game's own, on the player's turn of a game without
-    /// dice: "Your Turn", "Roll Dice", and "-" for dice not rolled. The turn text is not set
-    /// before the game's first turn.
+    /// dice: "Your Turn", "Roll Dice", "Forfeit", and "-" for dice not rolled. The turn text is
+    /// not set before the game's first turn.
     /// </summary>
     [StandsFor("SandBox.ViewModelCollection.BoardGame.BoardGameVM")]
     public sealed class FakeBoardGameViewModel
@@ -294,6 +286,8 @@ namespace BannerlordAccess.Tests.Fakes
         public string DiceResult { get; set; } = "-";
 
         public string RollDiceText { get; set; } = "Roll Dice";
+
+        public string ForfeitText { get; set; } = "Forfeit";
 
         public FakeBoardGameInstructions Instructions { get; } = new FakeBoardGameInstructions();
 
@@ -316,14 +310,39 @@ namespace BannerlordAccess.Tests.Fakes
         public void ExecuteForfeit() => Forfeits++;
     }
 
-    /// <summary>The rules, as the game's BoardGameInstructionsVM: its pages, which the screen shows one at a time.</summary>
+    /// <summary>
+    /// The rules, as the game's BoardGameInstructionsVM: its button's text ("How to Play") and its
+    /// pages, which the screen shows one at a time. The game shows its first page from the start;
+    /// a test that adds pages marks the first one shown, as the game's constructor does.
+    /// </summary>
     [StandsFor("SandBox.ViewModelCollection.BoardGame.BoardGameInstructionsVM")]
     public sealed class FakeBoardGameInstructions
     {
+        public string InstructionsText { get; set; } = "How to Play";
+
         public List<FakeBoardGameInstruction> InstructionList { get; } = new List<FakeBoardGameInstruction>();
+
+        /// <summary>As the game's: the next page is shown, if there is one.</summary>
+        public void ExecuteShowNext() => Turn(1);
+
+        /// <summary>As the game's: the page before is shown, if there is one.</summary>
+        public void ExecuteShowPrevious() => Turn(-1);
+
+        private void Turn(int step)
+        {
+            int shown = InstructionList.FindIndex(page => page.IsEnabled);
+            int next = shown + step;
+            if (shown < 0 || next < 0 || next >= InstructionList.Count)
+            {
+                return;
+            }
+
+            InstructionList[shown].IsEnabled = false;
+            InstructionList[next].IsEnabled = true;
+        }
     }
 
-    /// <summary>A page of the rules, as the game's BoardGameInstructionVM: its title and its text.</summary>
+    /// <summary>A page of the rules, as the game's BoardGameInstructionVM: its title, its text, and whether the screen shows it.</summary>
     [StandsFor("SandBox.ViewModelCollection.BoardGame.BoardGameInstructionVM")]
     public sealed class FakeBoardGameInstruction
     {
@@ -336,5 +355,7 @@ namespace BannerlordAccess.Tests.Fakes
         public string TitleText { get; }
 
         public string DescriptionText { get; }
+
+        public bool IsEnabled { get; set; }
     }
 }
