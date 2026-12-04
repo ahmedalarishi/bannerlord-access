@@ -12,7 +12,7 @@ Each item has a short name, and the round whose record holds the details.
 
 ## Departures from what sighted players see
 
-The rule is that narration mirrors the screen. These go beyond it or differ from it. Most were shipped with a note and no ruling; Q24 to Q27 were found later, in the game's own files.
+The rule is that narration mirrors the screen. These go beyond it or differ from it. Most were shipped with a note and no ruling; Q24 to Q31 were found later, in the game's own files.
 
 - **Q4.** A clan party's role row still speaks the role's effects. Since game version 1.5.7 the sighted row no longer shows them; they are on the candidate cards. [88]
 - **Q5.** An unassigned role reads "not assigned, Polmarc by default". The screen shows the party leader's portrait dimmed under a crown, without words. [88]
@@ -26,6 +26,10 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q25.** An old quest is read as "completed" whether it succeeded or failed: the game's flag means ended. The screen marks success and failure with two different icons. Say which it was? [116]
 - **Q26.** A quest's log entry can carry a task, and the screen shows the task's name with its progress, such as 2/5, under the entry. The mod reads only the date and the entry's text. Read the task too? [116]
 - **Q27.** On the saved games screen, a campaign's row names its hero and counts its saves: "Polmarc, 2 saves". The screen heads the group "Campaign 1", without a count, and shows the hero beside the selected save. Keep, or read the screen's heading? [116]
+- **Q28.** The settlement panel reads the people at the location, never the parties. The screen's toggle button shows the parties as small portraits, and a click on it swaps the list of people for the list of parties. Read the parties too, as a part of their own after the people? [116]
+- **Q29.** The settlement panel's issue rows come from a list the game fills when a person's popup opens, with that person's quests, and shows only in that popup. The game does not empty it when the popup closes. So the panel has no issues until Space has opened someone's popup, and after that it has the last person's, which the screen no longer shows. The manual says the panel lists the settlement's issues. Read each person's quest titles on their own row instead, and drop the issue rows? [116]
+- **Q30.** The settlement panel reads its numbers in the mod's own order: prosperity, militia, garrison, walls, loyalty, security, food, crime, shipyard. The screen shows, left to right, the settlement's name, then walls, shipyard, garrison, militia, food, prosperity, loyalty, security and crime. The name, with a village's state beside it when that is not normal, is not among the rows. Follow the screen? [116]
+- **Q31.** Three of the settlement panel's words differ from the game's. It says "Hearths" where the game's tooltip says "Hearth", "Your crime rating" where it says "Criminal Rating", and "up 3 daily" for a change the screen shows as "(+3)". The clan's fief panel shares the last. Use the game's words? [116]
 
 ## Wording that came from an either-or question
 
