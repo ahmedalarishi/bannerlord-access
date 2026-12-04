@@ -306,6 +306,12 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeKingdomFief? CurrentSelectedSettlement { get; set; }
 
+        /// <summary>The list's column word, beside the owner's portrait in the panel.</summary>
+        public string OwnerText { get; set; } = "Owner";
+
+        /// <summary>The word over the selected fief's villages in its panel.</summary>
+        public string VillagesText { get; set; } = "Villages";
+
         public string AnnexText { get; set; } = "Propose";
 
         public bool HasCost { get; set; } = true;
@@ -333,7 +339,7 @@ namespace BannerlordAccess.Tests.Fakes
                 Prosperity = prosperity,
                 Defenders = defenders,
             };
-            fief.Villages.AddRange(villages);
+            fief.Villages.AddRange(villages.Select(village => new FakeKingdomVillage(village)));
             Settlements.Add(fief);
             if (CurrentSelectedSettlement == null)
             {
@@ -359,7 +365,8 @@ namespace BannerlordAccess.Tests.Fakes
     /// <summary>
     /// A town or castle of the Fiefs tab. The game fills its prosperity and its defenders: for a
     /// town or a castle, the men of the garrison. It never fills the row's garrison, militia or
-    /// governor, which this fake therefore leaves out (read from the game's code, v1.5.7).
+    /// governor, and has no number of villages for the row's box, which this fake therefore
+    /// leaves out (read from the game's code, v1.5.7). Its panel lists its stats and villages.
     /// </summary>
     [StandsFor(KingdomTypes.Management + "Settlements.KingdomSettlementItemVM")]
     internal sealed class FakeKingdomFief : FakeKingdomItem
@@ -380,10 +387,25 @@ namespace BannerlordAccess.Tests.Fakes
 
         public int Defenders { get; set; }
 
-        /// <summary>The villages bound to the fief, by name.</summary>
-        public List<string> Villages { get; } = new List<string>();
+        /// <summary>The fief's stats, as the clan screen's fief panel lists them too.</summary>
+        public List<FakeFiefStat> ItemProperties { get; } = new List<FakeFiefStat>();
+
+        /// <summary>The villages bound to the fief.</summary>
+        public List<FakeKingdomVillage> Villages { get; } = new List<FakeKingdomVillage>();
 
         public override void OnSelect() => _onSelect(this);
+    }
+
+    /// <summary>A village bound to a fief, a picture with its name in the fief's panel. The game keeps the type with the armies'.</summary>
+    [StandsFor(KingdomTypes.Management + "Armies.KingdomSettlementVillageItemVM")]
+    internal sealed class FakeKingdomVillage
+    {
+        public FakeKingdomVillage(string name)
+        {
+            Name = name;
+        }
+
+        public string Name { get; set; }
     }
 
     /// <summary>

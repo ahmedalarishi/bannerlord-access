@@ -22,31 +22,49 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeKingdomScreen _kingdom = new FakeKingdomScreen();
 
         /// <summary>
-        /// A fief's row reads what the screen's row shows and the game fills: the prosperity and
-        /// the defenders, the men of the garrison. The game's view model also has a garrison, a
-        /// militia and a governor for the row, and never fills them (read from the game's code,
-        /// v1.5.7): read, they said 0 for every fief.
+        /// A fief's row reads what the screen's row shows and the game fills: its name, its
+        /// owner's portrait by name, the prosperity and the defenders, the men of the garrison.
+        /// The row's box for villages is bound to a number the game's view model does not have,
+        /// so it shows none; the view model's garrison, militia and governor for the row are never
+        /// filled (FiefTuple and KingdomSettlementItemVM, read from the screen's prefab and the
+        /// game's code, v1.5.7). The selected fief's panel follows as rows of its own, in the
+        /// screen's order: its name, its owner, its stats as the clan screen reads them, its
+        /// villages, then the action. The owner's answer to Q42.
         /// </summary>
         [Fact]
-        public void AFiefReadsItsProsperityAndItsDefenders_TheNumbersOfTheScreensRow()
+        public void AFiefReadsTheColumnsOfTheScreensRow_ThenTheSelectedFiefsPanel()
         {
             _kingdom.SetSelectedCategory(1);
-            _kingdom.Settlement.Add("Pravend", "Derthert", 5200, 220, "Ryibelet", "Hertogea");
+            FakeKingdomFief pravend = _kingdom.Settlement.Add("Pravend", "Derthert", 5200, 220, "Ryibelet", "Hertogea");
+            pravend.ItemProperties.Add(new FakeFiefStat { Name = "Walls", Value = "3" });
+            pravend.ItemProperties.Add(new FakeFiefStat { Name = "Garrison", Value = "220", ChangeAmount = 2 });
+            pravend.ItemProperties.Add(new FakeFiefStat { Name = "Loyalty", Value = "22", ChangeAmount = -1, IsWarning = true });
             _kingdom.Settlement.Add("Sargot", "Aldric", 1850, 120);
+            ListSource source = Source();
 
             Assert.Equal(
                 new[]
                 {
                     "Fiefs tab, 2 of 5",
                     "Leader: Derthert",
-                    "Pravend, owner Derthert, prosperity 5200, defenders 220, 2 villages, selected",
+                    "Pravend, owner Derthert, prosperity 5200, defenders 220, selected",
                     "Sargot, owner Aldric, prosperity 1850, defenders 120",
+                    "Pravend",
+                    "Owner: Derthert",
+                    "Walls: 3",
+                    "Garrison: 220 (+2)",
+                    "Loyalty: 22 (-1), warning",
+                    "Villages: Ryibelet, Hertogea",
                     "Propose: Pravend, costs 100 influence. "
                         + "Bring forward the proposal to give this settlement to someone else (Low support)",
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
-                Spoken(Source()));
+                Spoken(source));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(4));
+            Assert.Equal(
+                new[] { "No action here.", "No action here.", "No action here." },
+                new[] { 5, 8, 9 }.Select(source.ActivationRefusalAt!));
         }
 
         /// <summary>
@@ -407,9 +425,10 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Settlement.AnnexText = "Gift";
             _kingdom.Settlement.HasCost = false;
             _kingdom.Settlement.AnnexActionExplanationText = "Gift this settlement to a clan in your kingdom.";
-            source.ActivateAt(4);
+            source.ActivateAt(6);
 
-            Assert.Equal("Gift: Sargot. Gift this settlement to a clan in your kingdom.", Spoken(source)[4]);
+            Assert.Equal(new[] { "Sargot", "Owner: Aldric" }, Spoken(source).Skip(4).Take(2));
+            Assert.Equal("Gift: Sargot. Gift this settlement to a clan in your kingdom.", Spoken(source)[6]);
             Assert.Equal(new[] { "Gift Sargot" }, _kingdom.Settlement.Pressed);
         }
 
@@ -423,8 +442,8 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Settlement.AnnexHint.HintText = "Mercenaries cannot annex settlements.";
             ListSource source = Source();
 
-            Assert.True(source.IsDisabledAt(3));
-            Assert.Equal("Mercenaries cannot annex settlements.", source.DisabledReasonAt!(3));
+            Assert.True(source.IsDisabledAt(5));
+            Assert.Equal("Mercenaries cannot annex settlements.", source.DisabledReasonAt!(5));
         }
 
         // ---- Policies ----

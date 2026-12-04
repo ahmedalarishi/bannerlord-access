@@ -361,20 +361,6 @@ namespace BannerlordAccess.Tests.Narration
             public FakeLord? CurrentSelectedMember { get; set; }
         }
 
-        /// <summary>A fief's stat with its daily change.</summary>
-        [StandsFor(Collection + "SelectableFiefItemPropertyVM")]
-        private sealed class FakeProperty
-        {
-            public string Name { get; set; } = string.Empty;
-
-            public string Value { get; set; } = string.Empty;
-
-            public int ChangeAmount { get; set; }
-
-            /// <summary>The game's: a town's loyalty below the line where rebellion starts.</summary>
-            public bool IsWarning { get; set; }
-        }
-
         /// <summary>A workshop's or an alley's stat.</summary>
         [StandsFor(Collection + "SelectableItemPropertyVM")]
         private sealed class FakeStat
@@ -427,7 +413,7 @@ namespace BannerlordAccess.Tests.Narration
 
             public FakeHeroVM? Governor { get; set; }
 
-            public List<FakeProperty> ItemProperties { get; } = new List<FakeProperty>();
+            public List<FakeFiefStat> ItemProperties { get; } = new List<FakeFiefStat>();
 
             public List<FakeProfit> ProfitItemProperties { get; } = new List<FakeProfit>();
 
@@ -896,8 +882,8 @@ namespace BannerlordAccess.Tests.Narration
                 Governor = new FakeHeroVM { NameText = "Ira" },
                 TotalProfit = new FakeProfit("Profit", "+310"),
             };
-            galend.ItemProperties.Add(new FakeProperty { Name = "Prosperity", Value = "3500", ChangeAmount = 2 });
-            galend.ItemProperties.Add(new FakeProperty { Name = "Loyalty", Value = "54", ChangeAmount = -1 });
+            galend.ItemProperties.Add(new FakeFiefStat { Name = "Prosperity", Value = "3500", ChangeAmount = 2 });
+            galend.ItemProperties.Add(new FakeFiefStat { Name = "Loyalty", Value = "54", ChangeAmount = -1 });
             galend.ProfitItemProperties.Add(new FakeProfit("Taxes", "+250"));
             galend.ProfitItemProperties.Add(new FakeProfit("Tariffs", "+100"));
             galend.ProfitItemProperties.Add(new FakeProfit("Garrison Wages", "-40"));
@@ -1323,8 +1309,8 @@ namespace BannerlordAccess.Tests.Narration
         {
             var clan = new FakeClan();
             var galend = new FakeFief(clan.ClanFiefs, "Galend");
-            galend.ItemProperties.Add(new FakeProperty { Name = "Prosperity", Value = "3500", ChangeAmount = 2 });
-            galend.ItemProperties.Add(new FakeProperty { Name = "Loyalty", Value = "54", ChangeAmount = -1 });
+            galend.ItemProperties.Add(new FakeFiefStat { Name = "Prosperity", Value = "3500", ChangeAmount = 2 });
+            galend.ItemProperties.Add(new FakeFiefStat { Name = "Loyalty", Value = "54", ChangeAmount = -1 });
             var other = new FakeFief(clan.ClanFiefs, "Ocs Hall") { HasGovernor = true, Governor = new FakeHeroVM { NameText = "Ellea" } };
             clan.ClanFiefs.Settlements.Add(galend);
             clan.ClanFiefs.Castles.Add(other);

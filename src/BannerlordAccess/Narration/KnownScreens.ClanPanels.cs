@@ -418,11 +418,7 @@ namespace BannerlordAccess.Narration
 
             foreach (object property in ReflectionAccess.ReadList(fief, "ItemProperties", log))
             {
-                rows.Add(ClanInfoRow(
-                    () => Services.LabelValue.Join(ClanText(property, "Name", log) ?? string.Empty, ClanText(property, "Value", log) ?? string.Empty)
-                        + ChangeAmountText(ReflectionAccess.ReadProperty<int>(property, "ChangeAmount", log))
-                        + ClanWarning(property, log),
-                    back));
+                rows.Add(ClanInfoRow(() => FiefStatText(property, log), back));
             }
 
             List<object> profits = ReflectionAccess.ReadList(fief, "ProfitItemProperties", log);
@@ -640,5 +636,15 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private static string ClanWarning(object property, Services.LogService log) =>
             ReflectionAccess.ReadProperty<bool>(property, "IsWarning", log) ? ", warning" : string.Empty;
+
+        /// <summary>
+        /// A fief's stat as one template shows it on the clan screen and the kingdom screen
+        /// (StatItem, read from the screen's prefabs, v1.5.7): its name, its value, its daily
+        /// change, and the warning colour, as in "Loyalty: 22 (-1), warning".
+        /// </summary>
+        private static string FiefStatText(object property, Services.LogService log) =>
+            Services.LabelValue.Join(ClanText(property, "Name", log) ?? string.Empty, ClanText(property, "Value", log) ?? string.Empty)
+                + ChangeAmountText(ReflectionAccess.ReadProperty<int>(property, "ChangeAmount", log))
+                + ClanWarning(property, log);
     }
 }

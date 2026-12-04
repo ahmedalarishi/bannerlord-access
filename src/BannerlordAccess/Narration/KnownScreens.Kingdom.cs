@@ -225,15 +225,11 @@ namespace BannerlordAccess.Narration
                             // view model's Garrison, Militia and GovernorName are never
                             // filled (KingdomSettlementItemVM, read from the game's code,
                             // v1.5.7): Defenders holds the garrison's men, or a village's
-                            // militia.
+                            // militia. The row's box for villages is bound to a number the
+                            // view model does not have, so it shows none (FiefTuple, read
+                            // from the screen's prefab, v1.5.7): the panel names them.
                             parts.Add($"prosperity {Int(item, "Prosperity")}");
                             parts.Add($"defenders {Int(item, "Defenders")}");
-                            int villages = ReflectionAccess.ReadList(item, "Villages", log).Count;
-                            if (villages > 0)
-                            {
-                                parts.Add($"{villages} villages");
-                            }
-
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
                             {
                                 parts.Add("selected");
@@ -244,18 +240,34 @@ namespace BannerlordAccess.Narration
                         item: () => item));
                 }
 
-                AddSelectedPanel(rows, tab, () => rows.Add(new PanelRow(
-                    text: () =>
+                AddSelectedPanel(rows, tab, () =>
+                {
+                    // The selected fief's panel, in the screen's order (FiefsPanel, read from
+                    // the screen's prefab, v1.5.7): its name, its owner by the list's column
+                    // word, its stats as the clan screen reads them, its villages, then the
+                    // action. The owner's answer to Q42.
+                    rows.Add(PanelTitle(() => Text(tab, "CurrentSelectedSettlement.Name")));
+                    rows.Add(InfoRow(() => Services.LabelValue.Join(
+                        Text(tab, "OwnerText"), Text(tab, "CurrentSelectedSettlement.Owner.NameText"))));
+                    foreach (object property in ReflectionAccess.ReadList(tab, "CurrentSelectedSettlement.ItemProperties", log))
                     {
-                        string cost = ReflectionAccess.ReadProperty<bool>(tab, "HasCost", log)
-                            ? $", costs {Int(tab, "AnnexCost")} influence"
-                            : string.Empty;
-                        return $"{Text(tab, "AnnexText")}: {Text(tab, "CurrentSelectedSettlement.Name")}{cost}. "
-                            + Text(tab, "AnnexActionExplanationText");
-                    },
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteAnnex", log),
-                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanAnnexCurrentSettlement", log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "AnnexHint.HintText", log))));
+                        rows.Add(InfoRow(() => FiefStatText(property, log)));
+                    }
+
+                    AddNames(rows, tab, "VillagesText", "CurrentSelectedSettlement.Villages", "Name");
+                    rows.Add(new PanelRow(
+                        text: () =>
+                        {
+                            string cost = ReflectionAccess.ReadProperty<bool>(tab, "HasCost", log)
+                                ? $", costs {Int(tab, "AnnexCost")} influence"
+                                : string.Empty;
+                            return $"{Text(tab, "AnnexText")}: {Text(tab, "CurrentSelectedSettlement.Name")}{cost}. "
+                                + Text(tab, "AnnexActionExplanationText");
+                        },
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteAnnex", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanAnnexCurrentSettlement", log),
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "AnnexHint.HintText", log)));
+                });
             }
 
             void AddPolicyRows(List<PanelRow> rows, object host)
