@@ -681,12 +681,16 @@ itself is under the arrow keys:
 - Period reads the whole board, row by row: "Row 1: A1 yours, E1 theirs. Row 2:
   empty." Home reads the screen's name and whose turn it is ("Board game. Your
   Turn."), with the dice once they are rolled.
-- Slash switches to the controls list. Its first row, the state line, says whose
-  turn it is, which game, against whom and for what bet ("Your Turn. Tablut against
-  Sarkan, bet 50 denars"). Then come the dice line, "How to play" (Space reads the
-  game's own rules pages) and "Forfeit the game" (Space, with the game's
-  confirmation; Escape does the same from anywhere). Slash again returns to the
-  board, where your square is remembered.
+- Slash switches to the controls list: the screen's column, top to bottom, in the
+  game's words. First whose turn it is ("Your Turn"), once the first turn has begun.
+  In a game with dice, the roll comes next ("Dice 4", or "Dice, not rolled" before
+  the dice land), then "Roll Dice", which reads "disabled" while no roll is allowed;
+  Space on it rolls. Then "How to Play": Space reads the game's name and the page of
+  the rules the screen shows, with its number ("Mu Torere. Movement, 1 of 2", then
+  the page's text). Right turns to the next page and Left to the one before, as the
+  rules window's arrows do; at the last page Right reads it again. Last, "Forfeit":
+  Space, with the game's confirmation; Escape does the same from anywhere. Slash
+  again returns to the board, where your square is remembered.
 
 After each turn the new turn is announced with what changed on the board, so the
 opponent's move is never silent. What happened comes first and whose turn it is

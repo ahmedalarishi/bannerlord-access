@@ -69,11 +69,13 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 ## In a tavern, at the board
 
 - **B1.** A board with two dimensions (Tablut, Seega, Bagh Chal). Expect ", edge" at the border on both axes. [78]
-- **B2.** Period reads the whole board, and Home reads "Board game. Your Turn." Slash, then the first row: the turn, the game, the opponent and the bet, as in "Your Turn. Tablut against Sarkan, bet 50 denars". [78, 116]
+- **B2.** Period reads the whole board, and Home reads "Board game. Your Turn." Slash: "Your Turn", "How to Play", "Forfeit", with no game, opponent or bet. [78, 116, 117]
 - **B3.** A game with dice: Enter rolls. [78]
 - **B4.** Konane: the opening where a pawn is removed, marked "removable". [78]
 - **B5.** A capture is still spoken, though a plain move is said only once. [94]
 - **B6.** Seega or Bagh Chal, while you place your pawns. Expect squares that read "place here", as before. Log: no warning that a board has no "RemovablePawns". [116]
+- **B7.** Puluc, the game with dice, then Slash. Expect after the turn "Dice, not rolled", then "Roll Dice". Space on it rolls; the rows then read the number, as in "Dice 4", and "Roll Dice, disabled". [117]
+- **B8.** Slash, then Space on "How to Play". Expect the game's name, then the first page with its number, as in "Mu Torere. Movement, 1 of 2". Right reads the next page, Left the one before. [117]
 
 ## On a horse
 
