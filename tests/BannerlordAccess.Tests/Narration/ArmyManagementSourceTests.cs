@@ -123,6 +123,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Strength: 304, Total Cost: 36 / 250", Spoken(Source())[0]);
         }
 
+        /// <summary>
+        /// While you lead an army, the screen shows its cohesion as it will be with the boosts
+        /// chosen there, then a "+10" button and the boost's cost in influence: the row reads
+        /// them in that order, in the game's words (ArmyManagementVM, read from the game's code
+        /// and the screen's prefab, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheBoostReadsTheCohesionAsTheScreenShowsIt_InTheGamesWords()
+        {
+            _army.PlayerHasArmy = true;
+            _army.Cohesion = 60;
+            _army.NewCohesion = 70;
+            _army.CohesionBoostCost = 30;
+
+            Assert.Equal("Cohesion: 70, +10, costs 30 influence", Spoken(Source())[3]);
+        }
+
         private ListSource Source()
         {
             var registry = new ScreenDescriptorRegistry();

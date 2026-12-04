@@ -880,6 +880,12 @@ namespace BannerlordAccess.Tests.Fakes
 
         public int NewCohesion { get; set; }
 
+        /// <summary>The game's label, with its colon: "Cohesion:".</summary>
+        public string CohesionText { get; set; } = "Cohesion:";
+
+        /// <summary>The boost button's text: "+10".</summary>
+        public string CohesionBoostAmountText { get; set; } = "+10";
+
         public int CohesionBoostCost { get; set; }
 
         public bool CanBoostCohesion { get; set; } = true;

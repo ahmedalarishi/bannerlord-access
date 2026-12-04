@@ -710,9 +710,14 @@ namespace BannerlordAccess.Narration
                 AddPartyRows(rows, "PartyList", "Available parties");
                 if (ReflectionAccess.ReadProperty<bool>(viewModel, "PlayerHasArmy", log))
                 {
+                    // The cohesion as the screen shows it, with the boosts chosen here,
+                    // then its "+10" button and the boost's cost: "Cohesion: 70, +10,
+                    // costs 30 influence" (ArmyManagementVM, read from the game's code
+                    // and the screen's prefab, v1.5.7).
                     rows.Add(new PanelRow(
-                        text: () => $"{Text(viewModel, "BoostTitleText")}: cohesion {Int(viewModel, "Cohesion")} "
-                            + $"to {Int(viewModel, "NewCohesion")}, costs {Int(viewModel, "CohesionBoostCost")} influence",
+                        text: () => Services.LabelValue.Join(Text(viewModel, "CohesionText"), $"{Int(viewModel, "NewCohesion")}")
+                            + $", {Text(viewModel, "CohesionBoostAmountText")}"
+                            + $", costs {Int(viewModel, "CohesionBoostCost")} influence",
                         activate: () => ReflectionAccess.InvokeParameterlessMethod(
                             viewModel, "ExecuteBoostCohesionManual", log),
                         disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanBoostCohesion", log),
