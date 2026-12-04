@@ -10,8 +10,8 @@ namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
     /// The settlement panel beside a town's or a village's menu (round 116, step 4 of the plan):
-    /// its numbers with their daily change, the breakdown Right reads, the issue rows, the people
-    /// with their quest markers, and what Space does on a person. The fakes stand for the game's
+    /// its name and its numbers with their change, the breakdown Right reads, the people with
+    /// their quests, and what Space does on a row. The fakes stand for the game's
     /// own view models of v1.5.7, with the game's own kinds of text in them, and the contract test
     /// holds them to the game. The panel has been in the field since the early rounds. Where a
     /// pinned line differs from what the screen shows, the line names the open question that
@@ -119,12 +119,12 @@ namespace BannerlordAccess.Tests.Narration
         {
             private readonly Action<FakePerson> _onSetAsContextMenuActiveItem;
 
-            public FakePerson(FakePanel panel, string name, string description, params int[] markers)
+            public FakePerson(FakePanel panel, string name, string description, params (int Flag, string Title)[] markers)
             {
                 _onSetAsContextMenuActiveItem = panel.ExecuteOnSetAsActiveContextMenuItem;
                 NameText = name;
                 DescriptionText = description;
-                Quests.AddRange(markers.Select(marker => new FakeMarker(marker)));
+                Quests.AddRange(markers.Select(marker => new FakeMarker(marker.Flag, marker.Title)));
             }
 
             public string NameText { get; }
@@ -142,15 +142,19 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteSetAsContextMenuItem() => _onSetAsContextMenuActiveItem(this);
         }
 
+        /// <summary>One marker on a portrait: the game keeps one for each kind of quest, with the first such quest's title.</summary>
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Quests.QuestMarkerVM")]
         private sealed class FakeMarker
         {
-            public FakeMarker(int flag)
+            public FakeMarker(int flag, string title)
             {
                 QuestMarkerType = flag;
+                QuestTitle = new FakeTextObject(title);
             }
 
             public int QuestMarkerType { get; }
+
+            public FakeTextObject QuestTitle { get; }
         }
 
         [StandsFor(Overlay + "GameMenuOverlayActionVM")]
@@ -214,13 +218,14 @@ namespace BannerlordAccess.Tests.Narration
                 CrimeHint = new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow("Criminal Rating", "12") }),
             };
 
-            var merchant = new FakePerson(panel, "Ector", "Merchant in Pravend", 1);
+            var merchant = new FakePerson(panel, "Ector", "Merchant in Pravend", (1, "Army of Poachers"));
             merchant.Actions.Add(new FakeAction("Conversation"));
             merchant.Actions.Add(new FakeAction("Quick Conversation"));
             merchant.Issues.Add(new FakeStringItemWithHint(Issue("icon_issue_available_square", "Army of Poachers")));
             panel.CharacterList.Add(merchant);
 
-            var gangLeader = new FakePerson(panel, "Gunter", "Gang Leader in Pravend", 2, 8);
+            var gangLeader = new FakePerson(
+                panel, "Gunter", "Gang Leader in Pravend", (2, "Rival Gang Moving In"), (8, "Escort the Caravan"));
             gangLeader.Actions.Add(new FakeAction("Conversation"));
             gangLeader.Issues.Add(new FakeStringItemWithHint(Issue("icon_issue_active_square", "Rival Gang Moving In")));
             gangLeader.Issues.Add(new FakeStringItemWithHint(Issue("issue_target_icon", "Escort the Caravan")));
@@ -255,8 +260,8 @@ namespace BannerlordAccess.Tests.Narration
                     "Security 45 (-2)",
 
                     // Q28: the parties, one click away on the screen, are not read.
-                    "Ector, Merchant in Pravend, quest available",
-                    "Gunter, Gang Leader in Pravend, your quest giver, part of your quest",
+                    "Ector, Merchant in Pravend, quest available: Army of Poachers",
+                    "Gunter, Gang Leader in Pravend, your quest giver: Rival Gang Moving In, part of your quest: Escort the Caravan",
                     "Bryna",
                 },
                 Spoken(source));
@@ -348,7 +353,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Pravend", "Walls level 2", "Shipyard 3", "Garrison 210 (+2)", "Militia 120 (-1)",
                     "Food 87 (-4)", "Prosperity 5400 (+3)", "Loyalty 64 (+1)", "Security 45 (-2)",
-                    "Criminal Rating 12 (-1)", "Ector, Merchant in Pravend, quest available",
+                    "Criminal Rating 12 (-1)", "Ector, Merchant in Pravend, quest available: Army of Poachers",
                 },
                 Spoken(source).Take(11).ToArray());
         }
@@ -444,32 +449,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal((2, 2), (panel.Openings, panel.Closings));
         }
 
-        // ---- the issue rows ----
+        // ---- each person's quests ----
 
         [Fact]
-        public void The_issue_rows_hold_the_quests_of_the_last_person_whose_popup_opened()
+        public void Each_person_names_their_quests_and_the_popups_list_is_never_read()
         {
             (FakePanel panel, FakePerson merchant) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
-            Assert.DoesNotContain(Spoken(source), line => line.StartsWith("Issue", StringComparison.Ordinal));
+            string[] before = Spoken(source);
+            Assert.Equal("Ector, Merchant in Pravend, quest available: Army of Poachers", before[8]);
 
+            // The game fills the popup's list with the quests of the last person whose portrait
+            // was chosen, and keeps it after the popup closes; only that popup shows it. The
+            // panel reads each person's own markers, so Space changes no row.
             source.ActivateAt(9);
+            Assert.NotEmpty(panel.IssueList);
+            Assert.Equal(before, Spoken(source));
 
-            // Q29: the screen shows these only in the person's popup, and the game keeps them
-            // after the popup closes.
-            Assert.Equal(
-                new[] { "Issue: Rival Gang Moving In", "Issue: Escort the Caravan", "Ector, Merchant in Pravend, quest available" },
-                Spoken(source).Skip(8).Take(3).ToArray());
-            Assert.Equal(new[] { RowMarks.SectionStart, RowMarks.None, RowMarks.SectionStart }, Marks(source).Skip(8).Take(3).ToArray());
-            Assert.Null(source.ItemAt!(8));
-            Assert.Null(source.AdjustAt!(8, 1));
-            Assert.Equal(13, source.Count());
-
-            source.ActivateAt(10);
+            source.ActivateAt(8);
             Assert.Equal(1, ((FakeAction)merchant.Actions[0]).Runs);
-            Assert.Equal(
-                new[] { "Issue: Army of Poachers", "Ector, Merchant in Pravend, quest available" },
-                Spoken(source).Skip(8).Take(2).ToArray());
+            Assert.Equal(before, Spoken(source));
         }
 
         [Fact]
@@ -479,7 +478,7 @@ namespace BannerlordAccess.Tests.Narration
             KnownScreens.RegisterAll(registry);
 
             Assert.Equal(
-                "Browse the settlement's numbers, issues, and people. Right reads a number's breakdown. "
+                "Browse the settlement's numbers and people. Right reads a number's breakdown. "
                     + "Space talks to the focused person. Slash returns to the menu.",
                 registry.Find(Overlay + "SettlementMenuOverlayVM")!.AttachHint);
         }

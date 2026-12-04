@@ -4,7 +4,7 @@ namespace BannerlordAccess.Services
 {
     /// <summary>
     /// Spoken wording for the game's quest marker flags (IssueQuestFlags, decompile-
-    /// verified v1.4.8): 1 an issue is available here, 2 and 4 this person gave you an
+    /// verified v1.4.8 and again v1.5.7): 1 an issue is available here, 2 and 4 this person gave you an
     /// active quest, 8 and 16 involved in (tracked by) one of your quests. The same
     /// icons sighted players see on portraits, map nameplates and in-scene name
     /// markers — one vocabulary for all of them.
@@ -42,6 +42,32 @@ namespace BannerlordAccess.Services
             }
 
             return wordings;
+        }
+
+        /// <summary>
+        /// Each marker's wording with the title of its quest, as a person's popup lists them
+        /// (round 117): "quest available: Army of Poachers". A marker without a title says its
+        /// wording alone, and a line said twice is said once.
+        /// </summary>
+        public static List<string> DescribeWithTitles(IEnumerable<(int Flag, string? Title)> markers)
+        {
+            var lines = new List<string>();
+            foreach ((int flag, string? title) in markers)
+            {
+                string? wording = Describe(flag);
+                if (wording == null)
+                {
+                    continue;
+                }
+
+                string line = string.IsNullOrWhiteSpace(title) ? wording : $"{wording}: {title!.Trim()}";
+                if (!lines.Contains(line))
+                {
+                    lines.Add(line);
+                }
+            }
+
+            return lines;
         }
     }
 }

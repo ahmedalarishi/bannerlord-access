@@ -26,5 +26,34 @@ namespace BannerlordAccess.Tests.Services
 
             Assert.Equal(new[] { "your quest giver", "quest available", "part of your quest" }, wordings);
         }
+
+        [Fact]
+        public void EachMarkerSpeaksItsWordingWithItsQuestsTitle()
+        {
+            // Round 117: a person's popup lists each marker's quest by its title.
+            var wordings = QuestMarkerWords.DescribeWithTitles(new (int, string?)[]
+            {
+                (2, " Rival Gang Moving In "), (4, "The Dragon Banner"), (8, "Escort the Caravan"), (0, "None at all"),
+            });
+
+            Assert.Equal(
+                new[]
+                {
+                    "your quest giver: Rival Gang Moving In", "your quest giver: The Dragon Banner",
+                    "part of your quest: Escort the Caravan",
+                },
+                wordings);
+        }
+
+        [Fact]
+        public void AMarkerWithoutATitleSpeaksItsWordingAlone_AndALineIsSpokenOnce()
+        {
+            var wordings = QuestMarkerWords.DescribeWithTitles(new (int, string?)[]
+            {
+                (1, null), (1, " "), (2, "Army of Poachers"), (2, "Army of Poachers"),
+            });
+
+            Assert.Equal(new[] { "quest available", "your quest giver: Army of Poachers" }, wordings);
+        }
     }
 }

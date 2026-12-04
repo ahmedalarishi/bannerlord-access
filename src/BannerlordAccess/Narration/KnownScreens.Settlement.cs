@@ -97,27 +97,29 @@ namespace BannerlordAccess.Narration
                     ?? string.Empty;
                 string text = string.IsNullOrWhiteSpace(description) ? name : $"{name}, {description}";
 
-                // The sighted quest markers on portraits (the color/icon the player
-                // cannot see — field round 62): GameMenuPartyItemVM.Quests carries
-                // one QuestMarkerVM per state. Flags decompile-verified v1.4.8:
-                // 1 available issue, 2/4 gave you an active quest, 8/16 involved in one.
+                // The quest markers on the portrait (field round 62), each with its quest's
+                // title, which the person's popup lists beside the marker's picture (round
+                // 117). GameMenuPartyItemVM.Quests keeps one QuestMarkerVM for each kind of
+                // quest, with the first such quest's title (v1.5.7). The popup's own list,
+                // IssueList, is filled only while a popup opens and kept after it closes, so
+                // it is never read here.
                 if (ReflectionAccess.ReadProperty<object>(person, "Quests", log)
                     is System.Collections.IList markers)
                 {
-                    var flags = new List<int>();
+                    var quests = new List<(int, string?)>();
                     foreach (object? marker in markers)
                     {
                         if (marker != null)
                         {
-                            flags.Add(ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log));
+                            quests.Add((
+                                ReflectionAccess.ReadProperty<int>(marker, "QuestMarkerType", log),
+                                ReflectionAccess.ReadPropertyAsText(marker, "QuestTitle", log)));
                         }
                     }
 
-                    List<string> wordings = Services.QuestMarkerWords.DescribeAll(flags);
-
-                    foreach (string wording in wordings)
+                    foreach (string line in Services.QuestMarkerWords.DescribeWithTitles(quests))
                     {
-                        text += $", {wording}";
+                        text += $", {line}";
                     }
                 }
 
@@ -191,22 +193,8 @@ namespace BannerlordAccess.Narration
                     AddStat(rows, "Criminal Rating", "CrimeLbl", "CrimeChangeAmount", "CrimeHint");
                 }
 
-                // The panel has no headings of its own; the first issue and the first
-                // person are where its three parts begin, and stops for the heading key.
-                bool firstIssue = true;
-                foreach (object issue in ReflectionAccess.ReadList(viewModel, "IssueList", log))
-                {
-                    object item = issue;
-                    string text = ReflectionAccess.ReadProperty<string>(item, "Text", log) ?? string.Empty;
-                    if (!string.IsNullOrWhiteSpace(text))
-                    {
-                        rows.Add(new PanelRow(
-                            text: () => $"Issue: {text}",
-                            marks: firstIssue ? RowMarks.SectionStart : RowMarks.None));
-                        firstIssue = false;
-                    }
-                }
-
+                // The panel has no headings of its own; the first person is where the
+                // people begin, and a stop for the heading key.
                 bool firstPerson = true;
                 foreach (object person in ReflectionAccess.ReadList(viewModel, "CharacterList", log))
                 {
@@ -400,7 +388,7 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Settlement panel")
                 {
                     IsAuxiliary = true,
-                    AttachHint = "Browse the settlement's numbers, issues, and people. "
+                    AttachHint = "Browse the settlement's numbers and people. "
                         + "Right reads a number's breakdown. Space talks to the focused person. "
                         + "Slash returns to the menu.",
                     CustomListSource = CreateSettlementPeopleSource,
