@@ -25,6 +25,7 @@ import os
 import runpy
 import subprocess
 import sys
+import time
 
 
 def run(args, cwd):
@@ -60,7 +61,9 @@ def main():
         try:
             mutated = text.replace(old, new)
             io.open(full, "w", encoding="utf-8", newline="").write(mutated.replace("\n", "\r\n") if crlf else mutated)
+            started = time.time()
             build = run(["dotnet", "build", "tests/BannerlordAccess.Tests", "-c", "Debug", "--no-restore", "-v", "q"], clone)
+            built = time.time()
             if "Build succeeded" not in build.stdout:
                 errors = [line for line in build.stdout.splitlines() if " error " in line][:2]
                 verdict = "DID NOT BUILD: " + " | ".join(error[-150:] for error in errors)
@@ -70,6 +73,7 @@ def main():
                 failed = [line.strip() for line in test.stdout.splitlines() if line.strip().startswith("Failed ")]
                 verdict = (("caught by %d: " % len(failed)) + ", ".join(f.split(".")[-1].split(" [")[0] for f in failed[:2])) if failed \
                     else "NOT CAUGHT: " + (summary[-1].strip()[:70] if summary else "no summary")
+                verdict = "(build %.1f s, tests %.1f s) %s" % (built - started, time.time() - built, verdict)
         finally:
             io.open(full, "w", encoding="utf-8", newline="").write(raw)
             os.utime(full, None)
@@ -77,7 +81,7 @@ def main():
         print("%-62s %s" % results[-1])
         sys.stdout.flush()
 
-    print("--- %d mutations, %d caught" % (len(results), sum(1 for _, verdict in results if verdict.startswith("caught"))))
+    print("--- %d mutations, %d caught" % (len(results), sum(1 for _, verdict in results if " caught by " in verdict)))
 
 
 if __name__ == "__main__":

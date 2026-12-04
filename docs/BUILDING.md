@@ -95,7 +95,8 @@ its standard library, and each prints its usage when it is started without argum
   itself, in a checkout of its own. A commit that only works together with the next one is
   found here, before the push. Where a commit does not pass, it names the tests that
   failed and keeps the run's whole output, so a test that fails only now and then can be
-  found. It ends with 1 when any commit did not pass. The commits that are not pushed yet
+  found. Each line says how long that commit's build and tests took. It ends with 1 when
+  any commit did not pass. The commits that are not pushed yet
   are named by `git log --reverse --format=%h origin/main..HEAD`.
 - `list-files.py <folder>` lists the source files of a folder, each with what it says it
   is: the opening of the comment above the type the file is named after. No list of
@@ -106,7 +107,8 @@ its standard library, and each prints its usage when it is started without argum
 - `break-on-purpose.py <clone> <breaks file>` breaks each new rule once and requires its
   tests to fail. It works only in a scratch clone, and it refuses
   the repository it lives in: a run that is cut off must not leave a broken rule in the
-  real source.
+  real source. Each line says how long that break's build and its tests took. In round 115
+  a break took 7 to 11 seconds, of which the build was a fifth to a half.
 - `test-times.py <file.trx>` says where a test run's time goes, by class and by test.
 - `coverage-summary.py <file.cobertura.xml>` says which lines the tests ran, by folder and
   by file. It is a map of where tests have never been, not a target.

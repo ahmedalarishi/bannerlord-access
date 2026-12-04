@@ -7,7 +7,8 @@ Usage, from the repository's folder:
   python tools/dev/check-each-commit.py <scratch folder> <commit> [<commit> ...]
 
 The scratch folder should lie outside the repository. Each commit gets a git worktree
-there, which is removed again. One line is printed for each commit. Where a commit does
+there, which is removed again. One line is printed for each commit, with how long its
+build and tests took. Where a commit does
 not pass, the tests that failed are named under its line, and the whole output of its
 run is kept in the scratch folder as <commit>.log: a test that fails once and passes
 the next time can only be found from what it said when it failed.
@@ -19,6 +20,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 
 if len(sys.argv) < 3:
     raise SystemExit(__doc__)
@@ -44,12 +46,14 @@ for number, commit in enumerate(commits, 1):
         not_passed += 1
         continue
     try:
+        started = time.time()
         test = run(["dotnet", "test", "-c", "Debug", "--nologo"], cwd=tree)
+        took = time.time() - started
         lines = test.stdout.splitlines()
         summary = [line.strip() for line in lines if "Passed!" in line or "Failed!" in line]
         errors = [line.strip()[-200:] for line in lines if " error " in line][:3]
         subject = run(["git", "log", "-1", "--format=%s", commit]).stdout.strip()
-        print(commit[:7], subject[:60], "|", summary[-1][:90] if summary else "NO TEST RUN: " + " | ".join(errors))
+        print(commit[:7], subject[:60], "|", "%d s" % took, "|", summary[-1][:90] if summary else "NO TEST RUN: " + " | ".join(errors))
         if not summary or "Passed!" not in summary[-1]:
             not_passed += 1
             for line in lines:
