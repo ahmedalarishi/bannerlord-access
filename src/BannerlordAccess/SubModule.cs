@@ -524,6 +524,7 @@ namespace BannerlordAccess
                         AnnouncementPriority.High);
                 }
 
+                long keysStarted = Hooks.KeyPressTiming.Start();
                 _hotkeys?.Tick();
                 _mapStatusHotkeys?.Tick();
                 _mapTravelHotkeys?.Tick();
@@ -562,6 +563,7 @@ namespace BannerlordAccess
                 _modOptionsHotkeys?.Tick();
                 _modOptions?.Tick();
                 FinishOptionsCheck();
+                Hooks.KeyPressTiming.Finish(keysStarted, "on " + (ScreenManager.TopScreen?.GetType().Name ?? "no screen"), Log);
             }
             catch (Exception exception)
             {

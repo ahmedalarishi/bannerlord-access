@@ -51,6 +51,10 @@ In a scene:
 - `Turning the horse toward (<x>, <y>).` and `Horse turn ended: <how>`.
 - `Switched to first person at the start of the session's first scene`.
 
+How fast:
+
+- `Slow key press: <keys> <place> took <milliseconds> ms.`: the mod's work in the frame a key went down took more than 8 milliseconds. Written the first time for a key and a place, and again only when it is slower than ever there.
+
 Sound:
 
 - `Sound output: device ..., library ..., <rendering>, ... opened in <n> ms`: what the device is and how it renders.

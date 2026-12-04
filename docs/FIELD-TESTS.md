@@ -131,6 +131,7 @@ These need no test of their own. They are looked for whenever a log is read.
 - The sound output taking seconds to open ("opened in N ms" in the thousands). It did once. [110]
 - A minute of beacon course reads above a millisecond each on a short route, or a single read far above 18 ms. [109]
 - On a horse, a spoken direction and a "Path beacon:" line that disagree by more than a few degrees. [109]
+- A "Slow key press:" line: the mod's work in the frame that key went down took more than 8 milliseconds, there. Each such line is a fact for the open question of a cache of the game's members. [115]
 - A gap of a quarter second between two log lines of one key press. Seen once; if it comes again, the log's own write is timed. [108]
 - "Horse turn ended" always as "not finished": the engine would not be taking the held turn. [107]
 - "Sound device paused" more than rarely while the game runs smoothly: the watchdog's limit would be too tight. [107]

@@ -241,7 +241,9 @@ namespace BannerlordAccess.Hooks
                 AnnouncePendingFormations();
                 if (!_narrationContextActive())
                 {
+                    long keysStarted = KeyPressTiming.Start();
                     PollNavigationKeys(navigator, dt);
+                    KeyPressTiming.Finish(keysStarted, "in a scene", _log);
                     AnnounceSeatedMovement(Agent.Main);
                 }
 
