@@ -23,45 +23,12 @@ namespace BannerlordAccess.Tests.Narration
         private const BindingFlags Declared =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
 
-        private readonly MetadataLoadContext _context;
-        private readonly List<Assembly> _gameAssemblies = new List<Assembly>();
+        private readonly GameMetadata _game = new GameMetadata();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
         private readonly Dictionary<string, string> _companionTypeNames = new Dictionary<string, string>(StringComparer.Ordinal);
 
         public KnownScreensContractTests()
         {
-            string directory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "GameReferenceAssemblies");
-            Assert.True(Directory.Exists(directory), $"Reference assemblies were not copied beside the tests: {directory}");
-
-            // One path per simple assembly name: the game's set first, then the framework's
-            // (mscorlib and friends) for the base types the ViewModels derive from.
-            var paths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string path in Directory.GetFiles(directory, "*.dll"))
-            {
-                paths[Path.GetFileName(path)] = path;
-            }
-
-            foreach (string path in Directory.GetFiles(RuntimeEnvironment.GetRuntimeDirectory(), "*.dll"))
-            {
-                if (!paths.ContainsKey(Path.GetFileName(path)))
-                {
-                    paths[Path.GetFileName(path)] = path;
-                }
-            }
-
-            _context = new MetadataLoadContext(new PathAssemblyResolver(paths.Values), "mscorlib");
-            foreach (string path in Directory.GetFiles(directory, "*.dll"))
-            {
-                try
-                {
-                    _gameAssemblies.Add(_context.LoadFromAssemblyPath(path));
-                }
-                catch (BadImageFormatException)
-                {
-                    // Not a managed assembly; nothing to inspect.
-                }
-            }
-
             KnownScreens.RegisterAll(_registry);
             foreach (string typeName in _registry.RegisteredTypeNames)
             {
@@ -73,7 +40,7 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
-        public void Dispose() => _context.Dispose();
+        public void Dispose() => _game.Dispose();
 
         [Fact]
         public void TheCheckerCatchesAMissingMember()
@@ -189,7 +156,7 @@ namespace BannerlordAccess.Tests.Narration
 
         private Type? FindType(string fullName)
         {
-            foreach (Assembly assembly in _gameAssemblies)
+            foreach (Assembly assembly in _game.Assemblies)
             {
                 Type? type = assembly.GetType(fullName, throwOnError: false);
                 if (type != null)
@@ -516,7 +483,7 @@ namespace BannerlordAccess.Tests.Narration
 
         private IEnumerable<Type> DerivedTypes(Type baseType)
         {
-            foreach (Assembly assembly in _gameAssemblies)
+            foreach (Assembly assembly in _game.Assemblies)
             {
                 Type[] types;
                 try
