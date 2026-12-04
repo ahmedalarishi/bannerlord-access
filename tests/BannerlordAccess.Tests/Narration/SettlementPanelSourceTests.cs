@@ -131,6 +131,12 @@ namespace BannerlordAccess.Tests.Narration
 
             public string DescriptionText { get; }
 
+            /// <summary>A party's healthy members as its portrait shows them, "?" where the party hides them; empty for a person.</summary>
+            public string PartySizeLbl { get; set; } = string.Empty;
+
+            /// <summary>A party's ships; the portrait shows the count only above 0, and only the naval expansion gives a party any.</summary>
+            public int ShipCount { get; set; }
+
             public List<object> Quests { get; } = new List<object>();
 
             [OnlyInTheFake]
@@ -179,7 +185,12 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>What a person's popup lists for a quest they hold: the game puts its marker's picture before the title.</summary>
         private static string Issue(string icon, string title) => $"<img src=\"General\\Icons\\{icon}\" extend=\"4\">{title}";
 
-        /// <summary>Every line reaches speech through the sanitizer, which drops a picture's tag and turns a line break into a space.</summary>
+        /// <summary>
+        /// What the game writes as a party's description when it stays in a settlement, shown only in its popup:
+        /// an empty line for what it is doing, then its food, speed and view distance.
+        /// </summary>
+        private const string PartyDescription = "\nFood: 12\nSpeed: 4.50\nView Distance: 9";
+
         /// <summary>A town with its numbers, three people of whom one offers a quest, and a party.</summary>
         private static (FakePanel Panel, FakePerson Merchant) Town()
         {
@@ -234,7 +245,7 @@ namespace BannerlordAccess.Tests.Narration
             // The game leaves a special hero's description empty.
             panel.CharacterList.Add(new FakePerson(panel, "Bryna", string.Empty));
 
-            panel.PartyList.Add(new FakePerson(panel, "Caravan of Ector", "Caravan"));
+            panel.PartyList.Add(new FakePerson(panel, "Caravan of Ector", PartyDescription) { PartySizeLbl = "23" });
             return (panel, merchant);
         }
 
@@ -259,10 +270,13 @@ namespace BannerlordAccess.Tests.Narration
                     "Loyalty 64 (+1)",
                     "Security 45 (-2)",
 
-                    // Q28: the parties, one click away on the screen, are not read.
                     "Ector, Merchant in Pravend, quest available: Army of Poachers",
                     "Gunter, Gang Leader in Pravend, your quest giver: Rival Gang Moving In, part of your quest: Escort the Caravan",
                     "Bryna",
+
+                    // The parties, one click away on the screen, under the game's word for them.
+                    "Parties",
+                    "Caravan of Ector, 23",
                 },
                 Spoken(source));
             Assert.Equal(
@@ -270,8 +284,54 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None,
                     RowMarks.SectionStart, RowMarks.None, RowMarks.None,
+                    RowMarks.Heading, RowMarks.None,
                 },
                 Marks(source));
+        }
+
+        [Fact]
+        public void A_party_reads_its_members_its_ships_and_its_quests_as_its_portrait_shows_them()
+        {
+            (FakePanel panel, _) = Town();
+            panel.PartyList.Add(
+                new FakePerson(panel, "Polmarc's Party", PartyDescription, (8, "Escort the Caravan")) { PartySizeLbl = "?", ShipCount = 2 });
+            panel.PartyList.Add(new FakePerson(panel, "Sea Raiders", PartyDescription) { PartySizeLbl = "12", ShipCount = 1 });
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            // A party that hides its numbers shows "?". Its description, its food, speed and view
+            // distance, is in its popup only, and is not read.
+            Assert.Equal(
+                new[]
+                {
+                    "Parties",
+                    "Caravan of Ector, 23",
+                    "Polmarc's Party, ?, 2 ships, part of your quest: Escort the Caravan",
+                    "Sea Raiders, 12, 1 ship",
+                },
+                Spoken(source).Skip(11).ToArray());
+        }
+
+        [Fact]
+        public void A_place_without_parties_has_no_parties_heading()
+        {
+            (FakePanel panel, _) = Town();
+            panel.PartyList.Clear();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            Assert.Equal("Bryna", Spoken(source).Last());
+        }
+
+        [Fact]
+        public void Space_on_a_party_or_its_heading_says_there_is_no_action_and_the_party_is_the_item()
+        {
+            (FakePanel panel, _) = Town();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(11));
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(12));
+            Assert.Null(source.ItemAt!(11));
+            Assert.Same(panel.PartyList[0], source.ItemAt!(12));
+            Assert.Null(source.AdjustAt!(12, 1));
         }
 
         [Fact]
@@ -376,7 +436,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Walls level 2", source.TextAt(1));
             Assert.Equal("Food 87 (-4)", source.TextAt(2));
             Assert.Equal("Prosperity 5403", source.TextAt(3));
-            Assert.Equal(9, source.Count());
+            Assert.Equal(11, source.Count());
         }
 
         // ---- Right and Left ----
@@ -478,7 +538,7 @@ namespace BannerlordAccess.Tests.Narration
             KnownScreens.RegisterAll(registry);
 
             Assert.Equal(
-                "Browse the settlement's numbers and people. Right reads a number's breakdown. "
+                "Browse the settlement's numbers, people, and parties. Right reads a number's breakdown. "
                     + "Space talks to the focused person. Slash returns to the menu.",
                 registry.Find(Overlay + "SettlementMenuOverlayVM")!.AttachHint);
         }

@@ -90,20 +90,16 @@ namespace BannerlordAccess.Narration
                     refusal: () => NoActionHere));
             }
 
-            string PersonText(object person)
+            // The quest markers on a portrait (field round 62), each with its quest's title,
+            // which a person's popup lists beside the marker's picture (round 117).
+            // GameMenuPartyItemVM.Quests keeps one QuestMarkerVM for each kind of quest, with
+            // the first such quest's title, on a party's portrait as on a person's (v1.5.7).
+            // The popup's own list, IssueList, is filled only while a popup opens and kept
+            // after it closes, so it is never read here.
+            string QuestLines(object portrait)
             {
-                string name = ReflectionAccess.ReadProperty<string>(person, "NameText", log) ?? "Someone";
-                string description = ReflectionAccess.ReadProperty<string>(person, "DescriptionText", log)
-                    ?? string.Empty;
-                string text = string.IsNullOrWhiteSpace(description) ? name : $"{name}, {description}";
-
-                // The quest markers on the portrait (field round 62), each with its quest's
-                // title, which the person's popup lists beside the marker's picture (round
-                // 117). GameMenuPartyItemVM.Quests keeps one QuestMarkerVM for each kind of
-                // quest, with the first such quest's title (v1.5.7). The popup's own list,
-                // IssueList, is filled only while a popup opens and kept after it closes, so
-                // it is never read here.
-                if (ReflectionAccess.ReadProperty<object>(person, "Quests", log)
+                string lines = string.Empty;
+                if (ReflectionAccess.ReadProperty<object>(portrait, "Quests", log)
                     is System.Collections.IList markers)
                 {
                     var quests = new List<(int, string?)>();
@@ -119,11 +115,42 @@ namespace BannerlordAccess.Narration
 
                     foreach (string line in Services.QuestMarkerWords.DescribeWithTitles(quests))
                     {
-                        text += $", {line}";
+                        lines += $", {line}";
                     }
                 }
 
-                return text;
+                return lines;
+            }
+
+            string PersonText(object person)
+            {
+                string name = ReflectionAccess.ReadProperty<string>(person, "NameText", log) ?? "Someone";
+                string description = ReflectionAccess.ReadProperty<string>(person, "DescriptionText", log)
+                    ?? string.Empty;
+                string text = string.IsNullOrWhiteSpace(description) ? name : $"{name}, {description}";
+                return text + QuestLines(person);
+            }
+
+            // A party's portrait (GameMenuPartyItem.xml, v1.5.7) shows its name, its healthy
+            // members ("?" where the party hides them) and its ships where it has any, which
+            // only the naval expansion gives. Its description, food, speed and view distance,
+            // is shown in its popup only.
+            string PartyText(object party)
+            {
+                var parts = new List<string> { ReflectionAccess.ReadProperty<string>(party, "NameText", log) ?? "Party" };
+                string size = ReflectionAccess.ReadProperty<string>(party, "PartySizeLbl", log) ?? string.Empty;
+                if (!string.IsNullOrWhiteSpace(size))
+                {
+                    parts.Add(size.Trim());
+                }
+
+                int ships = ReflectionAccess.ReadProperty<int>(party, "ShipCount", log);
+                if (ships > 0)
+                {
+                    parts.Add(ships == 1 ? "1 ship" : $"{ships} ships");
+                }
+
+                return string.Join(", ", parts) + QuestLines(party);
             }
 
             void TalkTo(object person)
@@ -205,6 +232,23 @@ namespace BannerlordAccess.Narration
                         item: () => item,
                         marks: firstPerson ? RowMarks.SectionStart : RowMarks.None));
                     firstPerson = false;
+                }
+
+                // The parties at the location: on the screen, the toggle above the portraits
+                // swaps the people for them. The game's word for them is the hint of the
+                // panel's party tab, "Parties". Space does nothing on them here.
+                List<object> parties = ReflectionAccess.ReadList(viewModel, "PartyList", log);
+                if (parties.Count > 0)
+                {
+                    rows.Add(PanelRow.Heading(() => "Parties", () => NoActionHere));
+                    foreach (object party in parties)
+                    {
+                        object item = party;
+                        rows.Add(new PanelRow(
+                            text: () => PartyText(item),
+                            item: () => item,
+                            refusal: () => NoActionHere));
+                    }
                 }
 
                 return rows;
@@ -388,7 +432,7 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Settlement panel")
                 {
                     IsAuxiliary = true,
-                    AttachHint = "Browse the settlement's numbers and people. "
+                    AttachHint = "Browse the settlement's numbers, people, and parties. "
                         + "Right reads a number's breakdown. Space talks to the focused person. "
                         + "Slash returns to the menu.",
                     CustomListSource = CreateSettlementPeopleSource,
