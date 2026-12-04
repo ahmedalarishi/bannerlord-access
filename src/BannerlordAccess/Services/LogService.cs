@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Services
@@ -9,7 +10,10 @@ namespace BannerlordAccess.Services
     /// </summary>
     public sealed class LogService
     {
+        private const int OnceLimit = 1000;
+
         private readonly ILogSink _sink;
+        private readonly HashSet<string> _writtenOnce = new HashSet<string>(StringComparer.Ordinal);
 
         public LogService(ILogSink sink)
         {
@@ -21,6 +25,30 @@ namespace BannerlordAccess.Services
         public void Info(string message) => Write(LogLevel.Info, message);
 
         public void Warn(string message) => Write(LogLevel.Warning, message);
+
+        /// <summary>
+        /// A warning that can come again and again, written the first time its text comes
+        /// (round 115). One written on every read of a screen fills the log in minutes and
+        /// pushes the session before out of it. Past a thousand different texts, one line
+        /// says so and the rest are left out.
+        /// </summary>
+        public void WarnOnce(string message)
+        {
+            bool full;
+            lock (_writtenOnce)
+            {
+                if (_writtenOnce.Count > OnceLimit || !_writtenOnce.Add(message))
+                {
+                    return;
+                }
+
+                full = _writtenOnce.Count > OnceLimit;
+            }
+
+            Write(LogLevel.Warning, full
+                ? $"More than {OnceLimit} different warnings were written once each; the rest are left out."
+                : message);
+        }
 
         public void Error(string message, Exception? exception = null)
         {

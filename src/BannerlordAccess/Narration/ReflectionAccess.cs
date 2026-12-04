@@ -55,7 +55,7 @@ namespace BannerlordAccess.Narration
                 FieldInfo? field = target.GetType().GetField(propertyName, InstanceMembers);
                 if (field == null)
                 {
-                    log.Warn($"Type {target.GetType().FullName} has no property or field '{propertyName}'; using default.");
+                    log.WarnOnce($"Type {target.GetType().FullName} has no property or field '{propertyName}'; using default.");
                     return default!;
                 }
 
