@@ -82,6 +82,13 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The kingdom screen follows its screen: both policy lists under their headings; Manage or Disband by whose army it is, with the game's line, and no "closes this screen"; no war score; a tribute under the kingdom that pays; each row the screen's columns, and the selected entry's panel as rows of its own; an election's options with those who back them; the screen's words where nothing is selected. Casualties stay numbers, since a bar cannot be heard. [117]
 - Kept on the kingdom screens: the mod's words where the screen shows an icon, a bar or a picture, such as "ruling clan", "win chance", "your army" and army management's two headings. [117]
 - Army management: a party in the army reads its leader's name, and its ships where it has any, as the screen does. [117]
+- Kept as round 117 built them: on the settlement panel, a village's state in words, "Parties" without a count, a party's row as its portrait shows it, and Ctrl plus Period on a party doing what a right click does; on the appearance screen, the buttons in the column's order, "Markings" where the game's hover text is empty, and what the screen hides left out. [118]
+- Kept as round 117 built them: on the clan screen, Change leader last, a party's size after its name, "warning" and "warehouse", and the supporters' title without the total; on the board, "Dice, not rolled" and "1 of 2". [118]
+- Kept as round 117 built them on the kingdom screen: "Owner:" before a fief's owner; no Fiefs line without fiefs; the panels' titles as headings; "likelihood" after the support bar's percentage; no word for a new army's ring; no war or peace icon on a row; "selected" after the toggle that is on; "Clans:" and "leader"; the bars with the kingdoms' names; the war log without its last period; "Battania, At War: Sturgia". [118]
+- Kept as round 117 built them on the election popup: a backer's weight as "slightly favors", "strongly favors" or "fully pushes", the sponsor's too, and no heading word before the backers. [118]
+- Change Clothing says "selected" while the figure is dressed, as its toggle shows. [118]
+- On the rules' last page, Right says there is no next page, as the greyed-out arrow shows. Right and Left on How to Play stay until the owner has tried them in the game. [118]
+- Army management in a siege: the army's cards leave out a party's cost and "in the army", as the screen hides them. [118]
 
 ## Design
 
@@ -92,6 +99,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The clan screen is a drill: Right opens a row's panel, Left returns. [90]
 - F acts on the latest choice from either list. [94]
 - H steps between headings; a heading says "heading", a row that opens another list says "submenu". [95]
+- Space on a party in the settlement panel opens its popup, which reads the party's description, food, speed and view distance, then its actions as rows; Space on one takes it. The party's row stays as its portrait shows it. [118]
 - The beacon leads to the tracked target and to nothing else. [109]
 - Sound: an engine of the mod's own, with OpenAL Soft as the mixing core behind a seam. [100]
 - Sound is designed for headphones and for first person, where the game hears from the character's head. One code for each thing a sound says. [100]

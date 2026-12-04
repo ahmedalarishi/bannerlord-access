@@ -17,4 +17,4 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
 
 ## Progress
 
-1. The record and the decisions: in progress.
+1. The record and the decisions: done. Nine questions left the open list, and their answers are lines in the decisions.
