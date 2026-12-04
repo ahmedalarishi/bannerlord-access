@@ -188,38 +188,6 @@ namespace BannerlordAccess.Tests.Narration
             public int TabID { get; }
         }
 
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
-        private sealed class FakeSelector
-        {
-            public FakeSelector(int selectedIndex, params string[] items)
-            {
-                ItemList = items.Select(item => new FakeSelectorItem(item)).ToList();
-                SelectedIndex = selectedIndex;
-            }
-
-            public List<FakeSelectorItem> ItemList { get; }
-
-            public int SelectedIndex { get; set; }
-
-            public FakeSelectorItem? SelectedItem => SelectedIndex >= 0 && SelectedIndex < ItemList.Count ? ItemList[SelectedIndex] : null;
-
-            // Both ways around the end of the list, as the game's selector goes.
-            public void ExecuteSelectNextItem() => SelectedIndex = (SelectedIndex + 1) % ItemList.Count;
-
-            public void ExecuteSelectPreviousItem() => SelectedIndex = SelectedIndex <= 0 ? ItemList.Count - 1 : SelectedIndex - 1;
-        }
-
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorItemVM")]
-        private sealed class FakeSelectorItem
-        {
-            public FakeSelectorItem(string text)
-            {
-                StringItem = text;
-            }
-
-            public string StringItem { get; }
-        }
-
         [StandsFor(FaceGen + "FacegenListItemVM")]
         private sealed class FakeStyle
         {
