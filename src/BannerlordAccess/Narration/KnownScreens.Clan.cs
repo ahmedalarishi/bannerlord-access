@@ -60,10 +60,10 @@ namespace BannerlordAccess.Narration
                 "ExecuteSendMembers", null, "IsSendMembersEnabled", "OnSettlementSelection", ClanPanel.Fief),
             ("Workshops", "ClanIncome.Incomes", "ClanIncome.WorkshopText", new[] { "Location", "IncomeValueText" },
                 "ExecuteManageWorkshop", null, null, "OnIncomeSelection", ClanPanel.Workshop),
-            ("Supporters", "ClanIncome.SupporterGroups", "ClanIncome.SupportersText", new[] { "TotalInfluence" },
-                null, null, null, "ExecuteSelect", ClanPanel.Supporters),
             ("Alleys", "ClanIncome.Alleys", "ClanIncome.AlleysText", new[] { "Location", "IncomeText" },
                 "ExecuteManageAlley", null, null, "OnIncomeSelection", ClanPanel.Alley),
+            ("Supporters", "ClanIncome.SupporterGroups", "ClanIncome.SupportersText", new[] { "TotalInfluence" },
+                null, null, null, "ExecuteSelect", ClanPanel.Supporters),
         };
 
         /// <summary>
@@ -584,7 +584,7 @@ namespace BannerlordAccess.Narration
         {
             // The clan screen (movie 'ClanScreen', L on the map): all four tabs as one
             // list with section headers — Family, Companions, Parties, Caravans,
-            // Garrisons, Fiefs, Castles, Workshops, Supporters, Alleys — read live, so the
+            // Garrisons, Fiefs, Castles, Workshops, Alleys, Supporters — read live, so the
             // game's own tab keys need no mirroring. Browsing selects a row in the game;
             // Right opens its right-hand panel and Left returns to the row (round 90, user
             // design). Space acts on a row's main button; actions that open the embedded

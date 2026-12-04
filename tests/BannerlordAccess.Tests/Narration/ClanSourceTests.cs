@@ -1079,7 +1079,8 @@ namespace BannerlordAccess.Tests.Narration
                     "Allow joining other armies: on",
                     "Allow raiding villages: off",
                     "Allow donating troops to garrisons: off",
-                    // Q35: the screen shows Change leader on the leader's portrait, at the top.
+                    // The button stands at the foot of the leader's figure, low on the panel's
+                    // left, beside the column of rows (the layout of game version 1.5.7).
                     "Change leader",
                 },
                 Spoken(source));
@@ -1524,11 +1525,10 @@ namespace BannerlordAccess.Tests.Narration
                     "Other",
                     "Workshops (1 / 1)",
                     "Brewery, Galend, + 85",
-                    // Q35: the screen lists the alleys before the supporters.
-                    "Supporters (2)",
-                    "Influential (2), +0.20",
                     "Alleys (1)",
                     "Backstreet, Galend, +40",
+                    "Supporters (2)",
+                    "Influential (2), +0.20",
                 },
                 Spoken(source));
         }
@@ -1604,19 +1604,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    // Q35: the screen shows Manage Workshop beside the name, and the warehouse's
-                    // three rows before the inputs and outputs.
                     "Brewery, Galend, + 85",
+                    "Manage Workshop",
                     "Status: Running",
                     "Current Capital: 10000",
                     "Daily Wage: 100",
-                    // Q37: the screen also shows how many of each the warehouse holds.
-                    "Inputs: Grain",
-                    "Outputs: Beer",
                     "Get Input from the Warehouse: off",
                     "Store Outputs in the Warehouse: 0%",
                     "Warehouse Capacity: 0 / 6000",
-                    "Manage Workshop",
+                    // Q37: the screen also shows how many of each the warehouse holds.
+                    "Inputs: Grain",
+                    "Outputs: Beer",
                 },
                 Spoken(source));
         }
@@ -1713,10 +1711,9 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Garrison of Galend, 84 / 84",
                     "Infantry 50, Ranged 30, Cavalry 4, Horse archers 0",
-                    // Q35: the screen shows the wage at the bottom, under the switches.
+                    "Auto Recruitment: off",
                     "Party Wage: 120/600",
                     "Current Limit: 600",
-                    "Auto Recruitment: off",
                 },
                 Spoken(source));
             int limit = IndexOf(source, "Current Limit");
@@ -1834,10 +1831,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    // Q35: the screen shows the governor last, and the villages after the
-                    // notables and the members.
                     "Galend",
-                    "Governor: Ira",
                     "Prosperity: 3500 (+2)",
                     "Loyalty: 54 (-1)",
                     "Profit",
@@ -1845,10 +1839,11 @@ namespace BannerlordAccess.Tests.Narration
                     "Tariffs: +100",
                     "Garrison Wages: -40",
                     "Profit: +310",
-                    "Villages: Furbec",
                     "From Notables: Bertold, Gisela",
                     "Members: Ira",
                     "Send members",
+                    "Villages: Furbec",
+                    "Governor: Ira",
                     "Assign Governor",
                 },
                 Spoken(source));

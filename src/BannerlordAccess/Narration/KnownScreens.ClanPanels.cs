@@ -177,11 +177,11 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The parties tab's right panel for one party (ClanPartyItemVM,
-        /// ClanPartiesRightPanel prefab): name, size and army or disbanding state, the
-        /// troop types, the heroes, the roles (Space opens the game's candidates), the
-        /// wage and its limit, the switches (garrison auto recruitment; for your other
-        /// parties joining armies, raiding, donating troops, and the fleet with War
-        /// Sails), and Change leader.
+        /// ClanPartiesRightPanel prefab), in the screen's order (game version 1.5.7): name,
+        /// size and army or disbanding state, the troop types, the heroes, the roles (Space
+        /// opens the game's candidates), the switches (garrison auto recruitment; for your
+        /// other parties joining armies, raiding, donating troops, and the fleet with War
+        /// Sails), the wage and its limit, and Change leader.
         /// </summary>
         private static List<PanelRow> ClanPartyPanel(object party, Func<string> back, Action select, Services.LogService log)
         {
@@ -230,17 +230,6 @@ namespace BannerlordAccess.Narration
             Func<bool> actionsEnabled = () => Flag("CanUseActions");
             Func<string?> actionsReason = () => Text("ActionsDisabledHint.HintText") ?? "Not available right now.";
 
-            object? expense = ReflectionAccess.ReadProperty<object>(party, "ExpenseItem", log);
-            if (Flag("ShouldPartyHaveExpense") && expense != null)
-            {
-                rows.Add(ClanInfoRow(
-                    () => Services.LabelValue.Join(
-                        ClanText(expense, "TitleText", log) ?? "Party wage",
-                        ClanText(expense, "CurrentWageOverLimitText", log) ?? string.Empty),
-                    back));
-                rows.Add(ClanWageLimitRow(expense, actionsReason, log));
-            }
-
             // Every switch binds its IsEnabled to CanUseActions (ClanPartiesRightPanel prefab).
             void AddSwitch(string labelProperty, string fallback, string valueProperty)
             {
@@ -269,6 +258,20 @@ namespace BannerlordAccess.Narration
                 }
             }
 
+            // The wage and its limit close the column, under the switches.
+            object? expense = ReflectionAccess.ReadProperty<object>(party, "ExpenseItem", log);
+            if (Flag("ShouldPartyHaveExpense") && expense != null)
+            {
+                rows.Add(ClanInfoRow(
+                    () => Services.LabelValue.Join(
+                        ClanText(expense, "TitleText", log) ?? "Party wage",
+                        ClanText(expense, "CurrentWageOverLimitText", log) ?? string.Empty),
+                    back));
+                rows.Add(ClanWageLimitRow(expense, actionsReason, log));
+            }
+
+            // Change leader stands at the foot of the leader's figure, low on the panel's
+            // left beside the column, so it comes last.
             if (Flag("IsChangeLeaderVisible"))
             {
                 rows.Add(ClanButtonRow(
@@ -397,10 +400,11 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The fiefs tab's right panel for one town or castle (ClanSettlementItemVM,
-        /// ClanFiefs prefab): the governor, the stats with their daily trends, the profit
-        /// lines, villages, notables and clan members there, then Send members and the
-        /// governor button (ClanFiefsVM.ExecuteAssignGovernor acts on the CURRENT fief and
-        /// opens the card popup of candidates; its label reads "Assign" or "Change").
+        /// ClanFiefs prefab), in the screen's order (game version 1.5.7): the stats with
+        /// their daily trends, the profit lines, the notables, the clan members there with
+        /// Send members, the villages, then the governor and its button
+        /// (ClanFiefsVM.ExecuteAssignGovernor acts on the CURRENT fief and opens the card
+        /// popup of candidates; its label reads "Assign" or "Change").
         /// </summary>
         private static List<PanelRow> ClanFiefPanel(
             object host, object fief, Func<string> back, Action select, Services.LogService log)
@@ -411,13 +415,6 @@ namespace BannerlordAccess.Narration
             var rows = new List<PanelRow>
             {
                 ClanInfoRow(() => Text("Name") ?? "Fief", back),
-                ClanInfoRow(
-                    () => Services.LabelValue.Join(
-                        HostText("ClanFiefs.GovernorText") ?? "Governor",
-                        ReflectionAccess.ReadProperty<bool>(fief, "HasGovernor", log)
-                            ? Text("Governor.NameText") ?? string.Empty
-                            : HostText("ClanFiefs.NoGovernorText") ?? "none"),
-                    back),
             };
 
             foreach (object property in ReflectionAccess.ReadList(fief, "ItemProperties", log))
@@ -457,10 +454,10 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            AddNames("VillagesOwned", "VillagesText", "Villages", "Name");
             AddNames("Notables", "NotablesText", "Notables", "NameText");
             AddNames("Members", "MembersText", "Members", "NameText");
 
+            // Send members sits in the members' heading on the screen.
             rows.Add(ClanButtonRow(
                 () => "Send members",
                 () =>
@@ -470,6 +467,15 @@ namespace BannerlordAccess.Narration
                 },
                 () => ReflectionAccess.ReadProperty<bool>(fief, "IsSendMembersEnabled", log),
                 () => Text("SendMembersHint.HintText"),
+                back));
+            AddNames("VillagesOwned", "VillagesText", "Villages", "Name");
+
+            rows.Add(ClanInfoRow(
+                () => Services.LabelValue.Join(
+                    HostText("ClanFiefs.GovernorText") ?? "Governor",
+                    ReflectionAccess.ReadProperty<bool>(fief, "HasGovernor", log)
+                        ? Text("Governor.NameText") ?? string.Empty
+                        : HostText("ClanFiefs.NoGovernorText") ?? "none"),
                 back));
             rows.Add(ClanButtonRow(
                 () => HostText("ClanFiefs.GovernorActionText") ?? "Assign governor",
@@ -487,9 +493,10 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The income tab's right panel for one workshop (ClanFinanceWorkshopItemVM,
-        /// ClanIncomeWorkshop prefab): its stats, inputs and outputs, the warehouse
-        /// checkbox and the share of output it stores (the game's own selector; on this
-        /// row Left and Right change the share), the warehouse capacity, and Manage.
+        /// ClanIncomeWorkshop prefab), in the screen's order (game version 1.5.7): Manage
+        /// beside the name, its stats, the warehouse checkbox and the share of output it
+        /// stores (the game's own selector; on this row Left and Right change the share),
+        /// the warehouse capacity, then the inputs and outputs.
         /// </summary>
         private static List<PanelRow> ClanWorkshopPanel(object workshop, Func<string> back, Action select, Services.LogService log)
         {
@@ -498,18 +505,18 @@ namespace BannerlordAccess.Narration
             var rows = new List<PanelRow>
             {
                 ClanInfoRow(() => JoinDistinct(Text("Name") ?? "Workshop", Text("Location"), Text("IncomeValueText")), back),
+                ClanButtonRow(
+                    () => Text("ManageWorkshopHint.HintText") ?? "Manage workshop",
+                    () =>
+                    {
+                        select();
+                        ReflectionAccess.InvokeParameterlessMethod(workshop, "ExecuteManageWorkshop", log);
+                    },
+                    null,
+                    null,
+                    back),
             };
             AddClanPropertyRows(rows, workshop, back, log);
-
-            if (Text("InputProducts") != null)
-            {
-                rows.Add(ClanInfoRow(() => Services.LabelValue.Join(Text("InputsText") ?? "Inputs", Text("InputProducts") ?? string.Empty), back));
-            }
-
-            if (Text("OutputProducts") != null)
-            {
-                rows.Add(ClanInfoRow(() => Services.LabelValue.Join(Text("OutputsText") ?? "Outputs", Text("OutputProducts") ?? string.Empty), back));
-            }
 
             if (Text("UseWarehouseAsInputText") != null)
             {
@@ -546,16 +553,16 @@ namespace BannerlordAccess.Narration
                     back));
             }
 
-            rows.Add(ClanButtonRow(
-                () => Text("ManageWorkshopHint.HintText") ?? "Manage workshop",
-                () =>
-                {
-                    select();
-                    ReflectionAccess.InvokeParameterlessMethod(workshop, "ExecuteManageWorkshop", log);
-                },
-                null,
-                null,
-                back));
+            if (Text("InputProducts") != null)
+            {
+                rows.Add(ClanInfoRow(() => Services.LabelValue.Join(Text("InputsText") ?? "Inputs", Text("InputProducts") ?? string.Empty), back));
+            }
+
+            if (Text("OutputProducts") != null)
+            {
+                rows.Add(ClanInfoRow(() => Services.LabelValue.Join(Text("OutputsText") ?? "Outputs", Text("OutputProducts") ?? string.Empty), back));
+            }
+
             return rows;
         }
 
