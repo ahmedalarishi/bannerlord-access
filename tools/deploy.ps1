@@ -5,6 +5,7 @@ The game's folder is a deploy target, never a source of truth. Only two scripts 
 into it: this one puts the mod there, and run-bannerlord.ps1 keeps the game's copy of
 Harmony current.
 #>
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Configuration = "Release",
     # The game's folder. Left out, Steam's own records say where the game is.

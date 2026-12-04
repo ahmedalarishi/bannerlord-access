@@ -17,6 +17,7 @@ also serves an offline install.
 Leaves Harmony out of the package (no download during packaging). The setup program then
 mirrors Harmony from the Steam Workshop, or keeps the copy already installed.
 #>
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Configuration = "Release",
     [string]$HarmonyReleaseUrl = "https://github.com/BUTR/Bannerlord.Harmony/releases/latest/download/Bannerlord.Harmony.7z",

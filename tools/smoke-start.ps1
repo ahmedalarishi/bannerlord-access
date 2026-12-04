@@ -63,6 +63,7 @@ tools\smoke-start.ps1 -Show 'Runtime:'
 .EXAMPLE
 tools\smoke-start.ps1 -SoundCheck
 #>
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$GameDir,
     [int]$TimeoutSeconds = 240,

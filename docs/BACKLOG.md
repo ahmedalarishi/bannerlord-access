@@ -96,7 +96,6 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 - Interfaces and fakes for the adapters that have none.
 - A pass through the history for explanations a player would want and that only the record holds.
 - A standing test that holds the manual's key reference to the key tables, once the keys of a scene have a table of their own. Round 113 checked it once, with a script in that round's material. [113]
-- Named parameters only, in every tool script. Today a plain word that belongs to no parameter goes to the next one in line, and a misspelled switch is passed over without a word: the packaging script would then fetch Harmony although it was told to leave it out. The privacy scan was mended in round 113, with a test; the other seven scripts have to be run once each after the change. It fits step 2 of the plan. [113]
 
 ## Things to check when their time comes
 

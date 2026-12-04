@@ -48,6 +48,7 @@ The plan file. Default: .git\info\privacy-scrub.txt
 .EXAMPLE
 tools\privacy-scrub.ps1 -Into ..\bannerlord-access-scrubbed
 #>
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [Parameter(Mandatory = $true)]
     [string]$Into,

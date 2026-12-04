@@ -38,6 +38,7 @@
 .EXAMPLE
     tools\compare-commits.ps1 -Range "HEAD~5..HEAD" -MinLines 6
 #>
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Range,
     [int]$Round = 0,

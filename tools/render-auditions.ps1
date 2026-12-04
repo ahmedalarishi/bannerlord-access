@@ -26,6 +26,7 @@
 .EXAMPLE
     tools\render-auditions.ps1
 #>
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [string]$Into
 )
