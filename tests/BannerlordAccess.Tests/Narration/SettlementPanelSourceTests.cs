@@ -1,0 +1,445 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// The settlement panel beside a town's or a village's menu (round 116, step 4 of the plan):
+    /// its numbers with their daily change, the breakdown Right reads, the issue rows, the people
+    /// with their quest markers, and what Space does on a person. The fakes stand for the game's
+    /// own view models of v1.5.7, with the game's own kinds of text in them, and the contract test
+    /// holds them to the game. The panel has been in the field since the early rounds. Where a
+    /// pinned line differs from what the screen shows, the line names the open question that
+    /// holds it.
+    /// </summary>
+    public class SettlementPanelSourceTests : ScreenBuilderTests
+    {
+        private const string Overlay = "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.";
+
+        [StandsFor(Overlay + "SettlementMenuOverlayVM")]
+        private sealed class FakePanel
+        {
+            public bool IsFortification { get; set; } = true;
+
+            public string ProsperityLbl { get; set; } = "-";
+
+            public int ProsperityChangeAmount { get; set; }
+
+            public FakeBasicTooltip? ProsperityHint { get; set; }
+
+            public string MilitasLbl { get; set; } = "-";
+
+            public int MilitiaChangeAmount { get; set; }
+
+            public FakeBasicTooltip? MilitasHint { get; set; }
+
+            public string GarrisonLbl { get; set; } = "-";
+
+            public int GarrisonChangeAmount { get; set; }
+
+            public FakeBasicTooltip? GarrisonHint { get; set; }
+
+            public string WallsLbl { get; set; } = "-";
+
+            public FakeBasicTooltip? WallsHint { get; set; }
+
+            public string LoyaltyLbl { get; set; } = "-";
+
+            public int LoyaltyChangeAmount { get; set; }
+
+            public FakeBasicTooltip? LoyaltyHint { get; set; }
+
+            public string SecurityLbl { get; set; } = "-";
+
+            public int SecurityChangeAmount { get; set; }
+
+            public FakeBasicTooltip? SecurityHint { get; set; }
+
+            public string RemainingFoodText { get; set; } = "-";
+
+            public int FoodChangeAmount { get; set; }
+
+            public FakeBasicTooltip? RemainingFoodHint { get; set; }
+
+            public bool IsCrimeEnabled { get; set; }
+
+            public string CrimeLbl { get; set; } = "0";
+
+            public int CrimeChangeAmount { get; set; }
+
+            public FakeBasicTooltip? CrimeHint { get; set; }
+
+            public bool IsShipyardEnabled { get; set; }
+
+            public string ShipyardLbl { get; set; } = string.Empty;
+
+            public FakeBasicTooltip? ShipyardHint { get; set; }
+
+            public List<object> IssueList { get; } = new List<object>();
+
+            public List<object> CharacterList { get; } = new List<object>();
+
+            public List<object> PartyList { get; } = new List<object>();
+
+            public List<object> ContextList { get; } = new List<object>();
+
+            [OnlyInTheFake]
+            public int Openings { get; private set; }
+
+            [OnlyInTheFake]
+            public int Closings { get; private set; }
+
+            public void ExecuteOnOverlayOpened() => Openings++;
+
+            public void ExecuteOnOverlayClosed() => Closings++;
+
+            /// <summary>
+            /// The game's own protected step when a portrait is chosen (v1.5.7): it empties both
+            /// lists, then fills them with that person's actions and quests. Only the person's
+            /// popup shows them, and closing the popup leaves the quests in their list.
+            /// </summary>
+            internal void ExecuteOnSetAsActiveContextMenuItem(FakePerson person)
+            {
+                ContextList.Clear();
+                IssueList.Clear();
+                ContextList.AddRange(person.Actions);
+                IssueList.AddRange(person.Issues);
+            }
+        }
+
+        [StandsFor(Overlay + "GameMenuPartyItemVM")]
+        private sealed class FakePerson
+        {
+            private readonly Action<FakePerson> _onSetAsContextMenuActiveItem;
+
+            public FakePerson(FakePanel panel, string name, string description, params int[] markers)
+            {
+                _onSetAsContextMenuActiveItem = panel.ExecuteOnSetAsActiveContextMenuItem;
+                NameText = name;
+                DescriptionText = description;
+                Quests.AddRange(markers.Select(marker => new FakeMarker(marker)));
+            }
+
+            public string NameText { get; }
+
+            public string DescriptionText { get; }
+
+            public List<object> Quests { get; } = new List<object>();
+
+            [OnlyInTheFake]
+            public List<object> Actions { get; } = new List<object>();
+
+            [OnlyInTheFake]
+            public List<object> Issues { get; } = new List<object>();
+
+            public void ExecuteSetAsContextMenuItem() => _onSetAsContextMenuActiveItem(this);
+        }
+
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Quests.QuestMarkerVM")]
+        private sealed class FakeMarker
+        {
+            public FakeMarker(int flag)
+            {
+                QuestMarkerType = flag;
+            }
+
+            public int QuestMarkerType { get; }
+        }
+
+        [StandsFor(Overlay + "GameMenuOverlayActionVM")]
+        private sealed class FakeAction
+        {
+            public FakeAction(string text, bool enabled = true)
+            {
+                ActionText = text;
+                IsEnabled = enabled;
+            }
+
+            public string ActionText { get; }
+
+            public bool IsEnabled { get; }
+
+            [OnlyInTheFake]
+            public int Runs { get; private set; }
+
+            public void ExecuteAction() => Runs++;
+        }
+
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Generic.StringItemWithHintVM")]
+        private sealed class FakeIssue
+        {
+            public FakeIssue(string text)
+            {
+                Text = text;
+            }
+
+            public string Text { get; }
+        }
+
+        /// <summary>What a person's popup lists for a quest they hold: the game puts its marker's picture before the title.</summary>
+        private static string Issue(string icon, string title) => $"<img src=\"General\\Icons\\{icon}\" extend=\"4\">{title}";
+
+        /// <summary>Every line reaches speech through the sanitizer, which drops a picture's tag and turns a line break into a space.</summary>
+        private static string[] Spoken(ListSource source) =>
+            Enumerable.Range(0, source.Count()).Select(index => TextSanitizer.Sanitize(source.TextAt(index))).ToArray();
+
+        private static RowMarks[] Marks(ListSource source) => Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
+
+        /// <summary>A town with its numbers, three people of whom one offers a quest, and a party.</summary>
+        private static (FakePanel Panel, FakePerson Merchant) Town()
+        {
+            var panel = new FakePanel
+            {
+                ProsperityLbl = "5400",
+                ProsperityChangeAmount = 3,
+                ProsperityHint = new FakeBasicTooltip(() => new List<object>
+                {
+                    new FakeTooltipRow("Prosperity", "5400"),
+                    new FakeTooltipRow(string.Empty, string.Empty),
+                    new FakeTooltipRow("Granary", "+2"),
+                    new FakeTooltipRow("Governor", "+1"),
+                    new FakeTooltipRow("Expected Change", "+3"),
+                }),
+                MilitasLbl = "120",
+                MilitiaChangeAmount = -1,
+                MilitasHint = new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow("Militia", "120") }),
+                GarrisonLbl = "210",
+                GarrisonChangeAmount = 2,
+                GarrisonHint = new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow("Garrison", "210") }),
+                WallsLbl = "2",
+                WallsHint = new FakeBasicTooltip(() => "Walls\nLevel 2"),
+                LoyaltyLbl = "64",
+                LoyaltyChangeAmount = 1,
+                LoyaltyHint = new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow("Loyalty", "64") }),
+                SecurityLbl = "45",
+                SecurityChangeAmount = -2,
+                SecurityHint = new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow("Security", "45") }),
+                RemainingFoodText = "87",
+                FoodChangeAmount = -4,
+                RemainingFoodHint = new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow("Food", "87") }),
+                CrimeLbl = "12",
+                CrimeChangeAmount = -1,
+                CrimeHint = new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow("Criminal Rating", "12") }),
+            };
+
+            var merchant = new FakePerson(panel, "Ector", "Merchant in Pravend", 1);
+            merchant.Actions.Add(new FakeAction("Conversation"));
+            merchant.Actions.Add(new FakeAction("Quick Conversation"));
+            merchant.Issues.Add(new FakeIssue(Issue("icon_issue_available_square", "Army of Poachers")));
+            panel.CharacterList.Add(merchant);
+
+            var gangLeader = new FakePerson(panel, "Gunter", "Gang Leader in Pravend", 2, 8);
+            gangLeader.Actions.Add(new FakeAction("Conversation"));
+            gangLeader.Issues.Add(new FakeIssue(Issue("icon_issue_active_square", "Rival Gang Moving In")));
+            gangLeader.Issues.Add(new FakeIssue(Issue("issue_target_icon", "Escort the Caravan")));
+            panel.CharacterList.Add(gangLeader);
+
+            // The game leaves a special hero's description empty.
+            panel.CharacterList.Add(new FakePerson(panel, "Bryna", string.Empty));
+
+            panel.PartyList.Add(new FakePerson(panel, "Caravan of Ector", "Caravan"));
+            return (panel, merchant);
+        }
+
+        // ---- what the panel reads ----
+
+        [Fact]
+        public void A_town_reads_its_numbers_then_its_people()
+        {
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(Town().Panel, Log)!;
+
+            Assert.Equal(
+                new[]
+                {
+                    // Q30: the screen shows the name first, then walls, garrison, militia, food,
+                    // prosperity, loyalty, security. Q31: it shows a change as "(+3)".
+                    "Prosperity 5400, up 3 daily",
+                    "Militia 120, down 1 daily",
+                    "Garrison 210, up 2 daily",
+                    "Walls level 2",
+                    "Loyalty 64, up 1 daily",
+                    "Security 45, down 2 daily",
+                    "Food 87, down 4 daily",
+
+                    // Q28: the parties, one click away on the screen, are not read.
+                    "Ector, Merchant in Pravend, quest available",
+                    "Gunter, Gang Leader in Pravend, your quest giver, part of your quest",
+                    "Bryna",
+                },
+                Spoken(source));
+            Assert.Equal(
+                new[]
+                {
+                    RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None,
+                    RowMarks.SectionStart, RowMarks.None, RowMarks.None,
+                },
+                Marks(source));
+        }
+
+        [Fact]
+        public void A_village_reads_its_hearths_and_militia_and_leaves_out_what_it_lacks()
+        {
+            var village = new FakePanel
+            {
+                IsFortification = false,
+                ProsperityLbl = "312",
+                ProsperityChangeAmount = 1,
+                MilitasLbl = "25",
+            };
+            village.CharacterList.Add(new FakePerson(village, "Rhodos", "Headman in Ulbas"));
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(village, Log)!;
+
+            // Q31: the game's word is "Hearth".
+            Assert.Equal(new[] { "Hearths 312, up 1 daily", "Militia 25", "Rhodos, Headman in Ulbas" }, Spoken(source));
+        }
+
+        [Fact]
+        public void Crime_and_a_shipyard_are_read_only_where_the_screen_shows_them()
+        {
+            (FakePanel panel, _) = Town();
+            panel.ShipyardLbl = "3";
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            Assert.DoesNotContain(Spoken(source), line => line.Contains("crime") || line.Contains("Shipyard"));
+
+            panel.IsCrimeEnabled = true;
+            panel.IsShipyardEnabled = true;
+
+            // Q30: the screen shows the shipyard after the walls. Q31: the game's words are
+            // "Criminal Rating".
+            Assert.Equal(
+                new[] { "Food 87, down 4 daily", "Your crime rating 12, down 1 daily", "Shipyard 3", "Ector, Merchant in Pravend, quest available" },
+                Spoken(source).Skip(6).Take(4).ToArray());
+        }
+
+        [Fact]
+        public void The_numbers_are_read_again_on_every_call()
+        {
+            (FakePanel panel, _) = Town();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            panel.ProsperityLbl = "5403";
+            panel.ProsperityChangeAmount = 0;
+            panel.MilitasLbl = "-";
+            panel.GarrisonLbl = string.Empty;
+
+            // A number that no longer changes says nothing more; one the game shows as "-",
+            // or has not filled in, leaves.
+            Assert.Equal("Prosperity 5403", source.TextAt(0));
+            Assert.Equal("Walls level 2", source.TextAt(1));
+            Assert.Equal(8, source.Count());
+        }
+
+        // ---- Right and Left ----
+
+        [Fact]
+        public void Right_on_a_number_reads_the_breakdown_its_icon_shows_and_Left_reads_nothing()
+        {
+            (FakePanel panel, _) = Town();
+            panel.IsShipyardEnabled = true;
+            panel.ShipyardLbl = "3";
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            Assert.Equal("Prosperity: 5400. Granary: +2. Governor: +1. Expected Change: +3", source.AdjustAt!(0, 1));
+            Assert.Equal("Walls Level 2", TextSanitizer.Sanitize(source.AdjustAt!(3, 1)));
+            Assert.Null(source.AdjustAt!(0, -1));
+
+            // The game gives the shipyard no tooltip.
+            Assert.Equal("Shipyard 3", source.TextAt(7));
+            Assert.Equal("No details.", source.AdjustAt!(7, 1));
+
+            Assert.Null(source.AdjustAt!(8, 1));
+        }
+
+        // ---- the people ----
+
+        [Fact]
+        public void Every_person_is_the_item_behind_their_row()
+        {
+            (FakePanel panel, FakePerson merchant) = Town();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            Assert.Same(merchant, source.ItemAt!(7));
+            Assert.Same(panel.CharacterList[2], source.ItemAt!(9));
+            Assert.Null(source.ItemAt!(0));
+        }
+
+        [Fact]
+        public void Space_on_a_person_opens_their_popup_and_takes_its_first_action()
+        {
+            (FakePanel panel, FakePerson merchant) = Town();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            source.ActivateAt(7);
+
+            Assert.Equal(1, panel.Openings);
+            Assert.Equal(1, ((FakeAction)merchant.Actions[0]).Runs);
+            Assert.Equal(0, ((FakeAction)merchant.Actions[1]).Runs);
+            Assert.Equal(0, panel.Closings);
+        }
+
+        [Fact]
+        public void Space_closes_the_popup_again_where_the_talk_is_refused_or_there_is_no_action()
+        {
+            (FakePanel panel, _) = Town();
+            var refused = new FakePerson(panel, "Erwyna", "Artisan in Pravend");
+            refused.Actions.Add(new FakeAction("Conversation", enabled: false));
+            panel.CharacterList.Add(refused);
+
+            // The game offers a prisoner no action.
+            panel.CharacterList.Add(new FakePerson(panel, "Derthert", "Prisoner"));
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            source.ActivateAt(10);
+            Assert.Equal(0, ((FakeAction)refused.Actions[0]).Runs);
+            Assert.Equal((1, 1), (panel.Openings, panel.Closings));
+
+            source.ActivateAt(11);
+            Assert.Equal((2, 2), (panel.Openings, panel.Closings));
+        }
+
+        // ---- the issue rows ----
+
+        [Fact]
+        public void The_issue_rows_hold_the_quests_of_the_last_person_whose_popup_opened()
+        {
+            (FakePanel panel, FakePerson merchant) = Town();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            Assert.DoesNotContain(Spoken(source), line => line.StartsWith("Issue", StringComparison.Ordinal));
+
+            source.ActivateAt(8);
+
+            // Q29: the screen shows these only in the person's popup, and the game keeps them
+            // after the popup closes.
+            Assert.Equal(
+                new[] { "Issue: Rival Gang Moving In", "Issue: Escort the Caravan", "Ector, Merchant in Pravend, quest available" },
+                Spoken(source).Skip(7).Take(3).ToArray());
+            Assert.Equal(new[] { RowMarks.SectionStart, RowMarks.None, RowMarks.SectionStart }, Marks(source).Skip(7).Take(3).ToArray());
+            Assert.Null(source.ItemAt!(7));
+            Assert.Null(source.AdjustAt!(7, 1));
+            Assert.Equal(12, source.Count());
+
+            source.ActivateAt(9);
+            Assert.Equal(1, ((FakeAction)merchant.Actions[0]).Runs);
+            Assert.Equal(
+                new[] { "Issue: Army of Poachers", "Ector, Merchant in Pravend, quest available" },
+                Spoken(source).Skip(7).Take(2).ToArray());
+        }
+
+        [Fact]
+        public void The_hint_names_the_panels_keys()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+
+            Assert.Equal(
+                "Browse the settlement's numbers, issues, and people. Right reads a number's breakdown. "
+                    + "Space talks to the focused person. Slash returns to the menu.",
+                registry.Find(Overlay + "SettlementMenuOverlayVM")!.AttachHint);
+        }
+    }
+}

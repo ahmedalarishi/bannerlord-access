@@ -28,7 +28,7 @@ namespace BannerlordAccess.Narration
         /// on a person opens their portrait context menu and invokes its first action —
         /// Conversation (decompile-verified population order) — so Space means "talk".
         /// </summary>
-        private static ListSource? CreateSettlementPeopleSource(object viewModel, Services.LogService log)
+        internal static ListSource? CreateSettlementPeopleSource(object viewModel, Services.LogService log)
         {
             string Val(string property) =>
                 ReflectionAccess.ReadProperty<string>(viewModel, property, log) ?? string.Empty;
