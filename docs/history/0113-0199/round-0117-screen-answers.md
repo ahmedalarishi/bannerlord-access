@@ -22,8 +22,8 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
 
 ## Progress
 
-1. The record and the decisions: in progress.
-2. Journal: not started.
+1. The record and the decisions: done. Twenty-six questions left the open list.
+2. Journal: done. Q24 to Q27 are four commits, each seen failing first, and the manual, A6 and P16 follow them. The saved games screen shows the hero beside the selected save, not at the group's heading, so each save reads its hero, since browsing selects it. Sixteen breaks were tried in a scratch clone, and each was caught.
 3. Settlement panel: not started.
 4. Appearance: not started.
 5. Clan screen: not started.
