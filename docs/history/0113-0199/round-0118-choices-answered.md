@@ -18,3 +18,9 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
 ## Progress
 
 1. The record and the decisions: done. Nine questions left the open list, and their answers are lines in the decisions.
+2. Q53, Q47 and Q49: done. Three commits answer them, tests first, and one brings the manual, B8, P18 and X14 along.
+   Q53: in a siege, the army's cards leave out a party's cost and "in the army", by the game's own flag. The parties that could join keep their cost.
+   Q47: Change Clothing says "selected" while the figure is dressed, as its look shows.
+   Q49: where the rules window greys out its arrow, Right on the last page says "No next page." Left on the first page says "No previous page." by the same rule.
+   Eleven breaks were tried in a scratch clone, and each was caught. One of them, every button saying "selected" while the figure is dressed, was caught only after a fifth commit made the test hold the whole tab.
+3. Q45, Space on a party: the game's code and the popup's layout are read. The building is next.
