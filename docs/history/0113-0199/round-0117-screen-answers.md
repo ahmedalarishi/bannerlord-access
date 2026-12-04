@@ -44,5 +44,9 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
    Q37: a fief's row reads its governor under the screen's heading word; a value in the game's warning colour says "warning" after it; a workshop's goods say what the warehouse holds; the supporters' panel opens with its title.
    Twenty breaks were tried in a scratch clone, and each was caught.
    Chosen while building, to be named to the owner at the round's end: Change leader stays last, as the layout puts it at the foot of the leader's figure, low on the left, not at the top as Q35 said; a party's size stays beside its name, though the screen shows it low, beside the wage; the words "warning" and "warehouse" for a colour and an icon; a halted workshop marked by the same rule; the supporters' title without the total, which stays on the list's row.
-6. Board game: not started.
+6. Board game: done. One commit answers Q38, tests first, and one brings the manual, B2, B7 and B8 along.
+   Q38, read from the game's layout and code, v1.5.7: the controls behind Slash read the screen's column in the game's words. Whose turn it is, alone, once the first turn has begun; no row while the board is set up; in a dice game the roll, then Roll Dice, greyed out without a reason while no roll is allowed; How to Play, which reads the page the screen shows with its number, Right and Left turning the page as the rules window's arrows do; Forfeit.
+   The game's name is read where the screen shows it, as the rules window's title. The bet and the opponent, which the screen does not show, are gone, with the code that read them.
+   Seventeen breaks were tried in a scratch clone, and each was caught.
+   Chosen while building, to be named to the owner at the round's end: "Dice, not rolled" for the game's "-"; "1 of 2" for the game's "1/2", which a speech voice could read as a fraction; Right and Left on the rules row; at the last page Right reads it again.
 7. Kingdom screens: not started.
