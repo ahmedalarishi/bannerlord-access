@@ -515,6 +515,30 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// The game splits a policy's effects at its line breaks (KingdomPolicyItemVM, read from
+        /// the game's code, v1.5.7), so a text that ends in one leaves an empty line, which the
+        /// screen shows as a bullet without words (PoliciesPanel, v1.5.7). The panel leaves such
+        /// a line out: a row that says nothing tells the player nothing.
+        /// </summary>
+        [Fact]
+        public void AnEmptyLineOfAPolicysEffectsIsLeftOut()
+        {
+            _kingdom.SetSelectedCategory(2);
+            _kingdom.Policy.Add(true, "Feudal Inheritance", "Fiefs pass to the clan's heirs.", "Clans gain more influence", " ");
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[]
+                {
+                    "Feudal Inheritance",
+                    "Fiefs pass to the clan's heirs.",
+                    "Clans gain more influence",
+                    "Support for abolishing: 45% likelihood",
+                },
+                Spoken(source).Skip(5).Take(4));
+        }
+
+        /// <summary>
         /// Browsing a policy of either list selects it in the game, and the one button acts on
         /// it: on a policy that is not active it proposes to enact it.
         /// </summary>
