@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Audio;
@@ -12,9 +11,8 @@ namespace BannerlordAccess.Tests.Audio
 {
     /// <summary>
     /// A sound that moves, through the real library (round 102, step 1b): a full turn in
-    /// one second must not click, whatever the rate the mod updates at; what runs every
-    /// tick must take no memory; and what many voices cost is measured, because the number
-    /// of sounds that may play at once comes from that cost.
+    /// one second must not click, whatever the rate the mod updates at, and what runs every
+    /// tick must take no memory. What many voices cost is timed apart, in OpenAlCostTests.
     ///
     /// The click measure: a steady tone has all its energy at its pitch. A smooth change
     /// of place keeps it there; a click, being short, puts energy far away from it. So the
@@ -35,7 +33,7 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         /// <summary>A tenth of a second of a pure tone that repeats without a seam: a whole number of its waves.</summary>
-        private static short[] SteadyTone()
+        internal static short[] SteadyTone()
         {
             var tone = new short[Rate / 10];
             for (int i = 0; i < tone.Length; i++)
@@ -179,63 +177,6 @@ namespace BannerlordAccess.Tests.Audio
 
                 Assert.True(moving < 256, $"{moving} bytes for a thousand moves");
                 Assert.True(playingAgain < 256, $"{playingAgain} bytes for playing on free voices (the first round, which makes voices, took {playing})");
-            }
-        }
-
-        [Theory]
-        [InlineData(16)]
-        [InlineData(64)]
-        [InlineData(128)]
-        [InlineData(256)]
-        public void What_many_sounding_voices_cost(int voices)
-        {
-            foreach (RenderLayout layout in new[] { RenderLayout.Binaural, RenderLayout.BinauralHeadModel, RenderLayout.Stereo })
-            {
-                double share = ShareOfACore(layout, voices);
-                _output.WriteLine($"{voices} voices, {layout}: {share:P1} of one processor core ({share * 10:F2} ms for each 10 ms of sound)");
-
-                // Measured in round 102 on the development machine: a sounding voice takes
-                // about 0.4 percent of a core with the library's ear data, about 0.25 with
-                // the mod's own (its filters are half as long), and next to nothing in
-                // plain stereo. The bound is two and a half times the largest figure, so a
-                // busy machine does not fail the suite and a real change of cost does.
-                Assert.True(share < voices * 0.01, $"{voices} voices in {layout} take {share:P0} of a core");
-            }
-        }
-
-        /// <summary>How much of one processor core the library needs to keep so many voices sounding, as a share of real time.</summary>
-        private static double ShareOfACore(RenderLayout layout, int voices)
-        {
-            using (OpenAlDevice device = OpenAlDevice.CreateForRenderingIntoMemory(
-                AppContext.BaseDirectory, new LogService(new FakeLogSink()), layout, maxVoices: voices))
-            {
-                Assert.NotNull(device.Open(out _));
-                int tone = device.CreateBuffer(SteadyTone(), Rate);
-                for (int i = 0; i < voices; i++)
-                {
-                    double angle = 2 * Math.PI * i / voices;
-                    var place = new SoundPlacement((float)Math.Sin(angle), (float)Math.Sin(3 * angle) * 0.5f, (float)Math.Cos(angle), 1f / voices);
-                    Assert.NotEqual(0, device.Play(tone, place, loop: true));
-                }
-
-                // In blocks of ten milliseconds, as a sound card asks for them. The best of
-                // three runs counts: the others carry whatever else the machine was doing.
-                const int block = Rate / 100, blocks = 100;
-                device.Render(block * 20);
-                double best = double.MaxValue;
-                for (int run = 0; run < 3; run++)
-                {
-                    var clock = Stopwatch.StartNew();
-                    for (int i = 0; i < blocks; i++)
-                    {
-                        device.Render(block);
-                    }
-
-                    clock.Stop();
-                    best = Math.Min(best, clock.Elapsed.TotalSeconds / (blocks * block / (double)Rate));
-                }
-
-                return best;
             }
         }
     }

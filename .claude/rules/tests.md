@@ -20,6 +20,7 @@ paths:
 - A test that reads a file of the repository finds the root with `GitRepository.FindRoot(AppContext.BaseDirectory)`.
 - A public test method cannot take a type that is not public: write a theory's cases as words or numbers.
 - No blocking wait on a task: the analyzer refuses it. Use a plain thread with a time limit.
+- A test that times something by the clock joins the collection that runs alone, after the others (`tests/BannerlordAccess.Tests/Audio/TimedAloneCollection.cs`). Beside the other classes, the clock also counts the wait for the processor. A guard holds it.
 
 ## The guards over the repository
 
