@@ -17,12 +17,6 @@ namespace BannerlordAccess.Narration
             ("MouthHint", "Mouth"), ("HairHint", "Hair"), ("TaintHint", "Markings"),
         };
 
-        private static readonly string[] FaceGenTabListProperties =
-        {
-            "BodyProperties", "FaceProperties", "EyesProperties", "NoseProperties",
-            "MouthProperties", "HairProperties", "TaintProperties",
-        };
-
         /// <summary>The live "which appearance tab am I on" line ("Hair, 6 of 7").</summary>
         internal static string? ComposeFaceGenTab(object viewModel, Services.LogService log)
         {
@@ -73,11 +67,11 @@ namespace BannerlordAccess.Narration
         /// map's V screen share this ViewModel through the same BodyGeneratorView).
         /// Row one is the CATEGORY ROW (user design): it reads "Hair, 6 of 7" and
         /// Left/Right ON IT switch tabs — the same switch Tab/Shift+Tab perform. Below
-        /// it come the active tab's rows, all read and written live: gender, race, the
-        /// color selectors (named via the ARGB palette classifier), the tab's named
-        /// sliders ("Nose Width: 40 percent, medium"), style grids as honest positions
-        /// ("Hair style: 3 of 12" — the game gives styles no names), the voice preset
-        /// (Space plays the sample), and the undo/redo/randomize/reset buttons.
+        /// it come the active tab's rows in the screen's order, all read and written live:
+        /// gender, race, the color selectors (named via the ARGB palette classifier), the
+        /// pickers (Space on the voice plays the sample), the tab's named sliders ("Nose
+        /// Width: 40 percent, medium"), style grids as honest positions ("Hair style: 3 of
+        /// 12" — the game gives styles no names), and the screen's column of buttons.
         /// Slider Value setters apply changes themselves (decompile-verified, the
         /// Options auto-commit pattern); grids select via the item's own ExecuteAction.
         /// </summary>
@@ -240,6 +234,37 @@ namespace BannerlordAccess.Narration
                     });
             }
 
+            void AddSliders(List<FaceGenRow> rows, string listProperty)
+            {
+                if (ReflectionAccess.ReadProperty<object>(viewModel, listProperty, log) is System.Collections.IList sliders)
+                {
+                    foreach (object? slider in sliders)
+                    {
+                        if (slider != null)
+                        {
+                            rows.Add(SliderRow(slider));
+                        }
+                    }
+                }
+            }
+
+            // A picker of options: the voice, the teeth, the eyebrows. The game builds them with
+            // the short constructor, whose stepped mark DEFAULTS TO FALSE (verified v1.4.8: field
+            // round 38 heard the voice as percentages), so they are forced to options here. Space
+            // on the voice plays its sample.
+            void AddPicker(List<FaceGenRow> rows, string property, string? spaceMethod)
+            {
+                if (ReflectionAccess.ReadProperty<object>(viewModel, property, log) is object picker)
+                {
+                    rows.Add(SliderRow(
+                        picker,
+                        spaceMethod == null
+                            ? null
+                            : () => ReflectionAccess.InvokeParameterlessMethod(viewModel, spaceMethod, log),
+                        forceDiscrete: true));
+                }
+            }
+
             FaceGenRow ButtonRow(string hint, string english, string method, string? enabledProperty = null)
             {
                 return new FaceGenRow(
@@ -266,106 +291,91 @@ namespace BannerlordAccess.Narration
                         return ComposeFaceGenTab(viewModel, log);
                     }));
 
-                if (tab == 0)
+                // Each category's rows in the order its layout file stacks them (FaceGenBody.xml
+                // and the others, game version 1.5.7): a picker or a color first, then the
+                // sliders or the styles. The eyebrows stand under Eyes on the screen, though the
+                // game's own number for them points to Mouth.
+                switch (tab)
                 {
-                    rows.Add(new FaceGenRow(
-                        text: () => Services.LabelValue.Join(
-                            ReflectionAccess.ReadProperty<string>(viewModel, "GenderLbl", log) ?? "Gender",
-                            ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0 ? "female" : "male"),
-                        adjust: _ =>
-                        {
-                            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CanChangeGender", log))
+                    case 0:
+                        rows.Add(new FaceGenRow(
+                            text: () => Services.LabelValue.Join(
+                                ReflectionAccess.ReadProperty<string>(viewModel, "GenderLbl", log) ?? "Gender",
+                                ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0 ? "female" : "male"),
+                            adjust: _ =>
                             {
-                                return "Gender cannot be changed here.";
-                            }
+                                if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CanChangeGender", log))
+                                {
+                                    return "Gender cannot be changed here.";
+                                }
 
-                            int current = ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log);
-                            ReflectionAccess.WriteProperty(viewModel, "SelectedGender", current == 0 ? 1 : 0, log);
-                            return ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0
-                                ? "female" : "male";
-                        }));
-                    if (ReflectionAccess.ReadProperty<bool>(viewModel, "CanChangeRace", log))
-                    {
-                        rows.Add(SelectorRow(
-                            ReflectionAccess.ReadProperty<string>(viewModel, "RaceLbl", log) ?? "Race",
-                            "RaceSelector", null));
-                    }
-
-                    rows.Add(SelectorRow(
-                        ReflectionAccess.ReadProperty<string>(viewModel, "SkinColorLbl", log) ?? "Skin color",
-                        "SkinColorSelector", "_skinColors"));
-                }
-
-                if (tab >= 0 && tab < FaceGenTabListProperties.Length
-                    && ReflectionAccess.ReadProperty<object>(viewModel, FaceGenTabListProperties[tab], log)
-                        is System.Collections.IList sliders)
-                {
-                    foreach (object? slider in sliders)
-                    {
-                        if (slider != null)
+                                int current = ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log);
+                                ReflectionAccess.WriteProperty(viewModel, "SelectedGender", current == 0 ? 1 : 0, log);
+                                return ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0
+                                    ? "female" : "male";
+                            }));
+                        if (ReflectionAccess.ReadProperty<bool>(viewModel, "CanChangeRace", log))
                         {
-                            rows.Add(SliderRow(slider));
+                            rows.Add(SelectorRow(
+                                ReflectionAccess.ReadProperty<string>(viewModel, "RaceLbl", log) ?? "Race",
+                                "RaceSelector", null));
                         }
-                    }
-                }
 
-                // Standalone pickers place themselves by their own TabID (voice, teeth,
-                // eyebrows); the voice row's Space plays the current sample.
-                // Index pickers built with the short constructor whose IsDiscrete
-                // DEFAULTS TO FALSE (verified v1.4.8 — field round 38 heard the voice
-                // preset as percentages): forced to option-style here.
-                foreach ((string property, string method) in new[]
-                {
-                    ("SoundPreset", "ExecuteHearCurrentVoiceSample"), ("EyebrowTypes", ""), ("TeethTypes", ""),
-                })
-                {
-                    object? special = ReflectionAccess.ReadProperty<object>(viewModel, property, log);
-                    if (special != null
-                        && ReflectionAccess.ReadProperty<int>(special, "TabID", log) == tab)
-                    {
-                        rows.Add(SliderRow(
-                            special,
-                            method.Length == 0
-                                ? null
-                                : () => ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log),
-                            forceDiscrete: true));
-                    }
-                }
-
-                if (tab == 5)
-                {
-                    rows.Add(GridRow("Hair style", "HairTypes"));
-                    if (ReflectionAccess.ReadProperty<object>(viewModel, "BeardTypes", log)
-                        is System.Collections.IList beards && beards.Count > 0)
-                    {
-                        rows.Add(GridRow("Beard style", "BeardTypes"));
-                    }
-
-                    rows.Add(new FaceGenRow(
-                        text: () => Services.LabelValue.Join(
-                            ReflectionAccess.ReadProperty<string>(viewModel, "FlipHairLbl", log) ?? "Flip hair",
-                            ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log) ? "on" : "off"),
-                        adjust: _ =>
+                        rows.Add(SelectorRow(
+                            ReflectionAccess.ReadProperty<string>(viewModel, "SkinColorLbl", log) ?? "Skin color",
+                            "SkinColorSelector", "_skinColors"));
+                        AddPicker(rows, "SoundPreset", "ExecuteHearCurrentVoiceSample");
+                        AddSliders(rows, "BodyProperties");
+                        break;
+                    case 1:
+                        AddSliders(rows, "FaceProperties");
+                        break;
+                    case 2:
+                        AddPicker(rows, "EyebrowTypes", null);
+                        AddSliders(rows, "EyesProperties");
+                        break;
+                    case 3:
+                        AddSliders(rows, "NoseProperties");
+                        break;
+                    case 4:
+                        AddPicker(rows, "TeethTypes", null);
+                        AddSliders(rows, "MouthProperties");
+                        break;
+                    case 5:
+                        AddSliders(rows, "HairProperties");
+                        rows.Add(SelectorRow("Hair color", "HairColorSelector", "_hairColors"));
+                        rows.Add(GridRow("Hair style", "HairTypes"));
+                        if (ReflectionAccess.ReadProperty<object>(viewModel, "BeardTypes", log)
+                            is System.Collections.IList beards && beards.Count > 0)
                         {
-                            bool current = ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log);
-                            ReflectionAccess.WriteProperty(viewModel, "FlipHairCb", !current, log);
-                            return ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log) ? "on" : "off";
-                        }));
-                    rows.Add(SelectorRow("Hair color", "HairColorSelector", "_hairColors"));
+                            rows.Add(GridRow("Beard style", "BeardTypes"));
+                        }
+
+                        rows.Add(new FaceGenRow(
+                            text: () => Services.LabelValue.Join(
+                                ReflectionAccess.ReadProperty<string>(viewModel, "FlipHairLbl", log) ?? "Flip hair",
+                                ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log) ? "on" : "off"),
+                            adjust: _ =>
+                            {
+                                bool current = ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log);
+                                ReflectionAccess.WriteProperty(viewModel, "FlipHairCb", !current, log);
+                                return ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log) ? "on" : "off";
+                            }));
+                        break;
+                    case 6:
+                        AddSliders(rows, "TaintProperties");
+                        rows.Add(SelectorRow("Tattoo color", "TattooColorSelector", "_tattooColors"));
+                        rows.Add(GridRow("Tattoo style", "TaintTypes"));
+                        break;
                 }
 
-                if (tab == 6)
-                {
-                    rows.Add(GridRow("Tattoo style", "TaintTypes"));
-                    rows.Add(SelectorRow("Tattoo color", "TattooColorSelector", "_tattooColors"));
-                }
-
-                rows.Add(ButtonRow("UndoHint", "Undo", "ExecuteUndo", "IsUndoEnabled"));
-                rows.Add(ButtonRow("RedoHint", "Redo", "ExecuteRedo", "IsRedoEnabled"));
+                // The screen's column of buttons, top to bottom.
                 rows.Add(ButtonRow("RandomizeHint", "Randomize", "ExecuteRandomize"));
                 rows.Add(ButtonRow("RandomizeAllHint", "Randomize All", "ExecuteRandomizeAll"));
                 rows.Add(ButtonRow("ResetHint", "Reset", "ExecuteReset"));
                 rows.Add(ButtonRow("ResetAllHint", "Reset All", "ExecuteResetAll"));
+                rows.Add(ButtonRow("UndoHint", "Undo", "ExecuteUndo", "IsUndoEnabled"));
+                rows.Add(ButtonRow("RedoHint", "Redo", "ExecuteRedo", "IsRedoEnabled"));
                 return rows;
             }
 
