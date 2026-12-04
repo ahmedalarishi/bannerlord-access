@@ -124,6 +124,29 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// While you are in a siege the game fixes every card, and the army's own cards hide a
+        /// party's cost and its "In Army"; the cards of the parties that could join still show
+        /// their cost (ArmyCartItem, GatherArmyTuple and ArmyManagementItemVM, read from the
+        /// game's code and the screen's prefabs, v1.5.7). The rows of the army leave both out
+        /// too, as the owner ruled on Q53 in round 118.
+        /// </summary>
+        [Fact]
+        public void InYourSiegeTheArmysCardsLeaveOutACostAndInTheArmy_AsTheScreenHidesThem()
+        {
+            (FakeArmyParty ally, _) = LeadAnArmy();
+            ally.IsCostRelevant = true;
+            ally.Cost = 8;
+            ListSource source = Source();
+
+            Assert.Equal("Aldric, 64 men, Nearby, cost 8 influence, in the army", Spoken(source)[3]);
+
+            ally.IsTransferDisabled = true;
+            Assert.Equal("Aldric, 64 men, Nearby", Spoken(source)[3]);
+            Assert.Equal("Aldric's Party, 64 men, Nearby, cost 8 influence, in the army", Spoken(source)[5]);
+            Assert.Equal("Talia, 120 men, your party", Spoken(source)[2]);
+        }
+
+        /// <summary>
         /// The boost and the disbanding run the game's own buttons, and while the game greys one
         /// out the row says the reason its hover shows (ArmyManagementVM, read from the game's
         /// code and the screen's prefab, v1.5.7). Each is greyed out by its own gate, so the

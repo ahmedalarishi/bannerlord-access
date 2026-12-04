@@ -939,7 +939,12 @@ namespace BannerlordAccess.Narration
                                 parts.Add(distance);
                             }
 
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsCostRelevant", log))
+                            // While the game fixes a card of the army, as your own and every
+                            // party's in your siege, the card hides the cost and "In Army"
+                            // (ArmyCartItem and ArmyManagementItemVM, read from the game's code
+                            // and the screen's prefab, v1.5.7). The owner's ruling on Q53.
+                            bool costHidden = armyCards && ReflectionAccess.ReadProperty<bool>(item, "IsTransferDisabled", log);
+                            if (!costHidden && ReflectionAccess.ReadProperty<bool>(item, "IsCostRelevant", log))
                             {
                                 parts.Add($"cost {Int(item, "Cost")} influence");
                             }
@@ -948,7 +953,7 @@ namespace BannerlordAccess.Narration
                             {
                                 parts.Add("your party");
                             }
-                            else if (ReflectionAccess.ReadProperty<bool>(item, "IsInCart", log))
+                            else if (!costHidden && ReflectionAccess.ReadProperty<bool>(item, "IsInCart", log))
                             {
                                 parts.Add("in the army");
                             }
