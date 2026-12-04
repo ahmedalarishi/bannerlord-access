@@ -19,6 +19,184 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeArmyManagement _army = new FakeArmyManagement();
 
         /// <summary>
+        /// The screen names itself and reads the game's title. Enter and Escape stay the game's:
+        /// the kingdom screen that hosts this layer runs Done on Enter and Cancel on Escape
+        /// (GauntletKingdomScreen, read from the game's code, v1.5.7). A row is read again after
+        /// Space, so a party moved or a boost chosen is heard.
+        /// </summary>
+        [Fact]
+        public void TheScreenNamesItself_AndLeavesEnterAndEscapeToTheGame()
+        {
+            ScreenDescriptor descriptor = Descriptor();
+
+            Assert.Equal("Army management", descriptor.ScreenName);
+            Assert.Equal(new[] { "TitleText" }, descriptor.AnnounceProperties);
+            Assert.True(descriptor.SuppressEnterActivation);
+            Assert.True(descriptor.AnnounceCurrentAfterActivate);
+        }
+
+        /// <summary>
+        /// While you lead an army the list reads the totals, the parties in the army, every party
+        /// of your kingdom that could be called, and the army's boost and disbanding. The game
+        /// keeps a party of the army in the second list too, so it is read in both (ArmyManagementVM,
+        /// read from the game's code, v1.5.7). Q43 holds the mod's words here: the two headings,
+        /// where the screen shows the two lists side by side without titles; "your party", where
+        /// your card shows your name; and "in the army", where the screen marks a party in it by
+        /// its look, and writes "In Army" only on the card of a party already with you.
+        /// </summary>
+        [Fact]
+        public void TheListReadsTheTotals_TheArmy_TheOtherParties_AndTheArmysOwnButtons()
+        {
+            LeadAnArmy();
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[]
+                {
+                    "Strength: 184, Total Cost: 0 / 250",
+                    "In the army: 2",
+                    "Talia's Party, 120 men, your party",
+                    "Aldric's Party, 64 men, Nearby, in the army",
+                    "Available parties: 2",
+                    "Aldric's Party, 64 men, Nearby, in the army",
+                    "Bryn's Party, 40 men, 0d 6hr, cost 12 influence",
+                    "Cohesion: 60, +10, costs 30 influence",
+                    "Disband Army",
+                },
+                Spoken(source));
+            Assert.Equal(
+                new[]
+                {
+                    RowMarks.None, RowMarks.Heading, RowMarks.None, RowMarks.None, RowMarks.Heading,
+                    RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None,
+                },
+                Marks(source));
+        }
+
+        /// <summary>
+        /// Space runs the party's own action, which the game turns into adding the party to the
+        /// army or taking it out, as a click on its card does (ArmyManagementItemVM.ExecuteAction,
+        /// read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void SpaceAddsOrRemovesAPartyThroughItsOwnAction()
+        {
+            (FakeArmyParty ally, FakeArmyParty free) = LeadAnArmy();
+            ListSource source = Source();
+
+            source.ActivateAt(6);
+            source.ActivateAt(3);
+
+            Assert.Equal(1, free.Runs);
+            Assert.Equal(1, ally.Runs);
+        }
+
+        /// <summary>
+        /// A party in the army stays open to Space, which takes it out, though the game's check
+        /// no longer finds it eligible to be called: the game takes a party out without asking
+        /// that check (ArmyManagementItemVM.OnRemove, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void APartyInTheArmyStaysOpenToSpace_ThoughTheGameNoLongerFindsItEligible()
+        {
+            LeadAnArmy();
+            ListSource source = Source();
+
+            Assert.False(source.IsDisabledAt(3));
+            Assert.False(source.IsDisabledAt(5));
+        }
+
+        /// <summary>
+        /// While you besiege a settlement the screen fixes every card, and a party's hover says
+        /// the game's reason (ArmyManagementItemVM and the game's army model, read from the
+        /// game's code and the screen's prefabs, v1.5.7). The row is greyed out, with that reason.
+        /// </summary>
+        [Fact]
+        public void DuringYourSiegeAPartyIsGreyedOut_WithTheGamesReason()
+        {
+            var party = new FakeArmyParty("Bryn's Party", 40, 12, "0d 6hr") { IsTransferDisabled = true };
+            party.CannotJoin("You cannot perform this action while you are in a siege.");
+            _army.PartyList.Add(party);
+            ListSource source = Source();
+
+            Assert.True(source.IsDisabledAt(3));
+            Assert.Equal("You cannot perform this action while you are in a siege.", source.DisabledReasonAt!(3));
+        }
+
+        /// <summary>
+        /// The boost and the disbanding run the game's own buttons, and while the game greys one
+        /// out the row says the reason its hover shows (ArmyManagementVM, read from the game's
+        /// code and the screen's prefab, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheBoostAndTheDisbandingAct_AndSayTheGamesReasonWhenGreyedOut()
+        {
+            LeadAnArmy();
+            ListSource source = Source();
+
+            source.ActivateAt(7);
+            source.ActivateAt(8);
+            Assert.Equal(new[] { "Boost Cohesion", "Disband Army" }, _army.Pressed);
+
+            _army.CanBoostCohesion = false;
+            _army.BoostCohesionHint.HintText = "Cohesion needs to be lower than 90 to boost";
+            _army.CanDisbandArmy = false;
+            _army.DisbandArmyHint.HintText = "Cannot disband the army right now.";
+            Assert.True(source.IsDisabledAt(7));
+            Assert.Equal("Cohesion needs to be lower than 90 to boost", source.DisabledReasonAt!(7));
+            Assert.True(source.IsDisabledAt(8));
+            Assert.Equal("Cannot disband the army right now.", source.DisabledReasonAt!(8));
+        }
+
+        /// <summary>
+        /// Without an army of your own the screen hides the cohesion and its boost, and nothing
+        /// is there to disband (ArmyManagementVM.PlayerHasArmy and the screen's prefab, read from
+        /// the game's code, v1.5.7): the list ends with the parties.
+        /// </summary>
+        [Fact]
+        public void WithoutAnArmyTheListEndsWithTheParties()
+        {
+            _army.PartiesInCart.Add(You());
+            _army.PartyList.Add(new FakeArmyParty("Bryn's Party", 40, 12, "0d 6hr"));
+            _army.TotalStrength = 120;
+            _army.TotalCostNumbersText = "0 / 250";
+
+            Assert.Equal(
+                new[]
+                {
+                    "Strength: 120, Total Cost: 0 / 250",
+                    "In the army: 1",
+                    "Talia's Party, 120 men, your party",
+                    "Available parties: 1",
+                    "Bryn's Party, 40 men, 0d 6hr, cost 12 influence",
+                },
+                Spoken(Source()));
+        }
+
+        /// <summary>
+        /// The screen as the game opens it while you lead an army: your own party and one ally in
+        /// the army, the ally also in the list of parties, beside one party free to be called.
+        /// Nothing is added yet, so the cost is none and the cohesion is the army's own.
+        /// </summary>
+        private (FakeArmyParty Ally, FakeArmyParty Free) LeadAnArmy()
+        {
+            var ally = new FakeArmyParty("Aldric's Party", 64, 0, "Nearby") { IsInCart = true, IsCostRelevant = false };
+            ally.CannotJoin("Already in army.");
+            var free = new FakeArmyParty("Bryn's Party", 40, 12, "0d 6hr");
+            _army.PartiesInCart.Add(You());
+            _army.PartiesInCart.Add(ally);
+            _army.PartyList.Add(ally);
+            _army.PartyList.Add(free);
+            _army.TotalStrength = 184;
+            _army.TotalCostNumbersText = "0 / 250";
+            _army.PlayerHasArmy = true;
+            _army.Cohesion = 60;
+            _army.NewCohesion = 60;
+            _army.CohesionBoostCost = 30;
+            return (ally, free);
+        }
+
+        /// <summary>
         /// The game's Enter does nothing while the army cannot be confirmed, and the screen shows
         /// why on the greyed-out Done button: the screen's keys then add that reason, as the
         /// election popup's do (ArmyManagementVM.ExecuteDone, read from the game's code, v1.5.7).

@@ -155,6 +155,540 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("You can't leave the kingdom while in an army", source.DisabledReasonAt!(leave));
         }
 
+        // ---- the screen and its first two rows ----
+
+        /// <summary>
+        /// The screen names itself and its keys. Browsing selects through the game's OnSelect;
+        /// the game's own Enter and Escape close the screen, and its tab keys switch the tabs
+        /// (GauntletKingdomScreen, read from the game's code, v1.5.7). The election and gift
+        /// popups open on the game's schedule, inside the screen.
+        /// </summary>
+        [Fact]
+        public void TheScreenNamesItself_ItsKeys_ItsTabs_AndItsTwoPopups()
+        {
+            ScreenDescriptor descriptor = Descriptor();
+
+            Assert.Equal("Kingdom", descriptor.ScreenName);
+            Assert.Equal(new[] { "Name" }, descriptor.AnnounceProperties);
+            Assert.Equal(
+                "The top row switches tabs with Left and Right; Tab works anywhere. "
+                    + "Up and down browse; browsing selects. Space acts on the focused row. "
+                    + "Enter or Escape closes the screen.",
+                descriptor.AttachHint);
+            Assert.Equal("OnSelect", descriptor.ItemFocusMethod);
+            Assert.True(descriptor.SuppressEnterActivation);
+            Assert.True(descriptor.AnnounceCurrentAfterActivate);
+            Assert.Equal("SelectNextCategory", descriptor.TabNextMethod);
+            Assert.Equal("SelectPreviousCategory", descriptor.TabPreviousMethod);
+            Assert.Equal("Clans tab, 1 of 5", descriptor.TabAnnounce!(_kingdom, Log));
+            Assert.Equal(new[] { "Decision", "GiftFief" }, descriptor.ChildViewModelProperties);
+            Assert.Equal(
+                new[] { ("Decision", "IsActive", "Decision"), ("GiftFief", "IsOpen", "Give settlement") },
+                descriptor.AutoPopups!.Select(popup => (popup.PopupProperty, popup.VisibleProperty, popup.Descriptor.ScreenName)));
+        }
+
+        /// <summary>
+        /// The first row is the category: Left and Right go round the game's five tabs both
+        /// ways, as the game's own tab keys do, and the rows below follow the tab shown.
+        /// </summary>
+        [Fact]
+        public void TheCategoryRowGoesRoundTheFiveTabsBothWays()
+        {
+            ListSource source = Source();
+
+            Assert.Equal("Clans tab, 1 of 5", source.TextAt(0));
+            Assert.Equal("Fiefs tab, 2 of 5", source.AdjustAt!(0, 1));
+            Assert.True(_kingdom.Settlement.Show);
+            Assert.Equal("Fiefs tab, 2 of 5", source.TextAt(0));
+            Assert.Equal("Clans tab, 1 of 5", source.AdjustAt!(0, -1));
+            Assert.Equal("Diplomacy tab, 5 of 5", source.AdjustAt!(0, -1));
+            Assert.Equal("At War (0)", Spoken(source)[2]);
+            Assert.Equal("Clans tab, 1 of 5", source.AdjustAt!(0, 1));
+        }
+
+        /// <summary>A tab whose label the game leaves empty reads the mod's word for it.</summary>
+        [Fact]
+        public void ATabWithoutTheGamesLabelReadsTheModsWord()
+        {
+            _kingdom.PoliciesText = string.Empty;
+            _kingdom.SetSelectedCategory(2);
+
+            Assert.Equal("Policies tab, 3 of 5", Source().TextAt(0));
+        }
+
+        // ---- Clans ----
+
+        /// <summary>
+        /// The Clans tab reads each clan, then Support and Expel for the selected one, each with
+        /// its cost and the game's explanation. Q42 holds the tier, which the screen shows for the
+        /// selected clan only; Q43 the words for the clan's kind, an icon on the screen.
+        /// </summary>
+        [Fact]
+        public void TheClansTabReadsEachClan_ThenSupportAndExpelForTheSelectedOne()
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+            _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610);
+            _kingdom.Clan.Add("Company of the Golden Boar", 2, 3, 5, 0, 120);
+
+            Assert.Equal(
+                new[]
+                {
+                    "Clans tab, 1 of 5",
+                    "Leader: Derthert",
+                    "dey Meroc, ruling clan, Clan Tier: 6, influence 1650, members 9, fiefs 4, selected",
+                    "dey Tervagne, Clan Tier: 4, influence 610, members 7, fiefs 2",
+                    "Company of the Golden Boar, mercenary, Clan Tier: 3, influence 120, members 5, fiefs 0",
+                    "Support dey Meroc: costs 50 influence. "
+                        + "Spend your own influence to increase the influence of the selected clan",
+                    "Propose: expel dey Meroc, costs 200 influence. "
+                        + "Propose to expel this clan from the kingdom (Low support)",
+                    "Leave Kingdom",
+                    "Change kingdom name",
+                },
+                Spoken(Source()));
+        }
+
+        /// <summary>Browsing a clan selects it in the game, so Support and Expel act on the clan last browsed.</summary>
+        [Fact]
+        public void BrowsingAClanSelectsItInTheGame_AndSupportAndExpelActOnIt()
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+            _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610);
+            ListSource source = Source();
+
+            Focus(source, 3);
+            source.ActivateAt(4);
+            source.ActivateAt(5);
+
+            string[] spoken = Spoken(source);
+            Assert.Equal("dey Meroc, ruling clan, Clan Tier: 6, influence 1650, members 9, fiefs 4", spoken[2]);
+            Assert.Equal("dey Tervagne, Clan Tier: 4, influence 610, members 7, fiefs 2, selected", spoken[3]);
+            Assert.StartsWith("Support dey Tervagne: ", spoken[4], StringComparison.Ordinal);
+            Assert.Equal(new[] { "Support dey Tervagne", "Expel dey Tervagne" }, _kingdom.Clan.Pressed);
+        }
+
+        /// <summary>Support and Expel, when the game greys them out, say the game's reason: the button's hover.</summary>
+        [Fact]
+        public void SupportAndExpelSayTheGamesReasonWhenTheGameGreysThemOut()
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+            _kingdom.Clan.CanSupportCurrentClan = false;
+            _kingdom.Clan.SupportHint.HintText = "Mercenaries cannot support other clans.";
+            _kingdom.Clan.CanExpelCurrentClan = false;
+            _kingdom.Clan.ExpelHint.HintText = "You cannot expel a ruling clan.";
+            ListSource source = Source();
+
+            Assert.True(source.IsDisabledAt(3));
+            Assert.Equal("Mercenaries cannot support other clans.", source.DisabledReasonAt!(3));
+            Assert.True(source.IsDisabledAt(4));
+            Assert.Equal("You cannot expel a ruling clan.", source.DisabledReasonAt!(4));
+        }
+
+        /// <summary>
+        /// With no clan in the list, the action rows stay, naming nobody. Q44 holds them: the
+        /// screen shows "No Clan Selected" in their place.
+        /// </summary>
+        [Fact]
+        public void WithNoClanTheActionRowsStayAndNameNobody()
+        {
+            Assert.Equal(
+                new[]
+                {
+                    "Clans tab, 1 of 5",
+                    "Leader: Derthert",
+                    "Support : costs 50 influence. Spend your own influence to increase the influence of the selected clan",
+                    "Propose: expel , costs 200 influence. Propose to expel this clan from the kingdom (Low support)",
+                    "Leave Kingdom",
+                    "Change kingdom name",
+                },
+                Spoken(Source()));
+        }
+
+        // ---- Fiefs ----
+
+        /// <summary>
+        /// The fief action acts on the fief last browsed, and reads by the case as the game words
+        /// it: a fief of your own is gifted, without a cost (KingdomSettlementVM, read from the
+        /// game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheFiefActionActsOnTheFiefLastBrowsed_AndAGiftHasNoCost()
+        {
+            _kingdom.SetSelectedCategory(1);
+            _kingdom.Settlement.Add("Pravend", "Derthert", 5200, 220);
+            _kingdom.Settlement.Add("Sargot", "Aldric", 1850, 120);
+            ListSource source = Source();
+
+            Focus(source, 3);
+            _kingdom.Settlement.AnnexText = "Gift";
+            _kingdom.Settlement.HasCost = false;
+            _kingdom.Settlement.AnnexActionExplanationText = "Gift this settlement to a clan in your kingdom.";
+            source.ActivateAt(4);
+
+            Assert.Equal("Gift: Sargot. Gift this settlement to a clan in your kingdom.", Spoken(source)[4]);
+            Assert.Equal(new[] { "Gift Sargot" }, _kingdom.Settlement.Pressed);
+        }
+
+        /// <summary>The fief action, when the game greys it out, says the game's reason.</summary>
+        [Fact]
+        public void TheFiefActionSaysTheGamesReasonWhenTheGameGreysItOut()
+        {
+            _kingdom.SetSelectedCategory(1);
+            _kingdom.Settlement.Add("Pravend", "Derthert", 5200, 220);
+            _kingdom.Settlement.CanAnnexCurrentSettlement = false;
+            _kingdom.Settlement.AnnexHint.HintText = "Mercenaries cannot annex settlements.";
+            ListSource source = Source();
+
+            Assert.True(source.IsDisabledAt(3));
+            Assert.Equal("Mercenaries cannot annex settlements.", source.DisabledReasonAt!(3));
+        }
+
+        // ---- Policies ----
+
+        /// <summary>
+        /// The Policies tab starts on the policies you could propose, as the game's does: a
+        /// heading with their count, each policy with its explanation and effects, the proposal for
+        /// the selected one, and a row that switches to the active policies. Q39 holds the one
+        /// list with its switch: the screen shows both lists, each under its heading. Q43 holds the
+        /// word "likelihood": the screen shows the percentage under a bar.
+        /// </summary>
+        [Fact]
+        public void ThePoliciesTabStartsOnThePoliciesYouCouldPropose()
+        {
+            _kingdom.SetSelectedCategory(2);
+            _kingdom.Policy.Add(true, "Feudal Inheritance", "Fiefs pass to the clan's heirs.", "Clans gain more influence");
+            _kingdom.Policy.Add(false, "Land Tax", "Landowners pay a tax on their lands.", "More tax from villages", "Less loyalty in towns");
+            _kingdom.Policy.Add(false, "Serfdom", "Peasants are bound to the land.", "More food from villages");
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[]
+                {
+                    "Policies tab, 3 of 5",
+                    "Leader: Derthert",
+                    "Other Policies (2)",
+                    "Land Tax, Landowners pay a tax on their lands., More tax from villages, Less loyalty in towns, selected",
+                    "Serfdom, Peasants are bound to the land., More food from villages",
+                    "Propose: Land Tax, costs 100 influence. 45% likelihood. Consider enacting this policy",
+                    "Disavow a Policy",
+                    "Leave Kingdom",
+                    "Change kingdom name",
+                },
+                Spoken(source));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(2));
+        }
+
+        /// <summary>
+        /// The switch row turns to the active policies and back, through the game's own switch;
+        /// on an active policy the same button proposes to abolish it.
+        /// </summary>
+        [Fact]
+        public void TheSwitchRowTurnsToTheActivePolicies_WhereTheButtonProposesToAbolish()
+        {
+            _kingdom.SetSelectedCategory(2);
+            _kingdom.Policy.Add(true, "Feudal Inheritance", "Fiefs pass to the clan's heirs.", "Clans gain more influence");
+            _kingdom.Policy.Add(false, "Land Tax", "Landowners pay a tax on their lands.", "More tax from villages");
+            ListSource source = Source();
+
+            source.ActivateAt(5);
+
+            Assert.Equal(
+                new[]
+                {
+                    "Active Policies (1)",
+                    "Feudal Inheritance, Fiefs pass to the clan's heirs., Clans gain more influence, selected",
+                    "Propose: Feudal Inheritance, costs 100 influence. 45% likelihood. Consider abolishing this policy",
+                    "Propose New Policy",
+                },
+                Spoken(source).Skip(2).Take(4));
+            source.ActivateAt(4);
+            source.ActivateAt(5);
+            Assert.Equal("Other Policies (1)", Spoken(source)[2]);
+            Assert.Equal(new[] { "Propose Feudal Inheritance" }, _kingdom.Policy.Pressed);
+        }
+
+        /// <summary>The policy button, when the game greys it out, says the game's reason.</summary>
+        [Fact]
+        public void ThePolicyButtonSaysTheGamesReasonWhenTheGameGreysItOut()
+        {
+            _kingdom.SetSelectedCategory(2);
+            _kingdom.Policy.Add(false, "Land Tax", "Landowners pay a tax on their lands.");
+            _kingdom.Policy.CanProposeOrDisavowPolicy = false;
+            _kingdom.Policy.DoneHint.HintText = "You don't have enough influence.";
+            ListSource source = Source();
+
+            Assert.True(source.IsDisabledAt(4));
+            Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(4));
+        }
+
+        // ---- Armies ----
+
+        /// <summary>
+        /// The Armies tab reads each army, then the screen's buttons for the selected one: Create
+        /// Army, Manage, Disband with its cost, and Show on map. Q40 holds Manage and Disband,
+        /// which the screen shows one at a time, by whose army it is, and "closes this screen",
+        /// the mod's addition. Q42 holds the cohesion and what the army does, which the screen
+        /// shows for the selected army only.
+        /// </summary>
+        [Fact]
+        public void TheArmiesTabReadsEachArmy_ThenTheButtonsForTheSelectedOne()
+        {
+            _kingdom.SetSelectedCategory(3);
+            _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
+            _kingdom.Army.Add("Polmarc's Army", "Polmarc", 2, 120, 100, "Pravend", "Waiting").IsMainArmy = true;
+
+            Assert.Equal(
+                new[]
+                {
+                    "Armies tab, 4 of 5",
+                    "Leader: Derthert",
+                    "Derthert's Army, leader Derthert, 450 men, 4 parties, Near Pravend, cohesion 80, Besieging Sargot, selected",
+                    "Polmarc's Army, leader Polmarc, 120 men, 2 parties, Pravend, cohesion 100, Waiting, your army",
+                    "Create Army",
+                    "Manage Derthert's Army",
+                    "Disband Derthert's Army: costs 100 influence",
+                    "Show on map: closes this screen",
+                    "Leave Kingdom",
+                    "Change kingdom name",
+                },
+                Spoken(Source()));
+        }
+
+        /// <summary>
+        /// The army buttons act through the game's own methods, on the army last browsed. Create
+        /// Army calls the same method as Manage, as the screen's button does (ArmiesPanel, read
+        /// from the screen's prefab, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheArmyButtonsActOnTheArmyLastBrowsed()
+        {
+            _kingdom.SetSelectedCategory(3);
+            _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
+            _kingdom.Army.Add("Aldric's Army", "Aldric", 3, 300, 60, "Sargot", "Waiting");
+            _kingdom.Army.CanManageCurrentArmy = true;
+            ListSource source = Source();
+
+            Focus(source, 3);
+            source.ActivateAt(4);
+            source.ActivateAt(5);
+            source.ActivateAt(6);
+            source.ActivateAt(7);
+
+            Assert.Equal(
+                new[] { "Manage Aldric's Army", "Manage Aldric's Army", "Disband Aldric's Army", "Show Aldric's Army" },
+                _kingdom.Army.Pressed);
+        }
+
+        /// <summary>
+        /// A greyed-out army button says the game's reason where the game gives one; Show on map
+        /// has none, its hover only names the button.
+        /// </summary>
+        [Fact]
+        public void TheArmyButtonsSayTheGamesReasonWhereTheGameGivesOne()
+        {
+            _kingdom.SetSelectedCategory(3);
+            _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
+            _kingdom.Army.CanCreateArmy = false;
+            _kingdom.Army.CreateArmyHint.HintText = "You don't have enough influence.";
+            _kingdom.Army.ManageArmyHint.HintText = "You are not leading this army.";
+            _kingdom.Army.CanDisbandCurrentArmy = false;
+            _kingdom.Army.DisbandHint.HintText = "You cannot disband an army while you're in that army.";
+            _kingdom.Army.CanShowLocationOfCurrentArmy = false;
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[] { true, true, true, true },
+                new[] { 3, 4, 5, 6 }.Select(source.IsDisabledAt));
+            Assert.Equal(
+                new[]
+                {
+                    "You don't have enough influence.",
+                    "You are not leading this army.",
+                    "You cannot disband an army while you're in that army.",
+                    null,
+                },
+                new[] { 3, 4, 5, 6 }.Select(source.DisabledReasonAt!));
+        }
+
+        // ---- Diplomacy ----
+
+        /// <summary>
+        /// The Diplomacy tab reads the wars and the kingdoms at peace, each under its heading with
+        /// the count, then the war strategy of the selected war and the proposals on the selected
+        /// kingdom, with their costs. Q41 holds the war score, a number the screen does not show,
+        /// the casualties, which the screen shows as bars, and the tribute, which the screen
+        /// shows under the kingdom that pays. Q42 holds the days and the tribute in every row.
+        /// </summary>
+        [Fact]
+        public void TheDiplomacyTabReadsTheWarsAndThePeace_ThenTheStrategyAndTheProposals()
+        {
+            _kingdom.SetSelectedCategory(4);
+            _kingdom.Diplomacy.AddWar("Battania", "For 32 days", 3, 420, 380).IsBehaviorSelectionEnabled = true;
+            _kingdom.Diplomacy.AddTruce("Sturgia").Faction2TributeText =
+                "Paying 50<img src=\"General\\Icons\\Coin@2x\" extend=\"8\"> per day, 20 days remaining.";
+            _kingdom.Diplomacy.Actions.Add(new FakeDiplomacyAction("Propose", "Consider making peace (Low support)", 150));
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[]
+                {
+                    "Diplomacy tab, 5 of 5",
+                    "Leader: Derthert",
+                    "At War (1)",
+                    "Vlandia vs Battania, For 32 days, war score 3, casualties: yours 420, theirs 380, selected",
+                    "At Peace (1)",
+                    "Sturgia, Paying 50 per day, 20 days remaining.",
+                    "War Strategy: Balanced, 1 of 3",
+                    "Propose, Consider making peace (Low support), costs 150 influence",
+                    "Leave Kingdom",
+                    "Change kingdom name",
+                },
+                Spoken(source));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(2));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(4));
+        }
+
+        /// <summary>
+        /// The war strategy goes round the game's three both ways, through the game's own
+        /// selector; it is greyed out where the game lets only the ruler set it.
+        /// </summary>
+        [Fact]
+        public void TheWarStrategyGoesRoundBothWays_AndOnlyTheRulerSetsIt()
+        {
+            _kingdom.SetSelectedCategory(4);
+            FakeKingdomWar war = _kingdom.Diplomacy.AddWar("Battania", "For 32 days", 3, 420, 380);
+            war.IsBehaviorSelectionEnabled = true;
+            ListSource source = Source();
+
+            Assert.Equal("Defensive", source.AdjustAt!(5, 1));
+            Assert.Equal("Balanced", source.AdjustAt!(5, -1));
+            Assert.Equal("Offensive", source.AdjustAt!(5, -1));
+            Assert.Equal("War Strategy: Offensive, 3 of 3", Spoken(source)[5]);
+            Assert.False(source.IsDisabledAt(5));
+            war.IsBehaviorSelectionEnabled = false;
+            Assert.True(source.IsDisabledAt(5));
+        }
+
+        /// <summary>A kingdom at peace, once browsed, has no war strategy: the row goes, as on the screen.</summary>
+        [Fact]
+        public void BrowsingAKingdomAtPeaceTakesTheWarStrategyAway()
+        {
+            _kingdom.SetSelectedCategory(4);
+            _kingdom.Diplomacy.AddWar("Battania", "For 32 days", 3, 420, 380);
+            _kingdom.Diplomacy.AddTruce("Sturgia");
+            ListSource source = Source();
+
+            Focus(source, 5);
+
+            Assert.DoesNotContain(Spoken(source), line => line.StartsWith("War Strategy", StringComparison.Ordinal));
+            Assert.Equal("Sturgia, selected", Spoken(source)[5]);
+        }
+
+        /// <summary>A proposal acts through the game's own method, and says the game's reason when greyed out.</summary>
+        [Fact]
+        public void AProposalActs_AndSaysTheGamesReasonWhenGreyedOut()
+        {
+            _kingdom.SetSelectedCategory(4);
+            _kingdom.Diplomacy.AddTruce("Sturgia");
+            var peace = new FakeDiplomacyAction("Propose", "Consider declaring war (Low support)", 0);
+            var alliance = new FakeDiplomacyAction("Propose", "Consider an alliance (Low support)", 200) { IsEnabled = false };
+            alliance.Hint.HintText = "You don't have enough influence.";
+            _kingdom.Diplomacy.Actions.Add(peace);
+            _kingdom.Diplomacy.Actions.Add(alliance);
+            ListSource source = Source();
+
+            source.ActivateAt(5);
+
+            Assert.Equal("Propose, Consider declaring war (Low support)", Spoken(source)[5]);
+            Assert.Equal(1, peace.Runs);
+            Assert.True(source.IsDisabledAt(6));
+            Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(6));
+        }
+
+        // ---- the kingdom's own two buttons ----
+
+        /// <summary>
+        /// The leave button acts through the game's own method, and reads "Abdicate Leadership"
+        /// for the ruler, in the game's words. Outside a kingdom the game leaves its text empty,
+        /// and the row goes.
+        /// </summary>
+        [Fact]
+        public void TheLeaveButtonActs_ReadsAbdicateForTheRuler_AndGoesOutsideAKingdom()
+        {
+            ListSource source = Source();
+            source.ActivateAt(4);
+            Assert.Equal(new[] { "Leave Kingdom" }, _kingdom.Pressed);
+
+            _kingdom.KingdomActionText = "Abdicate Leadership";
+            Assert.Equal("Abdicate Leadership", Spoken(Source())[4]);
+
+            _kingdom.KingdomActionText = string.Empty;
+            Assert.Equal(new[] { "Clans tab, 1 of 5", "Leader: Derthert", "Support : costs 50 influence. "
+                + "Spend your own influence to increase the influence of the selected clan",
+                "Propose: expel , costs 200 influence. Propose to expel this clan from the kingdom (Low support)",
+                "Change kingdom name" }, Spoken(Source()));
+        }
+
+        /// <summary>
+        /// The rename button, an icon on the screen, reads the words of the game's own rename
+        /// window. Only the ruler may use it; for anyone else it says the game's reason.
+        /// </summary>
+        [Fact]
+        public void TheRenameButtonActsForTheRuler_AndSaysTheGamesReasonForAnyoneElse()
+        {
+            ListSource source = Source();
+            int rename = Array.IndexOf(Spoken(source), "Change kingdom name");
+
+            Assert.True(source.IsDisabledAt(rename));
+            Assert.Equal("Only the ruler of the kingdom can change its name.", source.DisabledReasonAt!(rename));
+
+            _kingdom.PlayerCanChangeKingdomName = true;
+            Assert.False(source.IsDisabledAt(rename));
+            source.ActivateAt(rename);
+            Assert.Equal(new[] { "Change Kingdom Name" }, _kingdom.Pressed);
+        }
+
+        // ---- the gift popup ----
+
+        /// <summary>
+        /// The gift popup names itself and its keys, and reads the clans as the Clans tab does.
+        /// Browsing a clan chooses it as the receiver, through the game's OnSelect; the game's own
+        /// Enter gives the fief once a clan is chosen, and Escape closes the popup
+        /// (GauntletKingdomScreen, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheGiftPopupReadsTheClans_AndBrowsingChoosesTheReceiver()
+        {
+            ScreenDescriptor popup = Popup("GiftFief");
+            _kingdom.GiftFief.Add("dey Meroc", 4, 9, 1650);
+            _kingdom.GiftFief.Add("dey Tervagne", 2, 7, 610);
+            ListSource source = GiftPopup();
+
+            Assert.Equal("Give settlement", popup.ScreenName);
+            Assert.Equal(new[] { "TitleText" }, popup.AnnounceProperties);
+            Assert.Equal(
+                "Up and down browse clans; browsing selects the receiver. Enter gives the settlement, Escape cancels.",
+                popup.AttachHint);
+            Assert.Equal("OnSelect", popup.ItemFocusMethod);
+            Assert.True(popup.SuppressEnterActivation);
+            Assert.Equal(
+                new[] { "dey Meroc, influence 1650, members 9, fiefs 4", "dey Tervagne, influence 610, members 7, fiefs 2" },
+                Spoken(source));
+
+            ReflectionAccess.TryInvokeParameterlessMethod(source.ItemAt!(1)!, popup.ItemFocusMethod!, Log);
+
+            Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2, selected", Spoken(source)[1]);
+            Assert.Same(_kingdom.GiftFief.Clans[1], _kingdom.GiftFief.CurrentSelectedClan);
+        }
+
+        /// <summary>As the coordinator does when the cursor lands on a row: the screen's focus method on the row's entry.</summary>
+        private void Focus(ListSource source, int index)
+        {
+            object? item = source.ItemAt!(index);
+            Assert.NotNull(item);
+            ReflectionAccess.TryInvokeParameterlessMethod(item!, Descriptor().ItemFocusMethod!, Log);
+        }
+
         private static ScreenDescriptor Descriptor()
         {
             var registry = new ScreenDescriptorRegistry();

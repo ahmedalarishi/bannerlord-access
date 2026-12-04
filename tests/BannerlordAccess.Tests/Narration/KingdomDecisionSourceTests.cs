@@ -1,0 +1,179 @@
+using System.Linq;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Narration
+{
+    /// <summary>
+    /// The kingdom's election popup against game version 1.5.7: it opens inside the kingdom
+    /// screen when a decision waits for you, and lists the decision's options. Space votes for the
+    /// focused option, Left and Right set how strongly a supporter backs it, and the game's own
+    /// Enter ends the vote once the game allows it (GauntletKingdomScreen, read from the game's
+    /// code, v1.5.7). Round 116, step 4 of the plan: every row is pinned over fakes that stand for
+    /// the game's own view models. The popup has not been in the field yet: X2 of
+    /// docs/FIELD-TESTS.md waits for a kingdom. Q42 of docs/OPEN-QUESTIONS.md holds the supporters
+    /// the screen shows under each option, which the mod leaves out; Q43 the mod's words "win
+    /// chance", "sponsor" and the three strengths, where the screen shows a percentage, a portrait
+    /// and three buttons with their costs.
+    /// </summary>
+    public class KingdomDecisionSourceTests : ScreenBuilderTests
+    {
+        private const string Keys = "Up and down browse the options. Space votes for the focused option. "
+            + "Left and Right set support strength. Enter confirms when done.";
+
+        private readonly FakeKingdomDecisions _decisions = new FakeKingdomDecisions
+        {
+            IsActive = true,
+            CurrentDecision = new FakeDecision(),
+        };
+
+        private FakeDecision Decision => _decisions.CurrentDecision!;
+
+        /// <summary>
+        /// The popup names itself, reads the decision's title, description and your influence,
+        /// reads them again when the game puts up the next decision, and after a vote reads what
+        /// it costs you. Its keys add the game's reason while the vote cannot end yet.
+        /// </summary>
+        [Fact]
+        public void ThePopupNamesItself_ReadsTheDecision_AndSaysWhyItCannotEndYet()
+        {
+            ScreenDescriptor popup = Popup();
+
+            Assert.Equal("Decision", popup.ScreenName);
+            Assert.Equal(
+                new[] { "CurrentDecision.TitleText", "CurrentDecision.DescriptionText", "CurrentDecision.TotalInfluenceText" },
+                popup.AnnounceProperties);
+            Assert.Equal(new[] { "CurrentDecision" }, popup.ReannounceOnPropertyChange);
+            Assert.True(popup.SuppressEnterActivation);
+            Assert.True(popup.AnnounceCurrentAfterActivate);
+            Assert.Equal(
+                new[] { "CurrentDecision.InfluenceCostText", "CurrentDecision.RelationChangeText" },
+                popup.ActivateAnnounceScreenProperties);
+            Assert.Equal(
+                Keys + " You need to select an outcome and how much you want to support that outcome.",
+                popup.DynamicAttachHint!(_decisions, Log));
+
+            Decision.CanEndDecision = true;
+            Assert.Equal(Keys, popup.DynamicAttachHint!(_decisions, Log));
+        }
+
+        /// <summary>
+        /// Each option reads its name, its description, its chance and its sponsor, as far as the
+        /// game fills them; the abstain option has only its name.
+        /// </summary>
+        [Fact]
+        public void EachOptionReadsItsName_Description_ChanceAndSponsor()
+        {
+            Option("Declare War", "62%", "Derthert").Description = "Vlandia will declare war on Battania.";
+            Option("Stay at Peace", "38%");
+            Option("Abstain", string.Empty).IsOptionForAbstain = true;
+
+            Assert.Equal(
+                new[]
+                {
+                    "Declare War, Vlandia will declare war on Battania., win chance 62%, sponsor Derthert",
+                    "Stay at Peace, win chance 38%",
+                    "Abstain",
+                },
+                Spoken(Source()));
+        }
+
+        /// <summary>
+        /// Space votes through the game's own method, and the row then reads as selected. An
+        /// option the game greys out says the game's reason.
+        /// </summary>
+        [Fact]
+        public void SpaceVotes_AndAGreyedOutOptionSaysTheGamesReason()
+        {
+            FakeDecisionOption war = Option("Declare War", "62%");
+            FakeDecisionOption peace = Option("Stay at Peace", "38%");
+            peace.CanBeChosen = false;
+            peace.OptionHint.HintText = "Not Enough Influence";
+            ListSource source = Source();
+
+            source.ActivateAt(0);
+            war.IsSelected = true;
+
+            Assert.Equal(1, war.Selections);
+            Assert.Equal("Declare War, win chance 62%, selected", Spoken(source)[0]);
+            Assert.True(source.IsDisabledAt(1));
+            Assert.Equal("Not Enough Influence", source.DisabledReasonAt!(1));
+        }
+
+        /// <summary>
+        /// Left and Right set a supporter's strength on the option voted for, through the game's
+        /// own method, in the order of the screen's three buttons, and say what it costs. The first
+        /// press either way gives the first strength; the ends hold.
+        /// </summary>
+        [Fact]
+        public void LeftAndRightSetTheStrengthOfTheVote_AndSayItsCost()
+        {
+            FakeDecisionOption war = Option("Declare War", "62%");
+            war.IsSelected = true;
+            ListSource source = Source();
+
+            Assert.Equal("Slightly favor, costs 20 influence.", source.AdjustAt!(0, -1));
+            Assert.Equal(FakeSupportWeight.SlightlyFavor, war.CurrentSupportWeight);
+            Assert.Equal("Strongly favor, costs 40 influence.", source.AdjustAt!(0, 1));
+            Assert.Equal("Fully push, costs 60 influence.", source.AdjustAt!(0, 1));
+            Assert.Equal("Fully push, costs 60 influence.", source.AdjustAt!(0, 1));
+            Assert.Equal(FakeSupportWeight.FullyPush, war.CurrentSupportWeight);
+            Assert.Equal("Strongly favor, costs 40 influence.", source.AdjustAt!(0, -1));
+            Assert.Equal(FakeSupportWeight.StronglyFavor, war.CurrentSupportWeight);
+        }
+
+        /// <summary>A strength you cannot pay for is refused, and the strength stays.</summary>
+        [Fact]
+        public void AStrengthYouCannotPayForIsRefused()
+        {
+            FakeDecisionOption war = Option("Declare War", "62%");
+            war.IsSelected = true;
+            war.CurrentSupportWeight = FakeSupportWeight.SlightlyFavor;
+            war.IsSupportOption2Enabled = false;
+
+            Assert.Equal("Not enough influence to strongly favor.", Source().AdjustAt!(0, 1));
+            Assert.Equal(FakeSupportWeight.SlightlyFavor, war.CurrentSupportWeight);
+        }
+
+        /// <summary>
+        /// Left and Right say why they set nothing: on an option not voted for, and on the
+        /// abstain option. The ruler chooses outright, without strengths: the arrows say nothing.
+        /// </summary>
+        [Fact]
+        public void TheArrowsSayWhyTheySetNothing_AndAreSilentForTheRuler()
+        {
+            Option("Declare War", "62%");
+            Option("Abstain", string.Empty).IsOptionForAbstain = true;
+            ListSource source = Source();
+
+            Assert.Equal("Vote for this option first, with Space.", source.AdjustAt!(0, 1));
+            Assert.Equal("Abstain has no support strength.", source.AdjustAt!(1, 1));
+
+            Decision.IsPlayerSupporter = false;
+            Assert.Null(source.AdjustAt!(0, 1));
+            Assert.Equal(FakeSupportWeight.Choose, Decision.DecisionOptionsList[0].CurrentSupportWeight);
+        }
+
+        private FakeDecisionOption Option(string name, string chance, string? sponsor = null)
+        {
+            var option = new FakeDecisionOption(name)
+            {
+                WinPercentageStr = chance,
+                Sponsor = sponsor == null ? null : new FakeHeroVM(sponsor),
+            };
+            Decision.DecisionOptionsList.Add(option);
+            return option;
+        }
+
+        private static ScreenDescriptor Popup()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            return registry.Find(KingdomTypes.Management + "KingdomManagementVM")!.AutoPopups!
+                .Single(popup => popup.PopupProperty == "Decision").Descriptor;
+        }
+
+        private ListSource Source() => Popup().CustomListSource!(_decisions, Log)!;
+    }
+}

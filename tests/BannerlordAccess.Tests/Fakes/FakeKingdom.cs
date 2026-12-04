@@ -387,6 +387,10 @@ namespace BannerlordAccess.Tests.Fakes
             return policy;
         }
 
+        /// <summary>
+        /// As the game's: one button for both lists, which proposes to enact another policy or
+        /// to abolish an active one, and says which in its explanation.
+        /// </summary>
         private void OnPolicySelect(FakeKingdomPolicy? policy)
         {
             if (CurrentSelectedPolicy != null)
@@ -398,6 +402,9 @@ namespace BannerlordAccess.Tests.Fakes
             if (policy != null)
             {
                 policy.IsSelected = true;
+                ProposeActionExplanationText = ActivePolicies.Contains(policy)
+                    ? "Consider abolishing this policy"
+                    : "Consider enacting this policy";
             }
         }
     }
