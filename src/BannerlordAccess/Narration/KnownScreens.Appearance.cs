@@ -248,10 +248,10 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            // A picker of options: the voice, the teeth, the eyebrows. The game builds them with
-            // the short constructor, whose stepped mark DEFAULTS TO FALSE (verified v1.4.8: field
-            // round 38 heard the voice as percentages), so they are forced to options here. Space
-            // on the voice plays its sample.
+            // A picker of options: the voice, the skin type, the eyebrows, the teeth. The game
+            // builds them with the short constructor, whose stepped mark DEFAULTS TO FALSE
+            // (verified v1.4.8: field round 38 heard the voice as percentages), so they are
+            // forced to options here. Space on the voice plays its sample.
             void AddPicker(List<FaceGenRow> rows, string property, string? spaceMethod)
             {
                 if (ReflectionAccess.ReadProperty<object>(viewModel, property, log) is object picker)
@@ -291,29 +291,31 @@ namespace BannerlordAccess.Narration
                         return ComposeFaceGenTab(viewModel, log);
                     }));
 
-                // Each category's rows in the order its layout file stacks them (FaceGenBody.xml
-                // and the others, game version 1.5.7): a picker or a color first, then the
+                // Each category's rows as its layout file shows them (FaceGenBody.xml and the
+                // others, game version 1.5.7), in its order: a picker or a color first, then the
                 // sliders or the styles. The eyebrows stand under Eyes on the screen, though the
-                // game's own number for them points to Mouth.
+                // game's own number for them points to Mouth. What the layout hides is left out:
+                // the gender where the game does not let it change, as on the map; a female
+                // figure's beards; the game's lists of sliders under Hair and Markings, and its
+                // Flip Hair, which no layout shows.
                 switch (tab)
                 {
                     case 0:
-                        rows.Add(new FaceGenRow(
-                            text: () => Services.LabelValue.Join(
-                                ReflectionAccess.ReadProperty<string>(viewModel, "GenderLbl", log) ?? "Gender",
-                                ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0 ? "female" : "male"),
-                            adjust: _ =>
-                            {
-                                if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CanChangeGender", log))
+                        if (ReflectionAccess.ReadProperty<bool>(viewModel, "CanChangeGender", log))
+                        {
+                            rows.Add(new FaceGenRow(
+                                text: () => Services.LabelValue.Join(
+                                    ReflectionAccess.ReadProperty<string>(viewModel, "GenderLbl", log) ?? "Gender",
+                                    ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0 ? "female" : "male"),
+                                adjust: _ =>
                                 {
-                                    return "Gender cannot be changed here.";
-                                }
+                                    int current = ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log);
+                                    ReflectionAccess.WriteProperty(viewModel, "SelectedGender", current == 0 ? 1 : 0, log);
+                                    return ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0
+                                        ? "female" : "male";
+                                }));
+                        }
 
-                                int current = ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log);
-                                ReflectionAccess.WriteProperty(viewModel, "SelectedGender", current == 0 ? 1 : 0, log);
-                                return ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0
-                                    ? "female" : "male";
-                            }));
                         if (ReflectionAccess.ReadProperty<bool>(viewModel, "CanChangeRace", log))
                         {
                             rows.Add(SelectorRow(
@@ -328,6 +330,7 @@ namespace BannerlordAccess.Narration
                         AddSliders(rows, "BodyProperties");
                         break;
                     case 1:
+                        AddPicker(rows, "FaceTypes", null);
                         AddSliders(rows, "FaceProperties");
                         break;
                     case 2:
@@ -342,40 +345,40 @@ namespace BannerlordAccess.Narration
                         AddSliders(rows, "MouthProperties");
                         break;
                     case 5:
-                        AddSliders(rows, "HairProperties");
                         rows.Add(SelectorRow("Hair color", "HairColorSelector", "_hairColors"));
                         rows.Add(GridRow("Hair style", "HairTypes"));
-                        if (ReflectionAccess.ReadProperty<object>(viewModel, "BeardTypes", log)
-                            is System.Collections.IList beards && beards.Count > 0)
+                        if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsFemale", log)
+                            && ReflectionAccess.ReadProperty<object>(viewModel, "BeardTypes", log)
+                                is System.Collections.IList beards && beards.Count > 0)
                         {
                             rows.Add(GridRow("Beard style", "BeardTypes"));
                         }
 
-                        rows.Add(new FaceGenRow(
-                            text: () => Services.LabelValue.Join(
-                                ReflectionAccess.ReadProperty<string>(viewModel, "FlipHairLbl", log) ?? "Flip hair",
-                                ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log) ? "on" : "off"),
-                            adjust: _ =>
-                            {
-                                bool current = ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log);
-                                ReflectionAccess.WriteProperty(viewModel, "FlipHairCb", !current, log);
-                                return ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log) ? "on" : "off";
-                            }));
                         break;
                     case 6:
-                        AddSliders(rows, "TaintProperties");
                         rows.Add(SelectorRow("Tattoo color", "TattooColorSelector", "_tattooColors"));
                         rows.Add(GridRow("Tattoo style", "TaintTypes"));
                         break;
                 }
 
-                // The screen's column of buttons, top to bottom.
+                // The screen's column of buttons, top to bottom. It shows Randomize All and
+                // Reset All only while every category is open: a barber opens Hair alone.
+                bool allOpen = ReflectionAccess.ReadProperty<bool>(viewModel, "AreAllTabsEnabled", log);
                 rows.Add(ButtonRow("RandomizeHint", "Randomize", "ExecuteRandomize"));
-                rows.Add(ButtonRow("RandomizeAllHint", "Randomize All", "ExecuteRandomizeAll"));
+                if (allOpen)
+                {
+                    rows.Add(ButtonRow("RandomizeAllHint", "Randomize All", "ExecuteRandomizeAll"));
+                }
+
                 rows.Add(ButtonRow("ResetHint", "Reset", "ExecuteReset"));
-                rows.Add(ButtonRow("ResetAllHint", "Reset All", "ExecuteResetAll"));
+                if (allOpen)
+                {
+                    rows.Add(ButtonRow("ResetAllHint", "Reset All", "ExecuteResetAll"));
+                }
+
                 rows.Add(ButtonRow("UndoHint", "Undo", "ExecuteUndo", "IsUndoEnabled"));
                 rows.Add(ButtonRow("RedoHint", "Redo", "ExecuteRedo", "IsRedoEnabled"));
+                rows.Add(ButtonRow("ClothHint", "Change Clothing", "ExecuteChangeClothing"));
                 return rows;
             }
 

@@ -13,8 +13,8 @@ namespace BannerlordAccess.Tests.Narration
     /// and Space do on them. The fakes stand for the game's own view models of v1.5.7, with the
     /// game's own kinds of text in them, and the contract test holds them to the game. The screen
     /// has been in the field since round 37; the one colon of a slider's line waits for the game,
-    /// P14 of docs/FIELD-TESTS.md. Where a pinned line differs from what the screen shows, the
-    /// line names the open question that holds it.
+    /// P14 of docs/FIELD-TESTS.md. Since round 117 the rows follow the screen: the game's words,
+    /// what the screen shows and hides, and its order, read from its layout files.
     /// </summary>
     public class AppearanceSourceTests : ScreenBuilderTests
     {
@@ -72,6 +72,8 @@ namespace BannerlordAccess.Tests.Narration
 
             public FakeHint RedoHint { get; set; } = new FakeHint("Redo");
 
+            public FakeHint ClothHint { get; set; } = new FakeHint("Change Clothing");
+
             public string GenderLbl { get; set; } = "Gender";
 
             public int SelectedGender { get; set; }
@@ -112,7 +114,7 @@ namespace BannerlordAccess.Tests.Narration
 
             public FakeProperty? TeethTypes { get; set; }
 
-            // The Face category's "Skin Type" picker, which the mod does not read: Q33.
+            // The Face category's "Skin Type" picker.
             public FakeProperty? FaceTypes { get; set; }
 
             public List<FakeStyle> HairTypes { get; set; } = new List<FakeStyle>();
@@ -121,9 +123,11 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<FakeStyle> TaintTypes { get; set; } = new List<FakeStyle>();
 
-            public string FlipHairLbl { get; set; } = "Flip Hair";
+            // As in the game: the screen hides the beards for a female figure, and shows
+            // Randomize All and Reset All only while every category is open.
+            public bool IsFemale => SelectedGender != 0;
 
-            public bool FlipHairCb { get; set; }
+            public bool AreAllTabsEnabled => _tabAvailabilities.All(open => open);
 
             public bool IsUndoEnabled { get; set; }
 
@@ -168,6 +172,8 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteReset() => Pressed.Add("reset the category");
 
             public void ExecuteResetAll() => Pressed.Add("reset all");
+
+            public void ExecuteChangeClothing() => Pressed.Add("change clothing");
 
             /// <summary>Opens one category alone, as the game does where only part of the appearance may change.</summary>
             [OnlyInTheFake]
@@ -236,7 +242,7 @@ namespace BannerlordAccess.Tests.Narration
         // The screen's column of buttons, top to bottom.
         private static readonly string[] Buttons =
         {
-            "Randomize", "Randomize All", "Reset", "Reset All", "Undo", "Redo",
+            "Randomize", "Randomize All", "Reset", "Reset All", "Undo", "Redo", "Change Clothing",
         };
 
         /// <summary>A grid of styles, one of them chosen or none (-1); choosing one lets go of the others, as the game does.</summary>
@@ -302,6 +308,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void The_body_category_reads_the_gender_the_skin_color_the_voice_its_sliders_and_the_buttons()
         {
+            // As in character creation, where the game lets the gender change.
             ListSource source = Screen(Full());
 
             Assert.Equal(
@@ -316,10 +323,21 @@ namespace BannerlordAccess.Tests.Narration
                     "Age: 20 percent, low",
                     "Weight: 80 percent, high",
                     "Build: 10 percent, low",
-
-                    // Q33: the screen shows Randomize All and Reset All only where every category is open.
                 }.Concat(Buttons),
                 Rows(source));
+        }
+
+        [Fact]
+        public void Where_the_game_does_not_let_the_gender_change_the_screen_hides_it_and_so_does_the_list()
+        {
+            // As on the map's V screen (game version 1.5.7).
+            FakeFaceGen face = Full();
+            face.CanChangeGender = false;
+            ListSource source = Screen(face);
+
+            Assert.Equal(new[] { "Body, 1 of 7", "Skin Color: tan, 2 of 4", "Voice: option 2 of 4" }, Rows(source).Take(3));
+            Assert.Equal("Skin Color: light brown, 1 of 4", source.AdjustAt!(1, -1));
+            Assert.Equal(0, face.SelectedGender);
         }
 
         [Fact]
@@ -341,17 +359,15 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Screen(face);
             var categories = new Dictionary<int, string[]>
             {
-                // Q33: the screen shows a "Skin Type" picker here, first.
-                [1] = new[] { "Face, 2 of 7", "Face Width: 40 percent, medium", "Cheekbone Height: 65 percent, medium" },
+                [1] = new[] { "Face, 2 of 7", "Skin Type: option 3 of 6", "Face Width: 40 percent, medium", "Cheekbone Height: 65 percent, medium" },
 
                 // The screen shows the eyebrows here, though the game's own number for them points to Mouth.
                 [2] = new[] { "Eyes, 3 of 7", "Eyebrow Type: option 3 of 8", "Eye Size: 70 percent, high", "Eye Color: 40 percent" },
                 [3] = new[] { "Nose, 4 of 7", "Nose Width: 40 percent, medium" },
                 [4] = new[] { "Mouth, 5 of 7", "Teeth Type: option 1 of 4", "Mouth Width: 55 percent, medium" },
 
-                // The screen leaves the styles and the colors unnamed, so the mod names them. Q33: no
-                // screen shows Flip Hair.
-                [5] = new[] { "Hair, 6 of 7", "Hair color: black, shade 2 of 3, 2 of 4", "Hair style: 3 of 12", "Beard style: 1 of 5", "Flip Hair: off" },
+                // The screen leaves the styles and the colors unnamed, so the mod names them.
+                [5] = new[] { "Hair, 6 of 7", "Hair color: black, shade 2 of 3, 2 of 4", "Hair style: 3 of 12", "Beard style: 1 of 5" },
                 [6] = new[] { "Markings, 7 of 7", "Tattoo color: red, 2 of 3", "Tattoo style: 1 of 6" },
             };
 
@@ -370,7 +386,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Face, 2 of 7", source.AdjustAt!(0, 1));
             Assert.Equal(1, face.Tab);
-            Assert.Equal("Face Width: 40 percent, medium", source.TextAt(1));
+            Assert.Equal("Skin Type: option 3 of 6", source.TextAt(1));
             Assert.Equal("Body, 1 of 7", source.AdjustAt!(0, -1));
             Assert.Equal("Markings, 7 of 7", source.AdjustAt!(0, -1));
             Assert.Equal("Body, 1 of 7", source.AdjustAt!(0, 1));
@@ -402,7 +418,7 @@ namespace BannerlordAccess.Tests.Narration
             var empty = new FakeHint(null);
             face.BodyHint = face.FaceHint = face.EyesHint = face.NoseHint = face.MouthHint = face.HairHint = empty;
             face.TaintHint = new FakeHint(" ");
-            face.RandomizeHint = face.RandomizeAllHint = face.ResetHint = face.ResetAllHint = face.UndoHint = face.RedoHint = empty;
+            face.RandomizeHint = face.RandomizeAllHint = face.ResetHint = face.ResetAllHint = face.UndoHint = face.RedoHint = face.ClothHint = empty;
             var categories = new List<string>();
             for (int tab = 0; tab < 7; tab++)
             {
@@ -525,7 +541,7 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Screen(face);
 
             Assert.Equal(
-                new[] { "Hair, 6 of 7", "Hair color: black, shade 2 of 3, 2 of 4", "Hair style: 3 of 12", "Flip Hair: off" }.Concat(Buttons),
+                new[] { "Hair, 6 of 7", "Hair color: black, shade 2 of 3, 2 of 4", "Hair style: 3 of 12" }.Concat(Buttons),
                 Rows(source));
 
             face.Tab = 6;
@@ -535,7 +551,18 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void The_gender_changes_where_the_game_allows_it_and_says_why_not_where_it_does_not()
+        public void The_screen_hides_the_beards_of_a_female_figure_and_so_does_the_list()
+        {
+            FakeFaceGen face = Full();
+            face.Tab = 5;
+            face.SelectedGender = 1;
+            ListSource source = Screen(face);
+
+            Assert.Equal(new[] { "Hair, 6 of 7", "Hair color: black, shade 2 of 3, 2 of 4", "Hair style: 3 of 12", "Randomize" }, Rows(source).Take(4));
+        }
+
+        [Fact]
+        public void The_gender_changes_with_Left_and_Right()
         {
             FakeFaceGen face = Full();
             ListSource source = Screen(face);
@@ -544,26 +571,39 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, face.SelectedGender);
             Assert.Equal("Gender: female", source.TextAt(1));
             Assert.Equal("male", source.AdjustAt!(1, -1));
-
-            // Q33: here the screen hides the gender.
-            face.CanChangeGender = false;
-            Assert.Equal("Gender cannot be changed here.", source.AdjustAt!(1, 1));
             Assert.Equal(0, face.SelectedGender);
         }
 
         [Fact]
-        public void Flip_Hair_switches_on_and_off()
+        public void No_list_of_sliders_is_read_where_the_screen_shows_none()
         {
-            // Q33: no screen of game version 1.5.7 shows it.
+            // The game's lists for Hair and Markings stay empty with its own data (v1.5.7), and the
+            // screen shows neither list. No screen shows the game's Flip Hair either.
             FakeFaceGen face = Full();
-            face.Tab = 5;
+            face.HairProperties.Add(new FakeProperty("Hair Length:", 0.5f, tabId: 5));
+            face.TaintProperties.Add(new FakeProperty("Marking Size:", 0.5f, tabId: 6));
             ListSource source = Screen(face);
 
-            Assert.Equal("on", source.AdjustAt!(4, 1));
-            Assert.True(face.FlipHairCb);
-            Assert.Equal("Flip Hair: on", source.TextAt(4));
-            Assert.Equal("off", source.AdjustAt!(4, -1));
-            Assert.False(face.FlipHairCb);
+            face.Tab = 5;
+            Assert.Equal("Hair color: black, shade 2 of 3, 2 of 4", source.TextAt(1));
+            Assert.DoesNotContain(Rows(source), row => row.Contains("Hair Length") || row.Contains("Flip"));
+            face.Tab = 6;
+            Assert.Equal("Tattoo color: red, 2 of 3", source.TextAt(1));
+            Assert.DoesNotContain(Rows(source), row => row.Contains("Marking Size"));
+        }
+
+        [Fact]
+        public void Randomize_All_and_Reset_All_are_there_only_where_every_category_is_open()
+        {
+            // As at a barber, which opens Hair alone.
+            FakeFaceGen face = Full();
+            face.OpenOnly(5);
+            ListSource source = Screen(face);
+
+            Assert.Equal(new[] { "Randomize", "Reset", "Undo", "Redo", "Change Clothing" }, Rows(source).Skip(4));
+            source.ActivateAt(4);
+            source.ActivateAt(5);
+            Assert.Equal(new[] { "randomize the category", "reset the category" }, face.Pressed);
         }
 
         [Fact]
@@ -575,19 +615,21 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.False(source.IsDisabledAt(6));
             Assert.True(source.IsDisabledAt(7));
-            Assert.All(new[] { 0, 1, 2, 3, 4, 5 }, index => Assert.False(source.IsDisabledAt(index)));
+            Assert.All(new[] { 0, 1, 2, 3, 4, 5, 8 }, index => Assert.False(source.IsDisabledAt(index)));
 
             face.IsUndoEnabled = false;
             face.IsRedoEnabled = true;
             Assert.True(source.IsDisabledAt(6));
             Assert.False(source.IsDisabledAt(7));
 
-            foreach (int index in Enumerable.Range(2, 6))
+            foreach (int index in Enumerable.Range(2, 7))
             {
                 source.ActivateAt(index);
             }
 
-            Assert.Equal(new[] { "randomize the category", "randomize all", "reset the category", "reset all", "undo", "redo" }, face.Pressed);
+            Assert.Equal(
+                new[] { "randomize the category", "randomize all", "reset the category", "reset all", "undo", "redo", "change clothing" },
+                face.Pressed);
         }
 
         [Fact]
@@ -617,7 +659,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Voice Pitch: 90 percent, high", source.TextAt(4));
 
             face.Tab = 3;
-            Assert.Equal(8, source.Count());
+            Assert.Equal(9, source.Count());
             Assert.Equal("Nose, 4 of 7", source.TextAt(0));
         }
 
@@ -627,11 +669,11 @@ namespace BannerlordAccess.Tests.Narration
             FakeFaceGen face = Full();
             ListSource source = Screen(face);
 
-            Assert.Equal("Unnamed item", source.TextAt(15));
+            Assert.Equal("Unnamed item", source.TextAt(16));
             Assert.Equal("Unnamed item", source.TextAt(-1));
-            Assert.Null(source.AdjustAt!(15, 1));
-            Assert.False(source.IsDisabledAt(15));
-            source.ActivateAt(15);
+            Assert.Null(source.AdjustAt!(16, 1));
+            Assert.False(source.IsDisabledAt(16));
+            source.ActivateAt(16);
             Assert.Empty(face.Pressed);
             Assert.Null(source.ItemAt!(1));
             Assert.False(source.IsHiddenAt(1));
