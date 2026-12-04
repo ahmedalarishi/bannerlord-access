@@ -14,9 +14,12 @@ namespace BannerlordAccess.Tests.Narration
     /// row. The clan's actions act on the tab's CURRENT selection (ClanMembersVM.OnTalkWithMember
     /// reads CurrentSelectedMember, the parties' leader and role popups read
     /// CurrentSelectedParty), so every action selects its row first. Party roles are assigned
-    /// through the card popup the role button opens. Round 116, step 4 of the plan: the fakes
-    /// stand for the game's own view models, with the game's own texts in them, and the
-    /// contract test holds them to the game.
+    /// through the card popup the role button opens. Round 116, step 4 of the plan: every row
+    /// of the list and of each panel is pinned; the fakes stand for the game's own view models,
+    /// with the game's own texts in them, and the contract test holds them to the game. The
+    /// list has been in the field since round 36 and the panels since round 90; P1 to P4 of
+    /// docs/FIELD-TESTS.md still wait for the game. Where a pinned line differs from what the
+    /// screen shows, the line names the open question that holds it.
     /// </summary>
     public class ClanSourceTests : ScreenBuilderTests
     {
@@ -87,13 +90,13 @@ namespace BannerlordAccess.Tests.Narration
 
             public string Name { get; }
 
-            public string PartySizeText { get; set; } = "12";
+            public string PartySizeText { get; set; } = "12 / 85";
 
             public string PartyLocationText { get; set; } = "Near Galend";
 
             public bool IsInArmy { get; set; }
 
-            public string InArmyText { get; set; } = "In Derthert's army";
+            public string InArmyText { get; set; } = "In Army";
 
             public bool IsDisbanding { get; set; }
 
@@ -768,16 +771,9 @@ namespace BannerlordAccess.Tests.Narration
             return -1;
         }
 
-        private static List<string> Rows(ListSource source)
-        {
-            var rows = new List<string>();
-            for (int i = 0; i < source.Count(); i++)
-            {
-                rows.Add(source.TextAt(i));
-            }
-
-            return rows;
-        }
+        /// <summary>Every row as speech gets it: through the sanitizer, which drops a picture's or a link's tags.</summary>
+        private static string[] Spoken(ListSource source) =>
+            Enumerable.Range(0, source.Count()).Select(index => TextSanitizer.Sanitize(source.TextAt(index))).ToArray();
 
         /// <summary>
         /// Right on the row starting with <paramref name="start"/>: opens its panel, then asks
@@ -840,11 +836,20 @@ namespace BannerlordAccess.Tests.Narration
         private static (FakeClan Clan, FakeParty Garrison, FakeExpense Wage) Garrison()
         {
             var clan = new FakeClan();
+            var (garrison, wage) = AddGarrison(clan);
+            return (clan, garrison, wage);
+        }
+
+        private static (FakeParty Garrison, FakeExpense Wage) AddGarrison(FakeClan clan)
+        {
             var wage = new FakeExpense();
             var garrison = new FakeParty(clan.ClanParties, "Garrison of Galend")
             {
                 PartySizeText = "84 / 84",
                 PartyLocationText = "Galend",
+                InfantryCount = 50,
+                RangedCount = 30,
+                CavalryCount = 4,
                 IsMembersAndRolesVisible = false,
                 AreCommandControlsVisible = false,
                 IsChangeLeaderVisible = false,
@@ -854,8 +859,116 @@ namespace BannerlordAccess.Tests.Narration
             };
             clan.ClanParties.Garrisons.Add(garrison);
             clan.ClanParties.GarrisonsText = "Garrisons (1)";
-            return (clan, garrison, wage);
+            return (garrison, wage);
         }
+
+        /// <summary>
+        /// The player's sister, who governs Galend: the game links the town's name in her
+        /// governorship, and the main hero's own row has no activity and no Talk button.
+        /// </summary>
+        private static FakeLord AddSister(FakeClan clan)
+        {
+            var player = new FakeLord(clan.ClanMembers, "Polmarc") { IsTalkVisible = false, IsFamilyMember = true };
+            var ira = new FakeLord(clan.ClanMembers, "Ira")
+            {
+                LocationText = "Governing at Galend",
+                CurrentActionText = "Governing at Galend",
+                RelationToMainHeroText = "Sister of Polmarc",
+                GovernorOfText = "Governor of " + GalendLink,
+                IsTalkVisible = false,
+                CanShowLocationOfHero = true,
+                IsFamilyMember = true,
+            };
+            ira.Skills.Add(new FakeSkill { SkillId = "Steward", SkillValue = 120 });
+            clan.ClanMembers.Family.Add(player);
+            clan.ClanMembers.Family.Add(ira);
+            return ira;
+        }
+
+        /// <summary>Galend, governed by Ira, with its profit lines, its village, two notables and Ira there.</summary>
+        private static FakeFief AddGalend(FakeClan clan)
+        {
+            var galend = new FakeFief(clan.ClanFiefs, "Galend")
+            {
+                HasGovernor = true,
+                Governor = new FakeHeroVM { NameText = "Ira" },
+                TotalProfit = new FakeProfit("Profit", "+310"),
+            };
+            galend.ItemProperties.Add(new FakeProperty { Name = "Prosperity", Value = "3500", ChangeAmount = 2 });
+            galend.ItemProperties.Add(new FakeProperty { Name = "Loyalty", Value = "54", ChangeAmount = -1 });
+            galend.ProfitItemProperties.Add(new FakeProfit("Taxes", "+250"));
+            galend.ProfitItemProperties.Add(new FakeProfit("Tariffs", "+100"));
+            galend.ProfitItemProperties.Add(new FakeProfit("Garrison Wages", "-40"));
+            galend.VillagesOwned.Add(new FakeFief(clan.ClanFiefs, "Furbec"));
+            galend.Notables.Add(new FakeHeroVM { NameText = "Bertold" });
+            galend.Notables.Add(new FakeHeroVM { NameText = "Gisela" });
+            galend.Members.Add(new FakeHeroVM { NameText = "Ira" });
+            clan.ClanFiefs.Settlements.Add(galend);
+            clan.ClanFiefs.TownsText = "Towns (1)";
+            return galend;
+        }
+
+        /// <summary>A brewery in Galend, as the game fills its panel: status, capital, wage, goods, warehouse.</summary>
+        private static FakeWorkshop AddBrewery(FakeClan clan)
+        {
+            var brewery = new FakeWorkshop(clan.ClanIncome, "Brewery", "Galend", "+ 85")
+            {
+                InputProducts = "Grain",
+                OutputProducts = "Beer",
+                WarehouseCapacityValue = "0 / 6000",
+            };
+            brewery.ItemProperties.Add(new FakeStat("Status", "Running"));
+            brewery.ItemProperties.Add(new FakeStat("Current Capital", "10000"));
+            brewery.ItemProperties.Add(new FakeStat("Daily Wage", "100"));
+            clan.ClanIncome.Incomes.Add(brewery);
+            clan.ClanIncome.WorkshopText = "Workshops (1 / 1)";
+            return brewery;
+        }
+
+        /// <summary>Two influential notables of Galend who support the clan, 0.10 influence a day each.</summary>
+        private static FakeSupporterGroup AddSupporters(FakeClan clan)
+        {
+            var group = new FakeSupporterGroup(clan.ClanIncome, "Influential", "0.10", "0.20", "Bertold", "Gisela");
+            clan.ClanIncome.SupporterGroups.Add(group);
+            clan.ClanIncome.SupportersText = "Supporters (2)";
+            return group;
+        }
+
+        /// <summary>Galend's Backstreet, with the stats the game lists for an alley, coin and crime icons and all.</summary>
+        private static FakeAlley AddBackstreet(FakeClan clan)
+        {
+            var alley = new FakeAlley(clan.ClanIncome, "Backstreet", "Galend", "+40");
+            alley.ItemProperties.Add(new FakeStat("Location", "Galend"));
+            alley.ItemProperties.Add(new FakeStat("Troops", "3"));
+            alley.ItemProperties.Add(new FakeStat("Income", "40" + GoldIcon));
+            alley.ItemProperties.Add(new FakeStat("Criminal Rating", "0 (+0.5)" + CrimeIcon));
+            clan.ClanIncome.Alleys.Add(alley);
+            clan.ClanIncome.AlleysText = "Alleys (1)";
+            return alley;
+        }
+
+        /// <summary>A clan with an entry in every part of the screen.</summary>
+        private static FakeClan Everything()
+        {
+            var (clan, _, _, _, _) = PartyClan();
+            AddSister(clan);
+            Gudra(clan);
+            AddGarrison(clan);
+            AddGalend(clan);
+            AddBrewery(clan);
+            AddSupporters(clan);
+            AddBackstreet(clan);
+            return clan;
+        }
+
+        /// <summary>The icon the game puts after an amount of gold (read from the game's code, v1.5.7).</summary>
+        private const string GoldIcon = "<img src=\"General\\Icons\\Coin@2x\" extend=\"6\">";
+
+        /// <summary>The icon the game puts after an alley's criminal rating (read from the game's code, v1.5.7).</summary>
+        private const string CrimeIcon = "<img src=\"SPGeneral\\MapOverlay\\Settlement\\icon_crime\" extend=\"12\">";
+
+        /// <summary>A town's name as the game links it in a text (read from the game's code, v1.5.7).</summary>
+        private const string GalendLink = "<a style=\"Link.Settlement\" href=\"event:Settlement-town_V5\"><b>Galend</b></a>";
 
         /// <summary>
         /// What the game does to a party's controls while the map's actions are locked, as
@@ -884,7 +997,7 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
 
             Assert.Equal("Gudra, In your party", source.TextAt(IndexOf(source, "Gudra")));
-            Assert.Equal("Polmarc's Party, 12, Near Galend", source.TextAt(IndexOf(source, "Polmarc's Party")));
+            Assert.Equal("Polmarc's Party, 12 / 85, Near Galend", source.TextAt(IndexOf(source, "Polmarc's Party")));
             Assert.Equal(-1, TryIndexOf(source, "Surgeon"));
         }
 
@@ -931,11 +1044,11 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Polmarc's Party. Left goes back.", source.AdjustAt!(partyRow, +1));
             Assert.Same(main, clan.ClanParties.CurrentSelectedParty);
-            Assert.Equal("Polmarc's Party, 12", source.TextAt(0));
+            Assert.Equal("Polmarc's Party, 12 / 85", source.TextAt(0));
 
             Assert.Equal(string.Empty, source.AdjustAt!(1, -1));
             Assert.Equal(partyRow, source.FocusIndexAfterRebuild!(1));
-            Assert.Equal("Polmarc's Party, 12, Near Galend", source.TextAt(partyRow));
+            Assert.Equal("Polmarc's Party, 12 / 85, Near Galend", source.TextAt(partyRow));
         }
 
         [Fact]
@@ -946,7 +1059,7 @@ namespace BannerlordAccess.Tests.Narration
             Open(source, "Polmarc's Party");
 
             Assert.Equal(string.Empty, source.AdjustAt!(-1, -1));
-            Assert.Equal("Polmarc's Party, 12, Near Galend", source.TextAt(source.FocusIndexAfterRebuild!(-1)));
+            Assert.Equal("Polmarc's Party, 12 / 85, Near Galend", source.TextAt(source.FocusIndexAfterRebuild!(-1)));
         }
 
         [Fact]
@@ -971,8 +1084,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "Polmarc's Party, 12",
+                    "Polmarc's Party, 12 / 85",
                     "Infantry 8, Ranged 3, Cavalry 1, Horse archers 0",
+                    // Q36: the screen of game version 1.5.7 shows no list of the party's heroes.
                     "Members: Polmarc, Ellea",
                     "Roles",
                     "Surgeon: not assigned, Polmarc by default, +1% healing rate",
@@ -980,9 +1094,10 @@ namespace BannerlordAccess.Tests.Narration
                     "Allow joining other armies: on",
                     "Allow raiding villages: off",
                     "Allow donating troops to garrisons: off",
+                    // Q35: the screen shows Change leader on the leader's portrait, at the top.
                     "Change leader",
                 },
-                Rows(source));
+                Spoken(source));
         }
 
         [Fact]
@@ -1143,7 +1258,7 @@ namespace BannerlordAccess.Tests.Narration
                     "One Handed 25",
                     "Medicine 62",
                 },
-                Rows(source));
+                Spoken(source));
 
             int recall = IndexOf(source, "Recall to your party");
             Assert.True(source.IsDisabledAt(recall));
@@ -1378,6 +1493,424 @@ namespace BannerlordAccess.Tests.Narration
             source.ActivateAt(1);
             Assert.Equal(1, workshop.Selections);
             Assert.Equal("Brewery, selected, 2 of 2", navigator.ReadCurrent());
+        }
+
+        /// <summary>
+        /// The whole list, top to bottom: the clan's strip, the money under Finance, then the
+        /// four tabs, each part under the game's own header with its count. The list has been
+        /// in the field since round 36.
+        /// </summary>
+        [Fact]
+        public void TheListReadsTheStripTheMoneyAndEveryPartOfTheFourTabs()
+        {
+            ListSource source = KnownScreens.CreateClanSource(Everything(), Log)!;
+
+            Assert.Equal(
+                new[]
+                {
+                    "Leader: Polmarc",
+                    "Clan Tier: 2",
+                    "Renown: 350 of 600 for the next tier",
+                    "Finance",
+                    "Denars: 5230",
+                    "Total Income: 412",
+                    "Total Expenses: -188",
+                    "Daily Change: 224",
+                    "Expected: 5454",
+                    "Members",
+                    "Family (2)",
+                    "Polmarc",
+                    "Ira, Governing at Galend",
+                    "Companions (1 / 3)",
+                    "Gudra, In your party",
+                    "Parties",
+                    "Parties (2 / 3)",
+                    "Polmarc's Party, 12 / 85, Near Galend",
+                    "Gudra's Party, 12 / 85, Near Galend",
+                    "Caravans (0)",
+                    "Garrisons (1)",
+                    "Garrison of Galend, 84 / 84, Galend",
+                    "Create New Party",
+                    "Fiefs",
+                    "Towns (1)",
+                    // Q37: the row also shows the governor's portrait.
+                    "Galend, +310",
+                    "Castles (0)",
+                    "Other",
+                    "Workshops (1 / 1)",
+                    "Brewery, Galend, + 85",
+                    // Q35: the screen lists the alleys before the supporters.
+                    "Supporters (2)",
+                    "Influential (2), +0.20",
+                    "Alleys (1)",
+                    "Backstreet, Galend, +40",
+                },
+                Spoken(source));
+        }
+
+        [Fact]
+        public void TheRenownRowSaysWhenTheHighestTierIsReached()
+        {
+            var clan = new FakeClan { IsRenownProgressComplete = true };
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            Assert.Equal("Renown: 350, highest tier reached", source.TextAt(IndexOf(source, "Renown")));
+
+            clan.IsRenownProgressComplete = false;
+            clan.NextTierRenown = 0;
+            source = KnownScreens.CreateClanSource(clan, Log)!;
+            Assert.Equal("Renown: 350, highest tier reached", source.TextAt(IndexOf(source, "Renown")));
+        }
+
+        /// <summary>
+        /// The game's headers carry their counts. Where one is blank, the part's own name
+        /// stands in, and an empty part says so (field round 36: hiding empty parts hid
+        /// what the parts were).
+        /// </summary>
+        [Fact]
+        public void APartWhoseHeaderTheGameLeavesBlank_ReadsItsName_AndNoneWhenEmpty()
+        {
+            var clan = new FakeClan();
+            clan.ClanParties.CaravansText = string.Empty;
+            clan.ClanMembers.FamilyText = string.Empty;
+            clan.ClanMembers.Family.Add(new FakeLord(clan.ClanMembers, "Polmarc") { IsTalkVisible = false });
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+
+            Assert.Equal("Caravans, none", source.TextAt(IndexOf(source, "Caravans")));
+            Assert.Equal("Family", source.TextAt(IndexOf(source, "Family")));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Caravans")));
+        }
+
+        /// <summary>
+        /// Browsing an income row selects it, as a sighted click does; Space manages a
+        /// workshop or an alley after selecting it, and a supporter group has no button.
+        /// </summary>
+        [Fact]
+        public void BrowsingAnIncomeRowSelectsIt_AndSpaceManagesAWorkshopOrAnAlley()
+        {
+            FakeClan clan = Everything();
+            FakeWorkshop brewery = clan.ClanIncome.Incomes[0];
+            FakeSupporterGroup group = clan.ClanIncome.SupporterGroups[0];
+            FakeAlley alley = clan.ClanIncome.Alleys[0];
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+
+            source.FocusAt!(IndexOf(source, "Brewery"));
+            source.FocusAt!(IndexOf(source, "Influential"));
+            source.FocusAt!(IndexOf(source, "Backstreet"));
+            Assert.Same(brewery, clan.ClanIncome.CurrentSelectedIncome);
+            Assert.Same(group, clan.ClanIncome.CurrentSelectedSupporterGroup);
+            Assert.Same(alley, clan.ClanIncome.CurrentSelectedAlley);
+
+            clan.ClanIncome.CurrentSelectedIncome = null;
+            clan.ClanIncome.CurrentSelectedAlley = null;
+            source.ActivateAt(IndexOf(source, "Brewery"));
+            source.ActivateAt(IndexOf(source, "Backstreet"));
+            Assert.Same(brewery, brewery.SelectedAtManage);
+            Assert.Same(alley, alley.SelectedAtManage);
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(IndexOf(source, "Influential")));
+        }
+
+        /// <summary>The workshop's panel is not yet confirmed by ear: P2 of docs/FIELD-TESTS.md.</summary>
+        [Fact]
+        public void TheWorkshopPanelReadsTheRightPanel()
+        {
+            ListSource source = KnownScreens.CreateClanSource(Everything(), Log)!;
+
+            Assert.Equal("Brewery. Left goes back.", Open(source, "Brewery"));
+            Assert.Equal(
+                new[]
+                {
+                    // Q35: the screen shows Manage Workshop beside the name, and the warehouse's
+                    // three rows before the inputs and outputs.
+                    "Brewery, Galend, + 85",
+                    "Status: Running",
+                    "Current Capital: 10000",
+                    "Daily Wage: 100",
+                    // Q37: the screen also shows how many of each the warehouse holds.
+                    "Inputs: Grain",
+                    "Outputs: Beer",
+                    "Get Input from the Warehouse: off",
+                    "Store Outputs in the Warehouse: 0%",
+                    "Warehouse Capacity: 0 / 6000",
+                    "Manage Workshop",
+                },
+                Spoken(source));
+        }
+
+        /// <summary>
+        /// The share of output stored moves with Left and Right, around the ends as the game's
+        /// selector does; Space on it says so. Space flips the warehouse box, and Manage selects
+        /// the workshop before the game's card popup opens for it.
+        /// </summary>
+        [Fact]
+        public void TheWorkshopsShareMovesWithTheArrows_TheBoxFlips_AndManageSelectsTheWorkshopFirst()
+        {
+            FakeClan clan = Everything();
+            FakeWorkshop brewery = clan.ClanIncome.Incomes[0];
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            Open(source, "Brewery");
+            int share = IndexOf(source, "Store Outputs");
+
+            Assert.Equal("Store Outputs in the Warehouse: 25%", source.AdjustAt!(share, +1));
+            Assert.Equal("Store Outputs in the Warehouse: 0%", source.AdjustAt!(share, -1));
+            Assert.Equal("Store Outputs in the Warehouse: 100%", source.AdjustAt!(share, -1));
+            Assert.Equal(4, brewery.WarehousePercentageSelector.SelectedIndex);
+            Assert.Equal(share, source.FocusIndexAfterRebuild!(share));
+            Assert.Equal("Left and Right change the share.", source.ActivationRefusalAt!(share));
+
+            Assert.Equal("Get Input from the Warehouse: on", source.ActivateForResultAt!(IndexOf(source, "Get Input")));
+            Assert.True(brewery.ReceiveInputFromWarehouse);
+
+            clan.ClanIncome.CurrentSelectedIncome = null;
+            source.ActivateAt(IndexOf(source, "Manage Workshop"));
+            Assert.Same(brewery, brewery.SelectedAtManage);
+        }
+
+        /// <summary>The alley's panel is not yet confirmed by ear: P2 of docs/FIELD-TESTS.md.</summary>
+        [Fact]
+        public void TheAlleyPanelReadsItsStats_AndManageSelectsTheAlleyFirst()
+        {
+            FakeClan clan = Everything();
+            FakeAlley alley = clan.ClanIncome.Alleys[0];
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+
+            Assert.Equal("Backstreet. Left goes back.", Open(source, "Backstreet"));
+            Assert.Equal(
+                new[]
+                {
+                    "Backstreet, Galend, +40",
+                    "Location: Galend",
+                    "Troops: 3",
+                    "Income: 40",
+                    "Criminal Rating: 0 (+0.5)",
+                    // Q9: an icon on the screen; its hover text reads "Manage Alley".
+                    "Manage alley",
+                },
+                Spoken(source));
+
+            clan.ClanIncome.CurrentSelectedAlley = null;
+            source.ActivateAt(IndexOf(source, "Manage alley"));
+            Assert.Same(alley, alley.SelectedAtManage);
+        }
+
+        /// <summary>The supporters' panel is not yet confirmed by ear: P2 of docs/FIELD-TESTS.md.</summary>
+        [Fact]
+        public void TheSupportersPanelReadsTheBonusAndTheNames()
+        {
+            ListSource source = KnownScreens.CreateClanSource(Everything(), Log)!;
+
+            Assert.Equal("Influential (2). Left goes back.", Open(source, "Influential"));
+            Assert.Equal(
+                new[]
+                {
+                    // Q37: the panel's title reads "Influential Supporters (2)"; the total is the list's.
+                    "Influential (2), +0.20",
+                    "Each Influential supporter provides 0.10 per day.",
+                    "Bertold",
+                    "Gisela",
+                },
+                Spoken(source));
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(IndexOf(source, "Bertold")));
+        }
+
+        /// <summary>
+        /// A garrison's panel: no roles, no command switches and no Change leader, as the game
+        /// hides them; the wage, its limit and the auto recruitment box. The wage limit moves
+        /// by 50 between the slider's ends, and Space lifts it or sets it again.
+        /// </summary>
+        [Fact]
+        public void AGarrisonsPanel_AndItsWageLimitByFiftyBetweenItsEnds_AndSpaceLiftsIt()
+        {
+            var (clan, _, wage) = Garrison();
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            Open(source, "Garrison of Galend");
+            Assert.Equal(
+                new[]
+                {
+                    "Garrison of Galend, 84 / 84",
+                    "Infantry 50, Ranged 30, Cavalry 4, Horse archers 0",
+                    // Q35: the screen shows the wage at the bottom, under the switches.
+                    "Party Wage: 120/600",
+                    "Current Limit: 600",
+                    "Auto Recruitment: off",
+                },
+                Spoken(source));
+            int limit = IndexOf(source, "Current Limit");
+
+            Assert.Equal("Current Limit: 650", source.AdjustAt!(limit, +1));
+            Assert.Equal(650, wage.CurrentWageLimit);
+            Assert.Equal("Party Wage: 120/650", source.TextAt(IndexOf(source, "Party Wage")));
+            Assert.Equal("Current Limit: 600", source.AdjustAt!(limit, -1));
+            Assert.Equal(limit, source.FocusIndexAfterRebuild!(limit));
+
+            wage.CurrentWageLimit = 1980;
+            Assert.Equal("Current Limit: 2000", source.AdjustAt!(limit, +1));
+            Assert.Equal("Current Limit: 2000", source.AdjustAt!(limit, +1));
+            wage.CurrentWageLimit = 120;
+            Assert.Equal("Current Limit: 100", source.AdjustAt!(limit, -1));
+            Assert.Equal("Current Limit: 100", source.AdjustAt!(limit, -1));
+            Assert.Equal(100, wage.CurrentWageLimit);
+
+            Assert.Equal("Current Limit: Unlimited", source.ActivateForResultAt!(limit));
+            Assert.True(wage.IsUnlimitedWage);
+            Assert.Equal("Party Wage: 120/Unlimited", source.TextAt(IndexOf(source, "Party Wage")));
+            Assert.Equal("Current Limit: Unlimited. Space sets a limit.", source.AdjustAt!(limit, +1));
+            Assert.Equal("Current Limit: Unlimited. Space sets a limit.", source.AdjustAt!(limit, -1));
+
+            Assert.Equal("Current Limit: 2000", source.ActivateForResultAt!(limit));
+            Assert.False(wage.IsUnlimitedWage);
+        }
+
+        /// <summary>
+        /// A party in an army says so, in the list and in its panel. A disbanding party says so,
+        /// shows no members or roles, and its switches are locked with the game's reason. With
+        /// the War Sails expansion, the naval fleet switch follows the others.
+        /// </summary>
+        [Fact]
+        public void APartyInAnArmyOrDisbandingSaysSo_AndTheFleetSwitchComesWithWarSails()
+        {
+            var (clan, main, other, _, _) = PartyClan();
+            main.IsInArmy = true;
+            main.AreNavalControlsVisible = true;
+            other.IsDisbanding = true;
+            other.DisbandingText = "Disbanding";
+            other.IsMembersAndRolesVisible = false;
+            other.CanUseActions = false;
+            other.ActionsDisabledHint.HintText = "You cannot perform this action while the party is disbanding";
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+
+            Assert.Equal("Polmarc's Party, 12 / 85, Near Galend, In Army", source.TextAt(IndexOf(source, "Polmarc's Party")));
+            Open(source, "Polmarc's Party");
+            Assert.Equal("Polmarc's Party, 12 / 85, In Army", source.TextAt(0));
+            Assert.Equal("Allow naval fleet: off", source.TextAt(IndexOf(source, "Allow donating") + 1));
+            Assert.Equal("Allow naval fleet: on", source.ActivateForResultAt!(IndexOf(source, "Allow naval fleet")));
+            Assert.True(main.HasFleet);
+
+            source.AdjustAt!(0, -1);
+            source.FocusIndexAfterRebuild!(0);
+            Open(source, "Gudra's Party");
+            Assert.Equal("Gudra's Party, 12 / 85, Disbanding", source.TextAt(0));
+            Assert.Equal(-1, TryIndexOf(source, "Members"));
+            Assert.Equal(-1, TryIndexOf(source, "Roles"));
+            int raiding = IndexOf(source, "Allow raiding villages");
+            Assert.True(source.IsDisabledAt(raiding));
+            Assert.Equal("You cannot perform this action while the party is disbanding", source.DisabledReasonAt!(raiding));
+        }
+
+        /// <summary>
+        /// A family member's panel: her relation, governorship and pregnancy after her name
+        /// (the town's link read as its name), where she is, the buttons the game shows for
+        /// her, and no traits said as such. Every button selects her first, and every row
+        /// leads Ctrl plus Period to her page.
+        /// </summary>
+        [Fact]
+        public void AFamilyMembersPanelReadsHerMarks_AndEachButtonSelectsHerFirst()
+        {
+            var clan = new FakeClan();
+            FakeLord ira = AddSister(clan);
+            ira.IsPregnant = true;
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+
+            Open(source, "Ira");
+            Assert.Equal(
+                new[]
+                {
+                    "Ira, Sister of Polmarc, Governor of Galend, Pregnant",
+                    "Governing at Galend",
+                    "Show on map",
+                    "Change name",
+                    "Traits, none",
+                    "Skills",
+                    "Steward 120",
+                },
+                Spoken(source));
+            Assert.All(Enumerable.Range(0, source.Count()), row => Assert.Same(ira, source.ItemAt!(row)));
+
+            clan.ClanMembers.CurrentSelectedMember = null;
+            source.ActivateAt(IndexOf(source, "Show on map"));
+            clan.ClanMembers.CurrentSelectedMember = null;
+            source.ActivateAt(IndexOf(source, "Change name"));
+            Assert.Equal(new[] { "show on map, Ira", "rename, Ira" }, ira.Pressed);
+        }
+
+        /// <summary>The fief's panel is not yet confirmed by ear: P2 of docs/FIELD-TESTS.md.</summary>
+        [Fact]
+        public void AFiefsPanelReadsItsProfitsPlacesAndPeople_AndSendMembersSelectsItFirst()
+        {
+            var clan = new FakeClan();
+            FakeFief galend = AddGalend(clan);
+            var hall = new FakeFief(clan.ClanFiefs, "Ocs Hall");
+            clan.ClanFiefs.Castles.Add(hall);
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+
+            Open(source, "Galend");
+            Assert.Equal(
+                new[]
+                {
+                    // Q35: the screen shows the governor last, and the villages after the
+                    // notables and the members.
+                    "Galend",
+                    "Governor: Ira",
+                    // Q31: the screen shows a change as "(+2)".
+                    "Prosperity: 3500, up 2 daily",
+                    "Loyalty: 54, down 1 daily",
+                    "Profit",
+                    "Taxes: +250",
+                    "Tariffs: +100",
+                    "Garrison Wages: -40",
+                    "Profit: +310",
+                    "Villages: Furbec",
+                    "From Notables: Bertold, Gisela",
+                    "Members: Ira",
+                    "Send members",
+                    "Assign Governor",
+                },
+                Spoken(source));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Profit")));
+
+            clan.ClanFiefs.CurrentSelectedFief = hall;
+            source.ActivateAt(IndexOf(source, "Send members"));
+            Assert.Same(galend, galend.SelectedAtSend);
+        }
+
+        /// <summary>
+        /// The registration: the screen's name and hint, Enter left to the game, Ctrl plus
+        /// Period on a member's hero page, and the card popup the actions open, with its own
+        /// name, hint and closing words.
+        /// </summary>
+        [Fact]
+        public void TheScreenAndItsCardPopupNameThemselvesAndTheirKeys()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            ScreenDescriptor screen = registry.Find(Clan + "ClanManagementVM")!;
+            FakeClan clan = Everything();
+
+            Assert.Equal("Clan", screen.ScreenName);
+            Assert.Equal(new[] { "Name" }, screen.AnnounceProperties);
+            Assert.Equal(
+                "Up and down browse the clan's members, parties, fiefs, and income. "
+                    + "Right opens the focused entry's details and buttons, Left comes back. "
+                    + "Space acts on the focused entry where an action exists: talk to a member, "
+                    + "change a party's leader, send members to a fief, manage a workshop. "
+                    + "Enter or Escape closes.",
+                screen.AttachHint);
+            Assert.True(screen.AdjustRebuildsList);
+            Assert.True(screen.SuppressEnterActivation);
+            Assert.Equal("_hero.EncyclopediaLink", screen.ItemEncyclopediaLinkProperty);
+            Assert.Equal("CardSelectionPopup", screen.ActivationPopupProperty);
+            Assert.Equal(
+                Spoken(KnownScreens.CreateClanSource(clan, Log)!),
+                Spoken(screen.CustomListSource!(clan, Log)!));
+
+            ScreenDescriptor popup = screen.ActivationPopupDescriptor!;
+            Assert.Equal("Selection", popup.ScreenName);
+            Assert.Equal(new[] { "Title" }, popup.AnnounceProperties);
+            Assert.Equal("Up and down browse choices, Space selects, Enter confirms, Escape cancels.", popup.AttachHint);
+            Assert.Equal(new[] { "ActionResult" }, popup.ActivateAnnounceScreenProperties);
+            Assert.True(popup.AnnounceCurrentAfterActivate);
+            Assert.True(popup.SuppressEnterActivation);
+            Assert.Equal("Done.", popup.PopupConfirmedAnnouncement);
+            Assert.Equal("Canceled.", popup.PopupCanceledAnnouncement);
         }
     }
 }
