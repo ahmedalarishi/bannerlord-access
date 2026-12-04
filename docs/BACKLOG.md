@@ -66,6 +66,7 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 - Encyclopedia: filters and sorting, inline links in concept texts, equipment sets on troop pages. [59]
 - Trade: the search fields; the second mode of a weapon in the item popup. [96]
 - Board games: Seega's stage of removing a blocked pawn, Puluc's stacked pawns, names for special pawns. [78]
+- Puluc's two home bases: the game keeps them as two tiles after the eleven of the track, the player's first (read from the game's code, v1.5.7). The grid reads them as spaces 12 and 13. Name them, once it is known from the game what stands on them during play. [116]
 - Blood feud notifications. [88]
 - Lists that change while they are open, spoken as they change. [2026-07-15]
 - Selectors for a captain and for a party's behavior on screens that show them, as an old note has it. Check first what game version 1.5.7 still shows. [39]
