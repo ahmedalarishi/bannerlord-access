@@ -143,6 +143,12 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeKingdomClan? CurrentSelectedClan { get; set; }
 
+        /// <summary>The word over the selected clan's members in its panel.</summary>
+        public string MembersText { get; set; } = "Members";
+
+        /// <summary>The word over the selected clan's fiefs in its panel.</summary>
+        public string FiefsText { get; set; } = "Fiefs";
+
         public string SupportText { get; set; } = "Support";
 
         public int SupportCost { get; set; } = 50;
@@ -218,7 +224,27 @@ namespace BannerlordAccess.Tests.Fakes
 
         public int Influence { get; set; }
 
+        /// <summary>The clan's heroes, each a portrait with a name in the clan's panel.</summary>
+        public List<FakeHeroVM> Members { get; } = new List<FakeHeroVM>();
+
+        /// <summary>The clan's towns and castles, each a picture with a name in the clan's panel.</summary>
+        public List<FakeKingdomClanFief> Fiefs { get; } = new List<FakeKingdomClanFief>();
+
         public override void OnSelect() => _onSelect(this);
+
+        [OnlyInTheFake]
+        public FakeKingdomClan WithMembers(params string[] names)
+        {
+            Members.AddRange(names.Select(name => new FakeHeroVM(name)));
+            return this;
+        }
+
+        [OnlyInTheFake]
+        public FakeKingdomClan WithFiefs(params string[] names)
+        {
+            Fiefs.AddRange(names.Select(name => new FakeKingdomClanFief(name)));
+            return this;
+        }
 
         [OnlyInTheFake]
         public static FakeKingdomClan Of(
@@ -249,6 +275,18 @@ namespace BannerlordAccess.Tests.Fakes
             clan.IsSelected = true;
             return clan;
         }
+    }
+
+    /// <summary>A town or castle of a clan, in the clan's panel.</summary>
+    [StandsFor(KingdomTypes.Management + "Clans.KingdomClanFiefItemVM")]
+    internal sealed class FakeKingdomClanFief
+    {
+        public FakeKingdomClanFief(string name)
+        {
+            FiefName = name;
+        }
+
+        public string FiefName { get; set; }
     }
 
     /// <summary>

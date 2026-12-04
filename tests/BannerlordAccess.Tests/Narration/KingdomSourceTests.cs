@@ -50,18 +50,18 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// A clan's row reads its tier as the game words it, without the space the game's text
-        /// ends with ("Clan Tier: {TIER} ", read from the game's strings, v1.5.7): no space
-        /// stands before the comma that follows it.
+        /// The selected clan's panel opens with its name and its tier as the game words it,
+        /// without the space the game's text ends with ("Clan Tier: {TIER} ", read from the
+        /// game's strings, v1.5.7): no space stands before the comma.
         /// </summary>
         [Fact]
-        public void AClansTierStandsWithoutTheSpaceTheGamesTextEndsWith()
+        public void TheClansPanelReadsItsTier_WithoutTheSpaceTheGamesTextEndsWith()
         {
             _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+            ListSource source = Source();
 
-            Assert.Equal(
-                "dey Meroc, ruling clan, Clan Tier: 6, influence 1650, members 9, fiefs 4, selected",
-                Spoken(Source())[2]);
+            Assert.Equal("dey Meroc, Clan Tier: 6", source.TextAt(3));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(3));
         }
 
         /// <summary>
@@ -75,7 +75,7 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610);
             _kingdom.GiftFief.Add("dey Tervagne", 2, 7, 610);
 
-            Assert.Equal("dey Tervagne, Clan Tier: 4, influence 610, members 7, fiefs 2, selected", Spoken(Source())[2]);
+            Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2, selected", Spoken(Source())[2]);
             Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2", Spoken(GiftPopup())[0]);
         }
 
@@ -236,25 +236,32 @@ namespace BannerlordAccess.Tests.Narration
         // ---- Clans ----
 
         /// <summary>
-        /// The Clans tab reads each clan, then Support and Expel for the selected one, each with
-        /// its cost and the game's explanation. Q42 holds the tier, which the screen shows for the
-        /// selected clan only; Q43 the words for the clan's kind, an icon on the screen.
+        /// The Clans tab reads each clan as the screen's row shows it: its kind, its name and the
+        /// columns Influence, Members and Fiefs. The selected clan's panel follows as rows of its
+        /// own, in the screen's order: its name with its tier, its members and its fiefs under
+        /// the game's words, then Support and Expel, each with its cost and the game's
+        /// explanation (ClanTuple and ClansPanel, read from the screen's prefabs, v1.5.7). The
+        /// owner's answer to Q42. Q43 holds the words for the clan's kind, an icon on the screen.
         /// </summary>
         [Fact]
-        public void TheClansTabReadsEachClan_ThenSupportAndExpelForTheSelectedOne()
+        public void TheClansTabReadsEachClansColumns_ThenTheSelectedClansPanel()
         {
-            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650).WithMembers("Derthert", "Aldric").WithFiefs("Pravend", "Sargot");
             _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610);
             _kingdom.Clan.Add("Company of the Golden Boar", 2, 3, 5, 0, 120);
+            ListSource source = Source();
 
             Assert.Equal(
                 new[]
                 {
                     "Clans tab, 1 of 5",
                     "Leader: Derthert",
-                    "dey Meroc, ruling clan, Clan Tier: 6, influence 1650, members 9, fiefs 4, selected",
-                    "dey Tervagne, Clan Tier: 4, influence 610, members 7, fiefs 2",
-                    "Company of the Golden Boar, mercenary, Clan Tier: 3, influence 120, members 5, fiefs 0",
+                    "dey Meroc, ruling clan, influence 1650, members 9, fiefs 4, selected",
+                    "dey Tervagne, influence 610, members 7, fiefs 2",
+                    "Company of the Golden Boar, mercenary, influence 120, members 5, fiefs 0",
+                    "dey Meroc, Clan Tier: 6",
+                    "Members: Derthert, Aldric",
+                    "Fiefs: Pravend, Sargot",
                     "Support dey Meroc: costs 50 influence. "
                         + "Spend your own influence to increase the influence of the selected clan",
                     "Propose: expel dey Meroc, costs 200 influence. "
@@ -262,7 +269,28 @@ namespace BannerlordAccess.Tests.Narration
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
-                Spoken(Source()));
+                Spoken(source));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
+            Assert.Equal(
+                new[] { "No action here.", "No action here.", "No action here." },
+                new[] { 5, 6, 7 }.Select(source.ActivationRefusalAt!));
+        }
+
+        /// <summary>
+        /// A clan without fiefs has no fiefs line in its panel: the screen shows the heading over
+        /// an empty grid, and the clan's row already says "fiefs 0". The game's labels are read,
+        /// as "Membres" in another language.
+        /// </summary>
+        [Fact]
+        public void AClanWithoutFiefsHasNoFiefsLine_AndTheLabelsAreTheGames()
+        {
+            _kingdom.Clan.MembersText = "Membres";
+            _kingdom.Clan.Add("Company of the Golden Boar", 2, 3, 5, 0, 120).WithMembers("Ira");
+
+            Assert.Equal(
+                new[] { "Company of the Golden Boar, Clan Tier: 3", "Membres: Ira" },
+                Spoken(Source()).Skip(3).Take(2));
+            Assert.DoesNotContain(Spoken(Source()), line => line.StartsWith("Fiefs", StringComparison.Ordinal));
         }
 
         /// <summary>Browsing a clan selects it in the game, so Support and Expel act on the clan last browsed.</summary>
@@ -274,13 +302,14 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Source();
 
             Focus(source, 3);
-            source.ActivateAt(4);
             source.ActivateAt(5);
+            source.ActivateAt(6);
 
             string[] spoken = Spoken(source);
-            Assert.Equal("dey Meroc, ruling clan, Clan Tier: 6, influence 1650, members 9, fiefs 4", spoken[2]);
-            Assert.Equal("dey Tervagne, Clan Tier: 4, influence 610, members 7, fiefs 2, selected", spoken[3]);
-            Assert.StartsWith("Support dey Tervagne: ", spoken[4], StringComparison.Ordinal);
+            Assert.Equal("dey Meroc, ruling clan, influence 1650, members 9, fiefs 4", spoken[2]);
+            Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2, selected", spoken[3]);
+            Assert.Equal("dey Tervagne, Clan Tier: 4", spoken[4]);
+            Assert.StartsWith("Support dey Tervagne: ", spoken[5], StringComparison.Ordinal);
             Assert.Equal(new[] { "Support dey Tervagne", "Expel dey Tervagne" }, _kingdom.Clan.Pressed);
         }
 
@@ -297,15 +326,15 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Source();
 
             _kingdom.Clan.CanSupportCurrentClan = false;
-            Assert.True(source.IsDisabledAt(3));
-            Assert.Equal("Mercenaries cannot support other clans.", source.DisabledReasonAt!(3));
-            Assert.False(source.IsDisabledAt(4));
+            Assert.True(source.IsDisabledAt(4));
+            Assert.Equal("Mercenaries cannot support other clans.", source.DisabledReasonAt!(4));
+            Assert.False(source.IsDisabledAt(5));
 
             _kingdom.Clan.CanSupportCurrentClan = true;
             _kingdom.Clan.CanExpelCurrentClan = false;
-            Assert.False(source.IsDisabledAt(3));
-            Assert.True(source.IsDisabledAt(4));
-            Assert.Equal("You cannot expel a ruling clan.", source.DisabledReasonAt!(4));
+            Assert.False(source.IsDisabledAt(4));
+            Assert.True(source.IsDisabledAt(5));
+            Assert.Equal("You cannot expel a ruling clan.", source.DisabledReasonAt!(5));
         }
 
         /// <summary>
@@ -351,7 +380,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "Clans tab, 1 of 5",
                     "Leader: Derthert",
-                    "dey Meroc, ruling clan, Clan Tier: 6, influence 1650, members 9, fiefs 4, selected",
+                    "dey Meroc, ruling clan, influence 1650, members 9, fiefs 4, selected",
                     "Aucun clan choisi",
                     "Leave Kingdom",
                     "Change kingdom name",

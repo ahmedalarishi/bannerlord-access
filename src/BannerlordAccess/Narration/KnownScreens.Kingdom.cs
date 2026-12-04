@@ -88,6 +88,20 @@ namespace BannerlordAccess.Narration
             // A line to hear, with nothing to press: Space says so.
             PanelRow InfoRow(Func<string> text) => new PanelRow(text, refusal: () => NoActionHere);
 
+            // The title of the selected entry's panel: a stop for the heading key.
+            PanelRow PanelTitle(Func<string> text) => PanelRow.Heading(text, () => NoActionHere);
+
+            // The names a panel shows under a heading of the game's, as "Members: Derthert,
+            // Aldric"; no line where the list is empty.
+            void AddNames(List<PanelRow> rows, object tab, string labelProperty, string listPath, string nameProperty)
+            {
+                if (ReflectionAccess.ReadList(tab, listPath, log).Count > 0)
+                {
+                    rows.Add(InfoRow(() => Services.LabelValue.Join(
+                        Text(tab, labelProperty), ClanNames(tab, listPath, nameProperty, log))));
+                }
+            }
+
             // The selected entry's panel and its buttons, shown while the game holds an
             // entry as selected; in their place the screen's words, as "No Clan Selected"
             // (KingdomCategoryVM and the tabs' prefabs, read from the game's code and the
@@ -141,10 +155,10 @@ namespace BannerlordAccess.Narration
                                 parts.Add("mercenary");
                             }
 
-                            AddPart(parts, Text(item, "TierText"));
                             // The screen's columns, in their order: Influence, Members, Fiefs
                             // (ClanTuple, read from the screen's prefabs, v1.5.7). The gift
-                            // popup shows the same row and reads it alike.
+                            // popup shows the same row and reads it alike. The tier is the
+                            // panel's (Q42).
                             parts.Add($"influence {Int(item, "Influence")}");
                             parts.Add($"members {Int(item, "NumOfMembers")}");
                             parts.Add($"fiefs {Int(item, "NumOfFiefs")}");
@@ -160,6 +174,17 @@ namespace BannerlordAccess.Narration
 
                 AddSelectedPanel(rows, tab, () =>
                 {
+                    // The selected clan's panel, in the screen's order (ClansPanel, read from
+                    // the screen's prefab, v1.5.7): its name with its tier, its members and
+                    // its fiefs, then Support and Expel. The owner's answer to Q42.
+                    rows.Add(PanelTitle(() =>
+                    {
+                        var parts = new List<string> { Text(tab, "CurrentSelectedClan.Name") };
+                        AddPart(parts, Text(tab, "CurrentSelectedClan.TierText"));
+                        return Join(parts);
+                    }));
+                    AddNames(rows, tab, "MembersText", "CurrentSelectedClan.Members", "NameText");
+                    AddNames(rows, tab, "FiefsText", "CurrentSelectedClan.Fiefs", "FiefName");
                     rows.Add(new PanelRow(
                         text: () => $"{Text(tab, "SupportText")} {Text(tab, "CurrentSelectedClan.Name")}: "
                             + $"costs {Int(tab, "SupportCost")} influence. {Text(tab, "SupportActionExplanationText")}",
