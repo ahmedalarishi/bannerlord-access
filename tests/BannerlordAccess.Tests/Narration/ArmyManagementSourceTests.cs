@@ -19,6 +19,32 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeArmyManagement _army = new FakeArmyManagement();
 
         /// <summary>
+        /// The game's Enter does nothing while the army cannot be confirmed, and the screen shows
+        /// why on the greyed-out Done button: the screen's keys then add that reason, as the
+        /// election popup's do (ArmyManagementVM.ExecuteDone, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheKeysSayWhyEnterDoesNothing_WhileTheGameGreysOutDone()
+        {
+            const string keys = "Up and down browse parties. Space adds or removes the focused party. "
+                + "Enter confirms the army, Escape cancels.";
+            ScreenDescriptor descriptor = Descriptor();
+
+            Assert.Equal(keys, descriptor.DynamicAttachHint!(_army, Log));
+
+            _army.CanConfirm = false;
+            _army.DoneHint.HintText = "You don't have enough influence.";
+            Assert.Equal(keys + " You don't have enough influence.", descriptor.DynamicAttachHint!(_army, Log));
+        }
+
+        private static ScreenDescriptor Descriptor()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            return registry.Find(Screen)!;
+        }
+
+        /// <summary>
         /// A party that cannot join says the game's reason: the text its hover shows while the
         /// game finds it not eligible (ArmyManagementItemVM.ExecuteBeginHint, read from the game's
         /// code and the screen's prefab, v1.5.7).

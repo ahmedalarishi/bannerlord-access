@@ -892,6 +892,12 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeHint DisbandArmyHint { get; } = new FakeHint();
 
+        /// <summary>Whether the game's Done, on Enter, would create or change the army.</summary>
+        public bool CanConfirm { get; set; } = true;
+
+        /// <summary>Done's hover while the game greys it out: the game's reason.</summary>
+        public FakeHint DoneHint { get; } = new FakeHint();
+
         [OnlyInTheFake]
         public List<string> Pressed { get; } = new List<string>();
 

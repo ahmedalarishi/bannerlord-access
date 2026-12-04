@@ -845,8 +845,25 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Army management")
                 {
                     AnnounceProperties = new[] { "TitleText" },
-                    AttachHint = "Up and down browse parties. Space adds or removes the focused party. "
-                        + "Enter confirms the army, Escape cancels.",
+                    // The game's Enter does nothing while it greys out Done, and Done's
+                    // hover says why (ArmyManagementVM.ExecuteDone and UpdateCanConfirm,
+                    // read from the game's code, v1.5.7): the keys then add that reason,
+                    // as the election popup's do.
+                    DynamicAttachHint = (viewModel, log) =>
+                    {
+                        string hint = "Up and down browse parties. Space adds or removes the focused party. "
+                            + "Enter confirms the army, Escape cancels.";
+                        if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CanConfirm", log))
+                        {
+                            string? reason = ReflectionAccess.ReadPropertyAsText(viewModel, "DoneHint.HintText", log);
+                            if (reason != null)
+                            {
+                                hint += $" {reason}";
+                            }
+                        }
+
+                        return hint;
+                    },
                     CustomListSource = CreateArmyManagementSource,
                     SuppressEnterActivation = true,
                     AnnounceCurrentAfterActivate = true,
