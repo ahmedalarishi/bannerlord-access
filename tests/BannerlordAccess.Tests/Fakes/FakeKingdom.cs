@@ -1033,9 +1033,10 @@ namespace BannerlordAccess.Tests.Fakes
     }
 
     /// <summary>
-    /// An option of a decision: its name and description, its chance, its sponsor, and what
-    /// each of the three strengths of support costs. Choosing a strength sets the weight, as the
-    /// game's buttons do (read from the game's code, v1.5.7).
+    /// An option of a decision: its name and description, its chance, its sponsor with the
+    /// picture of the weight the sponsor puts behind it, its other supporters, and what each of
+    /// the three strengths of support costs. Choosing a strength sets the weight, as the game's
+    /// buttons do (read from the game's code, v1.5.7).
     /// </summary>
     [StandsFor(KingdomTypes.Management + "Decisions.DecisionOptionVM")]
     internal sealed class FakeDecisionOption
@@ -1052,6 +1053,10 @@ namespace BannerlordAccess.Tests.Fakes
         public string WinPercentageStr { get; set; } = string.Empty;
 
         public FakeHeroVM? Sponsor { get; set; }
+
+        public string SponsorWeightImagePath { get; set; } = string.Empty;
+
+        public List<FakeDecisionSupporter> SupportersOfThisOption { get; } = new List<FakeDecisionSupporter>();
 
         public bool IsSelected { get; set; }
 
@@ -1081,6 +1086,36 @@ namespace BannerlordAccess.Tests.Fakes
         public void ExecuteSelection() => Selections++;
 
         public void OnSupportStrengthChange(int index) => CurrentSupportWeight = FakeSupportWeight.SlightlyFavor + index;
+    }
+
+    /// <summary>
+    /// A supporter of an option, as the option's card shows one: a portrait, with the picture of
+    /// the weight the supporter puts behind the option (read from the game's code, v1.5.7).
+    /// </summary>
+    [StandsFor(KingdomTypes.Management + "Decisions.DecisionSupporterVM")]
+    internal sealed class FakeDecisionSupporter
+    {
+        public FakeDecisionSupporter(string name, int weight)
+            : this(name, Weight(weight))
+        {
+        }
+
+        public FakeDecisionSupporter(string name, string supportWeightImagePath)
+        {
+            Name = name;
+            SupportWeightImagePath = supportWeightImagePath;
+        }
+
+        public string Name { get; }
+
+        public string SupportWeightImagePath { get; }
+
+        /// <summary>
+        /// The game's picture of a weight: 1 for slightly favor, 2 for strongly favor, 3 for
+        /// fully push (DecisionSupporterVM.GetSupporterWeightImagePath, v1.5.7).
+        /// </summary>
+        [OnlyInTheFake]
+        public static string Weight(int weight) => $"SPKingdom\\voter_strength{weight}";
     }
 
     /// <summary>The ruler's popup for giving a fief away: the kingdom's clans, one of them chosen.</summary>

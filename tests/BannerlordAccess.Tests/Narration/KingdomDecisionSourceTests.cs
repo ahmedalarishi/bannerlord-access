@@ -11,11 +11,10 @@ namespace BannerlordAccess.Tests.Narration
     /// focused option, Left and Right set how strongly a supporter backs it, and the game's own
     /// Enter ends the vote once the game allows it (GauntletKingdomScreen, read from the game's
     /// code, v1.5.7). Round 116, step 4 of the plan: every row is pinned over fakes that stand for
-    /// the game's own view models. The popup has not been in the field yet: X2 of
-    /// docs/FIELD-TESTS-SPECIAL.md waits for a kingdom. Q42 of docs/OPEN-QUESTIONS.md holds the supporters
-    /// the screen shows under each option, which the mod leaves out; Q43 the mod's words "win
-    /// chance", "sponsor" and the three strengths, where the screen shows a percentage, a portrait
-    /// and three buttons with their costs.
+    /// the game's own view models. The popup has not been in the field yet: X20 of
+    /// docs/FIELD-TESTS-SPECIAL.md waits for a kingdom. The owner kept the mod's words "win chance",
+    /// "sponsor" and the three strengths, where the screen shows a percentage, a portrait, and
+    /// three buttons with their costs: Q43, which docs/DECISIONS.md holds.
     /// </summary>
     public class KingdomDecisionSourceTests : ScreenBuilderTests
     {
@@ -77,6 +76,49 @@ namespace BannerlordAccess.Tests.Narration
                     "Abstain",
                 },
                 Spoken(Source()));
+        }
+
+        /// <summary>
+        /// An option's card shows, beside the sponsor's portrait, the picture of the weight the
+        /// sponsor puts behind it, then the other clans' leaders who back it, each a portrait with
+        /// its own weight's picture (KingdomDecisionOptionItem and DecisionOptionVM, read from the
+        /// screen's prefab and the game's code, v1.5.7). The row reads them after the sponsor,
+        /// each weight in the words of the three strengths. The owner's answer to Q42.
+        /// </summary>
+        [Fact]
+        public void EachOptionReadsItsSupporters_EachWithItsWeight()
+        {
+            FakeDecisionOption war = Option("Declare War", "62%", "Derthert");
+            war.SponsorWeightImagePath = FakeDecisionSupporter.Weight(3);
+            war.SupportersOfThisOption.Add(new FakeDecisionSupporter("Aldric", 1));
+            war.SupportersOfThisOption.Add(new FakeDecisionSupporter("Polmarc", 2));
+            Option("Stay at Peace", "38%").SupportersOfThisOption.Add(new FakeDecisionSupporter("Caladog", 3));
+
+            Assert.Equal(
+                new[]
+                {
+                    "Declare War, win chance 62%, sponsor Derthert fully pushes, Aldric slightly favors, Polmarc strongly favors",
+                    "Stay at Peace, win chance 38%, Caladog fully pushes",
+                },
+                Spoken(Source()));
+        }
+
+        /// <summary>
+        /// A weight's picture the mod does not know, as after a game update, leaves the
+        /// supporter's name alone, and the log says so once, however often the row is read.
+        /// </summary>
+        [Fact]
+        public void AWeightsPictureTheModDoesNotKnow_LeavesTheNameAlone_AndIsLoggedOnce()
+        {
+            Option("Declare War", "62%").SupportersOfThisOption.Add(
+                new FakeDecisionSupporter("Aldric", FakeDecisionSupporter.Weight(4)));
+            ListSource source = Source();
+
+            Assert.Equal("Declare War, win chance 62%, Aldric", Spoken(source)[0]);
+            Assert.Equal("Declare War, win chance 62%, Aldric", Spoken(source)[0]);
+            Assert.Equal(
+                new[] { "An election supporter's weight has a picture the mod does not know: SPKingdom\\voter_strength4." },
+                TakeWarnings());
         }
 
         /// <summary>

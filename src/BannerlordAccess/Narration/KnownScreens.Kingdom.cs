@@ -754,6 +754,11 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private static readonly string[] DecisionStrengthNames = { "Slightly favor", "Strongly favor", "Fully push" };
 
+        // The same three strengths, said of someone who backs an election's option: the pictures
+        // voter_strength1 to 3 beside a portrait on the option's card (DecisionSupporterVM, read
+        // from the game's code, v1.5.7).
+        private static readonly string[] SupporterWeightWords = { "slightly favors", "strongly favors", "fully pushes" };
+
         /// <summary>
         /// The kingdom decision (election) popup: options with win chances and influence
         /// costs; Space votes for the focused option through the game's own
@@ -766,6 +771,28 @@ namespace BannerlordAccess.Narration
         {
             string Text(object? target, string property) =>
                 ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
+
+            // Someone who backs an option, with the weight the picture beside the portrait shows,
+            // in the words of the three strengths. A picture the mod does not know, as after a
+            // game update, leaves the name alone, and the log says so once.
+            string Supporting(string who, string weightPicture)
+            {
+                if (weightPicture.Length == 0)
+                {
+                    return who;
+                }
+
+                for (int weight = 0; weight < SupporterWeightWords.Length; weight++)
+                {
+                    if (weightPicture.EndsWith($"voter_strength{weight + 1}", StringComparison.Ordinal))
+                    {
+                        return $"{who} {SupporterWeightWords[weight]}";
+                    }
+                }
+
+                log.WarnOnce($"An election supporter's weight has a picture the mod does not know: {weightPicture}.");
+                return who;
+            }
 
             string? AdjustStrength(object option, int direction)
             {
@@ -833,10 +860,24 @@ namespace BannerlordAccess.Narration
                                 parts.Add($"win chance {win}");
                             }
 
+                            // The sponsor, then the other clans' leaders who back the option,
+                            // each with the weight they put behind it, as the option's card shows
+                            // them (KingdomDecisionOptionItem and DecisionOptionVM, read from the
+                            // screen's prefab and the game's code, v1.5.7). The owner's answer
+                            // to Q42.
                             string sponsor = Text(item, "Sponsor.NameText");
                             if (sponsor.Length > 0)
                             {
-                                parts.Add($"sponsor {sponsor}");
+                                parts.Add(Supporting($"sponsor {sponsor}", Text(item, "SponsorWeightImagePath")));
+                            }
+
+                            foreach (object supporter in ReflectionAccess.ReadList(item, "SupportersOfThisOption", log))
+                            {
+                                string name = Text(supporter, "Name");
+                                if (name.Length > 0)
+                                {
+                                    parts.Add(Supporting(name, Text(supporter, "SupportWeightImagePath")));
+                                }
                             }
 
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))

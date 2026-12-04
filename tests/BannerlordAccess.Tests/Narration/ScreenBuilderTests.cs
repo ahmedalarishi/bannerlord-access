@@ -38,6 +38,20 @@ namespace BannerlordAccess.Tests.Narration
         protected static RowMarks[] Marks(ListSource source) =>
             Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
 
+        /// <summary>
+        /// The warnings the builder wrote so far, taken out of the log, for a test whose case is
+        /// one the builder has to warn about. A warning left in the log still fails the test.
+        /// </summary>
+        protected string[] TakeWarnings()
+        {
+            string[] warnings = _sink.Entries
+                .Where(entry => entry.Level == LogLevel.Warning)
+                .Select(entry => entry.Message)
+                .ToArray();
+            _sink.Entries.RemoveAll(entry => entry.Level == LogLevel.Warning);
+            return warnings;
+        }
+
         public void Dispose()
         {
             Problems.AssertNone(_sink.Entries
