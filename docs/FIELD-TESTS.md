@@ -117,6 +117,13 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **P17.** Clan screen, a town's or a castle's panel. Expect each stat's change in brackets, as in "Loyalty: 54 (-1)". [117]
 - **P18.** The appearance screen, V on the map. Expect it to open with "Character Customization". At the end of a category: "Randomize", "Randomize All", "Reset", "Reset All", "Undo", "Redo", "Change Clothing". Space on Reset asks first, with Yes and No. [117]
 - **P19.** The appearance screen, V on the map, each category. Expect: Body starts with "Skin Color", without Gender, and its Voice comes before the sliders; Face starts with "Skin Type"; Eyes with "Eyebrow Type"; Mouth with "Teeth Type"; Hair with its color, then the styles; the last category reads "Markings, 7 of 7", then its color and its styles. No "Flip Hair" anywhere. [117]
+- **P20.** Clan screen, L on the map. Expect the income part in the screen's order: Workshops, Alleys, then Supporters. A town or castle with a governor names the governor on its row, as in "Galend, Governor: Ira, +310". [117]
+- **P21.** Clan screen, Right on a party. Expect: its name and size, the troop types, the roles, the switches, the wage and its limit, then Change leader. No line of the party's heroes. A party whose only hero is its leader has no role rows. [117]
+- **P22.** Clan screen, a party's role row. Expect the holder alone, as in "Scout: Ellea", with no effects after it. The candidates' cards still read theirs. [117]
+- **P23.** Clan screen, Right on a town or castle. Expect: its stats, its profit, the notables, the members and Send members, the villages, then "Governor:" with a name or "No Governor", and the governor button last. [117]
+- **P24.** Clan screen, Right on a workshop. Expect "Manage Workshop" right after its name. After the warehouse rows: "Inputs: Grain, warehouse 12", and the outputs the same way. [117]
+- **P25.** Clan screen, Right on a supporter group. Expect its title first, as in "Influential Supporters (2)". [117]
+- **P26.** Clan screen, a town whose loyalty is low enough for rebellion, or a halted workshop. Expect "warning" after the value, as in "Loyalty: 22 (-1), warning" or "Status: Halted, warning". [117]
 
 ## What needs something special first
 

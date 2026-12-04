@@ -929,11 +929,12 @@ which part of the screen you are in:
   or "Parties (1/2)" — empty sections included, so you always know what exists and
   your capacity. Members holds Family and Companions; Parties holds Parties,
   Caravans, and Garrisons; Fiefs holds Fiefs and Castles; Income holds Workshops,
-  Supporters, and Alleys.
+  Alleys, and Supporters.
 
 Each entry reads what the game's list shows for it: a family member or companion
 their name and what they are doing ("Gudra, In your party"), a party its size and
-whereabouts, a fief its profit, a workshop or alley its location and income, a
+whereabouts, a fief its governor where it has one and its profit
+("Galend, Governor: Ira, +310"), a workshop or alley its location and income, a
 supporter group its influence. Since version 1.5.7 you are listed in the Family
 section yourself. At the end of the Parties part, a "Create New Party" row opens the
 game's list of companions who could lead a new party.
@@ -948,15 +949,24 @@ panel of the entry you are on, and Left to come back to the same entry. In a pan
   when the map can show them, Change name for family members), then their traits
   with what each does and all their skills.
 - A party, caravan, or garrison: its name and size, its troop types ("Infantry 8,
-  Ranged 3, Cavalry 1, Horse archers 0"), its heroes, the role rows, the wage, the
-  switches, and Change leader.
-- A town or castle: its governor, its stats with their change as the screen writes
-  it ("Loyalty: 54 (-1)"), its profit lines, its villages, notables and the clan members
-  there, then Send members and Assign or Change governor.
-- A workshop: its stats, inputs and outputs, the warehouse switch, the share of its
-  output it stores, the warehouse's capacity, and Manage workshop.
-- An alley: its stats and Manage alley. A supporter group: its influence bonus and
-  its members.
+  Ranged 3, Cavalry 1, Horse archers 0"), the role rows, the switches, the wage with
+  its limit, and Change leader. The screen shows the roles only while the party has
+  a hero besides its leader, and so does the panel.
+- A town or castle: its stats with their change as the screen writes it
+  ("Loyalty: 54 (-1)"), its profit lines, the notables, the clan members there
+  with Send members, its villages, then its governor ("Governor: Ira", or
+  "Governor: No Governor") and Assign or Change governor.
+- A workshop: Manage Workshop right after its name, then its stats, the warehouse
+  switch, the share of its output it stores, the warehouse's capacity, and last its
+  inputs and its outputs, each with how many the warehouse holds
+  ("Inputs: Grain, warehouse 12").
+- An alley: its stats and Manage alley. A supporter group: its title as the screen
+  heads it ("Influential Supporters (2)"), its influence bonus and its members.
+
+A value the screen draws in its warning colour says so after it:
+"Loyalty: 22 (-1), warning". The game marks a town's loyalty low enough for
+rebellion, a workshop that has halted, and a workshop whose capital has fallen so
+low that your treasury pays its expenses.
 
 Switches read "on" or "off"; Space flips them and says the new state. A party's
 switches are the game's: allow joining other armies, allow raiding villages, allow
@@ -970,10 +980,11 @@ it greys out that party's switches and its wage limit. They then read as disable
 with the game's reason. Space changes nothing, and on the wage limit Left and Right
 say the reason.
 
-Role rows (quartermaster, scout, engineer, and surgeon) read as "Scout: Ellea" with
-the role's current effects. A role no one holds is covered by the party leader, and
-reads that way: "Surgeon: not assigned, Polmarc by default". Press Space on a role
-row to open the game's list of candidates for it. Each candidate reads their relevant
+Role rows (quartermaster, scout, engineer, and surgeon) read their holder, as in
+"Scout: Ellea". As on the screen, a role's effects are read on the candidates' cards.
+A role no one holds is covered by the party leader, and reads that way:
+"Surgeon: not assigned, Polmarc by default". Press Space on a role row to open the
+game's list of candidates for it. Each candidate reads their relevant
 skill and what they would do in the role, for example "Gudra, Medicine 62. Effects:
 +6% healing rate. Perks: No perks"; "No Assignee" clears the role. Space selects,
 Enter assigns and says so, for example "Gudra the Shieldmaiden assigned as Scout.",
