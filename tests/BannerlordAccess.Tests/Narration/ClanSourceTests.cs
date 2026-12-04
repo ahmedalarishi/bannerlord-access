@@ -96,7 +96,7 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsInArmy { get; set; }
 
-            public string InArmyText { get; set; } = "In Army";
+            public string InArmyText { get; set; } = string.Empty;
 
             public bool IsDisbanding { get; set; }
 
@@ -1770,7 +1770,10 @@ namespace BannerlordAccess.Tests.Narration
         {
             var (clan, main, other, _, _) = PartyClan();
             main.IsInArmy = true;
+            main.InArmyText = "In Army";
             main.AreNavalControlsVisible = true;
+            other.HeroMembers.Add(new FakePartyMember { Name = "Gudra" });
+            other.Roles.Add(new FakeRole(other, "Quartermaster") { EffectiveOwner = new FakePartyMember { Name = "Gudra" } });
             other.IsDisbanding = true;
             other.DisbandingText = "Disbanding";
             other.IsMembersAndRolesVisible = false;
