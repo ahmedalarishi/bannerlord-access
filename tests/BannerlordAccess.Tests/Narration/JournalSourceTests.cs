@@ -47,6 +47,8 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsCompleted { get; set; }
 
+            public bool IsCompletedSuccessfully { get; set; }
+
             public bool IsRemainingDaysHidden { get; set; }
 
             public List<object> Stages { get; } = new List<object>();
@@ -122,7 +124,7 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// Three active quests, one of them with three log entries and one whose time the screen
-        /// hides, and two old ones.
+        /// hides, and two old ones, one that succeeded and one that failed.
         /// </summary>
         private static (FakeJournal Journal, FakeQuest Poachers) Journal()
         {
@@ -138,8 +140,13 @@ namespace BannerlordAccess.Tests.Narration
             // Where the screen hides the time, the game still writes one, such as "0 day".
             journal.ActiveQuestsList.Add(new FakeQuest("Rebuild the Mill", "0 day") { IsRemainingDaysHidden = true });
 
-            // The game hides the time of every ended quest.
-            journal.OldQuestsList.Add(new FakeQuest("Deliver Grain") { IsCompleted = true, IsRemainingDaysHidden = true });
+            // The game hides the time of every ended quest. One succeeded, one failed.
+            journal.OldQuestsList.Add(new FakeQuest("Deliver Grain")
+            {
+                IsCompleted = true,
+                IsCompletedSuccessfully = true,
+                IsRemainingDaysHidden = true,
+            });
             journal.OldQuestsList.Add(new FakeQuest("Escort the Caravan") { IsCompleted = true, IsRemainingDaysHidden = true });
             return (journal, poachers);
         }
@@ -179,9 +186,9 @@ namespace BannerlordAccess.Tests.Narration
                     // Q24: no time where the screen hides it, though the game writes one.
                     "Rebuild the Mill",
 
-                    // Q25: the game's "completed" means ended, and a failed quest says it too.
-                    "Old quests: Deliver Grain, completed",
-                    "Escort the Caravan, completed",
+                    // Q25: the screen marks an ended quest with a check mark or a failed mark.
+                    "Old quests: Deliver Grain, succeeded",
+                    "Escort the Caravan, failed",
                 },
                 Rows(source));
         }

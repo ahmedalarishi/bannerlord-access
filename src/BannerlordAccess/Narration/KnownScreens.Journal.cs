@@ -83,9 +83,14 @@ namespace BannerlordAccess.Narration
                     parts.Add("tracked");
                 }
 
+                // An ended quest shows a check mark where it succeeded and a failed mark where
+                // it did not; the game's "completed" means only that it ended (QuestItemVM and
+                // QuestsScreen, read from the game's code and prefab, v1.5.7).
                 if (ReflectionAccess.ReadProperty<bool>(entry.Quest, "IsCompleted", log))
                 {
-                    parts.Add("completed");
+                    parts.Add(ReflectionAccess.ReadProperty<bool>(entry.Quest, "IsCompletedSuccessfully", log)
+                        ? "succeeded"
+                        : "failed");
                 }
 
                 string text = string.Join(", ", parts);
