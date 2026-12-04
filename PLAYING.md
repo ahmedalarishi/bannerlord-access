@@ -274,37 +274,31 @@ choices. The world seed can be randomized but not typed in yet.
 
 ## The appearance screen
 
-Press V on the campaign map, or reach the appearance stage of character creation —
-both are the same screen with the same keys.
+Press V on the campaign map, or reach the appearance stage of character creation. Both are the same screen with the same keys. It opens with its title, "Character Customization".
 
-The first row is the category row: it reads where you are, for example "Body, 1 of 7",
-and Left and Right on it switch between Body, Face, Eyes, Nose, Mouth, Hair, and
-Tattoo. Tab and Shift plus Tab switch categories from anywhere.
+The first row is the category row: it reads where you are, for example "Body, 1 of 7", and Left and Right on it switch between Body, Face, Eyes, Nose, Mouth, Hair, and Markings. Tab and Shift plus Tab switch categories from anywhere.
 
-Below it, the active category's rows:
+Below it come the category's rows, in the order the screen shows them:
 
-- Gender (on Body): Left or Right toggles male and female where the game allows it.
-- Colors (skin, hair, tattoo): Left and Right move through the palette, and every
-  color is named from its actual value: "Hair color: auburn, 5 of 20", black, brown,
-  blonde, gray, red, and so on. Works with any culture's palette. Palettes contain
-  many near-identical shades, so repeats are told apart as "black, shade 2 of 4".
-- Sliders: each reads its own name and value both ways, "Nose width: 40 percent,
-  medium". Left and Right adjust; changes apply immediately. Eye color is the one
-  exception: the game implements it as a nameless color gradient with no swatches
-  anywhere in its data, so it honestly reads as a percent position along that
-  gradient.
-- Pickers (voice type, teeth, eyebrows): "option 2 of 5" with Left and Right; on the
-  voice row, Space plays the current voice sample. The separate Voice pitch slider is
-  a true percentage.
-- Styles (hair, beard, tattoo): the game gives them no names, so they read as honest
-  positions, "Hair style: 3 of 12"; Left and Right try the previous or next style.
-- Flip hair: a toggle.
+- Body: Gender, then Race where the game lets you choose one, Skin Color, Voice, and the sliders. Gender is there in character creation only: on the map the game does not let it change, and the screen hides it.
+- Face: Skin Type, then the sliders.
+- Eyes: Eyebrow Type, then the sliders.
+- Nose: the sliders.
+- Mouth: Teeth Type, then the sliders.
+- Hair: Hair color, Hair style, and Beard style, which the screen shows for a male figure only.
+- Markings: Tattoo color, then Tattoo style.
 
-At the end of every category: Undo, Redo, Randomize this category, Randomize
-everything, Reset this category, Reset everything — Space presses them.
+How the rows work:
 
-Enter confirms and closes (or continues to the next stage during character creation);
-Escape cancels (or goes back a stage).
+- Gender: Left or Right toggles male and female.
+- Colors (skin, hair, tattoo): Left and Right move through the palette, and every color is named from its actual value: "Hair color: auburn, 5 of 20", black, brown, blonde, gray, red, and so on. Works with any culture's palette. Palettes contain many near-identical shades, so repeats are told apart as "black, shade 2 of 4".
+- Sliders: each reads its own name and value both ways, "Nose Width: 40 percent, medium". Left and Right adjust; changes apply immediately. Eye color is the one exception: the game implements it as a nameless color gradient with no swatches anywhere in its data, so it honestly reads as a percent position along that gradient.
+- Pickers (Voice, Skin Type, Eyebrow Type, Teeth Type): "option 2 of 5" with Left and Right. On the Voice row, Space plays the current voice sample. The separate Voice Pitch slider is a true percentage.
+- Styles (hair, beard, tattoo): the game gives them no names, so they read as honest positions, "Hair style: 3 of 12"; Left and Right try the previous or next style.
+
+At the end of every category come the screen's buttons, in its order: Randomize, Randomize All, Reset, Reset All, Undo, Redo, and Change Clothing. Space presses them. Randomize and Reset act on the category you are in, Randomize All and Reset All on every category, and the two resets ask first, with Yes and No. The screen shows Randomize All and Reset All only where every category is open: a barber opens Hair alone. Change Clothing dresses the figure, and takes the clothes off again.
+
+Enter confirms and closes (or continues to the next stage during character creation); Escape cancels (or goes back a stage).
 
 ## Missions: moving through the 3D world
 

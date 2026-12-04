@@ -21,6 +21,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **A4.** Sandbox from the main menu opens the campaign start screen. Space on a start, then Enter. On the advanced options: Left and Right, Space on Fast Mode and on the seed, Period on an option and on a group's name, Escape back a stage. [88]
 - **A5.** Type a name with the letter h in it: a save name, a clan name, the encyclopedia search. Expect: the letter echoed, and nothing else spoken. [95]
 - **A6.** Saved Games. Expect each campaign by its heading alone, such as "Campaign 1". Right on it: each save reads its hero after its name, as in "saveauto2, Polmarc, Level: 11, Day: 38". [117]
+- **A7.** A new campaign, at the appearance stage of character creation. Expect Body to start with "Gender". Change it to female: Hair then has no "Beard style". [117]
 
 ## The campaign map
 
@@ -63,6 +64,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **S16.** Choose a chair with Apostrophe, walk away, press F. Expect: "Chair is no longer in reach." [87]
 - **S17.** F beside a seat someone sits on. Expect: "The seat is taken." A seat someone is walking to reads ", reserved". [79]
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
+- **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
 
 ## In a tavern, at the board
 
@@ -113,6 +115,8 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **P15.** Character sheet: the keys end "Enter saves and closes, Escape cancels." Spend a point, then press R. Expect: the point stays spent, as R is not the game's reset. [116]
 - **P16.** The quest journal, J on the map. Expect an old quest to end "succeeded" or "failed", and no time on a quest whose screen row shows none. Right on a quest with a task: its entry ends with the task and its progress, as in "Poachers defeated 2/5". [117]
 - **P17.** Clan screen, a town's or a castle's panel. Expect each stat's change in brackets, as in "Loyalty: 54 (-1)". [117]
+- **P18.** The appearance screen, V on the map. Expect it to open with "Character Customization". At the end of a category: "Randomize", "Randomize All", "Reset", "Reset All", "Undo", "Redo", "Change Clothing". Space on Reset asks first, with Yes and No. [117]
+- **P19.** The appearance screen, V on the map, each category. Expect: Body starts with "Skin Color", without Gender, and its Voice comes before the sliders; Face starts with "Skin Type"; Eyes with "Eyebrow Type"; Mouth with "Teeth Type"; Hair with its color, then the styles; the last category reads "Markings, 7 of 7", then its color and its styles. No "Flip Hair" anywhere. [117]
 
 ## What needs something special first
 
