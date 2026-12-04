@@ -89,7 +89,9 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 
 ### Tools, releases, updates
 
-- Anything private in a file, a commit or a built program: `tools/privacy-scan.ps1`, described in `docs/BUILDING.md`. A new kind of private thing is one rule in `tools/PrivacyScan/Core/RuleCatalog.cs`, with a planted sample in its tests.
+- Anything private in a file, a commit or a built program: `tools/privacy-scan.ps1`, described in `docs/BUILDING.md`. A new kind of private thing is one rule in `tools/PrivacyScan/Core/RuleCatalog.cs`, with a planted sample in its tests and its shortest finding in `RuleLengthTests`.
+- A push refused before it was sent: `tools/hooks/pre-push` ran the scan over what the push would send, and the scan said what it found.
 - A library added to what a release carries, or taken out of it: `libs/<name>/x64` is what the deploy and package scripts copy; `THIRD-PARTY-NOTICES.md` names each file there with its license; `BundledLibrariesTests` fails when the two disagree.
-- A field report: the game log in `Modules\BannerlordAccess\Logs` inside the game's folder. Every spoken line and every activation is in it.
+- A field report: the game log in `Modules\BannerlordAccess\Logs` inside the game's folder. Every spoken line and every activation is in it. Its line "Build:" is made by `Services/BuildName.cs`, a "Slow key press:" line by `Services/KeyPressCost.cs`, measured in `Hooks/KeyPressTiming.cs`.
+- The setup program refuses or doubts a download: `src/BannerlordAccess.Setup/Core/DownloadCheck.cs`, with the checksums the release feed carries.
 - A game update: `docs/BUILDING.md`, "After a game update".
