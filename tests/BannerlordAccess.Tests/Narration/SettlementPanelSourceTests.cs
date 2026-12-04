@@ -302,6 +302,17 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void Space_on_a_number_says_there_is_no_action()
+        {
+            (FakePanel panel, _) = Town();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            // Right reads a number's breakdown; Space does nothing there, and says so.
+            Assert.All(Enumerable.Range(1, 7), index => Assert.Equal("No action here.", source.ActivationRefusalAt!(index)));
+            Assert.Null(source.ActivationRefusalAt!(8));
+        }
+
+        [Fact]
         public void A_village_reads_its_hearths_and_militia_and_leaves_out_what_it_lacks()
         {
             var village = new FakePanel

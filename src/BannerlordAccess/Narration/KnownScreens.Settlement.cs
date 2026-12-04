@@ -86,7 +86,8 @@ namespace BannerlordAccess.Narration
 
                         object? hint = ReflectionAccess.ReadProperty<object>(viewModel, hintProperty, log);
                         return TooltipReader.ReadBasicTooltip(hint, log) ?? "No details.";
-                    }));
+                    },
+                    refusal: () => NoActionHere));
             }
 
             string PersonText(object person)
