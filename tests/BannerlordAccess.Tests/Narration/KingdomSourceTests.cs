@@ -1,3 +1,4 @@
+using System;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -45,6 +46,23 @@ namespace BannerlordAccess.Tests.Narration
                     "Change kingdom name",
                 },
                 Spoken(Source()));
+        }
+
+        /// <summary>
+        /// The leave or abdicate button, when the game has disabled it, says the game's reason:
+        /// the text its hover shows (KingdomManagementVM.KingdomActionHint, a tooltip built from a
+        /// text delegate, read from the game's code and the screen's prefab, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheLeaveButtonSaysTheGamesReasonWhenItIsDisabled()
+        {
+            _kingdom.IsKingdomActionEnabled = false;
+            _kingdom.KingdomActionHint = new FakeBasicTooltip(() => "You can't leave the kingdom while in an army");
+            ListSource source = Source();
+            int leave = Array.IndexOf(Spoken(source), "Leave Kingdom");
+
+            Assert.True(source.IsDisabledAt(leave));
+            Assert.Equal("You can't leave the kingdom while in an army", source.DisabledReasonAt!(leave));
         }
 
         private ListSource Source()

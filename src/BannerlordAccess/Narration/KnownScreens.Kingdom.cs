@@ -458,9 +458,10 @@ namespace BannerlordAccess.Narration
                 }
 
                 // Leave kingdom / abdicate (the game's own flows end in narrated
-                // inquiries). Its disabled tooltip is a delegate-only
-                // BasicTooltipViewModel — nothing readable exists, so the row goes
-                // plain ", disabled" (same class as character-stat hints, round 44).
+                // inquiries). When disabled, the button's hover shows the game's
+                // reasons: KingdomActionHint is a tooltip built from a text delegate,
+                // which the tooltip reader calls as the hover does (read from the
+                // game's code and the screen's prefab, v1.5.7).
                 string kingdomAction = Text(viewModel, "KingdomActionText");
                 if (kingdomAction.Length > 0)
                 {
@@ -469,7 +470,9 @@ namespace BannerlordAccess.Narration
                         activate: () => ReflectionAccess.InvokeParameterlessMethod(
                             viewModel, "ExecuteKingdomAction", log),
                         disabled: () => !ReflectionAccess.ReadProperty<bool>(
-                            viewModel, "IsKingdomActionEnabled", log)));
+                            viewModel, "IsKingdomActionEnabled", log),
+                        disabledReason: () => TooltipReader.ReadBasicTooltip(
+                            ReflectionAccess.ReadProperty<object>(viewModel, "KingdomActionHint", log), log)));
                 }
 
                 // Wording matches the game's own str_change_kingdom_name inquiry title;

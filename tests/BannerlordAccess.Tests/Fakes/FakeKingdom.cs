@@ -48,6 +48,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool IsKingdomActionEnabled { get; set; } = true;
 
+        /// <summary>The leave or abdicate button's hover: the game's reasons it is disabled, one to a line, or nothing.</summary>
+        public FakeBasicTooltip KingdomActionHint { get; set; } = new FakeBasicTooltip(() => string.Empty);
+
         public bool PlayerCanChangeKingdomName { get; set; }
 
         public FakeHint ChangeKingdomNameHint { get; } = new FakeHint("Only the ruler of the kingdom can change its name.");
