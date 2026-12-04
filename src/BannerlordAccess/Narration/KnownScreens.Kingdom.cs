@@ -215,8 +215,11 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                // The sighted panel shows ONE list at a time: active policies normally,
-                // proposable ones in propose mode (ExecuteSwitchMode toggles).
+                // One list at a time: the active policies, as the game's view model
+                // starts, or the policies you could propose, after the game's own
+                // ExecuteSwitchMode (KingdomPoliciesVM, read from the game's code, v1.5.7).
+                // The screen shows both lists, each under its heading: Q39 of
+                // docs/OPEN-QUESTIONS.md asks.
                 bool proposeMode = ReflectionAccess.ReadProperty<bool>(tab, "IsInProposeMode", log);
                 string countText = Text(tab, proposeMode ? "NumOfOtherPoliciesText" : "NumOfActivePoliciesText");
                 rows.Add(PanelRow.Heading(() => $"{Text(tab, "CurrentActiveModeText")} {countText}".Trim()));

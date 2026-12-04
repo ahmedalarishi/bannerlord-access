@@ -1029,12 +1029,13 @@ What each category holds:
   away when you own it and rule the kingdom, with the game's reason when it is
   unavailable. Giving a fief opens a popup listing your clans; browsing selects
   the receiver, Enter gives it, Escape cancels.
-- Policies: the tab starts on the policies you could propose, as the game's does,
-  under "Other Policies" with their count, each read with its description and
-  effects. The proposal row proposes the selected policy, with its cost, its
-  likelihood, and the game's line "Consider enacting this policy". The row after
-  it, "Disavow a Policy", switches to the active policies, where the proposal row
-  reads "Consider abolishing this policy" and "Propose New Policy" leads back.
+- Policies: the tab starts on the active policies, as the game's does, under
+  "Active Policies" with their count, each read with its description and effects.
+  The proposal row proposes the selected policy, with its cost, its likelihood,
+  and the game's line, "Consider abolishing this policy" for an active one. The
+  row after it, "Propose New Policy", switches to the policies you could propose,
+  where the line reads "Consider enacting this policy" and "Disavow a Policy"
+  leads back.
 - Armies: every army with its leader, men, parties, location, cohesion, and what
   it is doing, in the order of the screen's columns: "Derthert's Army, leader
   Derthert, 450 men, 4 parties, Near Pravend, cohesion 80, Besieging Sargot". Your

@@ -313,8 +313,9 @@ namespace BannerlordAccess.Tests.Fakes
 
     /// <summary>
     /// The Policies tab. The game keeps two lists, the active policies and the others. Its
-    /// constructor switches the mode once, so the tab starts in propose mode, on the other
-    /// policies; a switch goes back and forth (read from the game's code, v1.5.7).
+    /// mode starts in propose mode and its constructor switches it once, so the tab starts on
+    /// the active policies; a switch goes back and forth (KingdomPoliciesVM, read from the
+    /// game's code, v1.5.7).
     /// </summary>
     [StandsFor(KingdomTypes.Management + "Policies.KingdomPoliciesVM")]
     internal sealed class FakeKingdomPolicies : FakeKingdomTab
@@ -330,7 +331,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeKingdomPolicy? CurrentSelectedPolicy { get; set; }
 
-        public bool IsInProposeMode { get; set; }
+        /// <summary>True before the constructor's switch, as the game's field starts.</summary>
+        public bool IsInProposeMode { get; set; } = true;
 
         public string ActivePoliciesText { get; set; } = "Active Policies";
 
