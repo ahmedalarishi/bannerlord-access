@@ -71,6 +71,17 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - "Hostile" is the name of the category of enemies, and it leads the list. [105]
 - The path beacon is the tick ahead and to the sides, and the knock behind. [109]
 - The board game says a move once. [94]
+- The quest journal follows its screen: no time where the screen hides it; succeeded or failed for an ended quest; a log entry's task with its progress; on the saved games screen, the group's heading and the hero beside the selected save. [117]
+- No redesign of the quest journal: the idea of Q22 is no longer wanted. [117]
+- The settlement panel follows its screen: the parties after the people; the name first, then the numbers in the screen's order; the game's words for hearths, crime and a daily change, on the clan's fief panel too. [117]
+- The settlement panel's issue rows give way to each person's quests on their own row, once the game's behavior is verified and the proposal weighed again. [117]
+- The appearance screen follows its screen: the game's words, and the mod's names only where the screen has none; Skin Type and Change Clothing read; what the screen hides left out; the screen's order. [117]
+- The board game's controls follow the screen: whose turn first; the roll and Roll Dice as the screen shows them; no setup row; the rules a page at a time; Forfeit. [117]
+- The clan screen follows its screen: the panels in its order; no Members line, and no roles for a party whose only hero is its leader; the governor, the warnings, a warehouse's counts and the supporters' title read. A role row reads its holder, without the effects, which stay on the candidate cards. [117]
+- Kept, though the screen shows no words there: "not assigned, by default" for a role no one holds; the short words of the clan screen's icon buttons, though the game has hover texts for most; "1 of 3" in the nearby list; "center" on the Mu Torere board; "Upgrades to" and "Upgrades from" on a troop's page. [117]
+- The kingdom screen follows its screen: both policy lists under their headings; Manage or Disband by whose army it is, with the game's line, and no "closes this screen"; no war score; a tribute under the kingdom that pays; each row the screen's columns, and the selected entry's panel as rows of its own; the screen's words where nothing is selected. Casualties stay numbers, since a bar cannot be heard. [117]
+- Kept on the kingdom screens: the mod's words where the screen shows an icon, a bar or a picture, such as "ruling clan", "win chance", "your army" and army management's two headings. [117]
+- Army management: a party in the army reads its leader's name, and its ships where it has any, as the screen does. [117]
 
 ## Design
 
