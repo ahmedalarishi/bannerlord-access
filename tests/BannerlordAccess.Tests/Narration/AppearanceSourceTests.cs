@@ -173,7 +173,14 @@ namespace BannerlordAccess.Tests.Narration
 
             public void ExecuteResetAll() => Pressed.Add("reset all");
 
-            public void ExecuteChangeClothing() => Pressed.Add("change clothing");
+            /// <summary>As the game's: the figure is dressed or undressed.</summary>
+            public void ExecuteChangeClothing()
+            {
+                Pressed.Add("change clothing");
+                IsDressed = !IsDressed;
+            }
+
+            public bool IsDressed { get; set; }
 
             /// <summary>Opens one category alone, as the game does where only part of the appearance may change.</summary>
             [OnlyInTheFake]
@@ -630,6 +637,28 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[] { "randomize the category", "randomize all", "reset the category", "reset all", "undo", "redo", "change clothing" },
                 face.Pressed);
+        }
+
+        /// <summary>
+        /// Change Clothing is a toggle: its look shows whether the figure is dressed (the button's
+        /// IsSelected bound to IsDressed, FaceGen prefab, read from the game's layout, v1.5.7). The
+        /// row says "selected" while the figure is dressed, as the owner ruled on Q47 in round 118,
+        /// and Space changes it, as the button does.
+        /// </summary>
+        [Fact]
+        public void Change_Clothing_says_selected_while_the_figure_is_dressed()
+        {
+            FakeFaceGen face = Full();
+            face.Tab = 3;
+            ListSource source = Screen(face);
+
+            Assert.Equal("Change Clothing", Rows(source)[8]);
+
+            source.ActivateAt(8);
+            Assert.Equal("Change Clothing, selected", Rows(source)[8]);
+
+            source.ActivateAt(8);
+            Assert.Equal("Change Clothing", Rows(source)[8]);
         }
 
         [Fact]

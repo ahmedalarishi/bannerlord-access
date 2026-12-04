@@ -265,10 +265,13 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            FaceGenRow ButtonRow(string hint, string english, string method, string? enabledProperty = null)
+            // A button that is a toggle says "selected" while it is on, as its look shows.
+            FaceGenRow ButtonRow(string hint, string english, string method, string? enabledProperty = null, string? onProperty = null)
             {
                 return new FaceGenRow(
-                    text: () => FaceGenHintWord(viewModel, hint, english, log),
+                    text: () => onProperty != null && ReflectionAccess.ReadProperty<bool>(viewModel, onProperty, log)
+                        ? $"{FaceGenHintWord(viewModel, hint, english, log)}, selected"
+                        : FaceGenHintWord(viewModel, hint, english, log),
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log),
                     disabled: enabledProperty == null
                         ? null
@@ -378,7 +381,9 @@ namespace BannerlordAccess.Narration
 
                 rows.Add(ButtonRow("UndoHint", "Undo", "ExecuteUndo", "IsUndoEnabled"));
                 rows.Add(ButtonRow("RedoHint", "Redo", "ExecuteRedo", "IsRedoEnabled"));
-                rows.Add(ButtonRow("ClothHint", "Change Clothing", "ExecuteChangeClothing"));
+                // Change Clothing is a toggle whose look shows the figure dressed (its IsSelected
+                // bound to IsDressed, FaceGen prefab, v1.5.7). The owner's ruling on Q47.
+                rows.Add(ButtonRow("ClothHint", "Change Clothing", "ExecuteChangeClothing", onProperty: "IsDressed"));
                 return rows;
             }
 
