@@ -159,15 +159,13 @@ namespace BannerlordAccess.Narration
                                 parts.Add($"owner {owner}");
                             }
 
-                            string governor = Text(item, "GovernorName");
-                            if (governor.Length > 0)
-                            {
-                                parts.Add($"governor {governor}");
-                            }
-
+                            // The row's two numbers, as the screen's row shows them. The
+                            // view model's Garrison, Militia and GovernorName are never
+                            // filled (KingdomSettlementItemVM, read from the game's code,
+                            // v1.5.7): Defenders holds the garrison's men, or a village's
+                            // militia.
                             parts.Add($"prosperity {Int(item, "Prosperity")}");
-                            parts.Add($"garrison {Int(item, "Garrison")}");
-                            parts.Add($"militia {Int(item, "Militia")}");
+                            parts.Add($"defenders {Int(item, "Defenders")}");
                             int villages = ReflectionAccess.ReadList(item, "Villages", log).Count;
                             if (villages > 0)
                             {
