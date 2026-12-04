@@ -133,7 +133,7 @@ Good to know:
 - Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
 - The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered.
 - Home: jump straight to that text line from anywhere in the list and hear it again. End: jump to the last item.
-- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the deployment screen's hero pool, and the advanced options of the campaign start screen. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops: ..."), each team of a tournament, each formation of the deployment screen, each notable in the recruitment list, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first issue and the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
+- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, and the advanced options of the campaign start screen. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops: ..."), each team of a tournament, each formation of the deployment screen, each notable in the recruitment list, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes).
@@ -142,6 +142,9 @@ Good to know:
   where one exists. It works on the arena leaderboard's champions, your clan's
   family and companions, troops and prisoners on the party screen, and the people
   listed in settlement panels; anywhere else it says "No encyclopedia entry here".
+  On a party in a settlement panel it does what a right click on the portrait
+  does: a lord's party opens its leader's page, and a caravan, a garrison, militia
+  or villagers have none, so the key only clicks.
   This is the sighted "click the name" affordance made into a key.
 - Ctrl plus Space, or U: the screen's alternate action on the focused item, where
   one exists. It equips or unequips on the inventory, upgrades or recruits on the
@@ -577,25 +580,35 @@ conversation. The encounter's side panel, who is attacking and who is defending,
 one press of Slash away. After sending your troops to fight without you, the battle
 results read out and end with "Press Enter to continue"; Enter dismisses them.
 
-In settlement menus, a side panel holds the settlement's numbers and its people: press
-Slash to move between the menu and the settlement panel, then browse with the arrows.
+In settlement menus, a side panel holds the settlement's name, its numbers, its people
+and the parties there: press Slash to move between the menu and the settlement panel,
+then browse with the arrows.
 A note on Tab there: Tab is the game's own "leave" shortcut in settlement menus, and
 pressing it departs the settlement, the same as choosing the Leave option. That is a
 game feature you can use on purpose.
-The panel starts with the stats sighted players see as icons, read with their live
-values and daily trend: prosperity (hearths for villages), militia, garrison, walls
-level, loyalty, security, food, and your crime rating when you have one, for example
-"Loyalty 54, down 1 daily". Press Right on a number to hear its full breakdown, the
-same explanation sighted players get by hovering the icon: what is raising it, what
-is lowering it, and by how much. Any active issues in the settlement follow, then the
-people at the location (the headman, merchants, notables): press Space on a person to
-talk to them. This is how you reach the headman during the tutorial, since entering
-the village on foot is locked at that point.
+The panel starts with the settlement's name, as the top of the screen shows it. A
+village that is being raided or has been looted says so beside its name: "Ulbas
+(Being Raided)". The numbers sighted players see as icons follow, left to right as
+on the screen: walls level, shipyard, garrison, militia, food, prosperity (Hearth for
+a village), loyalty, security, and your Criminal Rating when you have one. Each is
+read with its live value and its change as the screen writes it beside the number,
+for example "Loyalty 54 (-1)". Press Right on a number to hear its full breakdown,
+the same explanation sighted players get by hovering the icon: what is raising it,
+what is lowering it, and by how much. Space on the name or a number says "No action
+here."
 
-A person with something for you says so: "quest available" marks a notable with work
-to offer (the colored marker sighted players see on their portrait), "your quest
-giver" someone whose quest you are already on, and "part of your quest" someone one
-of your quests points at.
+The people at the location come next (the headman, merchants, notables): press Space
+on a person to talk to them. This is how you reach the headman during the tutorial,
+since entering the village on foot is locked at that point. The parties at the place
+come last, under the heading "Parties". Each reads as its portrait shows it: its
+name, the number of its healthy members, or a question mark where it hides them, its
+ships where it has any, and its quests. Space does nothing on a party.
+
+A person with something for you says so, with the title of each quest, as their popup
+lists them: "quest available" marks a notable with work to offer (the colored marker
+sighted players see on their portrait), "your quest giver" someone whose quest you
+are already on, and "part of your quest" someone one of your quests points at. For
+example: "Ector, Merchant in Pravend, quest available: Army of Poachers".
 
 The game's own panel keys on the campaign map: I inventory, C character, P party,
 L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.
@@ -943,8 +956,8 @@ panel of the entry you are on, and Left to come back to the same entry. In a pan
 - A party, caravan, or garrison: its name and size, its troop types ("Infantry 8,
   Ranged 3, Cavalry 1, Horse archers 0"), its heroes, the role rows, the wage, the
   switches, and Change leader.
-- A town or castle: its governor, its stats with their daily trend ("Loyalty: 54,
-  down 1 daily"), its profit lines, its villages, notables and the clan members
+- A town or castle: its governor, its stats with their change as the screen writes
+  it ("Loyalty: 54 (-1)"), its profit lines, its villages, notables and the clan members
   there, then Send members and Assign or Change governor.
 - A workshop: its stats, inputs and outputs, the warehouse switch, the share of its
   output it stores, the warehouse's capacity, and Manage workshop.

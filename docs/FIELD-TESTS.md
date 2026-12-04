@@ -40,6 +40,8 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 
 - **T1.** Walk through the tavern and come back to the town menu. Expect: the menu's title is spoken. [94]
 - **T2.** Enter on a town menu opens the event log; Space is what chooses there. [96]
+- **T3.** A town's settlement panel, Slash from the menu. Expect the town's name first, then the numbers as the screen shows them left to right, each change in brackets, as in "Loyalty 54 (-1)". A person with a quest names it, as in "quest available: Army of Poachers". The parties come last, under "Parties", as in "Caravan of Ector, 23". Space on a number: "No action here." Ctrl plus Period on a lord's party: its leader's page. [117]
+- **T4.** A village's settlement panel. Expect its name, then "Militia", then "Hearth" with its number. [117]
 
 ## Walking in a scene
 
@@ -110,6 +112,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **P14.** The appearance screen, V on the map: any slider. Expect one colon after its name, as in "Nose Width: 40 percent, medium". Log: the slider's line has one colon. [116]
 - **P15.** Character sheet: the keys end "Enter saves and closes, Escape cancels." Spend a point, then press R. Expect: the point stays spent, as R is not the game's reset. [116]
 - **P16.** The quest journal, J on the map. Expect an old quest to end "succeeded" or "failed", and no time on a quest whose screen row shows none. Right on a quest with a task: its entry ends with the task and its progress, as in "Poachers defeated 2/5". [117]
+- **P17.** Clan screen, a town's or a castle's panel. Expect each stat's change in brackets, as in "Loyalty: 54 (-1)". [117]
 
 ## What needs something special first
 
@@ -121,6 +124,8 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **X5.** A hideout assault: the Manage Troops popup. The crew count, Right, Left and Space on a stack, the locked row, Clear Selection, and Enter, with the reason when it is refused. [86]
 - **X6.** A Trade perk that colours prices: the words "cheap here", "sells at a profit" and their like on trade rows. [86]
 - **X7.** A barter: Shift with Left and Right moves gold by a hundred. [66]
+- **X15.** A village being raided or looted: its settlement panel's first row says the state beside the name, as in "Ulbas (Looted)". [117]
+- **X16.** A crime rating with a town's faction: its settlement panel's last number reads "Criminal Rating" with its change. [117]
 - **X13.** A barter: the keys end "Enter proposes the deal, Escape calls it off." Put something on the table, then press R. Expect: it stays on the table. [116]
 - **X8.** A published release: the setup program downloaded alone, "Install or repair the mod", "Check for updates". If an antivirus holds a file, it says "The download was interrupted. Trying again." [95]
 - **X9.** Your own Steam: the setup program's button that makes Steam's Play start the game with the mod. [80]
