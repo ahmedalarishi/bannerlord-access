@@ -12,8 +12,8 @@ namespace BannerlordAccess.Tests.Narration
     /// each one speaks at both of its levels, and what Space, Left and Right do. The fakes stand
     /// for the game's own view models of v1.5.7, with the game's own kinds of text in them, and
     /// the contract test holds them to the game. Both screens have been in the field since the
-    /// early rounds. Where a pinned line differs from what the screen shows, the line names the
-    /// open question that holds it.
+    /// early rounds. Since round 117 they follow the screen where round 116 found them apart:
+    /// the owner's answers to Q24 to Q27, in docs/DECISIONS.md.
     /// </summary>
     public class JournalSourceTests : ScreenBuilderTests
     {
@@ -301,12 +301,12 @@ namespace BannerlordAccess.Tests.Narration
         // ---- the saved games ----
 
         [Fact]
-        public void The_saved_games_read_each_campaign_with_its_count_and_leave_out_empty_ones()
+        public void The_saved_games_read_each_campaign_by_its_heading_and_leave_out_empty_ones()
         {
             ListSource source = KnownScreens.CreateSaveLoadSource(Saves().Screen, Log)!;
 
             // Q27: the screen heads a campaign "Campaign 1", and shows no count.
-            Assert.Equal(new[] { "Polmarc, 2 saves", "Corrupted, 1 save" }, Rows(source));
+            Assert.Equal(new[] { "Campaign 1", "Corrupted" }, Rows(source));
             Assert.Equal(new[] { RowMarks.Submenu, RowMarks.Submenu }, Marks(source));
         }
 
@@ -316,12 +316,14 @@ namespace BannerlordAccess.Tests.Narration
             (FakeSaveScreen screen, FakeSave latest, FakeSave older) = Saves();
             ListSource source = KnownScreens.CreateSaveLoadSource(screen, Log)!;
 
-            Assert.Equal("Polmarc, 2 saves. Up and down browse saves, Left goes back.", source.AdjustAt!(0, 1));
+            Assert.Equal("Campaign 1. Up and down browse saves, Left goes back.", source.AdjustAt!(0, 1));
+
+            // Q27: the hero, whom the screen shows beside the selected save; browsing selects it.
             Assert.Equal(
                 new[]
                 {
-                    "Before the siege, Level: 12, Day: 40, saved 01/02/2026 10:00",
-                    "saveauto2, Level: 11, Day: 38, saved 01/02/2026 09:00",
+                    "Before the siege, Polmarc, Level: 12, Day: 40, saved 01/02/2026 10:00",
+                    "saveauto2, Polmarc, Level: 11, Day: 38, saved 01/02/2026 09:00",
                 },
                 Rows(source));
             Assert.Equal(new[] { RowMarks.None, RowMarks.None }, Marks(source));
@@ -331,12 +333,12 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Campaigns. 2 campaigns.", source.AdjustAt!(0, -1));
             Assert.Same(screen.SaveGroups[1], source.ItemAt!(1));
-            Assert.Equal("Corrupted, 1 save. Up and down browse saves, Left goes back.", source.AdjustAt!(1, 1));
+            Assert.Equal("Corrupted. Up and down browse saves, Left goes back.", source.AdjustAt!(1, 1));
             Assert.Equal(new[] { "saveauto1, Level: 3, Day: 5, saved 01/02/2026 10:00, corrupted" }, Rows(source));
         }
 
         [Fact]
-        public void One_campaign_is_counted_alone_and_a_campaign_without_names_still_reads()
+        public void One_campaign_is_counted_alone_and_a_campaign_without_a_heading_still_reads()
         {
             var screen = new FakeSaveScreen();
             var campaign = new FakeCampaign(null);
@@ -344,7 +346,7 @@ namespace BannerlordAccess.Tests.Narration
             screen.SaveGroups.Add(campaign);
             ListSource source = KnownScreens.CreateSaveLoadSource(screen, Log)!;
 
-            Assert.Equal(new[] { "Campaign, 1 save" }, Rows(source));
+            Assert.Equal(new[] { "Campaign" }, Rows(source));
             source.AdjustAt!(0, 1);
             Assert.Null(source.AdjustAt!(0, 1));
             Assert.Equal("Campaigns. 1 campaign.", source.AdjustAt!(0, -1));

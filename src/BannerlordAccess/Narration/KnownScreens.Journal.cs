@@ -267,25 +267,20 @@ namespace BannerlordAccess.Narration
 
             List<object> Items() => currentGroup == null ? Groups() : SavesOf(currentGroup);
 
+            // The group's heading as the screen shows it, "Campaign 1", "Uncategorized" or
+            // "Corrupted", with no count (SaveLoadVM and SavedGameGroup, read from the game's
+            // code and prefab, v1.5.7).
             string GroupText(object group)
             {
-                List<object> saves = SavesOf(group);
-                string? name = saves.Count > 0
-                    ? ReflectionAccess.ReadProperty<string>(saves[0], "CharacterNameText", log)
-                    : null;
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    name = ReflectionAccess.ReadProperty<string>(group, "IdentifierID", log) ?? "Campaign";
-                }
-
-                string noun = saves.Count == 1 ? "save" : "saves";
-                return $"{name}, {saves.Count} {noun}";
+                string? heading = ReflectionAccess.ReadProperty<string>(group, "IdentifierID", log);
+                return string.IsNullOrWhiteSpace(heading) ? "Campaign" : heading!.Trim();
             }
 
             string SaveText(object save)
             {
                 return ComposeSaveLine(
                     ReflectionAccess.ReadProperty<string>(save, "NameText", log),
+                    ReflectionAccess.ReadProperty<string>(save, "CharacterNameText", log),
                     ReflectionAccess.ReadProperty<string>(save, "LevelText", log),
                     ReflectionAccess.ReadProperty<string>(save, "GameTimeText", log),
                     $"{ReflectionAccess.ReadProperty<string>(save, "RealTimeText1", log)} "
@@ -354,14 +349,20 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// One save's row: its name, the game's own level and day texts, when it was
-        /// saved, and a corrupted flag. SavedGameVM builds "Level : {PLAYER_LEVEL}" and
-        /// "Day : {DAY}" itself (decompile-verified v1.5.7), so they are read as they are,
-        /// tidied (round 89, from the field log: "level Level : 2").
+        /// One save's row: its name, its hero, the game's own level and day texts, when it
+        /// was saved, and a corrupted flag. The screen shows the hero, level and day beside
+        /// the selected save, and browsing selects it (round 117, Q27). SavedGameVM builds
+        /// "Level : {PLAYER_LEVEL}" and "Day : {DAY}" itself (decompile-verified v1.5.7), so
+        /// they are read as they are, tidied (round 89, from the field log: "level Level : 2").
         /// </summary>
-        internal static string ComposeSaveLine(string? name, string? level, string? gameTime, string? realTime, bool corrupted)
+        internal static string ComposeSaveLine(string? name, string? hero, string? level, string? gameTime, string? realTime, bool corrupted)
         {
             var parts = new List<string> { string.IsNullOrWhiteSpace(name) ? "Save" : name!.Trim() };
+            if (!string.IsNullOrWhiteSpace(hero))
+            {
+                parts.Add(hero!.Trim());
+            }
+
             foreach (string? text in new[] { level, gameTime })
             {
                 string tidy = Services.LabelValue.Tidy(text);
