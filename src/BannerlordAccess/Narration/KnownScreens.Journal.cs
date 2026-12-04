@@ -59,11 +59,18 @@ namespace BannerlordAccess.Narration
             {
                 var parts = new List<string>();
                 parts.Add(ReflectionAccess.ReadProperty<string>(entry.Quest, "Name", log) ?? "Quest");
-                string? remaining =
-                    ReflectionAccess.ReadProperty<string>(entry.Quest, "RemainingDaysTextCombined", log);
-                if (!string.IsNullOrWhiteSpace(remaining))
+
+                // The screen hides the time where the game says so, though the game still
+                // writes one there, such as "0 day" (QuestItemVM and QuestsScreen, read from
+                // the game's code and prefab, v1.5.7).
+                if (!ReflectionAccess.ReadProperty<bool>(entry.Quest, "IsRemainingDaysHidden", log))
                 {
-                    parts.Add(remaining!);
+                    string? remaining =
+                        ReflectionAccess.ReadProperty<string>(entry.Quest, "RemainingDaysTextCombined", log);
+                    if (!string.IsNullOrWhiteSpace(remaining))
+                    {
+                        parts.Add(remaining!);
+                    }
                 }
 
                 if (ReflectionAccess.ReadProperty<bool>(entry.Quest, "IsMainQuest", log))

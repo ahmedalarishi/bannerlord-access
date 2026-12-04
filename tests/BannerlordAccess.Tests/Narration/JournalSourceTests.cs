@@ -47,6 +47,8 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsCompleted { get; set; }
 
+            public bool IsRemainingDaysHidden { get; set; }
+
             public List<object> Stages { get; } = new List<object>();
 
             public void ExecuteToggleQuestTrack() => IsTracked = !IsTracked;
@@ -118,7 +120,10 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteSaveLoad() => LoadsStarted++;
         }
 
-        /// <summary>Two active quests, one of them with three log entries, and two old ones.</summary>
+        /// <summary>
+        /// Three active quests, one of them with three log entries and one whose time the screen
+        /// hides, and two old ones.
+        /// </summary>
         private static (FakeJournal Journal, FakeQuest Poachers) Journal()
         {
             var journal = new FakeJournal();
@@ -130,8 +135,12 @@ namespace BannerlordAccess.Tests.Narration
             poachers.Stages.Add(new FakeStage(string.Empty, "You found their camp."));
             journal.ActiveQuestsList.Add(poachers);
 
-            journal.OldQuestsList.Add(new FakeQuest("Deliver Grain") { IsCompleted = true });
-            journal.OldQuestsList.Add(new FakeQuest("Escort the Caravan") { IsCompleted = true });
+            // Where the screen hides the time, the game still writes one, such as "0 day".
+            journal.ActiveQuestsList.Add(new FakeQuest("Rebuild the Mill", "0 day") { IsRemainingDaysHidden = true });
+
+            // The game hides the time of every ended quest.
+            journal.OldQuestsList.Add(new FakeQuest("Deliver Grain") { IsCompleted = true, IsRemainingDaysHidden = true });
+            journal.OldQuestsList.Add(new FakeQuest("Escort the Caravan") { IsCompleted = true, IsRemainingDaysHidden = true });
             return (journal, poachers);
         }
 
@@ -164,9 +173,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    // Q24: where the screen hides a time, the game still fills one in, and it is read.
                     "Active quests: Neretzes' Folly, 18 days, main quest, tracked",
                     "Army of Poachers, Less than a day",
+
+                    // Q24: no time where the screen hides it, though the game writes one.
+                    "Rebuild the Mill",
 
                     // Q25: the game's "completed" means ended, and a failed quest says it too.
                     "Old quests: Deliver Grain, completed",
@@ -181,7 +192,11 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = KnownScreens.CreateQuestsSource(Journal().Journal, Log)!;
 
             Assert.Equal(
-                new[] { RowMarks.Submenu | RowMarks.SectionStart, RowMarks.Submenu, RowMarks.Submenu | RowMarks.SectionStart, RowMarks.Submenu },
+                new[]
+                {
+                    RowMarks.Submenu | RowMarks.SectionStart, RowMarks.Submenu, RowMarks.Submenu,
+                    RowMarks.Submenu | RowMarks.SectionStart, RowMarks.Submenu,
+                },
                 Marks(source));
         }
 
@@ -207,7 +222,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Same(poachers.Stages[2], source.ItemAt!(2));
             Assert.Null(source.AdjustAt!(0, 1));
 
-            Assert.Equal("Quests. 4 total.", source.AdjustAt!(0, -1));
+            Assert.Equal("Quests. 5 total.", source.AdjustAt!(0, -1));
             Assert.Equal("Active quests: Neretzes' Folly, 18 days, main quest, tracked", source.TextAt(0));
             Assert.Null(source.AdjustAt!(0, -1));
         }
