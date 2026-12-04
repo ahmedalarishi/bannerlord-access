@@ -30,7 +30,12 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
    Q28: the parties follow the people under the heading "Parties", the game's word for that list. Each reads its name, its members or "?", its ships and its quests. Read from the game's code, v1.5.7: without the naval expansion no party has a ship. That also settles the research that note 11 asked for.
    The manual, T3, T4, P17, X15 and X16 follow. Thirty-seven breaks were tried in a scratch clone, and each was caught.
    Chosen while building, to be named to the owner at the round's end: a village's state in words; the heading without a count; a party read without its popup's description; the encyclopedia key on a party. Whether Space on a party should open its popup is Q45. Two items went to the backlog.
-4. Appearance: not started.
+4. Appearance: done. Three commits answer Q32 to Q34, tests first, and one brings the manual and A7, P18, P19 and S19 along.
+   Q32: the category and action buttons are icons, so their rows read the game's hover texts, again on every call: "Markings" for the seventh category, "Randomize All" and "Reset" for the buttons. The screen opens with its title, "Character Customization". The styles and colors, which the screen leaves unnamed, keep the mod's names.
+   Q34: each category reads its rows as its layout stacks them (read from the game's layout files, v1.5.7). The eyebrows stand under Eyes, though the game's own number for them points to Mouth.
+   Q33: Face starts with the Skin Type picker, and Change Clothing ends the buttons. Left out where the screen hides them: the gender on the map, Flip Hair, and Randomize All and Reset All at a barber, who opens Hair alone.
+   Thirty-four breaks were tried in a scratch clone, and each was caught.
+   Chosen while building, to be named to the owner at the round's end: the buttons follow the screen's column too, with Undo and Redo after Reset All; the game's English where a hover text is empty; a female figure's beards and the empty lists of sliders under Hair and Markings left out, by the same rule; Change Clothing said without whether the figure is dressed.
 5. Clan screen: not started.
 6. Board game: not started.
 7. Kingdom screens: not started.
