@@ -1074,8 +1074,10 @@ namespace BannerlordAccess.Tests.Narration
                     "Polmarc's Party, 12 / 85",
                     "Infantry 8, Ranged 3, Cavalry 1, Horse archers 0",
                     "Roles",
-                    "Surgeon: not assigned, Polmarc by default, +1% healing rate",
-                    "Scout: Ellea, +6% spotting range, +2 track detection",
+                    // Q4: the screen shows each role's holder, and their effects only on
+                    // the candidate cards, though the game fills them on the role too.
+                    "Surgeon: not assigned, Polmarc by default",
+                    "Scout: Ellea",
                     "Allow joining other armies: on",
                     "Allow raiding villages: off",
                     "Allow donating troops to garrisons: off",

@@ -106,7 +106,7 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>
-        /// Lines of a multi-line game text (role effects, card properties) as one comma
+        /// Lines of a multi-line game text (a card's properties, a description) as one comma
         /// list: blank lines dropped, each line's closing period trimmed.
         /// </summary>
         private static string JoinLines(string? text)

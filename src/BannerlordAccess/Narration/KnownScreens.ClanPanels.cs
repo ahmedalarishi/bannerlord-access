@@ -294,17 +294,18 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private static PanelRow ClanRoleRow(object role, Func<string> back, Action select, Services.LogService log)
         {
+            // The row says its holder. The game fills the holder's effects on the role too,
+            // but the screen shows them only on the candidate cards (no clan layout binds
+            // AssignedMemberEffects, game version 1.5.7): the owner's ruling on Q4.
             string Text()
             {
                 string name = ClanText(role, "Name", log) ?? "Role";
                 string? holder = ClanText(role, "EffectiveOwner.Name", log);
-                string text = holder == null
+                return holder == null
                     ? $"{name}: not assigned"
                     : ReflectionAccess.ReadProperty<bool>(role, "IsNotAssigned", log)
                         ? $"{name}: not assigned, {holder} by default"
                         : $"{name}: {holder}";
-                string effects = JoinLines(ReflectionAccess.ReadProperty<string>(role, "AssignedMemberEffects", log));
-                return effects.Length == 0 ? text : $"{text}, {effects}";
             }
 
             string? DisabledReason() => ReflectionAccess.ReadProperty<bool>(role, "IsEnabled", log)
