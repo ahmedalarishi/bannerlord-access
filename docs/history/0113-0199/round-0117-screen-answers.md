@@ -49,4 +49,10 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
    The game's name is read where the screen shows it, as the rules window's title. The bet and the opponent, which the screen does not show, are gone, with the code that read them.
    Seventeen breaks were tried in a scratch clone, and each was caught.
    Chosen while building, to be named to the owner at the round's end: "Dice, not rolled" for the game's "-"; "1 of 2" for the game's "1/2", which a speech voice could read as a fraction; Right and Left on the rules row; at the last page Right reads it again.
-7. Kingdom screens: not started.
+7. Kingdom screens: in progress, in three parts. The first is done: the Clans, Fiefs and Policies tabs, with Q39 and Q44. Five commits answer them, tests first. A sixth adds a test that came after its code: nothing held that an empty line of a policy's effects is left out. One more brings the manual, X2, X17 and X18 along.
+   Q39: both policy lists, each under its heading with its count, as the screen shows them side by side. The switch row is gone: the screen has none.
+   Q44: a tab with nothing selected says the screen's own words, such as "No Clan Selected", by the game's own flag.
+   Q42, read from the game's layouts and code, v1.5.7: each row reads the screen's columns, and the selected entry's panel follows as rows of its own, its title a heading. Space on a line of a panel says there is nothing to press.
+   A clan's tier moved to its panel, which names its members and its fiefs. A fief's row lost its count of villages, which the screen never shows: the layout binds it to a number the view model does not have. Its panel names the owner, reads the stats as the clan screen does, and names the villages. A policy's row reads its name; its panel reads its description, its effects, and the support bar's title with the percentage the bar carries.
+   Twenty-seven breaks were tried in a scratch clone, and each was caught, the empty line only by the new test.
+   Chosen while building, to be named to the owner at the round's end: the fief's owner under the list's column word, "Owner: Derthert"; no Fiefs line for a clan without fiefs; the panels' titles as headings; "likelihood" after the support bar's percentage, where Q43 kept it on the button.
