@@ -15,7 +15,7 @@ namespace BannerlordAccess.Tests.Narration
     /// to the game. The sheet has been in the field since round 43; two of its lines still wait
     /// for an ear (P7 of docs/FIELD-TESTS.md) and say so where they are pinned.
     /// </summary>
-    public class CharacterSheetSourceTests
+    public class CharacterSheetSourceTests : ScreenBuilderTests
     {
         private const string Developer = "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.";
 
@@ -243,8 +243,6 @@ namespace BannerlordAccess.Tests.Narration
             public object? Hint { get; set; }
         }
 
-        private readonly LogService _log = new LogService(new FakeLogSink());
-
         /// <summary>One hero with an attribute, two skills, a stat of each kind and a trait.</summary>
         private static (FakeSheet Sheet, FakeAttribute Vigor, FakeSkill OneHanded, FakeSkill Riding) Polmarc()
         {
@@ -283,7 +281,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void The_sheet_reads_the_hero_the_points_and_each_section_in_order()
         {
-            ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, _log)!;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, Log)!;
 
             Assert.Equal(
                 new[]
@@ -311,7 +309,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void The_section_rows_are_headings_and_a_skill_row_opens_a_submenu()
         {
-            ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, _log)!;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, Log)!;
             RowMarks[] marks = Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
 
             Assert.Equal(new[] { 4, 6, 9, 12 }, Enumerable.Range(0, marks.Length).Where(index => marks[index] == RowMarks.Heading).ToArray());
@@ -323,7 +321,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeSheet sheet = Polmarc().Sheet;
             sheet.CharacterList.ItemList.Add(new object());
-            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
 
             Assert.Equal("Hero: Polmarc, 1 of 2", source.TextAt(0));
 
@@ -341,7 +339,7 @@ namespace BannerlordAccess.Tests.Narration
             vigor.AttributeType = null;
             vigor.CanAddPoint = false;
             sheet.SkillsText = string.Empty;
-            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
             string[] rows = Rows(source);
 
             Assert.Equal("VIG: 4, governs One Handed, Two Handed", rows[5]);
@@ -354,7 +352,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Right_on_a_skill_opens_its_details_and_perks_and_Left_goes_back()
         {
-            ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, _log)!;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, Log)!;
 
             Assert.Equal("One Handed. 2 perks. Left goes back.", source.AdjustAt!(7, 1));
             Assert.Equal(
@@ -383,7 +381,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             (FakeSheet sheet, _, _, FakeSkill riding) = Polmarc();
             riding.AttributesText = "END";
-            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
 
             Assert.Equal("Riding. 0 perks. Left goes back.", source.AdjustAt!(8, 1));
             Assert.Equal(new[] { "Riding 10, focus 0", "Governed by END", "Perks, none" }, Rows(source));
@@ -396,7 +394,7 @@ namespace BannerlordAccess.Tests.Narration
             var perk = (FakePerk)oneHanded.Perks[1];
             perk.Perk = null;
             perk.PerkId = "SPPerks\\OneHandedWrappedHandles";
-            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
             source.AdjustAt!(7, 1);
 
             Assert.Equal("One Handed Wrapped Handles, at 50, locked", Rows(source).Last());
@@ -408,7 +406,7 @@ namespace BannerlordAccess.Tests.Narration
         public void Space_spends_a_point_only_where_the_game_allows_one()
         {
             (FakeSheet sheet, FakeAttribute vigor, FakeSkill oneHanded, FakeSkill riding) = Polmarc();
-            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
 
             source.ActivateAt(5);
             source.ActivateAt(7);
@@ -423,7 +421,7 @@ namespace BannerlordAccess.Tests.Narration
         public void Space_opens_the_games_chooser_only_for_a_perk_that_is_ready_to_choose()
         {
             (FakeSheet sheet, _, FakeSkill oneHanded, _) = Polmarc();
-            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, _log)!;
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
             source.AdjustAt!(7, 1);
 
             source.ActivateAt(7);
