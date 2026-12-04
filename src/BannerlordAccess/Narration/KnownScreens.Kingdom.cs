@@ -402,8 +402,9 @@ namespace BannerlordAccess.Narration
                             int index = Int(selector, "SelectedIndex");
                             int count = ReflectionAccess.ReadProperty<object>(selector, "ItemList", log)
                                 is System.Collections.IList list ? list.Count : 0;
-                            return $"{Text(tab, "BehaviorSelectionTitle")}: "
-                                + $"{Text(selector, "SelectedItem.StringItem")}, {index + 1} of {count}";
+                            return Services.LabelValue.Join(
+                                    Text(tab, "BehaviorSelectionTitle"), Text(selector, "SelectedItem.StringItem"))
+                                + $", {index + 1} of {count}";
                         },
                         adjust: direction =>
                         {
@@ -453,7 +454,7 @@ namespace BannerlordAccess.Narration
                         return ComposeKingdomTab(viewModel, log);
                     }));
                 rows.Add(new PanelRow(
-                    text: () => $"{Text(viewModel, "LeaderText")}: {Text(viewModel, "Leader.NameText")}"));
+                    text: () => Services.LabelValue.Join(Text(viewModel, "LeaderText"), Text(viewModel, "Leader.NameText"))));
 
                 switch (ActiveKingdomTab(viewModel, log))
                 {

@@ -121,6 +121,24 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// The leader row and the war strategy row join the game's label and its value through
+        /// the shared joiner, as every screen does: a label that arrives ending in a colon, as
+        /// the game's labels do on other screens, still gives one colon.
+        /// </summary>
+        [Fact]
+        public void TheLeaderAndTheWarStrategyJoinTheGamesLabelsThroughTheSharedJoiner()
+        {
+            _kingdom.LeaderText = "Leader:";
+            _kingdom.SetSelectedCategory(4);
+            _kingdom.Diplomacy.AddWar("Battania", "For 32 days", 3, 420, 380);
+            _kingdom.Diplomacy.BehaviorSelectionTitle = "War Strategy:";
+
+            string[] spoken = Spoken(Source());
+            Assert.Equal("Leader: Derthert", spoken[1]);
+            Assert.Contains("War Strategy: Balanced, 1 of 3", spoken);
+        }
+
+        /// <summary>
         /// The leave or abdicate button, when the game has disabled it, says the game's reason:
         /// the text its hover shows (KingdomManagementVM.KingdomActionHint, a tooltip built from a
         /// text delegate, read from the game's code and the screen's prefab, v1.5.7).
