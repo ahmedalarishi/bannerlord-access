@@ -21,10 +21,19 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// A town's or castle's row (ClanSettlementTuple prefab, game version 1.5.7): its
+        /// governor's portrait where it has one, under the column the game heads
+        /// "Governor", then its profit. Declared before the sections, which read it as
+        /// they are made.
+        /// </summary>
+        private static readonly string[] FiefRowProps =
+            { "HasGovernor?ClanFiefs.GovernorText=Governor.NameText", "TotalProfit.ValueString" };
+
+        /// <summary>
         /// The clan screen's four tabs as one browsable list (the party-roster pattern):
         /// each section holds one of the tab lists under its own header. A row reads what
-        /// the sighted LEFT list shows for it (RowProps; "Gate?Property" reads only while
-        /// the gate is true), selects itself in the game when the cursor lands on it, and
+        /// the sighted LEFT list shows for it (RowProps, as ClanRowText reads them),
+        /// selects itself in the game when the cursor lands on it, and
         /// opens its right-hand panel on Right (round 90, user design). Space keeps the
         /// row's main button (talk to a member, change a party's leader, send members to a
         /// fief, manage a workshop or alley), gated on the item's own visible and enabled
@@ -54,9 +63,9 @@ namespace BannerlordAccess.Narration
             ("Garrisons", "ClanParties.Garrisons", "ClanParties.GarrisonsText",
                 new[] { "PartySizeText", "PartyLocationText" },
                 "ExecuteChangeLeader", "IsChangeLeaderVisible", "IsChangeLeaderEnabled", "OnPartySelection", ClanPanel.Party),
-            ("Fiefs", "ClanFiefs.Settlements", "ClanFiefs.TownsText", new[] { "TotalProfit.ValueString" },
+            ("Fiefs", "ClanFiefs.Settlements", "ClanFiefs.TownsText", FiefRowProps,
                 "ExecuteSendMembers", null, "IsSendMembersEnabled", "OnSettlementSelection", ClanPanel.Fief),
-            ("Castles", "ClanFiefs.Castles", "ClanFiefs.CastlesText", new[] { "TotalProfit.ValueString" },
+            ("Castles", "ClanFiefs.Castles", "ClanFiefs.CastlesText", FiefRowProps,
                 "ExecuteSendMembers", null, "IsSendMembersEnabled", "OnSettlementSelection", ClanPanel.Fief),
             ("Workshops", "ClanIncome.Incomes", "ClanIncome.WorkshopText", new[] { "Location", "IncomeValueText" },
                 "ExecuteManageWorkshop", null, null, "OnIncomeSelection", ClanPanel.Workshop),
@@ -155,8 +164,13 @@ namespace BannerlordAccess.Narration
             return string.Join(", ", kept);
         }
 
-        /// <summary>A row's left-list text: its name, then each row property ("Gate?Property" reads only while the gate is true).</summary>
-        private static string ClanRowText(object item, string[] rowProps, Services.LogService log)
+        /// <summary>
+        /// A row's left-list text: its name, then each row property. "Gate?Property" reads
+        /// only while the gate is true. "Label=Property" puts the screen's label before the
+        /// value, read from the screen's own view model, as for a portrait under a column
+        /// heading.
+        /// </summary>
+        private static string ClanRowText(object screen, object item, string[] rowProps, Services.LogService log)
         {
             var parts = new List<string?> { ClanText(item, "Name", log) ?? "Entry" };
             foreach (string property in rowProps)
@@ -173,7 +187,16 @@ namespace BannerlordAccess.Narration
                     path = path.Substring(gateSplit + 1);
                 }
 
-                parts.Add(ClanText(item, path, log));
+                string? label = null;
+                int labelSplit = path.IndexOf('=');
+                if (labelSplit > 0)
+                {
+                    label = ClanText(screen, path.Substring(0, labelSplit), log);
+                    path = path.Substring(labelSplit + 1);
+                }
+
+                string? value = ClanText(item, path, log);
+                parts.Add(label == null || value == null ? value : Services.LabelValue.Join(label, value));
             }
 
             return JoinDistinct(parts.ToArray());
@@ -273,7 +296,7 @@ namespace BannerlordAccess.Narration
             }
 
             PanelRow ItemRow(object item, int sectionIndex) => new PanelRow(
-                text: () => ClanRowText(item, ClanSections[sectionIndex].RowProps, log),
+                text: () => ClanRowText(viewModel, item, ClanSections[sectionIndex].RowProps, log),
                 adjust: direction => direction > 0 ? DrillIn(item, sectionIndex) : null,
                 activate: () => ActivatePrimary(item, sectionIndex),
                 item: () => item,

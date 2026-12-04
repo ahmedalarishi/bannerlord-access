@@ -369,21 +369,28 @@ namespace BannerlordAccess.Tests.Narration
             public string Value { get; set; } = string.Empty;
 
             public int ChangeAmount { get; set; }
+
+            /// <summary>The game's: a town's loyalty below the line where rebellion starts.</summary>
+            public bool IsWarning { get; set; }
         }
 
         /// <summary>A workshop's or an alley's stat.</summary>
         [StandsFor(Collection + "SelectableItemPropertyVM")]
         private sealed class FakeStat
         {
-            public FakeStat(string name, string value)
+            public FakeStat(string name, string value, bool isWarning = false)
             {
                 Name = name;
                 Value = value;
+                IsWarning = isWarning;
             }
 
             public string Name { get; }
 
             public string Value { get; }
+
+            /// <summary>The game's: a halted workshop, or its capital below the low limit.</summary>
+            public bool IsWarning { get; }
         }
 
         /// <summary>A fief's profit line: its value as the game writes it, with its sign ("+0;-#").</summary>
@@ -510,6 +517,10 @@ namespace BannerlordAccess.Tests.Narration
 
             public string OutputProducts { get; set; } = string.Empty;
 
+            public int WarehouseInputAmount { get; set; }
+
+            public int WarehouseOutputAmount { get; set; }
+
             public string UseWarehouseAsInputText { get; } = "Get Input from the Warehouse";
 
             public bool ReceiveInputFromWarehouse { get; set; }
@@ -590,11 +601,14 @@ namespace BannerlordAccess.Tests.Narration
                 _tab = tab;
                 Supporters = names.Select(name => new FakeSupporter(name)).ToList();
                 Name = $"{rank} ({names.Length})";
+                TitleText = $"{rank} Supporters ({names.Length})";
                 TotalInfluence = $"+{total}{InfluenceIcon}";
                 InfluenceBonusDescription = $"Each {rank} supporter provides {bonus}{InfluenceIcon} per day.";
             }
 
             public string Name { get; }
+
+            public string TitleText { get; }
 
             public string TotalInfluence { get; }
 
@@ -902,7 +916,8 @@ namespace BannerlordAccess.Tests.Narration
             {
                 InputProducts = "Grain",
                 OutputProducts = "Beer",
-                WarehouseCapacityValue = "0 / 6000",
+                WarehouseCapacityValue = "12 / 6000",
+                WarehouseInputAmount = 12,
             };
             brewery.ItemProperties.Add(new FakeStat("Status", "Running"));
             brewery.ItemProperties.Add(new FakeStat("Current Capital", "10000"));
@@ -1552,8 +1567,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Create New Party",
                     "Fiefs",
                     "Towns (1)",
-                    // Q37: the row also shows the governor's portrait.
-                    "Galend, +310",
+                    "Galend, Governor: Ira, +310",
                     "Castles (0)",
                     "Other",
                     "Workshops (1 / 1)",
@@ -1644,10 +1658,9 @@ namespace BannerlordAccess.Tests.Narration
                     "Daily Wage: 100",
                     "Get Input from the Warehouse: off",
                     "Store Outputs in the Warehouse: 0%",
-                    "Warehouse Capacity: 0 / 6000",
-                    // Q37: the screen also shows how many of each the warehouse holds.
-                    "Inputs: Grain",
-                    "Outputs: Beer",
+                    "Warehouse Capacity: 12 / 6000",
+                    "Inputs: Grain, warehouse 12",
+                    "Outputs: Beer, warehouse 0",
                 },
                 Spoken(source));
         }
@@ -1718,8 +1731,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    // Q37: the panel's title reads "Influential Supporters (2)"; the total is the list's.
-                    "Influential (2), +0.20",
+                    "Influential Supporters (2)",
                     "Each Influential supporter provides 0.10 per day.",
                     "Bertold",
                     "Gisela",
@@ -1885,6 +1897,58 @@ namespace BannerlordAccess.Tests.Narration
             clan.ClanFiefs.CurrentSelectedFief = hall;
             source.ActivateAt(IndexOf(source, "Send members"));
             Assert.Same(galend, galend.SelectedAtSend);
+        }
+
+        /// <summary>
+        /// The fief list shows a governor's portrait only where the fief has one, under the
+        /// column the game heads "Governor" (ClanSettlementTuple and ClanFiefs prefabs, game
+        /// version 1.5.7).
+        /// </summary>
+        [Fact]
+        public void AFiefsRowReadsItsGovernorWhereTheScreenShowsOne()
+        {
+            var clan = new FakeClan();
+            FakeFief galend = AddGalend(clan);
+            clan.ClanFiefs.Castles.Add(new FakeFief(clan.ClanFiefs, "Ocs Hall") { TotalProfit = new FakeProfit("Profit", "+60") });
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+
+            Assert.Equal("Galend, Governor: Ira, +310", source.TextAt(IndexOf(source, "Galend")));
+            Assert.Equal("Ocs Hall, +60", source.TextAt(IndexOf(source, "Ocs Hall")));
+
+            galend.HasGovernor = false;
+            Assert.Equal("Galend, +310", source.TextAt(IndexOf(source, "Galend")));
+        }
+
+        /// <summary>
+        /// The game draws three values in its warning colour: a town's loyalty below the line
+        /// where rebellion starts, a halted workshop, and a workshop's capital below its low
+        /// limit (read from the game's code, v1.5.7). The screen has no word for a colour;
+        /// the row says "warning" after the value.
+        /// </summary>
+        [Fact]
+        public void AValueTheScreenDrawsInItsWarningColourSaysSo()
+        {
+            FakeClan clan = Everything();
+            FakeFief galend = clan.ClanFiefs.Settlements[0];
+            galend.ItemProperties[1].Value = "22";
+            galend.ItemProperties[1].IsWarning = true;
+            FakeWorkshop brewery = clan.ClanIncome.Incomes[0];
+            brewery.ItemProperties.Clear();
+            brewery.ItemProperties.Add(new FakeStat("Status", "Halted", isWarning: true));
+            brewery.ItemProperties.Add(new FakeStat("Current Capital", "1500", isWarning: true));
+            brewery.ItemProperties.Add(new FakeStat("Daily Wage", "100"));
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+
+            Open(source, "Galend");
+            Assert.Equal("Prosperity: 3500 (+2)", source.TextAt(IndexOf(source, "Prosperity")));
+            Assert.Equal("Loyalty: 22 (-1), warning", source.TextAt(IndexOf(source, "Loyalty")));
+
+            source.AdjustAt!(0, -1);
+            source.FocusIndexAfterRebuild!(0);
+            Open(source, "Brewery");
+            Assert.Equal("Status: Halted, warning", source.TextAt(IndexOf(source, "Status")));
+            Assert.Equal("Current Capital: 1500, warning", source.TextAt(IndexOf(source, "Current Capital")));
+            Assert.Equal("Daily Wage: 100", source.TextAt(IndexOf(source, "Daily Wage")));
         }
 
         /// <summary>

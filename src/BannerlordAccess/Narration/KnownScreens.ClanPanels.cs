@@ -417,7 +417,8 @@ namespace BannerlordAccess.Narration
             {
                 rows.Add(ClanInfoRow(
                     () => Services.LabelValue.Join(ClanText(property, "Name", log) ?? string.Empty, ClanText(property, "Value", log) ?? string.Empty)
-                        + ChangeAmountText(ReflectionAccess.ReadProperty<int>(property, "ChangeAmount", log)),
+                        + ChangeAmountText(ReflectionAccess.ReadProperty<int>(property, "ChangeAmount", log))
+                        + ClanWarning(property, log),
                     back));
             }
 
@@ -492,7 +493,8 @@ namespace BannerlordAccess.Narration
         /// ClanIncomeWorkshop prefab), in the screen's order (game version 1.5.7): Manage
         /// beside the name, its stats, the warehouse checkbox and the share of output it
         /// stores (the game's own selector; on this row Left and Right change the share),
-        /// the warehouse capacity, then the inputs and outputs.
+        /// the warehouse capacity, then the inputs and outputs, each with how many of them
+        /// the warehouse holds.
         /// </summary>
         private static List<PanelRow> ClanWorkshopPanel(object workshop, Func<string> back, Action select, Services.LogService log)
         {
@@ -549,16 +551,21 @@ namespace BannerlordAccess.Narration
                     back));
             }
 
-            if (Text("InputProducts") != null)
+            // Each line of goods ends with a warehouse icon and how many of them the
+            // warehouse holds (ClanIncomeWorkshop prefab, game version 1.5.7).
+            void AddGoods(string labelProperty, string fallback, string productsProperty, string amountProperty)
             {
-                rows.Add(ClanInfoRow(() => Services.LabelValue.Join(Text("InputsText") ?? "Inputs", Text("InputProducts") ?? string.Empty), back));
+                if (Text(productsProperty) != null)
+                {
+                    rows.Add(ClanInfoRow(
+                        () => Services.LabelValue.Join(Text(labelProperty) ?? fallback, Text(productsProperty) ?? string.Empty)
+                            + $", warehouse {ReflectionAccess.ReadProperty<int>(workshop, amountProperty, log)}",
+                        back));
+                }
             }
 
-            if (Text("OutputProducts") != null)
-            {
-                rows.Add(ClanInfoRow(() => Services.LabelValue.Join(Text("OutputsText") ?? "Outputs", Text("OutputProducts") ?? string.Empty), back));
-            }
-
+            AddGoods("InputsText", "Inputs", "InputProducts", "WarehouseInputAmount");
+            AddGoods("OutputsText", "Outputs", "OutputProducts", "WarehouseOutputAmount");
             return rows;
         }
 
@@ -585,12 +592,16 @@ namespace BannerlordAccess.Narration
             return rows;
         }
 
-        /// <summary>The income tab's right panel for one supporter group (ClanSupporterGroupVM): its influence bonus and its members.</summary>
+        /// <summary>
+        /// The income tab's right panel for one supporter group (ClanSupporterGroupVM,
+        /// ClanSupporters prefab): its title ("Influential Supporters (2)"; the total stands
+        /// on the list's row), its influence bonus and its members.
+        /// </summary>
         private static List<PanelRow> ClanSupportersPanel(object group, Func<string> back, Services.LogService log)
         {
             var rows = new List<PanelRow>
             {
-                ClanInfoRow(() => JoinDistinct(ClanText(group, "Name", log) ?? "Supporters", ClanText(group, "TotalInfluence", log)), back),
+                ClanInfoRow(() => ClanText(group, "TitleText", log) ?? ClanText(group, "Name", log) ?? "Supporters", back),
             };
 
             if (ClanText(group, "InfluenceBonusDescription", log) != null)
@@ -612,9 +623,19 @@ namespace BannerlordAccess.Narration
             foreach (object property in ReflectionAccess.ReadList(item, "ItemProperties", log))
             {
                 rows.Add(ClanInfoRow(
-                    () => Services.LabelValue.Join(ClanText(property, "Name", log) ?? string.Empty, ClanText(property, "Value", log) ?? string.Empty),
+                    () => Services.LabelValue.Join(ClanText(property, "Name", log) ?? string.Empty, ClanText(property, "Value", log) ?? string.Empty)
+                        + ClanWarning(property, log),
                     back));
             }
         }
+
+        /// <summary>
+        /// ", warning" after a value the game draws in its warning colour
+        /// (SelectableItemPropertyVM.IsWarning): a town's loyalty below the line where
+        /// rebellion starts, a halted workshop, a workshop's capital below its low limit
+        /// (game version 1.5.7). The screen has no word for a colour.
+        /// </summary>
+        private static string ClanWarning(object property, Services.LogService log) =>
+            ReflectionAccess.ReadProperty<bool>(property, "IsWarning", log) ? ", warning" : string.Empty;
     }
 }
