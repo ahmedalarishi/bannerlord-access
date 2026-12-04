@@ -13,13 +13,15 @@ namespace BannerlordAccess.Setup.Core
     /// </summary>
     public sealed class Release
     {
-        public Release(string tag, string? name, string? zipName, string? zipUrl, string? setupUrl = null)
+        public Release(string tag, string? name, string? zipName, string? zipUrl, string? setupUrl = null, string? zipSha256 = null, string? setupSha256 = null)
         {
             Tag = tag;
             Name = name;
             ZipName = zipName;
             ZipUrl = zipUrl;
             SetupUrl = setupUrl;
+            ZipSha256 = zipSha256;
+            SetupSha256 = setupSha256;
         }
 
         public string Tag { get; }
@@ -32,6 +34,12 @@ namespace BannerlordAccess.Setup.Core
 
         /// <summary>The setup program's own download, when the release carries one.</summary>
         public string? SetupUrl { get; }
+
+        /// <summary>The SHA-256 GitHub published for the mod's package, in small letters; null when it sent none.</summary>
+        public string? ZipSha256 { get; }
+
+        /// <summary>The SHA-256 GitHub published for the setup program, in small letters; null when it sent none.</summary>
+        public string? SetupSha256 { get; }
     }
 
     /// <summary>
@@ -69,6 +77,10 @@ namespace BannerlordAccess.Setup.Core
 
             [DataMember(Name = "browser_download_url")]
             public string? Url { get; set; }
+
+            /// <summary>GitHub's checksum of the file, written "sha256:" and the hex digits.</summary>
+            [DataMember(Name = "digest")]
+            public string? Digest { get; set; }
         }
 
         public static Release? Parse(string json)
@@ -111,13 +123,26 @@ namespace BannerlordAccess.Setup.Core
                         }
                     }
 
-                    return new Release(dto.TagName, dto.Name, zip?.Name, zip?.Url, setup?.Url);
+                    return new Release(dto.TagName, dto.Name, zip?.Name, zip?.Url, setup?.Url, Sha256Of(zip?.Digest), Sha256Of(setup?.Digest));
                 }
             }
             catch (Exception)
             {
                 return null;
             }
+        }
+
+        /// <summary>The hex digits of a "sha256:" checksum, in small letters; null for none or another kind.</summary>
+        private static string? Sha256Of(string? digest)
+        {
+            const string Prefix = "sha256:";
+            if (digest == null || !digest.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            string hex = digest.Substring(Prefix.Length).Trim();
+            return hex.Length == 0 ? null : hex.ToLowerInvariant();
         }
 
         /// <summary>Positive when left is newer than right, zero when equal, negative when older.</summary>

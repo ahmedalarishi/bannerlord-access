@@ -119,6 +119,11 @@ namespace BannerlordAccess.Setup
                 string zip = Path.Combine(work, release.ZipName ?? "mod.zip");
                 _ui.Say("Downloading Bannerlord Access " + release.Tag + ".");
                 UpdateChecker.Download(release.ZipUrl, zip, _ui.Say);
+                if (!Checked(zip, release.ZipSha256, "the mod's package"))
+                {
+                    return false;
+                }
+
                 string unpacked = Path.Combine(work, "unpacked");
                 ZipFile.ExtractToDirectory(zip, unpacked);
                 string? payload = FindPayloadIn(unpacked);
@@ -133,6 +138,11 @@ namespace BannerlordAccess.Setup
                 {
                     string fetched = Path.Combine(work, GameInstall.SetupExeName);
                     UpdateChecker.Download(release.SetupUrl, fetched, _ui.Say);
+                    if (!Checked(fetched, release.SetupSha256, "the setup program"))
+                    {
+                        return false;
+                    }
+
                     setup = fetched;
                 }
 
@@ -411,6 +421,26 @@ namespace BannerlordAccess.Setup
             string? config = steam == null ? null : SteamClient.LocalConfigPath(steam);
             string? current = config == null ? null : SteamLocalConfig.GetLaunchOptions(File.ReadAllText(config), SteamLibraries.BannerlordAppId);
             return LaunchCommand.IsOurs(current) && File.Exists(game.SetupExe);
+        }
+
+        /// <summary>
+        /// A download held against the checksum GitHub published for it (round 115): a file
+        /// that differs is not installed; a file GitHub sent no checksum for is, and that is
+        /// said. <see cref="DownloadCheck"/> has the reasons.
+        /// </summary>
+        private bool Checked(string file, string? sha256, string what)
+        {
+            switch (DownloadCheck.Verify(file, sha256))
+            {
+                case DownloadVerdict.Differs:
+                    _ui.Say("The download of " + what + " does not match the checksum GitHub published for it, so nothing was installed. Try again later.");
+                    return false;
+                case DownloadVerdict.NotPublished:
+                    _ui.Say("GitHub sent no checksum for " + what + ", so the download could not be checked.");
+                    return true;
+                default:
+                    return true;
+            }
         }
 
         private GameInstall? FindGame()

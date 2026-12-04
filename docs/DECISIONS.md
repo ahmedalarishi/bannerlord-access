@@ -36,6 +36,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The project's license is MIT, with the owner's name alone on its copyright line. [104, 106]
 - The System Access library is not carried. [104]
 - Harmony stays bundled with the installer. [103]
+- The setup program checks each download against the SHA-256 that GitHub publishes for it. A file that differs is not installed. A file GitHub sent no checksum for is installed, and the program says it could not be checked: the owner left this case to the assistant, who chose what another accessibility mod's installer does. [115]
 - The repository goes public later, by pushing the history into a newly created repository. [95, 106]
 - Support for screen readers that Tolk does not know is decided before a release. [105]
 - Continuous integration: not now. It is on the list of things before the repository is public. [113]
