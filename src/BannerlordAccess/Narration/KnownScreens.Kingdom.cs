@@ -686,7 +686,11 @@ namespace BannerlordAccess.Narration
                         // What the party's hover shows while the game finds it not
                         // eligible, such as "Already in another army."; empty while it
                         // is (ArmyManagementItemVM, read from the game's code, v1.5.7).
-                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(item, "_eligibilityReason", log),
+                        // Your own party's card takes no hover and shows no reason,
+                        // though the game's check still holds one (ArmyCartItem).
+                        disabledReason: () => ReflectionAccess.ReadProperty<bool>(item, "IsMainHero", log)
+                            ? null
+                            : ReflectionAccess.ReadPropertyAsText(item, "_eligibilityReason", log),
                         item: () => item));
                 }
             }

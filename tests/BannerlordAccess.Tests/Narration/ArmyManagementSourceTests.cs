@@ -63,6 +63,40 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Your own party's card in the army takes no click and no hover, so the screen shows
+        /// no reason on it, though the game's check of the party still holds one, such as
+        /// "Already in army." (ArmyCartItem and ArmyManagementItemVM, read from the game's code
+        /// and the screen's prefab, v1.5.7). The row says no reason either.
+        /// </summary>
+        [Fact]
+        public void YourOwnPartyCannotLeaveTheArmy_AndSaysNoReasonTheScreenDoesNotShow()
+        {
+            _army.PartiesInCart.Add(You());
+            ListSource source = Source();
+
+            Assert.Equal("Talia's Party, 120 men, your party", Spoken(source)[2]);
+            Assert.True(source.IsDisabledAt(2));
+            Assert.Null(source.DisabledReasonAt!(2));
+        }
+
+        /// <summary>
+        /// Your own party as the game makes it: in the army, its card fixed, no cost, and the
+        /// game's check of the party holding a reason the screen never shows on it.
+        /// </summary>
+        private static FakeArmyParty You()
+        {
+            var you = new FakeArmyParty("Talia's Party", 120, 0, string.Empty)
+            {
+                IsMainHero = true,
+                IsInCart = true,
+                IsTransferDisabled = true,
+                IsCostRelevant = false,
+            };
+            you.CannotJoin("Already in army.");
+            return you;
+        }
+
+        /// <summary>
         /// A party reads the columns of the screen's row in their order: Name, Strength, Distance
         /// and Cost; the clan's column is a banner (read from the screen's prefabs, v1.5.7).
         /// </summary>
