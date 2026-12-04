@@ -24,7 +24,12 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
 
 1. The record and the decisions: done. Twenty-six questions left the open list.
 2. Journal: done. Q24 to Q27 are four commits, each seen failing first, and the manual, A6 and P16 follow them. The saved games screen shows the hero beside the selected save, not at the group's heading, so each save reads its hero, since browsing selects it. Sixteen breaks were tried in a scratch clone, and each was caught.
-3. Settlement panel: not started.
+3. Settlement panel: done. Four commits answer Q28 to Q31, tests first. One more makes Space on the name or on a number say there is no action, as the rules ask, and one gives the tests a shared stand-in for the game's text.
+   Q30: the name comes first, a village's state in words, then the numbers in the screen's order. Q31: Hearth, Criminal Rating, and a change as the screen writes it, "(+3)", on the clan's fief panel too.
+   Q29, after the check it asked for: the game fills the panel's issue list only while a person's popup opens, shows it only there, and keeps the last person's quests after the popup closes (read from the game's code, v1.5.7). The issue rows are gone. Each person names their quests, each with its title, as the popup lists them.
+   Q28: the parties follow the people under the heading "Parties", the game's word for that list. Each reads its name, its members or "?", its ships and its quests. Read from the game's code, v1.5.7: without the naval expansion no party has a ship. That also settles the research that note 11 asked for.
+   The manual, T3, T4, P17, X15 and X16 follow. Thirty-seven breaks were tried in a scratch clone, and each was caught.
+   Chosen while building, to be named to the owner at the round's end: a village's state in words; the heading without a count; a party read without its popup's description; the encyclopedia key on a party. Whether Space on a party should open its popup is Q45. Two items went to the backlog.
 4. Appearance: not started.
 5. Clan screen: not started.
 6. Board game: not started.
