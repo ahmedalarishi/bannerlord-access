@@ -1,6 +1,6 @@
 # Round 117: the screens follow the owner's answers
 
-Started 2026-12-04. State: in progress.
+Started and finished 2026-12-04. State: finished.
 
 The owner answered the questions that round 116 found on seven screens. Most answers say: follow the screen. This round builds them. It is too big to check in one go, so it goes one screen at a time, in the order of round 116, and each screen is a checkpoint: tested, committed and pushed. Every change is a test first, then the code.
 
@@ -72,3 +72,5 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
    Part two's push had waited for one mend, which its lines above do not tell. The check of each commit by itself found that the guard of the game's names could not find one piece of a name: the Diplomacy code joined each side's member names from two pieces while running. Before anything was pushed, the Diplomacy commit was mended in a scratch copy, with a backup, to pass each name whole. The side's four breaks ran again with a fifth, and all five were caught.
    Chosen while building, to be named to the owner at the round's end: "slightly favors", "strongly favors" and "fully pushes" for the weight pictures, the three strengths said of someone else; the sponsor's weight read after the sponsor; no heading word before those who back an option, where the screen shows none.
    Found and left as it was, to be named at the round's end: while the player is in a siege, the army's cards hide each party's cost and its "In Army", and the rows still read them.
+8. The round's end: what was chosen while building now waits for the owner's word as Q46 to Q52, one for each screen, beside Q45. Q53 is the siege's cost on army management, found and left as it was. The kingdom ruling in the decisions now names the election's supporters, which Q42 listed.
+   The build was deployed, and its check start reached the main menu, with no warning in the log. What the round changed waits for the game: the field tests marked 117, in both lists.
