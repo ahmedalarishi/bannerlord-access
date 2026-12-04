@@ -49,6 +49,21 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// A clan's row reads its tier as the game words it, without the space the game's text
+        /// ends with ("Clan Tier: {TIER} ", read from the game's strings, v1.5.7): no space
+        /// stands before the comma that follows it.
+        /// </summary>
+        [Fact]
+        public void AClansTierStandsWithoutTheSpaceTheGamesTextEndsWith()
+        {
+            _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
+
+            Assert.Equal(
+                "dey Meroc, ruling clan, Clan Tier: 6, 9 members, 4 fiefs, influence 1650, selected",
+                Spoken(Source())[2]);
+        }
+
+        /// <summary>
         /// The leave or abdicate button, when the game has disabled it, says the game's reason:
         /// the text its hover shows (KingdomManagementVM.KingdomActionHint, a tooltip built from a
         /// text delegate, read from the game's code and the screen's prefab, v1.5.7).

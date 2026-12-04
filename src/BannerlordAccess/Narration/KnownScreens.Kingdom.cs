@@ -64,11 +64,15 @@ namespace BannerlordAccess.Narration
             int Int(object? target, string property) =>
                 ReflectionAccess.ReadProperty<int>(target, property, log);
 
+            // Trimmed: some of the game's texts end with a space, such as the clan
+            // tier's "Clan Tier: {TIER} " (read from the game's strings, v1.5.7),
+            // which would stand before the comma that follows.
             void AddPart(List<string> parts, string value)
             {
-                if (!string.IsNullOrEmpty(value))
+                string part = value.Trim();
+                if (part.Length > 0)
                 {
-                    parts.Add(value);
+                    parts.Add(part);
                 }
             }
 
