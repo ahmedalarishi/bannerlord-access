@@ -18,14 +18,24 @@ The plan has each builder state which view model types it reads, so that the con
 
 By the plan's order:
 
-1. The mechanism: the marks on the fakes and the contract check, with planted samples. Done, with the character sheet.
+1. The mechanism: the marks on the fakes and the contract check, with planted samples. Done, with the character sheet. Since the journal, a screen's test also fails when the builder writes a warning or an error, as it does for a name its fake lacks: a default can read the same as the right value, and then only the warning tells.
 2. Character sheet: done. Nine tests pin every row of the sheet and of a skill's details, and what Space, Left and Right do. Thirteen fakes stand for game types. Twelve breaks were tried in a scratch clone, and each was caught. Two pinned lines wait for an ear: P7.
-3. Journal: not started.
+3. Journal: done. Ten tests pin the quest journal and the saved games, every row at both levels, what Space, Left and Right do, and the save screen's hint. Six fakes stand for game types. Twenty-eight breaks were tried in a scratch clone, and each was caught; one of them, a misspelled read whose default read the same, only the quiet log could catch. Reading the game's prefabs found four places where the lines differ from the screen: Q24 to Q27. They are pinned as they are, each with its question beside it, and are put to the owner at the round's end.
 4. Settlement panel: not started.
 5. Appearance: not started.
 6. Clan panels: not started.
 7. Board game: not started.
 8. Kingdom: not started.
+
+## Found along the way
+
+Two tests failed by chance in the whole suite while the journal was checked. Each cause was found and mended, tests first.
+
+- The sound cost test failed in four of six whole runs. It times the library by the clock, and the suite runs its classes side by side, so the clock also counted the wait for the processor. Alone, 16 voices read 4.9 percent of a core, the same in three runs; in the suite, from 5.9 to 21.4 percent, against a bound of 16.
+- That test now runs alone, after the others, in half-second runs. Inside the suite it reads 4.7 to 5.3 percent, in four runs out of four. The price is about three seconds: the suite's own count went from 18 to 20 seconds to 21 to 24. A guard keeps any test that starts a stopwatch in that collection. It had passed in round 115's runs; what made it fail more often now was not measured.
+- A tools test failed once in six runs on a blank first line. The helper that runs another program took the end of each of its two outputs for a blank line, and the two ends can come before the first real line. Lines are now taken one at a time, and an end is no line.
+
+Five breaks of these two mends were tried in the scratch clone, and each was caught.
 
 ## Pointers
 
