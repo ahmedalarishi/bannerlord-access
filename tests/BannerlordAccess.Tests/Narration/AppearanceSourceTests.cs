@@ -651,14 +651,15 @@ namespace BannerlordAccess.Tests.Narration
             FakeFaceGen face = Full();
             face.Tab = 3;
             ListSource source = Screen(face);
+            string[] undressed = Rows(source);
+            Assert.Equal("Change Clothing", undressed[8]);
 
-            Assert.Equal("Change Clothing", Rows(source)[8]);
+            // Only the toggle says so: every other row reads as it did.
+            source.ActivateAt(8);
+            Assert.Equal(undressed.Take(8).Append("Change Clothing, selected"), Rows(source));
 
             source.ActivateAt(8);
-            Assert.Equal("Change Clothing, selected", Rows(source)[8]);
-
-            source.ActivateAt(8);
-            Assert.Equal("Change Clothing", Rows(source)[8]);
+            Assert.Equal(undressed, Rows(source));
         }
 
         [Fact]
