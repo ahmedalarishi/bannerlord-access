@@ -16,42 +16,6 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     public class TooltipReaderTests
     {
-        private sealed class FakeTooltipRow
-        {
-            public FakeTooltipRow(string definition, string value, bool onlyExtended = false)
-            {
-                DefinitionLabel = definition;
-                ValueLabel = value;
-                OnlyShowWhenExtended = onlyExtended;
-            }
-
-            public string DefinitionLabel { get; }
-
-            public string ValueLabel { get; }
-
-            public bool OnlyShowWhenExtended { get; }
-        }
-
-        private sealed class FakeBasicTooltip
-        {
-#pragma warning disable CS0414 // mirrors the real type: only one delegate is ever set
-            private readonly Func<string>? _hintProperty;
-            private readonly Func<List<object>>? _tooltipProperties;
-#pragma warning restore CS0414
-
-            public FakeBasicTooltip(Func<string> hint)
-            {
-                _hintProperty = hint;
-                _tooltipProperties = null;
-            }
-
-            public FakeBasicTooltip(Func<List<object>> rows)
-            {
-                _hintProperty = null;
-                _tooltipProperties = rows;
-            }
-        }
-
         private readonly LogService _log = new LogService(new FakeLogSink());
 
         [Fact]
