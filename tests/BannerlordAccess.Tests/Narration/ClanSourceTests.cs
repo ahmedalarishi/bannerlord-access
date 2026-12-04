@@ -18,8 +18,9 @@ namespace BannerlordAccess.Tests.Narration
     /// of the list and of each panel is pinned; the fakes stand for the game's own view models,
     /// with the game's own texts in them, and the contract test holds them to the game. The
     /// list has been in the field since round 36 and the panels since round 90; P1 to P4 of
-    /// docs/FIELD-TESTS.md still wait for the game. Where a pinned line differs from what the
-    /// screen shows, the line names the open question that holds it.
+    /// docs/FIELD-TESTS.md still wait for the game. Since round 117 the panels follow the
+    /// screen; where a line keeps the mod's own words, its comment names the owner's ruling
+    /// in docs/DECISIONS.md.
     /// </summary>
     public class ClanSourceTests : ScreenBuilderTests
     {
@@ -1711,7 +1712,8 @@ namespace BannerlordAccess.Tests.Narration
                     "Troops: 3",
                     "Income: 40",
                     "Criminal Rating: 0 (+0.5)",
-                    // Q9: an icon on the screen; its hover text reads "Manage Alley".
+                    // An icon on the screen, whose hover text reads "Manage Alley": the owner
+                    // kept the short word (docs/DECISIONS.md, round 117).
                     "Manage alley",
                 },
                 Spoken(source));

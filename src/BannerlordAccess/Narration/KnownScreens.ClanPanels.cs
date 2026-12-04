@@ -9,7 +9,8 @@ namespace BannerlordAccess.Narration
     /// button it has — and Left returns to the row. Built from the game's own prefabs
     /// (SandBox/GUI/Prefabs/Clan: ClanMembers, ClanPartiesRightPanel, ClanFiefs,
     /// ClanIncome) and view models (v1.5.7, decompile-verified). Icon-only buttons get a
-    /// short name ("Talk", "Show on map"); their hover text is the disabled reason.
+    /// short name ("Talk", "Show on map"), which the owner kept over the game's hover
+    /// texts (docs/DECISIONS.md, round 117); their hover text is the disabled reason.
     /// </summary>
     public static partial class KnownScreens
     {
@@ -288,9 +289,11 @@ namespace BannerlordAccess.Narration
         /// A party role row (ClanRoleItemVM). v1.5.7: EffectiveOwner is the party member
         /// VM itself (its Name), and an unassigned role is covered by the party leader —
         /// the sighted row shows the leader's portrait dimmed under a crown whose hover
-        /// says "Party leader is default for unassigned roles" (prefab-verified). Space
-        /// opens the game's card popup of candidates for the tab's SELECTED party
-        /// (ClanPartiesVM.OnShowChangeRolePopup), so the party is selected first.
+        /// says "Party leader is default for unassigned roles" (prefab-verified). The row
+        /// says it in words, "not assigned, Polmarc by default", which the owner kept
+        /// (docs/DECISIONS.md, round 117). Space opens the game's card popup of candidates
+        /// for the tab's SELECTED party (ClanPartiesVM.OnShowChangeRolePopup), so the party
+        /// is selected first.
         /// </summary>
         private static PanelRow ClanRoleRow(object role, Func<string> back, Action select, Services.LogService log)
         {
