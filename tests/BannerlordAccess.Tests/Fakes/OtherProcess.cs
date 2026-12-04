@@ -26,15 +26,32 @@ namespace BannerlordAccess.Tests.Fakes
             using (Process process = Process.Start(info)!)
             {
                 var output = new StringBuilder();
-                process.OutputDataReceived += (_, line) => output.AppendLine(line.Data);
-                process.ErrorDataReceived += (_, line) => output.AppendLine(line.Data);
+
+                // The two outputs are read on two threads, so one line is written at a time.
+                // Each output ends with a null in place of a line, and that is no line.
+                void Take(string? line)
+                {
+                    if (line != null)
+                    {
+                        lock (output)
+                        {
+                            output.AppendLine(line);
+                        }
+                    }
+                }
+
+                process.OutputDataReceived += (_, line) => Take(line.Data);
+                process.ErrorDataReceived += (_, line) => Take(line.Data);
                 process.BeginOutputReadLine();
                 process.BeginErrorReadLine();
 
                 if (!process.WaitForExit(limitMilliseconds))
                 {
                     process.Kill();
-                    Assert.Fail($"{what} did not finish within {limitMilliseconds / 1000} seconds. Its output: {output}");
+                    lock (output)
+                    {
+                        Assert.Fail($"{what} did not finish within {limitMilliseconds / 1000} seconds. Its output: {output}");
+                    }
                 }
 
                 // Once more without a limit: only then have both outputs been read to their end.
