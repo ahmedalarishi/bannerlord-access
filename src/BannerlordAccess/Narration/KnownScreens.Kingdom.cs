@@ -10,8 +10,8 @@ namespace BannerlordAccess.Narration
     {
         /// <summary>
         /// The kingdom screen's five categories in the game's own index order
-        /// (KingdomManagementVM.SetSelectedCategory, verified v1.4.8): label property on
-        /// the host, the tab child VM's Show path, and a fallback label.
+        /// (KingdomManagementVM.SetSelectedCategory, read from the game's code, v1.5.7):
+        /// label property on the host, the tab child VM's Show path, and a fallback label.
         /// </summary>
         private static readonly (string LabelProperty, string ShowPath, string Fallback)[] KingdomTabs =
         {
@@ -52,12 +52,12 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// The kingdom screen (movie 'KingdomManagement', K on the map). Row one is the
-        /// category row (the facegen pattern): Left/Right on it — or Tab anywhere —
+        /// category row (the facegen pattern): Left/Right on it, or Tab anywhere,
         /// switch the game's own five categories, and the rows below re-read the active
         /// tab live. Data rows drive the game's real selection through OnSelect
         /// (ItemFocusMethod), so the tab's action rows always act on the focused entry,
-        /// with the game's own gates and hover reasons. All member names verified against
-        /// decompiled v1.4.8.
+        /// with the game's own gates and hover reasons. Its tests hold the names it reads
+        /// to the game's types, v1.5.7, through fakes that the contract test checks.
         /// </summary>
         private static ListSource? CreateKingdomSource(object viewModel, Services.LogService log)
         {
@@ -106,7 +106,8 @@ namespace BannerlordAccess.Narration
                         text: () =>
                         {
                             var parts = new List<string> { Text(item, "Name") };
-                            // ClanType (KingdomClanItemVM.Refresh, verified): 1 ruling, 2 mercenary.
+                            // ClanType (KingdomClanItemVM.Refresh, read from the game's code,
+                            // v1.5.7): 1 ruling, 2 mercenary.
                             int clanType = Int(item, "ClanType");
                             if (clanType == 1)
                             {
@@ -299,8 +300,9 @@ namespace BannerlordAccess.Narration
                         item: () => item));
                 }
 
-                // Create and Manage both open the army management screen (the game's
-                // OpenArmyManagement flow serves both; verified GauntletKingdomScreen).
+                // Create and Manage both open the army management screen: one
+                // ExecuteManageArmy opens GauntletKingdomScreen.OpenArmyManagement for
+                // both (read from the game's code, v1.5.7).
                 rows.Add(ActionRow(tab, Text(tab, "CreateArmyText"), "ExecuteManageArmy",
                     "CanCreateArmy", "CreateArmyHint.HintText"));
                 rows.Add(new PanelRow(
@@ -512,7 +514,10 @@ namespace BannerlordAccess.Narration
             return PanelRow.ToSource(BuildRows);
         }
 
-        /// <summary>Support strengths in the game's button order (SupportWeights 2..4, verified v1.4.8).</summary>
+        /// <summary>
+        /// Support strengths in the game's button order (Supporter.SupportWeights 2 to 4, read
+        /// from the game's code, v1.5.7).
+        /// </summary>
         private static readonly string[] DecisionStrengthNames = { "Slightly favor", "Strongly favor", "Fully push" };
 
         /// <summary>
@@ -545,7 +550,8 @@ namespace BannerlordAccess.Narration
                     return "Vote for this option first, with Space.";
                 }
 
-                // CurrentSupportWeight: SlightlyFavor=2 .. FullyPush=4 (verified enum).
+                // CurrentSupportWeight: SlightlyFavor=2 to FullyPush=4 (Supporter.SupportWeights,
+                // read from the game's code, v1.5.7).
                 object? weight = ReflectionAccess.ReadProperty<object>(option, "CurrentSupportWeight", log);
                 int current = -1;
                 try
@@ -743,7 +749,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// The election popup's descriptor (an auto popup on the kingdom screen — it
+        /// The election popup's descriptor (an auto popup on the kingdom screen: it
         /// opens from the game's decision queue, not from our activation).
         /// </summary>
         private static ScreenDescriptor KingdomDecisionDescriptor()
@@ -787,7 +793,8 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The gift-fief popup (the ruler giving a settlement away): browsing selects
         /// the receiving clan through the game's own selection; the screen's native
-        /// Enter gifts, Escape cancels (verified GauntletKingdomScreen).
+        /// Enter gifts once a clan is chosen, Escape cancels (GauntletKingdomScreen, read
+        /// from the game's code, v1.5.7).
         /// </summary>
         private static ScreenDescriptor KingdomGiftFiefDescriptor()
         {
@@ -815,13 +822,14 @@ namespace BannerlordAccess.Narration
         private static void RegisterKingdom(ScreenDescriptorRegistry registry)
         {
             // The kingdom screen (movie 'KingdomManagement', K on the map). Native keys
-            // (GauntletKingdomScreen, verified v1.4.8): Enter AND Escape both close the
-            // screen, the game's own Q/E switch tabs, and while the election popup is
-            // active Enter finalizes the decision instead. Row one is the category row
-            // (Left/Right or Tab switch the five categories); data rows drive the game's
-            // real selection via OnSelect so each tab's action rows — support/expel,
-            // annex, propose policy, create/manage/disband army, declare war/peace —
-            // act on the focused entry with the game's own gates and hover reasons.
+            // (GauntletKingdomScreen, read from the game's code, v1.5.7): Enter AND
+            // Escape both close the screen, the game's own Q/E switch tabs, and while
+            // the election popup is active Enter finalizes the decision instead. Row
+            // one is the category row (Left/Right or Tab switch the five categories);
+            // data rows drive the game's real selection via OnSelect so each tab's
+            // action rows (support/expel, annex, propose policy, create/manage/disband
+            // army, declare war/peace) act on the focused entry with the game's own
+            // gates and hover reasons.
             // The election and gift-fief popups are embedded (never LoadMovie'd) and
             // open on the game's schedule -> auto popups. Their change events fire on
             // the child VMs, hence the child subscriptions.
@@ -852,7 +860,8 @@ namespace BannerlordAccess.Narration
             // screen, serving both army creation and managing the player's army. Native
             // Enter confirms (costs the influence), Escape cancels; the game's Reset is a
             // gamepad button only, so the keys leave it out. The layer
-            // tears down via ScreenBase.RemoveLayer -> HandleFinalize (verified), so the
+            // tears down via ScreenBase.RemoveLayer -> HandleFinalize (read from the
+            // game's code, v1.5.7), so the
             // liveness probe purges our context on the next keypress after it closes.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.ArmyManagement.ArmyManagementVM",
