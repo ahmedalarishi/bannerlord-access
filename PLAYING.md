@@ -1034,33 +1034,42 @@ kingdom's name, then browses as one list:
   below always show the active category. The screen opens on the category you had
   open last.
 - Then a leader row naming the kingdom's ruler, such as "Leader: Derthert".
-- Then the active category's entries. Browsing an entry selects it in the game, so
-  the action rows that follow always act on the entry you last focused.
+- Then the active category's entries, each read with the screen's columns.
+  Browsing an entry selects it in the game. The rows after the list belong to the
+  selected entry, as the screen's panel shows it, and its buttons act on the entry
+  you last focused. With nothing selected, the screen's own words stand there
+  instead, such as "No Clan Selected".
 - At the end come the kingdom actions: leave the kingdom (or abdicate, if you rule)
   and change the kingdom's name (rulers only). Each says the game's reason when it
   is unavailable.
 
 What each category holds:
 
-- Clans: every clan with its tier, then its influence, members, and fiefs, in the
-  order of the screen's columns: "dey Tervagne, Clan Tier: 4, influence 610,
-  members 7, fiefs 2". The ruling clan and mercenaries say so. After the list, two
-  action rows: support the selected clan (spends your influence to raise the
-  clan's) and propose expelling it, each reading its influence cost, the game's
-  explanation, and the reason when it is unavailable.
-- Fiefs: every town and castle with its owner, prosperity, defenders, and
-  villages: "Pravend, owner Derthert, prosperity 5200, defenders 220, 2 villages".
-  The action row proposes annexing the selected fief, or offers to give a fief
+- Clans: every clan with its influence, members, and fiefs, in the order of the
+  screen's columns: "dey Tervagne, influence 610, members 7, fiefs 2". The ruling
+  clan and mercenaries say so. The selected clan's panel starts with its name and
+  tier as a heading, "dey Meroc, Clan Tier: 6", then names its members and its
+  fiefs: "Members: Derthert, Aldric". Two action rows follow: support the clan
+  (spends your influence to raise the clan's) and propose expelling it, each
+  reading its influence cost, the game's explanation, and the reason when it is
+  unavailable.
+- Fiefs: every town and castle with its owner, prosperity, and defenders, as the
+  screen's row shows them: "Pravend, owner Derthert, prosperity 5200, defenders
+  220". The selected fief's panel starts with its name as a heading, then its
+  owner, its stats with their daily change as the clan screen reads them
+  ("Loyalty: 22 (-1), warning"), and its villages: "Villages: Ryibelet,
+  Hertogea". The action row proposes annexing the fief, or offers to give a fief
   away when you own it and rule the kingdom, with the game's reason when it is
   unavailable. Giving a fief opens a popup listing your clans; browsing selects
   the receiver, Enter gives it, Escape cancels.
-- Policies: the tab starts on the active policies, as the game's does, under
-  "Active Policies" with their count, each read with its description and effects.
-  The proposal row proposes the selected policy, with its cost, its likelihood,
-  and the game's line, "Consider abolishing this policy" for an active one. The
-  row after it, "Propose New Policy", switches to the policies you could propose,
-  where the line reads "Consider enacting this policy" and "Disavow a Policy"
-  leads back.
+- Policies: both lists, as the screen shows them side by side, each under its
+  heading with its count, "Active Policies (1)" and "Other Policies (12)", each
+  policy read by its name. The tab starts on the first active policy, as the
+  game's does. The selected policy's panel starts with its name as a heading,
+  then its description, its effects one to a line, and the support for it:
+  "Support for abolishing: 45% likelihood". The proposal row follows, with its
+  cost and the game's line: "Consider abolishing this policy" on an active
+  policy, "Consider enacting this policy" on another.
 - Armies: every army with its leader, men, parties, location, cohesion, and what
   it is doing, in the order of the screen's columns: "Derthert's Army, leader
   Derthert, 450 men, 4 parties, Near Pravend, cohesion 80, Besieging Sargot". Your
@@ -1077,7 +1086,8 @@ What each category holds:
   propose an alliance, or a trade agreement, each with its influence cost and the
   reason when it is unavailable.
 
-Space acts on the focused row. Enter or Escape closes the kingdom screen.
+Space acts on the focused row. A line of a panel has nothing to press, and Space
+there says "No action here." Enter or Escape closes the kingdom screen.
 
 ### Kingdom decisions and elections
 
