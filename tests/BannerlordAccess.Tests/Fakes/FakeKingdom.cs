@@ -455,7 +455,11 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public FakeKingdomPolicy Add(bool active, string name, string explanation, params string[] effects)
         {
-            var policy = new FakeKingdomPolicy(OnPolicySelect, name) { Explanation = explanation };
+            var policy = new FakeKingdomPolicy(OnPolicySelect, name)
+            {
+                Explanation = explanation,
+                PolicyAcceptanceText = active ? "Support for abolishing" : "Support for enacting",
+            };
             policy.PolicyEffectList.AddRange(effects.Select(effect => new FakeStringItemWithHint(effect)));
             (active ? ActivePolicies : OtherPolicies).Add(policy);
             if (CurrentSelectedPolicy == null && active)
@@ -490,7 +494,11 @@ namespace BannerlordAccess.Tests.Fakes
         }
     }
 
-    /// <summary>A policy: its name, its description, and its effects, one line each.</summary>
+    /// <summary>
+    /// A policy: its name, its description, its effects, one line each, and the title of the
+    /// support bar, which the game words by whether the policy is active (KingdomPolicyItemVM,
+    /// read from the game's code, v1.5.7).
+    /// </summary>
     [StandsFor(KingdomTypes.Management + "Policies.KingdomPolicyItemVM")]
     internal sealed class FakeKingdomPolicy : FakeKingdomItem
     {
@@ -507,6 +515,9 @@ namespace BannerlordAccess.Tests.Fakes
         public string Explanation { get; set; } = string.Empty;
 
         public List<FakeStringItemWithHint> PolicyEffectList { get; } = new List<FakeStringItemWithHint>();
+
+        /// <summary>The game's: "Support for abolishing" on an active policy, else "Support for enacting".</summary>
+        public string PolicyAcceptanceText { get; set; } = string.Empty;
 
         public override void OnSelect() => _onSelect(this);
     }

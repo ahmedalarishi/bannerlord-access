@@ -88,6 +88,15 @@ namespace BannerlordAccess.Narration
             // A line to hear, with nothing to press: Space says so.
             PanelRow InfoRow(Func<string> text) => new PanelRow(text, refusal: () => NoActionHere);
 
+            // A line of the game's text, where the game gives one.
+            void AddLine(List<PanelRow> rows, object? target, string property)
+            {
+                if (Text(target, property).Trim().Length > 0)
+                {
+                    rows.Add(InfoRow(() => Text(target, property).Trim()));
+                }
+            }
+
             // The title of the selected entry's panel: a stop for the heading key.
             PanelRow PanelTitle(Func<string> text) => PanelRow.Heading(text, () => NoActionHere);
 
@@ -290,17 +299,12 @@ namespace BannerlordAccess.Narration
                     rows.Add(CountedHeading(tab, label, count));
                     foreach (object policy in ReflectionAccess.ReadList(tab, list, log))
                     {
+                        // A row of the list shows the policy's name alone; the rest is the panel's (Q42).
                         object item = policy;
                         rows.Add(new PanelRow(
                             text: () =>
                             {
                                 var parts = new List<string> { Text(item, "Name") };
-                                AddPart(parts, Text(item, "Explanation"));
-                                foreach (object effect in ReflectionAccess.ReadList(item, "PolicyEffectList", log))
-                                {
-                                    AddPart(parts, Text(effect, "Text"));
-                                }
-
                                 if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
                                 {
                                     parts.Add("selected");
@@ -312,13 +316,29 @@ namespace BannerlordAccess.Narration
                     }
                 }
 
-                AddSelectedPanel(rows, tab, () => rows.Add(new PanelRow(
-                    text: () => $"{Text(tab, "ProposeOrDisavowText")}: {Text(tab, "CurrentSelectedPolicy.Name")}, "
-                        + $"costs {Int(tab, "ProposalAndDisavowalCost")} influence. "
-                        + $"{Text(tab, "PolicyLikelihoodText")} likelihood. {Text(tab, "ProposeActionExplanationText")}",
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteProposeOrDisavow", log),
-                    disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanProposeOrDisavowPolicy", log),
-                    disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DoneHint.HintText", log))));
+                // The selected policy's panel, in the screen's order: its name, its
+                // description, its effects, the support bar's title with the percentage the
+                // bar carries, then the button (PoliciesPanel, read from the screen's prefab,
+                // v1.5.7): the owner's answer to Q42. Q43 holds the word "likelihood".
+                AddSelectedPanel(rows, tab, () =>
+                {
+                    rows.Add(PanelTitle(() => Text(tab, "CurrentSelectedPolicy.Name")));
+                    AddLine(rows, tab, "CurrentSelectedPolicy.Explanation");
+                    foreach (object effect in ReflectionAccess.ReadList(tab, "CurrentSelectedPolicy.PolicyEffectList", log))
+                    {
+                        AddLine(rows, effect, "Text");
+                    }
+
+                    rows.Add(InfoRow(() => Services.LabelValue.Join(
+                        Text(tab, "CurrentSelectedPolicy.PolicyAcceptanceText"),
+                        $"{Text(tab, "PolicyLikelihoodText")} likelihood")));
+                    rows.Add(new PanelRow(
+                        text: () => $"{Text(tab, "ProposeOrDisavowText")}: {Text(tab, "CurrentSelectedPolicy.Name")}, "
+                            + $"costs {Int(tab, "ProposalAndDisavowalCost")} influence. {Text(tab, "ProposeActionExplanationText")}",
+                        activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteProposeOrDisavow", log),
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanProposeOrDisavowPolicy", log),
+                        disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DoneHint.HintText", log)));
+                });
             }
 
             void AddArmyRows(List<PanelRow> rows, object host)

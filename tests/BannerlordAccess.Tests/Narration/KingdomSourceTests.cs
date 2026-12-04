@@ -454,7 +454,7 @@ namespace BannerlordAccess.Tests.Narration
         /// (PoliciesPanel, read from the screen's prefab, v1.5.7). The game selects the first
         /// active policy when the tab opens (KingdomPoliciesVM, read from the game's code,
         /// v1.5.7). No row switches between the lists: the screen has none. The owner's answer
-        /// to Q39. Q43 holds the word "likelihood": the screen shows the percentage under a bar.
+        /// to Q39. A policy's row reads its name, all the screen's row shows.
         /// </summary>
         [Fact]
         public void ThePoliciesTabReadsBothLists_EachUnderItsHeading()
@@ -471,17 +471,47 @@ namespace BannerlordAccess.Tests.Narration
                     "Policies tab, 3 of 5",
                     "Leader: Derthert",
                     "Active Policies (1)",
-                    "Feudal Inheritance, Fiefs pass to the clan's heirs., Clans gain more influence, selected",
+                    "Feudal Inheritance, selected",
                     "Other Policies (2)",
-                    "Land Tax, Landowners pay a tax on their lands., More tax from villages, Less loyalty in towns",
-                    "Serfdom, Peasants are bound to the land., More food from villages",
-                    "Propose: Feudal Inheritance, costs 100 influence. 45% likelihood. Consider abolishing this policy",
+                    "Land Tax",
+                    "Serfdom",
+                },
+                Spoken(source).Take(7));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(2));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(4));
+        }
+
+        /// <summary>
+        /// The selected policy's panel follows the lists as rows of its own, in the screen's
+        /// order: its name, its description, its effects one to a line, the support for it in
+        /// the game's words with the percentage the bar carries, then the button with its cost and
+        /// the game's explanation (PoliciesPanel, read from the screen's prefab, v1.5.7). The
+        /// owner's answer to Q42. Q43 holds the word "likelihood" after the percentage.
+        /// </summary>
+        [Fact]
+        public void TheSelectedPolicysPanelFollowsTheLists()
+        {
+            _kingdom.SetSelectedCategory(2);
+            _kingdom.Policy.Add(true, "Feudal Inheritance", "Fiefs pass to the clan's heirs.", "Clans gain more influence");
+            _kingdom.Policy.Add(false, "Land Tax", "Landowners pay a tax on their lands.", "More tax from villages", "Less loyalty in towns");
+            ListSource source = Source();
+
+            Assert.Equal(
+                new[]
+                {
+                    "Feudal Inheritance",
+                    "Fiefs pass to the clan's heirs.",
+                    "Clans gain more influence",
+                    "Support for abolishing: 45% likelihood",
+                    "Propose: Feudal Inheritance, costs 100 influence. Consider abolishing this policy",
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
-                Spoken(source));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(2));
-            Assert.Equal(RowMarks.Heading, source.MarksAt!(4));
+                Spoken(source).Skip(6));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(6));
+            Assert.Equal(
+                new[] { "No action here.", "No action here.", "No action here." },
+                new[] { 7, 8, 9 }.Select(source.ActivationRefusalAt!));
         }
 
         /// <summary>
@@ -497,12 +527,22 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Source();
 
             Focus(source, 5);
-            source.ActivateAt(6);
+            source.ActivateAt(11);
 
             string[] spoken = Spoken(source);
-            Assert.Equal("Feudal Inheritance, Fiefs pass to the clan's heirs., Clans gain more influence", spoken[3]);
-            Assert.Equal("Land Tax, Landowners pay a tax on their lands., More tax from villages, Less loyalty in towns, selected", spoken[5]);
-            Assert.Equal("Propose: Land Tax, costs 100 influence. 45% likelihood. Consider enacting this policy", spoken[6]);
+            Assert.Equal("Feudal Inheritance", spoken[3]);
+            Assert.Equal("Land Tax, selected", spoken[5]);
+            Assert.Equal(
+                new[]
+                {
+                    "Land Tax",
+                    "Landowners pay a tax on their lands.",
+                    "More tax from villages",
+                    "Less loyalty in towns",
+                    "Support for enacting: 45% likelihood",
+                    "Propose: Land Tax, costs 100 influence. Consider enacting this policy",
+                },
+                spoken.Skip(6).Take(6));
             Assert.Equal(new[] { "Propose Land Tax" }, _kingdom.Policy.Pressed);
         }
 
@@ -516,8 +556,8 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Policy.DoneHint.HintText = "You don't have enough influence.";
             ListSource source = Source();
 
-            Assert.True(source.IsDisabledAt(5));
-            Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(5));
+            Assert.True(source.IsDisabledAt(8));
+            Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(8));
         }
 
         // ---- Armies ----
