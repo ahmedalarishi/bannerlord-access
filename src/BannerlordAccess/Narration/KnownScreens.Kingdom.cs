@@ -115,9 +115,12 @@ namespace BannerlordAccess.Narration
                             }
 
                             AddPart(parts, Text(item, "TierText"));
-                            parts.Add($"{Int(item, "NumOfMembers")} members");
-                            parts.Add($"{Int(item, "NumOfFiefs")} fiefs");
+                            // The screen's columns, in their order: Influence, Members, Fiefs
+                            // (ClanTuple, read from the screen's prefabs, v1.5.7). The gift
+                            // popup shows the same row and reads it alike.
                             parts.Add($"influence {Int(item, "Influence")}");
+                            parts.Add($"members {Int(item, "NumOfMembers")}");
+                            parts.Add($"fiefs {Int(item, "NumOfFiefs")}");
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
                             {
                                 parts.Add("selected");
@@ -766,11 +769,12 @@ namespace BannerlordAccess.Narration
                 ListPropertyName = "Clans",
                 ItemTextProperty = "Name",
                 ItemSelectedProperty = "IsSelected",
+                // The Clans tab's row, in the screen's column order.
                 ItemTextExtraParts = new[]
                 {
-                    ("fiefs", "NumOfFiefs", false),
-                    ("members", "NumOfMembers", false),
                     ("influence", "Influence", false),
+                    ("members", "NumOfMembers", false),
+                    ("fiefs", "NumOfFiefs", false),
                 },
                 ItemFocusMethod = "OnSelect",
                 SuppressEnterActivation = true,

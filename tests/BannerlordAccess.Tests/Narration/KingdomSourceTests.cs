@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -59,8 +60,23 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
 
             Assert.Equal(
-                "dey Meroc, ruling clan, Clan Tier: 6, 9 members, 4 fiefs, influence 1650, selected",
+                "dey Meroc, ruling clan, Clan Tier: 6, influence 1650, members 9, fiefs 4, selected",
                 Spoken(Source())[2]);
+        }
+
+        /// <summary>
+        /// A clan reads its numbers in the order of the screen's columns, Influence, Members and
+        /// Fiefs, each after its column's word. The Clans tab and the gift popup show the same
+        /// clan row, so both lists read it alike (read from the screen's prefabs, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void AClanReadsItsNumbersInTheOrderOfTheScreensColumns_InBothLists()
+        {
+            _kingdom.Clan.Add("dey Tervagne", 0, 4, 7, 2, 610);
+            _kingdom.GiftFief.Add("dey Tervagne", 2, 7, 610);
+
+            Assert.Equal("dey Tervagne, Clan Tier: 4, influence 610, members 7, fiefs 2, selected", Spoken(Source())[2]);
+            Assert.Equal("dey Tervagne, influence 610, members 7, fiefs 2", Spoken(GiftPopup())[0]);
         }
 
         /// <summary>
@@ -80,11 +96,18 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("You can't leave the kingdom while in an army", source.DisabledReasonAt!(leave));
         }
 
-        private ListSource Source()
+        private static ScreenDescriptor Descriptor()
         {
             var registry = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(registry);
-            return registry.Find(Screen)!.CustomListSource!(_kingdom, Log)!;
+            return registry.Find(Screen)!;
         }
+
+        private static ScreenDescriptor Popup(string property) =>
+            Descriptor().AutoPopups!.Single(popup => popup.PopupProperty == property).Descriptor;
+
+        private ListSource Source() => Descriptor().CustomListSource!(_kingdom, Log)!;
+
+        private ListSource GiftPopup() => ViewModelListSourceFactory.TryCreate(_kingdom.GiftFief, Popup("GiftFief"), Log)!;
     }
 }
