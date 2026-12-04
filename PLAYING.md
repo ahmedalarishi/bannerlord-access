@@ -1070,21 +1070,41 @@ What each category holds:
   "Support for abolishing: 45% likelihood". The proposal row follows, with its
   cost and the game's line: "Consider abolishing this policy" on an active
   policy, "Consider enacting this policy" on another.
-- Armies: every army with its leader, men, parties, location, cohesion, and what
-  it is doing, in the order of the screen's columns: "Derthert's Army, leader
-  Derthert, 450 men, 4 parties, Near Pravend, cohesion 80, Besieging Sargot". Your
-  own army says so. Action rows: create an army, manage or disband the selected
-  army, and show it on the map (that last one closes the screen). Each says the
-  game's reason when it is unavailable.
-- Diplomacy: the wars first, each with its days, war score, and casualties; then
-  the kingdoms at peace, each with any tribute and its agreements in the game's
-  words: "Sturgia, Trade Agreement: Expires in 12 days.". When a war is selected,
-  a war strategy row, such as "War Strategy: Balanced, 1 of 3", lets the ruler
-  pick balanced, defensive, or offensive with Left and Right; it goes away while a
-  kingdom at peace is selected. After the lists come the proposal rows for the
-  selected kingdom: propose peace (with the tribute spelled out), declare war,
-  propose an alliance, or a trade agreement, each with its influence cost and the
+- Armies: every army with its leader, men, parties, and where it is, in the order
+  of the screen's columns: "Derthert's Army, leader Derthert, 450 men, 2 parties,
+  Near Pravend". Your own army says so. Create Army follows the list. The selected
+  army's panel starts with its name as a heading, then its men and its cohesion in
+  the game's words, "Men Count: 450" and "Cohesion: 80", and its ships while it has
+  any. Then what the army is doing, such as "Besieging Sargot", and Show on map,
+  which closes the kingdom screen and moves the map's view to the army. The screen
+  shows those two only while the army's aim is a settlement or a party. Then its
+  parties: "Parties: Derthert's Party, Aldric's Party". The last row manages your
+  own army, or disbands another army, with the game's line: "Disband: Derthert's Army,
+  costs 100 influence. Force this army to disband". Each button says the game's
   reason when it is unavailable.
+- Diplomacy: the wars first, then the kingdoms at peace, each list under its
+  heading with its count.
+  - A war reads its enemy's name. A kingdom at peace reads its name, then its
+    icons by the game's names for them: the tribute, such as "Receiving Tribute
+    from Vlandia" when your kingdom pays it, then "Trade Agreement" and "Alliance".
+  - The selected kingdom's panel starts with a heading, "Vlandia, At War,
+    Battania". Then each kingdom with its leader and any tribute it pays, and its
+    clans: "Vlandia, leader Derthert", then "Clans: dey Meroc, dey Tervagne". A
+    war's days stand between the two kingdoms.
+  - On a war, when you rule the kingdom, a war strategy row follows, such as "War
+    Strategy: Balanced, 1 of 3": Left and Right pick balanced, defensive, or
+    offensive. A kingdom at peace reads its agreements with the game's end times:
+    "Trade Agreement: Expires in 12 days.".
+  - Then the other kingdom's own wars and agreements: "Battania, At War:
+    Sturgia". Then the screen's bars, each with the numbers at both its ends:
+    "Casualties Inflicted: Vlandia 380, Battania 420".
+  - On a war, two toggles follow the bars: "Show kingdom comparison bars" and
+    "Show recent events in this war". The one that is on says "selected". Space on
+    the second reads the war's recent events in place of the bars, each with its
+    date.
+  - Last come the proposal rows: propose peace (with the tribute spelled out),
+    declare war, propose an alliance, or a trade agreement, each with its influence
+    cost and the reason when it is unavailable.
 
 Space acts on the focused row. A line of a panel has nothing to press, and Space
 there says "No action here." Enter or Escape closes the kingdom screen.
