@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
@@ -19,16 +20,18 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeBoardGameViewModel _viewModel = new FakeBoardGameViewModel();
         private readonly LogService _log = new LogService(new FakeLogSink());
 
-        private GridSource Grid()
+        private GridSource Grid() => Grid(_board);
+
+        private GridSource Grid(FakeBoard board)
         {
-            var adapter = new BoardGameAdapter(_log, () => new FakeBoardLogic(_board));
+            var adapter = new BoardGameAdapter(_log, () => new FakeBoardLogic(board));
             return BoardGameNarration.CreateGrid(_viewModel, _log, adapter);
         }
 
         private FakePawn MyPawnAtA1WithAMoveToA2()
         {
             FakePawn pawn = _board.Place(new FakePawn("mine"), mine: true, 0, 0);
-            _board.Moves[pawn] = new System.Collections.Generic.List<FakeTile> { _board.TileAt(0, 1) };
+            _board.Moves[pawn] = new List<IFakeTile> { _board.TileAt(0, 1) };
             return pawn;
         }
 
@@ -40,9 +43,8 @@ namespace BannerlordAccess.Tests.Narration
             var board = new FakeMuTorereBoard();
             FakePawn mine = board.Place(new FakePawn("mine"), mine: true, tile: 1);
             board.Place(new FakePawn("theirs"), mine: false, tile: 8);
-            board.Moves[mine] = new System.Collections.Generic.List<TileMuTorere> { board.Tiles[0] };
-            var adapter = new BoardGameAdapter(_log, () => new FakeBoardLogic(board));
-            GridSource grid = BoardGameNarration.CreateGrid(_viewModel, _log, adapter);
+            board.Moves[mine] = new List<IFakeTile> { board.Tiles[0] };
+            GridSource grid = Grid(board);
 
             Assert.Equal(3, grid.Width());
             Assert.Equal(3, grid.Height());
@@ -162,7 +164,7 @@ namespace BannerlordAccess.Tests.Narration
             _board.InPreMovementStage = true;
             var offBoard = new FakePawn("unplaced");
             _board.PlayerOneUnits.Add(offBoard);
-            _board.Moves[offBoard] = new System.Collections.Generic.List<FakeTile> { _board.TileAt(1, 1) };
+            _board.Moves[offBoard] = new List<IFakeTile> { _board.TileAt(1, 1) };
             GridSource grid = Grid();
 
             Assert.Equal("B2, empty, place here", grid.CellText(1, 1));
@@ -173,16 +175,16 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void KonanesOpening_SpaceOnARemovablePawnRemovesIt()
         {
-            _board.InPreMovementStage = true;
-            FakePawn theirs = _board.Place(new FakePawn("theirs"), mine: false, 2, 2);
-            _board.RemovablePawns.Add(theirs);
-            GridSource grid = Grid();
+            var board = new FakeKonaneBoard(3, 3) { InPreMovementStage = true };
+            FakePawn theirs = board.Place(new FakePawn("theirs"), mine: false, 2, 2);
+            board.RemovablePawns.Add(theirs);
+            GridSource grid = Grid(board);
 
             Assert.Equal("C3, opponent's pawn, removable", grid.CellText(2, 2));
             Assert.Equal("Choose one of the removable pawns.", grid.ActivateCell(1, 1));
             Assert.Equal("Removed the pawn at C3.", grid.ActivateCell(2, 2));
             Assert.True(theirs.Captured);
-            Assert.Equal(1, _board.EndedTurns);
+            Assert.Equal(1, board.EndedTurns);
         }
 
         [Fact]

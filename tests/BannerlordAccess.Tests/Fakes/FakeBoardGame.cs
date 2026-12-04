@@ -4,13 +4,18 @@ using System.Linq;
 namespace BannerlordAccess.Tests.Fakes
 {
     /// <summary>
-    /// The shape of the game's board (SandBox.BoardGames.BoardGameBase, decompile-verified)
-    /// as plain objects: tiles with X, Y and PawnOnTile, the two unit lists, the ready and
-    /// placement flags, PlayerTurn, the SelectedUnit setter, CalculateValidMoves,
-    /// MovePawnToTile and the Konane removal trio. The adapter reads all of it by
-    /// reflection, so these fakes exercise the real reading and move-commit code.
+    /// A tile of the game's boards as the adapter reads it: the pawn on it, which the game keeps
+    /// in a public field of TileBase. The three kinds of tile below share it, so one fake board
+    /// carries any of them.
     /// </summary>
-    public sealed class FakeTile
+    public interface IFakeTile
+    {
+        object? PawnOnTile { get; set; }
+    }
+
+    /// <summary>A square of a board with two dimensions, as the game's Tile2D: X, Y and the pawn on it.</summary>
+    [StandsFor("SandBox.BoardGames.Tiles.Tile2D")]
+    public sealed class FakeTile : IFakeTile
     {
         public FakeTile(int x, int y)
         {
@@ -25,114 +30,27 @@ namespace BannerlordAccess.Tests.Fakes
         public object? PawnOnTile { get; set; }
     }
 
-    public sealed class FakePawn
+    /// <summary>A space of a one-line track, as the game's Tile1D: X alone, and the pawn on it. Puluc's track is made of these.</summary>
+    [StandsFor("SandBox.BoardGames.Tiles.Tile1D")]
+    public sealed class FakeTrackTile : IFakeTile
     {
-        public FakePawn(string name)
+        public FakeTrackTile(int x)
         {
-            Name = name;
+            X = x;
         }
 
-        public string Name { get; }
+        public int X { get; }
 
-        public bool Captured { get; set; }
+        public object? PawnOnTile { get; set; }
     }
 
-    public sealed class FakeMove
-    {
-        public FakeMove(FakePawn unit, FakeTile goalTile)
-        {
-            Unit = unit;
-            GoalTile = goalTile;
-        }
-
-        public FakePawn Unit { get; }
-
-        public FakeTile GoalTile { get; }
-    }
-
-    public sealed class FakeBoard
-    {
-        public FakeBoard(int width, int height)
-        {
-            for (int y = 0; y < height; y++)
-            {
-                for (int x = 0; x < width; x++)
-                {
-                    Tiles.Add(new FakeTile(x, y));
-                }
-            }
-        }
-
-        public List<FakeTile> Tiles { get; } = new List<FakeTile>();
-
-        public List<FakePawn> PlayerOneUnits { get; } = new List<FakePawn>();
-
-        public List<FakePawn> PlayerTwoUnits { get; } = new List<FakePawn>();
-
-        public bool IsReady { get; set; } = true;
-
-        public bool InPreMovementStage { get; set; }
-
-        /// <summary>The game's enum reads "PlayerOne"/"PlayerOneWaiting" on the human's turn.</summary>
-        public string PlayerTurn { get; set; } = "PlayerOne";
-
-        public object? SelectedUnit { get; set; }
-
-        public Dictionary<FakePawn, List<FakeTile>> Moves { get; } = new Dictionary<FakePawn, List<FakeTile>>();
-
-        public List<object> RemovablePawns { get; } = new List<object>();
-
-        public List<(FakePawn Pawn, FakeTile Tile)> Committed { get; } = new List<(FakePawn, FakeTile)>();
-
-        public int EndedTurns { get; private set; }
-
-        public FakeTile TileAt(int x, int y) => Tiles.First(t => t.X == x && t.Y == y);
-
-        public FakePawn Place(FakePawn pawn, bool mine, int x, int y)
-        {
-            (mine ? PlayerOneUnits : PlayerTwoUnits).Add(pawn);
-            TileAt(x, y).PawnOnTile = pawn;
-            return pawn;
-        }
-
-        public List<FakeMove> CalculateValidMoves(FakePawn pawn)
-        {
-            return Moves.TryGetValue(pawn, out List<FakeTile> goals)
-                ? goals.Select(goal => new FakeMove(pawn, goal)).ToList()
-                : new List<FakeMove>();
-        }
-
-        public void MovePawnToTile(FakePawn pawn, FakeTile tile, bool instant, bool message)
-        {
-            Committed.Add((pawn, tile));
-            FakeTile? from = Tiles.FirstOrDefault(t => ReferenceEquals(t.PawnOnTile, pawn));
-            if (from != null)
-            {
-                from.PawnOnTile = null;
-            }
-
-            tile.PawnOnTile = pawn;
-        }
-
-        public void SetPawnCaptured(FakePawn pawn, bool fake)
-        {
-            pawn.Captured = true;
-            FakeTile? at = Tiles.FirstOrDefault(t => ReferenceEquals(t.PawnOnTile, pawn));
-            if (at != null)
-            {
-                at.PawnOnTile = null;
-            }
-        }
-
-        public void UnFocusRemovablePawns()
-        {
-        }
-
-        public void EndTurn() => EndedTurns++;
-    }
-
-    /// <summary>Mu Torere's tile, matched by NAME like the game's TileMuTorere: X only, with the ring neighbours (0 = the centre).</summary>
-    public sealed class TileMuTorere
+    /// <summary>
+    /// A point of Mu Torere's star, as the game's TileMuTorere, and named as it is: the adapter
+    /// knows the star by that name. X is the point, 0 the centre; a point of the ring has its
+    /// neighbours on either side.
+    /// </summary>
+    [StandsFor("SandBox.BoardGames.Tiles.TileMuTorere")]
+    public sealed class TileMuTorere : IFakeTile
     {
         public TileMuTorere(int x, int xLeft, int xRight)
         {
@@ -150,9 +68,26 @@ namespace BannerlordAccess.Tests.Fakes
         public object? PawnOnTile { get; set; }
     }
 
-    public sealed class FakeMuTorereMove
+    /// <summary>A pawn, as the game's PawnBase: whether it was captured. Its name only tells the tests' pawns apart.</summary>
+    [StandsFor("SandBox.BoardGames.Pawns.PawnBase")]
+    public sealed class FakePawn
     {
-        public FakeMuTorereMove(FakePawn unit, TileMuTorere goalTile)
+        public FakePawn(string name)
+        {
+            Name = name;
+        }
+
+        [OnlyInTheFake]
+        public string Name { get; }
+
+        public bool Captured { get; set; }
+    }
+
+    /// <summary>A move the game allows, as its Move: the pawn, and the tile it may go to.</summary>
+    [StandsFor("SandBox.BoardGames.Move")]
+    public sealed class FakeMove
+    {
+        public FakeMove(FakePawn unit, IFakeTile goalTile)
         {
             Unit = unit;
             GoalTile = goalTile;
@@ -160,22 +95,39 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakePawn Unit { get; }
 
-        public TileMuTorere GoalTile { get; }
+        public IFakeTile GoalTile { get; }
     }
 
-    /// <summary>The star board with the game's own layout: tile 0 the centre, tiles 1 to 8 the ring.</summary>
-    public sealed class FakeMuTorereBoard
+    /// <summary>
+    /// A board, as the game's BoardGameBase (read from the game's code, v1.5.7): the tiles, the
+    /// two sides' pawns (PlayerOneUnits are the player's), whether the board is ready and in its
+    /// placing stage, whose turn it is, the SelectedUnit setter, CalculateValidMoves, and
+    /// MovePawnToTile, SetPawnCaptured and EndTurn. The adapter reads and drives all of it by
+    /// reflection, so these fakes run its real reading and its real move. A board has squares,
+    /// as Tablut's, Seega's and Bagh Chal's, or the spaces of a track, as Puluc's; Seega and
+    /// Bagh Chal begin with a placing stage. Konane's opening and Mu Torere's star have boards
+    /// of their own below.
+    /// </summary>
+    [StandsFor("SandBox.BoardGames.BoardGameBase")]
+    public class FakeBoard
     {
-        public FakeMuTorereBoard()
+        /// <summary>A board of squares, row by row from the bottom left.</summary>
+        public FakeBoard(int width, int height)
         {
-            Tiles.Add(new TileMuTorere(0, -1, -1));
-            for (int x = 1; x <= 8; x++)
+            for (int y = 0; y < height; y++)
             {
-                Tiles.Add(new TileMuTorere(x, x == 1 ? 8 : x - 1, x == 8 ? 1 : x + 1));
+                for (int x = 0; x < width; x++)
+                {
+                    Tiles.Add(new FakeTile(x, y));
+                }
             }
         }
 
-        public List<TileMuTorere> Tiles { get; } = new List<TileMuTorere>();
+        protected FakeBoard()
+        {
+        }
+
+        public List<IFakeTile> Tiles { get; } = new List<IFakeTile>();
 
         public List<FakePawn> PlayerOneUnits { get; } = new List<FakePawn>();
 
@@ -185,34 +137,59 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool InPreMovementStage { get; set; }
 
+        /// <summary>The game's enum reads "PlayerOne" or "PlayerOneWaiting" on the player's turn.</summary>
         public string PlayerTurn { get; set; } = "PlayerOne";
 
         public object? SelectedUnit { get; set; }
 
-        public Dictionary<FakePawn, List<TileMuTorere>> Moves { get; } = new Dictionary<FakePawn, List<TileMuTorere>>();
+        /// <summary>The tiles each pawn may go to, as the game would work them out.</summary>
+        [OnlyInTheFake]
+        public Dictionary<FakePawn, List<IFakeTile>> Moves { get; } = new Dictionary<FakePawn, List<IFakeTile>>();
 
-        public List<object> RemovablePawns { get; } = new List<object>();
+        [OnlyInTheFake]
+        public List<(FakePawn Pawn, IFakeTile Tile)> Committed { get; } = new List<(FakePawn, IFakeTile)>();
 
-        public List<(FakePawn Pawn, TileMuTorere Tile)> Committed { get; } = new List<(FakePawn, TileMuTorere)>();
+        [OnlyInTheFake]
+        public int EndedTurns { get; private set; }
 
-        public FakePawn Place(FakePawn pawn, bool mine, int tile)
+        /// <summary>A one-line track of spaces, as Puluc's.</summary>
+        public static FakeBoard Track(int length)
+        {
+            var board = new FakeBoard();
+            for (int x = 0; x < length; x++)
+            {
+                board.Tiles.Add(new FakeTrackTile(x));
+            }
+
+            return board;
+        }
+
+        [OnlyInTheFake]
+        public FakeTile TileAt(int x, int y) => Tiles.OfType<FakeTile>().First(t => t.X == x && t.Y == y);
+
+        /// <summary>Puts a pawn on a tile, the player's or the opponent's.</summary>
+        [OnlyInTheFake]
+        public FakePawn Place(FakePawn pawn, bool mine, IFakeTile tile)
         {
             (mine ? PlayerOneUnits : PlayerTwoUnits).Add(pawn);
-            Tiles[tile].PawnOnTile = pawn;
+            tile.PawnOnTile = pawn;
             return pawn;
         }
 
-        public List<FakeMuTorereMove> CalculateValidMoves(FakePawn pawn)
+        [OnlyInTheFake]
+        public FakePawn Place(FakePawn pawn, bool mine, int x, int y) => Place(pawn, mine, TileAt(x, y));
+
+        public List<FakeMove> CalculateValidMoves(FakePawn pawn)
         {
-            return Moves.TryGetValue(pawn, out List<TileMuTorere> goals)
-                ? goals.Select(goal => new FakeMuTorereMove(pawn, goal)).ToList()
-                : new List<FakeMuTorereMove>();
+            return Moves.TryGetValue(pawn, out List<IFakeTile> goals)
+                ? goals.Select(goal => new FakeMove(pawn, goal)).ToList()
+                : new List<FakeMove>();
         }
 
-        public void MovePawnToTile(FakePawn pawn, TileMuTorere tile, bool instant, bool message)
+        public void MovePawnToTile(FakePawn pawn, IFakeTile tile, bool instant, bool message)
         {
             Committed.Add((pawn, tile));
-            TileMuTorere? from = Tiles.FirstOrDefault(t => ReferenceEquals(t.PawnOnTile, pawn));
+            IFakeTile? from = Tiles.FirstOrDefault(t => ReferenceEquals(t.PawnOnTile, pawn));
             if (from != null)
             {
                 from.PawnOnTile = null;
@@ -223,17 +200,63 @@ namespace BannerlordAccess.Tests.Fakes
 
         public void SetPawnCaptured(FakePawn pawn, bool fake)
         {
+            pawn.Captured = true;
+            IFakeTile? at = Tiles.FirstOrDefault(t => ReferenceEquals(t.PawnOnTile, pawn));
+            if (at != null)
+            {
+                at.PawnOnTile = null;
+            }
+        }
+
+        public void EndTurn() => EndedTurns++;
+    }
+
+    /// <summary>
+    /// Konane's board, as the game's BoardGameKonane: in its opening a pawn comes off the board
+    /// before any move. Only Konane has the list of removable pawns, a public field, and the
+    /// method that takes their marks away (read from the game's code, v1.5.7).
+    /// </summary>
+    [StandsFor("SandBox.BoardGames.BoardGameKonane")]
+    public sealed class FakeKonaneBoard : FakeBoard
+    {
+        public List<object> RemovablePawns = new List<object>();
+
+        public FakeKonaneBoard(int width, int height)
+            : base(width, height)
+        {
         }
 
         public void UnFocusRemovablePawns()
         {
         }
-
-        public void EndTurn()
-        {
-        }
     }
 
+    /// <summary>
+    /// Mu Torere's board, as the game's BoardGameMuTorere: tile 0 the centre, tiles 1 to 8 the
+    /// ring, each with its neighbours (InitializeTiles, read from the game's code).
+    /// </summary>
+    [StandsFor("SandBox.BoardGames.BoardGameMuTorere")]
+    public sealed class FakeMuTorereBoard : FakeBoard
+    {
+        public FakeMuTorereBoard()
+        {
+            Tiles.Add(new TileMuTorere(0, -1, -1));
+            for (int x = 1; x <= 8; x++)
+            {
+                Tiles.Add(new TileMuTorere(x, x == 1 ? 8 : x - 1, x == 8 ? 1 : x + 1));
+            }
+        }
+
+        [OnlyInTheFake]
+        public FakePawn Place(FakePawn pawn, bool mine, int tile) => Place(pawn, mine, Tiles[tile]);
+    }
+
+    /// <summary>
+    /// The mission's board game logic, as the game's MissionBoardGameLogic: the board, whether a
+    /// game is on, the bet, and the opponent at the board. There is no bet until a test sets one,
+    /// as before the conversation sets it.
+    /// </summary>
+    [StandsFor("SandBox.BoardGames.MissionLogics.MissionBoardGameLogic")]
     public sealed class FakeBoardLogic
     {
         public FakeBoardLogic(object board)
@@ -243,13 +266,20 @@ namespace BannerlordAccess.Tests.Fakes
 
         public object Board { get; }
 
-        public bool IsGameInProgress => true;
+        public bool IsGameInProgress { get; set; } = true;
 
-        public int BetAmount => 50;
+        public int BetAmount { get; set; }
 
-        public object? OpposingAgent => null;
+        public FakeAgent? OpposingAgent { get; set; }
     }
 
+    /// <summary>
+    /// The board game screen, as the game's BoardGameVM (read from the game's code, v1.5.7): the
+    /// turn text, the game's type, the dice, the roll button's text, the rules, and the roll and
+    /// forfeit commands. Its texts are the game's own, on the player's turn of a game without
+    /// dice: "Your Turn", "Roll Dice", and "-" for dice not rolled.
+    /// </summary>
+    [StandsFor("SandBox.ViewModelCollection.BoardGame.BoardGameVM")]
     public sealed class FakeBoardGameViewModel
     {
         public string TurnOwnerText { get; set; } = "Your Turn";
@@ -262,14 +292,48 @@ namespace BannerlordAccess.Tests.Fakes
 
         public string DiceResult { get; set; } = "-";
 
-        public string RollDiceText { get; set; } = "Roll the dice";
+        public string RollDiceText { get; set; } = "Roll Dice";
 
+        public FakeBoardGameInstructions Instructions { get; } = new FakeBoardGameInstructions();
+
+        [OnlyInTheFake]
         public int Rolls { get; private set; }
 
+        [OnlyInTheFake]
         public int Forfeits { get; private set; }
 
-        public void ExecuteRoll() => Rolls++;
+        /// <summary>As the game's: a roll only while one is allowed, and none after it until the turn changes.</summary>
+        public void ExecuteRoll()
+        {
+            if (CanRoll)
+            {
+                Rolls++;
+                CanRoll = false;
+            }
+        }
 
         public void ExecuteForfeit() => Forfeits++;
+    }
+
+    /// <summary>The rules, as the game's BoardGameInstructionsVM: its pages, which the screen shows one at a time.</summary>
+    [StandsFor("SandBox.ViewModelCollection.BoardGame.BoardGameInstructionsVM")]
+    public sealed class FakeBoardGameInstructions
+    {
+        public List<FakeBoardGameInstruction> InstructionList { get; } = new List<FakeBoardGameInstruction>();
+    }
+
+    /// <summary>A page of the rules, as the game's BoardGameInstructionVM: its title and its text.</summary>
+    [StandsFor("SandBox.ViewModelCollection.BoardGame.BoardGameInstructionVM")]
+    public sealed class FakeBoardGameInstruction
+    {
+        public FakeBoardGameInstruction(string titleText, string descriptionText)
+        {
+            TitleText = titleText;
+            DescriptionText = descriptionText;
+        }
+
+        public string TitleText { get; }
+
+        public string DescriptionText { get; }
     }
 }
