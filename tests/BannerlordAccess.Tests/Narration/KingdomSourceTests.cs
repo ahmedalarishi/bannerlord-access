@@ -12,8 +12,9 @@ namespace BannerlordAccess.Tests.Narration
     /// two buttons. Browsing an entry selects it in the game, so the action rows act on the entry
     /// last focused. Round 116, step 4 of the plan: every row is pinned over fakes that stand for
     /// the game's own view models, with the game's own texts. The screen has not been in the
-    /// field yet: X2 of docs/FIELD-TESTS-SPECIAL.md waits for a kingdom. Where a pinned line differs from
-    /// what the screen shows, the line names the open question that holds it.
+    /// field yet: X2 and X17 to X19 of docs/FIELD-TESTS-SPECIAL.md wait for a kingdom. Where a
+    /// pinned line says words of the mod's own, the line names the owner's ruling that keeps
+    /// them, which docs/DECISIONS.md holds.
     /// </summary>
     public class KingdomSourceTests : ScreenBuilderTests
     {
@@ -235,7 +236,7 @@ namespace BannerlordAccess.Tests.Narration
         /// own, in the screen's order: its name with its tier, its members and its fiefs under
         /// the game's words, then Support and Expel, each with its cost and the game's
         /// explanation (ClanTuple and ClansPanel, read from the screen's prefabs, v1.5.7). The
-        /// owner's answer to Q42. Q43 holds the words for the clan's kind, an icon on the screen.
+        /// owner's answer to Q42. Q43 kept the words for the clan's kind, an icon on the screen.
         /// </summary>
         [Fact]
         public void TheClansTabReadsEachClansColumns_ThenTheSelectedClansPanel()
@@ -462,7 +463,7 @@ namespace BannerlordAccess.Tests.Narration
         /// order: its name, its description, its effects one to a line, the support for it in
         /// the game's words with the percentage the bar carries, then the button with its cost and
         /// the game's explanation (PoliciesPanel, read from the screen's prefab, v1.5.7). The
-        /// owner's answer to Q42. Q43 holds the word "likelihood" after the percentage.
+        /// owner's answer to Q42. Q43 kept the word "likelihood" after the percentage.
         /// </summary>
         [Fact]
         public void TheSelectedPolicysPanelFollowsTheLists()
@@ -568,7 +569,7 @@ namespace BannerlordAccess.Tests.Narration
         /// a heading; its men and its cohesion in the game's words; what it does, which the game
         /// writes with a link, and the map button beside it; its parties by name under the
         /// game's heading; then the buttons (ArmiesPanel, read from the screen's prefab, v1.5.7).
-        /// The owner's answer to Q42. Q43 holds "your army", where the screen shows the player's
+        /// The owner's answer to Q42. Q43 kept "your army", where the screen shows the player's
         /// portrait.
         /// </summary>
         [Fact]

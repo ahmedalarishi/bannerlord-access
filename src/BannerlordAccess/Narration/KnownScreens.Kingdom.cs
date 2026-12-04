@@ -319,7 +319,7 @@ namespace BannerlordAccess.Narration
                 // The selected policy's panel, in the screen's order: its name, its
                 // description, its effects, the support bar's title with the percentage the
                 // bar carries, then the button (PoliciesPanel, read from the screen's prefab,
-                // v1.5.7): the owner's answer to Q42. Q43 holds the word "likelihood".
+                // v1.5.7): the owner's answer to Q42. Q43 kept the word "likelihood".
                 AddSelectedPanel(rows, tab, () =>
                 {
                     rows.Add(PanelTitle(() => Text(tab, "CurrentSelectedPolicy.Name")));

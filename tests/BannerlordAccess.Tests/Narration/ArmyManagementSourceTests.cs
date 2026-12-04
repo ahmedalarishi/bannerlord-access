@@ -39,7 +39,7 @@ namespace BannerlordAccess.Tests.Narration
         /// While you lead an army the list reads the totals, the parties in the army, every party
         /// of your kingdom that could be called, and the army's boost and disbanding. The game
         /// keeps a party of the army in the second list too, so it is read in both (ArmyManagementVM,
-        /// read from the game's code, v1.5.7). Q43 holds the mod's words here: the two headings,
+        /// read from the game's code, v1.5.7). Q43 kept the mod's words here: the two headings,
         /// where the screen shows the two lists side by side without titles; "your party", where
         /// your card shows your name; and "in the army", where the screen marks a party in it by
         /// its look, and writes "In Army" only on the card of a party already with you.
