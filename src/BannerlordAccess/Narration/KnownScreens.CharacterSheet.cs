@@ -55,7 +55,7 @@ namespace BannerlordAccess.Narration
         /// its description, learning rate, effect lines, and perk rows; Left returns.
         /// Space spends: a focus point on a skill, an attribute point on an attribute
         /// (both through the VMs' own gated Execute methods; pending until the native
-        /// Enter commits, R resets, Escape cancels) — and on a "ready to choose" perk
+        /// Enter commits or Escape cancels) — and on a "ready to choose" perk
         /// it opens the game's own chooser (the ActivationPopup mechanic, IsActive
         /// probe). All reads live per call.
         /// </summary>
@@ -509,10 +509,11 @@ namespace BannerlordAccess.Narration
             // The character sheet (movie 'CharacterDeveloper', C on the map): hero
             // selector row + points + Attributes/Skills/Character/Traits sections;
             // Right drills into a skill (description, learning rate, effects, perks),
-            // Space spends points and opens perk choices. Native keys (decompile-
-            // verified): Enter = Done (commits pending points), R = Reset, Escape =
-            // cancel, Q/E = the game's own hero switching (re-announced via the
-            // CurrentCharacter change event).
+            // Space spends points and opens perk choices. Native keys
+            // (GauntletCharacterDeveloperScreen, read from the game's code, v1.5.7):
+            // Enter = Done (commits pending points), Escape = cancel, Q/E = the
+            // game's own hero switching (re-announced via the CurrentCharacter change
+            // event). The game's Reset is a gamepad button only, so the keys leave it out.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.CharacterDeveloperVM",
                 new ScreenDescriptor("Character sheet")
@@ -522,8 +523,7 @@ namespace BannerlordAccess.Narration
                     AttachHint = "Up and down browse. Space spends a point on the focused skill or "
                         + "attribute, and picks a perk that is ready to choose. Right opens a "
                         + "skill's details and perks, Left goes back. Left and Right on the hero "
-                        + "row switch heroes; Q and E do too. Enter saves and closes, R resets "
-                        + "pending points, Escape cancels.",
+                        + "row switch heroes; Q and E do too. Enter saves and closes, Escape cancels.",
                     CustomListSource = CreateCharacterSheetSource,
                     AdjustRebuildsList = true,
                     AnnounceCurrentAfterActivate = true,

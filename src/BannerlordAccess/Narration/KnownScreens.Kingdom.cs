@@ -623,7 +623,8 @@ namespace BannerlordAccess.Narration
         /// Army management (movie 'ArmyManagement'; opened from the kingdom Armies tab
         /// for both creating and managing an army). Parties in the army first, then the
         /// available ones; Space toggles a party via its own ExecuteAction. Enter
-        /// confirms and Escape cancels natively; the game's R resets. Verified v1.4.8.
+        /// confirms and Escape cancels natively; the game's Reset is a gamepad button
+        /// only (GauntletKingdomScreen, read from the game's code, v1.5.7).
         /// </summary>
         private static ListSource? CreateArmyManagementSource(object viewModel, Services.LogService log)
         {
@@ -849,7 +850,8 @@ namespace BannerlordAccess.Narration
 
             // Army management (movie 'ArmyManagement'): its own layer over the kingdom
             // screen, serving both army creation and managing the player's army. Native
-            // Enter confirms (costs the influence), Escape cancels, R resets. The layer
+            // Enter confirms (costs the influence), Escape cancels; the game's Reset is a
+            // gamepad button only, so the keys leave it out. The layer
             // tears down via ScreenBase.RemoveLayer -> HandleFinalize (verified), so the
             // liveness probe purges our context on the next keypress after it closes.
             registry.Register(

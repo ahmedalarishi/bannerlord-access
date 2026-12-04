@@ -274,6 +274,28 @@ namespace BannerlordAccess.Tests.Narration
             return (sheet, vigor, oneHanded, riding);
         }
 
+        // ---- the keys ----
+
+        /// <summary>
+        /// The keys name only keys that act on a keyboard. The game's reset of pending points
+        /// has none: its Reset is a gamepad button only, and R is the game's Randomize, which
+        /// this screen does not read (GauntletCharacterDeveloperScreen and
+        /// GenericPanelGameKeyCategory, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void The_keys_name_no_key_for_the_games_reset_which_has_none_on_a_keyboard()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+
+            Assert.Equal(
+                "Up and down browse. Space spends a point on the focused skill or attribute, and picks "
+                    + "a perk that is ready to choose. Right opens a skill's details and perks, Left goes "
+                    + "back. Left and Right on the hero row switch heroes; Q and E do too. Enter saves "
+                    + "and closes, Escape cancels.",
+                registry.Find(Developer + "CharacterDeveloperVM")!.AttachHint);
+        }
+
         // ---- what the sheet says ----
 
         [Fact]

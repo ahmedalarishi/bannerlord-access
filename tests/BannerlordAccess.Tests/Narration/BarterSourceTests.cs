@@ -103,6 +103,28 @@ namespace BannerlordAccess.Tests.Narration
             return barter;
         }
 
+        /// <summary>
+        /// The keys name only keys that act on a keyboard. The game's reset of the offer has none:
+        /// both barter views reset on the game's Reset, a gamepad button only, and R is the
+        /// game's Randomize, which they do not read (MissionGauntletBarterView,
+        /// GauntletMapConversationBarterView and GenericPanelGameKeyCategory, read from the
+        /// game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void TheKeysNameNoKeyForTheGamesReset_WhichHasNoneOnAKeyboard()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+
+            Assert.Equal(
+                "Up and down browse both sides' offerings and the current offer. "
+                    + "Space moves the focused thing in or out of the offer. "
+                    + "Left and Right choose how many first, "
+                    + "Shift steps by hundreds and Ctrl by thousands. "
+                    + "Enter proposes the deal, Escape calls it off.",
+                registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM")!.AttachHint);
+        }
+
         [Fact]
         public void SidesFlattenByOwnerAndCategory_EmptyPoolsSkipped()
         {

@@ -620,7 +620,8 @@ out, adjust, and Space again. Some things become unavailable while an incompatib
 thing is offered; those read as disabled.
 
 Enter proposes the deal (the other side accepts or refuses, and the outcome is
-read), Escape calls the whole thing off, and R clears the table.
+read), and Escape calls the whole thing off. The game's own reset of the table has
+no key on the keyboard: Space takes each thing back off the table.
 
 ## Board games in taverns
 
@@ -898,8 +899,8 @@ When a perk reads "ready to choose", press Space on it: the game's own chooser o
 and reads each candidate with its full name, role, and description. Space picks one,
 and the chooser closes.
 
-Spent points stay pending until you leave: Enter saves and closes the screen, R
-resets your pending points, Escape cancels.
+Spent points stay pending until you leave: Enter saves and closes the screen,
+Escape cancels. The game's own reset of pending points has no key on the keyboard.
 
 ## The clan screen
 
@@ -1065,7 +1066,8 @@ screen. It reads your army's strength and total influence cost, then the parties
 already in the army, then the available parties, each with its men, influence
 cost, and distance. Space adds or removes the focused party. When you lead an
 army, rows for boosting cohesion and disbanding the army follow. Enter confirms
-and pays the influence, Escape cancels, and the game's R key resets your changes.
+and pays the influence, and Escape cancels. The game's own reset has no key on the
+keyboard.
 
 ## The encyclopedia
 

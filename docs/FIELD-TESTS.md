@@ -107,6 +107,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **P12.** Encyclopedia facts. Expect one colon, as in "Culture: Khuzait". [89]
 - **P13.** An encyclopedia page's bookmark row; a list entry that reads ", bookmarked". [68]
 - **P14.** The appearance screen, V on the map: any slider. Expect one colon after its name, as in "Nose Width: 40 percent, medium". Log: the slider's line has one colon. [116]
+- **P15.** Character sheet: the keys end "Enter saves and closes, Escape cancels." Spend a point, then press R. Expect: the point stays spent, as R is not the game's reset. [116]
 
 ## What needs something special first
 
@@ -117,6 +118,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **X5.** A hideout assault: the Manage Troops popup. The crew count, Right, Left and Space on a stack, the locked row, Clear Selection, and Enter, with the reason when it is refused. [86]
 - **X6.** A Trade perk that colours prices: the words "cheap here", "sells at a profit" and their like on trade rows. [86]
 - **X7.** A barter: Shift with Left and Right moves gold by a hundred. [66]
+- **X13.** A barter: the keys end "Enter proposes the deal, Escape calls it off." Put something on the table, then press R. Expect: it stays on the table. [116]
 - **X8.** A published release: the setup program downloaded alone, "Install or repair the mod", "Check for updates". If an antivirus holds a file, it says "The download was interrupted. Trying again." [95]
 - **X9.** Your own Steam: the setup program's button that makes Steam's Play start the game with the mod. [80]
 - **X10.** A travel event on the map: while it is up, press N. Expect: if the encyclopedia opens over it, the encyclopedia has the keys, and the event has them again when it closes. [88]

@@ -268,8 +268,8 @@ namespace BannerlordAccess.Narration
         /// into one list by owner and category, the current offer tables last. Space
         /// moves the focused thing in or out of the offer (the game's own transfer);
         /// Left/Right set how many of a stack or how much gold BEFORE offering (the
-        /// pending-amount spinner, clamped by the game). Enter proposes, Escape
-        /// cancels, R resets — all native (decompile-verified in both barter views).
+        /// pending-amount spinner, clamped by the game). Enter proposes and Escape
+        /// cancels, both native (both barter views, read from the game's code, v1.5.7).
         /// </summary>
         internal static ListSource? CreateBarterSource(object viewModel, Services.LogService log)
         {
@@ -397,7 +397,9 @@ namespace BannerlordAccess.Narration
             // player should not see this" placeholder (field round 61: that line was
             // ALL a blind player heard). Priority 20 puts the barter above the
             // conversation while it is up; native Enter proposes the deal (gated on
-            // the game's own IsOfferDisabled), Escape calls it off, R resets.
+            // the game's own IsOfferDisabled), Escape calls it off. The game's Reset is
+            // a gamepad button only (read from the game's code, v1.5.7), so the keys
+            // leave it out.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM",
                 new ScreenDescriptor("Barter")
@@ -407,7 +409,7 @@ namespace BannerlordAccess.Narration
                         + "Space moves the focused thing in or out of the offer. "
                         + "Left and Right choose how many first, "
                         + "Shift steps by hundreds and Ctrl by thousands. "
-                        + "Enter proposes the deal, Escape calls it off, R resets.",
+                        + "Enter proposes the deal, Escape calls it off.",
                     CustomListSource = CreateBarterSource,
                     StackPriority = 20,
                     SuppressEnterActivation = true,

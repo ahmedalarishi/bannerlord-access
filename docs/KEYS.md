@@ -57,6 +57,7 @@ Each fact names the game version it was read on, from the decompiled code. After
 - The trade screen: Enter keeps what was traded, Escape reverts it. [1.4.8]
 - The deployment screen: its confirm and auto-deploy hotkeys work with a gamepad only. [1.4.8]
 - A board game: Escape forfeits. [1.4.8]
+- The game's Reset, which drops pending changes on the character sheet, barter and army management, is a gamepad button only. R is bound to the game's Randomize, which those screens do not read. [1.5.7]
 - Free of the game on panels, read from its code: Home, End, Slash, Period, U (outside missions), H. [1.5.7]
 
 ## Keys that looked free and were not
