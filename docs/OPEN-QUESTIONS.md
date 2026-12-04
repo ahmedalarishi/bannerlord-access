@@ -41,3 +41,4 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q20.** Names in a text: Ctrl plus Period would open a short list of the links in that text. Proposed details: the list is called "Links"; each row reads the name and its kind; Enter opens the page; a text with one link opens it at once. [98]
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
+- **Q45.** The settlement panel's parties: Space on one says "No action here." On the screen, a click on a party's portrait opens a popup with its actions, such as Manage Garrison, Manage Troops or Donate Troops, and Converse With Leader. Should Space open that popup and take its first action, as it does for a person? [117]
