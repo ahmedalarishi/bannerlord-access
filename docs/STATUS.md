@@ -4,10 +4,10 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 113 is finished. It rebuilt the documents after the code review of round 112: step 1 of the plan, `docs/PLAN-2026-12.md`. Its record is `docs/history/0113-0199/round-0113-the-documents.md`. The next notes open round 114.
-- What the mod does has not changed since round 111. In round 113 only comments changed in its source.
+- Round 114 is finished. The repository's folder moved, and every check after the move passed. Its record is `docs/history/0113-0199/round-0114-the-folder-moved.md`. The next notes open round 115.
+- What the mod does has not changed since round 111.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
-- In the game's folder that the owner tests with: the build was made in round 113 and passed the smoke start, and only comment lines changed after it. The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
+- In the game's folder that the owner tests with: the build was made in round 114, in the new folder, and passed the smoke start. The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
 
 ## What can be tested now
 
@@ -20,9 +20,8 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game. F
 
 ## Next
 
-1. The owner moves the repository's folder to another place. The plan's section "The move of the folder" says how, and lists what the first session in the new place checks.
-2. Step 2 of the plan, on the owner's word: tooling. A faster privacy scan that runs by itself before a push, faster tests, small repairs.
-3. The owner's verdict on the sweep decides step 3 of the plan and the next piece of the sound engine.
+1. Step 2 of the plan, on the owner's word: tooling. A faster privacy scan that runs by itself before a push, faster tests, small repairs.
+2. The owner's verdict on the sweep decides step 3 of the plan and the next piece of the sound engine.
 
 ## What awaits the owner's word
 
