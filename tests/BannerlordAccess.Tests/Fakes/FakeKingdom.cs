@@ -562,6 +562,9 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool CanShowLocationOfCurrentArmy { get; set; } = true;
 
+        /// <summary>The panel's heading over the army's parties, the game's "Parties".</summary>
+        public string PartiesText { get; set; } = "Parties";
+
         [OnlyInTheFake]
         public List<string> Pressed { get; } = new List<string>();
 
@@ -582,7 +585,7 @@ namespace BannerlordAccess.Tests.Fakes
                 Location = location,
                 Behavior = behavior,
             };
-            army.Parties.AddRange(Enumerable.Range(1, parties).Select(index => $"party {index}"));
+            army.WithParties(Enumerable.Range(1, parties).Select(index => $"party {index}").ToArray());
             Armies.Add(army);
             if (CurrentSelectedArmy == null)
             {
@@ -605,7 +608,11 @@ namespace BannerlordAccess.Tests.Fakes
         }
     }
 
-    /// <summary>An army: its leader, its parties, its men, its cohesion, where it is and what it does.</summary>
+    /// <summary>
+    /// An army: its leader, its parties, its men, its cohesion, its ships, where it is and what
+    /// it does. The game words the panel's labels itself: "Men Count: 450", "Cohesion: 80" and
+    /// "Ships: 3" (KingdomArmyItemVM, read from the game's code and strings, v1.5.7).
+    /// </summary>
     [StandsFor(KingdomTypes.Management + "Armies.KingdomArmyItemVM")]
     internal sealed class FakeKingdomArmy : FakeKingdomItem
     {
@@ -621,12 +628,23 @@ namespace BannerlordAccess.Tests.Fakes
 
         public FakeHeroVM? Leader { get; set; }
 
-        /// <summary>The parties of the army, by name.</summary>
-        public List<string> Parties { get; } = new List<string>();
+        public List<FakeKingdomArmyParty> Parties { get; } = new List<FakeKingdomArmyParty>();
+
+        /// <summary>The game's: the number of the army's parties, as the row's Parties column shows it.</summary>
+        public int LordCount { get; set; }
 
         public int Strength { get; set; }
 
+        public string StrengthLabel => $"Men Count: {Strength}";
+
         public int Cohesion { get; set; }
+
+        public string CohesionLabel => $"Cohesion: {Cohesion}";
+
+        /// <summary>The game's: the ships of all the army's parties, none without the naval expansion.</summary>
+        public int ShipCount { get; set; }
+
+        public string ShipCountLabel => $"Ships: {ShipCount}";
 
         public string Location { get; set; } = string.Empty;
 
@@ -636,6 +654,28 @@ namespace BannerlordAccess.Tests.Fakes
         public bool IsMainArmy { get; set; }
 
         public override void OnSelect() => _onSelect(this);
+
+        /// <summary>The army's parties by name, and their count as the game keeps it.</summary>
+        [OnlyInTheFake]
+        public FakeKingdomArmy WithParties(params string[] names)
+        {
+            Parties.Clear();
+            Parties.AddRange(names.Select(name => new FakeKingdomArmyParty(name)));
+            LordCount = names.Length;
+            return this;
+        }
+    }
+
+    /// <summary>A party of an army, as the army's panel names it under its picture.</summary>
+    [StandsFor(KingdomTypes.Management + "Armies.KingdomArmyPartyItemVM")]
+    internal sealed class FakeKingdomArmyParty
+    {
+        public FakeKingdomArmyParty(string name)
+        {
+            Name = name;
+        }
+
+        public string Name { get; set; }
     }
 
     /// <summary>

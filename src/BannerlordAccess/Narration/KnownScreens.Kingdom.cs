@@ -363,14 +363,12 @@ namespace BannerlordAccess.Narration
                             }
 
                             // The screen's columns, in their order: Army Name, Leader,
-                            // Strength, Parties, Location; then what the selected army's
-                            // panel adds (ArmiesPanel and ArmyTuple, read from the screen's
-                            // prefabs, v1.5.7).
+                            // Strength, Parties, Location (ArmyTuple, read from the screen's
+                            // prefab, v1.5.7). The cohesion and what the army does are the
+                            // panel's (Q42).
                             parts.Add($"{Int(item, "Strength")} men");
-                            parts.Add($"{ReflectionAccess.ReadList(item, "Parties", log).Count} parties");
+                            parts.Add($"{Int(item, "LordCount")} parties");
                             AddPart(parts, Text(item, "Location"));
-                            parts.Add($"cohesion {Int(item, "Cohesion")}");
-                            AddPart(parts, Text(item, "Behavior"));
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsMainArmy", log))
                             {
                                 parts.Add("your army");
@@ -393,6 +391,28 @@ namespace BannerlordAccess.Narration
                     "CanCreateArmy", "CreateArmyHint.HintText"));
                 AddSelectedPanel(rows, tab, () =>
                 {
+                    // The selected army's panel, in the screen's order (ArmiesPanel, read from
+                    // the screen's prefab, v1.5.7): its name; its men, its cohesion, and its
+                    // ships while it has any; what it does with the map button beside it, both
+                    // only while the game can show the army on the map; its parties; then the
+                    // buttons. The owner's answer to Q42.
+                    rows.Add(PanelTitle(() => Text(tab, "CurrentSelectedArmy.ArmyName")));
+                    AddLine(rows, tab, "CurrentSelectedArmy.StrengthLabel");
+                    AddLine(rows, tab, "CurrentSelectedArmy.CohesionLabel");
+                    if (Int(tab, "CurrentSelectedArmy.ShipCount") > 0)
+                    {
+                        AddLine(rows, tab, "CurrentSelectedArmy.ShipCountLabel");
+                    }
+
+                    if (ReflectionAccess.ReadProperty<bool>(tab, "CanShowLocationOfCurrentArmy", log))
+                    {
+                        AddLine(rows, tab, "CurrentSelectedArmy.Behavior");
+                        rows.Add(new PanelRow(
+                            text: () => $"{Text(tab, "ShowOnMapText")}: closes this screen",
+                            activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteShowOnMap", log)));
+                    }
+
+                    AddNames(rows, tab, "PartiesText", "CurrentSelectedArmy.Parties", "Name");
                     rows.Add(new PanelRow(
                         text: () => $"{Text(tab, "ManageText")} {Text(tab, "CurrentSelectedArmy.ArmyName")}",
                         activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteManageArmy", log),
@@ -404,10 +424,6 @@ namespace BannerlordAccess.Narration
                         activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteDisbandCurrentArmy", log),
                         disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanDisbandCurrentArmy", log),
                         disabledReason: () => ReflectionAccess.ReadPropertyAsText(tab, "DisbandHint.HintText", log)));
-                    rows.Add(new PanelRow(
-                        text: () => $"{Text(tab, "ShowOnMapText")}: closes this screen",
-                        activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, "ExecuteShowOnMap", log),
-                        disabled: () => !ReflectionAccess.ReadProperty<bool>(tab, "CanShowLocationOfCurrentArmy", log)));
                 });
             }
 

@@ -98,21 +98,19 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// An army reads the columns of the screen's row in their order, Army Name, Leader,
-        /// Strength, Parties and Location, then what the selected army's panel adds: its cohesion
-        /// and what it does, which the game writes with a link (read from the screen's prefabs and
-        /// the game's code, v1.5.7).
+        /// An army reads the columns of the screen's row in their order: Army Name, Leader,
+        /// Strength, Parties and Location, the Parties column with the game's count of them
+        /// (ArmyTuple, read from the screen's prefab, v1.5.7). Its cohesion and what it does are
+        /// the panel's: the owner's answer to Q42.
         /// </summary>
         [Fact]
         public void AnArmyReadsTheColumnsOfTheScreensRowInTheirOrder()
         {
             _kingdom.SetSelectedCategory(3);
-            _kingdom.Army.Add(
-                "Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend",
-                "Besieging <a style=\"Link.Settlement\" href=\"event:Settlement.castle_V1\"><b>Sargot</b></a>");
+            _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
 
             Assert.Equal(
-                "Derthert's Army, leader Derthert, 450 men, 4 parties, Near Pravend, cohesion 80, Besieging Sargot, selected",
+                "Derthert's Army, leader Derthert, 450 men, 4 parties, Near Pravend, selected",
                 Spoken(Source())[2]);
         }
 
@@ -587,34 +585,84 @@ namespace BannerlordAccess.Tests.Narration
         // ---- Armies ----
 
         /// <summary>
-        /// The Armies tab reads each army, then the screen's buttons for the selected one: Create
-        /// Army, Manage, Disband with its cost, and Show on map. Q40 holds Manage and Disband,
-        /// which the screen shows one at a time, by whose army it is, and "closes this screen",
-        /// the mod's addition. Q42 holds the cohesion and what the army does, which the screen
-        /// shows for the selected army only.
+        /// The Armies tab reads each army's row, then Create Army, which stands under the list,
+        /// then the selected army's panel as rows of its own, in the screen's order: its name as
+        /// a heading; its men and its cohesion in the game's words; what it does, which the game
+        /// writes with a link, and the map button beside it; its parties by name under the
+        /// game's heading; then the buttons (ArmiesPanel, read from the screen's prefab, v1.5.7).
+        /// The owner's answer to Q42. Q43 holds "your army", where the screen shows the player's
+        /// portrait.
         /// </summary>
         [Fact]
-        public void TheArmiesTabReadsEachArmy_ThenTheButtonsForTheSelectedOne()
+        public void TheArmiesTabReadsEachArmysColumns_ThenTheSelectedArmysPanel()
         {
             _kingdom.SetSelectedCategory(3);
-            _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
+            _kingdom.Army.Add(
+                    "Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend",
+                    "Besieging <a style=\"Link.Settlement\" href=\"event:Settlement.castle_V1\"><b>Sargot</b></a>")
+                .WithParties("Derthert's Party", "Aldric's Party");
             _kingdom.Army.Add("Polmarc's Army", "Polmarc", 2, 120, 100, "Pravend", "Waiting").IsMainArmy = true;
+            ListSource source = Source();
 
             Assert.Equal(
                 new[]
                 {
                     "Armies tab, 4 of 5",
                     "Leader: Derthert",
-                    "Derthert's Army, leader Derthert, 450 men, 4 parties, Near Pravend, cohesion 80, Besieging Sargot, selected",
-                    "Polmarc's Army, leader Polmarc, 120 men, 2 parties, Pravend, cohesion 100, Waiting, your army",
+                    "Derthert's Army, leader Derthert, 450 men, 2 parties, Near Pravend, selected",
+                    "Polmarc's Army, leader Polmarc, 120 men, 2 parties, Pravend, your army",
                     "Create Army",
+                    "Derthert's Army",
+                    "Men Count: 450",
+                    "Cohesion: 80",
+                    "Besieging Sargot",
+                    "Show on map: closes this screen",
+                    "Parties: Derthert's Party, Aldric's Party",
                     "Manage Derthert's Army",
                     "Disband Derthert's Army: costs 100 influence",
-                    "Show on map: closes this screen",
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
-                Spoken(Source()));
+                Spoken(source));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
+            Assert.Equal(
+                new[] { "No action here.", "No action here.", "No action here.", "No action here." },
+                new[] { 6, 7, 8, 10 }.Select(source.ActivationRefusalAt!));
+        }
+
+        /// <summary>
+        /// The panel shows the army's ships beside its men and its cohesion only while it has
+        /// any (ArmiesPanel, read from the screen's prefab, v1.5.7). Without the naval expansion
+        /// no party has a ship (read from the game's code, v1.5.7), so there the line never shows.
+        /// </summary>
+        [Fact]
+        public void AnArmysShipsAreReadOnlyWhileItHasAny()
+        {
+            _kingdom.SetSelectedCategory(3);
+            FakeKingdomArmy army = _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Waiting");
+            army.ShipCount = 3;
+            ListSource source = Source();
+
+            Assert.Equal(new[] { "Men Count: 450", "Cohesion: 80", "Ships: 3", "Waiting" }, Spoken(source).Skip(5).Take(4));
+
+            army.ShipCount = 0;
+            Assert.Equal(new[] { "Men Count: 450", "Cohesion: 80", "Waiting" }, Spoken(source).Skip(5).Take(3));
+        }
+
+        /// <summary>
+        /// What the army does and the map button beside it show only while the game can show
+        /// the army on the map, that is while what it does concerns a settlement or a party
+        /// (KingdomArmyVM and ArmiesPanel, read from the game's code and the screen's prefab,
+        /// v1.5.7). Otherwise the panel leaves both out.
+        /// </summary>
+        [Fact]
+        public void WhereTheGameCannotShowTheArmy_ThePanelLeavesOutWhatItDoesAndTheMapButton()
+        {
+            _kingdom.SetSelectedCategory(3);
+            _kingdom.Army.Add("Derthert's Army", "Derthert", 2, 450, 80, "Near Pravend", "Waiting");
+            _kingdom.Army.CanShowLocationOfCurrentArmy = false;
+
+            Assert.Equal(new[] { "Cohesion: 80", "Parties: party 1, party 2" }, Spoken(Source()).Skip(6).Take(2));
         }
 
         /// <summary>
@@ -633,9 +681,9 @@ namespace BannerlordAccess.Tests.Narration
 
             Focus(source, 3);
             source.ActivateAt(4);
-            source.ActivateAt(5);
-            source.ActivateAt(6);
-            source.ActivateAt(7);
+            source.ActivateAt(11);
+            source.ActivateAt(12);
+            source.ActivateAt(9);
 
             Assert.Equal(
                 new[] { "Manage Aldric's Army", "Manage Aldric's Army", "Disband Aldric's Army", "Show Aldric's Army" },
@@ -643,12 +691,11 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// A greyed-out army button says the game's reason where the game gives one; Show on map
-        /// has none, its hover only names the button. Each is greyed out by its own gate: opened
-        /// one at a time, only that one opens.
+        /// A greyed-out army button says the game's reason. Each is greyed out by its own gate:
+        /// opened one at a time, only that one opens.
         /// </summary>
         [Fact]
-        public void TheArmyButtonsSayTheGamesReasonWhereTheGameGivesOne()
+        public void TheArmyButtonsSayTheGamesReason()
         {
             _kingdom.SetSelectedCategory(3);
             _kingdom.Army.Add("Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend", "Besieging Sargot");
@@ -657,30 +704,25 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Army.ManageArmyHint.HintText = "You are not leading this army.";
             _kingdom.Army.CanDisbandCurrentArmy = false;
             _kingdom.Army.DisbandHint.HintText = "You cannot disband an army while you're in that army.";
-            _kingdom.Army.CanShowLocationOfCurrentArmy = false;
             ListSource source = Source();
+            int[] buttons = { 3, 10, 11 };
 
-            Assert.Equal(
-                new[] { true, true, true, true },
-                new[] { 3, 4, 5, 6 }.Select(source.IsDisabledAt));
+            Assert.Equal(new[] { true, true, true }, buttons.Select(source.IsDisabledAt));
             Assert.Equal(
                 new[]
                 {
                     "You don't have enough influence.",
                     "You are not leading this army.",
                     "You cannot disband an army while you're in that army.",
-                    null,
                 },
-                new[] { 3, 4, 5, 6 }.Select(source.DisabledReasonAt!));
+                buttons.Select(source.DisabledReasonAt!));
 
             _kingdom.Army.CanCreateArmy = true;
-            Assert.Equal(new[] { false, true, true, true }, new[] { 3, 4, 5, 6 }.Select(source.IsDisabledAt));
+            Assert.Equal(new[] { false, true, true }, buttons.Select(source.IsDisabledAt));
             _kingdom.Army.CanManageCurrentArmy = true;
-            Assert.Equal(new[] { false, false, true, true }, new[] { 3, 4, 5, 6 }.Select(source.IsDisabledAt));
+            Assert.Equal(new[] { false, false, true }, buttons.Select(source.IsDisabledAt));
             _kingdom.Army.CanDisbandCurrentArmy = true;
-            Assert.Equal(new[] { false, false, false, true }, new[] { 3, 4, 5, 6 }.Select(source.IsDisabledAt));
-            _kingdom.Army.CanShowLocationOfCurrentArmy = true;
-            Assert.Equal(new[] { false, false, false, false }, new[] { 3, 4, 5, 6 }.Select(source.IsDisabledAt));
+            Assert.Equal(new[] { false, false, false }, buttons.Select(source.IsDisabledAt));
         }
 
         // ---- Diplomacy ----
