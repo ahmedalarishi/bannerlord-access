@@ -1,8 +1,8 @@
 # Round 116: tests for the screens no test runs
 
-Started 2026-12-04. State: in progress.
+Started and finished 2026-12-04. State: finished.
 
-Step 4 of the plan, `docs/PLAN-2026-12.md`: a test for every line of the seven screens no test runs yet, with no game and no change to what the mod does. The step is too big to check in one go, so it goes one screen at a time in the plan's order, and each screen is a checkpoint: tested, committed and pushed.
+Step 4 of the plan, `docs/PLAN-2026-12.md`: a test for every line of the seven screens no test ran yet, with no game and no change to what the mod does. The step was too big to check in one go, so it went one screen at a time in the plan's order, and each screen was a checkpoint: tested, committed and pushed. Where a pinned line broke a rule already set, it was mended in a commit of its own; each such mend is named below.
 
 ## The owner's notes
 
@@ -14,7 +14,7 @@ Given in the assistant's words, as always.
 
 The plan has each builder state which view model types it reads, so that the contract test checks its names exactly. Listing the names a second time beside each builder would drift from the code, as two hand-kept lists in the contract test show. So each fake of a view model names the game type it stands for, and one contract test holds every member of every such fake to that exact type. The screen's tests prove that the builder reads the fake's names; together the two check the builder's names against the game.
 
-## Progress
+## What was done, screen by screen
 
 By the plan's order:
 
@@ -33,7 +33,16 @@ By the plan's order:
    Thirteen fakes stand for game types, among them Konane's board, Mu Torere's and the opponent. Three copies of a board fake became one. Five classes of screen tests each kept a copy of the helpers that read a list's rows; one copy now stands in the base class they share. Forty-three breaks were tried in a scratch clone, and each was caught. Reading the game's prefab, view models and texts found five ways the controls list differs from the screen: Q38.
    One fault was found and mended, test first. In the placing stage of Seega and Bagh Chal, the mod read Konane's list of removable pawns, which only Konane's board has, and the log got a warning. The read is now quiet on a board without the list. It changes only the log. B6 checks it in the game.
    The manual said Home at the board reads the game, the opponent and the bet. It reads the screen's name and whose turn it is; the line with the bet is the first row behind Slash. The manual and B2 were mended. Puluc's two home bases, which the grid reads as spaces 12 and 13, went to the backlog.
-8. Kingdom: not started.
+8. Kingdom: done. No test ran the kingdom screen. Forty-nine tests now pin it: thirty for the kingdom screen with its five tabs, its category row, its two buttons and its gift popup; six for the election popup; thirteen for the army management screen. Twenty-two fakes stand for game types. The tests of four screens each kept a copy of the game's hover hint, the clan tests one of a hero and the settlement panel's one of a line of text; each now stands once among the shared fakes.
+   Reading the game's prefabs, view models and texts, v1.5.7, found lines that broke rules already set. Each was mended in its own commit, test first, and each can be taken back:
+   - A fief read a garrison and a militia that the game never fills, 0 for every fief, and a governor it never fills either. It now reads the defenders, which the screen's row shows.
+   - The Leave Kingdom button and a party that cannot join an army say the game's reason while greyed out. While the game greys out army management's Done, the keys add Done's reason, as the election popup's do.
+   - A clan's, an army's and an army party's numbers follow the screen's columns. A clan's tier lost a stray space.
+   - A kingdom at peace reads its agreements in the game's words, and army management its totals and its cohesion boost. The leader and the war strategy join their labels through the shared joiner.
+   - With no tab shown, the first stands in, as in the game's own fallback; the mod had the second.
+   - The keys of the character sheet, barter and army management promised R as the game's reset. In v1.5.7 the reset is a gamepad button only. The hints and the manual no longer promise it; P15 and X13 check it in the game. A reset for a keyboard player went to the backlog, since a new key is the owner's. So did saying the game's refusal at the moment Enter is pressed.
+   Of 110 breaks tried in a scratch clone, 107 were caught at once. The last three each read a button's gate from another button: Support from Expel's, Manage from Create Army's, the cohesion boost from the disbanding's. Their tests had greyed out every button at once; they now grey them out one at a time, and the three were caught. The fifteen breaks those tests had caught before were caught again.
+   Six ways the screens differ from the game's await the owner: Q39 to Q44. The manual's kingdom section, X2 and the new X14 say what a player hears.
 
 ## Found along the way
 
@@ -45,6 +54,34 @@ Two tests failed by chance in the whole suite while the journal was checked. Eac
 
 Five breaks of these two mends were tried in the scratch clone, and each was caught.
 
+At the round's end, the code map's steps for a screen, the screen rules and the add-screen skill still said that a hand-built list's names are checked only when the list names its types: the plan's first idea. They now say how this round checks them, and the test rules name the fakes' two marks.
+
+## What was verified, and how
+
+- Each mend was seen failing first, then passing.
+- Each screen's tests were broken on purpose in a scratch clone: 359 breaks in all, the five of the two chance failures among them. Each was caught, some only once a test was made stronger, as the items above say.
+- The whole suite passes: 2,776 tests, where the round began with 2,629. Its own count in the last two runs: 26 and 22 seconds.
+- Each commit was built and tested by itself before its push.
+- A deploy and a check start, with the owner's two logs copied aside first: the main menu was reached, the game closed by itself, the log held no warning or error, and its second line named the build.
+
+## What was not verified
+
+- No line of this round has been heard in the game. The field tests hold what changed: P14, P15, X12, X13, B2, B6, X2 and X14. The kingdom screen and army management have never been in the field.
+- Whether the game gives a female figure beards: the engine decides it, not the game's code.
+
+## What awaits the owner
+
+- This round's questions, Q24 to Q44, and in the areas it touched, Q4, Q5, Q9 and Q22. They are put with the question dialog at the round's end.
+- The field tests above.
+
+## Slips of this round, mended before any push
+
+- Army management first gave your own party the game's reason for a party that cannot join: the game's check holds one, but your party's card takes no hover and shows none. The row now says no reason.
+- The kingdom's fakes began the Policies tab on the policies you could propose, from a misreading of the game's code: the game's view model starts on the active policies. The pins, the manual, X2 and Q39 had followed the fake, and agreed with each other. A second reading of the code, and of the prefab, found it, and one commit mended them all. The mod's code reads the game's mode, and was right.
+- A commit message counted three long dashes where a count gave five. The commit was the newest and not yet pushed, and its message was corrected.
+
 ## Pointers
 
-- The plan: `docs/PLAN-2026-12.md`, under "Step 4".
+- The plan, with step 4 marked done: `docs/PLAN-2026-12.md`, under "Step 4".
+- How a fake is held to the game: `.claude/rules/tests.md`.
+- The questions: `docs/OPEN-QUESTIONS.md`. The field tests: `docs/FIELD-TESTS.md`.
