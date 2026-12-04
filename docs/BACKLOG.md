@@ -78,6 +78,11 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 
 ## Before a release
 
+- A beta choice in the setup program: the newest build of the main branch in place of the last release. Weighed in round 115: worth doing once the repository is public, since a private repository's files need a sign-in, and once there are testers. [115]
+  - First form: pre-releases published on the owner's word, and a checkbox that takes them.
+  - Builds of every commit, published by themselves, only after continuous integration exists and runs the privacy scan of built files on each.
+  - Against it: a broken build can silence speech until the player switches back, so the way back to the last release has to be one spoken step.
+
 The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 
 ## Code, deferred from the review of round 112
