@@ -42,6 +42,36 @@ namespace BannerlordAccess.Tests.Narration
 
             public int Tab { get; set; }
 
+            // The screen's title, and the hover texts of its category and action buttons, which
+            // are icons: the game's own words, v1.5.7.
+            public string Title { get; set; } = "Character Customization";
+
+            public FakeHint BodyHint { get; set; } = new FakeHint("Body");
+
+            public FakeHint FaceHint { get; set; } = new FakeHint("Face");
+
+            public FakeHint EyesHint { get; set; } = new FakeHint("Eyes");
+
+            public FakeHint NoseHint { get; set; } = new FakeHint("Nose");
+
+            public FakeHint MouthHint { get; set; } = new FakeHint("Mouth");
+
+            public FakeHint HairHint { get; set; } = new FakeHint("Hair");
+
+            public FakeHint TaintHint { get; set; } = new FakeHint("Markings");
+
+            public FakeHint RandomizeHint { get; set; } = new FakeHint("Randomize");
+
+            public FakeHint RandomizeAllHint { get; set; } = new FakeHint("Randomize All");
+
+            public FakeHint ResetHint { get; set; } = new FakeHint("Reset");
+
+            public FakeHint ResetAllHint { get; set; } = new FakeHint("Reset All");
+
+            public FakeHint UndoHint { get; set; } = new FakeHint("Undo");
+
+            public FakeHint RedoHint { get; set; } = new FakeHint("Redo");
+
             public string GenderLbl { get; set; } = "Gender";
 
             public int SelectedGender { get; set; }
@@ -205,7 +235,7 @@ namespace BannerlordAccess.Tests.Narration
 
         private static readonly string[] Buttons =
         {
-            "Undo", "Redo", "Randomize this category", "Randomize everything", "Reset this category", "Reset everything",
+            "Undo", "Redo", "Randomize", "Randomize All", "Reset", "Reset All",
         };
 
         /// <summary>A grid of styles, one of them chosen or none (-1); choosing one lets go of the others, as the game does.</summary>
@@ -288,7 +318,7 @@ namespace BannerlordAccess.Tests.Narration
                     // Q34: the screen shows the voice before the sliders.
                     "Voice: option 2 of 4",
 
-                    // Q32: the buttons' words. Q33: the two "everything" buttons.
+                    // Q33: the screen shows Randomize All and Reset All only where every category is open.
                 }.Concat(Buttons),
                 Rows(source));
         }
@@ -322,12 +352,12 @@ namespace BannerlordAccess.Tests.Narration
                 // Q34: the screen shows the teeth first, and the eyebrows under Eyes.
                 [4] = new[] { "Mouth, 5 of 7", "Mouth Width: 55 percent, medium", "Eyebrow Type: option 3 of 8", "Teeth Type: option 1 of 4" },
 
-                // Q32: the screen leaves the styles and the colors unnamed. Q33: no screen shows
-                // Flip Hair. Q34: the screen shows the color first.
+                // The screen leaves the styles and the colors unnamed, so the mod names them. Q33: no
+                // screen shows Flip Hair. Q34: the screen shows the color first.
                 [5] = new[] { "Hair, 6 of 7", "Hair style: 3 of 12", "Beard style: 1 of 5", "Flip Hair: off", "Hair color: black, shade 2 of 3, 2 of 4" },
 
-                // Q32: the game calls the category "Markings". Q34: the screen shows the color first.
-                [6] = new[] { "Tattoo, 7 of 7", "Tattoo style: 1 of 6", "Tattoo color: red, 2 of 3" },
+                // Q34: the screen shows the color first.
+                [6] = new[] { "Markings, 7 of 7", "Tattoo style: 1 of 6", "Tattoo color: red, 2 of 3" },
             };
 
             foreach (KeyValuePair<int, string[]> category in categories)
@@ -347,7 +377,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, face.Tab);
             Assert.Equal("Face Width: 40 percent, medium", source.TextAt(1));
             Assert.Equal("Body, 1 of 7", source.AdjustAt!(0, -1));
-            Assert.Equal("Tattoo, 7 of 7", source.AdjustAt!(0, -1));
+            Assert.Equal("Markings, 7 of 7", source.AdjustAt!(0, -1));
             Assert.Equal("Body, 1 of 7", source.AdjustAt!(0, 1));
 
             // Where the game opens one category alone, its switch stays there. The screen still
@@ -355,6 +385,38 @@ namespace BannerlordAccess.Tests.Narration
             face.OpenOnly(5);
             Assert.Equal("Hair, 6 of 7", source.AdjustAt!(0, 1));
             Assert.Equal("Hair, 6 of 7", source.AdjustAt!(0, -1));
+        }
+
+        [Fact]
+        public void The_categories_and_buttons_say_the_games_hover_texts_read_again_on_every_call()
+        {
+            // The category and action buttons are icons, and their hover texts are the screen's
+            // words for them: in another language the game's own words, and the game's English
+            // where a text is empty.
+            FakeFaceGen face = Full();
+            face.Tab = 6;
+            ListSource source = Screen(face);
+
+            face.TaintHint = new FakeHint("Marcas");
+            face.RandomizeHint = new FakeHint("Aleatorio");
+            face.ResetAllHint = new FakeHint("Restablecer todo");
+            Assert.Equal("Marcas, 7 of 7", source.TextAt(0));
+            Assert.Equal("Aleatorio", source.TextAt(5));
+            Assert.Equal("Restablecer todo", source.TextAt(8));
+
+            var empty = new FakeHint(null);
+            face.BodyHint = face.FaceHint = face.EyesHint = face.NoseHint = face.MouthHint = face.HairHint = empty;
+            face.TaintHint = new FakeHint(" ");
+            face.RandomizeHint = face.RandomizeAllHint = face.ResetHint = face.ResetAllHint = face.UndoHint = face.RedoHint = empty;
+            var categories = new List<string>();
+            for (int tab = 0; tab < 7; tab++)
+            {
+                face.Tab = tab;
+                categories.Add(source.TextAt(0));
+            }
+
+            Assert.Equal(new[] { "Body, 1 of 7", "Face, 2 of 7", "Eyes, 3 of 7", "Nose, 4 of 7", "Mouth, 5 of 7", "Hair, 6 of 7", "Markings, 7 of 7" }, categories);
+            Assert.Equal(Buttons, Rows(source).Skip(3));
         }
 
         [Fact]
@@ -591,8 +653,12 @@ namespace BannerlordAccess.Tests.Narration
             FakeFaceGen face = Full();
             face.Tab = 5;
 
-            // Q32: the screen's title reads "Character Customization".
+            // The screen opens with its title, the game's words, as a game menu does; the mod's
+            // own name is for the log.
             Assert.Equal("Appearance", descriptor.ScreenName);
+            Assert.Equal(ScreenNameSpeech.Never, descriptor.ScreenNameSpeech);
+            Assert.Equal(new[] { "Title" }, descriptor.AnnounceProperties);
+            Assert.Equal("Character Customization", ReflectionAccess.ReadProperty<string>(face, descriptor.AnnounceProperties[0], Log));
             Assert.Equal(
                 "The first row is the category; Left and Right on it, or Tab, switch categories. "
                     + "Up and down browse, Left and Right adjust values, styles, and colors, "

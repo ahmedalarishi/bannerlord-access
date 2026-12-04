@@ -8,9 +8,13 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
-        private static readonly string[] FaceGenTabNames =
+        // The categories are icon buttons whose hover texts name them: the game's words, read
+        // from its hints, with the game's own English for a text it left empty ("Markings" for
+        // the seventh, v1.5.7).
+        private static readonly (string Hint, string English)[] FaceGenTabs =
         {
-            "Body", "Face", "Eyes", "Nose", "Mouth", "Hair", "Tattoo",
+            ("BodyHint", "Body"), ("FaceHint", "Face"), ("EyesHint", "Eyes"), ("NoseHint", "Nose"),
+            ("MouthHint", "Mouth"), ("HairHint", "Hair"), ("TaintHint", "Markings"),
         };
 
         private static readonly string[] FaceGenTabListProperties =
@@ -23,12 +27,22 @@ namespace BannerlordAccess.Narration
         internal static string? ComposeFaceGenTab(object viewModel, Services.LogService log)
         {
             int tab = ReflectionAccess.ReadProperty<int>(viewModel, "Tab", log);
-            if (tab < 0 || tab >= FaceGenTabNames.Length)
+            if (tab < 0 || tab >= FaceGenTabs.Length)
             {
                 return null;
             }
 
-            return $"{FaceGenTabNames[tab]}, {tab + 1} of {FaceGenTabNames.Length}";
+            return $"{FaceGenHintWord(viewModel, FaceGenTabs[tab].Hint, FaceGenTabs[tab].English, log)}, {tab + 1} of {FaceGenTabs.Length}";
+        }
+
+        /// <summary>
+        /// The words of one of the screen's icon buttons: its hover text, read again on every
+        /// call, or the game's English where the text is empty.
+        /// </summary>
+        private static string FaceGenHintWord(object viewModel, string hintProperty, string english, Services.LogService log)
+        {
+            string? text = ReflectionAccess.ReadPropertyAsText(viewModel, hintProperty + ".HintText", log);
+            return string.IsNullOrWhiteSpace(text) ? english : text!;
         }
 
         private sealed class FaceGenRow
@@ -226,10 +240,10 @@ namespace BannerlordAccess.Narration
                     });
             }
 
-            FaceGenRow ButtonRow(string label, string method, string? enabledProperty = null)
+            FaceGenRow ButtonRow(string hint, string english, string method, string? enabledProperty = null)
             {
                 return new FaceGenRow(
-                    text: () => label,
+                    text: () => FaceGenHintWord(viewModel, hint, english, log),
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log),
                     disabled: enabledProperty == null
                         ? null
@@ -346,12 +360,12 @@ namespace BannerlordAccess.Narration
                     rows.Add(SelectorRow("Tattoo color", "TattooColorSelector", "_tattooColors"));
                 }
 
-                rows.Add(ButtonRow("Undo", "ExecuteUndo", "IsUndoEnabled"));
-                rows.Add(ButtonRow("Redo", "ExecuteRedo", "IsRedoEnabled"));
-                rows.Add(ButtonRow("Randomize this category", "ExecuteRandomize"));
-                rows.Add(ButtonRow("Randomize everything", "ExecuteRandomizeAll"));
-                rows.Add(ButtonRow("Reset this category", "ExecuteReset"));
-                rows.Add(ButtonRow("Reset everything", "ExecuteResetAll"));
+                rows.Add(ButtonRow("UndoHint", "Undo", "ExecuteUndo", "IsUndoEnabled"));
+                rows.Add(ButtonRow("RedoHint", "Redo", "ExecuteRedo", "IsRedoEnabled"));
+                rows.Add(ButtonRow("RandomizeHint", "Randomize", "ExecuteRandomize"));
+                rows.Add(ButtonRow("RandomizeAllHint", "Randomize All", "ExecuteRandomizeAll"));
+                rows.Add(ButtonRow("ResetHint", "Reset", "ExecuteReset"));
+                rows.Add(ButtonRow("ResetAllHint", "Reset All", "ExecuteResetAll"));
                 return rows;
             }
 
@@ -398,6 +412,10 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.MountAndBlade.ViewModelCollection.FaceGenerator.FaceGenVM",
                 new ScreenDescriptor("Appearance")
                 {
+                    // The screen's title names it, in the game's words ("Character
+                    // Customization"), as a game menu's does; "Appearance" is for the log.
+                    AnnounceProperties = new[] { "Title" },
+                    ScreenNameSpeech = ScreenNameSpeech.Never,
                     AttachHint = "The first row is the category; Left and Right on it, or Tab, "
                         + "switch categories. Up and down browse, Left and Right adjust values, "
                         + "styles, and colors, Space presses buttons and plays the voice. "
