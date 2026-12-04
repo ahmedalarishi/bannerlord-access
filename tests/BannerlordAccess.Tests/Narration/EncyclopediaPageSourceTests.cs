@@ -51,16 +51,6 @@ namespace BannerlordAccess.Tests.Narration
             public string Text { get; }
         }
 
-        private sealed class FakeHint
-        {
-            public FakeHint(string text)
-            {
-                HintText = text;
-            }
-
-            public string HintText { get; }
-        }
-
         private sealed class FakePage
         {
             public List<FakeSkill> Skills { get; } = new List<FakeSkill>();

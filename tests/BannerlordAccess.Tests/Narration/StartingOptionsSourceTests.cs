@@ -15,11 +15,6 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     public class StartingOptionsSourceTests
     {
-        private sealed class FakeHint
-        {
-            public string? HintText { get; set; }
-        }
-
         private sealed class FakeSelectorItem
         {
             public FakeSelectorItem(string text, bool canBeSelected = true)

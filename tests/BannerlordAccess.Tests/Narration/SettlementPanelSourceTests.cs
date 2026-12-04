@@ -170,17 +170,6 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteAction() => Runs++;
         }
 
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Generic.StringItemWithHintVM")]
-        private sealed class FakeIssue
-        {
-            public FakeIssue(string text)
-            {
-                Text = text;
-            }
-
-            public string Text { get; }
-        }
-
         /// <summary>What a person's popup lists for a quest they hold: the game puts its marker's picture before the title.</summary>
         private static string Issue(string icon, string title) => $"<img src=\"General\\Icons\\{icon}\" extend=\"4\">{title}";
 
@@ -225,13 +214,13 @@ namespace BannerlordAccess.Tests.Narration
             var merchant = new FakePerson(panel, "Ector", "Merchant in Pravend", 1);
             merchant.Actions.Add(new FakeAction("Conversation"));
             merchant.Actions.Add(new FakeAction("Quick Conversation"));
-            merchant.Issues.Add(new FakeIssue(Issue("icon_issue_available_square", "Army of Poachers")));
+            merchant.Issues.Add(new FakeStringItemWithHint(Issue("icon_issue_available_square", "Army of Poachers")));
             panel.CharacterList.Add(merchant);
 
             var gangLeader = new FakePerson(panel, "Gunter", "Gang Leader in Pravend", 2, 8);
             gangLeader.Actions.Add(new FakeAction("Conversation"));
-            gangLeader.Issues.Add(new FakeIssue(Issue("icon_issue_active_square", "Rival Gang Moving In")));
-            gangLeader.Issues.Add(new FakeIssue(Issue("issue_target_icon", "Escort the Caravan")));
+            gangLeader.Issues.Add(new FakeStringItemWithHint(Issue("icon_issue_active_square", "Rival Gang Moving In")));
+            gangLeader.Issues.Add(new FakeStringItemWithHint(Issue("issue_target_icon", "Escort the Caravan")));
             panel.CharacterList.Add(gangLeader);
 
             // The game leaves a special hero's description empty.

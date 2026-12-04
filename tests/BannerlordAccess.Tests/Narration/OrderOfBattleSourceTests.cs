@@ -54,16 +54,6 @@ namespace BannerlordAccess.Tests.Narration
             private void ExecuteSelection() => Selections++;
         }
 
-        private sealed class FakeHint
-        {
-            public FakeHint(string text)
-            {
-                HintText = text;
-            }
-
-            public string HintText { get; }
-        }
-
         private sealed class FakeSelectorItem
         {
             public FakeSelectorItem(string stringItem, string localized)

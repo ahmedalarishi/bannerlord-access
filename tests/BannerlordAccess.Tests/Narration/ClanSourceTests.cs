@@ -27,12 +27,6 @@ namespace BannerlordAccess.Tests.Narration
 
         private const string Collection = "TaleWorlds.CampaignSystem.ViewModelCollection.";
 
-        [StandsFor("TaleWorlds.Core.ViewModelCollection.Information.HintViewModel")]
-        private sealed class FakeHint
-        {
-            public string? HintText { get; set; }
-        }
-
         [StandsFor(Clan + "ClanPartyMemberItemVM")]
         private sealed class FakePartyMember
         {
@@ -363,12 +357,6 @@ namespace BannerlordAccess.Tests.Narration
             public string SkillsText { get; set; } = "Skills";
 
             public FakeLord? CurrentSelectedMember { get; set; }
-        }
-
-        [StandsFor(Collection + "HeroVM")]
-        private sealed class FakeHeroVM
-        {
-            public string NameText { get; set; } = string.Empty;
         }
 
         /// <summary>A fief's stat with its daily change.</summary>
