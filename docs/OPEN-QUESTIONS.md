@@ -12,7 +12,7 @@ Each item has a short name, and the round whose record holds the details.
 
 ## Departures from what sighted players see
 
-The rule is that narration mirrors the screen. These go beyond it or differ from it. Most were shipped with a note and no ruling; Q24 to Q37 were found later, in the game's own files.
+The rule is that narration mirrors the screen. These go beyond it or differ from it. Most were shipped with a note and no ruling; Q24 to Q38 were found later, in the game's own files.
 
 - **Q4.** A clan party's role row still speaks the role's effects. Since game version 1.5.7 the sighted row no longer shows them; they are on the candidate cards. [88]
 - **Q5.** An unassigned role reads "not assigned, Polmarc by default". The screen shows the party leader's portrait dimmed under a crown, without words. [88]
@@ -36,6 +36,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q35.** The clan screen's order, in four places. The Other tab lists the alleys before the supporters. A party's panel has Change leader on the portrait at the top, and the wage at the bottom; the mod reads the wage before the switches, and Change leader last. A workshop's panel has Manage Workshop beside the name, and the warehouse's three rows before the goods; the mod reads Manage last, and the warehouse after the goods. A fief's panel has the governor last, and the villages after the notables and the members. Follow the screen? [116]
 - **Q36.** A party's panel reads two things the screen of game version 1.5.7 does not show: a Members line naming the party's heroes, and the roles of a party whose only hero is its leader. The screen shows the roles only when a companion is in the party. Leave both out? [116]
 - **Q37.** The clan screen leaves out what the screen shows in four places. A fief's row shows its governor's portrait. A town's loyalty below the line where rebellion starts, and a workshop's capital below its low limit, are drawn in a warning colour; the capital's hover text then says the workshop is losing money. A workshop's panel shows how many inputs and outputs its warehouse holds. The supporters' panel has a title, as in "Influential Supporters (2)"; the mod reads the list row's "Influential (2)" there, with the group's total. Read them? [116]
+- **Q38.** The board game's controls list differs from the screen in five places. Its first row names the game, the opponent and the bet; the screen shows whose turn it is. The dice row adds "needed before you can move" or "not now"; the screen shows the roll above its "Roll Dice" button, greyed out when no roll is allowed. A row says when the board is being set up; the screen shows nothing. The rules are read all at once; the screen shows one page at a time with its number. The last row reads "Forfeit the game"; the button reads "Forfeit". Follow the screen? [116]
 
 ## Wording that came from an either-or question
 
