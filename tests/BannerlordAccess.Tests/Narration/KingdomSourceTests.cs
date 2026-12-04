@@ -80,6 +80,25 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// An army reads the columns of the screen's row in their order, Army Name, Leader,
+        /// Strength, Parties and Location, then what the selected army's panel adds: its cohesion
+        /// and what it does, which the game writes with a link (read from the screen's prefabs and
+        /// the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void AnArmyReadsTheColumnsOfTheScreensRowInTheirOrder()
+        {
+            _kingdom.SetSelectedCategory(3);
+            _kingdom.Army.Add(
+                "Derthert's Army", "Derthert", 4, 450, 80, "Near Pravend",
+                "Besieging <a style=\"Link.Settlement\" href=\"event:Settlement.castle_V1\"><b>Sargot</b></a>");
+
+            Assert.Equal(
+                "Derthert's Army, leader Derthert, 450 men, 4 parties, Near Pravend, cohesion 80, Besieging Sargot, selected",
+                Spoken(Source())[2]);
+        }
+
+        /// <summary>
         /// The leave or abdicate button, when the game has disabled it, says the game's reason:
         /// the text its hover shows (KingdomManagementVM.KingdomActionHint, a tooltip built from a
         /// text delegate, read from the game's code and the screen's prefab, v1.5.7).

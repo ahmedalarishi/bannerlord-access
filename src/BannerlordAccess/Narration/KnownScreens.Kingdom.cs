@@ -272,10 +272,14 @@ namespace BannerlordAccess.Narration
                                 parts.Add($"leader {leader}");
                             }
 
-                            parts.Add($"{ReflectionAccess.ReadList(item, "Parties", log).Count} parties");
+                            // The screen's columns, in their order: Army Name, Leader,
+                            // Strength, Parties, Location; then what the selected army's
+                            // panel adds (ArmiesPanel and ArmyTuple, read from the screen's
+                            // prefabs, v1.5.7).
                             parts.Add($"{Int(item, "Strength")} men");
-                            parts.Add($"cohesion {Int(item, "Cohesion")}");
+                            parts.Add($"{ReflectionAccess.ReadList(item, "Parties", log).Count} parties");
                             AddPart(parts, Text(item, "Location"));
+                            parts.Add($"cohesion {Int(item, "Cohesion")}");
                             AddPart(parts, Text(item, "Behavior"));
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsMainArmy", log))
                             {
@@ -629,17 +633,20 @@ namespace BannerlordAccess.Narration
                     rows.Add(new PanelRow(
                         text: () =>
                         {
+                            // The screen's columns, in their order: Name, Strength,
+                            // Distance, Cost; the Clan column is a banner (GatherArmyTuple,
+                            // read from the screen's prefabs, v1.5.7).
                             var parts = new List<string> { Text(item, "NameText") };
                             parts.Add($"{Int(item, "Strength")} men");
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsCostRelevant", log))
-                            {
-                                parts.Add($"cost {Int(item, "Cost")} influence");
-                            }
-
                             string distance = Text(item, "DistanceText");
                             if (distance.Length > 0)
                             {
                                 parts.Add(distance);
+                            }
+
+                            if (ReflectionAccess.ReadProperty<bool>(item, "IsCostRelevant", log))
+                            {
+                                parts.Add($"cost {Int(item, "Cost")} influence");
                             }
 
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsMainHero", log))

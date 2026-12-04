@@ -36,6 +36,18 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Already in another army.", source.DisabledReasonAt!(row));
         }
 
+        /// <summary>
+        /// A party reads the columns of the screen's row in their order: Name, Strength, Distance
+        /// and Cost; the clan's column is a banner (read from the screen's prefabs, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void APartyReadsTheColumnsOfTheScreensRowInTheirOrder()
+        {
+            _army.PartyList.Add(new FakeArmyParty("Aldric's Party", 64, 12, "Nearby"));
+
+            Assert.Equal("Aldric's Party, 64 men, Nearby, cost 12 influence", Spoken(Source())[3]);
+        }
+
         private ListSource Source()
         {
             var registry = new ScreenDescriptorRegistry();
