@@ -119,8 +119,7 @@ namespace BannerlordAccess.Tests.Narration
         /// Space on "How to Play" reads what the rules window shows: its title, the game's name
         /// with its words apart, then the page the screen shows, its title, its number and its
         /// text. Right and Left turn the page, as the window's Next and Previous do (Next stands on
-        /// the right, BoardGame prefab, game version 1.5.7), and read only the page. At the last
-        /// page the game's Next does nothing, and Right reads the same page: Q38.
+        /// the right, BoardGame prefab, game version 1.5.7), and read only the page: Q38.
         /// </summary>
         [Fact]
         public void HowToPlayReadsThePageTheScreenShows_WithItsNumber_AndTheArrowsTurnIt()
@@ -144,12 +143,32 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Mu Torere. " + Movement, TextSanitizer.Sanitize(controls.ActivateForResultAt!(rules)));
             Assert.Equal(Victory, TextSanitizer.Sanitize(controls.AdjustAt!(rules, 1)));
-            Assert.Equal(Victory, TextSanitizer.Sanitize(controls.AdjustAt!(rules, 1)));
             Assert.Equal("Mu Torere. " + Victory, TextSanitizer.Sanitize(controls.ActivateForResultAt!(rules)));
-            Assert.Equal(Movement, TextSanitizer.Sanitize(controls.AdjustAt!(rules, -1)));
             Assert.Equal(Movement, TextSanitizer.Sanitize(controls.AdjustAt!(rules, -1)));
             Assert.True(_viewModel.Instructions.InstructionList[0].IsEnabled);
             Assert.False(_viewModel.Instructions.InstructionList[1].IsEnabled);
+        }
+
+        /// <summary>
+        /// At either end of the rules the window greys out its arrow, and the game's button does
+        /// nothing there (BoardGameInstructionsVM, read from the game's code, v1.5.7). Right on
+        /// the last page says there is no next page, as the owner ruled on Q49 in round 118, and
+        /// Left on the first page says there is no page before. The page stays where it was.
+        /// </summary>
+        [Fact]
+        public void AtEitherEndOfTheRulesTheArrowIsGreyedOut_AndSaysThereIsNoPageFurther()
+        {
+            _viewModel.Instructions.InstructionList.Add(new FakeBoardGameInstruction("Movement", "Move a pawn.") { IsEnabled = true });
+            _viewModel.Instructions.InstructionList.Add(new FakeBoardGameInstruction("Victory", "Block the other side."));
+            ListSource controls = Controls();
+            int rules = IndexOf(controls, "How to Play");
+
+            Assert.Equal("No previous page.", controls.AdjustAt!(rules, -1));
+            Assert.True(_viewModel.Instructions.InstructionList[0].IsEnabled);
+
+            Assert.Equal("Victory, 2 of 2. Block the other side.", controls.AdjustAt!(rules, 1));
+            Assert.Equal("No next page.", controls.AdjustAt!(rules, 1));
+            Assert.True(_viewModel.Instructions.InstructionList[1].IsEnabled);
         }
 
         [Fact]

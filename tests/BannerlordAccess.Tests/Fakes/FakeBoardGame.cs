@@ -328,6 +328,14 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>As the game's: the page before is shown, if there is one.</summary>
         public void ExecuteShowPrevious() => Turn(-1);
 
+        /// <summary>As the game's: the window's Next arrow is greyed out on the last page.</summary>
+        public bool IsNextButtonEnabled => Shown >= 0 && Shown < InstructionList.Count - 1;
+
+        /// <summary>As the game's: the window's Previous arrow is greyed out on the first page.</summary>
+        public bool IsPreviousButtonEnabled => Shown > 0;
+
+        private int Shown => InstructionList.FindIndex(page => page.IsEnabled);
+
         private void Turn(int step)
         {
             int shown = InstructionList.FindIndex(page => page.IsEnabled);

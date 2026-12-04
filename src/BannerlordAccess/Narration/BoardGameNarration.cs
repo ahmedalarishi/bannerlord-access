@@ -516,13 +516,22 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Right and Left on How to Play: the window's Next and Previous (Next stands on the right),
-        /// then the page shown. At either end the game's button does nothing, and the same page is read.
+        /// then the page shown. At either end the window greys out its arrow and the game's button
+        /// does nothing (BoardGameInstructionsVM, read from the game's code, v1.5.7), so the row
+        /// says there is no page further: the owner's ruling on Q49.
         /// </summary>
         private static string TurnPage(object viewModel, int direction, LogService log)
         {
             object? rules = ReflectionAccess.ReadProperty<object>(viewModel, "Instructions", log);
             if (rules != null)
             {
+                bool hasPages = ReflectionAccess.ReadList(rules, "InstructionList", log).Count > 0;
+                string arrow = direction > 0 ? "IsNextButtonEnabled" : "IsPreviousButtonEnabled";
+                if (hasPages && !ReflectionAccess.ReadProperty<bool>(rules, arrow, log))
+                {
+                    return direction > 0 ? "No next page." : "No previous page.";
+                }
+
                 ReflectionAccess.InvokeParameterlessMethod(rules, direction > 0 ? "ExecuteShowNext" : "ExecuteShowPrevious", log);
             }
 
