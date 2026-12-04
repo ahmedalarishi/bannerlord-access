@@ -254,9 +254,6 @@ namespace BannerlordAccess.Tests.Narration
 
         private ListSource Screen(FakeFaceGen face) => KnownScreens.CreateFaceGenSource(face, Log)!;
 
-        private static string[] Rows(ListSource source) =>
-            Enumerable.Range(0, source.Count()).Select(index => source.TextAt(index)).ToArray();
-
         [Fact]
         public void A_slider_reads_its_name_and_value_with_one_colon_though_the_game_ends_the_name_with_one()
         {

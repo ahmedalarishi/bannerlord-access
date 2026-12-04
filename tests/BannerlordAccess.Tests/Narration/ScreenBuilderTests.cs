@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using BannerlordAccess.Abstractions;
+using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using BannerlordAccess.Tests.Repository;
@@ -13,6 +14,7 @@ namespace BannerlordAccess.Tests.Narration
     /// default, and a default can read the same as the fake's value would; so the test fails
     /// on the warning itself. With the fakes held to the game by the contract test, every name
     /// the builder reads is then one the game has. The builder's own debug lines are allowed.
+    /// It also reads a built list for the tests, row by row.
     /// </summary>
     public abstract class ScreenBuilderTests : IDisposable
     {
@@ -24,6 +26,17 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         protected LogService Log { get; }
+
+        /// <summary>Every row of a list, as the list gives it.</summary>
+        protected static string[] Rows(ListSource source) =>
+            Enumerable.Range(0, source.Count()).Select(source.TextAt).ToArray();
+
+        /// <summary>Every row of a list as speech gets it: the game's markup and tokens are taken out.</summary>
+        protected static string[] Spoken(ListSource source) => Rows(source).Select(TextSanitizer.Sanitize).ToArray();
+
+        /// <summary>The marks of every row of a list.</summary>
+        protected static RowMarks[] Marks(ListSource source) =>
+            Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
 
         public void Dispose()
         {

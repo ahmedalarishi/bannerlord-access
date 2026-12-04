@@ -274,8 +274,6 @@ namespace BannerlordAccess.Tests.Narration
             return (sheet, vigor, oneHanded, riding);
         }
 
-        private static string[] Rows(ListSource source) => Enumerable.Range(0, source.Count()).Select(source.TextAt).ToArray();
-
         // ---- what the sheet says ----
 
         [Fact]
@@ -310,7 +308,7 @@ namespace BannerlordAccess.Tests.Narration
         public void The_section_rows_are_headings_and_a_skill_row_opens_a_submenu()
         {
             ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, Log)!;
-            RowMarks[] marks = Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
+            RowMarks[] marks = Marks(source);
 
             Assert.Equal(new[] { 4, 6, 9, 12 }, Enumerable.Range(0, marks.Length).Where(index => marks[index] == RowMarks.Heading).ToArray());
             Assert.Equal(new[] { 7, 8 }, Enumerable.Range(0, marks.Length).Where(index => marks[index] == RowMarks.Submenu).ToArray());

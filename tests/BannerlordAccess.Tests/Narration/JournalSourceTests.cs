@@ -118,10 +118,6 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteSaveLoad() => LoadsStarted++;
         }
 
-        private static string[] Rows(ListSource source) => Enumerable.Range(0, source.Count()).Select(source.TextAt).ToArray();
-
-        private static RowMarks[] Marks(ListSource source) => Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
-
         /// <summary>Two active quests, one of them with three log entries, and two old ones.</summary>
         private static (FakeJournal Journal, FakeQuest Poachers) Journal()
         {

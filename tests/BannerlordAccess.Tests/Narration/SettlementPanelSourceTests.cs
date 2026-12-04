@@ -185,11 +185,6 @@ namespace BannerlordAccess.Tests.Narration
         private static string Issue(string icon, string title) => $"<img src=\"General\\Icons\\{icon}\" extend=\"4\">{title}";
 
         /// <summary>Every line reaches speech through the sanitizer, which drops a picture's tag and turns a line break into a space.</summary>
-        private static string[] Spoken(ListSource source) =>
-            Enumerable.Range(0, source.Count()).Select(index => TextSanitizer.Sanitize(source.TextAt(index))).ToArray();
-
-        private static RowMarks[] Marks(ListSource source) => Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
-
         /// <summary>A town with its numbers, three people of whom one offers a quest, and a party.</summary>
         private static (FakePanel Panel, FakePerson Merchant) Town()
         {

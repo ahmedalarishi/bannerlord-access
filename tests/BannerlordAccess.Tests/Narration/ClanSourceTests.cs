@@ -772,9 +772,6 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>Every row as speech gets it: through the sanitizer, which drops a picture's or a link's tags.</summary>
-        private static string[] Spoken(ListSource source) =>
-            Enumerable.Range(0, source.Count()).Select(index => TextSanitizer.Sanitize(source.TextAt(index))).ToArray();
-
         /// <summary>
         /// Right on the row starting with <paramref name="start"/>: opens its panel, then asks
         /// where the cursor stands, as the coordinator does after every rebuild.
