@@ -424,7 +424,7 @@ namespace BannerlordAccess.Narration
             {
                 rows.Add(ClanInfoRow(
                     () => Services.LabelValue.Join(ClanText(property, "Name", log) ?? string.Empty, ClanText(property, "Value", log) ?? string.Empty)
-                        + DailyChange(ReflectionAccess.ReadProperty<int>(property, "ChangeAmount", log)),
+                        + ChangeAmountText(ReflectionAccess.ReadProperty<int>(property, "ChangeAmount", log)),
                     back));
             }
 

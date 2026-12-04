@@ -9,18 +9,18 @@ namespace BannerlordAccess.Narration
     public static partial class KnownScreens
     {
         /// <summary>
-        /// A stat's daily trend, the arrow beside its number on the sighted screen
-        /// (settlement panel, clan fief panel): ", up 2 daily", ", down 1 daily", or
-        /// nothing when flat.
+        /// A number's change as the screen shows it beside the number, on the settlement panel
+        /// and the clan's fief panel: the game's ChangeAmountTextWidget with UseParentheses
+        /// (v1.5.7) writes " (+2)" or " (-1)", and nothing when the change is 0.
         /// </summary>
-        internal static string DailyChange(int change)
+        internal static string ChangeAmountText(int change)
         {
-            if (change > 0)
+            if (change == 0)
             {
-                return $", up {change} daily";
+                return string.Empty;
             }
 
-            return change < 0 ? $", down {-change} daily" : string.Empty;
+            return change > 0 ? $" (+{change})" : $" ({change})";
         }
 
         /// <summary>
@@ -72,7 +72,7 @@ namespace BannerlordAccess.Narration
                         string text = $"{label} {Val(valueProperty)}";
                         if (changeProperty != null)
                         {
-                            text += DailyChange(ReflectionAccess.ReadProperty<int>(viewModel, changeProperty, log));
+                            text += ChangeAmountText(ReflectionAccess.ReadProperty<int>(viewModel, changeProperty, log));
                         }
 
                         return text;
@@ -182,13 +182,13 @@ namespace BannerlordAccess.Narration
                 AddStat(rows, "Militia", "MilitasLbl", "MilitiaChangeAmount", "MilitasHint");
                 AddStat(rows, "Food", "RemainingFoodText", "FoodChangeAmount", "RemainingFoodHint");
                 bool fortification = ReflectionAccess.ReadProperty<bool>(viewModel, "IsFortification", log);
-                AddStat(rows, fortification ? "Prosperity" : "Hearths", "ProsperityLbl",
+                AddStat(rows, fortification ? "Prosperity" : "Hearth", "ProsperityLbl",
                     "ProsperityChangeAmount", "ProsperityHint");
                 AddStat(rows, "Loyalty", "LoyaltyLbl", "LoyaltyChangeAmount", "LoyaltyHint");
                 AddStat(rows, "Security", "SecurityLbl", "SecurityChangeAmount", "SecurityHint");
                 if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsCrimeEnabled", log))
                 {
-                    AddStat(rows, "Your crime rating", "CrimeLbl", "CrimeChangeAmount", "CrimeHint");
+                    AddStat(rows, "Criminal Rating", "CrimeLbl", "CrimeChangeAmount", "CrimeHint");
                 }
 
                 // The panel has no headings of its own; the first issue and the first

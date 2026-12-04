@@ -243,16 +243,16 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    // The name, then the numbers as the screen shows them, left to right.
-                    // Q31: it shows a change as "(+3)".
+                    // The name, then the numbers as the screen shows them, left to right,
+                    // each with its change in brackets as the screen shows it.
                     "Pravend",
                     "Walls level 2",
-                    "Garrison 210, up 2 daily",
-                    "Militia 120, down 1 daily",
-                    "Food 87, down 4 daily",
-                    "Prosperity 5400, up 3 daily",
-                    "Loyalty 64, up 1 daily",
-                    "Security 45, down 2 daily",
+                    "Garrison 210 (+2)",
+                    "Militia 120 (-1)",
+                    "Food 87 (-4)",
+                    "Prosperity 5400 (+3)",
+                    "Loyalty 64 (+1)",
+                    "Security 45 (-2)",
 
                     // Q28: the parties, one click away on the screen, are not read.
                     "Ector, Merchant in Pravend, quest available",
@@ -326,8 +326,8 @@ namespace BannerlordAccess.Tests.Narration
             village.CharacterList.Add(new FakePerson(village, "Rhodos", "Headman in Ulbas"));
             ListSource source = KnownScreens.CreateSettlementPeopleSource(village, Log)!;
 
-            // Q31: the game's word is "Hearth".
-            Assert.Equal(new[] { "Ulbas", "Militia 25", "Hearths 312, up 1 daily", "Rhodos, Headman in Ulbas" }, Spoken(source));
+            // A village's prosperity is its hearths: the game's word is "Hearth".
+            Assert.Equal(new[] { "Ulbas", "Militia 25", "Hearth 312 (+1)", "Rhodos, Headman in Ulbas" }, Spoken(source));
         }
 
         [Fact]
@@ -336,19 +336,19 @@ namespace BannerlordAccess.Tests.Narration
             (FakePanel panel, _) = Town();
             panel.ShipyardLbl = "3";
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
-            Assert.DoesNotContain(Spoken(source), line => line.Contains("crime") || line.Contains("Shipyard"));
+            Assert.DoesNotContain(Spoken(source), line => line.Contains("Criminal Rating") || line.Contains("Shipyard"));
 
             panel.IsCrimeEnabled = true;
             panel.IsShipyardEnabled = true;
 
-            // The screen shows the shipyard after the walls, and crime last. Q31: the game's
-            // words are "Criminal Rating".
+            // The screen shows the shipyard after the walls, and crime last, under the
+            // game's words "Criminal Rating".
             Assert.Equal(
                 new[]
                 {
-                    "Pravend", "Walls level 2", "Shipyard 3", "Garrison 210, up 2 daily", "Militia 120, down 1 daily",
-                    "Food 87, down 4 daily", "Prosperity 5400, up 3 daily", "Loyalty 64, up 1 daily", "Security 45, down 2 daily",
-                    "Your crime rating 12, down 1 daily", "Ector, Merchant in Pravend, quest available",
+                    "Pravend", "Walls level 2", "Shipyard 3", "Garrison 210 (+2)", "Militia 120 (-1)",
+                    "Food 87 (-4)", "Prosperity 5400 (+3)", "Loyalty 64 (+1)", "Security 45 (-2)",
+                    "Criminal Rating 12 (-1)", "Ector, Merchant in Pravend, quest available",
                 },
                 Spoken(source).Take(11).ToArray());
         }
@@ -369,7 +369,7 @@ namespace BannerlordAccess.Tests.Narration
             // or has not filled in, leaves.
             Assert.Equal("Epicrotea", source.TextAt(0));
             Assert.Equal("Walls level 2", source.TextAt(1));
-            Assert.Equal("Food 87, down 4 daily", source.TextAt(2));
+            Assert.Equal("Food 87 (-4)", source.TextAt(2));
             Assert.Equal("Prosperity 5403", source.TextAt(3));
             Assert.Equal(9, source.Count());
         }
@@ -384,7 +384,7 @@ namespace BannerlordAccess.Tests.Narration
             panel.ShipyardLbl = "3";
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
-            Assert.Equal("Prosperity 5400, up 3 daily", source.TextAt(6));
+            Assert.Equal("Prosperity 5400 (+3)", source.TextAt(6));
             Assert.Equal("Prosperity: 5400. Granary: +2. Governor: +1. Expected Change: +3", source.AdjustAt!(6, 1));
             Assert.Equal("Walls Level 2", TextSanitizer.Sanitize(source.AdjustAt!(1, 1)));
             Assert.Null(source.AdjustAt!(6, -1));

@@ -1284,8 +1284,8 @@ namespace BannerlordAccess.Tests.Narration
             Open(source, "Galend");
             Assert.Same(galend, clan.ClanFiefs.CurrentSelectedFief);
             Assert.Equal("Governor: No Governor", source.TextAt(IndexOf(source, "Governor")));
-            Assert.Equal("Prosperity: 3500, up 2 daily", source.TextAt(IndexOf(source, "Prosperity")));
-            Assert.Equal("Loyalty: 54, down 1 daily", source.TextAt(IndexOf(source, "Loyalty")));
+            Assert.Equal("Prosperity: 3500 (+2)", source.TextAt(IndexOf(source, "Prosperity")));
+            Assert.Equal("Loyalty: 54 (-1)", source.TextAt(IndexOf(source, "Loyalty")));
 
             clan.ClanFiefs.CurrentSelectedFief = other;
             source.ActivateAt(IndexOf(source, "Assign Governor"));
@@ -1838,9 +1838,8 @@ namespace BannerlordAccess.Tests.Narration
                     // notables and the members.
                     "Galend",
                     "Governor: Ira",
-                    // Q31: the screen shows a change as "(+2)".
-                    "Prosperity: 3500, up 2 daily",
-                    "Loyalty: 54, down 1 daily",
+                    "Prosperity: 3500 (+2)",
+                    "Loyalty: 54 (-1)",
                     "Profit",
                     "Taxes: +250",
                     "Tariffs: +100",
