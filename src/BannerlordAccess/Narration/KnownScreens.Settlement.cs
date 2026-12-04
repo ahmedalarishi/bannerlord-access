@@ -24,6 +24,24 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The settlement panel's title as the screen shows it, a village's state said in words.
+        /// The game joins the name and a state that is not normal with no space, and writes the
+        /// state as one word (v1.5.7): "Ulbas(BeingRaided)" is said "Ulbas (Being Raided)".
+        /// </summary>
+        internal static string SettlementName(string label)
+        {
+            string text = label.Trim();
+            int open = text.LastIndexOf('(');
+            if (open <= 0 || !text.EndsWith(")", StringComparison.Ordinal))
+            {
+                return text;
+            }
+
+            string state = text.Substring(open + 1, text.Length - open - 2);
+            return $"{text.Substring(0, open).TrimEnd()} ({Services.CamelCase.Split(state)})";
+        }
+
+        /// <summary>
         /// The settlement menu's people panel: notables and parties at this location. Space
         /// on a person opens their portrait context menu and invokes its first action —
         /// Conversation (decompile-verified population order) — so Space means "talk".
@@ -142,23 +160,34 @@ namespace BannerlordAccess.Narration
             List<PanelRow> BuildRows()
             {
                 var rows = new List<PanelRow>();
-                bool fortification = ReflectionAccess.ReadProperty<bool>(viewModel, "IsFortification", log);
-                AddStat(rows, fortification ? "Prosperity" : "Hearths", "ProsperityLbl",
-                    "ProsperityChangeAmount", "ProsperityHint");
-                AddStat(rows, "Militia", "MilitasLbl", "MilitiaChangeAmount", "MilitasHint");
-                AddStat(rows, "Garrison", "GarrisonLbl", "GarrisonChangeAmount", "GarrisonHint");
-                AddStat(rows, "Walls level", "WallsLbl", null, "WallsHint");
-                AddStat(rows, "Loyalty", "LoyaltyLbl", "LoyaltyChangeAmount", "LoyaltyHint");
-                AddStat(rows, "Security", "SecurityLbl", "SecurityChangeAmount", "SecurityHint");
-                AddStat(rows, "Food", "RemainingFoodText", "FoodChangeAmount", "RemainingFoodHint");
-                if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsCrimeEnabled", log))
+
+                // The screen's top bar, left to right (SettlementOverlay.xml, v1.5.7): the
+                // name, then walls, shipyard, garrison, militia, food, prosperity, loyalty,
+                // security and crime. What the bar hides, the game leaves as "-" or blank.
+                if (Val("SettlementNameLbl").Trim().Length > 0)
                 {
-                    AddStat(rows, "Your crime rating", "CrimeLbl", "CrimeChangeAmount", "CrimeHint");
+                    rows.Add(new PanelRow(
+                        text: () => SettlementName(Val("SettlementNameLbl")),
+                        refusal: () => NoActionHere));
                 }
 
+                AddStat(rows, "Walls level", "WallsLbl", null, "WallsHint");
                 if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsShipyardEnabled", log))
                 {
                     AddStat(rows, "Shipyard", "ShipyardLbl", null, "ShipyardHint");
+                }
+
+                AddStat(rows, "Garrison", "GarrisonLbl", "GarrisonChangeAmount", "GarrisonHint");
+                AddStat(rows, "Militia", "MilitasLbl", "MilitiaChangeAmount", "MilitasHint");
+                AddStat(rows, "Food", "RemainingFoodText", "FoodChangeAmount", "RemainingFoodHint");
+                bool fortification = ReflectionAccess.ReadProperty<bool>(viewModel, "IsFortification", log);
+                AddStat(rows, fortification ? "Prosperity" : "Hearths", "ProsperityLbl",
+                    "ProsperityChangeAmount", "ProsperityHint");
+                AddStat(rows, "Loyalty", "LoyaltyLbl", "LoyaltyChangeAmount", "LoyaltyHint");
+                AddStat(rows, "Security", "SecurityLbl", "SecurityChangeAmount", "SecurityHint");
+                if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsCrimeEnabled", log))
+                {
+                    AddStat(rows, "Your crime rating", "CrimeLbl", "CrimeChangeAmount", "CrimeHint");
                 }
 
                 // The panel has no headings of its own; the first issue and the first

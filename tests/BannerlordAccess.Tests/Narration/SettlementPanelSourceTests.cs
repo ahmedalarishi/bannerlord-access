@@ -26,6 +26,8 @@ namespace BannerlordAccess.Tests.Narration
         {
             public bool IsFortification { get; set; } = true;
 
+            public string SettlementNameLbl { get; set; } = string.Empty;
+
             public string ProsperityLbl { get; set; } = "-";
 
             public int ProsperityChangeAmount { get; set; }
@@ -179,6 +181,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var panel = new FakePanel
             {
+                SettlementNameLbl = "Pravend",
                 ProsperityLbl = "5400",
                 ProsperityChangeAmount = 3,
                 ProsperityHint = new FakeBasicTooltip(() => new List<object>
@@ -240,15 +243,16 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    // Q30: the screen shows the name first, then walls, garrison, militia, food,
-                    // prosperity, loyalty, security. Q31: it shows a change as "(+3)".
-                    "Prosperity 5400, up 3 daily",
-                    "Militia 120, down 1 daily",
-                    "Garrison 210, up 2 daily",
+                    // The name, then the numbers as the screen shows them, left to right.
+                    // Q31: it shows a change as "(+3)".
+                    "Pravend",
                     "Walls level 2",
+                    "Garrison 210, up 2 daily",
+                    "Militia 120, down 1 daily",
+                    "Food 87, down 4 daily",
+                    "Prosperity 5400, up 3 daily",
                     "Loyalty 64, up 1 daily",
                     "Security 45, down 2 daily",
-                    "Food 87, down 4 daily",
 
                     // Q28: the parties, one click away on the screen, are not read.
                     "Ector, Merchant in Pravend, quest available",
@@ -259,10 +263,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None,
+                    RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None,
                     RowMarks.SectionStart, RowMarks.None, RowMarks.None,
                 },
                 Marks(source));
+        }
+
+        [Fact]
+        public void A_village_names_its_state_beside_its_name_in_words()
+        {
+            // The game joins the name and the village's state with no space, and writes the
+            // state as one word: "Ulbas(BeingRaided)".
+            var village = new FakePanel { IsFortification = false, SettlementNameLbl = "Ulbas(BeingRaided)" };
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(village, Log)!;
+            Assert.Equal("Ulbas (Being Raided)", source.TextAt(0));
+
+            village.SettlementNameLbl = "Ulbas(ForcedForSupplies)";
+            Assert.Equal("Ulbas (Forced For Supplies)", source.TextAt(0));
+
+            village.SettlementNameLbl = "Ulbas(Looted)";
+            Assert.Equal("Ulbas (Looted)", source.TextAt(0));
+
+            // A normal village shows its name alone; a name the game has not filled in is no row.
+            village.SettlementNameLbl = "Ulbas";
+            Assert.Equal("Ulbas", source.TextAt(0));
+            village.SettlementNameLbl = string.Empty;
+            Assert.Equal(0, source.Count());
+        }
+
+        [Fact]
+        public void Space_on_the_name_says_there_is_no_action_and_Right_reads_nothing()
+        {
+            (FakePanel panel, _) = Town();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(0));
+            Assert.Null(source.AdjustAt!(0, 1));
         }
 
         [Fact]
@@ -271,6 +307,7 @@ namespace BannerlordAccess.Tests.Narration
             var village = new FakePanel
             {
                 IsFortification = false,
+                SettlementNameLbl = "Ulbas",
                 ProsperityLbl = "312",
                 ProsperityChangeAmount = 1,
                 MilitasLbl = "25",
@@ -279,7 +316,7 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = KnownScreens.CreateSettlementPeopleSource(village, Log)!;
 
             // Q31: the game's word is "Hearth".
-            Assert.Equal(new[] { "Hearths 312, up 1 daily", "Militia 25", "Rhodos, Headman in Ulbas" }, Spoken(source));
+            Assert.Equal(new[] { "Ulbas", "Militia 25", "Hearths 312, up 1 daily", "Rhodos, Headman in Ulbas" }, Spoken(source));
         }
 
         [Fact]
@@ -293,11 +330,16 @@ namespace BannerlordAccess.Tests.Narration
             panel.IsCrimeEnabled = true;
             panel.IsShipyardEnabled = true;
 
-            // Q30: the screen shows the shipyard after the walls. Q31: the game's words are
-            // "Criminal Rating".
+            // The screen shows the shipyard after the walls, and crime last. Q31: the game's
+            // words are "Criminal Rating".
             Assert.Equal(
-                new[] { "Food 87, down 4 daily", "Your crime rating 12, down 1 daily", "Shipyard 3", "Ector, Merchant in Pravend, quest available" },
-                Spoken(source).Skip(6).Take(4).ToArray());
+                new[]
+                {
+                    "Pravend", "Walls level 2", "Shipyard 3", "Garrison 210, up 2 daily", "Militia 120, down 1 daily",
+                    "Food 87, down 4 daily", "Prosperity 5400, up 3 daily", "Loyalty 64, up 1 daily", "Security 45, down 2 daily",
+                    "Your crime rating 12, down 1 daily", "Ector, Merchant in Pravend, quest available",
+                },
+                Spoken(source).Take(11).ToArray());
         }
 
         [Fact]
@@ -306,6 +348,7 @@ namespace BannerlordAccess.Tests.Narration
             (FakePanel panel, _) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
+            panel.SettlementNameLbl = "Epicrotea";
             panel.ProsperityLbl = "5403";
             panel.ProsperityChangeAmount = 0;
             panel.MilitasLbl = "-";
@@ -313,9 +356,11 @@ namespace BannerlordAccess.Tests.Narration
 
             // A number that no longer changes says nothing more; one the game shows as "-",
             // or has not filled in, leaves.
-            Assert.Equal("Prosperity 5403", source.TextAt(0));
+            Assert.Equal("Epicrotea", source.TextAt(0));
             Assert.Equal("Walls level 2", source.TextAt(1));
-            Assert.Equal(8, source.Count());
+            Assert.Equal("Food 87, down 4 daily", source.TextAt(2));
+            Assert.Equal("Prosperity 5403", source.TextAt(3));
+            Assert.Equal(9, source.Count());
         }
 
         // ---- Right and Left ----
@@ -328,15 +373,16 @@ namespace BannerlordAccess.Tests.Narration
             panel.ShipyardLbl = "3";
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
-            Assert.Equal("Prosperity: 5400. Granary: +2. Governor: +1. Expected Change: +3", source.AdjustAt!(0, 1));
-            Assert.Equal("Walls Level 2", TextSanitizer.Sanitize(source.AdjustAt!(3, 1)));
-            Assert.Null(source.AdjustAt!(0, -1));
+            Assert.Equal("Prosperity 5400, up 3 daily", source.TextAt(6));
+            Assert.Equal("Prosperity: 5400. Granary: +2. Governor: +1. Expected Change: +3", source.AdjustAt!(6, 1));
+            Assert.Equal("Walls Level 2", TextSanitizer.Sanitize(source.AdjustAt!(1, 1)));
+            Assert.Null(source.AdjustAt!(6, -1));
 
             // The game gives the shipyard no tooltip.
-            Assert.Equal("Shipyard 3", source.TextAt(7));
-            Assert.Equal("No details.", source.AdjustAt!(7, 1));
+            Assert.Equal("Shipyard 3", source.TextAt(2));
+            Assert.Equal("No details.", source.AdjustAt!(2, 1));
 
-            Assert.Null(source.AdjustAt!(8, 1));
+            Assert.Null(source.AdjustAt!(9, 1));
         }
 
         // ---- the people ----
@@ -347,9 +393,10 @@ namespace BannerlordAccess.Tests.Narration
             (FakePanel panel, FakePerson merchant) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
-            Assert.Same(merchant, source.ItemAt!(7));
-            Assert.Same(panel.CharacterList[2], source.ItemAt!(9));
+            Assert.Same(merchant, source.ItemAt!(8));
+            Assert.Same(panel.CharacterList[2], source.ItemAt!(10));
             Assert.Null(source.ItemAt!(0));
+            Assert.Null(source.ItemAt!(1));
         }
 
         [Fact]
@@ -358,7 +405,7 @@ namespace BannerlordAccess.Tests.Narration
             (FakePanel panel, FakePerson merchant) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
-            source.ActivateAt(7);
+            source.ActivateAt(8);
 
             Assert.Equal(1, panel.Openings);
             Assert.Equal(1, ((FakeAction)merchant.Actions[0]).Runs);
@@ -378,11 +425,11 @@ namespace BannerlordAccess.Tests.Narration
             panel.CharacterList.Add(new FakePerson(panel, "Derthert", "Prisoner"));
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
-            source.ActivateAt(10);
+            source.ActivateAt(11);
             Assert.Equal(0, ((FakeAction)refused.Actions[0]).Runs);
             Assert.Equal((1, 1), (panel.Openings, panel.Closings));
 
-            source.ActivateAt(11);
+            source.ActivateAt(12);
             Assert.Equal((2, 2), (panel.Openings, panel.Closings));
         }
 
@@ -395,23 +442,23 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
             Assert.DoesNotContain(Spoken(source), line => line.StartsWith("Issue", StringComparison.Ordinal));
 
-            source.ActivateAt(8);
+            source.ActivateAt(9);
 
             // Q29: the screen shows these only in the person's popup, and the game keeps them
             // after the popup closes.
             Assert.Equal(
                 new[] { "Issue: Rival Gang Moving In", "Issue: Escort the Caravan", "Ector, Merchant in Pravend, quest available" },
-                Spoken(source).Skip(7).Take(3).ToArray());
-            Assert.Equal(new[] { RowMarks.SectionStart, RowMarks.None, RowMarks.SectionStart }, Marks(source).Skip(7).Take(3).ToArray());
-            Assert.Null(source.ItemAt!(7));
-            Assert.Null(source.AdjustAt!(7, 1));
-            Assert.Equal(12, source.Count());
+                Spoken(source).Skip(8).Take(3).ToArray());
+            Assert.Equal(new[] { RowMarks.SectionStart, RowMarks.None, RowMarks.SectionStart }, Marks(source).Skip(8).Take(3).ToArray());
+            Assert.Null(source.ItemAt!(8));
+            Assert.Null(source.AdjustAt!(8, 1));
+            Assert.Equal(13, source.Count());
 
-            source.ActivateAt(9);
+            source.ActivateAt(10);
             Assert.Equal(1, ((FakeAction)merchant.Actions[0]).Runs);
             Assert.Equal(
                 new[] { "Issue: Army of Poachers", "Ector, Merchant in Pravend, quest available" },
-                Spoken(source).Skip(7).Take(2).ToArray());
+                Spoken(source).Skip(8).Take(2).ToArray());
         }
 
         [Fact]
