@@ -16,8 +16,8 @@ The steps are in `docs/CODE-MAP.md`, under "How to add a screen". That is their 
 
 ## While building
 
-- Prefer what a registration can declare. A list built by hand is for a shape the declared options cannot express, and it says which view model types it reads, so the contract test checks its names.
-- A test first, over a fake view model with the game's own member names: each row's spoken line, the disabled reasons, what Space does.
+- Prefer what a registration can declare. A list built by hand is for a shape the declared options cannot express; its names are checked through its tests, as `.claude/rules/tests.md` says.
+- A test first, over a fake view model with the game's own member names and texts, marked with the game type it stands for: each row's spoken line, the disabled reasons, what Space does.
 - The screen says what the sighted screen shows, in the screen's order, the distinguishing word first.
 - A row that can do nothing says why.
 

@@ -19,7 +19,7 @@ paths:
 
 ## What the game's view models do
 
-- Verify every member name against the decompiled game before using it. A name a registration declares is checked by the contract test. A name read inside a hand-built list is checked only if the builder says which view model types it reads.
+- Verify every member name against the decompiled game before using it. A name a registration declares is checked by the contract test. A name read inside a hand-built list is checked through the screen's tests: they run the builder over fakes that each name the game type they stand for, and `FakeContractTests` holds every fake to its type.
 - The game's property setters fire the typed change events only, never the plain one. A change of a bool arrives on the bool event and nowhere else.
 - A property named like a text is often a label that is always set, shown or hidden by a separate flag, with the value in another property. Find out what a property holds before speaking it.
 - A method's name does not say what it does: one named "affirmative" did not close its notice. Read its body. Never guess a method to dismiss an unknown popup: a guess could accept something.

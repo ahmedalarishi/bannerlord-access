@@ -16,7 +16,8 @@ paths:
 ## What a test may use
 
 - The tests run offline: no game process, and no assembly of the game loaded to run. The game's reference assemblies are read as metadata only, by the contract test.
-- A fake stands for a seam and lives in `tests/BannerlordAccess.Tests/Fakes`. A fake of a view model carries the game's own member names, so the real reflection code runs over it.
+- A fake stands for a seam and lives in `tests/BannerlordAccess.Tests/Fakes`. A fake of a view model carries the game's own member names, so the real reflection code runs over it. It is marked `StandsFor` with the game type, and `FakeContractTests` holds each of its members to that type; a member only the fake has is marked `OnlyInTheFake`.
+- A screen's tests derive from `ScreenBuilderTests`, which fails a test on any warning the builder logs: a default can read the same as the right value, and then only the warning tells.
 - A test that reads a file of the repository finds the root with `GitRepository.FindRoot(AppContext.BaseDirectory)`.
 - A public test method cannot take a type that is not public: write a theory's cases as words or numbers.
 - No blocking wait on a task: the analyzer refuses it. Use a plain thread with a time limit.
