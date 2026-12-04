@@ -105,6 +105,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **P11.** A troop's encyclopedia page. Expect rows "Upgrades to" and "Upgrades from"; Enter opens them. [87]
 - **P12.** Encyclopedia facts. Expect one colon, as in "Culture: Khuzait". [89]
 - **P13.** An encyclopedia page's bookmark row; a list entry that reads ", bookmarked". [68]
+- **P14.** The appearance screen, V on the map: any slider. Expect one colon after its name, as in "Nose Width: 40 percent, medium". Log: the slider's line has one colon. [116]
 
 ## What needs something special first
 

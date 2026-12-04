@@ -61,13 +61,13 @@ namespace BannerlordAccess.Narration
         /// Left/Right ON IT switch tabs — the same switch Tab/Shift+Tab perform. Below
         /// it come the active tab's rows, all read and written live: gender, race, the
         /// color selectors (named via the ARGB palette classifier), the tab's named
-        /// sliders ("Nose width: 40 percent, medium"), style grids as honest positions
+        /// sliders ("Nose Width: 40 percent, medium"), style grids as honest positions
         /// ("Hair style: 3 of 12" — the game gives styles no names), the voice preset
         /// (Space plays the sample), and the undo/redo/randomize/reset buttons.
         /// Slider Value setters apply changes themselves (decompile-verified, the
         /// Options auto-commit pattern); grids select via the item's own ExecuteAction.
         /// </summary>
-        private static ListSource? CreateFaceGenSource(object viewModel, Services.LogService log)
+        internal static ListSource? CreateFaceGenSource(object viewModel, Services.LogService log)
         {
             // The engine's eye color is a nameless 0..1 gradient offset (no palette
             // exists anywhere — MBBodyProperties has hair/skin/tattoo gradients only):
@@ -104,11 +104,13 @@ namespace BannerlordAccess.Narration
                 return DescribeProperty(item, forceDiscrete);
             }
 
+            // The game's names of its sliders end in a colon of their own ("Eye Size:").
             FaceGenRow SliderRow(object item, Action? activate = null, bool forceDiscrete = false)
             {
                 return new FaceGenRow(
-                    text: () => $"{ReflectionAccess.ReadProperty<string>(item, "Name", log) ?? "Slider"}: "
-                        + DescribeProperty(item, forceDiscrete),
+                    text: () => Services.LabelValue.Join(
+                        ReflectionAccess.ReadProperty<string>(item, "Name", log) ?? "Slider",
+                        DescribeProperty(item, forceDiscrete)),
                     adjust: direction => AdjustProperty(item, direction, forceDiscrete),
                     activate: activate,
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsEnabled", log));
@@ -159,7 +161,7 @@ namespace BannerlordAccess.Narration
                 }
 
                 string valuePart = string.IsNullOrWhiteSpace(descriptor) ? string.Empty : $"{descriptor}, ";
-                return $"{label}: {valuePart}{index + 1} of {count}";
+                return Services.LabelValue.Join(label, $"{valuePart}{index + 1} of {count}");
             }
 
             FaceGenRow SelectorRow(string label, string selectorProperty, string? paletteField)
@@ -253,9 +255,9 @@ namespace BannerlordAccess.Narration
                 if (tab == 0)
                 {
                     rows.Add(new FaceGenRow(
-                        text: () => $"{ReflectionAccess.ReadProperty<string>(viewModel, "GenderLbl", log) ?? "Gender"}: "
-                            + (ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0
-                                ? "female" : "male"),
+                        text: () => Services.LabelValue.Join(
+                            ReflectionAccess.ReadProperty<string>(viewModel, "GenderLbl", log) ?? "Gender",
+                            ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0 ? "female" : "male"),
                         adjust: _ =>
                         {
                             if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CanChangeGender", log))
@@ -326,8 +328,9 @@ namespace BannerlordAccess.Narration
                     }
 
                     rows.Add(new FaceGenRow(
-                        text: () => $"{ReflectionAccess.ReadProperty<string>(viewModel, "FlipHairLbl", log) ?? "Flip hair"}: "
-                            + (ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log) ? "on" : "off"),
+                        text: () => Services.LabelValue.Join(
+                            ReflectionAccess.ReadProperty<string>(viewModel, "FlipHairLbl", log) ?? "Flip hair",
+                            ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log) ? "on" : "off"),
                         adjust: _ =>
                         {
                             bool current = ReflectionAccess.ReadProperty<bool>(viewModel, "FlipHairCb", log);
