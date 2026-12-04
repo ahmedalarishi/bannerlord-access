@@ -166,16 +166,7 @@ namespace BannerlordAccess.Tests.Fakes
             return clan;
         }
 
-        private void OnClanSelection(FakeKingdomClan clan)
-        {
-            if (CurrentSelectedClan != null)
-            {
-                CurrentSelectedClan.IsSelected = false;
-            }
-
-            CurrentSelectedClan = clan;
-            clan.IsSelected = true;
-        }
+        private void OnClanSelection(FakeKingdomClan clan) => CurrentSelectedClan = FakeKingdomClan.Choose(CurrentSelectedClan, clan);
     }
 
     /// <summary>A clan as the Clans tab and the gift popup list it.</summary>
@@ -217,6 +208,22 @@ namespace BannerlordAccess.Tests.Fakes
                 NumOfFiefs = fiefs,
                 Influence = influence,
             };
+        }
+
+        /// <summary>
+        /// The one selection of both fakes that list clans: the clan chosen before is no longer
+        /// selected, and the new one is.
+        /// </summary>
+        [OnlyInTheFake]
+        public static FakeKingdomClan Choose(FakeKingdomClan? before, FakeKingdomClan clan)
+        {
+            if (before != null)
+            {
+                before.IsSelected = false;
+            }
+
+            clan.IsSelected = true;
+            return clan;
         }
     }
 
@@ -843,16 +850,7 @@ namespace BannerlordAccess.Tests.Fakes
             return clan;
         }
 
-        private void OnClanSelection(FakeKingdomClan clan)
-        {
-            if (CurrentSelectedClan != null)
-            {
-                CurrentSelectedClan.IsSelected = false;
-            }
-
-            CurrentSelectedClan = clan;
-            clan.IsSelected = true;
-        }
+        private void OnClanSelection(FakeKingdomClan clan) => CurrentSelectedClan = FakeKingdomClan.Choose(CurrentSelectedClan, clan);
     }
 
     /// <summary>
