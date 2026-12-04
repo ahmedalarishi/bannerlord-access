@@ -196,7 +196,8 @@ namespace BannerlordAccess.Tests.Narration
 
             public FakeHint WageLimitHint { get; } = new FakeHint
             {
-                HintText = "If limit is lower than current wage, party will not recruit troops until wage is reduced to the limit.",
+                HintText = "If limit is lower than current wage, party will not recruit troops until wage is reduced to the limit. "
+                    + "If limit is higher than current wage, party will keep recruiting.",
             };
 
             public int CurrentWageLimit
@@ -831,6 +832,50 @@ namespace BannerlordAccess.Tests.Narration
             return gudra;
         }
 
+        /// <summary>
+        /// A garrison as the game lists it: no leader hero, so its size is its men over its
+        /// men; no roles, no command switches, no Change leader; the wage with its limit and
+        /// the auto recruitment box (read from the game's code, v1.5.7).
+        /// </summary>
+        private static (FakeClan Clan, FakeParty Garrison, FakeExpense Wage) Garrison()
+        {
+            var clan = new FakeClan();
+            var wage = new FakeExpense();
+            var garrison = new FakeParty(clan.ClanParties, "Garrison of Galend")
+            {
+                PartySizeText = "84 / 84",
+                PartyLocationText = "Galend",
+                IsMembersAndRolesVisible = false,
+                AreCommandControlsVisible = false,
+                IsChangeLeaderVisible = false,
+                IsAutoRecruitmentVisible = true,
+                ShouldPartyHaveExpense = true,
+                ExpenseItem = wage,
+            };
+            clan.ClanParties.Garrisons.Add(garrison);
+            clan.ClanParties.GarrisonsText = "Garrisons (1)";
+            return (clan, garrison, wage);
+        }
+
+        /// <summary>
+        /// What the game does to a party's controls while the map's actions are locked, as
+        /// while the player is a prisoner: CanUseActions goes off, the wage controls go off
+        /// with it, and the reason goes into the hints (read from the game's code, v1.5.7).
+        /// </summary>
+        private static void LockActions(FakeParty party)
+        {
+            party.CanUseActions = false;
+            party.ActionsDisabledHint.HintText = Imprisoned;
+            if (party.ExpenseItem != null)
+            {
+                party.ExpenseItem.IsEnabled = false;
+                party.ExpenseItem.WageLimitHint.HintText = Imprisoned;
+            }
+        }
+
+        /// <summary>The game's reason while the player is a prisoner (read from the game's strings, v1.5.7).</summary>
+        private const string Imprisoned = "You cannot perform this action while you are imprisoned.";
+
         [Fact]
         public void TopRowsMirrorTheSightedLeftLists_AndTheRolesLiveInThePartyPanel()
         {
@@ -1011,6 +1056,52 @@ namespace BannerlordAccess.Tests.Narration
             main.ActionsDisabledHint.HintText = "You cannot do this while in a siege.";
             Assert.True(source.IsDisabledAt(raiding));
             Assert.Equal("You cannot do this while in a siege.", source.DisabledReasonAt!(raiding));
+        }
+
+        /// <summary>
+        /// The game greys a garrison's auto recruitment box out with the rest of the party's
+        /// actions (the ClanPartiesRightPanel prefab binds it to CanUseActions, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void AGarrisonsAutoRecruitmentToggles_UnlessTheGameLocksThePartysActions()
+        {
+            var (clan, garrison, _) = Garrison();
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            Open(source, "Garrison of Galend");
+            int recruitment = IndexOf(source, "Auto Recruitment");
+
+            Assert.False(source.IsDisabledAt(recruitment));
+            Assert.Equal("Auto Recruitment: on", source.ActivateForResultAt!(recruitment));
+            Assert.True(garrison.AutoRecruitmentValue);
+
+            LockActions(garrison);
+            Assert.True(source.IsDisabledAt(recruitment));
+            Assert.Equal(Imprisoned, source.DisabledReasonAt!(recruitment));
+        }
+
+        /// <summary>
+        /// The game greys the wage limit's slider and its Unlimited box out while the
+        /// party's actions are locked (both bound to the wage item's IsEnabled, v1.5.7).
+        /// On this row Left and Right move the limit, so while it is locked both say why
+        /// and leave the limit where it was.
+        /// </summary>
+        [Fact]
+        public void AWageLimitTheGameLocks_SaysTheGameReason_AndNeitherArrowMovesIt()
+        {
+            var (clan, garrison, wage) = Garrison();
+            ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
+            Open(source, "Garrison of Galend");
+            int limit = IndexOf(source, "Current Limit");
+            Assert.False(source.IsDisabledAt(limit));
+
+            LockActions(garrison);
+
+            Assert.True(source.IsDisabledAt(limit));
+            Assert.Equal(Imprisoned, source.DisabledReasonAt!(limit));
+            Assert.Equal(Imprisoned, source.AdjustAt!(limit, +1));
+            Assert.Equal(Imprisoned, source.AdjustAt!(limit, -1));
+            Assert.Equal(600, wage.CurrentWageLimit);
+            Assert.False(wage.IsUnlimitedWage);
         }
 
         [Fact]

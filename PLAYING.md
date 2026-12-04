@@ -952,6 +952,11 @@ row, Left and Right move the limit by 50 and Space switches it between a limit a
 unlimited; on the workshop's stored-output row, Left and Right change the share. On
 those two rows Left changes the value, so move to another row first to go back.
 
+While the game locks a party's actions, as while you are a prisoner or in a siege,
+it greys out that party's switches and its wage limit. They then read as disabled,
+with the game's reason. Space changes nothing, and on the wage limit Left and Right
+say the reason.
+
 Role rows (quartermaster, scout, engineer, and surgeon) read as "Scout: Ellea" with
 the role's current effects. A role no one holds is covered by the party leader, and
 reads that way: "Surgeon: not assigned, Polmarc by default". Press Space on a role

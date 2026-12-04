@@ -224,6 +224,12 @@ namespace BannerlordAccess.Narration
                 }
             }
 
+            // While the map's actions are locked (a prisoner, a siege, an encounter), the game
+            // greys out every control of this panel that changes the party, and says why on
+            // the Unlimited box's hover: the party's ActionsDisabledHint (v1.5.7).
+            Func<bool> actionsEnabled = () => Flag("CanUseActions");
+            Func<string?> actionsReason = () => Text("ActionsDisabledHint.HintText") ?? "Not available right now.";
+
             object? expense = ReflectionAccess.ReadProperty<object>(party, "ExpenseItem", log);
             if (Flag("ShouldPartyHaveExpense") && expense != null)
             {
@@ -232,35 +238,34 @@ namespace BannerlordAccess.Narration
                         ClanText(expense, "TitleText", log) ?? "Party wage",
                         ClanText(expense, "CurrentWageOverLimitText", log) ?? string.Empty),
                     back));
-                rows.Add(ClanWageLimitRow(expense, log));
+                rows.Add(ClanWageLimitRow(expense, actionsReason, log));
             }
 
-            Func<bool> actionsEnabled = () => Flag("CanUseActions");
-            Func<string?> actionsReason = () => Text("ActionsDisabledHint.HintText") ?? "Not available right now.";
-            void AddSwitch(string labelProperty, string fallback, string valueProperty, bool gated)
+            // Every switch binds its IsEnabled to CanUseActions (ClanPartiesRightPanel prefab).
+            void AddSwitch(string labelProperty, string fallback, string valueProperty)
             {
                 rows.Add(ClanSwitchRow(
                     () => Text(labelProperty) ?? fallback,
                     () => Flag(valueProperty),
                     () => ReflectionAccess.WriteProperty(party, valueProperty, !Flag(valueProperty), log),
-                    gated ? actionsEnabled : null,
-                    gated ? actionsReason : null,
+                    actionsEnabled,
+                    actionsReason,
                     back));
             }
 
             if (Flag("IsAutoRecruitmentVisible"))
             {
-                AddSwitch("AutoRecruitmentText", "Auto recruitment", "AutoRecruitmentValue", gated: false);
+                AddSwitch("AutoRecruitmentText", "Auto recruitment", "AutoRecruitmentValue");
             }
 
             if (Flag("AreCommandControlsVisible"))
             {
-                AddSwitch("MayJoinOtherArmiesText", "Allow joining other armies", "MayJoinOtherArmies", gated: true);
-                AddSwitch("AllowRaidingText", "Allow raiding villages", "AllowRaiding", gated: true);
-                AddSwitch("DonateTroopsToGarrisonsText", "Allow donating troops to garrisons", "DonateTroopsToGarrisons", gated: true);
+                AddSwitch("MayJoinOtherArmiesText", "Allow joining other armies", "MayJoinOtherArmies");
+                AddSwitch("AllowRaidingText", "Allow raiding villages", "AllowRaiding");
+                AddSwitch("DonateTroopsToGarrisonsText", "Allow donating troops to garrisons", "DonateTroopsToGarrisons");
                 if (Flag("AreNavalControlsVisible"))
                 {
-                    AddSwitch("HasFleetText", "Allow naval fleet", "HasFleet", gated: true);
+                    AddSwitch("HasFleetText", "Allow naval fleet", "HasFleet");
                 }
             }
 
@@ -343,18 +348,27 @@ namespace BannerlordAccess.Narration
         /// MinWage to MaxWage (100 to 2,000) and applies as it moves (the CurrentWageLimit
         /// setter calls SetWagePaymentLimit — decompile-verified); the Unlimited checkbox
         /// lifts it. Left and Right move it by 50 — on this row Left changes the value
-        /// rather than going back — and Space flips Unlimited.
+        /// rather than going back — and Space flips Unlimited. While the game locks the
+        /// party's actions, the slider and the box are greyed out (both bind IsEnabled to
+        /// the wage item's IsEnabled, v1.5.7): the row is disabled, and both arrows say why.
         /// </summary>
-        private static PanelRow ClanWageLimitRow(object expense, Services.LogService log)
+        private static PanelRow ClanWageLimitRow(object expense, Func<string?> lockedReason, Services.LogService log)
         {
             string Text() => Services.LabelValue.Join(
                 ClanText(expense, "CurrentWageLimitText", log) ?? "Wage limit",
                 ClanText(expense, "CurrentWageLimitValueText", log) ?? string.Empty);
 
+            bool Locked() => !ReflectionAccess.ReadProperty<bool>(expense, "IsEnabled", log);
+
             return new PanelRow(
                 Text,
                 adjust: direction =>
                 {
+                    if (Locked())
+                    {
+                        return lockedReason();
+                    }
+
                     if (ReflectionAccess.ReadProperty<bool>(expense, "IsUnlimitedWage", log))
                     {
                         return $"{Text()}. Space sets a limit.";
@@ -376,7 +390,9 @@ namespace BannerlordAccess.Narration
                     bool unlimited = ReflectionAccess.ReadProperty<bool>(expense, "IsUnlimitedWage", log);
                     ReflectionAccess.WriteProperty(expense, "IsUnlimitedWage", !unlimited, log);
                     return Text();
-                });
+                },
+                disabled: Locked,
+                disabledReason: lockedReason);
         }
 
         /// <summary>
