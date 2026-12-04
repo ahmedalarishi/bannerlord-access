@@ -12,7 +12,7 @@ Each item has a short name, and the round whose record holds the details.
 
 ## Departures from what sighted players see
 
-The rule is that narration mirrors the screen. These go beyond it or differ from it. Most were shipped with a note and no ruling; Q24 to Q31 were found later, in the game's own files.
+The rule is that narration mirrors the screen. These go beyond it or differ from it. Most were shipped with a note and no ruling; Q24 to Q34 were found later, in the game's own files.
 
 - **Q4.** A clan party's role row still speaks the role's effects. Since game version 1.5.7 the sighted row no longer shows them; they are on the candidate cards. [88]
 - **Q5.** An unassigned role reads "not assigned, Polmarc by default". The screen shows the party leader's portrait dimmed under a crown, without words. [88]
@@ -30,6 +30,9 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q29.** The settlement panel's issue rows come from a list the game fills when a person's popup opens, with that person's quests, and shows only in that popup. The game does not empty it when the popup closes. So the panel has no issues until Space has opened someone's popup, and after that it has the last person's, which the screen no longer shows. The manual says the panel lists the settlement's issues. Read each person's quest titles on their own row instead, and drop the issue rows? [116]
 - **Q30.** The settlement panel reads its numbers in the mod's own order: prosperity, militia, garrison, walls, loyalty, security, food, crime, shipyard. The screen shows, left to right, the settlement's name, then walls, shipyard, garrison, militia, food, prosperity, loyalty, security and crime. The name, with a village's state beside it when that is not normal, is not among the rows. Follow the screen? [116]
 - **Q31.** Three of the settlement panel's words differ from the game's. It says "Hearths" where the game's tooltip says "Hearth", "Your crime rating" where it says "Criminal Rating", and "up 3 daily" for a change the screen shows as "(+3)". The clan's fief panel shares the last. Use the game's words? [116]
+- **Q32.** The appearance screen's words differ from the game's in three places. The seventh category is "Tattoo"; the game calls it "Markings". The buttons read "Randomize this category", "Randomize everything", "Reset this category" and "Reset everything"; the game's are "Randomize", "Randomize All", "Reset" and "Reset All". The screen is announced as "Appearance"; its title is "Character Customization". The style grids and color swatches have no words on screen, and the mod names them, as in "Hair style". Use the game's words, and keep the mod's names where the screen has none? [116]
+- **Q33.** The appearance screen shows two things the mod lacks: the Face category's "Skin Type" picker, and the "Change Clothing" button. The mod reads three things the screen hides: the gender where the game does not let it change; "Flip Hair", which no screen of game version 1.5.7 shows; and "Randomize everything" and "Reset everything" where only some categories are open. Follow the screen? [116]
+- **Q34.** The appearance screen's order. The eyebrow picker is read under Mouth, where the game's own number for it points; the screen shows it under Eyes. Within a category the screen shows the picker or the color first: the voice before Body's sliders, the teeth before Mouth's sliders, the color before the styles in Hair and Markings. The mod reads them last. Follow the screen? [116]
 
 ## Wording that came from an either-or question
 
