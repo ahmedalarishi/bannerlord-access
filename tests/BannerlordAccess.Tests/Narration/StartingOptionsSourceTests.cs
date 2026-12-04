@@ -55,15 +55,6 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
-        private sealed class FakeComposed
-        {
-            private readonly string _text;
-
-            public FakeComposed(string text) => _text = text;
-
-            public override string ToString() => _text;
-        }
-
         private sealed class FakeOption
         {
             private float _valueAsFloat;
@@ -106,8 +97,8 @@ namespace BannerlordAccess.Tests.Narration
 
             public string? ComposedDescription { get; set; }
 
-            public FakeComposed? GetComposedDescription() =>
-                ComposedDescription == null ? null : new FakeComposed(ComposedDescription);
+            public FakeTextObject? GetComposedDescription() =>
+                ComposedDescription == null ? null : new FakeTextObject(ComposedDescription);
 
             public void ExecuteRandomize() => ValueAsInt = 424242;
         }

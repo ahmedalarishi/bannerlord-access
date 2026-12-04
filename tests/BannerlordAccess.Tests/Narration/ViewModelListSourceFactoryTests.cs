@@ -239,23 +239,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(vm.MenuOptions[0].IsDisabled);
         }
 
-        private sealed class FakeText
-        {
-            private readonly string _value;
-
-            public FakeText(string value)
-            {
-                _value = value;
-            }
-
-            public override string ToString() => _value;
-        }
-
         private sealed class FakeHint
         {
             // A public FIELD holding a TextObject-like value, exactly the game's
             // HintViewModel.HintText shape.
-            public object HintText = new FakeText(string.Empty);
+            public object HintText = new FakeTextObject(string.Empty);
         }
 
         private sealed class FakeGameMenuOption
@@ -280,7 +268,7 @@ namespace BannerlordAccess.Tests.Narration
             // (including the disabled reason) — HintText is a field, not a property.
             var vm = new FakeGameMenu();
             vm.ItemList.Add(new FakeGameMenuOption { Item = "Attack", IsEnabled = false });
-            vm.ItemList[0].ItemHint.HintText = new FakeText("You are not strong enough to attack.");
+            vm.ItemList[0].ItemHint.HintText = new FakeTextObject("You are not strong enough to attack.");
             var descriptor = new ScreenDescriptor("Menu")
             {
                 ListPropertyName = "ItemList",

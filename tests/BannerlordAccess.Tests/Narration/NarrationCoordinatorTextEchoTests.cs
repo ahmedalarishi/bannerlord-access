@@ -15,22 +15,10 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     public class NarrationCoordinatorTextEchoTests
     {
-        private sealed class FakeTextValue
-        {
-            private readonly string _value;
-
-            public FakeTextValue(string value)
-            {
-                _value = value;
-            }
-
-            public override string ToString() => _value;
-        }
-
         private sealed class FakeHintHolder
         {
             // A public FIELD, like the game's HintViewModel.HintText.
-            public object HintText = new FakeTextValue(string.Empty);
+            public object HintText = new FakeTextObject(string.Empty);
         }
 
         private sealed class FakeTextPopup
@@ -167,7 +155,7 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.OnMovieLoaded("TextQueryPopup", popup);
 
             popup.InputText = "Sara!";
-            popup.DoneButtonDisabledReasonHint.HintText = new FakeTextValue("Name contains invalid characters.");
+            popup.DoneButtonDisabledReasonHint.HintText = new FakeTextObject("Name contains invalid characters.");
             coordinator.OnViewModelPropertyChanged(popup, "InputText");
             // The echo ends in terminal punctuation, so the part joiner uses a space.
             Assert.Equal("! Name contains invalid characters.", _screenReader.Announced.Last().Text);
