@@ -284,19 +284,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Support dey Tervagne", "Expel dey Tervagne" }, _kingdom.Clan.Pressed);
         }
 
-        /// <summary>Support and Expel, when the game greys them out, say the game's reason: the button's hover.</summary>
+        /// <summary>
+        /// Support and Expel, when the game greys them out, say the game's reason: the button's
+        /// hover. Each is greyed out by its own gate, so the other stays open.
+        /// </summary>
         [Fact]
         public void SupportAndExpelSayTheGamesReasonWhenTheGameGreysThemOut()
         {
             _kingdom.Clan.Add("dey Meroc", 1, 6, 9, 4, 1650);
-            _kingdom.Clan.CanSupportCurrentClan = false;
             _kingdom.Clan.SupportHint.HintText = "Mercenaries cannot support other clans.";
-            _kingdom.Clan.CanExpelCurrentClan = false;
             _kingdom.Clan.ExpelHint.HintText = "You cannot expel a ruling clan.";
             ListSource source = Source();
 
+            _kingdom.Clan.CanSupportCurrentClan = false;
             Assert.True(source.IsDisabledAt(3));
             Assert.Equal("Mercenaries cannot support other clans.", source.DisabledReasonAt!(3));
+            Assert.False(source.IsDisabledAt(4));
+
+            _kingdom.Clan.CanSupportCurrentClan = true;
+            _kingdom.Clan.CanExpelCurrentClan = false;
+            Assert.False(source.IsDisabledAt(3));
             Assert.True(source.IsDisabledAt(4));
             Assert.Equal("You cannot expel a ruling clan.", source.DisabledReasonAt!(4));
         }
@@ -501,7 +508,8 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// A greyed-out army button says the game's reason where the game gives one; Show on map
-        /// has none, its hover only names the button.
+        /// has none, its hover only names the button. Each is greyed out by its own gate: opened
+        /// one at a time, only that one opens.
         /// </summary>
         [Fact]
         public void TheArmyButtonsSayTheGamesReasonWhereTheGameGivesOne()
@@ -528,6 +536,15 @@ namespace BannerlordAccess.Tests.Narration
                     null,
                 },
                 new[] { 3, 4, 5, 6 }.Select(source.DisabledReasonAt!));
+
+            _kingdom.Army.CanCreateArmy = true;
+            Assert.Equal(new[] { false, true, true, true }, new[] { 3, 4, 5, 6 }.Select(source.IsDisabledAt));
+            _kingdom.Army.CanManageCurrentArmy = true;
+            Assert.Equal(new[] { false, false, true, true }, new[] { 3, 4, 5, 6 }.Select(source.IsDisabledAt));
+            _kingdom.Army.CanDisbandCurrentArmy = true;
+            Assert.Equal(new[] { false, false, false, true }, new[] { 3, 4, 5, 6 }.Select(source.IsDisabledAt));
+            _kingdom.Army.CanShowLocationOfCurrentArmy = true;
+            Assert.Equal(new[] { false, false, false, false }, new[] { 3, 4, 5, 6 }.Select(source.IsDisabledAt));
         }
 
         // ---- Diplomacy ----

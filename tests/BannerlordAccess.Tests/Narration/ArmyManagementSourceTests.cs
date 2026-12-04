@@ -126,7 +126,8 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>
         /// The boost and the disbanding run the game's own buttons, and while the game greys one
         /// out the row says the reason its hover shows (ArmyManagementVM, read from the game's
-        /// code and the screen's prefab, v1.5.7).
+        /// code and the screen's prefab, v1.5.7). Each is greyed out by its own gate, so the
+        /// other stays open.
         /// </summary>
         [Fact]
         public void TheBoostAndTheDisbandingAct_AndSayTheGamesReasonWhenGreyedOut()
@@ -138,12 +139,16 @@ namespace BannerlordAccess.Tests.Narration
             source.ActivateAt(8);
             Assert.Equal(new[] { "Boost Cohesion", "Disband Army" }, _army.Pressed);
 
-            _army.CanBoostCohesion = false;
             _army.BoostCohesionHint.HintText = "Cohesion needs to be lower than 90 to boost";
-            _army.CanDisbandArmy = false;
             _army.DisbandArmyHint.HintText = "Cannot disband the army right now.";
+            _army.CanBoostCohesion = false;
             Assert.True(source.IsDisabledAt(7));
             Assert.Equal("Cohesion needs to be lower than 90 to boost", source.DisabledReasonAt!(7));
+            Assert.False(source.IsDisabledAt(8));
+
+            _army.CanBoostCohesion = true;
+            _army.CanDisbandArmy = false;
+            Assert.False(source.IsDisabledAt(7));
             Assert.True(source.IsDisabledAt(8));
             Assert.Equal("Cannot disband the army right now.", source.DisabledReasonAt!(8));
         }
