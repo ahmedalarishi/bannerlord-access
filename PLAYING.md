@@ -296,7 +296,7 @@ How the rows work:
 - Pickers (Voice, Skin Type, Eyebrow Type, Teeth Type): "option 2 of 5" with Left and Right. On the Voice row, Space plays the current voice sample. The separate Voice Pitch slider is a true percentage.
 - Styles (hair, beard, tattoo): the game gives them no names, so they read as honest positions, "Hair style: 3 of 12"; Left and Right try the previous or next style.
 
-At the end of every category come the screen's buttons, in its order: Randomize, Randomize All, Reset, Reset All, Undo, Redo, and Change Clothing. Space presses them. Randomize and Reset act on the category you are in, Randomize All and Reset All on every category, and the two resets ask first, with Yes and No. The screen shows Randomize All and Reset All only where every category is open: a barber opens Hair alone. Change Clothing dresses the figure, and takes the clothes off again.
+At the end of every category come the screen's buttons, in its order: Randomize, Randomize All, Reset, Reset All, Undo, Redo, and Change Clothing. Space presses them. Randomize and Reset act on the category you are in, Randomize All and Reset All on every category, and the two resets ask first, with Yes and No. The screen shows Randomize All and Reset All only where every category is open: a barber opens Hair alone. Change Clothing dresses the figure, and takes the clothes off again. While the figure is dressed, it reads "Change Clothing, selected", as the button's look shows.
 
 Enter confirms and closes (or continues to the next stage during character creation); Escape cancels (or goes back a stage).
 
@@ -688,9 +688,10 @@ itself is under the arrow keys:
   Space on it rolls. Then "How to Play": Space reads the game's name and the page of
   the rules the screen shows, with its number ("Mu Torere. Movement, 1 of 2", then
   the page's text). Right turns to the next page and Left to the one before, as the
-  rules window's arrows do; at the last page Right reads it again. Last, "Forfeit":
-  Space, with the game's confirmation; Escape does the same from anywhere. Slash
-  again returns to the board, where your square is remembered.
+  rules window's arrows do. Where the window greys out its arrow, Right on the last
+  page says "No next page." and Left on the first says "No previous page." Last,
+  "Forfeit": Space, with the game's confirmation; Escape does the same from anywhere.
+  Slash again returns to the board, where your square is remembered.
 
 After each turn the new turn is announced with what changed on the board, so the
 opponent's move is never silent. What happened comes first and whose turn it is
@@ -1137,7 +1138,8 @@ screen. Its first row reads the totals as the screen shows them, the cost over
 your influence: "Strength: 304, Total Cost: 36 / 250". Then come the parties
 already in the army, each by its leader's name, as the army's cards show it, with
 its men, its ships while it has any, and its distance: "Aldric, 64 men, Nearby, in
-the army". Then every party of your kingdom that could be called, each by its
+the army". While you are in a siege, the army's cards hide a party's cost and "In
+Army", and its row leaves them out too: "Aldric, 64 men, Nearby". Then every party of your kingdom that could be called, each by its
 name, with its men, distance, and cost, in the order of the screen's columns. A party
 that cannot join is unavailable and says the game's reason, such as "Already in
 another army." Space adds or removes the focused party.

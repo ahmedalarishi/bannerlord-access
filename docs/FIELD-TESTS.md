@@ -75,7 +75,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **B5.** A capture is still spoken, though a plain move is said only once. [94]
 - **B6.** Seega or Bagh Chal, while you place your pawns. Expect squares that read "place here", as before. Log: no warning that a board has no "RemovablePawns". [116]
 - **B7.** Puluc, the game with dice, then Slash. Expect after the turn "Dice, not rolled", then "Roll Dice". Space on it rolls; the rows then read the number, as in "Dice 4", and "Roll Dice, disabled". [117]
-- **B8.** Slash, then Space on "How to Play". Expect the game's name, then the first page with its number, as in "Mu Torere. Movement, 1 of 2". Right reads the next page, Left the one before. [117]
+- **B8.** Slash, then Space on "How to Play". Expect the game's name, then the first page with its number, as in "Mu Torere. Movement, 1 of 2". Right reads the next page, Left the one before. At the last page Right says "No next page.", at the first Left says "No previous page." To tell me: do Right and Left suit the pages? They stay until you have tried them. [117, 118]
 
 ## On a horse
 
@@ -117,7 +117,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **P15.** Character sheet: the keys end "Enter saves and closes, Escape cancels." Spend a point, then press R. Expect: the point stays spent, as R is not the game's reset. [116]
 - **P16.** The quest journal, J on the map. Expect an old quest to end "succeeded" or "failed", and no time on a quest whose screen row shows none. Right on a quest with a task: its entry ends with the task and its progress, as in "Poachers defeated 2/5". [117]
 - **P17.** Clan screen, a town's or a castle's panel. Expect each stat's change in brackets, as in "Loyalty: 54 (-1)". [117]
-- **P18.** The appearance screen, V on the map. Expect it to open with "Character Customization". At the end of a category: "Randomize", "Randomize All", "Reset", "Reset All", "Undo", "Redo", "Change Clothing". Space on Reset asks first, with Yes and No. [117]
+- **P18.** The appearance screen, V on the map. Expect it to open with "Character Customization". At the end of a category: "Randomize", "Randomize All", "Reset", "Reset All", "Undo", "Redo", "Change Clothing". Space on Reset asks first, with Yes and No. Space on Change Clothing dresses the figure, and the row then reads "Change Clothing, selected". [117, 118]
 - **P19.** The appearance screen, V on the map, each category. Expect: Body starts with "Skin Color", without Gender, and its Voice comes before the sliders; Face starts with "Skin Type"; Eyes with "Eyebrow Type"; Mouth with "Teeth Type"; Hair with its color, then the styles; the last category reads "Markings, 7 of 7", then its color and its styles. No "Flip Hair" anywhere. [117]
 - **P20.** Clan screen, L on the map. Expect the income part in the screen's order: Workshops, Alleys, then Supporters. A town or castle with a governor names the governor on its row, as in "Galend, Governor: Ira, +310". [117]
 - **P21.** Clan screen, Right on a party. Expect: its name and size, the troop types, the roles, the switches, the wage and its limit, then Change leader. No line of the party's heroes. A party whose only hero is its leader has no role rows. [117]
