@@ -99,6 +99,28 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// A kingdom at peace reads its agreements as the screen shows them: each an icon named
+        /// on hover, "Trade Agreement" or "Alliance", with the game's "Expires in 12 days." beside
+        /// it, the trade agreement first (read from the game's code and the screen's prefab,
+        /// v1.5.7). The mod's own "until" before the game's text read "alliance until Expires in
+        /// 30 days.".
+        /// </summary>
+        [Fact]
+        public void AKingdomAtPeaceReadsItsAgreementsInTheGamesWords()
+        {
+            _kingdom.SetSelectedCategory(4);
+            FakeKingdomTruce truce = _kingdom.Diplomacy.AddTruce("Sturgia");
+            truce.HasAlliance = true;
+            truce.AllianceEndTimeStr = "Expires in 30 days.";
+            truce.HasTradeAgreement = true;
+            truce.TradeAgreementEndTimeStr = "Expires in 12 days.";
+
+            Assert.Equal(
+                "Sturgia, Trade Agreement: Expires in 12 days., Alliance: Expires in 30 days., selected",
+                Spoken(Source())[4]);
+        }
+
+        /// <summary>
         /// The leave or abdicate button, when the game has disabled it, says the game's reason:
         /// the text its hover shows (KingdomManagementVM.KingdomActionHint, a tooltip built from a
         /// text delegate, read from the game's code and the screen's prefab, v1.5.7).

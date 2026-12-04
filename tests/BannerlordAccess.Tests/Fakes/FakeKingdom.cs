@@ -563,6 +563,12 @@ namespace BannerlordAccess.Tests.Fakes
 
         public List<FakeDiplomacyAction> Actions { get; } = new List<FakeDiplomacyAction>();
 
+        /// <summary>The name of the trade agreement's icon, on hover.</summary>
+        public FakeHint TradeAgreementHint { get; } = new FakeHint("Trade Agreement");
+
+        /// <summary>The name of the alliance's icon, on hover.</summary>
+        public FakeHint AllianceHint { get; } = new FakeHint("Alliance");
+
         [OnlyInTheFake]
         public FakeKingdomWar AddWar(string enemy, string days, int score, int ourCasualties, int theirCasualties)
         {
@@ -654,7 +660,10 @@ namespace BannerlordAccess.Tests.Fakes
         public override void OnSelect() => _onSelect(this);
     }
 
-    /// <summary>A kingdom at peace with yours, with an alliance or a trade agreement and when it ends.</summary>
+    /// <summary>
+    /// A kingdom at peace with yours, with an alliance or a trade agreement and when it ends, in
+    /// the game's words: "Expires in 30 days." (read from the game's code, v1.5.7).
+    /// </summary>
     [StandsFor(KingdomTypes.Management + "Diplomacy.KingdomTruceItemVM")]
     internal sealed class FakeKingdomTruce : FakeKingdomDiplomacyItem
     {

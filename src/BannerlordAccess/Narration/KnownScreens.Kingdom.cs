@@ -365,14 +365,20 @@ namespace BannerlordAccess.Narration
                             var parts = new List<string> { Text(item, "Faction2Name") };
                             AddPart(parts, Text(item, "Faction1TributeText"));
                             AddPart(parts, Text(item, "Faction2TributeText"));
-                            if (ReflectionAccess.ReadProperty<bool>(item, "HasAlliance", log))
-                            {
-                                parts.Add($"alliance until {Text(item, "AllianceEndTimeStr")}");
-                            }
-
+                            // Each agreement is an icon on the screen, named on hover, with
+                            // the game's "Expires in 30 days." beside it; the trade agreement
+                            // comes first (KingdomTruceItemVM and KingdomDiplomacyVM, read from
+                            // the game's code and the screen's prefab, v1.5.7).
                             if (ReflectionAccess.ReadProperty<bool>(item, "HasTradeAgreement", log))
                             {
-                                parts.Add($"trade agreement until {Text(item, "TradeAgreementEndTimeStr")}");
+                                AddPart(parts, Services.LabelValue.Join(
+                                    Text(tab, "TradeAgreementHint.HintText"), Text(item, "TradeAgreementEndTimeStr")));
+                            }
+
+                            if (ReflectionAccess.ReadProperty<bool>(item, "HasAlliance", log))
+                            {
+                                AddPart(parts, Services.LabelValue.Join(
+                                    Text(tab, "AllianceHint.HintText"), Text(item, "AllianceEndTimeStr")));
                             }
 
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
