@@ -25,4 +25,6 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
    Q47: Change Clothing says "selected" while the figure is dressed, as its look shows.
    Q49: where the rules window greys out its arrow, Right on the last page says "No next page." Left on the first page says "No previous page." by the same rule.
    Eleven breaks were tried in a scratch clone, and each was caught. One of them, every button saying "selected" while the figure is dressed, was caught only after a fifth commit made the test hold the whole tab.
-3. Q45, Space on a party: the game's code and the popup's layout are read. The building is next.
+3. Q45, with Q54 and Q55: done. Two pieces of the engine came first, each with its tests: a list lets go of what it holds open once the focus leaves it, and Space can change what a list shows, as Left and Right already could.
+   The panel: Space on a party opens the game's popup in the panel's place, reads its name and its lines, and stands on its first action, or on its last line where there is none. Left on any row and the Close row go back to the party's row. An action is closed by the game itself, and leaving the panel closes the popup quietly.
+   The manual, T5 and the code map follow. 28 breaks were tried in a scratch clone, and each was caught. Three of them did not compile at first, and were written again so they did.
