@@ -1,6 +1,6 @@
 # Round 119: the owner's report on round 118's build
 
-Started 2026-12-05. State: in progress.
+Started and finished 2026-12-05. State: finished.
 
 The owner played with the build of round 118's end and sent notes on what was tried. This round reads the log of that session against each note, finds the cause of what went wrong, and says what to test next.
 
@@ -36,3 +36,6 @@ Given in the assistant's words, as always, under the owner's own numbers.
 3. The questions, put with the question dialog. Q56, Enter on the settlement panel and the encounter panel: deferred by the owner, now on the open questions. Q57 and Q58, how the safe mode question is answered and how often it comes: answered, under note 4.
 4. The changes, each a test first, then the code: the popup's lines read "Food: 0" (dfb7c2e); Space on a party row without a transfer arrow says "No action here." (a786b5c); the map no longer says that time cannot be paused, nor refuses travel while time flows (ada551b); How to Play lists its pages as rows read with Up and Down (478f346).
 5. The documents of the report: the field tests, the manual, the open questions and the backlog.
+6. The round's end: 13 of 13 breaks in a scratch clone were caught, each by the tests named for it. The whole suite of 2834 tests passed, and each commit was built and tested by itself. The build was deployed, and its check start reached the main menu with no warning in the log.
+   Chosen while building: each page row keeps its number, as in "Movement, 1 of 2", as the owner ruled on Q49.
+   Left open: Q56, Enter on the panels, deferred by the owner. T5's actions wait for a lord's party in a town, and P21's switches for a second party. What the round changed waits for the game: M12, T6, P27 and B8.
