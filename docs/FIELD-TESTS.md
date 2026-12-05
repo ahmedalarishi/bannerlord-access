@@ -78,7 +78,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **B5.** A capture is still spoken, though a plain move is said only once. [94]
 - **B6.** Seega or Bagh Chal, while you place your pawns. Expect squares that read "place here", as before. Log: no warning that a board has no "RemovablePawns". [116]
 - **B7.** Puluc, the game with dice, then Slash. Expect after the turn "Dice, not rolled", then "Roll Dice". Space on it rolls; the rows then read the number, as in "Dice 4", and "Roll Dice, disabled". [117]
-- **B8.** Slash, then Space on "How to Play". Expect the game's name, then the first page with its number, as in "Mu Torere. Movement, 1 of 2". Right reads the next page, Left the one before. At the last page Right says "No next page.", at the first Left says "No previous page." To tell me: do Right and Left suit the pages? They stay until you have tried them. [117, 118]
+- **B8.** Slash, then Down from "How to Play". Expect each page of the rules as a row of its own, its title and number first, as in "Movement, 1 of 2", then its text; then "Forfeit". Space on How to Play: the game's name. [119]
 
 ## On a horse
 

@@ -116,13 +116,14 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// Space on "How to Play" reads what the rules window shows: its title, the game's name
-        /// with its words apart, then the page the screen shows, its title, its number and its
-        /// text. Right and Left turn the page, as the window's Next and Previous do (Next stands on
-        /// the right, BoardGame prefab, game version 1.5.7), and read only the page: Q38.
+        /// How to Play, then each page of the rules as a row of its own below it, read with Up and
+        /// Down: the page's title, its number as the window writes it (Q49), then its text. The
+        /// owner's verdict on B8 in round 119, in place of the arrows that turned the page. Space on How to Play reads the rules window's title, the
+        /// game's name with its words apart (BoardGame prefab, game version 1.5.7); Space on a page
+        /// reads it again. The page the game's own window shows does not move.
         /// </summary>
         [Fact]
-        public void HowToPlayReadsThePageTheScreenShows_WithItsNumber_AndTheArrowsTurnIt()
+        public void HowToPlayIsFollowedByItsPages_EachARowOfItsOwn()
         {
             _viewModel.BoardGameType = "MuTorere";
             _viewModel.Instructions.InstructionList.Add(new FakeBoardGameInstruction(
@@ -136,39 +137,26 @@ namespace BannerlordAccess.Tests.Narration
                 "Victory",
                 "A player wins if his opponent has been blocked and can no longer make any moves."));
             ListSource controls = Controls();
-            int rules = IndexOf(controls, "How to Play");
             const string Movement = "Movement, 1 of 2. You can only move a pawn that has an opposing pawn next to it, "
                 + "to the center tile. Every pawn can freely be moved one tile along the outer edge.";
             const string Victory = "Victory, 2 of 2. A player wins if his opponent has been blocked and can no longer make any moves.";
 
-            Assert.Equal("Mu Torere. " + Movement, TextSanitizer.Sanitize(controls.ActivateForResultAt!(rules)));
-            Assert.Equal(Victory, TextSanitizer.Sanitize(controls.AdjustAt!(rules, 1)));
-            Assert.Equal("Mu Torere. " + Victory, TextSanitizer.Sanitize(controls.ActivateForResultAt!(rules)));
-            Assert.Equal(Movement, TextSanitizer.Sanitize(controls.AdjustAt!(rules, -1)));
+            Assert.Equal(new[] { "Your Turn", "How to Play", Movement, Victory, "Forfeit" }, Spoken(controls));
+            int rules = IndexOf(controls, "How to Play");
+            Assert.Equal("Mu Torere.", controls.ActivateForResultAt!(rules));
+            Assert.Equal(Victory, TextSanitizer.Sanitize(controls.ActivateForResultAt!(rules + 2)));
+            Assert.All(new[] { rules, rules + 1, rules + 2 }, row => Assert.Null(controls.AdjustAt!(row, 1)));
             Assert.True(_viewModel.Instructions.InstructionList[0].IsEnabled);
             Assert.False(_viewModel.Instructions.InstructionList[1].IsEnabled);
         }
 
-        /// <summary>
-        /// At either end of the rules the window greys out its arrow, and the game's button does
-        /// nothing there (BoardGameInstructionsVM, read from the game's code, v1.5.7). Right on
-        /// the last page says there is no next page, as the owner ruled on Q49 in round 118, and
-        /// Left on the first page says there is no page before. The page stays where it was.
-        /// </summary>
+        /// <summary>A page without a title reads its number, then its text.</summary>
         [Fact]
-        public void AtEitherEndOfTheRulesTheArrowIsGreyedOut_AndSaysThereIsNoPageFurther()
+        public void APageWithoutATitleReadsItsNumberAndItsText()
         {
-            _viewModel.Instructions.InstructionList.Add(new FakeBoardGameInstruction("Movement", "Move a pawn.") { IsEnabled = true });
-            _viewModel.Instructions.InstructionList.Add(new FakeBoardGameInstruction("Victory", "Block the other side."));
-            ListSource controls = Controls();
-            int rules = IndexOf(controls, "How to Play");
+            _viewModel.Instructions.InstructionList.Add(new FakeBoardGameInstruction(" ", "Move a pawn.") { IsEnabled = true });
 
-            Assert.Equal("No previous page.", controls.AdjustAt!(rules, -1));
-            Assert.True(_viewModel.Instructions.InstructionList[0].IsEnabled);
-
-            Assert.Equal("Victory, 2 of 2. Block the other side.", controls.AdjustAt!(rules, 1));
-            Assert.Equal("No next page.", controls.AdjustAt!(rules, 1));
-            Assert.True(_viewModel.Instructions.InstructionList[1].IsEnabled);
+            Assert.Equal(new[] { "Your Turn", "How to Play", "1 of 1. Move a pawn.", "Forfeit" }, Spoken(Controls()));
         }
 
         [Fact]
@@ -177,8 +165,8 @@ namespace BannerlordAccess.Tests.Narration
             ListSource controls = Controls();
             int rules = IndexOf(controls, "How to Play");
 
-            Assert.Equal("No instructions available.", controls.ActivateForResultAt!(rules));
-            Assert.Equal("No instructions available.", controls.AdjustAt!(rules, 1));
+            Assert.Equal(new[] { "Your Turn", "How to Play", "Forfeit" }, Spoken(controls));
+            Assert.Equal("Tablut. No instructions available.", controls.ActivateForResultAt!(rules));
         }
 
         /// <summary>Space on "Forfeit" runs the game's own forfeit, which asks to confirm.</summary>

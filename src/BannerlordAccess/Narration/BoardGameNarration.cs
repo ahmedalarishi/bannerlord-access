@@ -181,7 +181,9 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The screen's column, top to bottom (BoardGame prefab, game version 1.5.7): whose turn
         /// it is, once the first turn has begun; in a dice game the roll and Roll Dice; How to
-        /// Play; Forfeit. Each in the game's words, the owner's answer to Q38.
+        /// Play; Forfeit. Each in the game's words, the owner's answer to Q38. Under How to Play,
+        /// each page of the rules is a row of its own, read with Up and Down: the owner's verdict
+        /// on B8 in round 119.
         /// </summary>
         internal static ListSource CreateSource(object viewModel, LogService log, BoardGameAdapter adapter)
         {
@@ -208,9 +210,18 @@ namespace BannerlordAccess.Narration
 
                 rows.Add(new PanelRow(
                     () => ReflectionAccess.ReadProperty<string>(viewModel, "Instructions.InstructionsText", log) ?? "How to Play",
-                    adjust: direction => TurnPage(viewModel, direction, log),
-                    activateForResult: () => RulesPage(viewModel, withTitle: true, log),
+                    activateForResult: () => RulesTitle(viewModel, log),
                     item: () => viewModel));
+                int pages = ReflectionAccess.ReadList(viewModel, "Instructions.InstructionList", log).Count;
+                for (int page = 0; page < pages; page++)
+                {
+                    int index = page;
+                    rows.Add(new PanelRow(
+                        () => RulesPage(viewModel, index, log),
+                        activateForResult: () => RulesPage(viewModel, index, log),
+                        item: () => viewModel));
+                }
+
                 rows.Add(new PanelRow(
                     () => ReflectionAccess.ReadProperty<string>(viewModel, "ForfeitText", log) ?? "Forfeit",
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteForfeit", log),
@@ -492,50 +503,35 @@ namespace BannerlordAccess.Narration
                 item: () => viewModel);
 
         /// <summary>
-        /// The page of the rules the screen shows (the one whose IsEnabled is set): its title, its
-        /// number, its text. On Space, the window's title before it, the game's name with its
-        /// words apart (BoardGame prefab, game version 1.5.7).
+        /// Space on How to Play: the rules window's title, the game's name with its words apart
+        /// (BoardGame prefab, game version 1.5.7). The pages follow as rows of their own.
         /// </summary>
-        private static string RulesPage(object viewModel, bool withTitle, LogService log)
+        private static string RulesTitle(object viewModel, LogService log)
         {
-            List<object> pages = ReflectionAccess.ReadList(viewModel, "Instructions.InstructionList", log);
-            int shown = pages.FindIndex(page => ReflectionAccess.ReadProperty<bool>(page, "IsEnabled", log));
-            if (shown < 0)
-            {
-                return "No instructions available.";
-            }
-
-            string title = ReflectionAccess.ReadProperty<string>(pages[shown], "TitleText", log) ?? string.Empty;
-            string body = ReflectionAccess.ReadProperty<string>(pages[shown], "DescriptionText", log) ?? string.Empty;
-            string number = $"{shown + 1} of {pages.Count}";
-            string page = (string.IsNullOrWhiteSpace(title) ? $"{number}. {body}" : $"{title.TrimEnd('.')}, {number}. {body}").Trim();
-            return withTitle
-                ? $"{BoardGameComposer.GameName(ReflectionAccess.ReadProperty<string>(viewModel, "BoardGameType", log))}. {page}"
-                : page;
+            string name = BoardGameComposer.GameName(ReflectionAccess.ReadProperty<string>(viewModel, "BoardGameType", log));
+            return ReflectionAccess.ReadList(viewModel, "Instructions.InstructionList", log).Count == 0
+                ? $"{name}. No instructions available."
+                : $"{name}.";
         }
 
         /// <summary>
-        /// Right and Left on How to Play: the window's Next and Previous (Next stands on the right),
-        /// then the page shown. At either end the window greys out its arrow and the game's button
-        /// does nothing (BoardGameInstructionsVM, read from the game's code, v1.5.7), so the row
-        /// says there is no page further: the owner's ruling on Q49.
+        /// A page of the rules, a row of its own under How to Play: its title, its number as the
+        /// window writes it ("1 of 2" for the game's "1/2", the owner's ruling on Q49), then its
+        /// text, read from the game's list of pages on every call. The game's own window shows one
+        /// page at a time, and its page does not move.
         /// </summary>
-        private static string TurnPage(object viewModel, int direction, LogService log)
+        private static string RulesPage(object viewModel, int index, LogService log)
         {
-            object? rules = ReflectionAccess.ReadProperty<object>(viewModel, "Instructions", log);
-            if (rules != null)
+            List<object> pages = ReflectionAccess.ReadList(viewModel, "Instructions.InstructionList", log);
+            if (index >= pages.Count)
             {
-                bool hasPages = ReflectionAccess.ReadList(rules, "InstructionList", log).Count > 0;
-                string arrow = direction > 0 ? "IsNextButtonEnabled" : "IsPreviousButtonEnabled";
-                if (hasPages && !ReflectionAccess.ReadProperty<bool>(rules, arrow, log))
-                {
-                    return direction > 0 ? "No next page." : "No previous page.";
-                }
-
-                ReflectionAccess.InvokeParameterlessMethod(rules, direction > 0 ? "ExecuteShowNext" : "ExecuteShowPrevious", log);
+                return string.Empty;
             }
 
-            return RulesPage(viewModel, withTitle: false, log);
+            string title = ReflectionAccess.ReadProperty<string>(pages[index], "TitleText", log) ?? string.Empty;
+            string body = ReflectionAccess.ReadProperty<string>(pages[index], "DescriptionText", log) ?? string.Empty;
+            string number = $"{index + 1} of {pages.Count}";
+            return (string.IsNullOrWhiteSpace(title) ? $"{number}. {body}" : $"{title.Trim().TrimEnd('.')}, {number}. {body}").Trim();
         }
     }
 }

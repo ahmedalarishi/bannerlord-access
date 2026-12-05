@@ -312,8 +312,10 @@ namespace BannerlordAccess.Tests.Fakes
 
     /// <summary>
     /// The rules, as the game's BoardGameInstructionsVM: its button's text ("How to Play") and its
-    /// pages, which the screen shows one at a time. The game shows its first page from the start;
-    /// a test that adds pages marks the first one shown, as the game's constructor does.
+    /// pages, which the game's window shows one at a time. The game shows its first page from the
+    /// start; a test that adds pages marks the first one shown, as the game's constructor does. The
+    /// window's arrows turn the page here as in the game, so a test can see that the mod leaves the
+    /// page where it is.
     /// </summary>
     [StandsFor("SandBox.ViewModelCollection.BoardGame.BoardGameInstructionsVM")]
     public sealed class FakeBoardGameInstructions
@@ -327,14 +329,6 @@ namespace BannerlordAccess.Tests.Fakes
 
         /// <summary>As the game's: the page before is shown, if there is one.</summary>
         public void ExecuteShowPrevious() => Turn(-1);
-
-        /// <summary>As the game's: the window's Next arrow is greyed out on the last page.</summary>
-        public bool IsNextButtonEnabled => Shown >= 0 && Shown < InstructionList.Count - 1;
-
-        /// <summary>As the game's: the window's Previous arrow is greyed out on the first page.</summary>
-        public bool IsPreviousButtonEnabled => Shown > 0;
-
-        private int Shown => InstructionList.FindIndex(page => page.IsEnabled);
 
         private void Turn(int step)
         {

@@ -87,7 +87,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Kept as round 117 built them on the kingdom screen: "Owner:" before a fief's owner; no Fiefs line without fiefs; the panels' titles as headings; "likelihood" after the support bar's percentage; no word for a new army's ring; no war or peace icon on a row; "selected" after the toggle that is on; "Clans:" and "leader"; the bars with the kingdoms' names; the war log without its last period; "Battania, At War: Sturgia". [118]
 - Kept as round 117 built them on the election popup: a backer's weight as "slightly favors", "strongly favors" or "fully pushes", the sponsor's too, and no heading word before the backers. [118]
 - Change Clothing says "selected" while the figure is dressed, as its toggle shows. [118]
-- On the rules' last page, Right says there is no next page, as the greyed-out arrow shows. Right and Left on How to Play stay until the owner has tried them in the game. [118]
+- How to Play: each page of the rules is a row of its own under it, read with Up and Down, its title and number first. Right and Left no longer turn the page. The owner's verdict after trying the arrows at the board. [119]
 - Army management in a siege: the army's cards leave out a party's cost and "in the army", as the screen hides them. [118]
 
 ## Design

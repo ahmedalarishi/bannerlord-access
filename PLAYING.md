@@ -699,12 +699,12 @@ itself is under the arrow keys:
   game's words. First whose turn it is ("Your Turn"), once the first turn has begun.
   In a game with dice, the roll comes next ("Dice 4", or "Dice, not rolled" before
   the dice land), then "Roll Dice", which reads "disabled" while no roll is allowed;
-  Space on it rolls. Then "How to Play": Space reads the game's name and the page of
-  the rules the screen shows, with its number ("Mu Torere. Movement, 1 of 2", then
-  the page's text). Right turns to the next page and Left to the one before, as the
-  rules window's arrows do. Where the window greys out its arrow, Right on the last
-  page says "No next page." and Left on the first says "No previous page." Last,
-  "Forfeit": Space, with the game's confirmation; Escape does the same from anywhere.
+  Space on it rolls. Then "How to Play", with each page of the rules below it as a
+  row of its own, read with Up and Down: the page's title and its number, then its
+  text, for example "Movement, 1 of 2" and how the pawns move. Space on How to Play
+  reads the game's name, and Space on a page reads it again.
+  Last, "Forfeit": Space, with the game's confirmation; Escape does the same from
+  anywhere.
   Slash again returns to the board, where your square is remembered.
 
 After each turn the new turn is announced with what changed on the board, so the
