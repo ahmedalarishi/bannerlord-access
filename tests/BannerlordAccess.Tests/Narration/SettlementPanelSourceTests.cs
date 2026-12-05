@@ -316,19 +316,20 @@ namespace BannerlordAccess.Tests.Narration
         private const string LeaderNotHere = "You need to be in the same location as the character in order to talk to them";
 
         /// <summary>
-        /// A lord's party of the player's kingdom, after the town's caravan, with the actions the
-        /// game's popup offers it (v1.5.7): Donate Troops, then Talk to Party Leader, greyed out
-        /// while the leader is not among the people here.
+        /// The town with a lord's party of the player's kingdom after its caravan, and the panel's
+        /// list. The game's popup offers the party (v1.5.7) Donate Troops, then Talk to Party
+        /// Leader, greyed out while the leader is not among the people here.
         /// </summary>
-        private static FakePerson LordsParty(FakePanel panel, bool leaderHere)
+        private (FakePanel Panel, FakePerson Party, ListSource Source) TownWithALordsParty(bool leaderHere = true)
         {
+            (FakePanel panel, _) = Town();
             var party = new FakePerson(panel, "Derthert's Party", PartyDescription) { PartySizeLbl = "84" };
             party.Actions.Add(new FakeAction("Donate Troops"));
             party.Actions.Add(leaderHere
                 ? new FakeAction("Talk to Party Leader")
                 : new FakeAction("Talk to Party Leader", enabled: false, hint: LeaderNotHere));
             panel.PartyList.Add(party);
-            return party;
+            return (panel, party, KnownScreens.CreateSettlementPeopleSource(panel, Log)!);
         }
 
         /// <summary>
@@ -434,9 +435,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Space_on_a_party_opens_its_popup_reads_it_down_to_its_first_action_and_stands_there()
         {
-            (FakePanel panel, _) = Town();
-            LordsParty(panel, leaderHere: true);
-            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            (FakePanel panel, _, ListSource source) = TownWithALordsParty();
 
             (string said, int landsOn) = Space(source, 13);
 
@@ -479,9 +478,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void The_popups_lines_have_no_action_and_a_greyed_out_action_says_the_games_reason()
         {
-            (FakePanel panel, _) = Town();
-            FakePerson party = LordsParty(panel, leaderHere: false);
-            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            (FakePanel panel, FakePerson party, ListSource source) = TownWithALordsParty(leaderHere: false);
             Space(source, 13);
 
             Assert.All(Enumerable.Range(0, 4), index => Assert.Equal("No action here.", source.ActivationRefusalAt!(index)));
@@ -499,9 +496,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Space_on_an_action_takes_it_and_the_game_closes_the_popup_back_on_the_partys_row()
         {
-            (FakePanel panel, _) = Town();
-            FakePerson party = LordsParty(panel, leaderHere: true);
-            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            (FakePanel panel, FakePerson party, ListSource source) = TownWithALordsParty();
             Space(source, 13);
 
             (_, int landsOn) = Space(source, 5);
@@ -517,9 +512,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Left_on_any_row_of_the_popup_or_on_its_header_closes_it_back_on_the_partys_row()
         {
-            (FakePanel panel, _) = Town();
-            LordsParty(panel, leaderHere: true);
-            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            (FakePanel panel, _, ListSource source) = TownWithALordsParty();
             Assert.Null(source.AdjustAt!(-1, -1));
 
             int closings = 0;
@@ -538,9 +531,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Close_closes_the_popup_back_on_the_partys_row()
         {
-            (FakePanel panel, _) = Town();
-            LordsParty(panel, leaderHere: true);
-            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            (FakePanel panel, _, ListSource source) = TownWithALordsParty();
             Space(source, 13);
 
             (string said, int landsOn) = Space(source, 6);
@@ -555,9 +546,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Leaving_the_panel_closes_an_open_popup_and_nothing_else()
         {
-            (FakePanel panel, _) = Town();
-            LordsParty(panel, leaderHere: true);
-            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            (FakePanel panel, _, ListSource source) = TownWithALordsParty();
 
             source.Leave!();
             Assert.Equal(0, panel.Closings);
@@ -578,9 +567,7 @@ namespace BannerlordAccess.Tests.Narration
             // The coordinator asks nothing when the action opened a screen above the panel,
             // and the focus leaving the panel lets the popup's last landing go: a breakdown
             // read later keeps its row.
-            (FakePanel panel, _) = Town();
-            LordsParty(panel, leaderHere: true);
-            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            (FakePanel panel, _, ListSource source) = TownWithALordsParty();
             Space(source, 13);
             source.ActivateAt(4);
             source.Leave!();
@@ -603,8 +590,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void The_player_hears_the_popup_and_Left_brings_them_back_to_the_party()
         {
-            (FakePanel panel, _) = Town();
-            LordsParty(panel, leaderHere: true);
+            (FakePanel panel, _, _) = TownWithALordsParty();
             var catalog = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(catalog);
             var registry = new ScreenDescriptorRegistry();
