@@ -12,6 +12,8 @@ namespace BannerlordAccess.Tests.Narration
     /// game, Right opens the row's panel, and Left comes back to the SAME row rather than
     /// the top of the list. Both are generic list-source hooks: FocusAt runs wherever the
     /// cursor lands on a row, FocusIndexAfterRebuild places the cursor after a drill.
+    /// Round 118: Space can change what the list shows too (ActivateRebuildsList), the
+    /// settlement panel's party popup, and the cursor follows the same way.
     /// </summary>
     public class NarrationCoordinatorDrillTests
     {
@@ -95,6 +97,66 @@ namespace BannerlordAccess.Tests.Narration
                 focusIndexAfterRebuild: previous => previous);
         }
 
+        /// <summary>
+        /// Two parties. Space on one opens its popup in their place: its name, a line, an
+        /// action and Close, read down to the action the cursor stands on. The action and
+        /// Close both give the place back, on the party's row. Space on the line does
+        /// nothing and moves nothing.
+        /// </summary>
+        private sealed class PartyPopup
+        {
+            private readonly string[] _parties = { "Alpha", "Bravo" };
+            private int _open = -1;
+            private int _landOn = -1;
+
+            public int Talks { get; private set; }
+
+            private string[] Rows => _open < 0 ? _parties : new[] { _parties[_open], "Food: 12", "Talk", "Close" };
+
+            private void CloseTo(int party)
+            {
+                _open = -1;
+                _landOn = party;
+            }
+
+            public ListSource Source() => new ListSource(
+                count: () => Rows.Length,
+                textAt: index => Rows[index],
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index =>
+                {
+                    if (_open >= 0 && index == 2)
+                    {
+                        Talks++;
+                        CloseTo(_open);
+                    }
+                },
+                activateForResultAt: index =>
+                {
+                    if (_open < 0)
+                    {
+                        _open = index;
+                        _landOn = 2;
+                        return $"{_parties[index]}. Food: 12.";
+                    }
+
+                    if (index == 3)
+                    {
+                        CloseTo(_open);
+                        return string.Empty;
+                    }
+
+                    return null;
+                },
+                focusIndexAfterRebuild: previous =>
+                {
+                    int target = _landOn < 0 ? previous : _landOn;
+                    _landOn = -1;
+                    return target;
+                });
+        }
+
         private readonly FakeScreenReader _screenReader = new FakeScreenReader();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
 
@@ -176,6 +238,89 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.MoveNext();
 
             Assert.Equal("Alpha detail 1, 1 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>The party popup's panel on Bravo's row, with Space rebuilding the list or not.</summary>
+        private NarrationCoordinator OpenOnBravo(PartyPopup model, bool activateRebuilds = true)
+        {
+            _registry.Register(typeof(DrillHost).FullName!, new ScreenDescriptor("Settlement panel")
+            {
+                CustomListSource = (_, _) => model.Source(),
+                ActivateRebuildsList = activateRebuilds,
+            });
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+            coordinator.OnMovieLoaded("SettlementOverlay", new DrillHost());
+            coordinator.MoveNext();
+            coordinator.MoveNext();
+            return coordinator;
+        }
+
+        [Fact]
+        public void SpaceThatOpensAPopup_ReadsItDownToTheAction_AndStandsThere()
+        {
+            NarrationCoordinator coordinator = OpenOnBravo(new PartyPopup());
+
+            coordinator.ActivateCurrentItem();
+            Assert.Equal("Bravo. Food: 12. Talk, 3 of 4", _screenReader.Announced.Last().Text);
+
+            coordinator.MovePrevious();
+            Assert.Equal("Food: 12, 2 of 4", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void AnActionThatGivesThePlaceBack_ReadsThePartysRow()
+        {
+            var model = new PartyPopup();
+            NarrationCoordinator coordinator = OpenOnBravo(model);
+            coordinator.ActivateCurrentItem();
+
+            coordinator.ActivateCurrentItem();
+
+            Assert.Equal(1, model.Talks);
+            Assert.Equal("Bravo, 2 of 2", _screenReader.Announced.Last().Text);
+            coordinator.MovePrevious();
+            Assert.Equal("Alpha, 1 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void CloseGivesThePlaceBack_OnThePartysRow()
+        {
+            var model = new PartyPopup();
+            NarrationCoordinator coordinator = OpenOnBravo(model);
+            coordinator.ActivateCurrentItem();
+            coordinator.MoveNext();
+
+            coordinator.ActivateCurrentItem();
+
+            Assert.Equal(0, model.Talks);
+            Assert.Equal("Bravo, 2 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void SpaceThatChangesNothing_StaysSilentAndInPlace()
+        {
+            NarrationCoordinator coordinator = OpenOnBravo(new PartyPopup());
+            coordinator.ActivateCurrentItem();
+            coordinator.MovePrevious();
+            int spoken = _screenReader.Announced.Count;
+
+            coordinator.ActivateCurrentItem();
+            Assert.Equal(spoken, _screenReader.Announced.Count);
+
+            coordinator.MoveNext();
+            Assert.Equal("Talk, 3 of 4", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void WithoutTheFlag_SpaceSpeaksOnlyItsOutcome_AndTheCursorKeepsItsIndex()
+        {
+            NarrationCoordinator coordinator = OpenOnBravo(new PartyPopup(), activateRebuilds: false);
+
+            coordinator.ActivateCurrentItem();
+            Assert.Equal("Bravo. Food: 12.", _screenReader.Announced.Last().Text);
+
+            coordinator.MoveNext();
+            Assert.Equal("Talk, 3 of 4", _screenReader.Announced.Last().Text);
         }
     }
 }

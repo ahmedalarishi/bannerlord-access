@@ -245,6 +245,18 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            if (context.Descriptor.ActivateRebuildsList && context.Source != null)
+            {
+                // Space changed what the list shows (a party's popup opened or closed):
+                // the cursor follows, as after a drill.
+                string? said = RestartBrowsing(context, result.Speak ? result.Announcement : null);
+                if (said != null)
+                {
+                    _screenReader.Announce(said, AnnouncementPriority.Interrupt);
+                    return;
+                }
+            }
+
             if (result.Speak)
             {
                 // The row reported its own outcome (a bookmark toggled, a board move

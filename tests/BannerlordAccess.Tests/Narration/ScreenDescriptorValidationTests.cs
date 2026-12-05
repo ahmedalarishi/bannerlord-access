@@ -173,8 +173,9 @@ namespace BannerlordAccess.Tests.Narration
             var focus = new ScreenDescriptor("X") { ItemFocusMethod = "ExecuteSelection" };
             var inspect = new ScreenDescriptor("X") { ItemInspect = (item, log) => null };
             var reread = new ScreenDescriptor("X") { AnnounceCurrentAfterActivate = true };
+            var rebuild = new ScreenDescriptor("X") { ActivateRebuildsList = true };
 
-            foreach (ScreenDescriptor descriptor in new[] { textOnly, digits, right, focus, inspect, reread })
+            foreach (ScreenDescriptor descriptor in new[] { textOnly, digits, right, focus, inspect, reread, rebuild })
             {
                 Assert.Contains(Problems(descriptor), p => p.Contains("no list"));
             }

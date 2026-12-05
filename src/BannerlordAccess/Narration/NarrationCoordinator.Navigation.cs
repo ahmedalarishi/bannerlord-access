@@ -313,31 +313,42 @@ namespace BannerlordAccess.Narration
             {
                 if (context.Descriptor.AdjustRebuildsList && context.Source != null)
                 {
-                    // The list now shows a different level; browsing restarts fresh, at
-                    // the header unless the source names the row to stand on (Left out
-                    // of a clan panel returns to the row it opened from).
-                    ListSource source = context.Source;
-                    int previous = context.Navigator.CurrentIndex;
-                    context.Navigator = new ListNavigator(source);
-                    int focus = source.FocusIndexAfterRebuild == null
-                        ? -1
-                        : ReflectionAccess.Guard(_log, "focus after rebuild", -1, () => source.FocusIndexAfterRebuild(previous));
-                    if (focus >= 0 && context.Navigator.TryFocusIndex(focus))
-                    {
-                        // A value changed in place speaks for itself; a return to another
-                        // row reads that row, after whatever the source said.
-                        string announcement = newValueText.Length == 0
-                            ? context.Navigator.ReadCurrent()
-                            : focus == previous
-                                ? newValueText
-                                : ComposeParts(new List<string> { newValueText, context.Navigator.ReadCurrent() });
-                        _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
-                        return;
-                    }
+                    newValueText = RestartBrowsing(context, newValueText) ?? newValueText;
                 }
 
                 _screenReader.Announce(newValueText, AnnouncementPriority.Interrupt);
             }
+        }
+
+        /// <summary>
+        /// The list now shows a different level (a drill on Left or Right, a popup opened
+        /// on Space): browsing restarts fresh, at the header unless the source names the
+        /// row to stand on (Left out of a clan panel returns to the row it opened from).
+        /// Returns what to say: an outcome changed in place speaks for itself, an empty
+        /// one reads the row landed on, and a move to another row reads that row after
+        /// whatever the source said. Null when there is no outcome and the cursor stayed.
+        /// </summary>
+        private string? RestartBrowsing(NarrationContext context, string? outcome)
+        {
+            ListSource source = context.Source!;
+            int previous = context.Navigator!.CurrentIndex;
+            context.Navigator = new ListNavigator(source);
+            int focus = source.FocusIndexAfterRebuild == null
+                ? -1
+                : ReflectionAccess.Guard(_log, "focus after rebuild", -1, () => source.FocusIndexAfterRebuild(previous));
+            if (focus < 0 || !context.Navigator.TryFocusIndex(focus))
+            {
+                return outcome;
+            }
+
+            if (string.IsNullOrEmpty(outcome))
+            {
+                return outcome == null && focus == previous ? null : context.Navigator.ReadCurrent();
+            }
+
+            return focus == previous
+                ? outcome
+                : ComposeParts(new List<string> { outcome!, context.Navigator.ReadCurrent() });
         }
 
         /// <summary>

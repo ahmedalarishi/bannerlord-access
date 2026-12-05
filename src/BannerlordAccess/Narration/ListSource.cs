@@ -107,7 +107,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Where the cursor stands after Left or Right rebuilds the list
-        /// (AdjustRebuildsList), given the index it stood on: the row a panel opened from
+        /// (AdjustRebuildsList), or Space (ActivateRebuildsList, round 118: the first
+        /// action of a party's popup), given the index it stood on: the row a panel opened from
         /// (Left out of a clan panel), the same index when a value changed in place (the
         /// wage limit), or -1 for the header — the default when absent.
         /// </summary>

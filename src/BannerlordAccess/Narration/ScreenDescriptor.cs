@@ -522,6 +522,15 @@ namespace BannerlordAccess.Narration
         public bool AdjustRebuildsList { get; set; }
 
         /// <summary>
+        /// Space changes what the list SHOWS (round 118: a party's popup takes the
+        /// settlement panel's place, and its actions and its Close row give the place
+        /// back). After an activation that opened no new surface, the navigator is rebuilt
+        /// and the cursor stands where the source's FocusIndexAfterRebuild names. What the
+        /// row said comes first, then the row the cursor landed on, as after a drill.
+        /// </summary>
+        public bool ActivateRebuildsList { get; set; }
+
+        /// <summary>
         /// A parameterless method invoked on the item each time focus lands on it (a
         /// save's ExecuteSelection, so the game's own Enter/Delete act on the focused
         /// row). Quietly skipped for items without the method (group headers).
@@ -559,7 +568,7 @@ namespace BannerlordAccess.Narration
                 || ItemInspect != null || ItemAlternateAction != null
                 || ItemEncyclopediaMethod != null || ItemEncyclopediaLinkProperty != null
                 || ItemEncyclopediaLink != null || DigitItemActivation || RightActivatesItem
-                || AnnounceCurrentAfterActivate || AdjustRebuildsList || AdjustMagnitudes
+                || AnnounceCurrentAfterActivate || AdjustRebuildsList || ActivateRebuildsList || AdjustMagnitudes
                 || ActivateAnnounceScreenProperties.Count > 0
                 || ActivationPopupProperty != null || ActivationPopupDescriptor != null;
 
