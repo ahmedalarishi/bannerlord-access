@@ -82,12 +82,15 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
         /// A drill source passes where the cursor stands after it rebuilds, and what Left
-        /// and Right mean at the header position, where no row is focused.
+        /// and Right mean at the header position, where no row is focused. A source that
+        /// holds something of the game's open passes what it lets go of once the player's
+        /// focus has left it (ListSource.Leave).
         /// </summary>
         internal static ListSource ToSource(
             Func<List<PanelRow>> buildRows,
             Func<int, int>? focusIndexAfterRebuild = null,
-            Func<int, string?>? headerAdjust = null)
+            Func<int, string?>? headerAdjust = null,
+            Action? leave = null)
         {
             return new ListSource(
                 count: () => buildRows().Count,
@@ -163,7 +166,8 @@ namespace BannerlordAccess.Narration
                 {
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].Marks : RowMarks.None;
-                });
+                },
+                leave: leave);
         }
     }
 }

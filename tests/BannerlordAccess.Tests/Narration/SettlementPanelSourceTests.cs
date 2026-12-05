@@ -96,21 +96,61 @@ namespace BannerlordAccess.Tests.Narration
             [OnlyInTheFake]
             public int Closings { get; private set; }
 
-            public void ExecuteOnOverlayOpened() => Openings++;
+            /// <summary>
+            /// Whether the game holds its time still for a portrait's popup (v1.5.7): choosing
+            /// the portrait holds it, and a close lets it go only through the gate that
+            /// ExecuteOnOverlayOpened opens. Every way out of a popup must let it go.
+            /// </summary>
+            [OnlyInTheFake]
+            public bool TimeHeld { get; private set; }
 
-            public void ExecuteOnOverlayClosed() => Closings++;
+            /// <summary>The game's gate on every close, shut until ExecuteOnOverlayOpened opens it.</summary>
+            private bool _closedHandled = true;
+
+            public void ExecuteOnOverlayOpened()
+            {
+                Openings++;
+                _closedHandled = false;
+            }
+
+            /// <summary>The game's close (v1.5.7): time goes through the gate, then the actions are emptied.</summary>
+            public void ExecuteOnOverlayClosed()
+            {
+                Closings++;
+                LetTimeGoThroughTheGate();
+                ContextList.Clear();
+            }
 
             /// <summary>
             /// The game's own protected step when a portrait is chosen (v1.5.7): it empties both
-            /// lists, then fills them with that person's actions and quests. Only the person's
-            /// popup shows them, and closing the popup leaves the quests in their list.
+            /// lists, then fills them with that portrait's actions and quests, and holds the time.
+            /// Only the popup shows them, and closing the popup leaves the quests in their list.
             /// </summary>
             internal void ExecuteOnSetAsActiveContextMenuItem(FakePerson person)
             {
                 ContextList.Clear();
                 IssueList.Clear();
+                foreach (FakeAction action in person.Actions)
+                {
+                    action.OfferedBy(ExecuteTroopAction);
+                }
+
                 ContextList.AddRange(person.Actions);
                 IssueList.AddRange(person.Issues);
+                TimeHeld = true;
+            }
+
+            /// <summary>What every action of the popup calls (v1.5.7): the action, then a close through the gate.</summary>
+            internal void ExecuteTroopAction(object identifier) => LetTimeGoThroughTheGate();
+
+            [OnlyInTheFake]
+            private void LetTimeGoThroughTheGate()
+            {
+                if (!_closedHandled)
+                {
+                    TimeHeld = false;
+                    _closedHandled = true;
+                }
             }
         }
 
@@ -163,23 +203,46 @@ namespace BannerlordAccess.Tests.Narration
             public FakeTextObject QuestTitle { get; }
         }
 
-        [StandsFor(Overlay + "GameMenuOverlayActionVM")]
+        /// <summary>
+        /// One action of a popup. The popup's list holds the game's base type: a person's
+        /// actions and a party's Manage or Donate are its subtype, and Talk to Party Leader is
+        /// the base type itself (v1.5.7).
+        /// </summary>
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Generic.StringItemWithEnabledAndHintVM")]
         private sealed class FakeAction
         {
-            public FakeAction(string text, bool enabled = true)
+            /// <summary>The popup's own call behind the action, set when the popup offers it.</summary>
+            private Action<object> _onExecute = _ => { };
+
+            public FakeAction(string text, bool enabled = true, string? hint = null)
             {
                 ActionText = text;
                 IsEnabled = enabled;
+                Hint = new FakeHint(hint ?? string.Empty);
             }
 
             public string ActionText { get; }
 
             public bool IsEnabled { get; }
 
+            /// <summary>The game's reason for a greyed-out action, empty for one that is enabled.</summary>
+            public FakeHint Hint { get; }
+
             [OnlyInTheFake]
             public int Runs { get; private set; }
 
-            public void ExecuteAction() => Runs++;
+            /// <summary>As the game's (v1.5.7): the popup's call runs only while the action is enabled.</summary>
+            public void ExecuteAction()
+            {
+                Runs++;
+                if (IsEnabled)
+                {
+                    _onExecute(ActionText);
+                }
+            }
+
+            [OnlyInTheFake]
+            internal void OfferedBy(Action<object> onExecute) => _onExecute = onExecute;
         }
 
         /// <summary>What a person's popup lists for a quest they hold: the game puts its marker's picture before the title.</summary>
@@ -247,6 +310,37 @@ namespace BannerlordAccess.Tests.Narration
 
             panel.PartyList.Add(new FakePerson(panel, "Caravan of Ector", PartyDescription) { PartySizeLbl = "23" });
             return (panel, merchant);
+        }
+
+        /// <summary>The game's reason for a greyed-out Talk to Party Leader (v1.5.7).</summary>
+        private const string LeaderNotHere = "You need to be in the same location as the character in order to talk to them";
+
+        /// <summary>
+        /// A lord's party of the player's kingdom, after the town's caravan, with the actions the
+        /// game's popup offers it (v1.5.7): Donate Troops, then Talk to Party Leader, greyed out
+        /// while the leader is not among the people here.
+        /// </summary>
+        private static FakePerson LordsParty(FakePanel panel, bool leaderHere)
+        {
+            var party = new FakePerson(panel, "Derthert's Party", PartyDescription) { PartySizeLbl = "84" };
+            party.Actions.Add(new FakeAction("Donate Troops"));
+            party.Actions.Add(leaderHere
+                ? new FakeAction("Talk to Party Leader")
+                : new FakeAction("Talk to Party Leader", enabled: false, hint: LeaderNotHere));
+            panel.PartyList.Add(party);
+            return party;
+        }
+
+        /// <summary>
+        /// Space on a row as the navigator presses it, and where the cursor stands after it, as
+        /// the coordinator asks the source once a press went through.
+        /// </summary>
+        private static (string Said, int LandsOn) Space(ListSource source, int index)
+        {
+            var navigator = new ListNavigator(source);
+            Assert.True(navigator.TryFocusIndex(index));
+            ActivationResult result = navigator.Activate();
+            return (result.Announcement, result.Activated ? source.FocusIndexAfterRebuild!(index) : index);
         }
 
         // ---- what the panel reads ----
@@ -322,16 +416,233 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void Space_on_a_party_or_its_heading_says_there_is_no_action_and_the_party_is_the_item()
+        public void Space_on_the_parties_heading_says_there_is_no_action_and_the_party_is_the_item()
         {
             (FakePanel panel, _) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
             Assert.Equal("No action here.", source.ActivationRefusalAt!(11));
-            Assert.Equal("No action here.", source.ActivationRefusalAt!(12));
+            Assert.Null(source.ActivationRefusalAt!(12));
             Assert.Null(source.ItemAt!(11));
             Assert.Same(panel.PartyList[0], source.ItemAt!(12));
             Assert.Null(source.AdjustAt!(12, 1));
+            Assert.Null(source.AdjustAt!(12, -1));
+        }
+
+        // ---- a party's popup (round 118: Q45, Q54 and Q55) ----
+
+        [Fact]
+        public void Space_on_a_party_opens_its_popup_reads_it_down_to_its_first_action_and_stands_there()
+        {
+            (FakePanel panel, _) = Town();
+            LordsParty(panel, leaderHere: true);
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            (string said, int landsOn) = Space(source, 13);
+
+            Assert.Equal("Derthert's Party. Food: 12. Speed: 4.50. View Distance: 9.", said);
+            Assert.Equal(
+                new[]
+                {
+                    // The popup, top to bottom: the name, the description's lines, the actions
+                    // in the game's order, and its X button.
+                    "Derthert's Party",
+                    "Food: 12",
+                    "Speed: 4.50",
+                    "View Distance: 9",
+                    "Donate Troops",
+                    "Talk to Party Leader",
+                    "Close",
+                },
+                Spoken(source));
+            Assert.Equal(
+                new[] { RowMarks.Heading, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None },
+                Marks(source));
+            Assert.Equal(4, landsOn);
+            Assert.Equal(1, panel.Openings);
+            Assert.True(panel.TimeHeld);
+        }
+
+        [Fact]
+        public void A_party_without_actions_stops_on_its_last_line()
+        {
+            (FakePanel panel, _) = Town();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            (string said, int landsOn) = Space(source, 12);
+
+            Assert.Equal("Caravan of Ector. Food: 12. Speed: 4.50.", said);
+            Assert.Equal(new[] { "Caravan of Ector", "Food: 12", "Speed: 4.50", "View Distance: 9", "Close" }, Spoken(source));
+            Assert.Equal(3, landsOn);
+        }
+
+        [Fact]
+        public void The_popups_lines_have_no_action_and_a_greyed_out_action_says_the_games_reason()
+        {
+            (FakePanel panel, _) = Town();
+            FakePerson party = LordsParty(panel, leaderHere: false);
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            Space(source, 13);
+
+            Assert.All(Enumerable.Range(0, 4), index => Assert.Equal("No action here.", source.ActivationRefusalAt!(index)));
+            Assert.False(source.IsDisabledAt(4));
+            Assert.True(source.IsDisabledAt(5));
+
+            (string said, int landsOn) = Space(source, 5);
+
+            Assert.Equal($"Talk to Party Leader, disabled: {LeaderNotHere}", said);
+            Assert.Equal(5, landsOn);
+            Assert.Equal(0, ((FakeAction)party.Actions[1]).Runs);
+            Assert.True(panel.TimeHeld);
+        }
+
+        [Fact]
+        public void Space_on_an_action_takes_it_and_the_game_closes_the_popup_back_on_the_partys_row()
+        {
+            (FakePanel panel, _) = Town();
+            FakePerson party = LordsParty(panel, leaderHere: true);
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            Space(source, 13);
+
+            (_, int landsOn) = Space(source, 5);
+
+            Assert.Equal(1, ((FakeAction)party.Actions[1]).Runs);
+            Assert.Equal(0, ((FakeAction)party.Actions[0]).Runs);
+            Assert.False(panel.TimeHeld);
+            Assert.Equal(0, panel.Closings);
+            Assert.Equal(14, source.Count());
+            Assert.Equal(13, landsOn);
+        }
+
+        [Fact]
+        public void Left_on_any_row_of_the_popup_or_on_its_header_closes_it_back_on_the_partys_row()
+        {
+            (FakePanel panel, _) = Town();
+            LordsParty(panel, leaderHere: true);
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            Assert.Null(source.AdjustAt!(-1, -1));
+
+            int closings = 0;
+            foreach (int row in new[] { 0, 3, 4, 6, -1 })
+            {
+                Space(source, 13);
+                Assert.Null(source.AdjustAt!(row, 1));
+                Assert.Equal(string.Empty, source.AdjustAt!(row, -1));
+                Assert.Equal(13, source.FocusIndexAfterRebuild!(row));
+                Assert.Equal(++closings, panel.Closings);
+                Assert.False(panel.TimeHeld);
+                Assert.Equal("Derthert's Party, 84", Spoken(source)[13]);
+            }
+        }
+
+        [Fact]
+        public void Close_closes_the_popup_back_on_the_partys_row()
+        {
+            (FakePanel panel, _) = Town();
+            LordsParty(panel, leaderHere: true);
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            Space(source, 13);
+
+            (string said, int landsOn) = Space(source, 6);
+
+            Assert.Equal(string.Empty, said);
+            Assert.Equal(13, landsOn);
+            Assert.Equal(1, panel.Closings);
+            Assert.False(panel.TimeHeld);
+            Assert.Equal(14, source.Count());
+        }
+
+        [Fact]
+        public void Leaving_the_panel_closes_an_open_popup_and_nothing_else()
+        {
+            (FakePanel panel, _) = Town();
+            LordsParty(panel, leaderHere: true);
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            source.Leave!();
+            Assert.Equal(0, panel.Closings);
+
+            Space(source, 13);
+            source.Leave!();
+            Assert.Equal(1, panel.Closings);
+            Assert.False(panel.TimeHeld);
+            Assert.Equal(14, source.Count());
+
+            // The panel takes up where it stood once the player comes back.
+            Assert.Equal(6, source.FocusIndexAfterRebuild!(6));
+        }
+
+        [Fact]
+        public void An_action_that_opens_another_screen_leaves_no_landing_behind()
+        {
+            // The coordinator asks nothing when the action opened a screen above the panel,
+            // and the focus leaving the panel lets the popup's last landing go: a breakdown
+            // read later keeps its row.
+            (FakePanel panel, _) = Town();
+            LordsParty(panel, leaderHere: true);
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+            Space(source, 13);
+            source.ActivateAt(4);
+            source.Leave!();
+
+            Assert.NotNull(source.AdjustAt!(6, 1));
+            Assert.Equal(6, source.FocusIndexAfterRebuild!(6));
+            Assert.Equal(0, panel.Closings);
+        }
+
+        [Fact]
+        public void A_breakdown_read_keeps_the_cursor_on_its_number()
+        {
+            (FakePanel panel, _) = Town();
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            Assert.NotNull(source.AdjustAt!(6, 1));
+            Assert.Equal(6, source.FocusIndexAfterRebuild!(6));
+        }
+
+        [Fact]
+        public void The_player_hears_the_popup_and_Left_brings_them_back_to_the_party()
+        {
+            (FakePanel panel, _) = Town();
+            LordsParty(panel, leaderHere: true);
+            var catalog = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(catalog);
+            var registry = new ScreenDescriptorRegistry();
+            registry.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Town")
+            {
+                ListPropertyName = "Options",
+                ItemTextProperty = "Name",
+            });
+            registry.Register(typeof(FakePanel).FullName!, catalog.Find(Overlay + "SettlementMenuOverlayVM")!);
+            var reader = new FakeScreenReader();
+            var coordinator = new NarrationCoordinator(reader, registry, Log);
+            coordinator.OnMovieLoaded("GameMenu", new FakeMenu());
+            coordinator.OnMovieLoaded("SettlementOverlay", panel);
+            coordinator.CyclePanelFocus(+1);
+            coordinator.FocusLast();
+            Assert.Equal("Derthert's Party, 84, 14 of 14", reader.Announced.Last().Text);
+
+            coordinator.ActivateCurrentItem();
+            Assert.Equal(
+                "Derthert's Party. Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7",
+                reader.Announced.Last().Text);
+            coordinator.MovePrevious();
+            Assert.Equal("View Distance: 9, 4 of 7", reader.Announced.Last().Text);
+
+            coordinator.AdjustCurrent(-1);
+            Assert.Equal("Derthert's Party, 84, 14 of 14", reader.Announced.Last().Text);
+            Assert.False(panel.TimeHeld);
+        }
+
+        /// <summary>The menu the panel stands beside; its own rows do not matter here.</summary>
+        private sealed class FakeMenu
+        {
+            public List<FakeMenuOption> Options { get; } = new List<FakeMenuOption> { new FakeMenuOption() };
+        }
+
+        private sealed class FakeMenuOption
+        {
+            public string Name { get; } = "Leave";
         }
 
         [Fact]
@@ -487,6 +798,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, ((FakeAction)merchant.Actions[0]).Runs);
             Assert.Equal(0, ((FakeAction)merchant.Actions[1]).Runs);
             Assert.Equal(0, panel.Closings);
+            Assert.False(panel.TimeHeld);
         }
 
         [Fact]
@@ -539,7 +851,8 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Browse the settlement's numbers, people, and parties. Right reads a number's breakdown. "
-                    + "Space talks to the focused person. Slash returns to the menu.",
+                    + "Space talks to the focused person, or opens a party's popup, which Left closes. "
+                    + "Slash returns to the menu.",
                 registry.Find(Overlay + "SettlementMenuOverlayVM")!.AttachHint);
         }
     }
