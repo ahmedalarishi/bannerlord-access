@@ -212,6 +212,7 @@ namespace BannerlordAccess.Narration
             // The popup's lines, top to bottom (GameMenuOverlay's popup, v1.5.7): the name, then
             // the description's lines. A party's description starts with what it is doing,
             // blank while it stays in a settlement; its power and location are blank there.
+            // The game joins each label to its value as "Food : 0", tidied to "Food: 0".
             List<string> PopupLines(object party)
             {
                 var lines = new List<string> { ReflectionAccess.ReadProperty<string>(party, "NameText", log) ?? "Party" };
@@ -220,7 +221,7 @@ namespace BannerlordAccess.Narration
                 {
                     if (line.Trim().Length > 0)
                     {
-                        lines.Add(line.Trim());
+                        lines.Add(Services.LabelValue.Tidy(line));
                     }
                 }
 

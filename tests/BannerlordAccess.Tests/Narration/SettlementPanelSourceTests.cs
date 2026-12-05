@@ -250,9 +250,11 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// What the game writes as a party's description when it stays in a settlement, shown only in its popup:
-        /// an empty line for what it is doing, then its food, speed and view distance.
+        /// an empty line for what it is doing, then its food, speed and view distance, each label joined to its
+        /// value with a space before the colon (GameMenuPartyItemVM through "str_LEFT_colon_RIGHT", read from the
+        /// game's code, v1.5.7; the field log of round 119 read "Food : 0").
         /// </summary>
-        private const string PartyDescription = "\nFood: 12\nSpeed: 4.50\nView Distance: 9";
+        private const string PartyDescription = "\nFood : 12\nSpeed : 4.50\nView Distance : 9";
 
         /// <summary>A town with its numbers, three people of whom one offers a quest, and a party.</summary>
         private static (FakePanel Panel, FakePerson Merchant) Town()
