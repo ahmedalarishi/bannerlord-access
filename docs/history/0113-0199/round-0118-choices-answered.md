@@ -1,6 +1,6 @@
 # Round 118: the choices of round 117 answered
 
-Started 2026-12-04. State: in progress.
+Started 2026-12-04, finished 2026-12-05. State: finished.
 
 At the end of round 117 the owner answered Q45 to Q53: whether to keep what that round chose while building, screen by screen, and two proposals. Most of the choices stay. This round records the answers and builds the four that change what the mod does, each a test first, then the code. Two more questions, Q54 and Q55, were put to the owner before the party's popup was built.
 
@@ -28,3 +28,5 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
 3. Q45, with Q54 and Q55: done. Two pieces of the engine came first, each with its tests: a list lets go of what it holds open once the focus leaves it, and Space can change what a list shows, as Left and Right already could.
    The panel: Space on a party opens the game's popup in the panel's place, reads its name and its lines, and stands on its first action, or on its last line where there is none. Left on any row and the Close row go back to the party's row. An action is closed by the game itself, and leaving the panel closes the popup quietly.
    The manual, T5 and the code map follow. 28 breaks were tried in a scratch clone, and each was caught. Three of them did not compile at first, and were written again so they did.
+4. The round's end: the comparison of the round's commits found four lines written twice in the popup's tests, and one more commit made them a single helper. Nothing was chosen while building that needs the owner's word.
+   The build was deployed, and its check start reached the main menu, with no warning in the log. What the round changed waits for the game: T5, B8, P18 and X14.
