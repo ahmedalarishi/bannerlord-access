@@ -2,7 +2,7 @@
 
 Started 2026-12-04. State: in progress.
 
-At the end of round 117 the owner answered Q45 to Q53: whether to keep what that round chose while building, screen by screen, and two proposals. Most of the choices stay. This round records the answers and builds the four that change what the mod does, each a test first, then the code.
+At the end of round 117 the owner answered Q45 to Q53: whether to keep what that round chose while building, screen by screen, and two proposals. Most of the choices stay. This round records the answers and builds the four that change what the mod does, each a test first, then the code. Two more questions, Q54 and Q55, were put to the owner before the party's popup was built.
 
 ## The owner's notes
 
@@ -14,6 +14,8 @@ Given in the assistant's words, as always. Each answer is a line in `docs/DECISI
 4. Q48, Q50, Q51 and Q52: the choices on the clan screen, the kingdom screen and the election popup all stay.
 5. Q49, one at a time: "Dice, not rolled" and "1 of 2" stay. Right and Left on How to Play stay for now: the owner judges them in the game before they are settled. On the last page, Right says that there is no next page, as the greyed-out arrow shows.
 6. Q53: in a siege, the army's cards on army management leave out a party's cost and "in the army", as the screen does.
+7. Q54, asked before Q45 was built: the party's popup closes on Left, which goes back to the party's row, and on its last row, "Close", which stands for the popup's X button.
+8. Q55: Space reads the whole popup, its name and its lines, then stands on its first action. The name and the lines stay rows above it. A party without actions stops on its last line.
 
 ## Progress
 

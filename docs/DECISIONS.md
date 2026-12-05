@@ -100,6 +100,8 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - F acts on the latest choice from either list. [94]
 - H steps between headings; a heading says "heading", a row that opens another list says "submenu". [95]
 - Space on a party in the settlement panel opens its popup, which reads the party's description, food, speed and view distance, then its actions as rows; Space on one takes it. The party's row stays as its portrait shows it. [118]
+- The party's popup closes on Left, back to the party's row, and on its last row, Close, for its X button. Every other way out closes it too, since the game holds time still while it is open. [118]
+- The party's popup opens by reading its name and its lines, then stands on its first action; a party without actions stops on its last line. [118]
 - The beacon leads to the tracked target and to nothing else. [109]
 - Sound: an engine of the mod's own, with OpenAL Soft as the mixing core behind a seam. [100]
 - Sound is designed for headphones and for first person, where the game hears from the character's head. One code for each thing a sound says. [100]
