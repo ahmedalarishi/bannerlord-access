@@ -43,6 +43,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **T2.** Enter on a town menu opens the event log; Space is what chooses there. [96]
 - **T3.** A town's settlement panel, Slash from the menu. Expect the town's name first, then the numbers as the screen shows them left to right, each change in brackets, as in "Loyalty 54 (-1)". A person with a quest names it, as in "quest available: Army of Poachers". The parties come last, under "Parties", as in "Caravan of Ector, 23". Space on a number: "No action here." Ctrl plus Period on a lord's party: its leader's page. [117]
 - **T4.** A village's settlement panel. Expect its name, then "Militia", then "Hearth" with its number. [117]
+- **T5.** On the panel, Space on a lord's party. Expect its name and lines, then its first action, as in "Derthert's Party. Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". A caravan stops on "View Distance". Up reads the lines again; a greyed-out Talk to Party Leader says the game's reason. Left and Close come back to the party's row. Try each way out once: Left, Close, an action, Slash, Escape. Log: each ends in "Portrait popup closed, open balance 0.", never in "Clearing a stuck portrait time lock". [118]
 
 ## Walking in a scene
 

@@ -596,7 +596,21 @@ on a person to talk to them. This is how you reach the headman during the tutori
 since entering the village on foot is locked at that point. The parties at the place
 come last, under the heading "Parties". Each reads as its portrait shows it: its
 name, the number of its healthy members, or a question mark where it hides them, its
-ships where it has any, and its quests. Space does nothing on a party.
+ships where it has any, and its quests.
+
+Press Space on a party to open its popup, as a click on its portrait does. The popup
+takes the panel's place: the party's name, its lines (its food, speed and view
+distance), its actions in the game's order, and Close for the popup's X button. Space
+reads the name and the lines, then stands on the first action: "Derthert's Party.
+Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". A party without
+actions stops on its last line. Up reads the name and the lines again; Space on them
+says "No action here."
+Space on an action takes it: Manage Garrison, Manage Troops, Donate Troops, or Talk to
+Party Leader. A greyed-out action says the game's reason, for example that the leader
+has to be in the same place as you. Left on any row of the popup, or Space on Close,
+closes it and brings you back to the party.
+The game holds its time still while the popup is open. So the popup also closes when
+you press Slash, open the pause menu, or anything else takes you away from the panel.
 
 A person with something for you says so, with the title of each quest, as their popup
 lists them: "quest available" marks a notable with work to offer (the colored marker

@@ -57,6 +57,7 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 
 - A heading the H key should stop at, or a row that should say "submenu": the row's marks (`Narration/RowMarks.cs`), set with `PanelRow.Heading`, `marks:` or `.Marked(...)`. `ListNavigator` says the word and does the stepping. H stays silent on a screen without headings, because it is also a typed letter.
 - A list with a second level, where Right opens a row's details and Left comes back: `AdjustRebuildsList`, and `PanelRow.ToSource` with `focusIndexAfterRebuild`. A row's `Focus` selects it in the game as the cursor lands on it. The clan screen is the full example.
+- A second level that Space opens, such as a popup in the list's place: `ActivateRebuildsList` beside `AdjustRebuildsList`. Something of the game's held open while it shows, let go once the focus leaves the list: `leave` on `PanelRow.ToSource`. The settlement panel's party popup is the example.
 - A long row whose disabled reason gets lost at its end: `detailsAt` (`ListSource.DetailsAt`). The clan's card popup is the example.
 
 ### Scenes: people, things and the F key
