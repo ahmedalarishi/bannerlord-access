@@ -24,7 +24,8 @@ namespace BannerlordAccess.Narration
             Func<int, int>? focusIndexAfterRebuild = null,
             Func<int, string?>? popupOutcomeAt = null,
             Func<int, string?>? detailsAt = null,
-            Func<int, RowMarks>? marksAt = null)
+            Func<int, RowMarks>? marksAt = null,
+            Action? leave = null)
         {
             Count = count;
             TextAt = textAt;
@@ -42,6 +43,7 @@ namespace BannerlordAccess.Narration
             PopupOutcomeAt = popupOutcomeAt;
             DetailsAt = detailsAt;
             MarksAt = marksAt;
+            Leave = leave;
         }
 
         public Func<int> Count { get; }
@@ -134,5 +136,12 @@ namespace BannerlordAccess.Narration
         /// Null when the list has plain rows only.
         /// </summary>
         public Func<int, RowMarks>? MarksAt { get; }
+
+        /// <summary>
+        /// What the list lets go of once the player's focus has left it (round 118): the
+        /// settlement panel closes the party popup it opened, since the game holds its time
+        /// still while that popup is open. Null when the list holds nothing open.
+        /// </summary>
+        public Action? Leave { get; }
     }
 }

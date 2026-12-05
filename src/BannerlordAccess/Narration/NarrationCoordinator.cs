@@ -312,7 +312,39 @@ namespace BannerlordAccess.Narration
         public void Tick()
         {
             PurgeDeadContexts();
+            LetGoOfTheListLeft();
             AnnounceScreenBackInCharge();
+        }
+
+        /// <summary>The context that had the focus at the last upkeep, for LetGoOfTheListLeft.</summary>
+        private NarrationContext? _focusedAtLastTick;
+
+        /// <summary>
+        /// A list that holds something open in the game lets it go once the focus has left
+        /// it (round 118): the settlement panel's party popup holds the game's time still,
+        /// so Slash back to the menu, or any screen that opens above the panel, closes it.
+        /// A list whose screen is gone is not asked: the game's own teardown closes it.
+        /// </summary>
+        private void LetGoOfTheListLeft()
+        {
+            NarrationContext? focused = Top;
+            if (ReferenceEquals(focused, _focusedAtLastTick))
+            {
+                return;
+            }
+
+            NarrationContext? left = _focusedAtLastTick;
+            _focusedAtLastTick = focused;
+            Action? leave = left?.Source?.Leave;
+            if (leave != null && _contexts.Contains(left!))
+            {
+                _log.Debug($"Focus left '{left!.Descriptor.ScreenName}': its list lets go.");
+                ReflectionAccess.Guard(_log, "list leave", false, () =>
+                {
+                    leave();
+                    return true;
+                });
+            }
         }
 
         /// <summary>
