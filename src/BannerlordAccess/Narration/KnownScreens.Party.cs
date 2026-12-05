@@ -20,7 +20,8 @@ namespace BannerlordAccess.Narration
         /// The party screen's four rosters flattened into one browsable list, each section
         /// announced on its first entry. Space moves one member of the focused stack to
         /// the other side via the row's own ExecuteTransferSingle — the post-battle
-        /// "take prisoners and rescued troops" flow. Rows carry their upgrade targets by
+        /// "take prisoners and rescued troops" flow — where the row shows its transfer
+        /// arrow, and says "No action here." where it does not. Rows carry their upgrade targets by
         /// name and prisoners their real readiness counter (field round 59): the game's
         /// IsRecruitablePrisoner only means "is a prisoner stack" — actual readiness is
         /// IsTroopRecruitable + NumOfRecruitablePrisoners (decompile-verified v1.4.8).
@@ -116,6 +117,17 @@ namespace BannerlordAccess.Narration
                     string name = ReflectionAccess.ReadProperty<string>(row, "Name", log) ?? "troop";
                     ReflectionAccess.InvokeParameterlessMethod(row, "ExecuteTransferSingle", log);
                     log.Debug($"Party transfer: one {name} ({flat[index].Section}).");
+                },
+                // The row's transfer arrow shows only while the game lets the stack move
+                // (IsTroopTransferrable, the PartyTroopTuple prefab, v1.5.7): never on the main
+                // hero's row. Where the screen has no arrow, Space has nothing to press.
+                activationRefusalAt: index =>
+                {
+                    var flat = Flatten();
+                    return index >= 0 && index < flat.Count
+                        && !ReflectionAccess.ReadProperty<bool>(flat[index].Row, "IsTroopTransferrable", log)
+                        ? NoActionHere
+                        : null;
                 },
                 itemAt: index =>
                 {

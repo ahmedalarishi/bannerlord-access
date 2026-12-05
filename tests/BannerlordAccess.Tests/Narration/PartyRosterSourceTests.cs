@@ -47,6 +47,12 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteUpgrade() => Upgraded++;
         }
 
+        /// <summary>
+        /// A row of the party screen, as the game's PartyCharacterVM. Its transfer arrow shows
+        /// only while IsTroopTransferrable is set (the PartyTroopTuple prefab, game version
+        /// 1.5.7): not on the main hero's row.
+        /// </summary>
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyCharacterVM")]
         private sealed class FakePartyRow
         {
             public FakePartyRow(string name, int number)
@@ -69,8 +75,12 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<FakeUpgradeTarget> Upgrades { get; } = new List<FakeUpgradeTarget>();
 
+            public bool IsTroopTransferrable { get; set; } = true;
+
+            [OnlyInTheFake]
             public int Recruited { get; private set; }
 
+            [OnlyInTheFake]
             public int Transferred { get; private set; }
 
             public void ExecuteRecruitTroop()
@@ -180,6 +190,40 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreatePartyRosterSource(screen, _log)!;
 
             Assert.Equal("Your prisoners: Freebooter, 2, none recruitable yet", source.TextAt(0));
+        }
+
+        /// <summary>Space moves one of the focused stack to the other side, through the row's own transfer.</summary>
+        [Fact]
+        public void SpaceTransfersOneOfAStackTheGameLetsMove()
+        {
+            var screen = new FakePartyScreen();
+            var recruits = new FakePartyRow("Imperial Recruit", 21);
+            screen.MainPartyTroops.Add(recruits);
+
+            var source = KnownScreens.CreatePartyRosterSource(screen, _log)!;
+
+            Assert.Null(source.ActivationRefusalAt!(0));
+            source.ActivateAt(0);
+            Assert.Equal(1, recruits.Transferred);
+        }
+
+        /// <summary>
+        /// The screen shows no transfer arrow on a row the game will not move, such as the main
+        /// hero's (round 119: Space there was silent). Space says so, and nothing is run.
+        /// </summary>
+        [Fact]
+        public void SpaceOnARowWithoutATransferArrowSaysNoActionHere()
+        {
+            var screen = new FakePartyScreen();
+            var hero = new FakePartyRow("Main Hero", 1) { IsTroopTransferrable = false };
+            screen.MainPartyTroops.Add(hero);
+            screen.MainPartyTroops.Add(new FakePartyRow("Imperial Recruit", 21));
+
+            var source = KnownScreens.CreatePartyRosterSource(screen, _log)!;
+
+            Assert.Equal("No action here.", source.ActivationRefusalAt!(0));
+            Assert.Null(source.ActivationRefusalAt!(1));
+            Assert.Equal(0, hero.Transferred);
         }
 
         [Fact]

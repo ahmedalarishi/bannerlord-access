@@ -128,6 +128,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **P24.** Clan screen, Right on a workshop. Expect "Manage Workshop" right after its name. After the warehouse rows: "Inputs: Grain, warehouse 12", and the outputs the same way. [117]
 - **P25.** Clan screen, Right on a supporter group. Expect its title first, as in "Influential Supporters (2)". [117]
 - **P26.** Clan screen, a town whose loyalty is low enough for rebellion, or a halted workshop. Expect "warning" after the value, as in "Loyalty: 22 (-1), warning" or "Status: Halted, warning". [117]
+- **P27.** Party screen, Space on your own hero's row. Expect: "No action here." [119]
 
 ## What needs something special first
 

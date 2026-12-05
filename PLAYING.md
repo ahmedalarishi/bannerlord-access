@@ -858,8 +858,10 @@ The party screen (P on the map, and automatically after battles for prisoners an
 rescued troops) reads all four rosters as one list: their troops, their prisoners, your
 troops, your prisoners, each section announced as you reach it. Space moves one member
 of the focused stack to the other side; the game's own modifiers apply, so Shift plus
-Space moves five and Ctrl plus Space moves the whole stack. Enter confirms and closes,
-Escape cancels. The "leave them behind?" confirmation reads itself.
+Space moves five and Ctrl plus Space moves the whole stack. A row the game will not
+move, such as your own hero, shows no transfer arrow, and Space there says "No action
+here." Enter confirms and closes, Escape cancels. The "leave them behind?"
+confirmation reads itself.
 
 Because Ctrl and Shift change what a transfer does on this screen, use U here for the
 upgrade and recruit actions described below rather than Ctrl plus Space; U is free on
