@@ -30,6 +30,10 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q15.** The sweep: Slash as its key; it follows the category the brackets are on; the nearest twelve things; five sounds a second. [111]
 - **Q16.** The path beacon calls a path "on course" within ten degrees of where you head. [108]
 
+## Keys
+
+- **Q56.** Enter on the settlement panel and the encounter panel acts on the row, and the game opens its event log with it. The owner deferred the choice: for now the mod does not overrule the game's own keys, and once the mod is more complete that rule may change where it fits. Space does the panels' actions alone. [119]
+
 ## Sound
 
 - **Q17.** Warning sounds were planned to follow sight: nothing for a foe straight behind. In the recorded fights blows came from behind too. Keep the rule, or warn for those too? [104]

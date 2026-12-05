@@ -71,6 +71,7 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 - Enter refused by the game where the game owns Enter: army management's Done while the army cannot be confirmed, the gift popup with no clan chosen. The game then does nothing, and the mod says nothing. The keys name the reason when the screen opens; saying it at the press would cover a refusal that comes later. [116]
 - The encyclopedia key on an item whose game method opens no page, such as a caravan in the settlement panel, only clicks: the game's method finds no page and does nothing. The key could check that a page opened, as it already does where it follows a link, and say "No encyclopedia entry here." otherwise. [117]
 - Space on a person in the settlement panel whose conversation the game refuses: the popup shows the button disabled, with the game's reason on it, and the mod closes the popup again and says nothing. It could say that reason. [117]
+- The inventory: an item that cannot be traded, such as a quest's banner piece, reads "disabled" with no reason. A disabled row says the game's own reason; find what the game shows for it. [119]
 - Blood feud notifications. [88]
 - Lists that change while they are open, spoken as they change. [2026-07-15]
 - Selectors for a captain and for a party's behavior on screens that show them, as an old note has it. Check first what game version 1.5.7 still shows. [39]

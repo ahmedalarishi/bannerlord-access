@@ -22,4 +22,17 @@ Given in the assistant's words, as always, under the owner's own numbers.
 
 ## Progress
 
-1. The record: opened. The log of the owner's session is read next.
+1. The record: opened.
+2. The log of the owner's session, read against each note: the build of round 118's end, one session, with no warning or error.
+   Note 1: the saved games read as A6 expects, each campaign by its heading and each save with its hero. A6 leaves the list.
+   Note 2: the clan screen showed P22 whole, P5, the order of P20's income part, and P21 on the player's own party. P21's switches, wage and Change leader wait for a second party. On the party screen, Space on the main hero's row was silent: the game shows no transfer arrow there.
+   Note 3: no lord's party was in the town that day, only the garrison, the militia and the player's own party, so T5's actions could not be tried. The garrison's and the militia's popups stopped on their last line, and Left and Close came back with the time lock released. Two faults showed: the popup's lines said "Food : 0", and Enter on the popup's Close row closed it while the game opened its event log.
+   Note 4: X11 is confirmed by the owner. The dialog is read, and the arrows with Enter answer it. The question comes only after the game was ended by force; two check starts in a row on the development machine left the game clean.
+   Note 5: P16's "succeeded" and "failed" are confirmed by the owner, and the log shows a task with its progress.
+   Note 6: the log shows B8 whole, and B2's controls. Note 6.1 is the owner's verdict on Right and Left. Before round 117, How to Play was one row whose Space read every page at once; it never had a row for each page.
+   Note 7: the log shows P14, P18 but for Space on Reset, and P19 but for Hair. Note 7.1, read from the game's code (v1.5.7): Change Clothing only shows the figure dressed or undressed, in the hero's own equipment. It offers no clothes to choose.
+   Note 8: after Space let time flow, the map said "It cannot be paused right now", and the next Space paused it. The log also shows M8, T2, and parts of T3, P7 and P15.
+   Seen and left alone: the sound output opened once in 3006 ms, the second such opening on the watched list. An inventory item that cannot be traded reads "disabled" with no reason; it is in the backlog. After G to a town at its gate, "press Space to start" came just before the town's menu opened, and Space there then said "Nothing focused". Twice the game showed its loading screen while the appearance screen was open and then opened that screen anew, each time after the voice row was used; the mod read it again each time.
+3. The questions, put with the question dialog. Q56, Enter on the settlement panel and the encounter panel: deferred by the owner, now on the open questions. Q57 and Q58, how the safe mode question is answered and how often it comes: answered, under note 4.
+4. The changes, each a test first, then the code: the popup's lines read "Food: 0" (dfb7c2e); Space on a party row without a transfer arrow says "No action here." (a786b5c); the map no longer says that time cannot be paused, nor refuses travel while time flows (ada551b); How to Play lists its pages as rows read with Up and Down (478f346).
+5. The documents of the report: the field tests, the manual, the open questions and the backlog.

@@ -20,5 +20,4 @@ The second part of `docs/FIELD-TESTS.md`: the items that wait for something a si
 - **X8.** A published release: the setup program downloaded alone, "Install or repair the mod", "Check for updates". If an antivirus holds a file, it says "The download was interrupted. Trying again." [95]
 - **X9.** Your own Steam: the setup program's button that makes Steam's Play start the game with the mod. [80]
 - **X10.** A travel event on the map: while it is up, press N. Expect: if the encyclopedia opens over it, the encyclopedia has the keys, and the event has them again when it closes. [88]
-- **X11.** If the game ever shuts down unexpectedly: at its next start it asks about safe mode, in a Windows dialog named "Safe Mode". To tell me: is the dialog read to you, and does N answer it. The manual's troubleshooting section says so without that having been tried with a screen reader. [113]
 - **X12.** A garrison of your own, while the game locks your actions, as while you are a prisoner: the clan screen, the garrison's panel. Expect the "Auto Recruitment" row to say "disabled" with the game's reason. On "Current Limit", Left and Right say the reason and the limit stays. [116]
