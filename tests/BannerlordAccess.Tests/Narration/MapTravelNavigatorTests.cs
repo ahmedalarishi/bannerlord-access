@@ -181,14 +181,7 @@ namespace BannerlordAccess.Tests.Narration
             _provider.PointVerdict = PointTravelVerdict.Unavailable;
             Assert.False(navigator.TravelToPoint(0f, 20f));
             Assert.Equal("Travel unavailable.", _reader.Announced.Last().Text);
-
-            _provider.PointVerdict = PointTravelVerdict.Accepted;
-            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: false, isTimeLocked: false, isMovementForced: true);
-            Assert.False(navigator.TravelToPoint(0f, 20f));
-            Assert.Equal(
-                "Your party is not under your control right now. Try again when it moves freely.",
-                _reader.Announced.Last().Text);
-            Assert.Equal(3, _provider.PointTravelRequests.Count); // the forced case never reaches the game
+            Assert.Equal(3, _provider.PointTravelRequests.Count);
         }
 
         [Fact]
@@ -210,33 +203,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Travel unavailable.", _reader.Announced.Last().Text);
         }
 
-        [Fact]
-        public void TravelDuringForcedMovementTellsTheTruth()
+        /// <summary>
+        /// The game's Unstoppable modes only keep time running while the party stands still
+        /// (Campaign.TickMapTime, read from the game's code, v1.5.7), and the game's Space
+        /// pauses them (MapScreen). The party stays the player's: G travels, and the time state
+        /// says only that time flows. Round 119: after Space let time flow, the map said time
+        /// could not be paused, and the next Space paused it.
+        /// </summary>
+        [Theory]
+        [InlineData("UnstoppablePlay")]
+        [InlineData("UnstoppableFastForward")]
+        [InlineData("StoppablePlay")]
+        [InlineData("StoppableFastForward")]
+        public void WhileTimeFlows_GTravels_AndTheTimeStateSaysOnlyThatTimeFlows(string timeMode)
         {
-            // Post-battle escape: the game accepts move commands and overrides them every
-            // tick. Claiming "Traveling to X" would be a lie.
             AddTowns();
-            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: false, isTimeLocked: false,
-                isMovementForced: true);
+            _provider.Party = CampaignStatusComposer.PartyStateOf(0f, 0f, 10f, timeMode, isTimeLocked: false);
             var navigator = CreateNavigator();
             navigator.CycleNext();
 
             navigator.TravelToSelected();
+            Assert.Equal("Traveling to Poros, about 2 hours away.", _reader.Announced.Last().Text);
+            Assert.True(navigator.TravelToPoint(0f, 20f));
+            Assert.Equal("Traveling there, about 2 hours away.", _reader.Announced.Last().Text);
 
-            Assert.Equal(
-                "Your party is not under your control right now. Try again when it moves freely.",
-                _reader.Announced.Last().Text);
-        }
-
-        [Fact]
-        public void TimeStateDuringForcedMovementSaysCannotPause()
-        {
-            _provider.Party = new MapPartyState(0f, 0f, 10f, isTimePaused: false, isTimeLocked: false,
-                isMovementForced: true);
-            CreateNavigator().AnnounceTimeState();
-
-            Assert.Equal(
-                "Time flowing. It cannot be paused right now.", _reader.Announced.Last().Text);
+            navigator.AnnounceTimeState();
+            Assert.Equal("Time flowing.", _reader.Announced.Last().Text);
         }
 
         [Fact]

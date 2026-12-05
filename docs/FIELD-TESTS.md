@@ -36,6 +36,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **M9.** Dismiss a story notice with Enter. Expect: the event log does not open by itself afterwards. Log: no "Overlay session opened: 'Event log'" line right after the notice is dismissed. [96]
 - **M10.** An encounter on the map. Expect its menu to start straight with its description, without the word "Menu". [94]
 - **M11.** A tutorial hint that was spoken once. Expect: it is not repeated after you open and close another screen. Log: "Overlay 'Hint' stayed quiet" marks each repeat that was held back. [89]
+- **M12.** Space to pause, then Space again. Expect "Paused.", then "Time flowing." with nothing after it. G then travels. [119]
 
 ## A town or village menu
 

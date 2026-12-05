@@ -36,13 +36,16 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
-        /// The Unstoppable modes mean the game is driving the party (post-battle escape,
-        /// army movement): time cannot be paused and player move commands are overridden
-        /// every tick — field-diagnosed from the frozen-party logs.
+        /// The main party's state on the map, from the game's raw values. A running time mode
+        /// says nothing about who moves the party: the Unstoppable modes only keep time running
+        /// while the party stands still (Campaign.TickMapTime, read from the game's code, v1.5.7),
+        /// and the game's Space pauses them. A party in another lord's army is held in the army's
+        /// menu (DefaultEncounterGameMenuModel), where the map's keys are quiet.
         /// </summary>
-        public static bool IsForcedTimeMode(string modeName)
+        public static Abstractions.MapPartyState PartyStateOf(
+            float x, float y, float speedPerHour, string timeModeName, bool isTimeLocked)
         {
-            return modeName.StartsWith("Unstoppable", StringComparison.Ordinal);
+            return new Abstractions.MapPartyState(x, y, speedPerHour, IsPausedMode(timeModeName), isTimeLocked);
         }
 
         public static string ComposeDateTime(int dayOfSeason, string season, int year, string? timeState)

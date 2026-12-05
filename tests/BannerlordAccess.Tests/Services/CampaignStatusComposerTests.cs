@@ -123,17 +123,19 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(expected, CampaignStatusComposer.IsPausedMode(modeName));
         }
 
+        /// <summary>The party's state on the map keeps the game's position, speed and lock, and is paused only in a true stop.</summary>
         [Theory]
-        [InlineData("UnstoppablePlay", true)]
-        [InlineData("UnstoppableFastForward", true)]
-        [InlineData("UnstoppableFastForwardForPartyWaitTime", true)]
-        [InlineData("StoppablePlay", false)]
-        [InlineData("Stop", false)]
-        public void ForcedPredicateMatchesUnstoppableModes(string modeName, bool expected)
+        [InlineData("Stop", false, true)]
+        [InlineData("FastForwardStop", true, true)]
+        [InlineData("StoppablePlay", false, false)]
+        [InlineData("UnstoppableFastForward", true, false)]
+        public void ThePartysStateIsPausedOnlyInATrueStop(string modeName, bool locked, bool paused)
         {
-            // The Unstoppable modes are the game driving the party (post-battle escape,
-            // army movement): time cannot be paused and move commands are overridden.
-            Assert.Equal(expected, CampaignStatusComposer.IsForcedTimeMode(modeName));
+            var state = CampaignStatusComposer.PartyStateOf(3f, 4f, 5.5f, modeName, locked);
+
+            Assert.Equal((3f, 4f, 5.5f), (state.X, state.Y, state.SpeedPerHour));
+            Assert.Equal(paused, state.IsTimePaused);
+            Assert.Equal(locked, state.IsTimeLocked);
         }
     }
 }

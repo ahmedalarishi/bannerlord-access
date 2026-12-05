@@ -64,16 +64,6 @@ namespace BannerlordAccess.Narration
             }
 
             MapDestination destination = destinations[index];
-            if (party.IsMovementForced)
-            {
-                // Post-battle escape or army movement: the game overrides move commands
-                // every tick — claiming "Traveling to X" would be a lie.
-                _screenReader.Announce(
-                    "Your party is not under your control right now. Try again when it moves freely.",
-                    AnnouncementPriority.Interrupt);
-                return;
-            }
-
             bool accepted;
             try
             {
@@ -102,9 +92,9 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// Travel to a point on the map — the keyboard's map click (round 85): the same
-        /// honesty rules as G (forced movement, the game's own refusals), then
-        /// "Traveling there" with the travel time. Returns true when the game took it.
+        /// Travel to a point on the map — the keyboard's map click (round 85): the game's own
+        /// refusals, as for G, then "Traveling there" with the travel time. Returns true when
+        /// the game took it.
         /// </summary>
         public bool TravelToPoint(float x, float y)
         {
@@ -116,14 +106,6 @@ namespace BannerlordAccess.Narration
             }
 
             MapPartyState party = partyState.Value;
-            if (party.IsMovementForced)
-            {
-                _screenReader.Announce(
-                    "Your party is not under your control right now. Try again when it moves freely.",
-                    AnnouncementPriority.Interrupt);
-                return false;
-            }
-
             PointTravelVerdict verdict;
             try
             {
@@ -177,16 +159,16 @@ namespace BannerlordAccess.Narration
             return collected;
         }
 
-        /// <summary>
-        /// Feedback for the game's own time keys (Space, 1-3): the resulting state, read
-        /// a tick after the press — and the honest reason when the game refuses changes.
-        /// </summary>
         /// <summary>A leaked portrait time lock was healed through the game's own close event.</summary>
         public void AnnounceStuckLockCleared()
         {
             _screenReader.Announce("Cleared a stuck game popup.", AnnouncementPriority.Interrupt);
         }
 
+        /// <summary>
+        /// Feedback for the game's own time keys (Space, 1-3): the resulting state, read
+        /// a tick after the press, and the honest reason when the game refuses changes.
+        /// </summary>
         public void AnnounceTimeState()
         {
             MapPartyState? partyState = ReadPartySafely();
@@ -196,20 +178,9 @@ namespace BannerlordAccess.Narration
             }
 
             MapPartyState party = partyState.Value;
-            string text;
-            if (party.IsTimeLocked)
-            {
-                text = "Time is locked by the game.";
-            }
-            else if (party.IsMovementForced)
-            {
-                text = "Time flowing. It cannot be paused right now.";
-            }
-            else
-            {
-                text = party.IsTimePaused ? "Paused." : "Time flowing.";
-            }
-
+            string text = party.IsTimeLocked
+                ? "Time is locked by the game."
+                : party.IsTimePaused ? "Paused." : "Time flowing.";
             _screenReader.Announce(text, AnnouncementPriority.Interrupt);
         }
 
