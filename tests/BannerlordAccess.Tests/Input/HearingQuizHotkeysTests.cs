@@ -8,9 +8,10 @@ using Xunit;
 namespace BannerlordAccess.Tests.Input
 {
     /// <summary>
-    /// The hearing quiz's keys through the input seam (round 106): Ctrl plus F11 opens
-    /// and closes it; while it is open the numpad's digits go to it, and Escape closes
-    /// it. The arrows, Space and Enter are the screen keys' business, not this table's.
+    /// The hearing quiz's keys through the input seam (round 106): Ctrl plus Shift plus
+    /// F11 opens and closes it since round 120, the owner's choice; while it is open the
+    /// numpad's digits go to it, and Escape closes it. The arrows, Space and Enter are
+    /// the screen keys' business, not this table's.
     /// </summary>
     public class HearingQuizHotkeysTests
     {
@@ -37,10 +38,19 @@ namespace BannerlordAccess.Tests.Input
             _keys.Tick();
         }
 
-        [Fact]
-        public void ShiftPlusF11_OpensTheQuiz_AndClosesItAgain()
+        private void Open()
         {
-            _input.Hold(Key.LeftShift);
+            _input.Hold(Key.LeftControl, Key.LeftShift);
+            Tap(Key.F11);
+            _input.ReleaseAll();
+        }
+
+        [Theory]
+        [InlineData(Key.LeftControl, Key.LeftShift)]
+        [InlineData(Key.RightControl, Key.RightShift)]
+        public void ControlShiftF11_OpensTheQuiz_AndClosesItAgain(Key control, Key shift)
+        {
+            _input.Hold(control, shift);
             Tap(Key.F11);
             Assert.True(_quiz.IsOpen);
 
@@ -57,24 +67,29 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
-        public void ControlPlusF11_IsTheOptionsScreensKeyNow_AndNotTheQuizs()
+        public void ShiftPlusF11_NoLongerOpensTheQuiz()
         {
-            // Round 111: the user moved the options screen to Ctrl plus F11; the quiz went to Shift plus F11.
+            // Round 120: the owner moved the quiz from Shift plus F11, its key since round 111.
+            _input.Hold(Key.LeftShift);
+            Tap(Key.F11);
+
+            Assert.False(_quiz.IsOpen);
+            Assert.Empty(_speech.Announced);
+        }
+
+        [Fact]
+        public void ControlPlusF11_IsTheOptionsScreensKey_AndNotTheQuizs()
+        {
             _input.Hold(Key.LeftControl);
             Tap(Key.F11);
-            Assert.False(_quiz.IsOpen);
 
-            _input.Hold(Key.LeftShift); // both held: nobody's key
-            Tap(Key.F11);
             Assert.False(_quiz.IsOpen);
         }
 
         [Fact]
         public void WhileOpen_TheNumpadGoesToTheQuiz()
         {
-            _input.Hold(Key.LeftShift);
-            Tap(Key.F11);
-            _input.ReleaseAll();
+            Open();
 
             Tap(Key.Numpad6); // right
             Assert.Single(_device.Played);
@@ -97,9 +112,7 @@ namespace BannerlordAccess.Tests.Input
         [Fact]
         public void EscapeClosesAnOpenQuiz()
         {
-            _input.Hold(Key.LeftShift);
-            Tap(Key.F11);
-            _input.ReleaseAll();
+            Open();
 
             Tap(Key.Escape);
 

@@ -57,7 +57,8 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - M snaps onto the path, Comma faces the target, Period repeats the directions. [47]
 - Right arrow means "open a submenu". It is never used to step through things inside a text. [98]
 - Equals tracks the chosen target. Shift plus Backspace was refused: Backspace is the game's order key in battles. [109, 110]
-- The options screen is on Ctrl plus F11, the hearing quiz on Shift plus F11, the sound check on F11. [111]
+- The options screen is on Ctrl plus F11, the sound check on F11. [111]
+- The hearing quiz is on Ctrl plus Shift plus F11, the owner's choice; Shift plus F11, its key since round 111, does nothing. [120]
 
 ## Wording and what is spoken
 

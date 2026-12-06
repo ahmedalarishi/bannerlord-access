@@ -40,11 +40,24 @@ namespace BannerlordAccess.Tests.Input
         [Theory]
         [InlineData(Key.LeftShift)]
         [InlineData(Key.RightShift)]
-        public void With_Shift_held_F11_is_the_hearing_quizs_key_and_not_the_sound_checks(Key shift)
+        public void With_Shift_held_F11_is_not_the_sound_checks(Key shift)
         {
-            // Round 110: Shift plus F11 opens the mod's options.
+            // Round 120: Shift plus F11 belongs to nothing since the hearing quiz moved to
+            // Ctrl plus Shift plus F11; the sound check stays on F11 alone.
             SoundCheckHotkeys keys = Create();
             _input.Hold(shift);
+
+            _input.Press(Key.F11);
+            keys.Tick();
+
+            Assert.Equal(0, _runs);
+        }
+
+        [Fact]
+        public void With_Control_and_Shift_held_F11_is_the_hearing_quizs_key_and_not_the_sound_checks()
+        {
+            SoundCheckHotkeys keys = Create();
+            _input.Hold(Key.LeftControl, Key.LeftShift);
 
             _input.Press(Key.F11);
             keys.Tick();

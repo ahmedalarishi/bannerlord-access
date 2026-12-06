@@ -6,8 +6,8 @@ namespace BannerlordAccess.Input
     /// <summary>
     /// The options screen's keys. Ctrl plus F11 opens and closes it: the user's choice
     /// in round 111 (it was Shift plus F11 in round 110). F11 alone is the sound check
-    /// and Shift plus F11 the hearing quiz; the game binds F11 for multiplayer polls
-    /// only, and its keys take no notice of Shift or Ctrl.
+    /// and Ctrl plus Shift plus F11 the hearing quiz; the game binds F11 for multiplayer
+    /// polls only, and its keys take no notice of Shift or Ctrl.
     ///
     /// Escape closes it too. Both keys close it as the key comes UP. While the screen is
     /// open the game has no keys. If the screen closed as a key went down, the game would

@@ -140,8 +140,8 @@ namespace BannerlordAccess.Tests.Narration
         public void F11AloneOrWithShiftDoesNotOpenIt()
         {
             Press(Key.F11);                                  // the sound check
-            Press(Key.F11, Key.LeftShift);                   // the hearing quiz
-            Press(Key.F11, Key.LeftControl, Key.LeftShift);  // nobody's
+            Press(Key.F11, Key.LeftShift);                   // nothing since round 120
+            Press(Key.F11, Key.LeftControl, Key.LeftShift);  // the hearing quiz
 
             Assert.False(_screen.IsOpen);
             Assert.Equal(0, _host.Taken);

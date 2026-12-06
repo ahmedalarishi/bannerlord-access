@@ -1347,9 +1347,9 @@ The quiz finds out whether the cue sounds tell you where something is. It is a s
 of the mod at the main menu, the one place where no key belongs to the game. Wear
 headphones, and switch NumLock on.
 
-- **Shift plus F11** at the main menu opens it: "Hearing quiz", then how it works. The
-  same keys, or Escape, close it. Away from the main menu it says "The hearing quiz
-  opens at the main menu."
+- **Ctrl plus Shift plus F11** at the main menu opens it: "Hearing quiz", then how it
+  works. The same keys, or Escape, close it. Away from the main menu it says "The
+  hearing quiz opens at the main menu." Shift plus F11 alone does nothing.
 - **The numpad is a compass.** The key that lies in a direction on the pad stands for
   that direction: 8 ahead, 9 ahead and to the right, 6 right, 3 behind and to the
   right, 2 behind, 1 behind and to the left, 4 left, 7 ahead and to the left.
@@ -1416,7 +1416,7 @@ A short reference. Each key is described in full in the section that deals with 
 
 - F11: the sound check.
 - Ctrl plus F11: the mod's options.
-- Shift plus F11, at the main menu: the hearing quiz.
+- Ctrl plus Shift plus F11, at the main menu: the hearing quiz.
 - Ctrl plus O: reads the objectives and hints that are showing, and in a battle the formation cards.
 
 ### On any menu or screen
@@ -1465,4 +1465,4 @@ A short reference. Each key is described in full in the section that deals with 
 
 - Numpad 8, 9, 6, 3, 2, 1, 4 and 7: where the sound came from, as on a compass with 8 ahead.
 - Numpad 5: plays the sound. Numpad 0: a sound you cannot place.
-- Escape, or Shift plus F11: closes the quiz.
+- Escape, or Ctrl plus Shift plus F11: closes the quiz.
