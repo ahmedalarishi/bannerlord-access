@@ -18,31 +18,22 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **A2.** On the options screen, under Sound, set "Sound rendering" to the mod's own head model. Restart the game and press F11. Expect: "binaural with the mod's own head model". Log: a "Sound rendering:" line at startup names it. [111]
 - **A3.** The hearing quiz again, with the tick or the knock chosen in its Sound row. Optional. [106]
 - **A4.** Sandbox from the main menu opens the campaign start screen. Space on a start, then Enter. On the advanced options: Left and Right, Space on Fast Mode and on the seed, Period on an option and on a group's name, Escape back a stage. [88]
-- **A5.** Type a name with the letter h in it: a save name, a clan name, the encyclopedia search. Expect: the letter echoed, and nothing else spoken. [95]
 - **A7.** A new campaign, at the appearance stage of character creation. Expect Body to start with "Gender". Change it to female: Hair then has no "Beard style". [117]
 - **A8.** At the main menu, Ctrl plus Shift plus F11. Expect "Hearing quiz", then how it works; the same keys close it. Shift plus F11 alone says nothing. [120]
 
 ## The campaign map
 
-- **M1.** Pan the camera with W A S D and stop. Expect one short line, such as "Plain, east, about 2 hours away." [85]
-- **M2.** Period on a forest or river point. Expect the terrain's travel penalty and the nearest settlement. [85]
-- **M3.** Period with the camera on your party. Expect the speed breakdown: "Party Speed. Base: ... Total: ...". [85]
-- **M4.** Shift plus G on a panned point. Expect: "Traveling there, about N hours away.", the camera goes back to your party, and the party moves once time runs. [86]
-- **M5.** Shift plus G with the camera on your party. Expect: "Holding position." [86]
 - **M6.** Shift plus G on open sea. Expect: "Cannot travel there." [85]
-- **M7.** PageUp and PageDown, tapped and held. Expect: "Camera height N percent.", "Closest view.", "Farthest view." Zoomed out, W A S D pans faster. [85]
+- **M7.** Hold PageUp until the camera stops: "Closest view." as the key comes up. Then hold PageDown the same way: "Farthest view." Zoomed out, W A S D pans faster. [85]
 - **M9.** Dismiss a story notice with Enter. Expect: the event log does not open by itself afterwards. Log: no "Overlay session opened: 'Event log'" line right after the notice is dismissed. [96]
 - **M10.** An encounter on the map. Expect its menu to start straight with its description, without the word "Menu". [94]
-- **M11.** A tutorial hint that was spoken once. Expect: it is not repeated after you open and close another screen. Log: "Overlay 'Hint' stayed quiet" marks each repeat that was held back. [89]
-- **M12.** Space to pause, then Space again. Expect "Paused.", then "Time flowing." with nothing after it. G then travels. [119]
 
 ## A town or village menu
 
-- **T1.** Walk through the tavern and come back to the town menu. Expect: the menu's title is spoken. [94]
-- **T3.** A town's settlement panel, Slash from the menu. A person with a quest names it, as in "quest available: Army of Poachers". Space on a number: "No action here." Ctrl plus Period on a lord's party: its leader's page. [117]
+- **T1.** From the tavern district's menu, go into the tavern itself and walk, then leave it. Expect: the town menu's title is spoken as you come back. [94]
+- **T3.** A town's settlement panel, Slash from the menu. A person with a quest names it, as in "quest available: Army of Poachers". Space on a number: "No action here." [117]
 - **T4.** A village's settlement panel. Expect its name, then "Militia", then "Hearth" with its number. [117]
 - **T5.** On the panel, Space on a lord's party. Expect its name and lines, then its first action, as in "Derthert's Party. Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". Up reads the lines again; a greyed-out Talk to Party Leader says the game's reason. Leave the popup once by an action, once by Slash and once by Escape. Log: each ends in "Portrait popup closed, open balance 0.", never in "Clearing a stuck portrait time lock". [118]
-- **T6.** On the panel, Space on any party, such as the garrison. Expect its lines as "Food: 0", "Speed: 2.45", "View Distance: 6". Log: no space before a colon in those lines. [119]
 
 ## Walking in a scene
 

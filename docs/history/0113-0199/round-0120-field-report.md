@@ -27,3 +27,16 @@ The owner asks that every note be held against the log and the field tests.
 ## Progress
 
 1. The record: opened. The owner's two logs were set aside before anything started the game.
+2. The log of the owner's session, held against each note: the build of round 119's end, one session, with no warning or error.
+   Note 1: the options screen opened on Ctrl plus F11 three times, and each time it closed and gave the keyboard back. A1 leaves the list, confirmed by the owner; its other half named the hearing quiz's key, which note 2 moved.
+   Note 3: the encyclopedia's search echoed each letter typed, h first, and said nothing else. A5 leaves, confirmed by the owner.
+   Notes 4 to 9: the log shows M1, a short line each time the camera stopped; M2, a forest's penalty and the nearest settlement; M3, the party's speed breakdown; M4, "Traveling there"; M5, "Holding position."; and of M7 only "Camera height N percent." at each press. M1 to M5 leave. M7 keeps the two ends of the zoom and the faster pan.
+   Note 10: the Overburdened hint was spoken once, and its two repeats were held back, each with a "stayed quiet" line. M11 leaves. The encyclopedia's search hint was spoken at both openings of the encyclopedia, because the Overburdened hint came in between: as round 89 built it, a hint is held back only when it is the one last spoken.
+   Note 11: Space said "Time flowing." and "Paused." in turn, and G travelled while time flowed. M12 leaves.
+   Note 12: from the tavern district's menu, "Back to town center" spoke the town menu's title. T1 is about the tavern itself, the scene, which this session did not enter. T1 stays, worded more clearly.
+   Note 13: the militia's popup read "Food: 0", "Speed: 1.00" and "View Distance: 6", and the player's own party's "Food: 147.13", with no space before a colon. T6 leaves.
+   Also shown: Ctrl plus Period on the player's own party on the panel opened its leader's page. That part leaves T3.
+   Seen and left alone: after Close in a party's popup, the log's "Activated" line names no row, since that line holds what the action said, and Close says nothing itself. The 11 slow key presses: loading a save, 1369.5 ms; opening the saved games, 129.3 ms; Ctrl plus Period to the encyclopedia, 64.4 ms; Period on the map, 45.8 ms; the other seven between 8.0 and 14.1 ms.
+3. The question, put with the question dialog. Note 2's sounds screen is the hearing quiz: it moves from Shift plus F11 to Ctrl plus Shift plus F11, still at the main menu only, and Shift plus F11 does nothing.
+4. The change, the tests first: the hearing quiz on Ctrl plus Shift plus F11 (fc85874), with the manual, the decisions, and A8 for the game.
+5. The field tests follow the report: A5, M1 to M5, M11, M12 and T6 leave; M7 and T3 are narrowed; T1 is worded more clearly.
