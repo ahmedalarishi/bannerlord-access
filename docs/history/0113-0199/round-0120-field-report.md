@@ -1,6 +1,6 @@
 # Round 120: the owner's report on round 119's build
 
-Started 2026-12-06. State: in progress.
+Started and finished 2026-12-06. State: finished.
 
 The owner played with the build of round 119's end and sent notes on what worked. This round holds each note against the log of that session and against the field-test list, and makes the one change the notes ask for.
 
@@ -40,3 +40,5 @@ The owner asks that every note be held against the log and the field tests.
 3. The question, put with the question dialog. Note 2's sounds screen is the hearing quiz: it moves from Shift plus F11 to Ctrl plus Shift plus F11, still at the main menu only, and Shift plus F11 does nothing.
 4. The change, the tests first: the hearing quiz on Ctrl plus Shift plus F11 (fc85874), with the manual, the decisions, and A8 for the game.
 5. The field tests follow the report: A5, M1 to M5, M11, M12 and T6 leave; M7 and T3 are narrowed; T1 is worded more clearly.
+6. The round's end: 5 of 5 breaks in a scratch clone were caught, each by the tests named for it. The whole suite of 2837 tests passed, and each commit was built and tested by itself. The build was deployed, and its check start reached the main menu with no warning in the log.
+   Nothing chosen while building waits for the owner. What the round changed waits for the game: A8.
