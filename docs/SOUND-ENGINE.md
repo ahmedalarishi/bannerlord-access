@@ -26,7 +26,16 @@ The numbers are in `Audio/CueCoding.cs`: a glide of 7 semitones; five steps of d
 
 ## The cue sounds
 
-In `Audio/CueSounds.cs`: the ping (bright, bell-like), the knock (low and dry), the tick (one plain tone, soft and short). The tick has two limits: behind it is only quieter, and at the side it is the hardest to place. [105, 106]
+Their recipes, with the reasons, are in `Audio/CueSounds.cs`. What each is for, until the player chooses another:
+
+- **The ping**: bright, bell-like. In a sweep, whatever is no person.
+- **The knock**: low and dry. The path beacon, for what is behind.
+- **The tick**: one plain tone, soft and short. The path beacon, ahead and to the sides. It has two limits: behind it is only quieter, and at the side it is the hardest to place. [105, 106]
+- **The coo**: a soft "woo" that swells and opens. In a sweep, someone on no side. It is heard the most, so it is the softest. [121]
+- **The chime**: a small chord, a note with its third and its octave. In a sweep, someone on the player's side. [121]
+- **The growl**: short, low and rough. In a sweep, an enemy. It says who is there and is no alarm: the warnings of step 5 need a sound of their own. [121]
+
+Two limits on every new sound. It may not move in pitch to have a character, since a glide says above or below. And roughness is the enemy's sign alone: a buzz in the neutral sound would blur the two. [121]
 
 ## Rules for every sound system
 
@@ -40,15 +49,19 @@ A listening test for the owner is one question for each file, with the values sp
 - **1b. Cues, codes, placement, auditions without the game.** Done; every code was confirmed by ear. [102, 103]
 - **1c. The hearing quiz.** Its first form is done: eight directions on the numpad, practice, a scored round. The hard pair is a side against the diagonal ahead of it. Still to come: height and distance; the two headphone renderings scored side by side; a moving task in a scene; speech against a crowd of sounds. [106, 107]
 - **2. The path beacon.** Done and confirmed in the field. A tick where the next stretch of the path leads, the knock behind; it leads to the tracked target only. [108, 109]
-- **3. What is around you, and the director.** Begun. The sweep on Slash and the director are built and await the field. Still to come: pulses (things that sound by themselves, each on its own clock); battles recorded to a file and replayed in tests; a sound of its own for each kind of thing; the quiz and the options screen's preview asking the director. [111]
-- **4. What is in the way.** Not started. A person in the way, something solid with its distance, a person on the next stretch of the path, and the test for being stuck. [94]
+- **3. What is around you, and the director.** In progress. [111, 121]
+  - Confirmed in the field: the sweep, and the beacon that rests while it plays.
+  - Built, and awaiting the ear and the field: Slash for everything and Shift plus Slash for enemies, a sound for each kind of person, the beacon going on during a sweep as an option.
+  - Still to come: pulses (things that sound by themselves, each on its own clock); battles recorded to a file and replayed in tests; a sound for each kind of thing that is no person; the quiz and the options screen's preview asking the director.
+- **4. What is in the way.** Not built. The research is done and awaits the owner's word: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. A person in the way, something solid with its distance, a person on the next stretch of the path, and the test for being stuck. [94, 121]
 - **5. Combat.** Not started. Warnings for attacks meant for the player. The gate is the attacker's own target, asked of the game as the wind-up begins, with a wait of about 30 milliseconds. About one second passes from wind-up to blow. [105]
 - **6. A sounds screen.** The options screen already holds the first rows. [110, 111]
 
 ## What listening and the fights found
 
 - Left and right, all eight directions, height by the glide, the far end, two sounds apart: all read. [103]
-- Ahead and behind can be told apart. Far against behind can be told, though not easily. [105, 107]
+- Ahead and behind can be told apart. Far against behind can be told, though not easily: in a sweep, a far thing at a front corner sounds a little like one at a back corner. [105, 107, 121]
+- A sweep can be read: each thing's place, ahead against behind, near against far. Five sounds a second are not too fast. [121]
 - The front diagonals against the sides are the hard pair. Through the library's ear data the level difference for a few tones shrinks toward the side, as a real head does it; the head model keeps both signs growing. [103, 104]
 - Walking and riding by the beacon alone work. [109]
 - In the fights blows came from behind too, where "warnings follow sight" gives none. The rule stands until the owner says otherwise. [104]
@@ -61,7 +74,7 @@ Seven voices at once peak at 0.75 of full scale in the binaural rendering. A den
 
 ## Where the code is
 
-- `Audio/`: `CueSpec`, `CueSynth`, `Loudness`, `CueCoding`, `Placement`, `CueVersions`, `CueSounds`, `CueBank`, `CuePlayer` for the sounds; `HeadModel`, `EarDataFile`, `SoundRendering`, `LibrarySettings`, `LibraryLog` for the rendering; `SoundWatchdog`, `DeviceOpening`, `SoundCheck` for the device; `SoundDirector`, `ListenerSpace` for the stage; `PathBeacon`, `SweepPlan`, `SurroundSweep`, `HearingQuiz`, `QuizScore` for the systems.
+- `Audio/`: `CueSpec`, `CueSynth`, `Loudness`, `CueCoding`, `Placement`, `CueVersions`, `CueSounds`, `CueBank`, `CuePlayer` for the sounds; `HeadModel`, `EarDataFile`, `SoundRendering`, `LibrarySettings`, `LibraryLog` for the rendering; `SoundWatchdog`, `DeviceOpening`, `SoundCheck` for the device; `SoundDirector`, `ListenerSpace` for the stage; `PathBeacon`, `SweepKind`, `SweepPlan`, `SurroundSweep`, `HearingQuiz`, `QuizScore` for the systems.
 - `Abstractions/IAudioDevice.cs` with `Abstractions/Adapters/OpenAlDevice.cs`: the seam and the library.
 - Beside the mod's log, in its `Logs` folder: `OpenALSoft.log`, the library's own account of its start, and `BannerlordAccess.OpenALSoft.ini`, the settings the mod pins for it. [102]
 - In the tests: `SoundScene`, `Auditions`, `BeaconScript` and `StageScript` play the real systems into scenes, which are measured and can be written as sound files with `tools\render-auditions.ps1`.

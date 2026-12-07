@@ -16,13 +16,13 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 
 - Pulses: things of a kind that sound by themselves, each on its own clock, faster when nearer. With them the director needs a budget of voices. [111]
 - Battles recorded to a file while a fight goes on, and replayed in the tests and as listening tests. [100]
-- A sound of its own for each kind of thing, for a sweep of everything at once. [111]
+- A sound of its own for each kind of thing that is no person: a door, a seat, an item, a horse. Today they share the ping. [111, 121]
 - The hearing quiz's later forms: height and distance; the two headphone renderings scored side by side; turning to face a hidden sound; speech against a crowd of sounds. [106]
-- What is in the way: a person, something solid with its distance, a person on the next stretch of the path, the test for being stuck. [94]
+- What is in the way: a person, something solid with its distance, a person on the next stretch of the path, the test for being stuck. The research is done: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. It awaits the owner's word, Q59. [94, 121]
 - Warnings for attacks, gated by the attacker's own target. [105]
 - A script that turns the attack timing log into numbers: how long a wind-up lasts, whom each attacker was after. The earlier ones were written for one session and are gone. [105]
 - Switching the rendering while the game runs. [111]
-- Cue sounds that differ in more than pitch: the synthesizer has no noise, no inharmonic tones and no tremolo. [103]
+- Noise in a cue sound, such as a hiss or a breath: the synthesizer has none. Since round 121 a cue can swell, open, be rough or be a chord. [103, 121]
 - The library's cheaper binaural modes for crowds, not tried yet. [102]
 - More measures that stand in for hearing: which directions would be confused; how much a crowd of cues covers speech. [103]
 
@@ -44,6 +44,9 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 - Battle sites and wreckages as a travel category. [88]
 - Typing the world seed on the campaign start screen. [88]
 - Ferry and mooring menus: generic menu narration should cover them; confirm when met. [88]
+- A quest's party that the player's party does not see is offered under Quest targets, and the game drops the order to engage it. G should say so, or the row should. Read from the game's code, v1.5.7. [121]
+- At a town's own gate the bracket line still gives a direction and "less than an hour away". It could say that you are there. [121]
+- Each bracket press on the map reads the quest notes of every settlement again. The first press of one session took 474 milliseconds; what share of it those reads have is not measured. [121]
 
 ## Scenes
 

@@ -372,7 +372,7 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
   came from a listener's asks (round 105): an approach with the meters spoken before
   each stretch, so the pitch can be judged against a number, and the ping against the
   sound check's tick used as a cue.
-- The last two scenes are the path beacon (round 108): how it sounds on course, a
+- Two scenes are the path beacon (round 108): how it sounds on course, a
   little and far to each side, and behind, each with its meaning said first, and a
   walk with a bend in it. They are not written sound by
   sound: `BeaconScript.cs` plays the game's frames to the real `PathBeacon`, sixty a
@@ -387,6 +387,11 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
   laid in as a spoken label at the moment the screen reader would say it. Some of
   these scenes play a sweep the listener is not told about first, and say what it
   was afterwards: a listener can check their own hearing with no one else in the room.
+- Four more are the sounds of people (round 121): which is which, near and far; each
+  ahead and behind; three sweeps of a town square; and a sweep while the path beacon
+  goes on, which is an option. A sound that comes without a word has a number, so a
+  listener can name the ones they missed. The tests take each of them as it reaches the
+  ears, and it has to be closest to the sound the answer names.
 - A spoken label has to fit the quiet slot the scene keeps for it, or the file is
   refused. A long introduction is several short labels in a row: each gets its own
   slot.
@@ -394,7 +399,7 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
   listener who is not told which rendering is which: the file says only "Way one." and
   "Way two.", and `which is which.txt` beside it has the answer for afterwards. The
   first one sets "ahead and to the right" against "right", the pair that is the
-  hardest.
+  hardest. The second sets two neutral sounds against each other.
 - The files are the very scenes `AuditionTests` measures. The script runs those tests
   and writes the files from the same renderings, so nothing reaches a listener that was
   not first held to its numbers.

@@ -8,10 +8,11 @@ The list is ordered by where you are in the game, so that one sitting in one pla
 
 In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That folder is in the working folder only, never in git: a fresh clone does not have these files.
 
-- **E1.** "1 a sweep, from left to right". [111]
-- **E2.** "2 a sweep, ahead and behind". [111]
-- **E3.** "3 a sweep, near and far". [111]
-- **E4.** "4 a sweep of twelve". [111]
+- **E5.** "1 three sounds for people". [121]
+- **E6.** "2 people ahead and behind". [121]
+- **E7.** "3 three sweeps of a town square". [121]
+- **E8.** "4 the neutral sound, two ways". [121]
+- **E9.** "5 a sweep while the path beacon goes on". [121]
 
 ## Anywhere, and at the main menu
 
@@ -19,7 +20,8 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **A3.** The hearing quiz again, with the tick or the knock chosen in its Sound row. Optional. [106]
 - **A4.** Sandbox from the main menu opens the campaign start screen. Space on a start, then Enter. On the advanced options: Left and Right, Space on Fast Mode and on the seed, Period on an option and on a group's name, Escape back a stage. [88]
 - **A7.** A new campaign, at the appearance stage of character creation. Expect Body to start with "Gender". Change it to female: Hair then has no "Beard style". [117]
-- **A8.** At the main menu, Ctrl plus Shift plus F11. Expect "Hearing quiz", then how it works; the same keys close it. Shift plus F11 alone says nothing. [120]
+- **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
+- **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
 
 ## The campaign map
 
@@ -27,6 +29,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **M7.** Hold PageUp until the camera stops: "Closest view." as the key comes up. Then hold PageDown the same way: "Farthest view." Zoomed out, W A S D pans faster. [85]
 - **M9.** Dismiss a story notice with Enter. Expect: the event log does not open by itself afterwards. Log: no "Overlay session opened: 'Event log'" line right after the notice is dismissed. [96]
 - **M10.** An encounter on the map. Expect its menu to start straight with its description, without the word "Menu". [94]
+- **M11.** At a town's gate on the map with time paused, choose that town and press G. Expect "Already there.", then the town's menu, and nothing about Space. Log: the "Travel command issued" line says `encounterAtOnce=True`. [121]
 
 ## A town or village menu
 
@@ -37,13 +40,11 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 
 ## Walking in a scene
 
-- **S1.** The sweep: press Slash. Expect one ping for each thing of the first category, from left to right, then after a short pause the ones behind you, then a line such as "Points of interest: 5 targets, 2 of them behind you." Switch the category with Shift plus a bracket and sweep again. To tell me: were the sounds where the brackets then said the things are; is five a second too fast; is the pause before the ones behind you clear. [111]
-- **S2.** The sweep with the path beacon on: track a door, then press Slash. Expect: the ticks stop for the sweep and come back when its line is said. Log: no "Path beacon:" line between the "Sweep of" line and the sweep's spoken line. [111]
 - **S3.** On the options screen, under Scenes, set "Arrow turn, one press" to 30 degrees and "Arrow turn, held" to 120. Turn with Left and Right. [111]
 - **S4.** With the head model on (A2), walk with the path beacon. To tell me: is a path a little to one side easier to tell from straight ahead than before. [111]
 - **S5.** Two horses or two chairs side by side, in the Apostrophe list. Expect each to say where it is: "Rouncey, Mount, left, 79 degrees, 1 meter, 1 of 2". [98]
 - **S6.** Walk to a person with M until "Reached", then press F. Expect: the talk starts at once. [98]
-- **S7.** A smith at work. Expect: "smithing". Someone greeting: "greeting someone". [98]
+- **S7.** Someone greeting. Expect: "greeting someone". [98]
 - **S8.** Someone waiting at a spot reads "standing"; someone on the way into a seat "sitting down"; a seat that is not a chair is named, as in "sitting on a log". [95]
 - **S9.** F at a busy person from behind. Expect: "Tavern Keeper is busy, cooking. Come around to face them.", with "busy" said once. [94]
 - **S10.** Look at someone who sits or works and whom you are not facing. Expect ", busy" after the name. In the Apostrophe list: "Tavern Keeper, busy, come around to face them". [92]
@@ -56,6 +57,10 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **S17.** F beside a seat someone sits on. Expect: "The seat is taken." A seat someone is walking to reads ", reserved". [79]
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
+- **S20.** In a town, Slash. Expect everything around you, whatever category the brackets are on: a coo for someone neutral, a chime for a friend, a growl for an enemy, a ping for a door, a seat, an item or a horse. Then a line such as "1 friendly, 8 neutral, 3 things. 12 of 79 targets, 4 of them behind you." To tell me: can you tell the kinds apart there, and is everything at once too much. [121]
+- **S21.** In a peaceful town, Shift plus Slash. Expect: "Hostile: no targets." [121]
+- **S22.** On the options screen, set "Path beacon during a sweep" to on. Then track a door with the beacon on, and press Slash. Expect: the ticks go on through the sweep. [121]
+- **S23.** Step with the brackets through seats that stand close together, as in a tavern. Expect: each press goes one further, and you get past every pair. [121]
 
 ## In a tavern, at the board
 
@@ -79,6 +84,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 ## A fight
 
 - **F1.** The first bracket press in a fight. Expect: it lands on the nearest enemy, under "Hostile". In an arena the spectators are "Neutral" and the fighters "Hostile". An enemy on a horse reads "mounted", one running away "fleeing". [105]
+- **F13.** In a fight or at the arena, Shift plus Slash. Expect growls only, then a line such as "Hostile: 3 targets, 1 of them behind you." [121]
 - **F2.** In a battle, Backspace. Expect: "Orders open", a card for each formation (its number, troops by kind, morale, ammunition, captain), then the order groups with their keys. [111]
 - **F3.** Open an order group. Expect marks for what the selected formations are doing, such as "Charge, active". [111]
 - **F4.** Give an order. Expect it in the game's own line, such as "Infantry, Archers: Charge". [111]
@@ -114,7 +120,6 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **P24.** Clan screen, Right on a workshop. Expect "Manage Workshop" right after its name. After the warehouse rows: "Inputs: Grain, warehouse 12", and the outputs the same way. [117]
 - **P25.** Clan screen, Right on a supporter group. Expect its title first, as in "Influential Supporters (2)". [117]
 - **P26.** Clan screen, a town whose loyalty is low enough for rebellion, or a halted workshop. Expect "warning" after the value, as in "Loyalty: 22 (-1), warning" or "Status: Halted, warning". [117]
-- **P27.** Party screen, Space on your own hero's row. Expect: "No action here." [119]
 
 ## What needs something special first
 
@@ -125,14 +130,14 @@ Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a kingdom, 
 These need no test of their own. They are looked for whenever a log is read.
 
 - Any warning or error line. A clean session has none, and each one names what failed.
-- A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of '...' without sounds: ..." once. [111]
+- A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of ... without sounds: ..." once. [111]
 - "Order executed" spoken twice in a row for one order: the mod's line and the game's would then differ by a letter. [111]
 - A "Path beacon:" line right after a bracket press with no tracking line before it. [109]
 - The sound output taking seconds to open ("opened in N ms" in the thousands). It did twice. [110, 119]
 - A minute of beacon course reads above a millisecond each on a short route, or a single read far above 18 ms. [109]
 - On a horse, a spoken direction and a "Path beacon:" line that disagree by more than a few degrees. [109]
 - A "Slow key press:" line: the mod's work in the frame that key went down took more than 8 milliseconds, there. Each such line is a fact for the open question of a cache of the game's members. [115]
-- A gap of a quarter second between two log lines of one key press. Seen once; if it comes again, the log's own write is timed. [108]
+- A gap of a quarter second inside one key press. Seen twice. The "Slow key press:" line now says how much of it went into waiting for the log, writing it and speech calls, and how many garbage collections fell into it. The rest is the key's own work. "Slow log write:" and "Slow speech call:" also come outside key presses. [108, 121]
 - "Horse turn ended" always as "not finished": the engine would not be taking the held turn. [107]
 - "Sound device paused" more than rarely while the game runs smoothly: the watchdog's limit would be too tight. [107]
 - A spoken "Warning:" in the sound check's ready line, or "The sound library says" in the log: the sound output did not read back as asked. [102]

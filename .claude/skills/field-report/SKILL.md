@@ -40,6 +40,10 @@ What was said and done:
 - `Board game move committed to <square>.`
 - `Formation readout suppressed: a screen owns the keyboard.`
 
+On the map:
+
+- `Travel command issued: ...` and `Engage command issued: ...`: what G asked of the game. `encounterAtOnce=True` means that the game meets the target in its next frame, also while time is paused.
+
 In a scene:
 
 - `F acts on the bracket target: <name>` or `F acts on the chosen interactable: <name>`: which of the two lists the F key followed.
@@ -47,13 +51,14 @@ In a scene:
 - `Sitting via F on <name> at <meters> m.`: the sit without aiming.
 - `Player mounted: <name>` and `Player dismounted`.
 - `Character '<name>' has no words for what they do: ...` and `has an unworded behavior`: add the words from that line, with a test.
-- `Tracking <name> (<id>).` and `Tracking stopped (<name>).`
+- `Tracking <name> (<id>) at <x>, <y>, <z>.` and `Tracking stopped (<name>).`
 - `Turning the horse toward (<x>, <y>).` and `Horse turn ended: <how>`.
 - `Switched to first person at the start of the session's first scene`.
 
 How fast:
 
-- `Slow key press: <keys> <place> took <milliseconds> ms.`: the mod's work in the frame a key went down took more than 8 milliseconds. Written the first time for a key and a place, and again only when it is slower than ever there.
+- `Slow key press: <keys> <place> took <milliseconds> ms. Of that: ...`: the mod's work in the frame a key went down took more than 8 milliseconds. Written the first time for a key and a place, and again only when it is slower than ever there. What follows says how much went into waiting for the log, writing it and speech calls, and how many garbage collections fell into it. The rest is the key's own work.
+- `Slow log write: ...` and `Slow speech call: ...`: one such call over 8 milliseconds, also outside key presses, by the same rule.
 
 Sound:
 
@@ -61,7 +66,8 @@ Sound:
 - `Path beacon: <state>, the path <where>, <meters> m.`: written when the beacon changes what it sounds, never at every sound.
 - `Path beacon course reads in the last minute or less: ...`: what reading the course cost.
 - `Path beacon sounds: <cue> on course, <cue> off course, <cue> behind.`
-- `Sweep of '<category>': <n> of <m> targets, <k> of them behind.`: each sweep that played. It says how many sounded, not in which order: the order is asked of the owner, or rebuilt from the bracket presses around it.
+- `Sweep of everything: <n> of <m> targets, <k> of them behind. <counts>.`, from Slash, and `Sweep of 'Hostile': ...`, from Shift plus Slash: each sweep that played. It says how many sounded, not in which order: the order is asked of the owner, or rebuilt from the bracket presses around it.
+- `Sweep sound for <kind>: <cue>.`: a sound chosen on the options screen, or read from the settings at the start.
 - `Hearing quiz round <n> done (sound <cue>): ...` and `Hearing quiz table: ...`, one line for each direction with what it was heard as.
 - `Attack timing: ...`: only with the timing log switched on. `docs/COMBAT-TIMING.md` says how to read it.
 

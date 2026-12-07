@@ -59,6 +59,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Equals tracks the chosen target. Shift plus Backspace was refused: Backspace is the game's order key in battles. [109, 110]
 - The options screen is on Ctrl plus F11, the sound check on F11. [111]
 - The hearing quiz is on Ctrl plus Shift plus F11, the owner's choice; Shift plus F11, its key since round 111, does nothing. [120]
+- In a scene, Slash sweeps everything around the player and Shift plus Slash only the enemies. The owner's choice for now; it may change later. [121]
 
 ## Wording and what is spoken
 
@@ -104,6 +105,11 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The party's popup closes on Left, back to the party's row, and on its last row, Close, for its X button. Every other way out closes it too, since the game holds time still while it is open. [118]
 - The party's popup opens by reading its name and its lines, then stands on its first action; a party without actions stops on its last line. [118]
 - The beacon leads to the tracked target and to nothing else. [109]
+- The beacon calls a path "on course" within ten degrees of where the player heads. [108, 121]
+- The sweep keeps its pace of five sounds a second. [121]
+- The beacon rests while a sweep plays. An option lets it go on, off by default. [121]
+- Enemies, friends and neutral people each have a sound of their own. The neutral one is very soft, since it is heard the most. [121]
+- A walk that stops: research only in round 121. Nothing about walking or the path changes until the owner has weighed it. [121]
 - Sound: an engine of the mod's own, with OpenAL Soft as the mixing core behind a seam. [100]
 - Sound is designed for headphones and for first person, where the game hears from the character's head. One code for each thing a sound says. [100]
 - Sound: a nearer cue is higher in pitch. [103]

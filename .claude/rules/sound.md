@@ -22,7 +22,7 @@ Read `docs/SOUND-ENGINE.md` before changing anything here: the decision, the one
 ## The device and the library
 
 - The device is reached only through `Abstractions/IAudioDevice.cs`. It opens away from the game's thread (`Audio/DeviceOpening.cs`), and a game that stops ticking has it paused (`Audio/SoundWatchdog.cs`).
-- Making a cue's versions takes about 0.15 seconds. Do it off the game's thread, and stay silent until the sounds are there.
+- Making a cue's versions takes 0.05 to 0.3 seconds, by the cue. Do it off the game's thread, and stay silent until the sounds are there.
 - Cue sounds are made by code and matched in loudness by measurement. A cue that cannot reach the common loudness without clipping is refused, never clipped. No sound files.
 - Only a function that the library file offers by name may be bound by name; `NativeLibraryTests` checks it. The library's settings are named to it through the C runtime it reads them with, and read back from its own log.
 
