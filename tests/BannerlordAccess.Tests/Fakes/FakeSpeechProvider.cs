@@ -11,6 +11,9 @@ namespace BannerlordAccess.Tests.Fakes
         public bool IsInitialized;
         public bool ThrowOnSpeak;
 
+        /// <summary>Runs inside the speech call, before it ends or throws.</summary>
+        public System.Action? WhileSpeaking;
+
         public string? DetectedScreenReader => IsInitialized ? "FakeReader" : null;
 
         public bool Initialize()
@@ -21,6 +24,7 @@ namespace BannerlordAccess.Tests.Fakes
 
         public void Speak(string text, bool interrupt)
         {
+            WhileSpeaking?.Invoke();
             if (ThrowOnSpeak)
             {
                 throw new System.InvalidOperationException("Simulated provider failure");

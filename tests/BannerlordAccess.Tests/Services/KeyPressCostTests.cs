@@ -19,6 +19,14 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void What_the_press_spent_on_output_stands_behind_its_total()
+        {
+            Assert.Equal(
+                "Slow key press: M in a scene took 255.3 ms. Of that: 0.1 ms writing.",
+                new KeyPressCost().Note(new[] { "M" }, "in a scene", 255.3, "Of that: 0.1 ms writing."));
+        }
+
+        [Fact]
         public void Eight_milliseconds_or_less_is_no_line()
         {
             var cost = new KeyPressCost();

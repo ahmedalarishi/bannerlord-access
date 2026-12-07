@@ -7,18 +7,21 @@ namespace BannerlordAccess.Services
     /// <summary>
     /// Appends to Logs/BannerlordAccess.log under the deployed module folder. Fresh file per
     /// session, flushed per line so a crash never eats the evidence. Never throws outward.
+    /// A line that was slow to write is followed by one that says so (round 121).
     /// </summary>
     public sealed class FileLogSink : ILogSink, IDisposable
     {
-        private readonly StreamWriter _writer;
+        private readonly TextWriter _writer;
+        private readonly OutputCost _cost;
         private readonly object _gate = new object();
 
-        private FileLogSink(StreamWriter writer)
+        internal FileLogSink(TextWriter writer, OutputCost? cost = null)
         {
             _writer = writer;
+            _cost = cost ?? new OutputCost();
         }
 
-        public static FileLogSink? TryCreate(string logDirectory)
+        public static FileLogSink? TryCreate(string logDirectory, OutputCost? cost = null)
         {
             try
             {
@@ -46,7 +49,7 @@ namespace BannerlordAccess.Services
                     FileMode.Create,
                     FileAccess.Write,
                     FileShare.Read);
-                return new FileLogSink(new StreamWriter(stream) { AutoFlush = true });
+                return new FileLogSink(new StreamWriter(stream) { AutoFlush = true }, cost);
             }
             catch
             {
@@ -58,15 +61,28 @@ namespace BannerlordAccess.Services
         {
             try
             {
+                ClockReading asked = _cost.Now();
                 lock (_gate)
                 {
-                    _writer.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level,-7}] {message}");
+                    ClockReading begun = _cost.Now();
+                    WriteLine(level, message);
+                    string? slow = _cost.LogWritten(asked, begun, _cost.Now());
+                    if (slow != null)
+                    {
+                        // Not timed itself: a line about a slow write must not bring on the next one.
+                        WriteLine(LogLevel.Info, slow);
+                    }
                 }
             }
             catch
             {
                 // Nowhere left to report a failing log write.
             }
+        }
+
+        private void WriteLine(LogLevel level, string message)
+        {
+            _writer.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level,-7}] {message}");
         }
 
         public void Dispose()

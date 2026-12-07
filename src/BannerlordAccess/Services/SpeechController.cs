@@ -11,13 +11,15 @@ namespace BannerlordAccess.Services
     {
         private readonly ISpeechProvider _provider;
         private readonly LogService _log;
+        private readonly OutputCost _cost;
         private bool _ready;
         private string? _lastSpoken;
 
-        public SpeechController(ISpeechProvider provider, LogService log)
+        public SpeechController(ISpeechProvider provider, LogService log, OutputCost? cost = null)
         {
             _provider = provider;
             _log = log;
+            _cost = cost ?? new OutputCost();
         }
 
         public bool IsReady => _ready;
@@ -52,12 +54,30 @@ namespace BannerlordAccess.Services
 
             try
             {
-                _provider.Speak(text, priority == AnnouncementPriority.Interrupt);
+                SpeakTimed(text, priority == AnnouncementPriority.Interrupt);
                 _lastSpoken = text;
             }
             catch (Exception exception)
             {
                 _log.Error($"Speech provider failed to speak: \"{text}\".", exception);
+            }
+        }
+
+        /// <summary>The call into the screen reader. A slow one is a line in the log, also when it fails (round 121).</summary>
+        private void SpeakTimed(string text, bool interrupt)
+        {
+            ClockReading begun = _cost.Now();
+            try
+            {
+                _provider.Speak(text, interrupt);
+            }
+            finally
+            {
+                string? slow = _cost.Spoken(begun, _cost.Now());
+                if (slow != null)
+                {
+                    _log.Info(slow);
+                }
             }
         }
 

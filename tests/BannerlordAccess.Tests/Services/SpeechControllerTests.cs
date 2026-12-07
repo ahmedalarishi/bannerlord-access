@@ -69,6 +69,25 @@ namespace BannerlordAccess.Tests.Services
             Assert.Contains(_log.Entries, e => e.Level == BannerlordAccess.Abstractions.LogLevel.Error);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Speak_ThatTookLong_IsOneLineInTheLog_AlsoWhenItFailed(bool fails)
+        {
+            var clock = new FakeCostClock();
+            _provider.WhileSpeaking = () => clock.Milliseconds += 245;
+            _provider.ThrowOnSpeak = fails;
+            var controller = new SpeechController(_provider, new LogService(_log), new OutputCost(clock.Read));
+            controller.Initialize();
+
+            controller.Speak("Campaign", AnnouncementPriority.Normal);
+            controller.Speak("Campaign", AnnouncementPriority.Normal);
+
+            Assert.Equal(
+                (BannerlordAccess.Abstractions.LogLevel.Info, "Slow speech call: 245.0 ms. Garbage collections meanwhile: 0, of them full: 0."),
+                Assert.Single(_log.Entries, e => e.Message.StartsWith("Slow", System.StringComparison.Ordinal)));
+        }
+
         [Fact]
         public void Speak_BeforeSuccessfulInitialize_DoesNotCallProvider()
         {

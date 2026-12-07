@@ -24,6 +24,9 @@ namespace BannerlordAccess
 
         internal static LogService Log { get; private set; } = new LogService(new NullLogSink());
 
+        /// <summary>What the log and the speech cost (round 121): both report to it, and the key press timing asks it.</summary>
+        internal static OutputCost OutputCost { get; } = new OutputCost();
+
         private FileLogSink? _fileSink;
         private TolkSpeechProvider? _speechProvider;
         private SpeechController? _speechController;
@@ -87,7 +90,7 @@ namespace BannerlordAccess
             {
                 string moduleBinDirectory = Path.GetDirectoryName(typeof(SubModule).Assembly.Location)!;
                 string moduleRoot = Path.GetFullPath(Path.Combine(moduleBinDirectory, "..", ".."));
-                _fileSink = FileLogSink.TryCreate(Path.Combine(moduleRoot, "Logs"));
+                _fileSink = FileLogSink.TryCreate(Path.Combine(moduleRoot, "Logs"), OutputCost);
                 Log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
                 Log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
                 LogBuild();
@@ -128,7 +131,7 @@ namespace BannerlordAccess
                 registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
 
                 _speechProvider = new TolkSpeechProvider(moduleBinDirectory, Log);
-                _speechController = new SpeechController(_speechProvider, Log);
+                _speechController = new SpeechController(_speechProvider, Log, OutputCost);
                 var scheduler = new NarrationScheduler(new SystemClock(), TimeSpan.FromMilliseconds(500));
                 _screenReader = new ScreenReaderService(_speechController, scheduler, Log);
                 Coordinator = new NarrationCoordinator(
