@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 
 namespace BannerlordAccess.Audio
 {
@@ -12,14 +13,16 @@ namespace BannerlordAccess.Audio
     ///  - brightness, from overtones at whole multiples of the pitch;
     ///  - a glide of the pitch, the plan's code for above (rising) and below (falling);
     ///  - a darker version, the plan's code for behind: the overtones above a corner
-    ///    frequency are weakened, each by what a shelf filter would take from it.
+    ///    frequency are weakened, each by what a shelf filter would take from it;
+    ///  - what a cue is, beyond its pitch and its overtones (round 121): how it rises and
+    ///    ends, whether its overtones open one after the other, beats that make it rough,
+    ///    and the notes of a chord.
     /// </summary>
     internal static class CueSynth
     {
         /// <summary>The rate every cue is made at, in samples per second.</summary>
         public const int SampleRate = 48000;
 
-        private const double EdgeSeconds = 0.002;
         private const double LargestGlideSemitones = 24;
 
         /// <summary>
@@ -60,34 +63,104 @@ namespace BannerlordAccess.Audio
         internal static double[] Shape(CueSpec spec)
         {
             int length = Validate(spec);
-            double edge = Math.Min(EdgeSeconds * SampleRate, length / 4.0);
             double decayPerSample = spec.DecayDb * Math.Log(10) / 20.0 / length;
             double glideOctaves = spec.GlideSemitones / 12.0;
 
-            // An overtone the sample rate cannot carry would fold back as a wrong pitch: it
-            // is left out, for the whole cue, judged at the highest pitch the glide reaches.
             double highestPitch = spec.FrequencyHz * Math.Pow(2, Math.Abs(glideOctaves) / 2);
-            int partials = Math.Min(spec.Partials, (int)Math.Ceiling(SampleRate / 2.0 / highestPitch) - 1);
+            Note[] notes = spec.Notes().Select(note => new Note(spec, note, highestPitch, length)).ToArray();
+            double fall = EdgeSamples(spec.FallMilliseconds, length);
+            double beatPerSample = 2 * Math.PI * spec.BeatHz / SampleRate;
 
-            var shape = new double[length];
+            // A darker version is made while the game runs, the first time a place asks for
+            // it. So what stays the same from one sample to the next is worked out once.
+            bool glides = spec.GlideSemitones != 0;
+            double frequency = spec.FrequencyHz;
             double cycles = 0; // how far the pitch's own tone has come, in turns
+            var shape = new double[length];
             for (int i = 0; i < length; i++)
             {
-                double frequency = spec.FrequencyHz * Math.Pow(2, glideOctaves * (i / (double)(length - 1) - 0.5));
-                double sum = 0, strength = 1;
-                for (int partial = 1; partial <= partials; partial++)
+                if (glides)
                 {
-                    double kept = spec.DarkenDb > 0 ? ShelfGain(partial * frequency, spec.DarkenCornerHz, spec.DarkenDb) : 1;
-                    sum += strength * kept * Math.Sin(2 * Math.PI * partial * cycles);
-                    strength *= spec.PartialRolloff;
+                    frequency = spec.FrequencyHz * Math.Pow(2, glideOctaves * (i / (double)(length - 1) - 0.5));
                 }
 
-                shape[i] = sum * Math.Exp(-decayPerSample * i) * Edges(i, length, edge);
+                double sum = 0;
+                foreach (Note note in notes)
+                {
+                    if (i == 0 || glides)
+                    {
+                        note.DarkenAt(frequency);
+                    }
+
+                    sum += note.Sample(i, cycles);
+                }
+
+                double beat = spec.BeatDepth > 0 ? 1 - spec.BeatDepth * 0.5 * (1 - Math.Cos(beatPerSample * i)) : 1;
+                shape[i] = sum * Math.Exp(-decayPerSample * i) * beat * Edge(length - 1 - i, fall);
                 cycles += frequency / SampleRate;
-                cycles -= Math.Floor(cycles);
             }
 
             return shape;
+        }
+
+        /// <summary>One note of a cue while the cue is made: its own tone and its overtones.</summary>
+        private sealed class Note
+        {
+            private readonly (double Multiple, double Strength)[] _tones;
+            private readonly double[] _rises;
+            private readonly double[] _kept;
+            private readonly double _multiple;
+            private readonly double _cornerHz;
+            private readonly double _shelf;
+
+            public Note(CueSpec spec, ChordNote note, double highestPitch, int length)
+            {
+                // A tone the sample rate cannot carry would fold back as a wrong pitch: it is
+                // left out, for the whole cue, judged at the highest pitch the glide reaches.
+                _tones = spec.TonesOf(note).Where(tone => tone.Multiple * highestPitch < SampleRate / 2.0).ToArray();
+
+                // Each tone's own rise: the higher it stands, the later it is there. Without a
+                // lag they are all the same.
+                _rises = _tones
+                    .Select(tone => EdgeSamples(spec.RiseMilliseconds + (tone.Multiple - 1) * spec.OvertoneLagMilliseconds, length))
+                    .ToArray();
+                _kept = _tones.Select(tone => 1.0).ToArray();
+                _multiple = note.Multiple;
+                _cornerHz = spec.DarkenCornerHz;
+                _shelf = ShelfAmount(spec.DarkenDb);
+            }
+
+            /// <summary>Works out what the darkening leaves of each tone while the cue's pitch is this one.</summary>
+            public void DarkenAt(double pitchHz)
+            {
+                for (int tone = 0; _shelf < 1 && tone < _tones.Length; tone++)
+                {
+                    _kept[tone] = ShelfCurve(_tones[tone].Multiple * pitchHz / _cornerHz, _shelf);
+                }
+            }
+
+            /// <summary>
+            /// The note at one sample. Its tones stand at whole multiples of it, and the sine
+            /// of each multiple follows from the two below it. So a sample costs one sine and
+            /// one cosine, however many overtones there are.
+            /// </summary>
+            public double Sample(int i, double cycles)
+            {
+                double turn = 2 * Math.PI * _multiple * cycles;
+                double twiceCosine = 2 * Math.Cos(turn);
+                double below = 0;
+                double here = Math.Sin(turn);
+                double sum = 0;
+                for (int tone = 0; tone < _tones.Length; tone++)
+                {
+                    sum += _tones[tone].Strength * _kept[tone] * Edge(i, _rises[tone]) * here;
+                    double above = twiceCosine * here - below;
+                    below = here;
+                    here = above;
+                }
+
+                return sum;
+            }
         }
 
         /// <summary>
@@ -97,16 +170,19 @@ namespace BannerlordAccess.Audio
         /// </summary>
         internal static double ShelfGain(double frequencyHz, double cornerHz, double cutDb)
         {
-            if (!(cutDb > 0))
-            {
-                return 1;
-            }
+            return cutDb > 0 ? ShelfCurve(frequencyHz / cornerHz, ShelfAmount(cutDb)) : 1;
+        }
 
-            double a = Math.Pow(10, -cutDb / 40.0);
-            double w2 = frequencyHz / cornerHz * (frequencyHz / cornerHz);
-            double numerator = (1 - a * w2) * (1 - a * w2) + 2 * a * w2;
-            double denominator = (a - w2) * (a - w2) + 2 * a * w2;
-            return a * Math.Sqrt(numerator / denominator);
+        /// <summary>The shelf's constant for a cut: one when nothing is cut, smaller the deeper the cut.</summary>
+        private static double ShelfAmount(double cutDb) => Math.Pow(10, -cutDb / 40.0);
+
+        /// <summary>The shelf's curve: what is left of a tone this many times as high as the corner.</summary>
+        private static double ShelfCurve(double timesTheCorner, double amount)
+        {
+            double squared = timesTheCorner * timesTheCorner;
+            double numerator = (1 - amount * squared) * (1 - amount * squared) + 2 * amount * squared;
+            double denominator = (amount - squared) * (amount - squared) + 2 * amount * squared;
+            return amount * Math.Sqrt(numerator / denominator);
         }
 
         /// <summary>Samples on a scale where one is full scale, as 16 bit. A sample beyond full scale is refused, never clipped.</summary>
@@ -139,22 +215,22 @@ namespace BannerlordAccess.Audio
             return loudest;
         }
 
-        /// <summary>The gentle rise at the start and fall at the end that make both ends exactly zero.</summary>
-        private static double Edges(int i, int length, double edge)
+        /// <summary>How many samples an edge takes. One that only keeps a cue from clicking never takes more than a quarter of it.</summary>
+        private static double EdgeSamples(double milliseconds, int length)
         {
-            double gain = 1;
-            if (i < edge)
-            {
-                gain *= 0.5 * (1 - Math.Cos(Math.PI * i / edge));
-            }
+            double samples = milliseconds * SampleRate / 1000.0;
+            return milliseconds <= CueSpec.StruckMilliseconds ? Math.Min(samples, length / 4.0) : samples;
+        }
 
-            int fromEnd = length - 1 - i;
-            if (fromEnd < edge)
-            {
-                gain *= 0.5 * (1 - Math.Cos(Math.PI * fromEnd / edge));
-            }
+        /// <summary>The gentle rise at the start, or fall at the end, so many samples from that end: exactly zero at the end itself.</summary>
+        private static double Edge(int fromEnd, double samples)
+        {
+            return fromEnd < samples ? 0.5 * (1 - Math.Cos(Math.PI * fromEnd / samples)) : 1;
+        }
 
-            return gain;
+        private static bool IsEdge(double milliseconds, double cue)
+        {
+            return milliseconds > 0 && (milliseconds <= CueSpec.StruckMilliseconds || milliseconds <= cue / 2);
         }
 
         /// <summary>Refuses a recipe that cannot be a sound, and says how many samples a good one has.</summary>
@@ -200,6 +276,27 @@ namespace BannerlordAccess.Audio
             if (!(spec.DecayDb >= 0) || !(spec.DarkenDb >= 0) || !(spec.DarkenCornerHz > 0))
             {
                 throw new ArgumentOutOfRangeException(nameof(spec), "The dying away and the darkening are not negative, and the darkening needs a corner above zero.");
+            }
+
+            if (!IsEdge(spec.RiseMilliseconds, spec.Milliseconds) || !IsEdge(spec.FallMilliseconds, spec.Milliseconds))
+            {
+                throw new ArgumentOutOfRangeException(nameof(spec), "A cue's rise and its fall take some time, and at most half of the cue each.");
+            }
+
+            if (spec.Chord == null || spec.Chord.Any(note => !(note.Multiple > 0) || !(note.Strength > 0)))
+            {
+                throw new ArgumentOutOfRangeException(nameof(spec), "A note of a chord has a pitch and a strength above zero.");
+            }
+
+            double lastRise = spec.RiseMilliseconds + (spec.Tones().Max(tone => tone.Multiple) - 1) * spec.OvertoneLagMilliseconds;
+            if (!(spec.OvertoneLagMilliseconds >= 0) || lastRise > spec.Milliseconds)
+            {
+                throw new ArgumentOutOfRangeException(nameof(spec), "The overtones' lag is not negative, and the last of them has risen before the cue ends.");
+            }
+
+            if (!(spec.BeatHz >= 0) || !(spec.BeatDepth >= 0) || spec.BeatDepth > 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(spec), "Beats do not come less often than never, and a dip goes from none down to silence.");
             }
 
             return length;

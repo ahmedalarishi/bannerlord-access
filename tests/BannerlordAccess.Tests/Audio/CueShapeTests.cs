@@ -201,6 +201,194 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(Decibels(PowerAt(cue, 18000) / PowerAt(cue, 5000)) < -40);   // the sixth, 30,000 folded
         }
 
+        // ---- the shapes of round 121: a soft rise, overtones that open, beats, a chord ----
+
+        /// <summary>How strong a stretch of a cue is, from one time to another in milliseconds.</summary>
+        private static double Strength(short[] cue, double fromMs, double toMs)
+        {
+            int from = (int)(fromMs * CueSynth.SampleRate / 1000), to = (int)(toMs * CueSynth.SampleRate / 1000);
+            double sum = 0;
+            for (int i = from; i < to; i++)
+            {
+                sum += (double)cue[i] * cue[i];
+            }
+
+            return Math.Sqrt(sum / (to - from));
+        }
+
+        private static short[] Part(short[] cue, double fromMs, double toMs)
+        {
+            int from = (int)(fromMs * CueSynth.SampleRate / 1000), to = (int)(toMs * CueSynth.SampleRate / 1000);
+            return cue.Skip(from).Take(to - from).ToArray();
+        }
+
+        [Fact]
+        public void A_cue_is_struck_unless_its_recipe_says_how_long_it_rises()
+        {
+            Action<CueSpec> shape = s => { s.FrequencyHz = 1000; s.Partials = 1; s.Milliseconds = 200; s.DecayDb = 0; };
+            short[] struck = CueSynth.Cue(Spec(shape));
+            short[] swelling = CueSynth.Cue(Spec(s => { shape(s); s.RiseMilliseconds = 40; }));
+
+            // Struck: it has its strength after two milliseconds. Swelling: a quarter of the
+            // way into its rise it has a seventh of it, half way half of it.
+            Assert.InRange(Strength(struck, 2, 4) / Strength(struck, 100, 120), 0.97, 1.03);
+            Assert.InRange(Strength(swelling, 9, 11) / Strength(swelling, 100, 120), 0.11, 0.18);
+            Assert.InRange(Strength(swelling, 19, 21) / Strength(swelling, 100, 120), 0.45, 0.55);
+            Assert.InRange(Strength(swelling, 40, 42) / Strength(swelling, 100, 120), 0.97, 1.03);
+        }
+
+        [Fact]
+        public void A_cue_ends_as_slowly_as_its_recipe_says()
+        {
+            Action<CueSpec> shape = s => { s.FrequencyHz = 1000; s.Partials = 1; s.Milliseconds = 200; s.DecayDb = 0; };
+            short[] cut = CueSynth.Cue(Spec(shape));
+            short[] fading = CueSynth.Cue(Spec(s => { shape(s); s.FallMilliseconds = 40; }));
+
+            Assert.InRange(Strength(cut, 179, 181) / Strength(cut, 100, 120), 0.97, 1.03);
+            Assert.InRange(Strength(fading, 179, 181) / Strength(fading, 100, 120), 0.45, 0.55);
+            Assert.Equal(0, fading[fading.Length - 1]);
+        }
+
+        [Fact]
+        public void Overtones_that_lag_come_in_one_after_the_other_so_the_sound_opens()
+        {
+            Action<CueSpec> shape = s => { s.FrequencyHz = 500; s.Partials = 4; s.PartialRolloff = 0.8; s.Milliseconds = 200; s.DecayDb = 0; s.RiseMilliseconds = 20; };
+            short[] together = CueSynth.Cue(Spec(shape));
+            short[] opening = CueSynth.Cue(Spec(s => { shape(s); s.OvertoneLagMilliseconds = 20; }));
+
+            double Brightness(short[] cue, double fromMs, double toMs)
+            {
+                short[] part = Part(cue, fromMs, toMs);
+                return Decibels(PowerAt(part, 2000) / PowerAt(part, 500));
+            }
+
+            // Together, the fourth tone stands as high above the first in the rise as later
+            // on. Opening, it is far behind in the rise, and the same once all have risen.
+            Assert.InRange(Brightness(together, 10, 20) - Brightness(together, 120, 130), -1.0, 1.0);
+            Assert.True(Brightness(opening, 10, 20) - Brightness(opening, 120, 130) < -10);
+            Assert.InRange(Brightness(opening, 120, 130) - Brightness(together, 120, 130), -0.5, 0.5);
+        }
+
+        [Fact]
+        public void A_beating_cue_dips_as_often_as_its_recipe_says_and_starts_at_its_strength()
+        {
+            Action<CueSpec> shape = s => { s.FrequencyHz = 2000; s.Partials = 1; s.Milliseconds = 200; s.DecayDb = 0; };
+            short[] rough = CueSynth.Cue(Spec(s => { shape(s); s.BeatHz = 50; s.BeatDepth = 0.8; }));
+
+            // Fifty times a second is every twenty milliseconds: full at 20, 40, 60, and
+            // down to a fifth half way between.
+            foreach (double full in new[] { 20.0, 40.0, 100.0 })
+            {
+                Assert.InRange(Strength(rough, full + 9.5, full + 10.5) / Strength(rough, full - 0.5, full + 0.5), 0.18, 0.23);
+            }
+
+            Assert.True(Strength(rough, 2, 3) / Strength(rough, 99.5, 100.5) > 0.85, "a beating cue is struck like any other");
+        }
+
+        [Fact]
+        public void A_chord_adds_its_notes_with_their_overtones_each_as_strong_as_the_recipe_says()
+        {
+            short[] cue = CueSynth.Cue(Spec(s =>
+            {
+                s.FrequencyHz = 800;
+                s.Partials = 2;
+                s.PartialRolloff = 0.5;
+                s.Milliseconds = 200;
+                s.Chord = new[] { new ChordNote(1.25, 1.0), new ChordNote(1.5, 0.5) };
+            }));
+
+            double root = PowerAt(cue, 800);
+            Assert.InRange(Decibels(PowerAt(cue, 1000) / root), -0.6, 0.6);    // the third, as strong
+            Assert.InRange(Decibels(PowerAt(cue, 1200) / root), -7.0, -5.0);   // the fifth, half as strong
+            Assert.InRange(Decibels(PowerAt(cue, 2000) / root), -7.0, -5.0);   // the third's own overtone
+            Assert.True(Decibels(PowerAt(cue, 900) / root) < -25, "nothing stands between the notes");
+        }
+
+        [Theory]
+        [InlineData(0, 0)]
+        [InlineData(0, 10)]
+        [InlineData(7, 10)]
+        [InlineData(-7, 0)]
+        public void Every_tone_is_the_sine_it_would_be_if_it_were_made_by_itself(double glideSemitones, double darkenDb)
+        {
+            // The synthesizer works the overtones out from each other, because that is
+            // quick. Here each tone is made by itself, the slow way, and the two are held
+            // against each other between the cue's rise and its fall.
+            CueSpec spec = Spec(s =>
+            {
+                s.FrequencyHz = 330;
+                s.Partials = 14;
+                s.PartialRolloff = 0.92;
+                s.Milliseconds = 130;
+                s.DecayDb = 0;
+                s.Chord = new[] { new ChordNote(1.25, 0.7) };
+                s.GlideSemitones = glideSemitones;
+                s.DarkenDb = darkenDb;
+                s.DarkenCornerHz = 860;
+            });
+
+            double[] made = CueSynth.Shape(spec);
+            double cycles = 0, farthest = 0;
+            for (int i = 0; i < made.Length; i++)
+            {
+                double pitch = 330 * Math.Pow(2, glideSemitones / 12 * (i / (double)(made.Length - 1) - 0.5));
+                if (i >= 100 && i < made.Length - 100)
+                {
+                    double slow = spec.Tones().Sum(tone =>
+                        tone.Strength * CueSynth.ShelfGain(tone.Multiple * pitch, 860, darkenDb) * Math.Sin(2 * Math.PI * tone.Multiple * cycles));
+                    farthest = Math.Max(farthest, Math.Abs(made[i] - slow));
+                }
+
+                cycles += pitch / CueSynth.SampleRate;
+            }
+
+            Assert.True(farthest < 1e-9, $"{farthest}");
+        }
+
+        [Fact]
+        public void Every_tone_of_a_recipe_is_named_by_the_recipe()
+        {
+            var plain = new CueSpec { FrequencyHz = 500, Partials = 3, PartialRolloff = 0.5 };
+            var chord = new CueSpec { FrequencyHz = 800, Partials = 2, PartialRolloff = 0.5, Chord = new[] { new ChordNote(1.25, 0.8) } };
+
+            Assert.Equal(new[] { 1.0, 2.0, 3.0 }, plain.Tones().Select(tone => tone.Multiple));
+            Assert.Equal(new[] { 1.0, 0.5, 0.25 }, plain.Tones().Select(tone => tone.Strength));
+            Assert.Equal(new[] { 1.0, 2.0, 1.25, 2.5 }, chord.Tones().Select(tone => tone.Multiple));
+            Assert.Equal(new[] { 1.0, 0.5, 0.8, 0.4 }, chord.Tones().Select(tone => Math.Round(tone.Strength, 9)));
+        }
+
+        [Theory]
+        [InlineData("rise", -1.0)]
+        [InlineData("rise", 60.0)]   // more than half of the cue's hundred milliseconds
+        [InlineData("fall", -1.0)]
+        [InlineData("fall", 60.0)]
+        [InlineData("lag", -1.0)]
+        [InlineData("beat", -1.0)]
+        [InlineData("depth", -0.1)]
+        [InlineData("depth", 1.1)]
+        [InlineData("note", 0.0)]
+        [InlineData("strength", 0.0)]
+        public void A_shape_that_cannot_be_made_is_refused(string number, double value)
+        {
+            CueSpec spec = Spec(s =>
+            {
+                s.Milliseconds = 100;
+                switch (number)
+                {
+                    case "rise": s.RiseMilliseconds = value; break;
+                    case "fall": s.FallMilliseconds = value; break;
+                    case "lag": s.OvertoneLagMilliseconds = value; break;
+                    case "beat": s.BeatHz = value; break;
+                    case "depth": s.BeatDepth = value; break;
+                    case "note": s.Chord = new[] { new ChordNote(value, 1) }; break;
+                    case "strength": s.Chord = new[] { new ChordNote(1.5, value) }; break;
+                    default: throw new ArgumentException(number);
+                }
+            });
+
+            Assert.Throws<ArgumentOutOfRangeException>(() => CueSynth.Cue(spec));
+        }
+
         [Theory]
         [InlineData(0, 90, 0.5, 4)]
         [InlineData(900, 0, 0.5, 4)]
