@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 121: the sweep's verdict, and sounds for people](round-0121-sounds-for-people.md)
 - [Round 120: the owner's report on round 119's build](round-0120-field-report.md)
 - [Round 119: the owner's report on round 118's build](round-0119-field-report.md)
 - [Round 118: the choices of round 117 answered](round-0118-choices-answered.md)
