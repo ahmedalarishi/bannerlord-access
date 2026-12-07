@@ -235,6 +235,11 @@ namespace BannerlordAccess.Tests.Audio
             Assert.InRange(Strength(swelling, 9, 11) / Strength(swelling, 100, 120), 0.11, 0.18);
             Assert.InRange(Strength(swelling, 19, 21) / Strength(swelling, 100, 120), 0.45, 0.55);
             Assert.InRange(Strength(swelling, 40, 42) / Strength(swelling, 100, 120), 0.97, 1.03);
+
+            // Only the strike of a very short cue is held to a quarter of it. A long rise
+            // takes as long as the recipe says.
+            short[] slow = CueSynth.Cue(Spec(s => { shape(s); s.RiseMilliseconds = 90; }));
+            Assert.InRange(Strength(slow, 44, 46) / Strength(slow, 100, 120), 0.45, 0.55);
         }
 
         [Fact]
@@ -267,6 +272,10 @@ namespace BannerlordAccess.Tests.Audio
             Assert.InRange(Brightness(together, 10, 20) - Brightness(together, 120, 130), -1.0, 1.0);
             Assert.True(Brightness(opening, 10, 20) - Brightness(opening, 120, 130) < -10);
             Assert.InRange(Brightness(opening, 120, 130) - Brightness(together, 120, 130), -0.5, 0.5);
+
+            // The pitch itself waits for nothing: it rises as it does without a lag.
+            double PitchInTheRise(short[] cue) => Decibels(PowerAt(Part(cue, 10, 20), 500) / PowerAt(Part(cue, 120, 130), 500));
+            Assert.InRange(PitchInTheRise(opening) - PitchInTheRise(together), -0.5, 0.5);
         }
 
         [Fact]
