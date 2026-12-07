@@ -3,9 +3,11 @@ using System.Collections.Generic;
 using BannerlordAccess.Services;
 using Helpers;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Map;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.CampaignSystem.Settlements;
 using TaleWorlds.Library;
+using TaleWorlds.Localization;
 
 namespace BannerlordAccess.Abstractions.Adapters
 {
@@ -309,11 +311,11 @@ namespace BannerlordAccess.Abstractions.Adapters
             return null;
         }
 
-        public bool TryTravelTo(string destinationId)
+        public TravelVerdict TryTravelTo(string destinationId)
         {
             if (Campaign.Current == null || MobileParty.MainParty == null)
             {
-                return false;
+                return TravelVerdict.Refused;
             }
 
             // Quest-target ids wrap the underlying object's id; strip and dispatch —
@@ -336,7 +338,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             if (destination == null)
             {
                 _log.Warn($"Travel target '{destinationId}' no longer resolves to a settlement.");
-                return false;
+                return TravelVerdict.Refused;
             }
 
             NavigationHelper.GetInteractionDataForMainParty(
@@ -347,7 +349,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             if (!canNavigate)
             {
                 _log.Info($"Travel refused by the navigation check: {destination.Name} ({DescribeCommandState()}).");
-                return false;
+                return TravelVerdict.Refused;
             }
 
             // The arrow keys steer the party directly (PartyMove* bindings) and leave
@@ -357,8 +359,41 @@ namespace BannerlordAccess.Abstractions.Adapters
             // must we. This was the "G refuses after pressing arrows" field bug.
             MobileParty.MainParty.ForceAiNoPathMode = false;
             MobileParty.MainParty.SetMoveGoToSettlement(destination, navigationType, isTargetingPort);
-            _log.Info($"Travel command issued: {destination.Name} ({navigationType}; {DescribeCommandState()}).");
-            return true;
+            return OrderGiven("Travel", destination.Name, navigationType);
+        }
+
+        /// <summary>The log's line about an order just given, and the verdict on it.</summary>
+        private TravelVerdict OrderGiven(string kind, TextObject target, MobileParty.NavigationType navigationType)
+        {
+            bool atOnce = EncounterStartsAtOnce();
+            _log.Info($"{kind} command issued: {target} ({navigationType}; {DescribeCommandState()}, encounterAtOnce={atOnce}).");
+            return atOnce ? TravelVerdict.AlreadyThere : TravelVerdict.Accepted;
+        }
+
+        /// <summary>
+        /// Asked right after an order: will the game's next frame start the encounter
+        /// (<see cref="EncounterRule"/>)? The order has already made its target the party's
+        /// short-term target, and zero is the time step the game asks with there.
+        /// </summary>
+        private bool EncounterStartsAtOnce()
+        {
+            try
+            {
+                MobileParty main = MobileParty.MainParty;
+                IInteractablePoint? target = main.Ai.AiBehaviorInteractable;
+                MobileParty? party = main.ShortTermTargetParty; // none when the target is a settlement
+                MobileParty? met = party?.AttachedTo ?? party; // in an army, the party it is attached to
+                return EncounterRule.StartsAtOnce(
+                    inReach: target != null && target.CanPartyInteract(main, 0f),
+                    hidden: party != null && !party.IsVisible,
+                    insideSettlement: party?.CurrentSettlement != null,
+                    engagesPlayer: met != null && met.IsEngaging && met.ShortTermTargetParty == main);
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Asking whether the encounter starts at once failed.", exception);
+                return false;
+            }
         }
 
         /// <summary>
@@ -460,7 +495,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// decompile-verified): same-sea check, CanPlayerNavigateToPosition for the
         /// navigation type, then SetMoveEngageParty.
         /// </summary>
-        private bool TryEngageParty(string partyId)
+        private TravelVerdict TryEngageParty(string partyId)
         {
             MobileParty? target = null;
             foreach (MobileParty party in Campaign.Current.MobileParties)
@@ -475,7 +510,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             if (target == null || !target.IsActive)
             {
                 _log.Warn($"Engage target '{partyId}' no longer resolves to a party.");
-                return false;
+                return TravelVerdict.Refused;
             }
 
             if (target.IsCurrentlyAtSea != MobileParty.MainParty.IsCurrentlyAtSea
@@ -483,20 +518,19 @@ namespace BannerlordAccess.Abstractions.Adapters
                     target.Position, out MobileParty.NavigationType navigationType))
             {
                 _log.Info($"Engage refused by the navigation check: {target.Name} ({DescribeCommandState()}).");
-                return false;
+                return TravelVerdict.Refused;
             }
 
             MobileParty.MainParty.ForceAiNoPathMode = false; // clear arrow-steering, as the click does
             MobileParty.MainParty.SetMoveEngageParty(target, navigationType);
-            _log.Info($"Engage command issued: {target.Name} ({navigationType}; {DescribeCommandState()}).");
-            return true;
+            return OrderGiven("Engage", target.Name, navigationType);
         }
 
         /// <summary>
         /// A hero target is wherever the hero is NOW (re-resolved at travel time, never
         /// cached): their settlement travels there, their party engages it.
         /// </summary>
-        private bool TryTravelToHero(string heroId)
+        private TravelVerdict TryTravelToHero(string heroId)
         {
             Hero? target = null;
             foreach (Hero hero in Hero.AllAliveHeroes)
@@ -511,7 +545,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             if (target == null)
             {
                 _log.Warn($"Travel target hero '{heroId}' no longer resolves.");
-                return false;
+                return TravelVerdict.Refused;
             }
 
             if (target.CurrentSettlement != null)
@@ -526,7 +560,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
 
             _log.Info($"Hero '{target.Name}' is neither in a settlement nor a party; cannot travel.");
-            return false;
+            return TravelVerdict.Refused;
         }
 
         public void Stop()

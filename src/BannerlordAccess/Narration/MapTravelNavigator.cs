@@ -64,21 +64,26 @@ namespace BannerlordAccess.Narration
             }
 
             MapDestination destination = destinations[index];
-            bool accepted;
+            TravelVerdict verdict;
             try
             {
-                accepted = _provider.TryTravelTo(destination.Id);
+                verdict = _provider.TryTravelTo(destination.Id);
             }
             catch (Exception exception)
             {
                 _log.Error("Travel command failed.", exception);
-                accepted = false;
+                verdict = TravelVerdict.Refused;
             }
 
-            if (!accepted)
+            switch (verdict)
             {
-                _screenReader.Announce("Cannot travel there.", AnnouncementPriority.Interrupt);
-                return;
+                case TravelVerdict.Refused:
+                    _screenReader.Announce("Cannot travel there.", AnnouncementPriority.Interrupt);
+                    return;
+                case TravelVerdict.AlreadyThere:
+                    // Nothing about Space: the game does not wait for it, and its own screen speaks next.
+                    _screenReader.Announce("Already there.", AnnouncementPriority.Interrupt);
+                    return;
             }
 
             float dx = destination.X - party.X;

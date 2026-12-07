@@ -10,10 +10,11 @@ namespace BannerlordAccess.Tests.Fakes
         public MapPartyState? Party = new MapPartyState(0f, 0f, speedPerHour: 10f, isTimePaused: false);
         public readonly List<string> TravelRequests = new List<string>();
         public readonly List<(float X, float Y)> PointTravelRequests = new List<(float X, float Y)>();
-        public bool TravelSucceeds = true;
+        public TravelVerdict Verdict = TravelVerdict.Accepted;
         public PointTravelVerdict PointVerdict = PointTravelVerdict.Accepted;
         public int StopCalls;
         public bool ThrowOnCollect;
+        public bool ThrowOnTravel;
 
         public MapPartyState? ReadParty() => Party;
 
@@ -27,10 +28,15 @@ namespace BannerlordAccess.Tests.Fakes
             into.AddRange(Destinations);
         }
 
-        public bool TryTravelTo(string destinationId)
+        public TravelVerdict TryTravelTo(string destinationId)
         {
             TravelRequests.Add(destinationId);
-            return TravelSucceeds;
+            if (ThrowOnTravel)
+            {
+                throw new System.InvalidOperationException("boom");
+            }
+
+            return Verdict;
         }
 
         public PointTravelVerdict TryTravelToPoint(float x, float y)

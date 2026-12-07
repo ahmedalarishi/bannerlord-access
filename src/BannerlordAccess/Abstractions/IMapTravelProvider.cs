@@ -77,6 +77,22 @@ namespace BannerlordAccess.Abstractions
         public bool IsTimeLocked { get; }
     }
 
+    /// <summary>The game's answer to "go to this destination" (round 121: no longer a plain yes or no).</summary>
+    public enum TravelVerdict
+    {
+        /// <summary>The game refuses, or the destination is gone. No order was given.</summary>
+        Refused,
+
+        /// <summary>The order was given: the party sets out as soon as time runs.</summary>
+        Accepted,
+
+        /// <summary>
+        /// The order was given where it ends: the game starts the encounter in its next frame,
+        /// also while time is paused, and the encounter's own screen speaks then.
+        /// </summary>
+        AlreadyThere,
+    }
+
     /// <summary>The game's answer to "go to this point on the map" (round 85).</summary>
     public enum PointTravelVerdict
     {
@@ -104,8 +120,8 @@ namespace BannerlordAccess.Abstractions
 
         void CollectDestinations(List<MapDestination> into);
 
-        /// <summary>Issue the game's own travel command; false when the game refuses.</summary>
-        bool TryTravelTo(string destinationId);
+        /// <summary>Issue the game's own travel command.</summary>
+        TravelVerdict TryTravelTo(string destinationId);
 
         /// <summary>Issue the game's own map-click travel to a point (round 85).</summary>
         PointTravelVerdict TryTravelToPoint(float x, float y);

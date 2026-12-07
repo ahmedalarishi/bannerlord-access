@@ -122,6 +122,45 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(_provider.TravelRequests);
         }
 
+        /// <summary>
+        /// Round 121, from the field: at a town's gate with time paused, G said "press Space to
+        /// start", the town's menu opened by itself, and the Space then landed on that menu.
+        /// </summary>
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public void WhereTheGameStartsTheEncounterAtOnceTheLineIsAlreadyThere(bool timePaused, bool timeLocked)
+        {
+            AddTowns();
+            _provider.Party = new MapPartyState(0f, 20f, 10f, timePaused, timeLocked);
+            _provider.Verdict = TravelVerdict.AlreadyThere;
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+            _reader.Announced.Clear();
+
+            navigator.TravelToSelected();
+
+            Assert.Equal("poros", Assert.Single(_provider.TravelRequests));
+            var announcement = Assert.Single(_reader.Announced);
+            Assert.Equal("Already there.", announcement.Text);
+            Assert.Equal(AnnouncementPriority.Interrupt, announcement.Priority);
+        }
+
+        [Fact]
+        public void ATravelCommandThatFailsReadsAsRefusedAndIsLogged()
+        {
+            AddTowns();
+            _provider.ThrowOnTravel = true;
+            var navigator = CreateNavigator();
+            navigator.CycleNext();
+
+            navigator.TravelToSelected();
+
+            Assert.Equal("Cannot travel there.", _reader.Announced.Last().Text);
+            Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Error);
+        }
+
         [Fact]
         public void TravelIssuesTheGameCommandAndAnnounces()
         {
@@ -142,7 +181,7 @@ namespace BannerlordAccess.Tests.Narration
         public void RefusedTravelIsAnnouncedHonestly()
         {
             AddTowns();
-            _provider.TravelSucceeds = false;
+            _provider.Verdict = TravelVerdict.Refused;
             var navigator = CreateNavigator();
             navigator.CycleNext();
 
