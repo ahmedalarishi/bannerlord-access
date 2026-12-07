@@ -434,6 +434,35 @@ namespace BannerlordAccess.Tests.Audio
             }
         }
 
+        /// <summary>How strong a cue's overtones are beside its own pitch, over a stretch of it, in decibels.</summary>
+        private static double OvertonesOver(CueSpec recipe, short[] samples, double fromMilliseconds, double toMilliseconds)
+        {
+            int from = (int)(fromMilliseconds * CueSynth.SampleRate / 1000), to = (int)(toMilliseconds * CueSynth.SampleRate / 1000);
+            short[] part = samples.Skip(from).Take(to - from).ToArray();
+            double own = CueShapeTests.PowerAt(part, recipe.FrequencyHz);
+            double above = recipe.Tones().Where(tone => tone.Multiple > 1).Sum(tone => CueShapeTests.PowerAt(part, tone.Multiple * recipe.FrequencyHz));
+            return 10 * Math.Log10(above / own);
+        }
+
+        [Fact]
+        public void The_coo_opens_far_enough_to_be_heard_at_every_distance_ahead_and_behind()
+        {
+            // "Woo" is told from a plain soft tone by its opening. The first recipe opened by
+            // four decibels, which moved its picture by half of what one step of distance
+            // does: nobody would have heard it. At least twice that is asked for.
+            CueVersions coo = Build(CueSounds.CooName);
+            for (int lowering = 0; lowering < coo.PitchSteps; lowering++)
+            {
+                foreach (int darkness in new[] { 0, coo.DarknessSteps - 1 })
+                {
+                    CueSpec recipe = coo.RecipeAt(lowering);
+                    short[] samples = coo.Samples(CueGlide.Level, darkness, lowering);
+                    double opens = OvertonesOver(recipe, samples, 90, 115) - OvertonesOver(recipe, samples, 10, 35);
+                    Assert.True(opens >= 8, $"lowering {lowering}, darkness {darkness}: {opens:F1} dB");
+                }
+            }
+        }
+
         [Fact]
         public void The_growl_is_the_rough_cue_at_every_distance_ahead_and_behind()
         {

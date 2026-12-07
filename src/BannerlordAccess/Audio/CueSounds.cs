@@ -65,21 +65,22 @@ namespace BannerlordAccess.Audio
         };
 
         /// <summary>
-        /// A soft "woo": it swells, and its overtones open one after the other. The least
-        /// sharp of all the cues, because it is heard the most: for people who are neither
-        /// friend nor enemy. Its corner lies just above its pitch, so behind it is both
-        /// duller and quieter: so soft a sound has little brightness to lose.
+        /// A soft "woo": its pitch swells alone, and its two overtones open after it, one
+        /// and then the other. The least sharp of all the cues, because it is heard the
+        /// most: for people who are neither friend nor enemy. Its corner lies just above its
+        /// pitch, so behind it is both duller and quieter: so soft a sound has little
+        /// brightness to lose.
         /// </summary>
         public static CueSpec Coo => new CueSpec
         {
             FrequencyHz = 440,
             Milliseconds = 160,
-            Partials = 4,
-            PartialRolloff = 0.4,
-            DecayDb = 12,
+            Partials = 3,
+            PartialRolloff = 0.7,
+            DecayDb = 4,
             DarkenCornerHz = 530,
-            RiseMilliseconds = 40,
-            OvertoneLagMilliseconds = 14,
+            RiseMilliseconds = 30,
+            OvertoneLagMilliseconds = 50,
             FallMilliseconds = 45,
         };
 
