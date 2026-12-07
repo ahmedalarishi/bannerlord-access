@@ -64,7 +64,7 @@ namespace BannerlordAccess.Abstractions.Adapters
 
                     string name = SceneObjectIdentity.Describe(machine, player, _log) ?? SceneObjectWords.DefaultSeat;
                     into.Add(new NavTarget(
-                        $"chair:{origin.x:F0}:{origin.y:F0}:{origin.z:F0}",
+                        SceneObjectIdentity.IdOf("chair", machine, origin),
                         name,
                         origin.x, origin.y, origin.z,
                         NavTargetCategories.Objects));

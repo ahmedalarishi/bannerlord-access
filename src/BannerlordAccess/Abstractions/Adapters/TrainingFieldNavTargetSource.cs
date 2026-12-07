@@ -138,7 +138,7 @@ namespace BannerlordAccess.Abstractions.Adapters
 
                 var origin = entity.GetGlobalFrame().origin;
                 into.Add(new NavTarget(
-                    $"break:{origin.x:F0}:{origin.y:F0}:{origin.z:F0}",
+                    SceneObjectIdentity.IdOf("break", component, origin),
                     "Target",
                     origin.x, origin.y, origin.z));
             }

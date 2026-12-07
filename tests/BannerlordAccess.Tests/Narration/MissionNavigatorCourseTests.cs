@@ -84,6 +84,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(0, _paths.Asked);
         }
 
+        /// <summary>The id says which thing it is and no longer where: a report about a walk is read with the place.</summary>
+        [Fact]
+        public void TheLogSaysWhereATrackedTargetStands()
+        {
+            _doors.Targets.Add(new NavTarget("passage:scene 12", "Tavern, door", 412.4f, 30f, 2f));
+            MissionNavigator navigator = CreateNavigator();
+            navigator.CycleNext();
+
+            navigator.ToggleTracking();
+
+            Assert.Contains(_logSink.Entries, entry => entry.Message == "Tracking Tavern, door (passage:scene 12) at 412, 30, 2.");
+        }
+
         [Fact]
         public void TheCourseIsThePathsNextCorner_ThePointThePathKeyFaces()
         {

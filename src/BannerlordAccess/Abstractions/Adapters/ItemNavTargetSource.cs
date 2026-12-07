@@ -54,8 +54,9 @@ namespace BannerlordAccess.Abstractions.Adapters
                     continue;
                 }
 
+                // The game gives an item's number to another one later, after the item is gone.
                 into.Add(new NavTarget(
-                    $"item:{origin.x:F0}:{origin.y:F0}:{origin.z:F0}:{name}",
+                    SceneObjectIdentity.IdOf("item", item, origin) + " " + name,
                     name!,
                     origin.x, origin.y, origin.z,
                     NavTargetCategories.Items));

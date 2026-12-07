@@ -1,5 +1,6 @@
 using BannerlordAccess.Services;
 using TaleWorlds.Engine;
+using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
 namespace BannerlordAccess.Abstractions.Adapters
@@ -23,6 +24,12 @@ namespace BannerlordAccess.Abstractions.Adapters
         private const string PassageTypeName = "Passage";
         private const string BoardGamePlayerSeatTag = "gambler_player";
         private const int TagSearchDepth = 6;
+
+        /// <summary>By what the lists find a thing again: the game's own number for it (<see cref="SceneObjectId"/>).</summary>
+        public static string IdOf(string kind, MissionObject thing, Vec3 place)
+        {
+            return SceneObjectId.Of(kind, thing.Id.Id, thing.Id.CreatedAtRuntime, place.x, place.y, place.z);
+        }
 
         public static bool IsChair(UsableMachine machine) => machine.GetType().Name == ChairTypeName;
 

@@ -256,7 +256,7 @@ namespace BannerlordAccess.Narration
             // (KeepReachedForTheTrackedTarget), so nothing has to be copied here.
             _trackedId = chosen.Id;
             _trackedSource = _courseSource;
-            _log.Debug($"Tracking {chosen.Name} ({chosen.Id}).");
+            _log.Debug(FormattableString.Invariant($"Tracking {chosen.Name} ({chosen.Id}) at {chosen.X:F0}, {chosen.Y:F0}, {chosen.Z:F0}."));
             _screenReader.Announce(
                 beaconOn ? $"Tracking {chosen.Name}." : $"Tracking {chosen.Name}. The path beacon is off.",
                 AnnouncementPriority.Interrupt);

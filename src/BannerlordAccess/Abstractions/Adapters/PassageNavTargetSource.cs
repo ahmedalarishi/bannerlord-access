@@ -49,7 +49,7 @@ namespace BannerlordAccess.Abstractions.Adapters
 
                 var origin = entity.GetGlobalFrame().origin;
                 into.Add(new NavTarget(
-                    $"passage:{origin.x:F0}:{origin.y:F0}:{origin.z:F0}",
+                    SceneObjectIdentity.IdOf("passage", machine, origin),
                     name!,
                     origin.x, origin.y, origin.z,
                     NavTargetCategories.PointsOfInterest));

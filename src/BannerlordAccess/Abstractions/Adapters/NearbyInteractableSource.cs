@@ -147,7 +147,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                         ?? FocusPromptComposer.Speech(FocusPromptReader.OwnName(machine, player))
                         ?? CamelCase.Split(machine.GetType().Name);
                     found.Add(new NearbyInteractable(
-                        $"object:{origin.x:F1}:{origin.y:F1}:{origin.z:F1}",
+                        SceneObjectIdentity.IdOf("object", machine, origin),
                         name,
                         meters,
                         point,
