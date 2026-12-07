@@ -662,7 +662,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void The_beacons_scene_plays_the_tick_wherever_the_path_is_ahead_or_to_a_side_and_the_knock_behind()
         {
-            var bank = new CueBank(Coding);
+            var bank = SharedCues.Bank;
             for (int part = 0; part < Auditions.BeaconParts.Count; part++)
             {
                 double degrees = Auditions.BeaconParts[part].Value;
@@ -737,7 +737,7 @@ namespace BannerlordAccess.Tests.Audio
             // as the stronger of the two.
             Audition audition = Named("13");
             float[] samples = Render(audition, layout);
-            var bank = new CueBank(Coding);
+            var bank = SharedCues.Bank;
             int lowering = Placement.Place(0f, 0f, (float)Auditions.BeaconMeters, Coding).Lowering;
             var pitches = new[] { CueSounds.TickName, CueSounds.TockName }
                 .ToDictionary(name => name, name => bank.Cue(name).RecipeAt(lowering).FrequencyHz);
@@ -763,7 +763,7 @@ namespace BannerlordAccess.Tests.Audio
         public void A_walk_with_the_beacon_is_ticks_ahead_to_the_bend_ticks_on_the_right_ticks_ahead_again_and_then_silence()
         {
             BeaconWalk walk = BeaconWalk.Simulate();
-            List<PlayedSound> sounds = BeaconScript.Run(walk.Seconds, walk.At, new CueBank(Coding));
+            List<PlayedSound> sounds = BeaconScript.Run(walk.Seconds, walk.At, SharedCues.Bank);
             float onCourse = (float)Math.Sin(PathBeacon.OnCourseDegrees * Math.PI / 180) + 0.01f;
             float stillOnCourse = (float)Math.Sin(PathBeacon.OnCourseLeaveDegrees * Math.PI / 180) + 0.01f;
 
@@ -820,7 +820,7 @@ namespace BannerlordAccess.Tests.Audio
         public void The_walk_reaches_the_ears_as_the_beacon_played_it(int layout)
         {
             BeaconWalk walk = BeaconWalk.Simulate();
-            List<PlayedSound> sounds = BeaconScript.Run(walk.Seconds, walk.At, new CueBank(Coding));
+            List<PlayedSound> sounds = BeaconScript.Run(walk.Seconds, walk.At, SharedCues.Bank);
             Audition audition = Named("14");
             float[] samples = Render(audition, layout);
             (int from, int to) = audition.Scene.Segment(Auditions.BeaconWalkStart);
@@ -857,7 +857,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_sweep_is_one_ping_for_each_thing_a_step_apart_from_left_to_right_and_then_its_line()
         {
-            StageResult result = StageScript.Run(Auditions.Standing(Auditions.SweepFiveThings), new CueBank(Coding));
+            StageResult result = StageScript.Run(Auditions.Standing(Auditions.SweepFiveThings), SharedCues.Bank);
 
             Assert.Equal(5, result.Sounds.Count);
             Assert.All(result.Sounds, sound => Assert.Equal(CueSounds.PingName, sound.Cue));
@@ -904,7 +904,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void What_is_behind_is_played_after_the_pause()
         {
-            StageResult result = StageScript.Run(Auditions.Standing(Auditions.SweepTwoAndTwoThings), new CueBank(Coding));
+            StageResult result = StageScript.Run(Auditions.Standing(Auditions.SweepTwoAndTwoThings), SharedCues.Bank);
 
             Assert.Equal(4, result.Sounds.Count);
             Assert.True(result.Sounds[0].Where.Ahead > 0 && result.Sounds[1].Where.Ahead > 0);
@@ -982,7 +982,7 @@ namespace BannerlordAccess.Tests.Audio
         public void While_a_sweep_plays_the_beacon_rests_and_it_is_back_the_moment_the_line_is_said()
         {
             StageResult result = StageScript.Run(
-                Auditions.StandingWithTheBeacon(), new CueBank(Coding), afterLastLine: Auditions.SweepBeaconAfter);
+                Auditions.StandingWithTheBeacon(), SharedCues.Bank, afterLastLine: Auditions.SweepBeaconAfter);
             double frame = 1.0 / StageScript.FramesASecond;
             double pressed = Auditions.SweepBeaconPressAt;
             double line = result.Lines.Single().Key;
@@ -1013,7 +1013,7 @@ namespace BannerlordAccess.Tests.Audio
         public void The_sweep_with_the_beacon_reaches_the_ears_as_the_two_played_it(int layout)
         {
             StageResult result = StageScript.Run(
-                Auditions.StandingWithTheBeacon(), new CueBank(Coding), afterLastLine: Auditions.SweepBeaconAfter);
+                Auditions.StandingWithTheBeacon(), SharedCues.Bank, afterLastLine: Auditions.SweepBeaconAfter);
             Audition audition = Named("19");
             float[] samples = Render(audition, layout);
             (int from, int _) = audition.Scene.Segment(Auditions.SweepWithBeacon);
