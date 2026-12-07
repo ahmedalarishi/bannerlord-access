@@ -368,10 +368,13 @@ namespace BannerlordAccess.Tests.Audio
 
         [Theory]
         [InlineData("rise", -1.0)]
+        [InlineData("rise", 0.0)]
         [InlineData("rise", 60.0)]   // more than half of the cue's hundred milliseconds
         [InlineData("fall", -1.0)]
+        [InlineData("fall", 0.0)]
         [InlineData("fall", 60.0)]
         [InlineData("lag", -1.0)]
+        [InlineData("lag", 33.0)]    // the last of four tones would be there after 101 milliseconds
         [InlineData("beat", -1.0)]
         [InlineData("depth", -0.1)]
         [InlineData("depth", 1.1)]
@@ -382,6 +385,7 @@ namespace BannerlordAccess.Tests.Audio
             CueSpec spec = Spec(s =>
             {
                 s.Milliseconds = 100;
+                s.Partials = 4;
                 switch (number)
                 {
                     case "rise": s.RiseMilliseconds = value; break;

@@ -18,13 +18,15 @@ namespace BannerlordAccess.Tests.Services
             Assert.NotEqual(one, other);
         }
 
-        [Fact]
-        public void AThingKeepsItsIdentityWhenItMoves()
+        [Theory]
+        [InlineData(0)] // the game counts from zero
+        [InlineData(7)]
+        public void AThingKeepsItsIdentityWhenItMoves(int number)
         {
             // A javelin that still rolls is the same javelin.
             Assert.Equal(
-                SceneObjectId.Of("item", 7, true, 10.1f, 5.2f, 1f),
-                SceneObjectId.Of("item", 7, true, 12.9f, 5.2f, 0.4f));
+                SceneObjectId.Of("item", number, true, 10.1f, 5.2f, 1f),
+                SceneObjectId.Of("item", number, true, 12.9f, 5.2f, 0.4f));
         }
 
         [Fact]
