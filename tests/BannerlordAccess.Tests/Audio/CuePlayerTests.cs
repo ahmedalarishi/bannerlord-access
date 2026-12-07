@@ -93,8 +93,10 @@ namespace BannerlordAccess.Tests.Audio
                 Assert.NotEqual(0, cues.Play(name, ahead));
             }
 
-            Assert.Equal(new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.TickName }, CueSounds.All.Select(cue => cue.Key));
-            Assert.Equal(3, _device.Buffers.Distinct().Count());
+            Assert.Equal(
+                new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.TickName, CueSounds.CooName, CueSounds.ChimeName, CueSounds.GrowlName },
+                CueSounds.All.Select(cue => cue.Key));
+            Assert.Equal(6, _device.Buffers.Distinct().Count());
         }
 
         [Fact]

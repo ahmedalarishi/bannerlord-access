@@ -42,17 +42,11 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>The power of a cue's tones that lie above its darkening corner.</summary>
         private static double PowerAboveCorner(CueSpec recipe, short[] samples)
         {
-            double power = 0;
-            for (int partial = 1; partial <= recipe.Partials; partial++)
-            {
-                double frequency = partial * recipe.FrequencyHz;
-                if (frequency > recipe.DarkenCornerHz && frequency < CueSynth.SampleRate / 2.0)
-                {
-                    power += CueShapeTests.PowerAt(samples, frequency);
-                }
-            }
-
-            return power;
+            return recipe.Tones()
+                .Select(tone => tone.Multiple * recipe.FrequencyHz)
+                .Distinct()
+                .Where(frequency => frequency > recipe.DarkenCornerHz && frequency < CueSynth.SampleRate / 2.0)
+                .Sum(frequency => CueShapeTests.PowerAt(samples, frequency));
         }
 
         /// <summary>Where a cue's strongest tone lies within a semitone and a half of a pitch, in cents from that pitch.</summary>
@@ -183,35 +177,45 @@ namespace BannerlordAccess.Tests.Audio
             }
         }
 
+        /// <summary>
+        /// Where a part of a cue stands, in semitones from the cue's pitch: the place where
+        /// all the tones of its recipe together fit the part best. One tone alone would not
+        /// do for a chord: while it glides, its root passes where its third was a moment ago.
+        /// </summary>
+        private static double StandsAt(CueSpec recipe, short[] part)
+        {
+            double best = -1, at = 0;
+            for (double semitones = -6; semitones <= 6; semitones += 0.1)
+            {
+                double pitch = recipe.FrequencyHz * Math.Pow(2, semitones / 12.0);
+                double fit = recipe.Tones().Sum(tone => tone.Strength * Math.Sqrt(CueShapeTests.PowerAt(part, tone.Multiple * pitch)));
+                if (fit > best)
+                {
+                    best = fit;
+                    at = semitones;
+                }
+            }
+
+            return at;
+        }
+
         [Theory]
         [MemberData(nameof(Cues))]
         public void A_rising_cue_rises_and_a_falling_cue_falls(string name)
         {
             CueVersions cue = Build(name);
-            double pitch = cue.Recipe.FrequencyHz;
-
-            // Where the pitch stands, on average, in the first and in the last third of a
-            // cue that travels the coding's glide.
-            double low = pitch * Math.Pow(2, -Coding.GlideSemitones / 36.0);
-            double high = pitch * Math.Pow(2, Coding.GlideSemitones / 36.0);
-
-            foreach (CueGlide glide in new[] { CueGlide.Rising, CueGlide.Falling })
+            foreach (CueGlide glide in new[] { CueGlide.Rising, CueGlide.Level, CueGlide.Falling })
             {
                 short[] samples = cue.Samples(glide, 0);
                 int third = samples.Length / 3;
-                short[] start = samples.Take(third).ToArray();
-                short[] end = samples.Skip(samples.Length - third).ToArray();
+                double travelled = StandsAt(cue.Recipe, samples.Skip(samples.Length - third).ToArray())
+                    - StandsAt(cue.Recipe, samples.Take(third).ToArray());
 
-                double startsLow = CueShapeTests.PowerAt(start, low) / CueShapeTests.PowerAt(start, high);
-                double endsHigh = CueShapeTests.PowerAt(end, high) / CueShapeTests.PowerAt(end, low);
-                if (glide == CueGlide.Rising)
-                {
-                    Assert.True(startsLow > 4 && endsHigh > 4, $"{name} rising: {startsLow:F1}, {endsHigh:F1}");
-                }
-                else
-                {
-                    Assert.True(startsLow < 0.25 && endsHigh < 0.25, $"{name} falling: {startsLow:F2}, {endsHigh:F2}");
-                }
+                // From the middle of the first third to the middle of the last lie two
+                // thirds of the coding's glide, give or take what the cue's dying away
+                // weighs toward the start of each.
+                double expected = (int)glide * Coding.GlideSemitones * 2 / 3;
+                Assert.True(Math.Abs(travelled - expected) <= 1, $"{name} {glide}: {travelled:F1} semitones, not {expected:F1}");
             }
         }
 
@@ -303,6 +307,170 @@ namespace BannerlordAccess.Tests.Audio
             double highestTock = Build("Tock").RecipeAt(0).FrequencyHz;
 
             Assert.True(lowestPing / highestTock >= 1.5, $"{lowestPing:F0} Hz against {highestTock:F0} Hz");
+        }
+
+        // ---- the sounds of people (round 121) ----
+
+        /// <summary>A cue as an ear gets it, ahead and straight behind, at every other step of its pitch.</summary>
+        private static List<double[]> Pictures(string name)
+        {
+            CueVersions cue = Build(name);
+            return (from lowering in Enumerable.Range(0, cue.PitchSteps).Where(step => step % 2 == 0)
+                    from darkness in new[] { 0, cue.DarknessSteps - 1 }
+                    select SoundPicture.Of(cue.Samples(CueGlide.Level, darkness, lowering))).ToList();
+        }
+
+        private static double ClosestTheyCome(List<double[]> one, List<double[]> other)
+        {
+            return one.Min(a => other.Min(b => SoundPicture.Apart(a, b)));
+        }
+
+        [Fact]
+        public void Any_two_cues_are_as_far_apart_as_the_ping_and_the_knock_whatever_their_distances()
+        {
+            // What a thing is, is told by its sound alone, and the distance moves every
+            // sound's pitch by a fifth. So two cues are compared at all their distances,
+            // ahead and behind, and the closest they ever come is what counts. The measure
+            // of "far enough apart" is the pair a listener tells apart with ease.
+            Dictionary<string, List<double[]>> pictures = CueSounds.All.ToDictionary(cue => cue.Key, cue => Pictures(cue.Key));
+            double enough = 0.9 * ClosestTheyCome(pictures[CueSounds.PingName], pictures[CueSounds.TockName]);
+            Assert.True(enough > 0.5, $"the measure itself: {enough:F2}");
+
+            List<string> names = pictures.Keys.ToList();
+            for (int one = 0; one < names.Count; one++)
+            {
+                for (int other = one + 1; other < names.Count; other++)
+                {
+                    double apart = ClosestTheyCome(pictures[names[one]], pictures[names[other]]);
+                    Assert.True(apart >= enough, $"{names[one]} and {names[other]} come within {apart:F2}; {enough:F2} is wanted");
+                }
+            }
+        }
+
+        [Fact]
+        public void The_picture_of_a_sound_takes_no_notice_of_its_volume_and_does_of_its_kind()
+        {
+            short[] ping = Build(CueSounds.PingName).Samples(CueGlide.Level, 0);
+            short[] quiet = ping.Select(sample => (short)(sample / 4)).ToArray();
+            short[] oneStepFarther = Build(CueSounds.PingName).Samples(CueGlide.Level, 0, 1);
+            short[] tick = Build(CueSounds.TickName).Samples(CueGlide.Level, 0);
+
+            Assert.Equal(0, SoundPicture.Apart(SoundPicture.Of(ping), SoundPicture.Of(ping)), 9);
+            Assert.True(SoundPicture.Apart(SoundPicture.Of(ping), SoundPicture.Of(quiet)) < 0.05);
+            Assert.True(SoundPicture.Apart(SoundPicture.Of(ping), SoundPicture.Of(oneStepFarther)) < 0.4);
+            Assert.True(SoundPicture.Apart(SoundPicture.Of(ping), SoundPicture.Of(tick)) > 1.2);
+        }
+
+        /// <summary>How long a cue takes from a tenth of its strength to nine tenths, in milliseconds.</summary>
+        private static double RiseOf(short[] samples)
+        {
+            double[] strength = StrengthOver(samples, 4);
+            double most = strength.Max();
+            return (Array.FindIndex(strength, one => one >= 0.9 * most) - Array.FindIndex(strength, one => one >= 0.1 * most)) * 1000.0 / CueSynth.SampleRate;
+        }
+
+        /// <summary>How deeply a cue's strength beats, faster than thirty times a second: zero for a smooth sound.</summary>
+        private static double RoughnessOf(short[] samples)
+        {
+            double[] fine = StrengthOver(samples, 3), slow = new double[samples.Length];
+            int half = CueSynth.SampleRate * 15 / 1000;
+            for (int i = 0; i < slow.Length; i++)
+            {
+                int from = Math.Max(0, i - half), to = Math.Min(slow.Length, i + half);
+                double sum = 0;
+                for (int at = from; at < to; at += 16)
+                {
+                    sum += fine[at];
+                }
+
+                slow[i] = sum / ((to - from + 15) / 16);
+            }
+
+            double most = slow.Max();
+            List<double> dips = Enumerable.Range(half, slow.Length - 2 * half)
+                .Where(i => slow[i] > 0.3 * most)
+                .Select(i => (fine[i] - slow[i]) / slow[i])
+                .ToList();
+            return Math.Sqrt(dips.Average(dip => dip * dip));
+        }
+
+        /// <summary>The strength of a sound around each of its samples, over so many milliseconds.</summary>
+        private static double[] StrengthOver(short[] samples, double milliseconds)
+        {
+            int half = (int)(CueSynth.SampleRate * milliseconds / 2000.0);
+            var before = new double[samples.Length + 1];
+            for (int i = 0; i < samples.Length; i++)
+            {
+                before[i + 1] = before[i] + (double)samples[i] * samples[i];
+            }
+
+            return Enumerable.Range(0, samples.Length)
+                .Select(i =>
+                {
+                    int from = Math.Max(0, i - half), to = Math.Min(samples.Length, i + half);
+                    return Math.Sqrt((before[to] - before[from]) / (to - from));
+                })
+                .ToArray();
+        }
+
+        [Fact]
+        public void The_coo_is_the_softest_cue_it_swells_and_has_the_least_sharpness()
+        {
+            // The owner asked for a very soft sound, something like "wu", for the people who
+            // are neither friend nor enemy: it is heard the most.
+            double Sharp(string name) => Sharpness.Acum(Build(name).Samples(CueGlide.Level, 0), CueSynth.SampleRate);
+            double Rise(string name) => RiseOf(Build(name).Samples(CueGlide.Level, 0));
+
+            Assert.True(Sharp(CueSounds.CooName) <= 0.8, $"{Sharp(CueSounds.CooName):F2} acum");
+            Assert.True(Rise(CueSounds.CooName) >= 20, $"{Rise(CueSounds.CooName):F1} ms");
+            foreach (string other in CueSounds.All.Select(cue => cue.Key).Where(name => name != CueSounds.CooName))
+            {
+                Assert.True(Sharp(other) > Sharp(CueSounds.CooName) + 0.2, $"{other}: {Sharp(other):F2} acum");
+            }
+
+            foreach (string struck in new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.TickName, CueSounds.ChimeName })
+            {
+                Assert.True(Rise(struck) < 6, $"{struck}: {Rise(struck):F1} ms");
+            }
+        }
+
+        [Fact]
+        public void The_growl_is_the_rough_cue_at_every_distance_ahead_and_behind()
+        {
+            CueVersions growl = Build(CueSounds.GrowlName);
+            for (int lowering = 0; lowering < growl.PitchSteps; lowering++)
+            {
+                foreach (int darkness in new[] { 0, growl.DarknessSteps - 1 })
+                {
+                    double rough = RoughnessOf(growl.Samples(CueGlide.Level, darkness, lowering));
+                    Assert.True(rough >= 0.5, $"lowering {lowering}, darkness {darkness}: {rough:F2}");
+                }
+            }
+
+            foreach (string smooth in new[] { CueSounds.PingName, CueSounds.ChimeName, CueSounds.CooName })
+            {
+                double rough = RoughnessOf(Build(smooth).Samples(CueGlide.Level, 0));
+                Assert.True(rough <= 0.35, $"{smooth}: {rough:F2}");
+            }
+        }
+
+        [Fact]
+        public void No_sound_of_people_is_sharper_than_the_tick_that_a_listener_found_not_too_sharp()
+        {
+            double tick = Sharpness.Acum(Build(CueSounds.TickName).Samples(CueGlide.Level, 0), CueSynth.SampleRate);
+            foreach (string name in new[] { CueSounds.CooName, CueSounds.ChimeName, CueSounds.GrowlName })
+            {
+                double sharpness = Sharpness.Acum(Build(name).Samples(CueGlide.Level, 0), CueSynth.SampleRate);
+                Assert.True(sharpness <= tick, $"{name} is {sharpness:F2} acum, the tick {tick:F2}");
+            }
+        }
+
+        [Fact]
+        public void Every_cue_has_a_word_a_player_hears_for_it()
+        {
+            Assert.Equal(
+                new[] { "ping", "knock", "tick", "coo", "chime", "growl" },
+                CueSounds.All.Select(cue => CueSounds.SpokenWord(cue.Key)));
         }
 
         [Fact]

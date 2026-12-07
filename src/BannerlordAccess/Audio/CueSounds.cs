@@ -15,6 +15,13 @@ namespace BannerlordAccess.Audio
     /// lost its top overtone (the ping 13 percent of its sharpness, the knock 5), and each
     /// corner came down a little, so that behind differs from ahead by more than before.
     /// The cue tests hold both to the sharpness they have since then.
+    ///
+    /// Round 121, the sounds of people, asked for by the owner: the coo, the chime and the
+    /// growl. They are heard side by side in one sweep, at any distance, and the distance
+    /// moves the pitch. So each has a character of its own that no pitch can take away:
+    /// the coo swells, the chime is a chord, the growl is rough. Their numbers come from a
+    /// search for the recipes that stay farthest from each other and from the three older
+    /// cues; the cue tests hold every pair as far apart as the ping and the knock.
     /// </summary>
     internal static class CueSounds
     {
@@ -57,6 +64,55 @@ namespace BannerlordAccess.Audio
             DarkenCornerHz = 1000,
         };
 
+        /// <summary>
+        /// A soft "woo": it swells, and its overtones open one after the other. The least
+        /// sharp of all the cues, because it is heard the most: for people who are neither
+        /// friend nor enemy. Its corner lies just above its pitch, so behind it is both
+        /// duller and quieter: so soft a sound has little brightness to lose.
+        /// </summary>
+        public static CueSpec Coo => new CueSpec
+        {
+            FrequencyHz = 440,
+            Milliseconds = 160,
+            Partials = 4,
+            PartialRolloff = 0.4,
+            DecayDb = 12,
+            DarkenCornerHz = 530,
+            RiseMilliseconds = 40,
+            OvertoneLagMilliseconds = 14,
+            FallMilliseconds = 45,
+        };
+
+        /// <summary>A small chime: a note, its major third and its octave, struck together.</summary>
+        public static CueSpec Chime => new CueSpec
+        {
+            FrequencyHz = 790,
+            Milliseconds = 150,
+            Partials = 2,
+            PartialRolloff = 0.35,
+            DecayDb = 16,
+            DarkenCornerHz = 990,
+            RiseMilliseconds = 4,
+            Chord = new[] { new ChordNote(1.25, 1.0), new ChordNote(2, 0.5) },
+        };
+
+        /// <summary>
+        /// A short, low growl: sixty-six beats a second make it rough, at every distance
+        /// alike. It names an enemy when the player asks what is around them. It is no
+        /// alarm: a warning of an attack (step 5 of the plan) needs a sound of its own.
+        /// </summary>
+        public static CueSpec Growl => new CueSpec
+        {
+            FrequencyHz = 330,
+            Milliseconds = 130,
+            Partials = 14,
+            PartialRolloff = 0.92,
+            DecayDb = 8,
+            DarkenCornerHz = 860,
+            BeatHz = 66,
+            BeatDepth = 1,
+        };
+
         /// <summary>The cues' names, for whoever asks a <see cref="CuePlayer"/> for one.</summary>
         public const string PingName = "Ping";
 
@@ -64,7 +120,12 @@ namespace BannerlordAccess.Audio
 
         public const string TickName = "Tick";
 
-        /// <summary>Every cue, with its name.</summary>
+        public const string CooName = "Coo";
+
+        public const string ChimeName = "Chime";
+
+        public const string GrowlName = "Growl";
+
         /// <summary>
         /// The word a player hears for a cue sound, wherever one is named: the hearing
         /// quiz's Sound row, the options screen. The names above are the mod's own, for
@@ -77,15 +138,22 @@ namespace BannerlordAccess.Audio
                 case PingName: return "ping";
                 case TockName: return "knock";
                 case TickName: return "tick";
+                case CooName: return "coo";
+                case ChimeName: return "chime";
+                case GrowlName: return "growl";
                 default: return name;
             }
         }
 
+        /// <summary>Every cue, with its name.</summary>
         public static IReadOnlyList<KeyValuePair<string, CueSpec>> All => new[]
         {
             new KeyValuePair<string, CueSpec>(PingName, Ping),
             new KeyValuePair<string, CueSpec>(TockName, Tock),
             new KeyValuePair<string, CueSpec>(TickName, Tick),
+            new KeyValuePair<string, CueSpec>(CooName, Coo),
+            new KeyValuePair<string, CueSpec>(ChimeName, Chime),
+            new KeyValuePair<string, CueSpec>(GrowlName, Growl),
         };
     }
 }
