@@ -344,15 +344,6 @@ namespace BannerlordAccess
         }
 
         /// <summary>
-        /// The game titles its window "Mount and Blade II Bannerlord - Singleplayer" and
-        /// the engine appends the process id, the build folder, the compiler and the
-        /// modules path (Module.SetWindowTitle → Utilities.ProcessWindowTitle,
-        /// decompile-verified; every player sees it). A screen reader announces that
-        /// whole string on every Alt+Tab, so the mod sets the game's own application
-        /// name instead (user request, round 82). Re-applied on every return to the
-        /// main menu in case the window was recreated.
-        /// </summary>
-        /// <summary>
         /// Which build this is (round 115): a report from the game is held against the build
         /// it was made with. <see cref="BuildName"/> puts the name together.
         /// </summary>
@@ -371,6 +362,15 @@ namespace BannerlordAccess
             }
         }
 
+        /// <summary>
+        /// The game titles its window "Mount and Blade II Bannerlord - Singleplayer" and
+        /// the engine appends the process id, the build folder, the compiler and the
+        /// modules path (Module.SetWindowTitle → Utilities.ProcessWindowTitle,
+        /// decompile-verified; every player sees it). A screen reader announces that
+        /// whole string on every Alt+Tab, so the mod sets the game's own application
+        /// name instead (user request, round 82). Re-applied on every return to the
+        /// main menu in case the window was recreated.
+        /// </summary>
         private static void SetPlainWindowTitle()
         {
             try

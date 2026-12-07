@@ -9,9 +9,9 @@ namespace BannerlordAccess.Narration
     /// <summary>
     /// Keyboard travel on the campaign map, mirroring the proven mission pattern:
     /// brackets cycle destinations nearest-first within a category, Shift+brackets switch
-    /// categories (fixed rank: Towns, Castles, Villages), M re-reads the selection live,
-    /// G issues the game's own travel command, Shift+G stops the party. Selection is
-    /// tracked by settlement identity; every announcement re-queries live state.
+    /// categories (in a fixed order, <see cref="CategoryRank"/>), M re-reads the selection
+    /// live, G issues the game's own travel command. Shift+G is the map lookup's key.
+    /// Selection is tracked by identity; every announcement re-queries live state.
     /// </summary>
     public sealed class MapTravelNavigator
     {

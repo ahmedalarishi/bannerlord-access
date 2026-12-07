@@ -9,8 +9,8 @@ namespace BannerlordAccess.Audio
     /// <see cref="CueSounds"/>, made once by one coding. It knows no sound device; a
     /// <see cref="CuePlayer"/> plays from it.
     ///
-    /// Making a cue's versions is real work, about a tenth of a second and more: too long
-    /// for a frame of the game. So a bank may be asked from any thread.
+    /// Making a cue's versions is real work, 0.05 to 0.3 seconds: too long for a frame of
+    /// the game. So a bank may be asked from any thread.
     /// <see cref="Prepare"/> makes cues away from the game's thread, and
     /// <see cref="IsPrepared"/> answers without waiting for a cue that is being made, so
     /// that whoever plays on the game's thread can stay silent until its sounds are there.
