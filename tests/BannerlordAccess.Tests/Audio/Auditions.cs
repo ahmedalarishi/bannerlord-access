@@ -24,11 +24,29 @@ namespace BannerlordAccess.Tests.Audio
         public SoundScene Scene { get; }
     }
 
+    /// <summary>One person, or thing, of a scene about people: what they are, and where from the listener.</summary>
+    internal readonly struct Someone
+    {
+        public Someone(SweepKind kind, double degrees, double meters)
+        {
+            Kind = kind;
+            Degrees = degrees;
+            Meters = meters;
+        }
+
+        public SweepKind Kind { get; }
+
+        /// <summary>Clockwise from straight ahead.</summary>
+        public double Degrees { get; }
+
+        public double Meters { get; }
+    }
+
     /// <summary>
-    /// One scene in two renderings, back to back in one file (round 104): a listener
-    /// compares the two without being told which is which. The file says only "Way
-    /// one." and "Way two."; which rendering each one is stands in a text file of its
-    /// own, for after the listening.
+    /// One scene played two ways, back to back in one file: in two renderings (round
+    /// 104), or with two sounds (round 121). A listener compares the two without being
+    /// told which is which. The file says only "Way one." and "Way two."; what each way
+    /// is stands in a text file of its own, for after the listening.
     /// </summary>
     internal sealed class Comparison
     {
@@ -44,7 +62,7 @@ namespace BannerlordAccess.Tests.Audio
 
         public string Question { get; }
 
-        /// <summary>Which rendering each way is. Not spoken in the file and not written into the list of files.</summary>
+        /// <summary>What each way is. Not spoken in the file and not written into the list of files.</summary>
         public string Key { get; }
 
         public IReadOnlyList<KeyValuePair<RenderLayout, SoundScene>> Parts { get; }
@@ -154,12 +172,115 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         /// <summary>The same with the path beacon on, the path leading straight ahead, and the sweep key pressed a while in.</summary>
-        public static StageWorld StandingWithTheBeacon()
+        /// <param name="goesOn">The option that lets the beacon go on during a sweep.</param>
+        public static StageWorld StandingWithTheBeacon(bool goesOn = false)
         {
             StageWorld world = Standing(SweepWithBeaconThings);
             world.Presses = new[] { SweepBeaconPressAt };
             world.Path = _ => new BeaconPoint(0f, (float)BeaconMeters, 0f, isTarget: false);
+            world.GuidanceGoesOn = goesOn;
             return world;
+        }
+
+        // ---- the sounds of people (round 121) ----
+
+        public const string ToldAfterEach = "You are told after each one.";
+        public const string FirstSweep = "First sweep.";
+        public const string SecondSweep = "Second sweep.";
+        public const string ThirdSweep = "Third sweep.";
+        public const string BeaconGoesOn = "The beacon goes on meanwhile.";
+
+        /// <summary>Said before each untold sound, so that a listener can name the one they missed.</summary>
+        public static readonly IReadOnlyList<string> Numbers = new[] { "One.", "Two.", "Three.", "Four.", "Five.", "Six." };
+
+        /// <summary>The kinds of people, the softest sound first.</summary>
+        public static readonly IReadOnlyList<SweepKind> People = new[] { SweepKind.Neutral, SweepKind.Friendly, SweepKind.Hostile };
+
+        /// <summary>How far away a person is where the distance is not the question, and the two distances where it is.</summary>
+        public const double PeopleMeters = 5, NearPerson = 4, FarPerson = 30;
+
+        /// <summary>How long a listener has for their own answer before they are told.</summary>
+        public const double GuessPause = 1.5;
+
+        public static readonly IReadOnlyList<Someone> PeopleUntold = new[]
+        {
+            new Someone(SweepKind.Friendly, -50, FarPerson),
+            new Someone(SweepKind.Neutral, 40, NearPerson),
+            new Someone(SweepKind.Hostile, 0, FarPerson),
+            new Someone(SweepKind.Neutral, -30, FarPerson),
+            new Someone(SweepKind.Hostile, 60, NearPerson),
+            new Someone(SweepKind.Friendly, 10, NearPerson),
+        };
+
+        /// <summary>Straight ahead or straight behind, where the two ears get the same and only the sound itself can tell.</summary>
+        public static readonly IReadOnlyList<Someone> PeopleBehindUntold = new[]
+        {
+            new Someone(SweepKind.Hostile, 180, NearPerson),
+            new Someone(SweepKind.Neutral, 0, FarPerson),
+            new Someone(SweepKind.Friendly, 180, FarPerson),
+            new Someone(SweepKind.Neutral, 180, NearPerson),
+            new Someone(SweepKind.Friendly, 0, NearPerson),
+            new Someone(SweepKind.Hostile, 0, FarPerson),
+        };
+
+        // Three town squares, each written in the order a sweep plays it.
+
+        public static readonly IReadOnlyList<Someone> SquareWithoutEnemy = new[]
+        {
+            new Someone(SweepKind.Neutral, -95, 9), new Someone(SweepKind.Neutral, -60, 5), new Someone(SweepKind.Thing, -45, 12),
+            new Someone(SweepKind.Neutral, -25, 14), new Someone(SweepKind.Friendly, -5, 6), new Someone(SweepKind.Neutral, 20, 4),
+            new Someone(SweepKind.Thing, 40, 8), new Someone(SweepKind.Neutral, 55, 18), new Someone(SweepKind.Neutral, 85, 7),
+        };
+
+        public static readonly IReadOnlyList<Someone> SquareWithEnemyRight = new[]
+        {
+            new Someone(SweepKind.Neutral, -90, 7), new Someone(SweepKind.Neutral, -55, 16), new Someone(SweepKind.Thing, -35, 6),
+            new Someone(SweepKind.Friendly, -15, 10), new Someone(SweepKind.Neutral, 5, 5), new Someone(SweepKind.Neutral, 25, 12),
+            new Someone(SweepKind.Hostile, 50, 11), new Someone(SweepKind.Thing, 70, 9), new Someone(SweepKind.Neutral, 95, 6),
+        };
+
+        public static readonly IReadOnlyList<Someone> SquareWithEnemyBehind = new[]
+        {
+            new Someone(SweepKind.Neutral, -80, 6), new Someone(SweepKind.Neutral, -40, 12), new Someone(SweepKind.Thing, -10, 5),
+            new Someone(SweepKind.Neutral, 15, 9), new Someone(SweepKind.Friendly, 45, 14), new Someone(SweepKind.Neutral, 75, 5),
+            new Someone(SweepKind.Hostile, -150, 8), new Someone(SweepKind.Neutral, 160, 7),
+        };
+
+        /// <summary>Twelve neutral people from left to right, near and far: as much of the neutral sound as one sweep can play.</summary>
+        public static readonly IReadOnlyList<KeyValuePair<double, double>> TwelveNeutral = Places(
+            (-100, 14), (-80, 6), (-62, 20), (-45, 4), (-28, 9), (-10, 25), (8, 5), (25, 12), (42, 7), (60, 18), (78, 5), (98, 10));
+
+        /// <summary>
+        /// The other way of the comparison: the coo with one weak overtone that does not
+        /// open. Softer still, and behind it is quieter more than duller. It is no cue of
+        /// the mod's unless the listener chooses it.
+        /// </summary>
+        public static CueSpec OtherNeutral => CueSounds.Coo.With(spec =>
+        {
+            spec.Partials = 2;
+            spec.PartialRolloff = 0.3;
+            spec.DecayDb = 12;
+            spec.DarkenCornerHz = 480;
+            spec.RiseMilliseconds = 40;
+            spec.OvertoneLagMilliseconds = 0;
+        });
+
+        public static bool IsFar(Someone someone) => someone.Meters > PeopleMeters;
+
+        public static bool IsBehind(Someone someone) => Math.Abs(someone.Degrees) > 90;
+
+        /// <summary>A kind by the bracket list's own word for it.</summary>
+        public static string NameOf(SweepKind kind) => char.ToUpperInvariant(kind.Words(1)[0]) + kind.Words(1).Substring(1) + ".";
+
+        public static string WhereIs(Someone someone) => (IsBehind(someone) ? "Behind" : "Ahead") + (IsFar(someone) ? ", far." : ", near.");
+
+        /// <summary>A listener who stands still among these, and one press of the key that sweeps everything.</summary>
+        public static StageWorld TownSquare(IReadOnlyList<Someone> around)
+        {
+            IReadOnlyList<SweepThing> things = around
+                .Select((someone, index) => StageScript.Thing("target " + index, someone.Degrees, someone.Meters, kind: someone.Kind))
+                .ToList();
+            return new StageWorld { Things = _ => things };
         }
 
         /// <summary>How far away the path's next bend is in the scene of the beacon's sounds.</summary>
@@ -250,14 +371,18 @@ namespace BannerlordAccess.Tests.Audio
                 ASweepNearAndFar(coding, bank),
                 ASweepOfTwelve(coding, bank),
                 ASweepWithTheBeacon(coding, bank),
+                ThreeSoundsForPeople(coding, bank),
+                PeopleAheadAndBehind(coding, bank),
+                SweepsOfATownSquare(coding, bank),
+                ASweepWhileTheBeaconGoesOn(coding, bank),
             };
         }
 
-        /// <summary>The comparisons: one scene in two renderings each, for a listener who is not told which is which.</summary>
+        /// <summary>The comparisons: one scene played two ways each, for a listener who is not told which is which.</summary>
         public static IReadOnlyList<Comparison> Comparisons(CueCoding coding)
         {
             CueVersions ping = CueVersions.Build("Ping", CueSounds.Ping, coding);
-            return new[] { DiagonalAgainstSide(coding, ping) };
+            return new[] { DiagonalAgainstSide(coding, ping), TheNeutralSoundTwoWays(coding) };
         }
 
         /// <summary>
@@ -301,6 +426,39 @@ namespace BannerlordAccess.Tests.Audio
                 "Way one: the sound library's own ear data, as in the \"binaural\" folder. Way two: the mod's own head model, as in the \"head model\" folder.",
                 new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.Binaural, Part(FirstWay)),
                 new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.BinauralHeadModel, Part(SecondWay)));
+        }
+
+        /// <summary>
+        /// The sound that is heard the most, twelve in a row and once more, as it is in the
+        /// game and as a plainer one (round 121).
+        /// </summary>
+        private static Comparison TheNeutralSoundTwoWays(CueCoding coding)
+        {
+            SoundScene Part(string way, CueSpec recipe)
+            {
+                CueVersions cue = CueVersions.Build("Neutral", recipe, coding);
+                var scene = new SoundScene(coding);
+                scene.Say(way);
+                for (int time = 0; time < 2; time++)
+                {
+                    foreach (KeyValuePair<double, double> place in TwelveNeutral)
+                    {
+                        scene.Cue(cue, Spot.At(place.Key, place.Value));
+                        scene.Wait(SurroundSweep.Step.TotalSeconds);
+                    }
+
+                    scene.Wait(Pause);
+                }
+
+                return scene;
+            }
+
+            return new Comparison(
+                "the neutral sound, two ways",
+                "Twelve neutral people, twice over, with one sound and then with another. Which would you rather hear often: way one, way two, or neither?",
+                "Way one: the neutral sound as it is in the game now, a soft \"woo\" that opens. Way two: a plainer one, softer still, that does not open.",
+                new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.Binaural, Part(FirstWay, CueSounds.Coo)),
+                new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.Binaural, Part(SecondWay, OtherNeutral)));
         }
 
         private static Audition LeftAndRight(CueCoding coding, CueVersions ping)
@@ -744,6 +902,110 @@ namespace BannerlordAccess.Tests.Audio
             return new Audition(
                 "19 a sweep while the path beacon ticks",
                 "Is it clear that the beacon rests while the sweep plays, and comes back afterwards?",
+                scene);
+        }
+
+        // Round 121: a sound for each kind of person. Where a scene tests its listener, it
+        // numbers each sound, leaves time for an answer, and then gives the right one.
+
+        private static Audition ThreeSoundsForPeople(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("Three sounds for people.");
+            foreach (SweepKind kind in People)
+            {
+                scene.Say(NameOf(kind));
+                scene.Cues(bank.Cue(kind.DefaultCue), Spot.At(0, PeopleMeters), 3, 0.5);
+                scene.Wait(Pause);
+            }
+
+            scene.Say("Again, in the same order.");
+            foreach (SweepKind kind in People)
+            {
+                scene.Cues(bank.Cue(kind.DefaultCue), Spot.At(0, PeopleMeters), 1, 0.7);
+            }
+
+            scene.Wait(Pause);
+            scene.Say("Now six, near and far.");
+            scene.Say("Which kind is it?");
+            Untold(scene, bank, PeopleUntold, someone => NameOf(someone.Kind));
+            return new Audition(
+                "20 three sounds for people",
+                "Six sounds come without a word, and you are told after each one. Did you know each of them before you were told?",
+                scene);
+        }
+
+        private static Audition PeopleAheadAndBehind(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("People ahead of you, and behind you.");
+            scene.Say("Each one twice ahead, then twice behind.");
+            foreach (SweepKind kind in People)
+            {
+                scene.Say(NameOf(kind));
+                scene.Cues(bank.Cue(kind.DefaultCue), Spot.At(0, PeopleMeters), 2, 0.5);
+                scene.Wait(Pause);
+                scene.Cues(bank.Cue(kind.DefaultCue), Spot.At(180, PeopleMeters), 2, 0.5);
+                scene.Wait(Pause);
+            }
+
+            scene.Say("Now six, near and far.");
+            scene.Say("Is it ahead, or behind?");
+            Untold(scene, bank, PeopleBehindUntold, WhereIs);
+            return new Audition(
+                "21 people ahead and behind",
+                "Six sounds come without a word, and you are told after each one. Did you know ahead from behind before you were told?",
+                scene);
+        }
+
+        private static void Untold(SoundScene scene, CueBank bank, IReadOnlyList<Someone> people, Func<Someone, string> answer)
+        {
+            scene.Say(ToldAfterEach);
+            for (int i = 0; i < people.Count; i++)
+            {
+                scene.Say(Numbers[i]);
+                scene.Cue(bank.Cue(people[i].Kind.DefaultCue), Spot.At(people[i].Degrees, people[i].Meters));
+                scene.Wait(GuessPause);
+                scene.Say(answer(people[i]));
+                scene.Wait(Pause);
+            }
+        }
+
+        private static Audition SweepsOfATownSquare(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("Three sweeps of a town square.");
+            scene.Say("Is an enemy there, and where?");
+            foreach ((string sweep, IReadOnlyList<Someone> around, string answer) in new[]
+            {
+                (FirstSweep, SquareWithoutEnemy, "There was no enemy."),
+                (SecondSweep, SquareWithEnemyRight, "The enemy was ahead and to the right."),
+                (ThirdSweep, SquareWithEnemyBehind, "The enemy was behind you, on the left."),
+            })
+            {
+                scene.Say(sweep);
+                StageScript.Add(scene, TownSquare(around), bank);
+                scene.Wait(SweepAnswerPause);
+                scene.Say(answer);
+                scene.Wait(Pause);
+            }
+
+            return new Audition(
+                "22 three sweeps of a town square",
+                "In each sweep, before the voice counted: did you hear whether an enemy was there, and where?",
+                scene);
+        }
+
+        private static Audition ASweepWhileTheBeaconGoesOn(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("The path beacon ticks ahead of you.");
+            scene.Say("Then a sweep of five things.");
+            scene.Say(BeaconGoesOn);
+            StageScript.Add(scene, StandingWithTheBeacon(goesOn: true), bank, afterLastLine: SweepBeaconAfter);
+            return new Audition(
+                "23 a sweep while the path beacon goes on",
+                "This is the new option, \"Path beacon during a sweep\". Would you play with it on, or off?",
                 scene);
         }
 

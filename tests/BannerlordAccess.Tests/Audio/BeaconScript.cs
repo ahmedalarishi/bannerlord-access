@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
 using BannerlordAccess.Services;
@@ -102,7 +103,7 @@ namespace BannerlordAccess.Tests.Audio
                 {
                     (int buffer, float right, float up, float ahead, float gain) = device.Played[i];
                     short[] samples = device.Buffers[buffer - 1];
-                    sounds.Add(new PlayedSound(at, CueOf(samples, bank), samples, new SoundPlacement(right, up, ahead, gain)));
+                    sounds.Add(new PlayedSound(at, CueOf(samples), samples, new SoundPlacement(right, up, ahead, gain)));
                 }
 
                 clock.Advance(TimeSpan.FromTicks(TimeSpan.TicksPerSecond / FramesASecond));
@@ -141,18 +142,10 @@ namespace BannerlordAccess.Tests.Audio
                 new BeaconPoint((float)(Math.Sin(radians) * meters), (float)(Math.Cos(radians) * meters), 0f, isTarget: false));
         }
 
-        /// <summary>Which cue a sound was: the three differ in length.</summary>
-        internal static string CueOf(short[] samples, CueBank bank)
+        /// <summary>Which cue a sound was: every cue has a length of its own, in all its versions.</summary>
+        internal static string CueOf(short[] samples)
         {
-            foreach (string name in new[] { CueSounds.TickName, CueSounds.PingName, CueSounds.TockName })
-            {
-                if (bank.Cue(name).Samples(CueGlide.Level, 0).Length == samples.Length)
-                {
-                    return name;
-                }
-            }
-
-            throw new InvalidOperationException("A sound was played that is none of the mod's cues.");
+            return CueSounds.All.Single(cue => cue.Value.Milliseconds == samples.Length * 1000.0 / CueSynth.SampleRate).Key;
         }
     }
 

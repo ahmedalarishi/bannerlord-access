@@ -29,6 +29,9 @@ namespace BannerlordAccess.Tests.Audio
 
         /// <summary>Where the path leads at a time, for a beacon that is on. Null: there is no beacon.</summary>
         public Func<double, BeaconPoint?>? Path { get; set; }
+
+        /// <summary>The option that lets the beacon go on during a sweep.</summary>
+        public bool GuidanceGoesOn { get; set; }
     }
 
     /// <summary>What a scripted stretch played and said, each with its time into the stretch.</summary>
@@ -79,7 +82,10 @@ namespace BannerlordAccess.Tests.Audio
             var log = new LogService(new FakeLogSink());
             var cues = new CuePlayer(device, bank);
             var director = new SoundDirector(clock);
-            var sweep = new SurroundSweep(cues, speech, log, clock, whenEnded => whenEnded(true), director, work => work());
+            var sweep = new SurroundSweep(cues, speech, log, clock, whenEnded => whenEnded(true), director, work => work())
+            {
+                LeavesGuidanceOn = world.GuidanceGoesOn,
+            };
             PathBeacon? beacon = null;
             if (world.Path != null)
             {
@@ -144,7 +150,7 @@ namespace BannerlordAccess.Tests.Audio
                 {
                     (int buffer, float right, float up, float ahead, float gain) = device.Played[i];
                     short[] samples = device.Buffers[buffer - 1];
-                    result.Sounds.Add(new PlayedSound(at, BeaconScript.CueOf(samples, bank), samples, new SoundPlacement(right, up, ahead, gain)));
+                    result.Sounds.Add(new PlayedSound(at, BeaconScript.CueOf(samples), samples, new SoundPlacement(right, up, ahead, gain)));
                 }
 
                 for (int i = linesBefore; i < speech.Announced.Count; i++)

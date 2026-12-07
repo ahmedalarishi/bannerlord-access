@@ -121,10 +121,12 @@ namespace BannerlordAccess.Tests.Audio
         public void Say(string text)
         {
             // Measured on the Windows voice the labels are spoken with (round 102): about
-            // 55 milliseconds a letter and half a second at each comma, colon or full stop inside
-            // the text. Words that still do not fit are refused when the file is written.
-            int pausesInside = Math.Max(0, text.Count(letter => letter == ',' || letter == '.' || letter == ':') - 1);
-            double slot = 0.65 + 0.055 * text.Length + 0.5 * pausesInside;
+            // 55 milliseconds a letter and half a second at each comma, colon, full stop or
+            // question mark inside the text. A digit is spoken as a word of some five letters
+            // (round 121). Words that still do not fit are refused when the file is written.
+            int pausesInside = Math.Max(0, text.Count(letter => ",.:?".IndexOf(letter) >= 0) - 1);
+            int letters = text.Length + 4 * text.Count(char.IsDigit);
+            double slot = 0.65 + 0.055 * letters + 0.5 * pausesInside;
             _labels.Add(new SceneLabel(text, _cursor, slot));
             _cursor += slot;
         }

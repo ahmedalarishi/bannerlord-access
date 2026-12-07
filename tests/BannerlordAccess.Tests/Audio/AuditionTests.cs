@@ -593,12 +593,11 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void A_comparison_plays_one_scene_in_two_renderings_and_does_not_say_which()
+        public void A_comparison_plays_one_scene_two_ways_and_does_not_say_which_is_which()
         {
             foreach (Comparison comparison in Compared)
             {
                 Assert.Equal(2, comparison.Parts.Count);
-                Assert.NotEqual(comparison.Parts[0].Key, comparison.Parts[1].Key);
 
                 // The same scene twice: the same labels after the first, at the same times.
                 IReadOnlyList<SceneLabel> first = comparison.Parts[0].Value.Labels, second = comparison.Parts[1].Value.Labels;
@@ -607,14 +606,15 @@ namespace BannerlordAccess.Tests.Audio
                 Assert.Equal(first.Skip(1).Select(label => label.Text), second.Skip(1).Select(label => label.Text));
                 Assert.Equal(comparison.Parts[0].Value.Seconds, comparison.Parts[1].Value.Seconds, 6);
 
-                // Neither the file's name, nor its question, nor a spoken label gives the renderings away.
+                // Neither the file's name, nor its question, nor a spoken label gives the ways away.
                 string heard = comparison.FileName + " " + comparison.Question + " " + string.Join(" ", first.Concat(second).Select(label => label.Text));
-                foreach (string word in new[] { "binaural", "head model", "library", "ear data" })
+                foreach (string word in new[] { "binaural", "head model", "library", "ear data", "woo", "opens", "plain", "in the game" })
                 {
                     Assert.DoesNotContain(word, heard, StringComparison.OrdinalIgnoreCase);
                 }
 
-                Assert.Contains("head model", comparison.Key);
+                Assert.Contains("Way one: ", comparison.Key);
+                Assert.Contains("Way two: ", comparison.Key);
             }
         }
 
@@ -627,6 +627,7 @@ namespace BannerlordAccess.Tests.Audio
             // level difference smaller. If both parts were rendered the same way by
             // mistake, this fails.
             Comparison comparison = Compared.Single(c => c.FileName.StartsWith("ahead-right", StringComparison.Ordinal));
+            Assert.NotEqual(comparison.Parts[0].Key, comparison.Parts[1].Key);
             int cue = (int)((CueSounds.Ping.Milliseconds + 3) * SoundScene.Rate / 1000);
 
             double Louder(int part, string label)
@@ -1022,6 +1023,245 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(result.Sounds.Count, Onsets(samples, (from, to)).Count);
         }
 
+        // ---- the sounds of people (round 121) ------------------------------------------------------
+
+        /// <summary>One sound as both ears together get it, from the moment it is played, as a picture to compare.</summary>
+        private static double[] Heard(float[] stereo, int fromFrame) => SoundPicture.Of(Mono(stereo, fromFrame, (int)(0.19 * SoundScene.Rate)));
+
+        /// <summary>A cue as it is made for a place, before any rendering, as a picture to compare.</summary>
+        private static double[] Made(string cue, double degrees, double meters)
+        {
+            Spot spot = Spot.At(degrees, meters);
+            PlacedCue placed = Placement.Place(spot.Right, spot.Up, spot.Ahead, Coding);
+            return SoundPicture.Of(SharedCues.Bank.Cue(cue).Samples(placed.Glide, placed.Darkness, placed.Lowering));
+        }
+
+        /// <summary>Which of the candidates a sound is closest to, by its name.</summary>
+        private static string Closest(double[] heard, IEnumerable<KeyValuePair<string, double[]>> candidates)
+        {
+            return candidates.OrderBy(candidate => SoundPicture.Apart(heard, candidate.Value)).First().Key;
+        }
+
+        /// <summary>
+        /// How strong a cue's tones above its corner are beside those below it, as both ears
+        /// together get them, in decibels. Tone by tone: the coo's own pitch lies so close
+        /// below its corner that a filter would let it through.
+        /// </summary>
+        private static double BrightnessDb(float[] stereo, int fromFrame, CueSpec recipe)
+        {
+            short[] heard = Mono(stereo, fromFrame, (int)(recipe.Milliseconds * SoundScene.Rate / 1000));
+            double Power(bool above) => recipe.Tones()
+                .Select(tone => tone.Multiple * recipe.FrequencyHz)
+                .Distinct()
+                .Where(hertz => hertz > recipe.DarkenCornerHz == above)
+                .Sum(hertz => CueShapeTests.PowerAt(heard, hertz));
+            return 10 * Math.Log10(Power(above: true) / Power(above: false));
+        }
+
+        /// <summary>The words that follow a label in a scene.</summary>
+        private static string LabelAfter(Audition audition, string label)
+        {
+            List<string> texts = audition.Scene.Labels.Select(one => one.Text).ToList();
+            return texts[texts.IndexOf(label) + 1];
+        }
+
+        [Fact]
+        public void The_untold_people_are_each_kind_once_near_and_once_far_and_each_once_ahead_and_once_behind()
+        {
+            foreach (SweepKind kind in Auditions.People)
+            {
+                Assert.Equal(new[] { false, true }, Auditions.PeopleUntold.Where(one => one.Kind == kind).Select(Auditions.IsFar).OrderBy(far => far));
+                Assert.Equal(new[] { false, true }, Auditions.PeopleBehindUntold.Where(one => one.Kind == kind).Select(Auditions.IsBehind).OrderBy(behind => behind));
+            }
+
+            // Near and far do not give ahead and behind away: both come ahead, and both come behind.
+            foreach (bool behind in new[] { false, true })
+            {
+                Assert.Equal(2, Auditions.PeopleBehindUntold.Where(one => Auditions.IsBehind(one) == behind).Select(Auditions.IsFar).Distinct().Count());
+            }
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Each_untold_person_reaches_the_ears_as_the_kind_the_answer_names(int layout)
+        {
+            Audition audition = Named("20");
+            float[] samples = Render(audition, layout);
+            for (int i = 0; i < Auditions.PeopleUntold.Count; i++)
+            {
+                Someone someone = Auditions.PeopleUntold[i];
+                (int From, int To) stretch = audition.Scene.Segment(Auditions.Numbers[i]);
+                Assert.Single(Onsets(samples, stretch));
+
+                string taken = Closest(
+                    Heard(samples, stretch.From),
+                    Auditions.People.Select(kind => new KeyValuePair<string, double[]>(Auditions.NameOf(kind), Made(kind.DefaultCue, someone.Degrees, someone.Meters))));
+                Assert.Equal(Auditions.NameOf(someone.Kind), taken);
+                Assert.Equal(taken, LabelAfter(audition, Auditions.Numbers[i]));
+            }
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Each_kind_of_person_is_duller_and_quieter_behind_than_ahead(int layout)
+        {
+            foreach (SweepKind kind in Auditions.People)
+            {
+                (double quieter, double duller) = BehindAgainstAhead((RenderLayout)layout, kind);
+                Assert.True(quieter >= 3 && duller >= 3, $"{Auditions.NameOf(kind)} {quieter:F1} dB quieter, {duller:F1} dB duller");
+            }
+        }
+
+        /// <summary>How much quieter and how much duller a kind of person is behind than ahead, as it reaches the ears, in decibels.</summary>
+        private static (double Quieter, double Duller) BehindAgainstAhead(RenderLayout layout, SweepKind kind)
+        {
+            // Two sounds ahead, then two behind.
+            Audition audition = Named("21");
+            float[] samples = Render(audition, layout);
+            List<(int From, int To)> sounds = Sounds(samples, audition.Scene.Segment(Auditions.NameOf(kind)));
+            Assert.Equal(4, sounds.Count);
+
+            CueSpec recipe = SharedCues.Bank.Cue(kind.DefaultCue).RecipeAt(Placement.Place(0f, 0f, (float)Auditions.PeopleMeters, Coding).Lowering);
+            double Level((int From, int To) sound) => 10 * Math.Log10(Energy(samples, 0, sound) + Energy(samples, 1, sound));
+            return (
+                Math.Min(Level(sounds[0]) - Level(sounds[2]), Level(sounds[1]) - Level(sounds[3])),
+                Math.Min(
+                    BrightnessDb(samples, sounds[0].From, recipe) - BrightnessDb(samples, sounds[2].From, recipe),
+                    BrightnessDb(samples, sounds[1].From, recipe) - BrightnessDb(samples, sounds[3].From, recipe)));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void Each_untold_person_reaches_the_ears_from_where_the_answer_says(int layout)
+        {
+            Audition audition = Named("21");
+            float[] samples = Render(audition, layout);
+            for (int i = 0; i < Auditions.PeopleBehindUntold.Count; i++)
+            {
+                Someone someone = Auditions.PeopleBehindUntold[i];
+                (int From, int To) stretch = audition.Scene.Segment(Auditions.Numbers[i]);
+                Assert.Single(Onsets(samples, stretch));
+
+                string taken = Closest(
+                    Heard(samples, stretch.From),
+                    from degrees in new[] { 0.0, 180.0 }
+                    from meters in new[] { Auditions.NearPerson, Auditions.FarPerson }
+                    select new KeyValuePair<string, double[]>(
+                        Auditions.WhereIs(new Someone(someone.Kind, degrees, meters)), Made(someone.Kind.DefaultCue, degrees, meters)));
+                Assert.Equal(Auditions.WhereIs(someone), taken);
+                Assert.Equal(taken, LabelAfter(audition, Auditions.Numbers[i]));
+            }
+        }
+
+        [Fact]
+        public void In_the_town_square_the_growl_is_where_the_answer_says_and_nowhere_else()
+        {
+            StageResult quiet = StageScript.Run(Auditions.TownSquare(Auditions.SquareWithoutEnemy), SharedCues.Bank);
+            Assert.DoesNotContain(quiet.Sounds, sound => sound.Cue == CueSounds.GrowlName);
+            Assert.Equal("1 friendly, 6 neutral, 2 things.", quiet.Lines.Single().Value);
+
+            StageResult right = StageScript.Run(Auditions.TownSquare(Auditions.SquareWithEnemyRight), SharedCues.Bank);
+            PlayedSound enemy = right.Sounds.Single(sound => sound.Cue == CueSounds.GrowlName);
+            Assert.True(enemy.Where.Ahead > 0.3 && enemy.Where.Right > 0.3, "not ahead and to the right");
+            Assert.Equal("1 hostile, 1 friendly, 5 neutral, 2 things.", right.Lines.Single().Value);
+
+            StageResult behind = StageScript.Run(Auditions.TownSquare(Auditions.SquareWithEnemyBehind), SharedCues.Bank);
+            enemy = behind.Sounds.Single(sound => sound.Cue == CueSounds.GrowlName);
+            Assert.True(enemy.Where.Ahead < -0.3 && enemy.Where.Right < -0.3, "not behind and to the left");
+            Assert.Equal("1 hostile, 1 friendly, 5 neutral, 1 thing. 2 of them behind you.", behind.Lines.Single().Value);
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void In_a_sweep_of_a_town_square_every_sound_reaches_the_ears_as_its_own_kind(int layout)
+        {
+            Audition audition = Named("22");
+            float[] samples = Render(audition, layout);
+            foreach (KeyValuePair<string, IReadOnlyList<Someone>> sweep in new[]
+            {
+                new KeyValuePair<string, IReadOnlyList<Someone>>(Auditions.FirstSweep, Auditions.SquareWithoutEnemy),
+                new KeyValuePair<string, IReadOnlyList<Someone>>(Auditions.SecondSweep, Auditions.SquareWithEnemyRight),
+                new KeyValuePair<string, IReadOnlyList<Someone>>(Auditions.ThirdSweep, Auditions.SquareWithEnemyBehind),
+            })
+            {
+                // The lists are written in the order a sweep plays them: so the sounds are held to them one by one.
+                StageResult played = StageScript.Run(Auditions.TownSquare(sweep.Value), SharedCues.Bank);
+                Assert.Equal(sweep.Value.Select(one => one.Kind.DefaultCue), played.Sounds.Select(sound => sound.Cue));
+
+                int from = audition.Scene.Segment(sweep.Key).From;
+                for (int i = 0; i < played.Sounds.Count; i++)
+                {
+                    Someone someone = sweep.Value[i];
+                    string taken = Closest(
+                        Heard(samples, from + (int)Math.Round(played.Sounds[i].Seconds * SoundScene.Rate)),
+                        SweepKind.All.Select(kind => new KeyValuePair<string, double[]>(kind.DefaultCue, Made(kind.DefaultCue, someone.Degrees, someone.Meters))));
+                    Assert.True(taken == someone.Kind.DefaultCue, $"{sweep.Key} Sound {i + 1}, a {someone.Kind.DefaultCue}, is closest to the {taken}");
+                }
+            }
+        }
+
+        [Fact]
+        public void The_two_neutral_sounds_are_one_sweep_equally_loud_and_two_sounds_to_the_ear()
+        {
+            Comparison comparison = Compared.Single(c => c.FileName.StartsWith("the neutral sound", StringComparison.Ordinal));
+            Assert.Equal(comparison.Parts[0].Key, comparison.Parts[1].Key); // one rendering: only the sound differs
+            float[] one = Render(comparison, 0), two = Render(comparison, 1);
+            (int From, int To) frames = comparison.Parts[0].Value.Segment(Auditions.FirstWay);
+            Assert.Equal(frames, comparison.Parts[1].Value.Segment(Auditions.SecondWay));
+
+            // The same twelve people twice over in each, at the sweep's own pace.
+            Assert.Equal(24, Onsets(one, frames).Count);
+            Assert.Equal(24, Onsets(two, frames).Count);
+
+            double Loud(float[] samples) => Loudness.Momentary(Mono(samples, frames.From, frames.To - frames.From), SoundScene.Rate);
+            Assert.InRange(Loud(one) - Loud(two), -1, 1);
+
+            // Further apart than two steps of distance: worth a listener's time.
+            double apart = SoundPicture.Apart(Heard(one, frames.From), Heard(two, frames.From));
+            double twoSteps = SoundPicture.Apart(
+                SoundPicture.Of(SharedCues.Bank.Cue(CueSounds.CooName).Samples(CueGlide.Level, 0, 4)),
+                SoundPicture.Of(SharedCues.Bank.Cue(CueSounds.CooName).Samples(CueGlide.Level, 0, 6)));
+            Assert.True(apart > twoSteps, $"{apart:F2} apart, two steps of distance are {twoSteps:F2}");
+        }
+
+        [Fact]
+        public void The_other_neutral_sound_is_softer_still_and_could_be_a_cue()
+        {
+            // What its key tells the listener, and what a cue has to be able to say.
+            CueVersions other = CueVersions.Build("The other neutral sound", Auditions.OtherNeutral, Coding);
+            short[] ahead = other.Samples(CueGlide.Level, 0), behind = other.Samples(CueGlide.Level, other.DarknessSteps - 1);
+            short[] coo = SharedCues.Bank.Cue(CueSounds.CooName).Samples(CueGlide.Level, 0);
+
+            Assert.True(Sharpness.Acum(ahead, CueSynth.SampleRate) < Sharpness.Acum(coo, CueSynth.SampleRate) - 0.1);
+            Assert.True(Loudness.Momentary(ahead, CueSynth.SampleRate) - Loudness.Momentary(behind, CueSynth.SampleRate) >= 3);
+        }
+
+        [Fact]
+        public void With_the_option_on_the_beacon_ticks_right_through_the_sweep()
+        {
+            StageResult result = StageScript.Run(
+                Auditions.StandingWithTheBeacon(goesOn: true), SharedCues.Bank, afterLastLine: Auditions.SweepBeaconAfter);
+            double pressed = Auditions.SweepBeaconPressAt;
+            double line = result.Lines.Single().Key;
+            List<double> ticks = result.Sounds.Where(sound => sound.Cue == CueSounds.TickName).Select(sound => sound.Seconds).ToList();
+
+            // Never longer between two ticks during the sweep than before it.
+            double Longest(IEnumerable<double> times) => times.Zip(times.Skip(1), (one, next) => next - one).Max();
+            Assert.True(ticks.Count(tick => tick > pressed && tick < line) >= 3);
+            Assert.InRange(Longest(ticks), 0, Longest(ticks.Where(tick => tick < pressed)) + 1.0 / StageScript.FramesASecond + 1e-6);
+
+            // And the sweep is whole.
+            Assert.Equal(Auditions.SweepWithBeaconThings.Count, result.Sounds.Count(sound => sound.Cue == CueSounds.PingName));
+            Assert.Equal("Objects: 5 targets, 1 of them behind you.", result.Lines.Single().Value);
+        }
+
         [Fact]
         public void A_scene_renders_the_same_every_time()
         {
@@ -1182,7 +1422,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             var text = new StringBuilder();
             text.AppendLine("The cue sounds as made, before any rendering.");
-            foreach (CueVersions cue in new[] { Ping, Tock })
+            foreach (CueVersions cue in CueSounds.All.Select(cue => SharedCues.Bank.Cue(cue.Key)))
             {
                 int lowest = cue.PitchSteps - 1, darkest = cue.DarknessSteps - 1;
                 double Sharp(int darkness, int lowering) => Sharpness.Acum(cue.Samples(CueGlide.Level, darkness, lowering), CueSynth.SampleRate);
@@ -1253,6 +1493,12 @@ namespace BannerlordAccess.Tests.Audio
                     double level = 10 * Math.Log10((Energy(rendered, 0, frames) + Energy(rendered, 1, frames)) / (2.0 * (frames.To - frames.From)));
                     double corner = PingAt(5).DarkenCornerHz;
                     text.AppendLine($"  {label} {ShareAbove(rendered, frames, corner):P0} of the energy above {corner:F0} Hz, level {level:F1} dB");
+                }
+
+                foreach (SweepKind kind in Auditions.People)
+                {
+                    (double quieter, double duller) = BehindAgainstAhead(rendering.Value, kind);
+                    text.AppendLine($"  {Auditions.NameOf(kind)} Behind, the {CueSounds.SpokenWord(kind.DefaultCue)} is {quieter:F1} dB quieter and {duller:F1} dB duller than ahead.");
                 }
             }
 
