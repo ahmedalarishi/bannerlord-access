@@ -30,6 +30,9 @@ namespace BannerlordAccess.Audio
     ///  4. A lower rank never takes the stage from a higher one: it is refused, and says
     ///     what it has to say in words or not at all.
     ///  5. Whoever is silenced comes back by itself the moment the stage is free.
+    ///  6. Where the player has chosen to hear two systems together (the path beacon
+    ///     during a sweep, round 121), the higher one takes no hold. It only asks whether
+    ///     it may sound, so a warning still goes before both.
     ///
     /// It knows no system by name and plays nothing: each system asks it before it
     /// sounds. Two systems of one rank are not told apart yet (there is one of each);

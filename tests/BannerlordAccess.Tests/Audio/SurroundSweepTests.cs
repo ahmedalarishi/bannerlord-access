@@ -630,6 +630,66 @@ namespace BannerlordAccess.Tests.Audio
             AssertEndedAfterItsFirstSound(sweep);
         }
 
+        [Fact]
+        public void WithGuidanceLeftOn_TheBeaconMaySoundThroughTheWholeSweep()
+        {
+            // An option since round 121. The sweep is the same; only the stage is shared.
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            sweep.LeavesGuidanceOn = true;
+            Press(sweep);
+
+            while (_speech.Announced.Count == 0)
+            {
+                Frame(sweep);
+                Assert.True(_director.MaySound(SoundRank.Guidance), $"guidance was silenced {(_clock.UtcNow - _startedAt).TotalSeconds:F2} seconds in");
+                Assert.True(_clock.UtcNow - _startedAt < TimeSpan.FromSeconds(10), "the sweep never ended");
+            }
+
+            Assert.Equal(new[] { -80, 0, 75 }, Heard);
+            Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
+        }
+
+        [Fact]
+        public void WithGuidanceLeftOn_AWarningStillGoesBeforeTheSweep()
+        {
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            sweep.LeavesGuidanceOn = true;
+            Press(sweep);
+            Frame(sweep);
+
+            _director.Take(SoundRank.Warning, TimeSpan.FromSeconds(1));
+            Run(sweep, 2);
+            AssertEndedAfterItsFirstSound(sweep);
+
+            _director.Take(SoundRank.Warning, TimeSpan.FromSeconds(5));
+            Press(sweep);
+            Run(sweep, 1);
+            Assert.Single(_device.Played); // nothing more: the key was answered in words
+            Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
+        }
+
+        [Fact]
+        public void LeavingGuidanceOn_CountsFromTheNextSweepOn()
+        {
+            SurroundSweep sweep = Playing();
+
+            sweep.LeavesGuidanceOn = true;
+            Run(sweep, 0.5);
+            Assert.False(_director.MaySound(SoundRank.Guidance));
+            Run(sweep, 0.5);
+            Assert.True(_director.MaySound(SoundRank.Guidance));
+
+            Press(sweep);
+            Frame(sweep);
+            Assert.True(_director.MaySound(SoundRank.Guidance));
+
+            sweep.LeavesGuidanceOn = false; // and back, in the middle of it
+            Run(sweep, 0.3);
+            Assert.True(_director.MaySound(SoundRank.Guidance));
+        }
+
         // ---- asked again, stopped, stalled ---------------------------------------------------------
 
         [Fact]

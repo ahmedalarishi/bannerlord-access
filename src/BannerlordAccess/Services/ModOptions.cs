@@ -151,6 +151,10 @@ namespace BannerlordAccess.Services
                 "What a sweep, Slash in a scene, plays for whatever is no person: a door, a seat, an item, a horse."),
         };
 
+        public static readonly ModOption BeaconDuringSweep = Switch(
+            ModSettings.BeaconDuringSweepKey, Sound, "Path beacon during a sweep",
+            "Off, the path beacon rests while a sweep plays, so that every sound you hear is the sweep's. On, it goes on sounding.");
+
         public static readonly ModOption SoundRendering = Choice(
             ModSettings.SoundRenderingKey, Sound, "Sound rendering",
             "How the mod's sounds are placed around you. The sound library's ear data is the most lifelike. "
@@ -202,7 +206,7 @@ namespace BannerlordAccess.Services
             .Concat(SweepSounds.Select(sound => sound.Key))
             .Concat(new[]
             {
-                SoundRendering,
+                BeaconDuringSweep, SoundRendering,
                 StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
                 BoardGameRepeatsMoves,
                 AttackTimingLog,

@@ -57,6 +57,9 @@ namespace BannerlordAccess.Services
 
         public const string SweepNeutralSoundKey = "SweepNeutralSound";
 
+        /// <summary>"true" lets the path beacon go on sounding while a sweep plays (round 121). Off, it rests.</summary>
+        public const string BeaconDuringSweepKey = "PathBeaconDuringSweep";
+
         /// <summary>
         /// The cue sounds' names, for the file's own explanations. The setup program shares
         /// this class and knows no sounds, so they are written out here; a test holds them
@@ -222,6 +225,7 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound: " + CueSoundNames + ", the sound the path beacon plays.");
             builder.AppendLine("# SweepHostileSound, SweepFriendlySound, SweepNeutralSound, SweepSound: " + CueSoundNames
                 + ", the sound a sweep plays for an enemy, someone on your side, someone on no side, and a thing (Slash in a scene).");
+            builder.AppendLine("# PathBeaconDuringSweep: true lets the path beacon go on sounding while a sweep plays.");
             builder.AppendLine("# SoundRendering: Library (headphones, the sound library's ear data), HeadModel (headphones, the mod's own) or Stereo (speakers). Read when the game starts.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
             builder.AppendLine("# ArrowTurnStepDegrees, ArrowTurnDegreesPerSecond: how far one press of Left or Right turns you in a scene, and how fast it turns you while held.");

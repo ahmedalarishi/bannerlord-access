@@ -17,6 +17,8 @@ namespace BannerlordAccess.Tests.Audio
     ///     good.
     ///  4. A lower rank never takes the stage from a higher one.
     ///  5. Whoever is silenced comes back by itself the moment the stage is free.
+    ///  6. A system that shares the stage by the player's choice takes no hold: it only
+    ///     asks whether it may sound (the sweep's tests have that).
     /// </summary>
     public class SoundDirectorTests
     {

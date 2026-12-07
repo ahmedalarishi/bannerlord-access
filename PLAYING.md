@@ -92,6 +92,8 @@ The options, section by section:
     which of the six a sweep (Slash in a scene) plays for an enemy, for someone on your
     side, for someone on no side, and for whatever is no person. They start as growl,
     chime, coo and ping.
+  - Path beacon during a sweep: off at first, and the beacon rests while a sweep plays.
+    On, it goes on sounding.
   - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
     sound library's ear data" is the most lifelike, and what the mod started with.
     "Headphones, the mod's own head model" is simpler: left and right differ more when
@@ -1342,7 +1344,8 @@ The sweep lets you hear what is around you in a few seconds. Wear headphones.
 - **Each sound is placed at the moment it plays.** If you turn while the sweep runs,
   or a person walks on, each sound still comes from where its thing is then.
 - **The path beacon rests while a sweep plays**, and ticks again when the line is
-  said.
+  said. If you would rather hear both at once, switch "Path beacon during a sweep" on
+  at the options screen.
 - **The first sweep of a session opens the sound output**, which takes about a second;
   the sweep starts when it is there. If the output is not there within four seconds,
   or cannot open, you get the line without the sounds.

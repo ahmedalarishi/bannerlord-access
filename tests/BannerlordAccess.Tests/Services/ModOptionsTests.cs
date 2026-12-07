@@ -110,6 +110,20 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void TheBeaconRestsDuringASweep_UnlessThePlayerSwitchesThatOn()
+        {
+            ModOption option = ModOptions.BeaconDuringSweep;
+
+            Assert.Equal("PathBeaconDuringSweep", option.Key);
+            Assert.Equal("Path beacon during a sweep", option.Label);
+            Assert.Equal(ModOptions.Sound, option.Section);
+            Assert.True(option.IsSwitch);
+            Assert.Null(option.TakesEffect); // it holds from the next sweep on
+            Assert.Contains(option, ModOptions.All);
+            Assert.Contains("# PathBeaconDuringSweep:", new ModSettings().Serialize());
+        }
+
+        [Fact]
         public void TheArrowTurnOptionsAreDegrees_AndStartAsTheKeysAlwaysTurned()
         {
             Assert.Equal(ArrowTurn.DefaultStepDegrees, ModOptions.ArrowTurnStep.DefaultValue);

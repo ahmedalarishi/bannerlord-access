@@ -246,6 +246,7 @@ namespace BannerlordAccess
                     _sweep.UseSound(sound.Value, store.Get(sound.Key));
                 }
 
+                _sweep.LeavesGuidanceOn = store.IsOn(ModOptions.BeaconDuringSweep);
                 if (store.IsOn(ModOptions.PathBeacon))
                 {
                     Log.Info("The path beacon is on (PathBeacon in settings.txt).");
@@ -609,6 +610,10 @@ namespace BannerlordAccess
                     store.Get(ModOptions.BeaconOnCourseSound),
                     store.Get(ModOptions.BeaconOffCourseSound),
                     store.Get(ModOptions.BeaconBehindSound));
+            }
+            else if (option == ModOptions.BeaconDuringSweep && _sweep != null)
+            {
+                _sweep.LeavesGuidanceOn = store.IsOn(ModOptions.BeaconDuringSweep);
             }
             else if (option == ModOptions.FleetRefusalInScenes)
             {
