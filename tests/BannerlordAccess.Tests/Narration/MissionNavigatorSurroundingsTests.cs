@@ -10,10 +10,10 @@ namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
     /// What is around the player, for the sweep (round 111, step 3 of the sound engine):
-    /// the things of the category the brackets step through, as they stand now. The
-    /// sweep is that list made audible, so it reads the very list the brackets would,
-    /// and settles the category the way a bracket key would. One thing is found again
-    /// by its identity at the moment its sound is due.
+    /// everything the bracket lists hold, or one category of it, as it stands now. Until
+    /// round 121 the sweep followed the category the brackets step through; by the
+    /// owner's word it has nothing to do with it now, and leaves it alone. One thing is
+    /// found again by its identity at the moment its sound is due.
     /// </summary>
     public class MissionNavigatorSurroundingsTests
     {
@@ -65,17 +65,33 @@ namespace BannerlordAccess.Tests.Narration
             return navigator;
         }
 
-        [Fact]
-        public void TheSurroundingsAreTheListTheBracketsStepThrough_NearestFirst_WithThePoseTheyWereReadWith()
+        /// <summary>The scene with its door, its gate and its two people, and a first look at all of it.</summary>
+        private MissionNavigator AfterALook()
         {
             AddADoorAGateAndTwoPeople();
+            MissionNavigator navigator = CreateNavigator();
+            Assert.True(navigator.TryReadSurroundings(null, out _));
+            _places.Collected = 0;
+            _people.Collected = 0;
+            return navigator;
+        }
+
+        private void AddALooter()
+        {
+            _people.Targets.Add(new NavTarget("looter", "Looter", 0f, 40f, 0f, NavTargetCategories.Hostile));
+        }
+
+        [Fact]
+        public void EverythingAroundIsEveryBracketListTogether_NearestFirst_WithThePoseItWasReadWith()
+        {
+            AddADoorAGateAndTwoPeople();
+            AddALooter();
             _player = new NavPlayerState(1f, 2f, 3f, facingX: 0f, facingY: 1f, headingX: 1f, headingY: 0f);
             MissionNavigator navigator = CreateNavigator();
 
-            Assert.True(navigator.TryReadSurroundings(out NavSurroundings surroundings));
+            Assert.True(navigator.TryReadSurroundings(null, out NavSurroundings surroundings));
 
-            Assert.Equal(NavTargetCategories.PointsOfInterest, surroundings.Category);
-            Assert.Equal(new[] { "gate", "door" }, surroundings.Things.Select(thing => thing.Id));
+            Assert.Equal(new[] { "guard", "gate", "townsman", "door", "looter" }, surroundings.Things.Select(thing => thing.Id));
             Assert.Equal(1f, surroundings.Player.X);
             Assert.Equal(2f, surroundings.Player.Y);
             Assert.Equal(3f, surroundings.Player.Z);
@@ -84,53 +100,74 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void AfterTheCategoryKey_TheyAreThatCategorysThings()
+        public void OneCategoryIsThatCategorysThingsOnly()
         {
             AddADoorAGateAndTwoPeople();
+            AddALooter();
             MissionNavigator navigator = CreateNavigator();
-            navigator.CycleCategoryNext();
-            _reader.Announced.Clear();
 
-            Assert.True(navigator.TryReadSurroundings(out NavSurroundings surroundings));
+            Assert.True(navigator.TryReadSurroundings(NavTargetCategories.Hostile, out NavSurroundings surroundings));
 
-            Assert.Equal(NavTargetCategories.Neutral, surroundings.Category);
-            Assert.Equal(new[] { "guard", "townsman" }, surroundings.Things.Select(thing => thing.Id));
+            Assert.Equal(new[] { "looter" }, surroundings.Things.Select(thing => thing.Id));
             Assert.Empty(_reader.Announced);
         }
 
         [Fact]
-        public void WithAnyoneHostileNear_TheFirstLookIsAtThem()
+        public void ACategoryWithNothingInIt_IsAnAnswerToo_AndIsTheSweepsToSay()
         {
             AddADoorAGateAndTwoPeople();
-            _people.Targets.Add(new NavTarget("looter", "Looter", 0f, 40f, 0f, NavTargetCategories.Hostile));
             MissionNavigator navigator = CreateNavigator();
 
-            navigator.TryReadSurroundings(out NavSurroundings surroundings);
+            Assert.True(navigator.TryReadSurroundings(NavTargetCategories.Hostile, out NavSurroundings surroundings));
 
-            Assert.Equal(NavTargetCategories.Hostile, surroundings.Category);
-            Assert.Equal(new[] { "looter" }, surroundings.Things.Select(thing => thing.Id));
+            Assert.Empty(surroundings.Things);
+            Assert.Empty(_reader.Announced);
         }
 
         [Fact]
-        public void ALookBeforeAnyBracketKey_SettlesTheCategoryTheBracketsThenStepThrough()
+        public void TheCategoryTheBracketsStepThrough_DoesNotCount()
         {
             AddADoorAGateAndTwoPeople();
             MissionNavigator navigator = CreateNavigator();
+            navigator.CycleCategoryNext(); // to the people
 
-            navigator.TryReadSurroundings(out NavSurroundings surroundings);
+            Assert.True(navigator.TryReadSurroundings(null, out NavSurroundings surroundings));
+
+            Assert.Equal(4, surroundings.Things.Count);
+        }
+
+        [Fact]
+        public void AndALookLeavesThatCategoryAsItIs()
+        {
+            AddADoorAGateAndTwoPeople();
+            AddALooter();
+            MissionNavigator navigator = CreateNavigator();
+            navigator.CycleCategoryNext(); // from the enemies, which lead, to the places
+
+            navigator.TryReadSurroundings(null, out _);
+            navigator.TryReadSurroundings(NavTargetCategories.Hostile, out _);
             navigator.CycleNext();
 
             Assert.Equal("gate", navigator.SelectedId);
-            Assert.Contains($"1 of {surroundings.Things.Count}", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ALookBeforeAnyBracketKey_SettlesNoCategory()
+        {
+            AddADoorAGateAndTwoPeople();
+            MissionNavigator navigator = CreateNavigator();
+            navigator.TryReadSurroundings(null, out _);
+
+            AddALooter(); // an enemy comes near: the first bracket press still lands on them
+            navigator.CycleNext();
+
+            Assert.Equal("looter", navigator.SelectedId);
         }
 
         [Fact]
         public void ItChoosesNothing_AndTracksNothing()
         {
-            AddADoorAGateAndTwoPeople();
-            MissionNavigator navigator = CreateNavigator();
-
-            navigator.TryReadSurroundings(out _);
+            MissionNavigator navigator = AfterALook();
 
             Assert.Null(navigator.SelectedId);
             Assert.Null(navigator.TrackedId);
@@ -142,7 +179,7 @@ namespace BannerlordAccess.Tests.Narration
             MissionNavigator navigator = WithTheDoorChosen();
             Assert.Equal("door", navigator.SelectedId);
 
-            navigator.TryReadSurroundings(out _);
+            navigator.TryReadSurroundings(null, out _);
 
             Assert.Equal("door", navigator.SelectedId);
         }
@@ -152,7 +189,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             MissionNavigator navigator = CreateNavigator();
 
-            Assert.False(navigator.TryReadSurroundings(out _));
+            Assert.False(navigator.TryReadSurroundings(null, out _));
 
             Assert.Equal("No navigation targets.", _reader.Announced.Single().Text);
         }
@@ -164,9 +201,10 @@ namespace BannerlordAccess.Tests.Narration
             _player = null;
             MissionNavigator navigator = CreateNavigator();
 
-            Assert.False(navigator.TryReadSurroundings(out _));
+            Assert.False(navigator.TryReadSurroundings(null, out _));
+            Assert.False(navigator.TryReadSurroundings(NavTargetCategories.Hostile, out _));
 
-            Assert.Equal("Navigation unavailable.", _reader.Announced.Single().Text);
+            Assert.Equal(new[] { "Navigation unavailable.", "Navigation unavailable." }, _reader.Announced.Select(said => said.Text));
         }
 
         // ---- one thing, found again ----------------------------------------------------------------
@@ -174,8 +212,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void OneThingIsFoundAgainByItsIdentity_AsItStandsNow_WithThePoseNow()
         {
-            AddADoorAGateAndTwoPeople();
-            MissionNavigator navigator = CreateNavigator();
+            MissionNavigator navigator = AfterALook();
 
             Assert.True(navigator.TryReadThing("guard", out NavPlayerState player, out NavTarget guard));
             Assert.Equal(4f, guard.X);
@@ -194,23 +231,35 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void AThingThatHasLeftTheScene_IsNotFound_AndNothingIsSaid()
+        public void AThingThatHasLeftTheScene_IsNotFound_AndNothingIsSaid_AndNoOtherSourceIsAsked()
         {
-            AddADoorAGateAndTwoPeople();
-            MissionNavigator navigator = CreateNavigator();
+            // In a battle people leave while a sweep plays. Each of them costs their own
+            // source a look, not every source.
+            MissionNavigator navigator = AfterALook();
             _people.Targets.RemoveAll(target => target.Id == "guard");
 
             Assert.False(navigator.TryReadThing("guard", out _, out _));
 
             Assert.Empty(_reader.Announced);
+            Assert.Equal(0, _places.Collected);
+            Assert.Equal(1, _people.Collected);
+        }
+
+        [Fact]
+        public void AThingThatWasNeverInALook_IsNotFound()
+        {
+            MissionNavigator navigator = AfterALook();
+            AddALooter();
+
+            Assert.False(navigator.TryReadThing("looter", out _, out _));
+            Assert.Equal(0, _places.Collected + _people.Collected);
         }
 
         [Fact]
         public void WithoutAPlayer_NoThingIsFound_AndNoSourceIsAsked()
         {
-            AddADoorAGateAndTwoPeople();
+            MissionNavigator navigator = AfterALook();
             _player = null;
-            MissionNavigator navigator = CreateNavigator();
 
             Assert.False(navigator.TryReadThing("guard", out _, out _));
 
@@ -219,20 +268,19 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void FindingAThingAgain_AsksTheSourceThatHadItLast_AndNoOther()
+        public void FindingAThingAgain_AsksTheSourceThatHadItInTheLook_AndNoOther()
         {
-            // A sweep of twelve people finds each of them again within two or three
-            // seconds. That must cost one source a look, not every source.
-            AddADoorAGateAndTwoPeople();
-            MissionNavigator navigator = CreateNavigator();
-            navigator.TryReadThing("guard", out _, out _);
-            int places = _places.Collected, people = _people.Collected;
+            // A sweep finds each of its twelve things again within two or three seconds,
+            // and they come mixed: a person, a door, a person. Some sources go through the
+            // whole scene for a look. So each thing costs one source a look.
+            MissionNavigator navigator = AfterALook();
 
-            navigator.TryReadThing("townsman", out _, out _);
-            navigator.TryReadThing("guard", out _, out _);
+            Assert.True(navigator.TryReadThing("townsman", out _, out _));
+            Assert.True(navigator.TryReadThing("door", out _, out _));
+            Assert.True(navigator.TryReadThing("guard", out _, out _));
 
-            Assert.Equal(places, _places.Collected);
-            Assert.Equal(people + 2, _people.Collected);
+            Assert.Equal(1, _places.Collected);
+            Assert.Equal(2, _people.Collected);
         }
 
         [Fact]
@@ -241,6 +289,7 @@ namespace BannerlordAccess.Tests.Narration
             MissionNavigator navigator = WithTheDoorChosen();
             navigator.ToggleTracking(); // the door, which the first source has
             navigator.TryReadCourse(out _);
+            navigator.TryReadSurroundings(null, out _);
             navigator.TryReadThing("guard", out _, out _);
             int people = _people.Collected;
 

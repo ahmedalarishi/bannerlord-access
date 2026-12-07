@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
@@ -231,7 +232,8 @@ namespace BannerlordAccess
                     store.Get(ModOptions.BeaconBehindSound));
 
                 // The sweep (round 111, step 3): Slash in a scene plays what is around the
-                // player. Nothing is loaded or opened for it before the first press.
+                // player, each kind of thing with its own sound (round 121). Nothing is
+                // loaded or opened for it before the first press.
                 _sweep = new Audio.SurroundSweep(
                     cueSounds,
                     _screenReader,
@@ -239,7 +241,11 @@ namespace BannerlordAccess
                     new SystemClock(),
                     soundCheck.EnsureOpen,
                     soundDirector);
-                _sweep.UseSound(store.Get(ModOptions.SweepSound));
+                foreach (KeyValuePair<ModOption, Audio.SweepKind> sound in ModOptions.SweepSounds)
+                {
+                    _sweep.UseSound(sound.Value, store.Get(sound.Key));
+                }
+
                 if (store.IsOn(ModOptions.PathBeacon))
                 {
                     Log.Info("The path beacon is on (PathBeacon in settings.txt).");
@@ -604,10 +610,6 @@ namespace BannerlordAccess
                     store.Get(ModOptions.BeaconOffCourseSound),
                     store.Get(ModOptions.BeaconBehindSound));
             }
-            else if (option == ModOptions.SweepSound)
-            {
-                _sweep?.UseSound(store.Get(ModOptions.SweepSound));
-            }
             else if (option == ModOptions.FleetRefusalInScenes)
             {
                 _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
@@ -615,6 +617,14 @@ namespace BannerlordAccess
             else if (option == ModOptions.ArrowTurnStep || option == ModOptions.ArrowTurnRate)
             {
                 _arrowTurn.Use(store.Get(ModOptions.ArrowTurnStep), store.Get(ModOptions.ArrowTurnRate));
+            }
+
+            foreach (KeyValuePair<ModOption, Audio.SweepKind> sound in ModOptions.SweepSounds)
+            {
+                if (option == sound.Key)
+                {
+                    _sweep?.UseSound(sound.Value, store.Get(option));
+                }
             }
         }
 

@@ -84,20 +84,29 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void TheSweepsSoundIsChosenAmongTheModsCueSounds_AndStartsAsThePing()
+        public void EachKindOfASweepHasItsSound_ChosenAmongTheModsCueSounds_AndStartsAsTheSweepHasIt()
         {
-            ModOption option = ModOptions.SweepSound;
+            // One row for each kind the sweep knows, so a new kind cannot be left without one.
+            Assert.Equal(SweepKind.All, ModOptions.SweepSounds.Select(sound => sound.Value));
+            Assert.Equal(
+                new[] { "SweepHostileSound", "SweepFriendlySound", "SweepNeutralSound", "SweepSound" }, // the last since round 111
+                ModOptions.SweepSounds.Select(sound => sound.Key.Key));
+            Assert.Equal(
+                new[] { "Hostile in a sweep", "Friendly in a sweep", "Neutral in a sweep", "Things in a sweep" },
+                ModOptions.SweepSounds.Select(sound => sound.Key.Label));
 
-            Assert.Equal(ModSettings.SweepSoundKey, option.Key);
-            Assert.Equal("SweepSound", option.Key);
-            Assert.Equal(ModOptions.Sound, option.Section);
-            Assert.False(option.IsSwitch);
-            Assert.True(option.PreviewsSound);
-            Assert.Null(option.TakesEffect); // it holds from the next sweep on
-            Assert.Equal(SurroundSweep.DefaultCue, option.DefaultValue);
-            Assert.Equal(CueSounds.All.Select(cue => cue.Key).OrderBy(name => name), option.Choices.Select(choice => choice.Value).OrderBy(name => name));
-            Assert.Contains("Slash", option.Explanation); // the row says which key starts a sweep
-            Assert.Contains(option, ModOptions.All);
+            Assert.All(ModOptions.SweepSounds, sound =>
+            {
+                ModOption option = sound.Key;
+                Assert.Equal(ModOptions.Sound, option.Section);
+                Assert.False(option.IsSwitch);
+                Assert.True(option.PreviewsSound);
+                Assert.Null(option.TakesEffect); // it holds from the next sweep on
+                Assert.Equal(sound.Value.DefaultCue, option.DefaultValue);
+                Assert.Equal(CueSounds.All.Select(cue => cue.Key), option.Choices.Select(choice => choice.Value));
+                Assert.Contains("Slash", option.Explanation); // the row says which key starts a sweep
+                Assert.Contains(option, ModOptions.All);
+            });
         }
 
         [Fact]

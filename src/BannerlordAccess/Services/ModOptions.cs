@@ -133,10 +133,23 @@ namespace BannerlordAccess.Services
             ModSettings.BeaconBehindSoundKey, "Behind sound", Audio.PathBeacon.BehindCue,
             "What the path beacon plays while the path lies behind you.");
 
-        public static readonly ModOption SweepSound = CueChoice(
-            ModSettings.SweepSoundKey, "Sweep sound", SurroundSweep.DefaultCue,
-            "What a sweep plays for each thing around you. Slash in a scene starts a sweep of the list the brackets step through: "
-            + "first what is ahead of you and beside you, from left to right, then after a pause what is behind you. A line with the count follows.");
+        /// <summary>The sound of each kind of thing a sweep plays (round 121), in the order of the options screen.</summary>
+        public static readonly IReadOnlyList<KeyValuePair<ModOption, SweepKind>> SweepSounds = new[]
+        {
+            SweepChoice(
+                SweepKind.Hostile, ModSettings.SweepHostileSoundKey, "Hostile in a sweep",
+                "What a sweep plays for each enemy. Slash in a scene starts a sweep of everything around you, Shift plus Slash one of enemies only: "
+                + "first what is ahead of you and beside you, from left to right, then after a pause what is behind you. A line with the counts follows."),
+            SweepChoice(
+                SweepKind.Friendly, ModSettings.SweepFriendlySoundKey, "Friendly in a sweep",
+                "What a sweep, Slash in a scene, plays for each person on your side."),
+            SweepChoice(
+                SweepKind.Neutral, ModSettings.SweepNeutralSoundKey, "Neutral in a sweep",
+                "What a sweep, Slash in a scene, plays for each person on no side, such as townsfolk and guards."),
+            SweepChoice(
+                SweepKind.Thing, ModSettings.SweepSoundKey, "Things in a sweep",
+                "What a sweep, Slash in a scene, plays for whatever is no person: a door, a seat, an item, a horse."),
+        };
 
         public static readonly ModOption SoundRendering = Choice(
             ModSettings.SoundRenderingKey, Sound, "Sound rendering",
@@ -184,13 +197,17 @@ namespace BannerlordAccess.Services
             InTheNextScene);
 
         /// <summary>Every option, in the order of the options screen.</summary>
-        public static readonly IReadOnlyList<ModOption> All = new[]
-        {
-            PathBeacon, BeaconOnCourseSound, BeaconOffCourseSound, BeaconBehindSound, SweepSound, SoundRendering,
-            StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
-            BoardGameRepeatsMoves,
-            AttackTimingLog,
-        };
+        public static readonly IReadOnlyList<ModOption> All =
+            new[] { PathBeacon, BeaconOnCourseSound, BeaconOffCourseSound, BeaconBehindSound }
+            .Concat(SweepSounds.Select(sound => sound.Key))
+            .Concat(new[]
+            {
+                SoundRendering,
+                StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
+                BoardGameRepeatsMoves,
+                AttackTimingLog,
+            })
+            .ToArray();
 
         private static ModOption Switch(string key, string section, string label, string explanation, string? takesEffect = null)
         {
@@ -212,6 +229,11 @@ namespace BannerlordAccess.Services
                     value.ToString(System.Globalization.CultureInfo.InvariantCulture),
                     value.ToString(System.Globalization.CultureInfo.InvariantCulture) + unit))
                 .ToArray();
+        }
+
+        private static KeyValuePair<ModOption, SweepKind> SweepChoice(SweepKind kind, string key, string label, string explanation)
+        {
+            return new KeyValuePair<ModOption, SweepKind>(CueChoice(key, label, kind.DefaultCue, explanation), kind);
         }
 
         private static ModOption CueChoice(string key, string label, string defaultCue, string explanation)

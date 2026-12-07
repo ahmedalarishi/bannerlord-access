@@ -43,9 +43,10 @@ namespace BannerlordAccess.Narration
         private bool _trackedArrivalAnnounced;
         private int _trackedSource;
 
-        // Which source had the thing a sweep asked for last (round 111): a sweep finds
-        // each of its things again as its sound is due, and they are of one category.
-        private int _sweepSource;
+        // Which source had each thing of the last look around (round 111; for each thing
+        // since round 121). A sweep finds its things again as their sounds are due, and a
+        // door and a person come from different sources. Where to look, never what was found.
+        private readonly Dictionary<string, int> _surroundingSources = new Dictionary<string, int>(StringComparer.Ordinal);
 
         public MissionNavigator(
             IScreenReaderService screenReader,
@@ -215,11 +216,6 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>
-        /// The selected target as it stands right now (re-queried live), or null when
-        /// nothing is selected or the selection has vanished. Lets a key act on "the
-        /// seat I navigated to" (round 79: F sits on the selected seat first).
-        /// </summary>
         /// <summary>True once a target has been chosen (no live read: SelectedTarget re-queries the scene).</summary>
         public bool HasSelection => _currentId != null;
 
@@ -360,30 +356,46 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// What is around the player, for the sweep (round 111, step 3 of the sound
-        /// engine): the things of the category the brackets step through, as they stand
-        /// now, nearest first, with the pose they were read with. The sweep is that list
-        /// made audible, so this is the read a bracket key makes: with no category chosen
-        /// yet it settles on the first, and with nothing to offer it says why ("No
-        /// navigation targets.", "Navigation unavailable.") and answers false. It chooses
-        /// no target and says nothing else.
+        /// engine), as it stands now, nearest first, with the pose it was read with. Until
+        /// round 121 this was the category the brackets step through; by the owner's word
+        /// it is everything, or one category that the key names. The brackets' own
+        /// category and choice are left alone. With nothing at all to offer it says why, as
+        /// a bracket key does ("No navigation targets.", "Navigation unavailable."), and
+        /// answers false. A named category with nothing in it is an answer, for the sweep
+        /// to say.
         /// </summary>
-        public bool TryReadSurroundings(out NavSurroundings surroundings)
+        /// <param name="category">The one category to look at, or null for everything.</param>
+        public bool TryReadSurroundings(string? category, out NavSurroundings surroundings)
         {
             surroundings = default;
-            if (!TryGetContext(out NavPlayerState player, out List<NavTarget> targets))
+            NavPlayerState? player = ReadPlayerSafely();
+            if (player == null)
             {
+                _screenReader.Announce("Navigation unavailable.", AnnouncementPriority.Interrupt);
                 return false;
             }
 
-            surroundings = new NavSurroundings(player, _currentCategory ?? string.Empty, targets);
+            _surroundingSources.Clear();
+            List<NavTarget> targets = QueryTargets(player.Value, _surroundingSources);
+            if (category != null)
+            {
+                targets = targets.Where(target => target.Category == category).ToList();
+            }
+            else if (targets.Count == 0)
+            {
+                _screenReader.Announce("No navigation targets.", AnnouncementPriority.Interrupt);
+                return false;
+            }
+
+            surroundings = new NavSurroundings(player.Value, targets);
             return true;
         }
 
         /// <summary>
-        /// One thing as it stands now, found by its identity, with the pose now: what a
-        /// sweep asks at the moment a thing's sound is due. One source is asked, the one
-        /// that had the last thing asked for. False when it has left the scene or the
-        /// player cannot be read. It says nothing and changes nothing.
+        /// One thing of the last look around as it stands now, found by its identity, with
+        /// the pose now: what a sweep asks at the moment a thing's sound is due. One source
+        /// is asked, the one that had it in that look. False when it has left the scene or
+        /// the player cannot be read. It says nothing and changes nothing.
         /// </summary>
         public bool TryReadThing(string id, out NavPlayerState player, out NavTarget thing)
         {
@@ -396,7 +408,7 @@ namespace BannerlordAccess.Narration
             }
 
             player = playerState.Value;
-            NavTarget? found = Find(id, ref _sweepSource);
+            NavTarget? found = _surroundingSources.TryGetValue(id, out int source) ? FindIn(source, id) : null;
             if (found == null)
             {
                 return false;
@@ -422,32 +434,42 @@ namespace BannerlordAccess.Narration
             for (int offset = 0; offset < count; offset++)
             {
                 int index = (sourceThatHadIt + offset) % count;
-                _courseScratch.Clear();
-                try
+                NavTarget? found = FindIn(index, id);
+                if (found != null)
                 {
-                    _sources[index].Collect(_courseScratch);
-                }
-                catch (Exception exception)
-                {
-                    _log.Error($"Nav target source {_sources[index].GetType().Name} failed.", exception);
-                    continue;
-                }
-
-                foreach (NavTarget candidate in _courseScratch)
-                {
-                    if (candidate.Id == id)
-                    {
-                        sourceThatHadIt = index;
-                        _courseScratch.Clear();
-                        return candidate;
-                    }
+                    sourceThatHadIt = index;
+                    return found;
                 }
             }
 
-            _courseScratch.Clear();
             return null;
         }
 
+        /// <summary>A target as it stands now, if this one source has it.</summary>
+        private NavTarget? FindIn(int source, string id)
+        {
+            _courseScratch.Clear();
+            try
+            {
+                _sources[source].Collect(_courseScratch);
+                return _courseScratch.FirstOrDefault(candidate => candidate.Id == id);
+            }
+            catch (Exception exception)
+            {
+                _log.Error($"Nav target source {_sources[source].GetType().Name} failed.", exception);
+                return null;
+            }
+            finally
+            {
+                _courseScratch.Clear();
+            }
+        }
+
+        /// <summary>
+        /// The selected target as it stands right now (re-queried live), or null when
+        /// nothing is selected or the selection has vanished. Lets a key act on "the
+        /// seat I navigated to" (round 79: F sits on the selected seat first).
+        /// </summary>
         public NavTarget? SelectedTarget
         {
             get
@@ -836,18 +858,26 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        private List<NavTarget> QueryTargets(NavPlayerState player)
+        /// <summary>Every target as it stands now, nearest first.</summary>
+        /// <param name="sourceOf">Where to note which source had each target, for a look whose things are found again.</param>
+        private List<NavTarget> QueryTargets(NavPlayerState player, Dictionary<string, int>? sourceOf = null)
         {
             var collected = new List<NavTarget>();
-            foreach (IMissionNavTargetSource source in _sources)
+            for (int source = 0; source < _sources.Count; source++)
             {
+                int before = collected.Count;
                 try
                 {
-                    source.Collect(collected);
+                    _sources[source].Collect(collected);
                 }
                 catch (Exception exception)
                 {
-                    _log.Error($"Nav target source {source.GetType().Name} failed.", exception);
+                    _log.Error($"Nav target source {_sources[source].GetType().Name} failed.", exception);
+                }
+
+                for (int target = before; sourceOf != null && target < collected.Count; target++)
+                {
+                    sourceOf[collected[target].Id] = source;
                 }
             }
 

@@ -85,11 +85,13 @@ The options, section by section:
 
 - **Sound**
   - Path beacon: on or off. The same switch as Ctrl plus M in a scene.
-  - On course sound, Off course sound, Behind sound: which of the mod's three cue
-    sounds the path beacon plays for each: the tick, the ping or the knock. They start
-    as tick, tick and knock.
-  - Sweep sound: which of the three a sweep plays for each thing around you (Slash in
-    a scene). It starts as the ping.
+  - On course sound, Off course sound, Behind sound: which of the mod's six cue
+    sounds the path beacon plays for each: the ping, the knock, the tick, the coo, the
+    chime or the growl. They start as tick, tick and knock.
+  - Hostile in a sweep, Friendly in a sweep, Neutral in a sweep, Things in a sweep:
+    which of the six a sweep (Slash in a scene) plays for an enemy, for someone on your
+    side, for someone on no side, and for whatever is no person. They start as growl,
+    chime, coo and ping.
   - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
     sound library's ear data" is the most lifelike, and what the mod started with.
     "Headphones, the mod's own head model" is simpler: left and right differ more when
@@ -315,7 +317,7 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 - Ctrl plus M: the path beacon, a sound that plays where the path leads. It is off until you switch it on, and it has its own section: "Sound cues: the path beacon".
 - Equals, the key just left of Backspace: track the chosen target. The tracked target is your destination: the path beacon leads to it and to nothing else, so you can go on browsing the list with the brackets without the beacon jumping about. You hear "Tracking Tavern, door." Equals on another target moves the tracking there; Equals on the tracked target stops it: "Tracking stopped." "Reached" is said for the tracked target also while the brackets are on something else. With nothing chosen it says "Choose a target with the brackets first."
 - Shift plus Equals: choose the tracked target again and read its line, as if the brackets had landed on it. M, Comma, Period and F act on the chosen target, so this is the way back to your destination after browsing. With nothing tracked it says "Nothing is tracked."; if the tracked person or thing has moved out of the range the lists cover, "The tracked target is out of range."
-- Slash: a sweep of what is around you, as sound. It plays one sound for each thing of the list the brackets step through, from where that thing is, and then says how many there are. It has its own section: "Sound cues: the sweep".
+- Slash: a sweep of what is around you, as sound. It plays one sound for each person and thing around you, from where it is, and then says what they were. Shift plus Slash: the same for enemies only. It has its own section: "Sound cues: the sweep".
 - Comma: turn to face the selected target directly, in a straight line, both direction and elevation. This is the aiming turn: use it for archery and for looking at things. M is for walking; Comma is for aiming. A person is faced at the chest, not at the ground under their feet, and the "aim N degrees up" or "down" of the line you hear while choosing is the aim to that same point. For talking this changes nothing: F acts on the person you chose wherever you look. Against an enemy it means that Comma puts your view on their body.
 - Period: repeat the current directions from where you stand now, without turning. If your aim is off the target's line vertically, it also says how far to tilt, for example "aim 3 degrees up".
 - On horseback every direction you hear counts from where your horse is heading, not from where you look: "Tavern, door, left, 40 degrees" means steer left. The path beacon counts from the horse too, so the words and the sound agree. Looking is a thing of its own on a horse: Comma turns your view to the target and leaves the horse as it heads, and "aim 3 degrees up" is about your view. (Until the end of November 2026 a rider's directions counted from the view, which could point anywhere after mounting.)
@@ -1280,9 +1282,8 @@ you switch it on. Wear headphones.
   - The low knock is another sound: the path is behind you.
   - In its first days the beacon had a third sound, a ping, for off course. It was too
     different a sound for one beacon, and the tick itself now says it by its direction.
-  - Which sound plays where is yours to change: on the options screen, "On course
-    sound", "Off course sound" and "Behind sound" are each one of the tick, the ping
-    and the knock.
+  - Which sound plays where is yours to change: "On course sound", "Off course sound"
+    and "Behind sound" on the options screen.
 - **How fast it repeats says how far the next bend is**: about once a second when it
   is sixty meters away, six times a second when you are almost there. A nearer sound
   is also higher and louder. When you pass a bend, the sound jumps to the next one,
@@ -1307,25 +1308,36 @@ you switch it on. Wear headphones.
 
 The sweep lets you hear what is around you in a few seconds. Wear headphones.
 
-- **Slash** in a scene starts it. It plays the things of the list the brackets step
-  through: the category you chose with Shift plus the brackets (enemies, people,
-  seats, doors, items, horses), or the first category when you have not chosen yet.
-- **One sound for each thing, one after another**, each from where that thing is, five
-  a second.
+- **Slash** in a scene plays everything around you: people, doors, seats, items,
+  horses. It does not matter which category the brackets are on.
+- **Shift plus Slash** plays enemies only.
+- **What a sound is, says who or what is there.**
+  - A soft, swelling "woo", the **coo**: someone on no side, such as townsfolk and
+    guards.
+  - A small **chime**: someone on your side.
+  - A short, low, rough **growl**: an enemy.
+  - A bright **ping**: whatever is no person, such as a door, a seat, an item or a
+    horse.
+- **One sound for each, one after another**, each from where that person or thing is,
+  five a second.
   - First what is ahead of you and beside you, **from left to right**.
   - Then, after a short pause, what is **behind you**, from left to right again.
     Behind is what the spoken directions call "behind you".
-- **What each sound says.** Where it comes from is where the thing is. A nearer thing
-  is higher and louder. A thing behind you is the duller sound. A thing well above you
-  glides upward, one below you downward. These are the signs every sound of the mod
-  has.
-- **Then one line is spoken**: the category, how many there are, and how many of them
-  are behind you. "Neutral: 7 targets, 3 of them behind you." "Hostile: 2 targets,
-  both behind you." "Items: 4 targets."
-- **Only the nearest twelve are played.** With more around, the line says so:
-  "Neutral: the nearest 12 of 23 targets, 4 of them behind you."
-- **For names and distances, use the brackets afterwards.** They step through the very
-  list you just heard, nearest first.
+- **What else each sound says.** Where it comes from is where the thing is. A nearer
+  thing is higher and louder. A thing behind you is the duller version of its sound. A
+  thing well above you glides upward, one below you downward. These are the signs every
+  sound of the mod has.
+- **Then one line is spoken**: what you heard, kind by kind, and how many of them are
+  behind you. "1 hostile, 3 neutral, 2 things. 2 of them behind you." After Shift plus
+  Slash: "Hostile: 2 targets, both behind you." or "Hostile: no targets."
+- **At most twelve are played.** Each of the four kinds keeps three places for its
+  nearest, and the other places go to whatever is nearest. So a room full of seats does
+  not hide the one enemy in it. With more around, the line says so: "1 hostile, 4
+  neutral, 7 things. 12 of 79 targets, 4 of them behind you."
+- The seat someone sits on and the quest marker over someone are not played beside the
+  person, where they are on the very same spot.
+- **For names and distances, use the brackets.** They step through one category at a
+  time, nearest first.
 - **Slash again** starts the sweep over, from a fresh look.
 - **Each sound is placed at the moment it plays.** If you turn while the sweep runs,
   or a person walks on, each sound still comes from where its thing is then.
@@ -1334,12 +1346,13 @@ The sweep lets you hear what is around you in a few seconds. Wear headphones.
 - **The first sweep of a session opens the sound output**, which takes about a second;
   the sweep starts when it is there. If the output is not there within four seconds,
   or cannot open, you get the line without the sounds.
-- The sweep's sound is the ping. "Sweep sound" on the options screen (Ctrl plus F11)
-  changes it.
+- The four sounds are yours to change: "Hostile in a sweep" and the three rows below it
+  on the options screen (Ctrl plus F11). You hear each sound as you choose it.
 - It ends without a word when a menu, a dialog or a conversation opens.
 - On a horse, left and right count from where the horse heads, as every direction
   does.
-- With nothing in the scene it says "No navigation targets.", as the brackets do.
+- With nothing at all in the scene, Slash says "No navigation targets.", as the
+  brackets do.
 
 ## Sound cues: the hearing quiz
 
@@ -1356,8 +1369,8 @@ headphones, and switch NumLock on.
 - **Practice**: press a compass key. The sound plays from that direction, three times,
   and its name is said afterwards, so that speech never covers the sound. 5 plays once
   around you, starting ahead and going to the right. 0 says what it is for.
-- **The rows**, with Down and Up: "Sound" (Left and Right choose the ping, the knock
-  or the tick, and you hear the choice), the practice row, "Start the scored round",
+- **The rows**, with Down and Up: "Sound" (Left and Right choose one of the six
+  cue sounds, and you hear the choice), the practice row, "Start the scored round",
   the result of the last round once there is one, and "Close the quiz".
 - **A scored round**: Enter or Space on "Start the scored round". Forty sounds, five
   from each direction, in an order drawn by chance, and no words. Press 5 for the first
@@ -1450,7 +1463,7 @@ A short reference. Each key is described in full in the section that deals with 
 - Right and left bracket: the next and the previous thing to walk to. With Shift: the next and the previous category.
 - M: turns you onto the path to it; on horseback it also turns the horse. Comma: faces it directly. Period: repeats the directions.
 - Equals: tracks the chosen target for the path beacon. Shift plus Equals: chooses the tracked target again.
-- Ctrl plus M: the path beacon on and off. Slash: the sweep of what is around you.
+- Ctrl plus M: the path beacon on and off. Slash: the sweep of what is around you. Shift plus Slash: the sweep of enemies only.
 - Apostrophe and Semicolon: the next and the previous thing nearby that F can act on. F: the game's action key, on your latest choice.
 - The arrow keys: turn and tilt your view. With Shift: in finer steps. Ctrl plus an arrow: levels the view.
 - P: picks up the nearest item in reach. B: the next weapon. Q: what you hold and what you carry.

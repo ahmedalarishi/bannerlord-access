@@ -15,13 +15,13 @@ namespace BannerlordAccess.Tests.Audio
     /// </summary>
     internal sealed class StageWorld
     {
-        /// <summary>The kind's name, as the sweep's line says it.</summary>
-        public string Kind { get; set; } = "Neutral";
+        /// <summary>The one category the sweep is of, as its line says it. Null: everything around the listener.</summary>
+        public string? Category { get; set; }
 
         /// <summary>The listener at a time into the stretch. Left as it is: at the origin, heading north.</summary>
         public Func<double, ListenerPose> Listener { get; set; } = _ => new ListenerPose(0f, 0f, 0f, 0f, 1f);
 
-        /// <summary>The things of the kind at a time into the stretch.</summary>
+        /// <summary>The things around the listener at a time into the stretch.</summary>
         public Func<double, IReadOnlyList<SweepThing>> Things { get; set; } = _ => Array.Empty<SweepThing>();
 
         /// <summary>When the sweep key is pressed, in seconds into the stretch.</summary>
@@ -57,10 +57,10 @@ namespace BannerlordAccess.Tests.Audio
         private const double Longest = 120;
 
         /// <summary>A thing by its bearing from a listener at the origin who heads north: degrees clockwise, and meters.</summary>
-        public static SweepThing Thing(string id, double degrees, double meters, double up = 0)
+        public static SweepThing Thing(string id, double degrees, double meters, double up = 0, SweepKind? kind = null)
         {
             double radians = degrees * Math.PI / 180.0;
-            return new SweepThing(id, (float)(Math.Sin(radians) * meters), (float)(Math.Cos(radians) * meters), (float)up);
+            return new SweepThing(id, kind ?? SweepKind.Thing, (float)(Math.Sin(radians) * meters), (float)(Math.Cos(radians) * meters), (float)up);
         }
 
         /// <summary>Things that stand still, named by their place in the list.</summary>
@@ -90,7 +90,7 @@ namespace BannerlordAccess.Tests.Audio
 
             var result = new StageResult();
             double at = 0;
-            Func<SweepScene?> readScene = () => new SweepScene(world.Kind, world.Listener(at), world.Things(at));
+            Func<SweepScene?> readScene = () => new SweepScene(world.Category, world.Listener(at), world.Things(at));
             Func<string, SweepSighting?> readThing = id =>
             {
                 foreach (SweepThing thing in world.Things(at))

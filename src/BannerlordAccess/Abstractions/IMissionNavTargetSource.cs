@@ -234,25 +234,21 @@ namespace BannerlordAccess.Abstractions
     }
 
     /// <summary>
-    /// What is around the player as read on one tick (round 111, for the sweep): the
-    /// things of the category the brackets step through, nearest first, with the pose
-    /// they were read with. Made by <c>MissionNavigator.TryReadSurroundings</c>; nothing
+    /// What is around the player as read on one tick (round 111, for the sweep):
+    /// everything the bracket lists hold, or one category of it, nearest first, with the
+    /// pose it was read with. Made by <c>MissionNavigator.TryReadSurroundings</c>; nothing
     /// in it is kept.
     /// </summary>
     public readonly struct NavSurroundings
     {
-        public NavSurroundings(NavPlayerState player, string category, IReadOnlyList<NavTarget> things)
+        public NavSurroundings(NavPlayerState player, IReadOnlyList<NavTarget> things)
         {
             Player = player;
-            Category = category;
             Things = things;
         }
 
         /// <summary>The pose the things were read with.</summary>
         public NavPlayerState Player { get; }
-
-        /// <summary>The category's name, as the category key says it.</summary>
-        public string Category { get; }
 
         public IReadOnlyList<NavTarget> Things { get; }
     }

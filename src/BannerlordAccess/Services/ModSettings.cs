@@ -35,7 +35,8 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// Which of the mod's cue sounds the path beacon plays on course, off course and
-        /// behind (round 110): "Tick", "Ping" or "Tock". Left out, the beacon's own.
+        /// behind (round 110), by its name (<see cref="CueSoundNames"/>). Left out, the
+        /// beacon's own.
         /// </summary>
         public const string BeaconOnCourseSoundKey = "PathBeaconOnCourseSound";
 
@@ -45,9 +46,23 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// Which of the mod's cue sounds a sweep plays for each thing around the player
-        /// (round 111; Slash in a scene): "Tick", "Ping" or "Tock". Left out, the ping.
+        /// (round 111; Slash in a scene), and since round 121 for each person by the side
+        /// they are on. Left out, the sweep's own.
         /// </summary>
         public const string SweepSoundKey = "SweepSound";
+
+        public const string SweepHostileSoundKey = "SweepHostileSound";
+
+        public const string SweepFriendlySoundKey = "SweepFriendlySound";
+
+        public const string SweepNeutralSoundKey = "SweepNeutralSound";
+
+        /// <summary>
+        /// The cue sounds' names, for the file's own explanations. The setup program shares
+        /// this class and knows no sounds, so they are written out here; a test holds them
+        /// to the mod's list.
+        /// </summary>
+        private const string CueSoundNames = "Ping, Tock, Tick, Coo, Chime or Growl";
 
         /// <summary>Which rendering the mod's sounds get: Library, HeadModel or Stereo (round 111; read when the game starts).</summary>
         public const string SoundRenderingKey = "SoundRendering";
@@ -204,8 +219,9 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# SpeakFleetRefusalInScenes: true speaks the game's fleet menu refusal after every U press in a scene again.");
             builder.AppendLine("# LogAttackTiming: true writes a line into the log for each attack of an enemy near you, with its wind-up and swing times.");
             builder.AppendLine("# PathBeacon: true starts with the path beacon on. Ctrl plus M in a scene switches it and writes this line.");
-            builder.AppendLine("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound: Tick, Ping or Tock, the sound the path beacon plays.");
-            builder.AppendLine("# SweepSound: Tick, Ping or Tock, the sound a sweep plays for each thing around you (Slash in a scene).");
+            builder.AppendLine("# PathBeaconOnCourseSound, PathBeaconOffCourseSound, PathBeaconBehindSound: " + CueSoundNames + ", the sound the path beacon plays.");
+            builder.AppendLine("# SweepHostileSound, SweepFriendlySound, SweepNeutralSound, SweepSound: " + CueSoundNames
+                + ", the sound a sweep plays for an enemy, someone on your side, someone on no side, and a thing (Slash in a scene).");
             builder.AppendLine("# SoundRendering: Library (headphones, the sound library's ear data), HeadModel (headphones, the mod's own) or Stereo (speakers). Read when the game starts.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
             builder.AppendLine("# ArrowTurnStepDegrees, ArrowTurnDegreesPerSecond: how far one press of Left or Right turns you in a scene, and how fast it turns you while held.");

@@ -118,7 +118,8 @@ namespace BannerlordAccess.Hooks
 
         // The sweep (round 111): one for the whole game, handed to each mission.
         private readonly SurroundSweep? _sweep;
-        private readonly Func<SweepScene?> _readSweepScene;
+        private readonly Func<SweepScene?> _readEverythingAround;
+        private readonly Func<SweepScene?> _readEnemiesAround;
         private readonly Func<string, SweepSighting?> _readSweepThing;
 
         /// <param name="logAttackTiming">True writes a line into the log for each attack of an enemy near the player (settings.txt, LogAttackTiming).</param>
@@ -133,7 +134,8 @@ namespace BannerlordAccess.Hooks
             ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null)
         {
             _sweep = sweep;
-            _readSweepScene = ReadSweepScene;
+            _readEverythingAround = () => ReadSweepScene(null);
+            _readEnemiesAround = () => ReadSweepScene(NavTargetCategories.Hostile);
             _readSweepThing = ReadSweepThing;
             _arrowTurn = arrowTurn ?? new ArrowTurn();
             _orderPanel = new OrderPanelNarrator(
@@ -329,14 +331,14 @@ namespace BannerlordAccess.Hooks
         }
 
         /// <summary>
-        /// What is around the player, for a sweep that begins: the things of the list the
-        /// brackets step through, as the navigator reads them now. With nothing to offer
-        /// the navigator has said why.
+        /// What is around the player, for a sweep that begins, as the navigator reads it
+        /// now: everything, or the things of one category. With nothing to offer the
+        /// navigator has said why.
         /// </summary>
-        private SweepScene? ReadSweepScene()
+        private SweepScene? ReadSweepScene(string? category)
         {
             MissionNavigator? navigator = _navigator;
-            if (navigator == null || !navigator.TryReadSurroundings(out NavSurroundings around))
+            if (navigator == null || !navigator.TryReadSurroundings(category, out NavSurroundings around))
             {
                 return null;
             }
@@ -344,10 +346,16 @@ namespace BannerlordAccess.Hooks
             var things = new List<SweepThing>(around.Things.Count);
             foreach (NavTarget thing in around.Things)
             {
-                things.Add(new SweepThing(thing.Id, thing.X, thing.Y, thing.Z));
+                things.Add(ForTheSweep(thing));
             }
 
-            return new SweepScene(around.Category, ListenerOf(around.Player), things);
+            return new SweepScene(category, ListenerOf(around.Player), things);
+        }
+
+        /// <summary>A target as the sweep takes it: which one it is, what kind, and where.</summary>
+        private static SweepThing ForTheSweep(NavTarget target)
+        {
+            return new SweepThing(target.Id, SweepKind.Of(target.Category), target.X, target.Y, target.Z);
         }
 
         /// <summary>One thing of a sweep as it stands at the moment its sound is due, or null when it has left.</summary>
@@ -359,7 +367,7 @@ namespace BannerlordAccess.Hooks
                 return null;
             }
 
-            return new SweepSighting(ListenerOf(player), new SweepThing(thing.Id, thing.X, thing.Y, thing.Z));
+            return new SweepSighting(ListenerOf(player), ForTheSweep(thing));
         }
 
         /// <summary>The player as the mod's sounds hear for them: where they stand, and where their movement goes (a rider's horse).</summary>
@@ -1133,11 +1141,12 @@ namespace BannerlordAccess.Hooks
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash))
             {
                 // The sweep (round 111, step 3 of the sound engine): what is around the
-                // player, as sound. Slash is bound by nothing in the game (v1.5.7: every
-                // hotkey category and every raw key read in the decompiled assemblies);
-                // the mod's own use of it, panel focus, needs a screen that has the keys,
-                // and this is polled only while none has.
-                _sweep?.Start(_readSweepScene, _readSweepThing);
+                // player, as sound. Everything, or with Shift the enemies only (round 121,
+                // the owner's word, for now). Slash is bound by nothing in the game
+                // (v1.5.7: every hotkey category and every raw key read in the decompiled
+                // assemblies); the mod's own use of it, panel focus, needs a screen that
+                // has the keys, and this is polled only while none has.
+                _sweep?.Start(shiftHeld ? _readEnemiesAround : _readEverythingAround, _readSweepThing);
             }
             else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P))
             {
@@ -1695,7 +1704,7 @@ namespace BannerlordAccess.Hooks
                 _screenReader.Announce(
                     "Navigation available. Brackets cycle targets. Shift brackets, categories. "
                     + "M snaps you onto the walking path. Comma faces the target directly. "
-                    + "Period repeats the directions. Slash plays what is around you. Arrows turn the view. "
+                    + "Period repeats the directions. Slash plays what is around you, Shift Slash only enemies. Arrows turn the view. "
                     + "P picks up. B wields next weapon. Q reads equipment.",
                     AnnouncementPriority.High);
             }

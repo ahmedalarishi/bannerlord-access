@@ -11,10 +11,11 @@ namespace BannerlordAccess.Tests.Audio
 {
     /// <summary>
     /// The sweep (round 111, step 3 of the sound engine: "what is around you"): on a key,
-    /// the things of one kind are played one at a time, each from where it is, first
-    /// what is ahead and beside the listener from left to right, then after a pause what
-    /// is behind. One spoken line follows the sounds. While it plays, the stage is its
-    /// own: standing guidance (the path beacon) rests.
+    /// things are played one at a time, each from where it is, first what is ahead and
+    /// beside the listener from left to right, then after a pause what is behind. One
+    /// spoken line follows the sounds. While it plays, the stage is its own: standing
+    /// guidance (the path beacon) rests. Each kind of thing has its own sound since
+    /// round 121.
     ///
     /// The order is planned once, as the sweep begins. Where a thing is, is read again at
     /// the moment its sound plays, with the listener as they stand then.
@@ -42,6 +43,9 @@ namespace BannerlordAccess.Tests.Audio
         private int _outputAsked;
         private int _sceneReads;
         private bool _nothingAround;
+
+        /// <summary>The one category a sweep is of, or none for everything.</summary>
+        private string? _sweepOf = "Objects";
         private DateTime _startedAt;
 
         // The listener: at the origin, on the ground, heading north.
@@ -78,7 +82,7 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         /// <summary>A thing so many degrees clockwise from where the listener heads now, so far away.</summary>
-        private void Put(string id, double degrees, double meters, double up = 0)
+        private void Put(string id, double degrees, double meters, double up = 0, SweepKind? kind = null)
         {
             double heading = Math.Atan2(_listener.HeadingX, _listener.HeadingY);
             double radians = heading + degrees * Math.PI / 180.0;
@@ -89,6 +93,7 @@ namespace BannerlordAccess.Tests.Audio
 
             _things[id] = new SweepThing(
                 id,
+                kind ?? SweepKind.Thing,
                 _listener.X + (float)(Math.Sin(radians) * meters),
                 _listener.Y + (float)(Math.Cos(radians) * meters),
                 _listener.Z + (float)up);
@@ -118,7 +123,7 @@ namespace BannerlordAccess.Tests.Audio
         private SweepScene? ReadScene()
         {
             _sceneReads++;
-            return _nothingAround ? null : new SweepScene("Neutral", _listener, _order.Select(id => _things[id]).ToList());
+            return _nothingAround ? null : new SweepScene(_sweepOf, _listener, _order.Select(id => _things[id]).ToList());
         }
 
         private SweepSighting? ReadThing(string id)
@@ -208,11 +213,11 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>When each sound was played, in seconds after the key.</summary>
         private List<double> Times => _playedAt.Select(at => (at - _startedAt).TotalSeconds).ToList();
 
-        /// <summary>Which cue a played sound was: the three differ in length.</summary>
+        /// <summary>Which cue a played sound was: they all differ in length.</summary>
         private string CueOf(int played)
         {
             int length = _device.Buffers[_device.Played[played].Buffer - 1].Length;
-            foreach (string name in new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.TickName })
+            foreach (string name in CueSounds.All.Select(cue => cue.Key))
             {
                 if (_cues.Cue(name).Samples(CueGlide.Level, 0).Length == length)
                 {
@@ -238,12 +243,70 @@ namespace BannerlordAccess.Tests.Audio
         // ---- the sounds ----------------------------------------------------------------------------
 
         [Fact]
-        public void ItsSoundIsThePing_WhichThePathBeaconDoesNotUse()
+        public void EveryKindHasASoundOfItsOwn_AndNoneIsThePathBeacons()
         {
-            Assert.Equal(CueSounds.PingName, SurroundSweep.DefaultCue);
-            Assert.NotEqual(SurroundSweep.DefaultCue, PathBeacon.OnCourseCue);
-            Assert.NotEqual(SurroundSweep.DefaultCue, PathBeacon.OffCourseCue);
-            Assert.NotEqual(SurroundSweep.DefaultCue, PathBeacon.BehindCue);
+            Assert.Equal(
+                new[] { CueSounds.GrowlName, CueSounds.ChimeName, CueSounds.CooName, CueSounds.PingName },
+                new[] { SweepKind.Hostile, SweepKind.Friendly, SweepKind.Neutral, SweepKind.Thing }.Select(kind => kind.DefaultCue));
+            Assert.Equal(SweepKind.All.Count, SweepKind.All.Select(kind => kind.DefaultCue).Distinct().Count());
+            foreach (string beacons in new[] { PathBeacon.OnCourseCue, PathBeacon.OffCourseCue, PathBeacon.BehindCue })
+            {
+                Assert.DoesNotContain(beacons, SweepKind.All.Select(kind => kind.DefaultCue));
+            }
+        }
+
+        [Fact]
+        public void EachThingIsPlayedWithTheSoundOfItsKind()
+        {
+            Put("looter", -60, 6, kind: SweepKind.Hostile);
+            Put("companion", -20, 6, kind: SweepKind.Friendly);
+            Put("townsman", 20, 6, kind: SweepKind.Neutral);
+            Put("door", 60, 6, kind: SweepKind.Thing);
+            SurroundSweep sweep = Asked();
+
+            Run(sweep, 1.5);
+
+            Assert.Equal(new[] { -60, -20, 20, 60 }, Heard);
+            Assert.Equal(
+                new[] { CueSounds.GrowlName, CueSounds.ChimeName, CueSounds.CooName, CueSounds.PingName },
+                Enumerable.Range(0, 4).Select(CueOf));
+        }
+
+        [Fact]
+        public void SomeoneWhoTurnsHostileWhileItPlays_GrowlsWhenTheirTurnComes()
+        {
+            Put("door", -60, 6);
+            Put("townsman", 20, 6, kind: SweepKind.Neutral);
+            SurroundSweep sweep = Asked();
+            Frame(sweep);
+
+            Put("townsman", 20, 6, kind: SweepKind.Hostile);
+            Run(sweep, 1);
+
+            Assert.Equal(CueSounds.GrowlName, CueOf(1));
+        }
+
+        [Theory]
+        [InlineData("Hostile", "hostile")]
+        [InlineData("Friendly", "friendly")]
+        [InlineData("Neutral", "neutral")]
+        [InlineData("Points of interest", "thing")]
+        [InlineData("Objects", "thing")]
+        [InlineData("Items", "thing")]
+        [InlineData("Mounts", "thing")]
+        [InlineData("Quest markers", "thing")]
+        [InlineData("Something new", "thing")]
+        public void TheKindOfAThingIsItsCategoryInTheBracketLists(string category, string kind)
+        {
+            Assert.Equal(kind, SweepKind.Of(category).Words(1));
+        }
+
+        [Fact]
+        public void OnlyThePeopleAreCountedAsPeople()
+        {
+            Assert.Equal(new[] { "hostile", "friendly", "neutral" }, SweepKind.All.Where(kind => kind.IsPerson).Select(kind => kind.Words(1)));
+            Assert.Equal("things", SweepKind.Thing.Words(2));
+            Assert.Equal("hostile", SweepKind.Hostile.Words(2));
         }
 
         [Fact]
@@ -435,7 +498,7 @@ namespace BannerlordAccess.Tests.Audio
             Run(sweep, 0.5);
 
             (string text, AnnouncementPriority priority) = _speech.Announced.Single();
-            Assert.Equal("Neutral: 3 targets.", text);
+            Assert.Equal("Objects: 3 targets.", text);
             Assert.Equal(AnnouncementPriority.Normal, priority);
             Assert.False(sweep.IsRunning);
 
@@ -454,7 +517,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Run(sweep, 3);
 
-            Assert.Equal("Neutral: 3 targets, 2 of them behind you.", _speech.Announced.Single().Text);
+            Assert.Equal("Objects: 3 targets, 2 of them behind you.", _speech.Announced.Single().Text);
         }
 
         [Fact]
@@ -467,7 +530,7 @@ namespace BannerlordAccess.Tests.Audio
             Run(sweep, 2);
 
             Assert.Equal(new[] { -80 }, Heard);
-            Assert.Equal("Neutral: 3 targets.", _speech.Announced.Single().Text);
+            Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
         }
 
         // ---- the stage -----------------------------------------------------------------------------
@@ -551,7 +614,7 @@ namespace BannerlordAccess.Tests.Audio
             Run(sweep, 1);
 
             Assert.Empty(_device.Played);
-            Assert.Equal("Neutral: 3 targets.", _speech.Announced.Single().Text);
+            Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
             Assert.False(sweep.IsRunning);
         }
 
@@ -581,7 +644,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Equal(new[] { -80, 0, -95, -80, 0, 75 }, Heard);
             Assert.Equal(2, _sceneReads);
-            Assert.Equal("Neutral: 4 targets.", _speech.Announced.Single().Text);
+            Assert.Equal("Objects: 4 targets.", _speech.Announced.Single().Text);
         }
 
         [Fact]
@@ -661,7 +724,7 @@ namespace BannerlordAccess.Tests.Audio
             Run(sweep, 1);
 
             Assert.Empty(_device.Played);
-            Assert.Equal("Neutral: no targets.", _speech.Announced.Single().Text);
+            Assert.Equal("Objects: no targets.", _speech.Announced.Single().Text);
             Assert.True(_director.MaySound(SoundRank.Guidance));
         }
 
@@ -741,7 +804,7 @@ namespace BannerlordAccess.Tests.Audio
             Frame(sweep);
 
             Assert.Empty(_device.Played);
-            Assert.Equal("Neutral: 3 targets.", _speech.Announced.Single().Text);
+            Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
             Assert.False(sweep.IsRunning);
 
             // The next press asks again: the output may open this time.
@@ -761,7 +824,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Empty(_speech.Announced);
 
             Run(sweep, 0.2);
-            Assert.Equal("Neutral: 3 targets.", _speech.Announced.Single().Text);
+            Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
             Assert.False(sweep.IsRunning);
 
             // The output opening afterwards starts nothing: that key press was answered.
@@ -771,7 +834,7 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void ItsSoundIsMadeAwayFromTheGamesThread_AndTheSweepWaitsForIt()
+        public void ItsSoundsAreMadeAwayFromTheGamesThread_AndTheSweepWaitsForAllOfThem()
         {
             var bank = new CueBank();
             _cues = new CuePlayer(_device, bank);
@@ -783,26 +846,63 @@ namespace BannerlordAccess.Tests.Audio
             Press(sweep);
             Run(sweep, 0.5);
             Assert.Empty(_device.Played);
-            Assert.False(bank.IsPrepared(CueSounds.PingName));
+            Assert.DoesNotContain(CueSounds.All, cue => bank.IsPrepared(cue.Key));
             Assert.Single(held);
+
+            bank.Prepare(CueSounds.PingName); // the sound of the things around, and not yet the others
+            Run(sweep, 0.5);
+            Assert.Empty(_device.Played);
 
             held.Single()();
             Frame(sweep);
 
+            Assert.All(SweepKind.All, kind => Assert.True(bank.IsPrepared(kind.DefaultCue)));
             Assert.Equal(new[] { -80 }, Heard);
         }
 
         [Fact]
-        public void ItPlaysTheSoundItIsToldToUse()
+        public void TheSoundsAreMadeWhileTheOutputOpens_SoThatTheFirstSweepWaitsForOneOfTheTwoOnly()
         {
+            var bank = new CueBank();
+            _cues = new CuePlayer(_device, bank);
+            SurroundSweep sweep = Create();
+            Assert.False(bank.IsPrepared(CueSounds.PingName)); // nothing is made before a sweep is asked for
+
+            _outputOpens = false;
             PutThreeThings();
+            Press(sweep);
+
+            Assert.All(SweepKind.All, kind => Assert.True(bank.IsPrepared(kind.DefaultCue)));
+        }
+
+        [Fact]
+        public void ASoundThatCannotBeMade_IsLogged_AndTheSweepAnswersInWords()
+        {
+            var bank = new CueBank(new CueCoding { LoudnessLkfs = 10 }); // louder than any cue can be without clipping
+            _cues = new CuePlayer(_device, bank);
+            PutThreeThings();
+            SurroundSweep sweep = Asked();
+
+            Run(sweep, Seconds(SurroundSweep.WaitAtMost) + 0.2);
+
+            Assert.Empty(_device.Played);
+            Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
+            Assert.Single(_logSink.Entries, entry => entry.Level == LogLevel.Error);
+        }
+
+        [Fact]
+        public void AKindIsPlayedWithTheSoundItIsToldToUse_AndTheOtherKindsKeepTheirs()
+        {
+            Put("door", -60, 6);
+            Put("townsman", 0, 6, kind: SweepKind.Neutral);
+            Put("looter", 60, 6, kind: SweepKind.Hostile);
             SurroundSweep sweep = Create();
 
-            sweep.UseSound("tock"); // as a settings file may spell it
+            sweep.UseSound(SweepKind.Neutral, "tock"); // as a settings file may spell it
             Press(sweep);
-            Frame(sweep);
+            Run(sweep, 1);
 
-            Assert.Equal(CueSounds.TockName, CueOf(0));
+            Assert.Equal(new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.GrowlName }, Enumerable.Range(0, 3).Select(CueOf));
         }
 
         [Fact]
@@ -811,7 +911,7 @@ namespace BannerlordAccess.Tests.Audio
             PutThreeThings();
             SurroundSweep sweep = Create();
 
-            sweep.UseSound("Bell");
+            sweep.UseSound(SweepKind.Thing, "Bell");
             Press(sweep);
             Frame(sweep);
 
@@ -824,7 +924,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             SurroundSweep sweep = Playing();
 
-            sweep.UseSound(CueSounds.TickName);
+            sweep.UseSound(SweepKind.Thing, CueSounds.TickName);
             Run(sweep, 1.5);
             Assert.All(Enumerable.Range(0, 3), played => Assert.Equal(CueSounds.PingName, CueOf(played)));
 
@@ -846,8 +946,23 @@ namespace BannerlordAccess.Tests.Audio
 
             (LogLevel level, string message) = _logSink.Entries.Single(entry => entry.Message.Contains("Sweep"));
             Assert.Equal(LogLevel.Debug, level);
-            Assert.Contains("Neutral", message);
-            Assert.Contains("2", message);
+            Assert.Equal("Sweep of 'Objects': 2 of 2 targets, 1 of them behind.", message);
+        }
+
+        [Fact]
+        public void ASweepOfEverything_SaysInTheLogWhatItPlayed()
+        {
+            _sweepOf = null;
+            Put("looter", 10, 6, kind: SweepKind.Hostile);
+            Put("door", 60, 6);
+            SurroundSweep sweep = Asked();
+
+            Run(sweep, 2);
+
+            Assert.Equal("1 hostile, 1 thing.", _speech.Announced.Single().Text);
+            Assert.Equal(
+                "Sweep of everything: 2 of 2 targets, 0 of them behind. 1 hostile, 1 thing.",
+                _logSink.Entries.Single(entry => entry.Message.Contains("Sweep")).Message);
         }
     }
 }

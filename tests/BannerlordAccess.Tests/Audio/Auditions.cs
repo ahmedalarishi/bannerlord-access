@@ -103,8 +103,8 @@ namespace BannerlordAccess.Tests.Audio
 
         // ---- the sweep (round 111) ----
 
-        /// <summary>The kind of things the sweeps of the auditions play: its name is in the line the sweep says.</summary>
-        public const string SweepKind = "Neutral";
+        /// <summary>The category the sweeps of round 111's auditions are of: its name is in the line the sweep says.</summary>
+        public const string SweepCategory = "Objects";
 
         public const string SweepThree = "Three things: left, ahead, right.";
         public const string SweepUntold = "You are told after.";
@@ -150,7 +150,7 @@ namespace BannerlordAccess.Tests.Audio
         public static StageWorld Standing(IReadOnlyList<KeyValuePair<double, double>> places)
         {
             IReadOnlyList<SweepThing> things = StageScript.Things(places);
-            return new StageWorld { Kind = SweepKind, Things = _ => things };
+            return new StageWorld { Category = SweepCategory, Things = _ => things };
         }
 
         /// <summary>The same with the path beacon on, the path leading straight ahead, and the sweep key pressed a while in.</summary>

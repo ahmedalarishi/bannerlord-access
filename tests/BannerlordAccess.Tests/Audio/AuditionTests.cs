@@ -871,7 +871,7 @@ namespace BannerlordAccess.Tests.Audio
             }
 
             KeyValuePair<double, string> line = Assert.Single(result.Lines);
-            Assert.Equal("Neutral: 5 targets.", line.Value);
+            Assert.Equal("Objects: 5 targets.", line.Value);
             Assert.True(line.Key >= result.Sounds.Last().Seconds + SurroundSweep.LineAfter.TotalSeconds - 1e-6);
         }
 
@@ -913,7 +913,7 @@ namespace BannerlordAccess.Tests.Audio
                 result.Sounds[2].Seconds - result.Sounds[1].Seconds,
                 SurroundSweep.BehindPause.TotalSeconds - 1.0 / StageScript.FramesASecond - 1e-6,
                 SurroundSweep.BehindPause.TotalSeconds + 1.0 / StageScript.FramesASecond + 1e-6);
-            Assert.Equal("Neutral: 4 targets, 2 of them behind you.", result.Lines.Single().Value);
+            Assert.Equal("Objects: 4 targets, 2 of them behind you.", result.Lines.Single().Value);
         }
 
         [Theory]
@@ -998,7 +998,7 @@ namespace BannerlordAccess.Tests.Audio
 
             // From the key to the line: no tick at all.
             Assert.DoesNotContain(ticks, tick => tick.Seconds >= pressed - 1e-9 && tick.Seconds < line - 1e-9);
-            Assert.Equal("Neutral: 5 targets, 1 of them behind you.", result.Lines.Single().Value);
+            Assert.Equal("Objects: 5 targets, 1 of them behind you.", result.Lines.Single().Value);
 
             // The line is said, the stage is free, and the beacon ticks again on the next frame.
             PlayedSound back = ticks.First(tick => tick.Seconds >= line - 1e-9);

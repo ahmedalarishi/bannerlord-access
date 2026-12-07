@@ -1,3 +1,5 @@
+using System.Linq;
+using BannerlordAccess.Audio;
 using BannerlordAccess.Services;
 using Xunit;
 
@@ -134,7 +136,7 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void TheSweepsSoundHasItsLineOfExplanationInTheFile()
+        public void TheSweepsSoundsHaveTheirLineOfExplanationInTheFile()
         {
             var settings = new ModSettings();
             settings.Set(ModSettings.SweepSoundKey, "Tock");
@@ -142,8 +144,22 @@ namespace BannerlordAccess.Tests.Services
             string text = settings.Serialize();
 
             Assert.Contains("SweepSound=Tock", text);
-            Assert.Contains("# SweepSound:", text);
+            Assert.Contains("# SweepHostileSound, SweepFriendlySound, SweepNeutralSound, SweepSound:", text);
             Assert.Equal("Tock", ModSettings.Parse(text).Get(ModSettings.SweepSoundKey));
+        }
+
+        [Fact]
+        public void TheFileNamesEveryCueSoundWhereOneIsChosen()
+        {
+            // The settings are shared with the setup program, which knows no sounds. So the
+            // names are written out there, and held to the mod's list here.
+            string[] lines = new ModSettings().Serialize()
+                .Split('\n')
+                .Where(line => line.Contains("BehindSound") || line.Contains("SweepSound"))
+                .ToArray();
+
+            Assert.Equal(2, lines.Length);
+            Assert.All(lines, line => Assert.All(CueSounds.All, cue => Assert.Contains(cue.Key, line)));
         }
 
         [Theory]
