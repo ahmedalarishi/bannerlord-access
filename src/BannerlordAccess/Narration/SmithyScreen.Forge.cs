@@ -333,7 +333,7 @@ namespace BannerlordAccess.Narration
                     kind,
                     Text(card, "CraftingPiece.CraftingPiece.StringId"),
                     Listed(PieceText(list, card), When(isNew, "new")),
-                    100 + Size(kind)));
+                    Is(card, "IsEmpty") ? null : 100 + Size(kind)));
             }
 
             state.Numbers.AddRange(Properties.Select(NumberOf));

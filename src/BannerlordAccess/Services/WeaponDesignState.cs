@@ -44,7 +44,7 @@ namespace BannerlordAccess.Services
     /// <summary>One piece of the weapon: the blade, the guard, the handle or the pommel.</summary>
     public sealed class DesignPiece
     {
-        public DesignPiece(string kind, string id, string text, int size = 100)
+        public DesignPiece(string kind, string id, string text, int? size = 100)
         {
             Kind = kind;
             Id = id;
@@ -61,8 +61,8 @@ namespace BannerlordAccess.Services
         /// <summary>The piece in words: "Tournament Flat Blade, tier 1".</summary>
         public string Text { get; }
 
-        /// <summary>In percent of the piece's normal size, 90 to 110.</summary>
-        public int Size { get; }
+        /// <summary>In percent of the piece's normal size, 90 to 110. Null for an empty place, which has no slider.</summary>
+        public int? Size { get; }
     }
 
     /// <summary>One number of the weapon, as the screen writes it.</summary>

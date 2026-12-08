@@ -79,7 +79,7 @@ namespace BannerlordAccess.Services
                 foreach (DesignPiece piece in state.Pieces)
                 {
                     said.Add($"{piece.Kind}: {piece.Text}");
-                    if (piece.Size != 100)
+                    if ((piece.Size ?? 100) != 100)
                     {
                         said.Add(SizeText(piece));
                     }
@@ -103,7 +103,7 @@ namespace BannerlordAccess.Services
                 said.Add(onItsOwnRow ? piece.Text : $"{piece.Kind}: {piece.Text}");
             }
 
-            if ((old?.Size ?? 100) != piece.Size)
+            if (piece.Size != null && (old?.Size ?? 100) != piece.Size)
             {
                 said.Add(onItsOwnRow && !changed ? $"{piece.Size} percent" : SizeText(piece));
             }

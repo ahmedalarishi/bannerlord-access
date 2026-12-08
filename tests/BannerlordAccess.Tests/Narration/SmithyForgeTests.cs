@@ -205,6 +205,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(-10, Design.BladeSize);
         }
 
+        /// <summary>The card "None" has no slider on the screen, and so no size row here.</summary>
+        [Fact]
+        public void NoPiece_HasNoSizeToSay()
+        {
+            FakePiece none = _blades.Add("None");
+            none.IsEmpty = true;
+            _blades.Pieces[1].ExecuteSelect();
+            Design.BladeSize = 4;
+
+            Assert.Equal("None.", Adjust(Source(), "Blade:", 1));
+            Assert.DoesNotContain("percent", string.Join(" ", Spoken(Source())));
+        }
+
         [Fact]
         public void AUsage_IsChosenWithSpace_AndSaysItsNumbers()
         {

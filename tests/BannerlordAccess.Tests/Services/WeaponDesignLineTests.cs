@@ -98,6 +98,21 @@ namespace BannerlordAccess.Tests.Services
                 "Tournament Flat Blade, tier 1. Blade size 100 percent.", WeaponDesignLine.Change(before, after, "Blade"));
         }
 
+        /// <summary>The card "None" has no slider, so it has no size to say, whatever the piece before it was set to.</summary>
+        [Fact]
+        public void AnEmptyPlace_HasNoSize()
+        {
+            WeaponDesignState With(DesignPiece guard) => Sword(state => state.Pieces[1] = guard);
+            WeaponDesignState small = With(new DesignPiece("Guard", "ridged", "Ridged Northern Guard, tier 1", 94));
+            WeaponDesignState none = With(new DesignPiece("Guard", "none", "None", size: null));
+
+            Assert.Equal("None.", WeaponDesignLine.Change(small, none, "Guard"));
+            Assert.Equal("Ridged Northern Guard, tier 1. Guard size 94 percent.", WeaponDesignLine.Change(none, small, "Guard"));
+            Assert.Equal("Ridged Northern Guard, tier 1.", WeaponDesignLine.Change(none, Sword(), "Guard"));
+            none.WeaponType = "Dagger";
+            Assert.Contains("Guard: None. Weight", WeaponDesignLine.Change(Sword(), none, null));
+        }
+
         /// <summary>Randomize, Undo, Redo and the history change several pieces: each is named with its kind.</summary>
         [Fact]
         public void SeveralChangedPiecesAreNamedWithTheirKind()
