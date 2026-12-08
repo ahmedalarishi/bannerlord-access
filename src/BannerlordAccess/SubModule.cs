@@ -92,9 +92,12 @@ namespace BannerlordAccess
                 string moduleRoot = Path.GetFullPath(Path.Combine(moduleBinDirectory, "..", ".."));
 
                 // The log lies in the user's own folder, and in the game's only where that
-                // one cannot be used (round 124). LogFolder says why.
-                IReadOnlyList<string> logFolders = LogFolder.Choices(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), moduleRoot);
+                // one cannot be used (round 124). A start can name a folder for it, and a
+                // check start does (round 126). LogFolder says why.
+                IReadOnlyList<LogChoice> logFolders = LogFolder.Choices(
+                    Environment.GetEnvironmentVariable(LogFolder.NamedBy),
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    moduleRoot);
                 string? refused = null;
                 _fileSink = LogFolder.OpenFirst(
                     logFolders,
@@ -104,14 +107,18 @@ namespace BannerlordAccess
                         refused ??= failure;
                         return sink;
                     },
-                    out string? logFolder);
+                    out LogChoice? logFolder);
                 Log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
                 Log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
                 LogBuild();
-                string? logPlace = LogFolder.NoteFor(logFolders, logFolder);
-                if (logPlace != null)
+                LogNote? logPlace = LogFolder.NoteFor(logFolders, logFolder);
+                if (logPlace != null && logPlace.IsWarning)
                 {
-                    Log.Warn(refused == null ? logPlace : logPlace + " The reason: " + refused);
+                    Log.Warn(refused == null ? logPlace.Text : logPlace.Text + " The reason: " + refused);
+                }
+                else if (logPlace != null)
+                {
+                    Log.Info(logPlace.Text);
                 }
 
                 // The settings file first: it decides the behaviors a player can switch.

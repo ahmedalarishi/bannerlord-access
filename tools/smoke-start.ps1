@@ -19,6 +19,10 @@ Two things this script exists for (round 98):
   * The mod's log of the session before holds "Main menu" as well. So the wait first
     looks for a new first line in the log, and only then for the main menu.
 
+  * The mod keeps the logs of two sessions, and a check start is a session. So this
+    script names a folder of its own to the mod for the start it makes (round 126), and
+    reads the log there. The logs of a player's own sessions stay as they are.
+
 Exit code 0: the main menu was reached, the log holds no warning or error, and the game
 closed by itself. 1 otherwise.
 
@@ -58,6 +62,12 @@ No setting is changed. Exit code 0 then also needs the log to say that the keybo
 back where it was. Not together with -Quiz: the mod's options screen does not open over
 its hearing quiz, so this check cannot pass beside that one. The script refuses the pair.
 
+.PARAMETER PlayersLogFolder
+Checks the place of a player's log instead. The mod is then given no folder for this
+start, so it writes where a player's session does, and this script reads the log from
+the folder named here. Such a start pushes the older of the two sessions in that folder
+out: copy both aside first.
+
 .EXAMPLE
 tools\smoke-start.ps1 -Show 'Runtime:'
 
@@ -71,7 +81,8 @@ param(
     [string[]]$Show = @(),
     [switch]$SoundCheck,
     [switch]$Quiz,
-    [switch]$Options
+    [switch]$Options,
+    [string]$PlayersLogFolder
 )
 
 $ErrorActionPreference = "Stop"
@@ -169,23 +180,24 @@ public static class GameWindows
 }
 '@
 
-# Where the mod writes its log (round 124): the user's local app data folder first, and the
-# game's folder only where that one cannot be used. The same two places, in the same order,
-# as the mod's own rule (Services/LogFolder.cs); a test holds the two together.
-$logChoices = @(
-    (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "BannerlordAccess\Logs\BannerlordAccess.log"),
-    (Join-Path $GameDir "Modules\BannerlordAccess\Logs\BannerlordAccess.log")
-)
-$firstLinesBefore = @{}
-foreach ($choice in $logChoices) {
-    $firstLinesBefore[$choice] = if (Test-Path $choice) { Get-Content $choice -TotalCount 1 } else { "" }
-}
+# Where this start's log lies (round 126). The check start names a folder of its own to the
+# mod, through the variable that the mod reads at its start (Services/LogFolder.cs), and
+# reads the log there. A folder that was named is the mod's only choice, so the logs of a
+# player's own sessions are never touched. A test holds this script to the mod's side.
+# With -PlayersLogFolder nothing is named, and the log is read from that folder.
+$ownLogFolder = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "BannerlordAccess\CheckStart"
+$logFolder = if ($PlayersLogFolder) { $PlayersLogFolder } else { $ownLogFolder }
+$logPlace = if ($PlayersLogFolder) { "the folder named with -PlayersLogFolder" } else { "the check start's own folder" }
+$logPath = Join-Path $logFolder "BannerlordAccess.log"
+$firstLineBefore = if (Test-Path -LiteralPath $logPath) { Get-Content -LiteralPath $logPath -TotalCount 1 } else { "" }
 
-# The log of the session that this script starts: none until one of the two has a new first line.
+# The log of the session that this script starts: none until the file has a new first line.
 $log = $null
 
 # The started game inherits this process's variables; the variable is taken away again
 # right after the start, so nothing else started from this window gets it.
+if ($PlayersLogFolder) { Remove-Item Env:\BANNERLORDACCESS_LOGS -ErrorAction SilentlyContinue }
+else { $env:BANNERLORDACCESS_LOGS = $ownLogFolder }
 if ($SoundCheck) { $env:BANNERLORDACCESS_SOUNDCHECK = "1" }
 if ($Quiz) { $env:BANNERLORDACCESS_QUIZ = "1" }
 if ($Options) { $env:BANNERLORDACCESS_OPTIONS = "1" }
@@ -193,6 +205,7 @@ try {
     & (Join-Path $PSScriptRoot "run-bannerlord.ps1") -GameDir $GameDir | Out-Null
 }
 finally {
+    Remove-Item Env:\BANNERLORDACCESS_LOGS -ErrorAction SilentlyContinue
     Remove-Item Env:\BANNERLORDACCESS_SOUNDCHECK -ErrorAction SilentlyContinue
     Remove-Item Env:\BANNERLORDACCESS_QUIZ -ErrorAction SilentlyContinue
     Remove-Item Env:\BANNERLORDACCESS_OPTIONS -ErrorAction SilentlyContinue
@@ -216,13 +229,11 @@ while ((Get-Date) -lt $deadline) {
         Write-Host "The game asked about safe mode: its last session did not end cleanly. Answered No."
     }
     if (-not $log) {
-        $log = $logChoices |
-            Where-Object { (Test-Path $_) -and ((Get-Content $_ -TotalCount 1) -ne $firstLinesBefore[$_]) } |
-            Select-Object -First 1
+        if ((Test-Path -LiteralPath $logPath) -and ((Get-Content -LiteralPath $logPath -TotalCount 1) -ne $firstLineBefore)) { $log = $logPath }
         if (-not $log) { continue }
     }
     $state = "a new session started, the main menu was not reached"
-    if ((Get-Content $log -Raw) -match 'Spoke \[[A-Za-z]+\]: Main menu') {
+    if ((Get-Content -LiteralPath $log -Raw) -match 'Spoke \[[A-Za-z]+\]: Main menu') {
         $state = "main menu reached"
         $reachedMenu = $true
         break
@@ -235,7 +246,7 @@ $soundPlayed = $false
 if ($SoundCheck -and $reachedMenu) {
     $soundDeadline = (Get-Date).AddSeconds(30)
     while ((Get-Date) -lt $soundDeadline) {
-        $text = Get-Content $log -Raw
+        $text = Get-Content -LiteralPath $log -Raw
         if ($text -match 'Sound check played') { $soundPlayed = $true; break }
         if ($text -match 'Sound cues are not available') { break }
         Start-Sleep -Seconds 1
@@ -249,7 +260,7 @@ $quizPlayed = $false
 if ($Quiz -and $reachedMenu) {
     $quizDeadline = (Get-Date).AddSeconds(40)
     while ((Get-Date) -lt $quizDeadline) {
-        $text = Get-Content $log -Raw
+        $text = Get-Content -LiteralPath $log -Raw
         if ($text -match 'Hearing quiz check played') { $quizPlayed = $true; break }
         if ($text -match 'Sound cues are not available') { break }
         Start-Sleep -Seconds 1
@@ -264,7 +275,7 @@ $optionsOk = $false
 if ($Options -and $reachedMenu) {
     $optionsDeadline = (Get-Date).AddSeconds(30)
     while ((Get-Date) -lt $optionsDeadline) {
-        $text = Get-Content $log -Raw
+        $text = Get-Content -LiteralPath $log -Raw
         if ($text -match 'Options check: NOT open' -or $text -match 'NOT the same' -or $text -match 'NOT as expected' -or $text -match 'does NOT have the keys') { break }
         if ($text -match 'Options check: open; .* has the keys' -and $text -match 'Options check: closed; .*, as before') { $optionsOk = $true; break }
         Start-Sleep -Seconds 1
@@ -291,13 +302,13 @@ if ($game) {
 
 $warnings = 0
 if (-not $log) {
-    Write-Host "Log: no log of a new session, neither in the local app data folder nor in the game's folder."
+    Write-Host "Log: no log of a new session in $logPlace."
 }
 else {
-    $lines = @(Get-Content $log)
+    $lines = @(Get-Content -LiteralPath $log)
     $bad = @($lines | Where-Object { $_ -match '\[(Warn|Error)' })
     $warnings = $bad.Count
-    Write-Host ("Log: {0} lines, {1} warnings or errors." -f $lines.Count, $warnings)
+    Write-Host ("Log, in {0}: {1} lines, {2} warnings or errors." -f $logPlace, $lines.Count, $warnings)
     $bad | Select-Object -First 10 | ForEach-Object { Write-Host ("  " + $_) }
     foreach ($pattern in $Show) {
         $lines | Where-Object { $_ -match $pattern } | Select-Object -First 10 | ForEach-Object { Write-Host ("  " + $_) }
