@@ -163,6 +163,12 @@ namespace BannerlordAccess.Audio
                 {
                     Open();
                 }
+                else
+                {
+                    // A quiz that was to run without keys did not come up. The next one
+                    // is the player's own, and waits for their keys.
+                    _unattended = false;
+                }
             });
         }
 
