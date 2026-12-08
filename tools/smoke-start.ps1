@@ -55,7 +55,8 @@ menu, takes the keyboard from the game, closes after two seconds and gives the k
 back, and this script waits for the log to say so. It proves that the mod's own layer
 gets the keyboard in the real game and that the game's layer has it again afterwards.
 No setting is changed. Exit code 0 then also needs the log to say that the keyboard is
-back where it was.
+back where it was. Not together with -Quiz: the mod's options screen does not open over
+its hearing quiz, so this check cannot pass beside that one. The script refuses the pair.
 
 .EXAMPLE
 tools\smoke-start.ps1 -Show 'Runtime:'
@@ -74,6 +75,12 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+if ($Quiz -and $Options) {
+    # Both ask for a screen of the mod's own at the main menu, and the mod opens neither
+    # over the other. Said here, before the game is started for nothing.
+    throw "Ask for -Quiz and -Options in two starts: the options screen does not open over the hearing quiz, so the options check cannot pass beside it."
+}
+
 . (Join-Path $PSScriptRoot "Find-Bannerlord.ps1")
 $GameDir = Resolve-BannerlordFolder $GameDir
 

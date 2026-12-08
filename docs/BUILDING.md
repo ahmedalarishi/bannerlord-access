@@ -333,6 +333,10 @@ is the check that the mod's own keyboard layer works in the real game and that t
 has its keys back when the screen closes. It changes no setting. What it cannot reach
 is the pause on the campaign map and in a scene: that part is checked by playing.
 
+`-Quiz` and `-Options` go in two starts. The mod's options screen does not open over its
+hearing quiz, so the options check cannot pass beside the quiz, and the script refuses
+the pair before it starts the game. `-SoundCheck` goes with either.
+
 A lesson for whoever scripts these: never cut a script's output with
 `Select-Object -First`. It stops the script as soon as it has its lines, and a deploy
 stopped that way leaves the old program in the game without saying so. Collect the
