@@ -623,6 +623,16 @@ namespace BannerlordAccess.Hooks
             }
         }
 
+        /// <summary>
+        /// Half the width of the body that walks, the horse's for a rider, as the game
+        /// passes it when it asks for a person's path (StandingPoint, UsableMachine; v1.5.7).
+        /// </summary>
+        private static float WalkingBodyRadius()
+        {
+            Agent? player = Agent.Main;
+            return (player?.MountAgent ?? player)?.Monster.BodyCapsuleRadius ?? 0f;
+        }
+
         private MissionNavigator EnsureNavigator(bool lateInitialization)
         {
             if (_navigator != null)
@@ -630,6 +640,7 @@ namespace BannerlordAccess.Hooks
                 return _navigator;
             }
 
+            var paths = new ScenePathSource(() => Mission?.Scene);
             _navigator = new MissionNavigator(
                 _screenReader,
                 ReadPlayerState,
@@ -648,8 +659,9 @@ namespace BannerlordAccess.Hooks
                 },
                 _log,
                 ApplyFacing,
-                new ScenePathSource(() => Mission?.Scene),
-                steerMount: RiderSteering.Begin);
+                paths,
+                steerMount: RiderSteering.Begin,
+                measureWay: new PathWidthNote(paths, WalkingBodyRadius, _log).Write);
             if (Mission != null && !_itemEventsSubscribed)
             {
                 _itemEventsSubscribed = true;

@@ -44,7 +44,7 @@ namespace BannerlordAccess.Tests.Narration
             new List<(float, float, float)>();
         private NavPlayerState? _player = new NavPlayerState(0f, 0f, 0f, facingX: 0f, facingY: 1f);
 
-        private MissionNavigator CreateNavigator()
+        private MissionNavigator CreateNavigator(Action<NavPlayerState, NavTarget>? measureWay = null)
         {
             return new MissionNavigator(
                 _reader,
@@ -52,7 +52,8 @@ namespace BannerlordAccess.Tests.Narration
                 new IMissionNavTargetSource[] { _source },
                 new LogService(new FakeLogSink()),
                 (x, y, pitch) => _appliedFacings.Add((x, y, pitch)),
-                _paths);
+                _paths,
+                measureWay: measureWay);
         }
 
         private void AddThreeTargets()
@@ -115,6 +116,37 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "On path to Bow training: 5 meters to the turn, 16 meters to go.",
                 _reader.Announced.Last().Text);
+        }
+
+        [Theory]
+        [InlineData("a bend")]
+        [InlineData("no path")]
+        [InlineData("a failure")]
+        public void TurnToPath_HandsItsWayToTheMeasurement_OnceItHasSpoken(string paths)
+        {
+            AddThreeTargets();
+            _paths.Resolve = _ => paths == "a failure" ? throw new InvalidOperationException("boom")
+                : paths == "a bend" ? new[] { (5f, 0f), (0f, 10f) }
+                : null;
+            var measured = new List<string>();
+            MissionNavigator navigator = CreateNavigator(
+                (player, target) => measured.Add($"{target.Name} from {player.X} {player.Y}, after {_reader.Announced.Count} lines"));
+
+            navigator.CycleNext();
+            Assert.Empty(measured); // only the path key is measured
+
+            navigator.TurnToPath();
+            Assert.Equal(new[] { "Bow training from 0 0, after 2 lines" }, measured);
+        }
+
+        [Fact]
+        public void TurnToPath_WithoutATarget_MeasuresNothing()
+        {
+            var measured = new List<string>();
+
+            CreateNavigator((player, target) => measured.Add(target.Name)).TurnToPath();
+
+            Assert.Empty(measured);
         }
 
         [Fact]

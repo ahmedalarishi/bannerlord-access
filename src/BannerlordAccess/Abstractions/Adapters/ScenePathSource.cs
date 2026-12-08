@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using TaleWorlds.Engine;
 using TaleWorlds.Library;
 
@@ -11,7 +12,7 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// WorldPosition.GetNearestNavMesh, verified v1.4.8 FleeBehavior). Every query runs
     /// live against the current scene; nothing is cached.
     /// </summary>
-    public sealed class ScenePathSource : IMissionPathSource
+    public sealed class ScenePathSource : IMissionPathSource, IPathPointSource
     {
         private readonly Func<Scene?> _scene;
 
@@ -22,6 +23,20 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         public IReadOnlyList<(float X, float Y)>? GetPathCorners(
             float fromX, float fromY, float fromZ, float toX, float toY, float toZ)
+        {
+            IReadOnlyList<(float X, float Y)>? points = GetPathPoints(fromX, fromY, fromZ, toX, toY, toZ, bodyRadius: 0f);
+            if (points == null)
+            {
+                return null;
+            }
+
+            // The first point is the start position itself (verified idiom).
+            bool startsHere = new Vec2(points[0].X, points[0].Y).Distance(new Vec2(fromX, fromY)) < 0.5f;
+            return startsHere ? points.Skip(1).ToList() : points;
+        }
+
+        public IReadOnlyList<(float X, float Y)>? GetPathPoints(
+            float fromX, float fromY, float fromZ, float toX, float toY, float toZ, float bodyRadius)
         {
             // Exceptions deliberately propagate: the navigator logs them and keeps the
             // classic straight-line behavior — a broken query must not speak as
@@ -43,26 +58,19 @@ namespace BannerlordAccess.Abstractions.Adapters
 
             var path = new NavigationPath();
             if (!scene.GetPathBetweenAIFaces(
-                    startFace, endFace, start.AsVec2, end.AsVec2, 0f, path, null)
+                    startFace, endFace, start.AsVec2, end.AsVec2, bodyRadius, path, null)
                 || path.Size <= 0)
             {
                 return null;
             }
 
-            var corners = new List<(float X, float Y)>(path.Size);
-            var origin = new Vec2(fromX, fromY);
+            var points = new List<(float X, float Y)>(path.Size);
             for (int i = 0; i < path.Size; i++)
             {
-                Vec2 point = path.PathPoints[i];
-                if (i == 0 && point.Distance(origin) < 0.5f)
-                {
-                    continue; // the first point is the start position itself (verified idiom)
-                }
-
-                corners.Add((point.x, point.y));
+                points.Add((path.PathPoints[i].x, path.PathPoints[i].y));
             }
 
-            return corners;
+            return points;
         }
     }
 }

@@ -55,9 +55,11 @@ namespace BannerlordAccess.Narration
             LogService log,
             Action<float, float, float> applyFacing,
             IMissionPathSource? paths = null,
-            Func<float, float, bool>? steerMount = null)
+            Func<float, float, bool>? steerMount = null,
+            Action<NavPlayerState, NavTarget>? measureWay = null)
         {
             _steerMount = steerMount;
+            _measureWay = measureWay;
             _screenReader = screenReader;
             _player = player;
             _sources = sources;
@@ -67,6 +69,9 @@ namespace BannerlordAccess.Narration
         }
 
         private readonly IMissionPathSource? _paths;
+
+        /// <summary>The path key's measurement (round 121, <see cref="PathWidthNote"/>): told of each press once its line is spoken.</summary>
+        private readonly Action<NavPlayerState, NavTarget>? _measureWay;
 
         /// <summary>
         /// The corner the player was last pointed at; reaching it (within the corner
@@ -95,6 +100,12 @@ namespace BannerlordAccess.Narration
 
             NavTarget target = targets[index];
             SetCurrent(target);
+            TurnToPath(player, target);
+            _measureWay?.Invoke(player, target);
+        }
+
+        private void TurnToPath(NavPlayerState player, NavTarget target)
+        {
             float distanceToTarget = Distance(player, target);
 
             if (!TryGetGuidance(player, target, out IReadOnlyList<(float X, float Y)>? corners))

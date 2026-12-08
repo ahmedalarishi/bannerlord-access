@@ -19,4 +19,20 @@ namespace BannerlordAccess.Abstractions
         IReadOnlyList<(float X, float Y)>? GetPathCorners(
             float fromX, float fromY, float fromZ, float toX, float toY, float toZ);
     }
+
+    /// <summary>
+    /// The game's path as the game gives it, for a body of a given width: what the
+    /// measurement of round 121 asks (<see cref="Services.PathWidthNote"/>). Live on every
+    /// call, like the guidance's own question above.
+    /// </summary>
+    public interface IPathPointSource
+    {
+        /// <summary>
+        /// Every point of the path, the first one included wherever it lies. Null when the
+        /// game finds no path for a body this wide.
+        /// </summary>
+        /// <param name="bodyRadius">Half the body's width in meters. Zero is a body without width.</param>
+        IReadOnlyList<(float X, float Y)>? GetPathPoints(
+            float fromX, float fromY, float fromZ, float toX, float toY, float toZ, float bodyRadius);
+    }
 }
