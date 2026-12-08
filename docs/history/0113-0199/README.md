@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 126: the log a check start hid](round-0126-the-log-a-check-start-hid.md)
 - [Round 125: the sound systems share one piece](round-0125-the-sound-systems-share-one-piece.md)
 - [Round 124: the first visit to the smithy, and the sound plan's next step](round-0124-first-visit-to-the-smithy.md)
 - [Round 123: whether others could see the old commits once the project is public](round-0123-old-commits-and-a-public-repository.md)
