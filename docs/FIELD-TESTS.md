@@ -16,6 +16,7 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **A7.** A new campaign, at the appearance stage of character creation. Expect Body to start with "Gender". Change it to female: Hair then has no "Beard style". [117]
 - **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
 - **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
+- **A10.** After a session with this build: Windows plus R, type `shell:Personal`, Enter. Expect your Documents folder. In it `Mount and Blade II Bannerlord`, then `BannerlordAccess`, then `Logs`: expect `BannerlordAccess.log`. To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs` open that folder too. Log: the file lies there, and no line of it warns about its place. [126]
 
 ## The campaign map
 
@@ -66,8 +67,6 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **S17.** F beside a seat someone sits on. Expect: "The seat is taken." A seat someone is walking to reads ", reserved". [79]
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
-- **S20.** Slash in a town or a tavern plays everything around you: a coo for someone neutral, a chime for a friend, a growl for an enemy, a ping for a door, a seat, an item or a horse. Let one sweep play to its line; a second Slash starts it over. To tell me: can you tell the kinds apart there, and is everything at once too much. [121]
-- **S22.** Track a door with the beacon on, and press Slash. Expect: the ticks go on through the sweep. That is how the mod starts now; "Path beacon during a sweep" on the options screen turns it off. [121, 122]
 - **S23.** Step with the brackets through seats that stand close together, as in a tavern. Expect: each press goes one further, and you get past every pair. [121]
 - **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. [121]
 
@@ -142,11 +141,11 @@ These need no test of their own. They are looked for whenever a log is read.
 - A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of ... without sounds: ..." once. [111]
 - "Order executed" spoken twice in a row for one order: the mod's line and the game's would then differ by a letter. [111]
 - A "Path beacon:" line right after a bracket press with no tracking line before it. [109]
-- The sound output taking seconds to open ("opened in N ms" in the thousands). It did three times: eleven seconds, three, and four. The device of the last two has also opened in under one. The line now names what each step took: read which one held it. [110, 119, 124]
+- The sound output taking seconds to open ("opened in N ms" in the thousands). It did three times: eleven seconds, three, and four. The device of the last two has also opened in under one. The line now names what each step took: read which one held it. The first session with that line: 969 ms, 732 of them the library's first load after a deploy. [110, 119, 124, 126]
 - A minute of beacon course reads above a millisecond each on a short route, or a single read far above 18 ms. [109]
 - On a horse, a spoken direction and a "Path beacon:" line that disagree by more than a few degrees. [109]
 - A "Slow key press:" line: the mod's work in the frame that key went down took more than 8 milliseconds, there. Each such line is a fact for the open question of a cache of the game's members. [115]
-- A gap of a quarter second on the game's thread. Seen three times: twice inside one key press, and once measured, 214 ms inside one line of the log in the game's folder. The log has lain in the user's local app data folder since. Its last line, "Log lines this session:", counts the lines that kept the game's thread over 1, 8, 50 and 200 ms: any over 50 speaks for a thread of the log's own. "Slow log line:" names the part and the thread. [108, 121, 124]
+- A gap of a quarter second on the game's thread. Seen three times: twice inside one key press, and once measured, 214 ms inside one line of the log in the game's folder. The log has left the game's folder since, and lies under Documents now. Its last line, "Log lines this session:", counts the lines that kept the game's thread over 1, 8, 50 and 200 ms: any over 50 speaks for a thread of the log's own. The first session with a scene had none over 1 ms. "Slow log line:" names the part and the thread. [108, 121, 124, 126]
 - "Horse turn ended" always as "not finished": the engine would not be taking the held turn. [107]
 - "Sound device paused" more than rarely while the game runs smoothly: the watchdog's limit would be too tight. [107]
 - A spoken "Warning:" in the sound check's ready line, or "The sound library says" in the log: the sound output did not read back as asked. [102]

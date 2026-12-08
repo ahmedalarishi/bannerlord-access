@@ -50,9 +50,8 @@ A listening test for the owner is one question for each file, with the values sp
 - **1c. The hearing quiz.** Its first form is done: eight directions on the numpad, practice, a scored round. The hard pair is a side against the diagonal ahead of it. Still to come: height and distance; the two headphone renderings scored side by side; a moving task in a scene; speech against a crowd of sounds. [106, 107]
 - **2. The path beacon.** Done and confirmed in the field. A tick where the next stretch of the path leads, the knock behind; it leads to the tracked target only. [108, 109]
 - **3. What is around you, and the director.** In progress. [111, 121, 122, 124]
-  - Confirmed in the field: the sweep, and the beacon that rests while it plays.
-  - Shown by a log from the field: Slash for everything, with a sound for each kind of person and one for things, and Shift plus Slash where no enemy is.
-  - Confirmed by ear, and awaiting the field: whether the kinds can be told apart in a real place, and the beacon going on during a sweep, which is how the mod starts now.
+  - Confirmed in the field: the sweep, and the beacon that rests while it plays. In a tavern the kinds could be told apart, and twelve sounds in a row were not too much. [126]
+  - Shown by a log from the field: Slash for everything, with a sound for each kind of person and one for things; Shift plus Slash where no enemy is; and the beacon going on during a sweep, which is how the mod starts now. [126]
   - Awaiting the field: Shift plus Slash in a fight.
   - Still to come: pulses (things that sound by themselves, each on its own clock); battles recorded to a file and replayed in tests; a sound for each kind of thing that is no person; the quiz and the options screen's preview asking the director.
 - **4. What is in the way.** Not built. The research is done, and the owner's word is to measure first: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. A person in the way, something solid with its distance, a person on the next stretch of the path, and the test for being stuck. [94, 121]
