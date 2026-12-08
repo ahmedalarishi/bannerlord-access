@@ -314,6 +314,12 @@ It exists because both of its steps have gone wrong by hand:
   and the next start then asks that question.
 - **The log of the session before also holds "Main menu".** The script waits for a new
   first line in the log before it looks for the main menu.
+- **A check start is a session, and the mod keeps the logs of two.** So the script names
+  a folder of its own for the mod's log, for that one start, and reads the log there:
+  `BannerlordAccess\CheckStart` in the local app data folder, as the program that runs
+  the script sees that folder. A player's two logs stay as they are. The mod takes the
+  folder from the variable `BANNERLORDACCESS_LOGS`, says so in its log, and warns there
+  when the game named no place for a player's log.
 
 `tools\smoke-start.ps1 -SoundCheck` also runs the mod's sound check without a key press:
 the sound library is loaded inside the game, the sound device opens, a tick plays on the
@@ -337,6 +343,12 @@ is the pause on the campaign map and in a scene: that part is checked by playing
 `-Quiz` and `-Options` go in two starts. The mod's options screen does not open over its
 hearing quiz, so the options check cannot pass beside the quiz, and the script refuses
 the pair before it starts the game. `-SoundCheck` goes with either.
+
+`tools\smoke-start.ps1 -PlayersLogFolder <folder>` names no folder to the mod, so the
+log goes where a player's does, and reads the log in the folder that is named. It is the
+check that the log lands in the game's folder under Documents, or in the game's folder
+where that place fails. Such a start is a session like a player's: copy the two logs
+that lie there aside first.
 
 A lesson for whoever scripts these: never cut a script's output with
 `Select-Object -First`. It stops the script as soon as it has its lines, and a deploy
@@ -422,13 +434,15 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
 
 ## Logs and troubleshooting
 
-Everything logs to `BannerlordAccess\Logs\BannerlordAccess.log` in the user's local app data
-folder, which Windows names `%LOCALAPPDATA%`: a fresh file per session; the previous session
-is kept as `BannerlordAccess.prev.log`. Where that folder cannot be used, the log lies in
-`<game>\Modules\BannerlordAccess\Logs` and warns of it. The log is written line by line on
-the thread that logs, so it does not lie in the game's folder, which can be on a slow drive;
-`docs/DECISIONS.md` has the measurement. What the mod writes for the sound library stays in
-the game's folder, in that `Logs` folder. The log's first lines name
+Everything logs to `BannerlordAccess.log`: a fresh file per session; the previous session
+is kept beside it as `BannerlordAccess.prev.log`. Both lie where the game keeps the
+player's own files: under Documents, in the game's folder there, in
+`BannerlordAccess\Logs`. The mod asks the game for that place and names no folder itself.
+Where the game names none, or the folder cannot be used, the log lies in
+`<game>\Modules\BannerlordAccess\Logs` and warns of it, with the reason. The log is
+written line by line on the thread that logs, which is why it left the game's folder;
+`docs/DECISIONS.md` has the measurements and the places that were weighed. What the mod
+writes for the sound library stays in the game's folder, in that `Logs` folder. The log's first lines name
 the build ("Build:", with the version, the commit and when the library was built) and the
 runtime the game runs the mod on ("Runtime:"). Speech
 initialization, Harmony patching, every screen attaching and detaching, every spoken line and
