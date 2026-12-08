@@ -22,7 +22,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The privacy scan runs by itself before every push, as a git hook that reads what the push sends: approved with the plan, built in step 2. [113, 115]
 - One commit per concern, the round's number first, the round's record last. [95]
 - Commits go to `main` and are pushed at every meaningful checkpoint: a push is also the backup against a lost disk. [2026-07-16]
-- Refactors go through their own branch and merge after the owner's check in the game. [73]
+- Refactors go through their own branch and merge after the owner's check in the game. The branch is pushed as a backup once it has passed the three checks, this one and every later one; `main` is untouched until the check. [73, 125]
 - A changed behavior is revertible where the owner asked for that, and listed as a candidate for the options screen. [94]
 - Privacy findings are reported before anything is fixed. Scrubs and history rewrites happen in a scratch copy with a backup. [97, 98]
 - No release, public repository or forced push without the owner's word. [98]

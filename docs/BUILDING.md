@@ -82,7 +82,8 @@ Two more things explain what the history shows:
 - The six refactor rounds (71 to 76, September 2026) were each made on a branch named
   `refactor/<topic>`, checked in the game, and then merged without a merge commit. They
   appear as ordinary commits in a row; the branches were deleted afterwards. Structural
-  refactors still go that way.
+  refactors still go that way. Since round 125 such a branch is also pushed as a backup,
+  once it has passed the three checks; `main` is not touched until the check in the game.
 - Nearly every commit carries a co-author line for Claude: the project is written in
   sessions with Claude Code, and the line says which model wrote with the author.
 

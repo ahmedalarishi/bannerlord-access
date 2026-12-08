@@ -87,7 +87,7 @@ A round is one set of the owner's notes. It is cut into steps only when it is to
 6. A round's commits go to `main` and are pushed at every checkpoint, after the three checks. A checkpoint is whenever a part of the round is whole, and at the latest the round's end: a push is also the backup against a lost disk. That is the owner's standing word; it needs no asking each time.
 7. Answer under the owner's own numbers: what was done, what was verified and how, what was not, and what awaits them in the game.
 
-A refactor is the exception: it goes through its own branch, `refactor/<topic>`, is deployed and checked in the game by the owner, and is merged after that.
+A refactor is the exception: it goes through its own branch, `refactor/<topic>`, is deployed and checked in the game by the owner, and is merged after that. The branch is pushed as a backup once it has passed the three checks, by the owner's standing word; `main` stays as it is until their check.
 
 ## How to write
 
