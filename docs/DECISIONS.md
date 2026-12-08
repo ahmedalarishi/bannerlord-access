@@ -132,6 +132,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 
 ## Measured or tried, and decided against
 
+- The options screen's sound preview is not moved onto the sound systems' shared wait. The owner asked for the cleaner of the two ways, so the other way was built once in a scratch clone. It took one statement out of the screen, its own guard against playing twice, and passed every test. It also made the screen engine name a sound class, which no file of it does; the sound code names the screen engine, for the hearing quiz, so the two would name each other. And the wait holds what a system keeps of the answer, of which the preview keeps nothing. [125]
 - No thread of its own for the log, for now. One line of the log held the game's thread for 214 ms. A probe on a slow drive took 177 ms for one line with nothing else going on, and 3.7 s for a line that met a write-out the probe had forced; on a fast drive, no line took 3 ms. Three other accessibility mods were read: none has such a thread, and two keep their log in the user's profile. So the log moved, and a session's last line counts the lines that kept the game's thread. A thread waits for that count. [124]
 - No reflection cache. A read costs about half a microsecond and an idle frame makes less than one. The cost of a key press on a long list is the row list being rebuilt, not the lookup. [113]
 - No test groups that skip tests. The suite is made fast instead. [113]
