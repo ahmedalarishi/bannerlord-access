@@ -107,7 +107,7 @@ The documents: the manual's way to the log; the decisions, with the places that 
 ## What was verified, and how
 
 - The tests came first. 3465 pass; 3453 did before the round.
-- Each new rule was broken on purpose in a scratch clone: 37 breaks, all caught. Before that run one test was tightened: it looked for a line that the script holds twice, and so could not have caught the break it was written for.
+- Each new rule was broken on purpose in a scratch clone: 37 breaks, all caught. Before that run one test was tightened: it looked for a line that the script holds twice, and so could not have caught the break it was written for. The run was repeated after the tests' last change: 37 again.
 - Verified on the development machine, by five check starts:
     - In the check start's own folder: the main menu, no warning, the line that says the folder was named. The owner's log in the old place kept its bytes, and nothing appeared under Documents.
     - As a player's session: the log lay under Documents, with no line about its place. The game wrote 31 lines there, none over 1 ms on the game's thread, the slowest 0.1 ms. That test log was moved into the scratch folder.
@@ -115,7 +115,7 @@ The documents: the manual's way to the log; the decisions, with the places that 
     - The same build as a player's session: the log fell back into the game's folder and warned of it with the reason. That test log was moved out of the game's folder.
     - The real build again, made from the round's last commit of code: no warning.
 - For the manual: Windows names the Documents folder "Personal", read from its registry. Its shell resolves that name to the folder the game asks for, and the name with the three folders behind it to the log's folder. A name that does not exist resolves to nothing. No window was opened for this.
-- The three checks before the push: each commit built and tested by itself, the commits compared, and the privacy scan.
+- The three checks before the push: each commit built and tested by itself, the commits compared, and the privacy scan. The comparison found one run of lines written twice: three tests each listed the same three values for the game naming no place. They share one definition now.
 
 ## What was not verified
 
@@ -165,4 +165,6 @@ The documents: the manual's way to the log; the decisions, with the places that 
 - The build guide, the code map and the sound plan.
 - What the owner's session settled, and what it left open.
 - The status and this record.
-- At the end: what a warning's reason can carry, in the open question, the backlog and this record.
+- What a warning's reason can carry, in the open question, the backlog and this record.
+- The tests' shared values, which the comparison of the commits asked for.
+- At the end: this record's last lines.
