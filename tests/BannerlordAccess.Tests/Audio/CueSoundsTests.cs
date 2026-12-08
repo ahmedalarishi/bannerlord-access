@@ -495,6 +495,25 @@ namespace BannerlordAccess.Tests.Audio
                 CueSounds.All.Select(cue => CueSounds.SpokenWord(cue.Key)));
         }
 
+        [Theory]
+        [MemberData(nameof(Cues))]
+        public void A_cue_is_found_by_its_name_whatever_the_case_and_comes_back_as_the_mod_spells_it(string name)
+        {
+            Assert.Equal(name, CueSounds.NameOf(name));
+            Assert.Equal(name, CueSounds.NameOf(name.ToLowerInvariant()));
+            Assert.Equal(name, CueSounds.NameOf(name.ToUpperInvariant()));
+        }
+
+        [Theory]
+        [InlineData("Gong")]
+        [InlineData("Tick ")]
+        [InlineData("")]
+        [InlineData(null)]
+        public void A_name_that_is_no_cue_is_not_found(string? name)
+        {
+            Assert.Null(CueSounds.NameOf(name));
+        }
+
         [Fact]
         public void A_cue_that_cannot_be_that_loud_without_clipping_is_refused_by_name()
         {

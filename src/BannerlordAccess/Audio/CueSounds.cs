@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace BannerlordAccess.Audio
@@ -144,6 +145,23 @@ namespace BannerlordAccess.Audio
                 case GrowlName: return "growl";
                 default: return name;
             }
+        }
+
+        /// <summary>
+        /// A cue sound's name as the mod has it, whatever case it was given in: a settings
+        /// file may spell it as its writer likes. Null when it is no cue sound.
+        /// </summary>
+        public static string? NameOf(string? name)
+        {
+            foreach (KeyValuePair<string, CueSpec> cue in All)
+            {
+                if (string.Equals(cue.Key, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return cue.Key;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Every cue, with its name.</summary>
