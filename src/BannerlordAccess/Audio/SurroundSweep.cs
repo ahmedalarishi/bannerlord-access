@@ -18,9 +18,9 @@ namespace BannerlordAccess.Audio
     ///
     /// It is the second of the mod's sound systems, and what the player asked for goes
     /// before standing guidance: while a sweep plays, the stage is its own
-    /// (<see cref="SoundDirector"/>) and the path beacon rests, unless the player has
-    /// chosen to hear both (<see cref="LeavesGuidanceOn"/>). A warning would take the
-    /// stage from it; then it is dropped, and its line is not owed.
+    /// (<see cref="SoundDirector"/>) and the path beacon rests, unless both are to be
+    /// heard (<see cref="LeavesGuidanceOn"/>, which the mod starts with since round 122).
+    /// A warning would take the stage from it; then it is dropped, and its line is not owed.
     ///
     /// The order is planned once, as the sweep begins. Nothing else of the game is kept:
     /// where a thing is and what it is, is read again at the moment its sound plays, with

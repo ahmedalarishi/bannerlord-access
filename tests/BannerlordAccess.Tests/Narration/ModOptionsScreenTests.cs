@@ -412,7 +412,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal($"Friendly in a sweep: chime, 7 of {total}", read[6]);
             Assert.Equal($"Neutral in a sweep: coo, 8 of {total}", read[7]);
             Assert.Equal($"Things in a sweep: ping, 9 of {total}", read[8]);
-            Assert.Equal($"Path beacon during a sweep: off, 10 of {total}", read[9]);
+            Assert.Equal($"Path beacon during a sweep: on, 10 of {total}", read[9]);
             Assert.Equal($"Sound rendering: headphones, the sound library's ear data, 11 of {total}", read[10]);
             Assert.Equal($"Scenes, heading, 12 of {total}", read[11]);
             Assert.Equal($"Close, {total} of {total}", read.Last());

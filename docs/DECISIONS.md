@@ -107,7 +107,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The beacon leads to the tracked target and to nothing else. [109]
 - The beacon calls a path "on course" within ten degrees of where the player heads. [108, 121]
 - The sweep keeps its pace of five sounds a second. [121]
-- The beacon rests while a sweep plays. An option lets it go on, off by default. [121]
+- The beacon goes on while a sweep plays. An option has it rest instead, as it did before. [121, 122]
 - Enemies, friends and neutral people each have a sound of their own. The neutral one is very soft, since it is heard the most, and plain: someone on no side needs no high profile. [121, 122]
 - The path beacon is silent while the sound check on F11 plays its two ticks, which are the beacon's own sound. [111, 121]
 - A walk that stops against something: measure first. At each press of M the log gets the way for the player's own width too. Nothing about walking or the path changes until that has shown the cause. [121]

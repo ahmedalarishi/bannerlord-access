@@ -91,6 +91,7 @@ namespace BannerlordAccess.Services
     /// The mod's options (round 110, the user's go for an options screen of the mod's
     /// own). The list a player meets on that screen, in its order. A switch is off until
     /// the player says otherwise: nothing the mod does by itself changes with an update.
+    /// One starts switched on, on the owner's word: the path beacon during a sweep (round 122).
     ///
     /// Not here on purpose: the Steam achievements switch. It is a decision with a
     /// warning attached, and the setup program asks about it before it is made.
@@ -153,7 +154,8 @@ namespace BannerlordAccess.Services
 
         public static readonly ModOption BeaconDuringSweep = Switch(
             ModSettings.BeaconDuringSweepKey, Sound, "Path beacon during a sweep",
-            "Off, the path beacon rests while a sweep plays, so that every sound you hear is the sweep's. On, it goes on sounding.");
+            "On, the path beacon goes on sounding while a sweep plays. Off, it rests meanwhile, so that every sound you hear is the sweep's.",
+            startsOn: true);
 
         public static readonly ModOption SoundRendering = Choice(
             ModSettings.SoundRenderingKey, Sound, "Sound rendering",
@@ -213,9 +215,11 @@ namespace BannerlordAccess.Services
             })
             .ToArray();
 
-        private static ModOption Switch(string key, string section, string label, string explanation, string? takesEffect = null)
+        private static ModOption Switch(
+            string key, string section, string label, string explanation, string? takesEffect = null, bool startsOn = false)
         {
-            return new ModOption(key, section, label, explanation, OffOrOn, "false", isSwitch: true, takesEffect: takesEffect);
+            return new ModOption(
+                key, section, label, explanation, OffOrOn, startsOn ? "true" : "false", isSwitch: true, takesEffect: takesEffect);
         }
 
         private static ModOption Choice(

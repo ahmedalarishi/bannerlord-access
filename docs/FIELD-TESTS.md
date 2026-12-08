@@ -53,7 +53,7 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
 - **S20.** In a town, Slash. Expect everything around you, whatever category the brackets are on: a coo for someone neutral, a chime for a friend, a growl for an enemy, a ping for a door, a seat, an item or a horse. Then a line such as "1 friendly, 8 neutral, 3 things. 12 of 79 targets, 4 of them behind you." To tell me: can you tell the kinds apart there, and is everything at once too much. [121]
 - **S21.** In a peaceful town, Shift plus Slash. Expect: "Hostile: no targets." [121]
-- **S22.** On the options screen, set "Path beacon during a sweep" to on. Then track a door with the beacon on, and press Slash. Expect: the ticks go on through the sweep. [121]
+- **S22.** Track a door with the beacon on, and press Slash. Expect: the ticks go on through the sweep. That is how the mod starts now; "Path beacon during a sweep" on the options screen turns it off. [121, 122]
 - **S23.** Step with the brackets through seats that stand close together, as in a tavern. Expect: each press goes one further, and you get past every pair. [121]
 - **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. [121]
 

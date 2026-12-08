@@ -51,7 +51,7 @@ A listening test for the owner is one question for each file, with the values sp
 - **2. The path beacon.** Done and confirmed in the field. A tick where the next stretch of the path leads, the knock behind; it leads to the tracked target only. [108, 109]
 - **3. What is around you, and the director.** In progress. [111, 121, 122]
   - Confirmed in the field: the sweep, and the beacon that rests while it plays.
-  - Confirmed by ear, and awaiting the field: a sound for each kind of person, the beacon going on during a sweep as an option.
+  - Confirmed by ear, and awaiting the field: a sound for each kind of person, the beacon going on during a sweep, which is how the mod starts now.
   - Awaiting the field: Slash for everything and Shift plus Slash for enemies.
   - Still to come: pulses (things that sound by themselves, each on its own clock); battles recorded to a file and replayed in tests; a sound for each kind of thing that is no person; the quiz and the options screen's preview asking the director.
 - **4. What is in the way.** Not built. The research is done, and the owner's word is to measure first: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. A person in the way, something solid with its distance, a person on the next stretch of the path, and the test for being stuck. [94, 121]

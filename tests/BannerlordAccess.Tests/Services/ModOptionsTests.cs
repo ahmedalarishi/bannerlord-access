@@ -53,7 +53,7 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void ASwitchIsOnOrOff_AndEverySwitchIsOffUntilThePlayerSaysOtherwise()
+        public void ASwitchIsOnOrOff_AndOffUntilThePlayerSaysOtherwise_ButForTheOneTheOwnerStartsSwitchedOn()
         {
             List<ModOption> switches = ModOptions.All.Where(option => option.IsSwitch).ToList();
 
@@ -62,7 +62,7 @@ namespace BannerlordAccess.Tests.Services
             {
                 Assert.Equal(new[] { "false", "true" }, option.Choices.Select(choice => choice.Value));
                 Assert.Equal(new[] { "off", "on" }, option.Choices.Select(choice => choice.Words));
-                Assert.Equal("false", option.DefaultValue);
+                Assert.Equal(option == ModOptions.BeaconDuringSweep ? "true" : "false", option.DefaultValue); // round 122
             });
         }
 
@@ -110,7 +110,7 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void TheBeaconRestsDuringASweep_UnlessThePlayerSwitchesThatOn()
+        public void TheBeaconGoesOnDuringASweep_UnlessThePlayerSwitchesThatOff()
         {
             ModOption option = ModOptions.BeaconDuringSweep;
 
