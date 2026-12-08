@@ -26,7 +26,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 ## Defaults and additions that were not asked for
 
 - **Q13.** The mod's Enter acts when the key comes up, on every screen. It was changed to stop the event log from opening by itself. [96]
-- **Q14.** F11 plays one tick on the left and one on the right, to show that the mod's sound works. The path beacon is silent while those two play, so that its ticks are not taken for theirs. Keep it so? [111]
 
 ## Keys
 
@@ -42,5 +41,4 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 - **Q20.** Names in a text: Ctrl plus Period would open a short list of the links in that text. Proposed details: the list is called "Links"; each row reads the name and its kind; Enter opens the page; a text with one link opens it at once. [98]
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
-- **Q59.** A walk that stops against something: should the mod say what is in the way, and should a scene's path keep the width of your body from walls and fences? The research is in the record of round 121, under "The walk that stopped". [121]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]

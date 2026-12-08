@@ -53,7 +53,7 @@ A listening test for the owner is one question for each file, with the values sp
   - Confirmed in the field: the sweep, and the beacon that rests while it plays.
   - Built, and awaiting the ear and the field: Slash for everything and Shift plus Slash for enemies, a sound for each kind of person, the beacon going on during a sweep as an option.
   - Still to come: pulses (things that sound by themselves, each on its own clock); battles recorded to a file and replayed in tests; a sound for each kind of thing that is no person; the quiz and the options screen's preview asking the director.
-- **4. What is in the way.** Not built. The research is done and awaits the owner's word: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. A person in the way, something solid with its distance, a person on the next stretch of the path, and the test for being stuck. [94, 121]
+- **4. What is in the way.** Not built. The research is done, and the owner's word is to measure first: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. A person in the way, something solid with its distance, a person on the next stretch of the path, and the test for being stuck. [94, 121]
 - **5. Combat.** Not started. Warnings for attacks meant for the player. The gate is the attacker's own target, asked of the game as the wind-up begins, with a wait of about 30 milliseconds. About one second passes from wind-up to blow. [105]
 - **6. A sounds screen.** The options screen already holds the first rows. [110, 111]
 

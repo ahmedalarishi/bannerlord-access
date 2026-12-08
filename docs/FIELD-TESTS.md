@@ -61,6 +61,7 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That fo
 - **S21.** In a peaceful town, Shift plus Slash. Expect: "Hostile: no targets." [121]
 - **S22.** On the options screen, set "Path beacon during a sweep" to on. Then track a door with the beacon on, and press Slash. Expect: the ticks go on through the sweep. [121]
 - **S23.** Step with the brackets through seats that stand close together, as in a tavern. Expect: each press goes one further, and you get past every pair. [121]
+- **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. [121]
 
 ## In a tavern, at the board
 

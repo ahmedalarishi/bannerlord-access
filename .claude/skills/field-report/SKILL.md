@@ -52,6 +52,7 @@ In a scene:
 - `Player mounted: <name>` and `Player dismounted`.
 - `Character '<name>' has no words for what they do: ...` and `has an unworded behavior`: add the words from that line, with a test.
 - `Tracking <name> (<id>) at <x>, <y>, <z>.` and `Tracking stopped (<name>).`
+- `Way to <name> from <x>, <y>: <n> points, <meters> m, first ... For a body of <radius> m: ...`: a measurement at each press of M, until it is settled why a walk stopped at a fence. "the same" means that the body's width changes nothing. The points are the game's own, to a centimeter.
 - `Turning the horse toward (<x>, <y>).` and `Horse turn ended: <how>`.
 - `Switched to first person at the start of the session's first scene`.
 

@@ -25,8 +25,10 @@ Further notes:
 ## The owner's answers while the round ran
 
 - Slash: everything around the player for now, and Shift plus Slash for enemies only. It may change later.
-- A walk that had stopped in the log: only the research in this round. The owner weighs it and decides in the next one.
-- The path beacon's ten degrees for "on course" stay. What the sound check on F11 does to the beacon, Q14, was not clear as it was put. It is explained in plain words and asked again at the round's end.
+- A walk that had stopped in the log: only the research at first.
+- The path beacon's ten degrees for "on course" stay. What the sound check on F11 does to the beacon, Q14, was not clear as it was put.
+- At the round's end, Q14 in plain words: the beacon stays quiet for the second in which the check's two ticks play, since they are its own sound.
+- And on the walk that stopped, with the research at hand: measure first. It was built at once, so that the next session in the game brings the numbers.
 
 ## What the log says
 
@@ -64,6 +66,7 @@ The first coo was wrong, and measuring found it before anyone had to listen. Its
 5. G says "Already there." where the game meets the target without waiting for time (611c133). Read from the game's code, v1.5.7: an order to move is answered in the map's next frame, paused or not.
 6. Five listening files, and the scenes they come from (5088b0a). The audition tests share one set of sounds, which took the suite from 53 seconds back to 42 (1efc3d6).
 7. Seats, doors, items and training targets are told apart by the game's own number, and no longer by their place in whole meters (529b5f6). Two seats side by side could share one identity: the brackets could then not step past the pair, and a sweep would have played one place twice. Found in the code while building the sweep; no report of it.
+8. At each press of M the log gets the way for the player's own width beside the way as today (d281073). It runs after the spoken line. Nothing about walking changes, and it goes out once the cause is settled.
 
 ## Chosen while building
 
@@ -88,7 +91,7 @@ All on the development machine, through the sound library.
 
 ## The walk that stopped
 
-Research only. Nothing about it was built. Everything here is read from the game's code and files, v1.5.7, and from the log.
+Everything here is read from the game's code and files, v1.5.7, and from the log. Of it, only the first part of the test below was built: the path asked both ways.
 
 **The spot.** The scene is `vlandia_town_c`. The walk stopped at the east end of a wooden fence, with a cart and a loose wheel behind it. Nobody stood ahead. A goose cannot be fully ruled out.
 
