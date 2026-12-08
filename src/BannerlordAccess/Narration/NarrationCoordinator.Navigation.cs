@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -133,7 +132,7 @@ namespace BannerlordAccess.Narration
             {
                 context.Navigator.MoveToHeader();
                 _screenReader.Announce(
-                    ComposeParts(BuildAttachParts(context, includeHint: false, includeScreenName: RereadSpeaksName(context))),
+                    Sentences.Join(BuildAttachParts(context, includeHint: false, includeScreenName: RereadSpeaksName(context))),
                     AnnouncementPriority.Interrupt);
                 return;
             }
@@ -158,13 +157,13 @@ namespace BannerlordAccess.Narration
             {
                 context.Navigator!.MoveToHeader();
                 _screenReader.Announce(
-                    ComposeParts(BuildAttachParts(context, includeHint: false, includeScreenName: RereadSpeaksName(context))),
+                    Sentences.Join(BuildAttachParts(context, includeHint: false, includeScreenName: RereadSpeaksName(context))),
                     AnnouncementPriority.Interrupt);
                 return;
             }
 
             _screenReader.Announce(
-                ComposeParts(BuildAttachParts(context, includeScreenName: RereadSpeaksName(context))),
+                Sentences.Join(BuildAttachParts(context, includeScreenName: RereadSpeaksName(context))),
                 AnnouncementPriority.Interrupt);
         }
 
@@ -347,7 +346,7 @@ namespace BannerlordAccess.Narration
 
             return focus == previous
                 ? outcome
-                : ComposeParts(new List<string> { outcome!, context.Navigator.ReadCurrent() });
+                : Sentences.Join(new List<string> { outcome!, context.Navigator.ReadCurrent() });
         }
 
         /// <summary>
@@ -686,7 +685,7 @@ namespace BannerlordAccess.Narration
             }
             else
             {
-                announcement = ComposeParts(BuildAttachParts(context, includeScreenName: RereadSpeaksName(context)));
+                announcement = Sentences.Join(BuildAttachParts(context, includeScreenName: RereadSpeaksName(context)));
             }
 
             _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
@@ -749,7 +748,7 @@ namespace BannerlordAccess.Narration
 
             var parts = new List<string> { baseText };
             AppendItemProperties(parts, context, context.Descriptor.ItemDetailProperties);
-            return ComposeParts(parts);
+            return Sentences.Join(parts);
         }
 
         private void AppendItemProperties(List<string> parts, NarrationContext context, IReadOnlyList<string> propertyNames)

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -273,7 +272,7 @@ namespace BannerlordAccess.Narration
                 var parts = new List<string> { ComposeCurrentItemAnnouncement(context, context.Navigator.ReadCurrent()) };
                 AppendItemProperties(parts, context, context.Descriptor.ItemActivateAnnounceProperties);
                 AppendScreenProperties(parts, context);
-                _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.Interrupt);
+                _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.Interrupt);
             }
 
             // Otherwise stay silent on success: the incoming screen announces itself.
@@ -422,7 +421,7 @@ namespace BannerlordAccess.Narration
             _contexts.Add(popupContext);
             _focusOffset = 0;
             _log.Info($"Embedded popup opened: '{popupDescriptor.ScreenName}' ({popup.GetType().Name}).");
-            _screenReader.Announce(ComposeParts(BuildAttachParts(popupContext)), AnnouncementPriority.High);
+            _screenReader.Announce(Sentences.Join(BuildAttachParts(popupContext)), AnnouncementPriority.High);
             return true;
         }
     }

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -647,7 +646,7 @@ namespace BannerlordAccess.Narration
             List<string> parts = AssembleParts(context, content, includeHint: true, includeScreenName: true);
             if (parts.Count > 0)
             {
-                _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.High);
+                _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.High);
             }
         }
 
@@ -887,30 +886,6 @@ namespace BannerlordAccess.Narration
                     _companions.Remove(companionName);
                 }
             }
-        }
-
-        /// <summary>
-        /// Joins parts with ". ", trimming trailing periods off all but the last part, and
-        /// adding no period after parts that already end in other terminal punctuation
-        /// (game strings often end in ':' or '?').
-        /// </summary>
-        private static string ComposeParts(IReadOnlyList<string> parts)
-        {
-            var builder = new StringBuilder();
-            for (int i = 0; i < parts.Count; i++)
-            {
-                string part = i < parts.Count - 1 ? parts[i].TrimEnd('.', ' ') : parts[i];
-                if (builder.Length > 0)
-                {
-                    char last = builder[builder.Length - 1];
-                    bool alreadyTerminated = last == ':' || last == ';' || last == ',' || last == '!' || last == '?';
-                    builder.Append(alreadyTerminated ? " " : ". ");
-                }
-
-                builder.Append(part);
-            }
-
-            return builder.ToString();
         }
 
         private static bool AlwaysAvailable() => true;

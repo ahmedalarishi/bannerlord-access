@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -128,7 +127,7 @@ namespace BannerlordAccess.Narration
             _contexts.Add(session);
             _focusOffset = 0;
             _log.Info($"Overlay session opened: '{sessionDescriptor.ScreenName}' over '{overlay.Descriptor.ScreenName}'.");
-            _screenReader.Announce(ComposeParts(BuildAttachParts(session)), AnnouncementPriority.High);
+            _screenReader.Announce(Sentences.Join(BuildAttachParts(session)), AnnouncementPriority.High);
             return true;
         }
 

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -66,7 +65,7 @@ namespace BannerlordAccess.Narration
 
             ReflectionAccess.InvokeParameterlessMethod(context.ViewModel, methodSelector(tabs), _log);
             RefreshTabView(context);
-            _screenReader.Announce(ComposeParts(context.TabParts), AnnouncementPriority.Interrupt);
+            _screenReader.Announce(Sentences.Join(context.TabParts), AnnouncementPriority.Interrupt);
         }
 
         /// <summary>Reads the host's active category and rebuilds navigator/adjuster/announcement parts.</summary>

@@ -59,22 +59,26 @@ namespace BannerlordAccess.Narration
                 // without the methods are skipped quietly.
                 ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshDefinition", log);
                 ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshValue", log);
-                string definition =
-                    ReflectionAccess.ReadProperty<string>(row, "DefinitionLabel", log) ?? string.Empty;
-                string value = ReflectionAccess.ReadProperty<string>(row, "ValueLabel", log) ?? string.Empty;
-                bool hasDefinition = !string.IsNullOrWhiteSpace(definition);
-                bool hasValue = !string.IsNullOrWhiteSpace(value);
-                if (hasDefinition && hasValue)
+                string definition = Clean(ReflectionAccess.ReadProperty<string>(row, "DefinitionLabel", log));
+                string value = Clean(ReflectionAccess.ReadProperty<string>(row, "ValueLabel", log));
+                if (definition.Length > 0 && value.Length > 0)
                 {
-                    lines.Add($"{definition.TrimEnd('.', ' ')}: {value.TrimEnd('.', ' ')}");
+                    lines.Add(LabelValue.Join(definition, value));
                 }
-                else if (hasDefinition || hasValue)
+                else if (definition.Length > 0 || value.Length > 0)
                 {
-                    lines.Add((hasDefinition ? definition : value).TrimEnd('.', ' '));
+                    lines.Add(definition + value);
                 }
             }
 
-            return lines.Count == 0 ? null : string.Join(". ", lines);
+            return lines.Count == 0 ? null : Sentences.Join(lines);
+        }
+
+        /// <summary>A tooltip cell without its period, and without the dash that stands before a name in a list ("- Ira"); "-3" keeps its sign.</summary>
+        private static string Clean(string? cell)
+        {
+            string text = (cell ?? string.Empty).Trim().TrimEnd('.', ' ');
+            return text.StartsWith("- ", StringComparison.Ordinal) ? text.Substring(2).TrimStart() : text;
         }
 
         private static object? InvokeDelegate(object target, string fieldName, LogService log)

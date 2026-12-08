@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -107,7 +106,7 @@ namespace BannerlordAccess.Narration
             _contexts.Add(context);
             _focusOffset = 0;
             _log.Info($"Search session opened over companion '{companionName}'.");
-            _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
+            _screenReader.Announce(Sentences.Join(BuildAttachParts(context)), AnnouncementPriority.High);
             return true;
         }
 

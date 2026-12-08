@@ -62,6 +62,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Base value", TooltipReader.ReadBasicTooltip(hint, _log));
         }
 
+        /// <summary>
+        /// A smithing piece's hint, as the game writes it (RefreshCraftingPartTooltip,
+        /// v1.5.7): some labels bring their colon and a space, some only the space.
+        /// </summary>
+        [Fact]
+        public void ALabelThatBringsItsOwnColon_ReadsWithOne()
+        {
+            var hint = new FakeBasicTooltip(() => new List<object>
+            {
+                new FakeTooltipRow(string.Empty, "Simple Warsword Blade"),
+                new FakeTooltipRow("Difficulty: ", "50"),
+                new FakeTooltipRow("Swing Damage Factor ", "2.8 C"),
+            });
+
+            Assert.Equal(
+                "Simple Warsword Blade. Difficulty: 50. Swing Damage Factor: 2.8 C",
+                TooltipReader.ReadBasicTooltip(hint, _log));
+        }
+
+        /// <summary>Why a smith cannot take an order (GetCraftingOrderDisabledReasonTooltip, v1.5.7): a list, with a dash before each name.</summary>
+        [Fact]
+        public void AListInATooltip_ReadsAsItsNames()
+        {
+            var hint = new FakeBasicTooltip(() => new List<object>
+            {
+                new FakeTooltipRow("Can not be crafted.", string.Empty),
+                new FakeTooltipRow("The following heroes can craft this weapon:", string.Empty),
+                new FakeTooltipRow("- Gudra the Shieldmaiden", string.Empty),
+                new FakeTooltipRow("- Ira", string.Empty),
+            });
+
+            Assert.Equal(
+                "Can not be crafted. The following heroes can craft this weapon: Gudra the Shieldmaiden. Ira",
+                TooltipReader.ReadBasicTooltip(hint, _log));
+        }
+
         [Fact]
         public void AThrowingDelegate_IsContainedAndReadsAsNothing()
         {

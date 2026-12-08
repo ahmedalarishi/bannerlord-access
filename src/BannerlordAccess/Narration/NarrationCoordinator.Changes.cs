@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -136,7 +135,7 @@ namespace BannerlordAccess.Narration
                     context.Navigator = new ListNavigator(context.Source);
                 }
 
-                _screenReader.Announce(ComposeParts(BuildAttachParts(context)), AnnouncementPriority.High);
+                _screenReader.Announce(Sentences.Join(BuildAttachParts(context)), AnnouncementPriority.High);
                 return;
             }
 
@@ -166,12 +165,12 @@ namespace BannerlordAccess.Narration
 
                 context.IntroductionPending = false;
                 _screenReader.Announce(
-                    ComposeParts(AssembleParts(context, content, includeHint: true, includeScreenName: false)),
+                    Sentences.Join(AssembleParts(context, content, includeHint: true, includeScreenName: false)),
                     AnnouncementPriority.High);
                 return;
             }
 
-            string text = ComposeParts(BuildAttachParts(
+            string text = Sentences.Join(BuildAttachParts(
                 context,
                 includeHint: false,
                 includeScreenName: context.Descriptor.ScreenNameSpeech == ScreenNameSpeech.Always));
@@ -239,7 +238,7 @@ namespace BannerlordAccess.Narration
                 parts.Add(reasonAnnouncement);
             }
 
-            _screenReader.Announce(ComposeParts(parts), AnnouncementPriority.Interrupt);
+            _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.Interrupt);
         }
 
         /// <summary>Is this context one of the host's declared auto popups? (Descriptors are registered instances.)</summary>
