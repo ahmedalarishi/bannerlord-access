@@ -205,12 +205,16 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(-10, Design.BladeSize);
         }
 
-        /// <summary>The card "None" has no slider on the screen, and so no size row here.</summary>
+        /// <summary>
+        /// The card "None" has no slider on the screen, and so no size row here. The game sets
+        /// each piece that is put on to its normal size: for an empty place that is nothing to say.
+        /// </summary>
         [Fact]
         public void NoPiece_HasNoSizeToSay()
         {
             FakePiece none = _blades.Add("None");
             none.IsEmpty = true;
+            none.Taken = () => Design.BladeSize = 0;
             _blades.Pieces[1].ExecuteSelect();
             Design.BladeSize = 4;
 
