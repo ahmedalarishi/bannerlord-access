@@ -8,9 +8,9 @@ namespace BannerlordAccess.Tests.Audio
 {
     /// <summary>
     /// One sound system's wait for the sound output (round 125). The path beacon, the
-    /// sweep, the hearing quiz and the options screen's sound preview each had this in
-    /// code of their own: ask for the output, once at a time; know whether it is there,
-    /// still asked for, or did not open; act when the answer comes.
+    /// sweep and the hearing quiz each had this in code of their own: ask for the
+    /// output, once at a time; know whether it is there, still asked for, or did not
+    /// open; act when the answer comes.
     ///
     /// Whether the output is open is the output's to say. A wait passes every asking on,
     /// and keeps only how its own last asking ended.
@@ -160,8 +160,8 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void EveryAskingGoesToTheOutput_EvenWhenItWasThereLastTime()
         {
-            // The quiz and the options screen ask each time they need the output. It may
-            // be gone by then: the mod is closing.
+            // The quiz asks each time it is opened. The output may be gone by then: the
+            // mod is closing.
             _answersAtOnce = true;
             OutputWait wait = Create();
             wait.Ask();
