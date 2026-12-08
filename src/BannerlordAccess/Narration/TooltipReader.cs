@@ -40,7 +40,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>The game's mark on the row that is a tooltip's title (TooltipProperty.TooltipPropertyFlags.Title, v1.5.7).</summary>
-        private const int TitleFlag = 0x1000;
+        internal const int TitleFlag = 0x1000;
 
         /// <summary>
         /// Composes a spoken line from TooltipProperty rows — the shared walker behind
