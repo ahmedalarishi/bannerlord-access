@@ -4,19 +4,22 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 121 is finished: the owner's verdict on the sweep, and sounds for people. Its record is `docs/history/0113-0199/round-0121-sounds-for-people.md`. The next notes open round 122.
-- The sweep is confirmed in the field. New since then: a sound of its own for neutral, friendly and hostile people; Slash for everything around the player and Shift plus Slash for enemies only; an option that lets the path beacon go on during a sweep.
-- Also new: G says "Already there." at a town's gate, and a slow key press says in the log what the log and the speech took of it.
-- A walk that stopped in the log was researched. The owner's word is to measure first: at each press of M in a scene, the log gets the way for the player's own width too. Nothing about walking changed. The measurement goes out once the cause is settled.
+- Round 122 is finished: the verdict on the sounds for people, and the smithy. Its record is `docs/history/0113-0199/round-0122-the-smithy.md`. Round 123, on old commits and a public repository, is finished too. The next notes open round 124.
+- The smithy speaks: forging, smelting, refining, orders, the choice of the smith, the history of designs, and the window with the finished weapon. The manual has a section on it.
+- In the smithy the mod's Enter takes the place of the game's, which forged from any row. It acts on the focused row only. Shift plus Enter is the instant forge.
+- A helper who had built none of it reviewed the smithy. Its ten findings and the smaller points are mended. Some of the repairs hold on every screen: Enter acts on the row it went down on, and a text dialog begins without the letter of the key that opened it.
+- The path beacon goes on during a sweep from the start. The neutral sound is the plainer one of the two that were compared.
+- Mended on the way: Left and Right work inside a popup that is part of a screen, such as the election's strength of support.
+- The walk that stopped is still being measured: the log's "Way to" lines at each press of M in a scene.
 - The tests came first. Every new rule was then broken on purpose in a scratch clone.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
-- In the game's folder that the owner tests with: the build was made at the end of round 121 and passed the check start. Its log's second line names it. The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
+- In the game's folder that the owner tests with: the build was made at the end of round 122 and passed the check start. Its log's second line names it. The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
 
 ## What can be tested now
 
 The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, with its second part, `docs/FIELD-TESTS-SPECIAL.md`. First in line:
 
-1. The five sound files, E5 to E9, each with its question.
+1. In a town's smithy: W1 to W10. W2 first, Enter on a blade: nothing may be forged. A saved game before the visit costs nothing.
 2. In a town: Slash for everything (S20), Shift plus Slash for enemies (S21), the beacon during a sweep (S22). In a tavern: seats close together with the brackets (S23). Wherever a walk stops: M once on that spot (S24).
 3. On the map: G at a town's gate with time paused (M11), PageUp and PageDown held to the two ends (M7), Shift plus G on open sea (M6).
 4. At the main menu: the hearing quiz closed by its own keys (A8), and the four sounds of a sweep on the options screen (A9).
@@ -29,10 +32,10 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, w
 
 ## Next
 
-1. The owner's ear on the three sounds for people decides whether they stay as they are.
-2. The log's "Way to" lines decide whether the path keeps the body's width from walls and fences.
-3. Step 3 of the plan, one shared piece for the sound systems, can begin on the owner's word: the sweep's verdict is in.
-4. The first push from a graphical git program shows whether it runs the scan before a push too.
+1. The first visits to the smithy decide its wording and the length of its lines.
+2. A second look at the three sounds for people, when the owner wants it: they are a good start and not final.
+3. The log's "Way to" lines decide whether the path keeps the body's width from walls and fences.
+4. Step 3 of the plan, one shared piece for the sound systems, can begin on the owner's word.
 
 ## What awaits the owner's word
 
