@@ -12,7 +12,8 @@ namespace BannerlordAccess.Tests.Narration
     /// Tabs that have no "next tab" method of their own, and tabs that also change on the
     /// game's keys (round 122, the smithy: Q and E switch its three tabs, even under an
     /// open popup). One voice says which tab is up, whichever key switched it, and the
-    /// cursor then stands on the list's first row, the tab row.
+    /// cursor then stands on the list's first row, the tab row. A tab that turns under
+    /// something is said once the screen has the keys again.
     /// </summary>
     public class NarrationCoordinatorTabChangeTests
     {
@@ -44,6 +45,10 @@ namespace BannerlordAccess.Tests.Narration
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
         private readonly FakeSmithy _smithy = new FakeSmithy();
         private readonly List<string> _sounds = new List<string>();
+
+        /// <summary>What each tab was when the screen was told that it has come up (TabShown).</summary>
+        private readonly List<string> _shown = new List<string>();
+
         private readonly NarrationCoordinator _coordinator;
 
         public NarrationCoordinatorTabChangeTests()
@@ -57,9 +62,17 @@ namespace BannerlordAccess.Tests.Narration
                 CustomListSource = (_, __) => PanelRow.ToSource(Rows),
                 TabSwitch = (_, __, direction) => TurnTo(_smithy.Tab + direction),
                 TabSound = (_, __) => "tab sound of " + Tabs[_smithy.Tab],
+                TabShown = (_, __) => _shown.Add(TabLine()),
                 TabAnnounce = (_, __) => TabLine(),
                 TabChangeProperty = "MainActionText",
-                AutoPopups = new[] { ("Popup", "IsVisible", new ScreenDescriptor("Smiths") { AnnounceProperties = new[] { "Title" } }) },
+                AutoPopups = new[]
+                {
+                    ("Popup", "IsVisible", new ScreenDescriptor("Smiths")
+                    {
+                        AnnounceProperties = new[] { "Title" },
+                        PopupCanceledAnnouncement = "Canceled.",
+                    }),
+                },
             });
             _registry.Register(typeof(FakeOtherScreen).FullName!, new ScreenDescriptor("Encyclopedia") { AnnounceProperties = new[] { "Title" } });
             _coordinator.OnMovieLoaded("Crafting", _smithy);
@@ -101,6 +114,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Forge tab, 2 of 3, Forge thing chosen" }, SaidDuring(_coordinator.PreviousTab));
         }
 
+        /// <summary>The screen can put a tab in order before it is said, once for each turn. Home changes nothing.</summary>
+        [Fact]
+        public void The_screen_is_told_once_that_a_tab_has_come_up()
+        {
+            SaidDuring(_coordinator.NextTab);
+            SaidDuring(() => TurnTo(0));
+            SaidDuring(_coordinator.FocusHeader);
+
+            Assert.Equal(new[] { "Refine tab, 3 of 3, Refine thing chosen", "Smelt tab, 1 of 3, Smelt thing chosen" }, _shown);
+        }
+
         /// <summary>The game's sound for the tab, and not the click on top of it.</summary>
         [Fact]
         public void The_tab_key_plays_the_games_own_sound_for_the_tab()
@@ -138,27 +162,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Smelt tab, 1 of 3, Smelt thing chosen" }, SaidDuring(() => _coordinator.AdjustCurrent(+1)));
         }
 
-        /// <summary>The smithy's Q and E look at no popup: the tab turns under it, and the popup keeps the keys.</summary>
+        /// <summary>
+        /// The smithy's Q and E look at no popup: the tab turns under it, and the popup keeps
+        /// the keys. No key works on that tab yet, so it is said when the popup is gone,
+        /// behind what its close says.
+        /// </summary>
         [Fact]
-        public void A_tab_that_turns_under_the_screens_own_popup_is_heard()
+        public void A_tab_that_turns_under_the_screens_own_popup_is_said_once_that_is_closed()
         {
             _smithy.Popup.IsVisible = true;
             _coordinator.OnViewModelPropertyChanged(_smithy, "IsVisible");
             Assert.Equal("Smiths. Select character for smithing", _screenReader.Announced.Last().Text);
 
-            Assert.Equal(new[] { "Smelt tab, 1 of 3, Smelt thing chosen" }, SaidDuring(() => TurnTo(0)));
+            Assert.Empty(SaidDuring(() => TurnTo(2)));
+            Assert.Empty(SaidDuring(() => TurnTo(0)));
+            Assert.Empty(_shown);
             Assert.True(_coordinator.IsOnTop(_smithy.Popup));
 
-            _smithy.Popup.IsVisible = false;
+            _coordinator.NoteEscapePressed();
+            Assert.Equal(
+                new[] { "Canceled.", "Smelt tab, 1 of 3, Smelt thing chosen" },
+                SaidDuring(() => _smithy.Popup.IsVisible = false));
+            Assert.Equal(AnnouncementPriority.High, _screenReader.Announced.Last().Priority);
+            Assert.Single(_shown);
             Assert.Equal(new[] { "First row of Smelt, 2 of 3" }, SaidDuring(_coordinator.MoveNext));
         }
 
         [Fact]
-        public void A_tab_that_turns_under_another_screen_is_not_heard()
+        public void A_tab_that_turns_under_another_screen_is_said_once_that_is_gone()
         {
-            _coordinator.OnMovieLoaded("Encyclopedia", new FakeOtherScreen());
+            var encyclopedia = new FakeOtherScreen();
+            _coordinator.OnMovieLoaded("Encyclopedia", encyclopedia);
 
             Assert.Empty(SaidDuring(() => TurnTo(0)));
+            Assert.Equal(
+                new[] { "Smithy", "Smelt tab, 1 of 3, Smelt thing chosen" },
+                SaidDuring(() => _coordinator.OnMovieReleased(encyclopedia)));
         }
     }
 }

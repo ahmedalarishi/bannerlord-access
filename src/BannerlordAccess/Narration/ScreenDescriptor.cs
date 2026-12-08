@@ -478,11 +478,19 @@ namespace BannerlordAccess.Narration
         public Func<object, LogService, string?>? TabSound { get; set; }
 
         /// <summary>
+        /// Run once for each tab that has come up (TabChangeProperty), before it is said:
+        /// what the screen has to put in order there (round 122, the smithy's Smelt list).
+        /// TabAnnounce only reads.
+        /// </summary>
+        public Action<object, LogService>? TabShown { get; set; }
+
+        /// <summary>
         /// The property whose change says that the tab turned, for a screen whose tabs the
         /// game's own keys turn too (round 122, the smithy's Q and E, which look at no
         /// popup). Whichever key it was, TabAnnounce speaks once, and the cursor stands on
         /// the list's first row, the tab row. It speaks after the game has finished the
-        /// switch, since the change is reported in the middle of it.
+        /// switch, since the change is reported in the middle of it, and once nothing lies
+        /// over the screen any more.
         /// </summary>
         public string? TabChangeProperty { get; set; }
 
@@ -771,6 +779,11 @@ namespace BannerlordAccess.Narration
                 || (TabNextMethod != null && TabSwitch != null))
             {
                 Problem("TabbedOptions, TabNextMethod and TabSwitch are exclusive tab mechanisms.");
+            }
+
+            if (TabShown != null && TabChangeProperty == null)
+            {
+                Problem("TabShown needs TabChangeProperty, which tells that a tab has come up.");
             }
 
             if (TabChangeProperty != null && TabAnnounce == null)

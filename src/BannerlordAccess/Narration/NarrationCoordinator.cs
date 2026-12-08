@@ -120,8 +120,12 @@ namespace BannerlordAccess.Narration
             /// </summary>
             public bool SeenAvailable { get; set; }
 
-            /// <summary>The tab turned (TabChangeProperty) and has not been said yet: the game was still switching.</summary>
-            public bool TabTurned { get; set; }
+            /// <summary>
+            /// Set while a turned tab (TabChangeProperty) has not been said yet: the game was
+            /// still switching, or something lies over the screen. At once as the answer to a
+            /// key, and behind what the close says when it turned under something.
+            /// </summary>
+            public AnnouncementPriority? TurnedTab { get; set; }
 
             /// <summary>For an embedded popup: the screen it opened over (its liveness and its rows).</summary>
             public NarrationContext? Opener { get; set; }
@@ -347,7 +351,7 @@ namespace BannerlordAccess.Narration
             PurgeDeadContexts();
             LetGoOfTheListLeft();
             AnnounceScreenBackInCharge();
-            SayTurnedTabs();
+            SayTurnedTab();
             SayWhatHappened();
         }
 

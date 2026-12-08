@@ -45,7 +45,7 @@ namespace BannerlordAccess.Narration
                         }
                         else
                         {
-                            SayTurnedTab(context);
+                            ShowTurnedTab(context, AnnouncementPriority.Interrupt);
                         }
                     }
 
@@ -80,7 +80,7 @@ namespace BannerlordAccess.Narration
                     context.ViewModel, direction > 0 ? descriptor.TabNextMethod : descriptor.TabPreviousMethod, _log);
         }
 
-        private void AnnounceTab(NarrationContext context)
+        private void AnnounceTab(NarrationContext context, AnnouncementPriority priority = AnnouncementPriority.Interrupt)
         {
             string? announcement = context.Descriptor.TabAnnounce == null
                 ? null
@@ -88,7 +88,7 @@ namespace BannerlordAccess.Narration
                     _log, "tab announce", null, () => context.Descriptor.TabAnnounce(context.ViewModel, _log));
             if (!string.IsNullOrEmpty(announcement))
             {
-                _screenReader.Announce(announcement!, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(announcement!, priority);
             }
         }
 
@@ -100,54 +100,36 @@ namespace BannerlordAccess.Narration
                 if (ReferenceEquals(context.ViewModel, viewModel)
                     && string.Equals(context.Descriptor.TabChangeProperty, propertyName, StringComparison.Ordinal))
                 {
-                    context.TabTurned = true;
-                }
-            }
-        }
-
-        private void SayTurnedTabs()
-        {
-            foreach (NarrationContext context in _contexts)
-            {
-                if (context.TabTurned)
-                {
-                    SayTurnedTab(context);
+                    context.TurnedTab = ReferenceEquals(Top, context) ? AnnouncementPriority.Interrupt : AnnouncementPriority.High;
                 }
             }
         }
 
         /// <summary>
-        /// The rows are another tab's now: the cursor goes to the first one, the tab row.
-        /// The tab is said while the screen is in front, its own popups aside.
+        /// A tab that turned is said while its screen has the keys. Under one of the screen's
+        /// own popups, or another screen, no key would work on it: it waits until that is gone.
         /// </summary>
-        private void SayTurnedTab(NarrationContext context)
+        private void SayTurnedTab()
         {
-            context.TabTurned = false;
-            ReflectionAccess.Guard(
-                _log, "focus on the tab row", false, () => context.Navigator?.TryFocusVisiblePosition(0) == true);
-            if (IsInFront(context))
+            NarrationContext? top = Top;
+            if (top?.TurnedTab != null && top.IsAvailable())
             {
-                AnnounceTab(context);
+                ShowTurnedTab(top, top.TurnedTab.Value);
             }
         }
 
-        /// <summary>True while the screen takes input and nothing but its own popups stands over it.</summary>
-        private bool IsInFront(NarrationContext context)
+        /// <summary>The rows are another tab's now: the screen puts them in order, and the cursor goes to the first one, the tab row.</summary>
+        private void ShowTurnedTab(NarrationContext context, AnnouncementPriority priority)
         {
-            for (int i = _contexts.Count - 1; i >= 0; i--)
+            context.TurnedTab = null;
+            ReflectionAccess.Guard(_log, "tab shown", false, () =>
             {
-                if (ReferenceEquals(_contexts[i], context))
-                {
-                    return context.IsAvailable();
-                }
-
-                if (!ReferenceEquals(_contexts[i].Opener, context))
-                {
-                    return false;
-                }
-            }
-
-            return false;
+                context.Descriptor.TabShown?.Invoke(context.ViewModel, _log);
+                return true;
+            });
+            ReflectionAccess.Guard(
+                _log, "focus on the tab row", false, () => context.Navigator?.TryFocusVisiblePosition(0) == true);
+            AnnounceTab(context, priority);
         }
 
         /// <summary>Reads the host's active category and rebuilds navigator/adjuster/announcement parts.</summary>

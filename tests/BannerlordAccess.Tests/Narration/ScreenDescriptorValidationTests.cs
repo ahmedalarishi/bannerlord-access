@@ -146,6 +146,7 @@ namespace BannerlordAccess.Tests.Narration
             function.TabAnnounce = (vm, log) => "Forge tab, 2 of 3";
             function.TabSound = (vm, log) => "event:/ui/crafting/craft_tab";
             function.TabChangeProperty = "MainActionText";
+            function.TabShown = (vm, log) => { };
             var functionAndMethods = ListScreen();
             functionAndMethods.TabSwitch = (vm, log, direction) => true;
             functionAndMethods.TabNextMethod = "SelectNextTab";
@@ -155,11 +156,14 @@ namespace BannerlordAccess.Tests.Narration
             var changeWithoutWords = ListScreen();
             changeWithoutWords.TabSwitch = (vm, log, direction) => true;
             changeWithoutWords.TabChangeProperty = "MainActionText";
+            var shownWithoutChange = ListScreen();
+            shownWithoutChange.TabShown = (vm, log) => { };
 
             Assert.Empty(Problems(function));
             Assert.Contains(Problems(functionAndMethods), p => p.Contains("exclusive"));
             Assert.Contains(Problems(soundOnly), p => p.Contains("TabSound"));
             Assert.Contains(Problems(changeWithoutWords), p => p.Contains("TabAnnounce"));
+            Assert.Contains(Problems(shownWithoutChange), p => p.Contains("TabShown"));
         }
 
         [Fact]
