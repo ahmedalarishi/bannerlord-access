@@ -312,6 +312,27 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(new[] { 2, 0 }, _activated);
         }
 
+        /// <summary>
+        /// Round 122, the owner's choice for the smithy: F1 reads the numbers a sighted player
+        /// has in view all the time, in one line, and the cursor stays. Elsewhere it is silent.
+        /// </summary>
+        [Fact]
+        public void F1ReadsTheScreensNumbers_WhereItHasThem()
+        {
+            string? numbers = "Weight 1.25, Weapon Reach 105.";
+            NavigationHotkeys hotkeys = OpenListScreen(descriptor => descriptor.ScreenSummary = (vm, log) => numbers);
+            Tick(hotkeys, Key.Down);
+
+            Tick(hotkeys, Key.F1);
+            Assert.Equal(("Weight 1.25, Weapon Reach 105.", AnnouncementPriority.Interrupt), _screenReader.Announced.Last());
+
+            numbers = null;
+            Tick(hotkeys, Key.F1);
+            Tick(hotkeys, Key.Down);
+            Assert.Equal("Item 2, 2 of 3", Last);
+            Assert.Single(_screenReader.Announced, said => said.Text.StartsWith("Weight", StringComparison.Ordinal));
+        }
+
         [Fact]
         public void EnterActivates_UnlessTheGameOwnsIt()
         {

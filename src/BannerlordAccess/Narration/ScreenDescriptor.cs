@@ -249,6 +249,13 @@ namespace BannerlordAccess.Narration
         public bool EnterPressesMainRow { get; set; }
 
         /// <summary>
+        /// What F1 reads, with the cursor staying where it is (round 122, the user's choice
+        /// for the smithy): the numbers a sighted player has in view all the time, in one
+        /// line. Null, the function or its answer, and F1 is silent.
+        /// </summary>
+        public Func<object, LogService, string?>? ScreenSummary { get; set; }
+
+        /// <summary>
         /// Leave bare Space to the game too (conversations bind it as a continue key —
         /// activating on it would skip the NPC's voiced reply).
         /// </summary>
@@ -620,7 +627,7 @@ namespace BannerlordAccess.Narration
                     || ActivateMethod != null || ReannounceOnPropertyChange.Count > 0
                     || TextEchoProperty != null || BackCompanionName != null || AutoPopups != null
                     || TabNextMethod != null || TabSwitch != null || OverlayComposer != null || OverlayAttachComposer != null
-                    || MutedMessageTextIds.Count > 0)
+                    || MutedMessageTextIds.Count > 0 || ScreenSummary != null)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
@@ -726,6 +733,11 @@ namespace BannerlordAccess.Narration
                 if (ActivateMethod != null)
                 {
                     Problem("ActivateMethod is dead on an overlay; use OverlayActivateMethod.");
+                }
+
+                if (ScreenSummary != null)
+                {
+                    Problem("ScreenSummary is dead on an overlay; F1 asks the screen that owns the keys.");
                 }
             }
 

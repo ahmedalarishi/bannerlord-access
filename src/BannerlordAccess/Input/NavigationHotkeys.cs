@@ -230,6 +230,12 @@ namespace BannerlordAccess.Input
                     _coordinator.FocusNextHeading();
                 }
             }
+            else if (_input.IsKeyPressed(Key.F1))
+            {
+                // The screen's numbers in one line (round 122). F1 for the date and time is
+                // another key table's, live only on the map itself and in character creation.
+                _coordinator.ReadSummary();
+            }
             else if (_input.IsKeyPressed(Key.Tab))
             {
                 if (ShiftHeld())

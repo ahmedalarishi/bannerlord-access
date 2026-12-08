@@ -489,6 +489,25 @@ namespace BannerlordAccess.Narration
                     });
         }
 
+        /// <summary>F1: the screen's numbers in one line (ScreenSummary); a screen without them ignores the key.</summary>
+        public void ReadSummary()
+        {
+            PurgeDeadContexts();
+            NarrationContext? context = AvailableTop();
+            Func<object, LogService, string?>? compose = context?.Descriptor.ScreenSummary;
+            if (compose == null)
+            {
+                return;
+            }
+
+            string? summary = ReflectionAccess.Guard<string?>(
+                _log, "screen summary", null, () => compose(context!.ViewModel, _log));
+            if (!string.IsNullOrWhiteSpace(summary))
+            {
+                _screenReader.Announce(summary!, AnnouncementPriority.Interrupt);
+            }
+        }
+
         /// <summary>
         /// Period: read the focused item's full inspection — the hover tooltip a
         /// sighted player gets (item stats on the trade screen). Screens without an

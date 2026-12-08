@@ -110,12 +110,14 @@ namespace BannerlordAccess.Tests.Narration
             var mute = new ScreenDescriptor("X") { IsOverlay = true };
             var overlayWithList = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null, ListPropertyName = "Items" };
             var auxiliaryOverlay = new ScreenDescriptor("X") { IsOverlay = true, IsAuxiliary = true, OverlayComposer = (vm, log) => null };
+            var overlayWithSummary = new ScreenDescriptor("X") { IsOverlay = true, OverlayComposer = (vm, log) => null, ScreenSummary = (vm, log) => null };
 
             Assert.Contains(Problems(composerOnNonOverlay), p => p.Contains("IsOverlay"));
             Assert.Contains(Problems(modalHalf), p => p.Contains("OverlayActivateMethod"));
             Assert.Contains(Problems(mute), p => p.Contains("composer"));
             Assert.Contains(Problems(overlayWithList), p => p.Contains("ListPropertyName"));
             Assert.Contains(Problems(auxiliaryOverlay), p => p.Contains("IsAuxiliary"));
+            Assert.Contains(Problems(overlayWithSummary), p => p.Contains("ScreenSummary"));
         }
 
         [Fact]
