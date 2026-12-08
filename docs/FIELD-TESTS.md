@@ -23,29 +23,29 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **M7.** Hold PageUp until the camera stops: "Closest view." as the key comes up. Then hold PageDown the same way: "Farthest view." Zoomed out, W A S D pans faster. [85]
 - **M9.** Dismiss a story notice with Enter. Expect: the event log does not open by itself afterwards. Log: no "Overlay session opened: 'Event log'" line right after the notice is dismissed. [96]
 - **M10.** An encounter on the map. Expect its menu to start straight with its description, without the word "Menu". [94]
-- **M11.** At a town's gate on the map with time paused, choose that town and press G. Expect "Already there.", then the town's menu, and nothing about Space. Log: the "Travel command issued" line says `encounterAtOnce=True`. [121]
 
 ## A town or village menu
 
-- **T1.** From the tavern district's menu, go into the tavern itself and walk, then leave it. Expect: the town menu's title is spoken as you come back. [94]
 - **T3.** A town's settlement panel, Slash from the menu. A person with a quest names it, as in "quest available: Army of Poachers". Space on a number: "No action here." [117]
 - **T4.** A village's settlement panel. Expect its name, then "Militia", then "Hearth" with its number. [117]
 - **T5.** On the panel, Space on a lord's party. Expect its name and lines, then its first action, as in "Derthert's Party. Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". Up reads the lines again; a greyed-out Talk to Party Leader says the game's reason. Leave the popup once by an action, once by Slash and once by Escape. Log: each ends in "Portrait popup closed, open balance 0.", never in "Clearing a stuck portrait time lock". [118]
+- **T6.** Trade, Period on an item with a quality word in its name. Expect the line to begin with the full name, as in "Legendary Leather Scale Armor. Type: Body Armor". [124]
 
 ## In the smithy
 
-All of it is new. The manual's section "The smithy" describes it.
+The first visit heard what reading alone can show: the three tabs, the pieces, an order, the smiths. What is left needs materials. Charcoal comes first: it is refined from hardwood, two for one, and smelting and forging both take it. The manual's section "The smithy" describes it all.
 
-- **W1.** Town menu, "Enter smithy". Expect: "Smithy. Forge tab, 2 of 3. One Handed Sword", then the keys. Switch tabs with Tab, with Q and E, and with Left and Right on the top row. Expect each tab once, as in "Smelt tab, 1 of 3. Select an item to smelt". [122]
-- **W2.** On the Forge tab, Enter on a blade and on a number. Expect "Left and Right change the piece." and "No action here.", and that nothing is forged. [122]
-- **W3.** Left and Right on the Blade row, then on its size, also held down. Expect the piece, then each number that changed with its difference. To tell me: is that line too long, and does a held key lag. [122]
+- **W1.** Switch tabs with the game's own Q and E, also while a window is open. Expect each tab once, as in "Smelt tab, 1 of 3. Select an item to smelt"; under a window, once the window is closed. [122]
+- **W2.** With the materials for the weapon, so that the Forge row is not disabled: Enter on a blade and on a number. Expect "Left and Right change the piece." and "No action here.", and that nothing is forged. [122]
+- **W3.** Left and Right on a size row, such as "Blade size: 100 percent", also held down, and with Shift. Expect the size, then each number that changed with its difference. To tell me: does a held key lag. [122]
 - **W4.** On the Blade row, F1 and then Period. Expect all the weapon's numbers in one line with the materials it takes, then the blade's own. [122]
 - **W5.** Forge once with Space on the last row and once with Shift plus Enter. Expect the hammer, then "Weapon Crafted!" with the weapon and what its quality changed. Enter: "Now: One Handed Sword, stamina 78%". Where it was forged from the last row, a second Enter opens the weapon types and forges nothing. [122]
 - **W10.** In the window with the finished weapon: H, Space on the "Name:" row, two letters, then the rest of a name, Enter. Expect an empty field, the game's reason after the first letter, then "Name: " and the new name, with the window still open. Log: "The key that opened the text field typed into it; that is taken out." [122]
-- **W6.** Smelt tab: Space on a weapon, End, Space. Expect "Rusty Falchion, selected", "Smelt: Rusty Falchion, you have 2", "Rusty Falchion smelted, 1 left. Charcoal 8, stamina 60%". After the last one of a kind the row says "No item selected". U locks a weapon, and the game then asks before it smelts it. [122]
+- **W6.** Smelt tab, with charcoal: Space on a weapon, End, Space. Expect "Smelt: Rusty Falchion, you have 2", then "Rusty Falchion smelted, 1 left. Charcoal 8, stamina 60%". After the last one of a kind the row says "No item selected". U locks a weapon, and the game then asks before it smelts it. [122]
+- **W11.** Smelt tab: Period on a weapon with a quality word. Expect the line to begin with the full name, such as "Cracked Fish Harpoon", as its row does. [124]
 - **W7.** Refine tab: Space on "1 Charcoal from 2 Hardwood", then Shift plus Enter. Expect "Refined." with what you have now. [122]
-- **W8.** Space on "Orders" takes one and reads its weapon; Space on the order's row lists them all. Forge it and hand it over. Expect the client's verdict and the price, then "Now:" with the next work. [122]
-- **W9.** With a companion in the party, Space on the Smith row and choose them. Expect their stamina and skill. [122]
+- **W8.** With an order taken, Space on the order's own row lists them all. Forge the order and hand it over. Expect the client's verdict and the price, then "Now:" with the next work. [122]
+- **W9.** Space on the Smith row, then Space on a companion. Expect "Smith:" with their name, stamina and skill. [122]
 
 ## Walking in a scene
 
@@ -66,8 +66,7 @@ All of it is new. The manual's section "The smithy" describes it.
 - **S17.** F beside a seat someone sits on. Expect: "The seat is taken." A seat someone is walking to reads ", reserved". [79]
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
-- **S20.** In a town, Slash. Expect everything around you, whatever category the brackets are on: a coo for someone neutral, a chime for a friend, a growl for an enemy, a ping for a door, a seat, an item or a horse. Then a line such as "1 friendly, 8 neutral, 3 things. 12 of 79 targets, 4 of them behind you." To tell me: can you tell the kinds apart there, and is everything at once too much. [121]
-- **S21.** In a peaceful town, Shift plus Slash. Expect: "Hostile: no targets." [121]
+- **S20.** Slash in a town or a tavern plays everything around you: a coo for someone neutral, a chime for a friend, a growl for an enemy, a ping for a door, a seat, an item or a horse. Let one sweep play to its line; a second Slash starts it over. To tell me: can you tell the kinds apart there, and is everything at once too much. [121]
 - **S22.** Track a door with the beacon on, and press Slash. Expect: the ticks go on through the sweep. That is how the mod starts now; "Path beacon during a sweep" on the options screen turns it off. [121, 122]
 - **S23.** Step with the brackets through seats that stand close together, as in a tavern. Expect: each press goes one further, and you get past every pair. [121]
 - **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. [121]
@@ -143,7 +142,7 @@ These need no test of their own. They are looked for whenever a log is read.
 - A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of ... without sounds: ..." once. [111]
 - "Order executed" spoken twice in a row for one order: the mod's line and the game's would then differ by a letter. [111]
 - A "Path beacon:" line right after a bracket press with no tracking line before it. [109]
-- The sound output taking seconds to open ("opened in N ms" in the thousands). It did twice. [110, 119]
+- The sound output taking seconds to open ("opened in N ms" in the thousands). It did three times: eleven seconds, three, and four. The device of the last two has also opened in under one. [110, 119, 124]
 - A minute of beacon course reads above a millisecond each on a short route, or a single read far above 18 ms. [109]
 - On a horse, a spoken direction and a "Path beacon:" line that disagree by more than a few degrees. [109]
 - A "Slow key press:" line: the mod's work in the frame that key went down took more than 8 milliseconds, there. Each such line is a fact for the open question of a cache of the game's members. [115]

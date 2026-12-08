@@ -23,6 +23,7 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 - Warnings for attacks, gated by the attacker's own target. [105]
 - A script that turns the attack timing log into numbers: how long a wind-up lasts, whom each attacker was after. The earlier ones were written for one session and are gone. [105]
 - Switching the rendering while the game runs. [111]
+- Opening the sound output before the first scene, where a cue is on from the settings. The output has taken three, four and eleven seconds to open, and the first tick or sweep of a session waits for it. [124]
 - Noise in a cue sound, such as a hiss or a breath: the synthesizer has none. Since round 121 a cue can swell, be rough or be a chord. [103, 121]
 - The library's cheaper binaural modes for crowds, not tried yet. [102]
 - More measures that stand in for hearing: which directions would be confused; how much a crowd of cues covers speech. [103]
@@ -48,6 +49,7 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 - A quest's party that the player's party does not see is offered under Quest targets, and the game drops the order to engage it. G should say so, or the row should. Read from the game's code, v1.5.7. [121]
 - At a town's own gate the bracket line still gives a direction and "less than an hour away". It could say that you are there. [121]
 - Each bracket press on the map reads the quest notes of every settlement again. The first press of one session took 474 milliseconds; what share of it those reads have is not measured. [121]
+- What a village produces. The game's tooltip over a village on the map has a line for its primary production, beside the town it is bound to (read from the game's code, v1.5.7). The mod reads none of that tooltip, so the map cannot tell a player where hardwood or iron ore is sold. A key for it is the owner's to decide. [124]
 
 ## Scenes
 
