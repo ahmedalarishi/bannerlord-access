@@ -27,6 +27,7 @@ namespace BannerlordAccess.Narration
                     CustomListSource = (smithy, log) => new SmithyScreen(smithy, log).CreateList(),
                     ItemInspect = (details, _) => (details as Func<string?>)?.Invoke(),
                     AdjustMagnitudes = true,
+                    ScreenSummary = (smithy, log) => new SmithyScreen(smithy, log).Summary(),
                     TabSwitch = (smithy, log, direction) => new SmithyScreen(smithy, log).SwitchTab(direction),
                     TabSound = (smithy, log) => new SmithyScreen(smithy, log).TabSound,
                     TabAnnounce = (smithy, log) => new SmithyScreen(smithy, log).TabLine(),

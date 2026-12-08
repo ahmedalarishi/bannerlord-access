@@ -1,6 +1,7 @@
 using System;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
+using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ViewModelCollection.Information;
 
@@ -23,23 +24,33 @@ namespace BannerlordAccess.Abstractions.Adapters
         internal static string? ReadSmeltingItemStats(object? itemViewModel, LogService log) =>
             ReadStats(itemViewModel, "EquipmentElement", log);
 
+        /// <summary>The hint of a piece on the smithy's Forge tab: its kind, its own numbers, and the materials it takes.</summary>
+        internal static string? ReadPieceStats(object? pieceViewModel, LogService log)
+        {
+            return ReflectionAccess.Guard<string?>(log, "crafting piece stats read", null, () =>
+                ReflectionAccess.ReadProperty<object>(pieceViewModel, "CraftingPiece", log) is WeaponDesignElement element
+                    ? ReadTooltip(TooltipRefresherCollection.RefreshCraftingPartTooltip, element, log)
+                    : null);
+        }
+
         private static string? ReadStats(object? itemViewModel, string elementPath, LogService log)
         {
             return ReflectionAccess.Guard<string?>(log, "item stats read", null, () =>
-            {
-                object? boxedElement = ReflectionAccess.ReadProperty<object>(itemViewModel, elementPath, log);
-                if (!(boxedElement is EquipmentElement element) || element.Item == null)
-                {
-                    return null;
-                }
+                ReflectionAccess.ReadProperty<object>(itemViewModel, elementPath, log) is EquipmentElement element
+                    && element.Item != null
+                    ? ReadTooltip(TooltipRefresherCollection.RefreshItemTooltip, element, log)
+                    : null);
+        }
 
-                // A neutral invoked type keeps the registry-driven ctor refresh inert;
-                // the item refresher then fills the list exactly as a hover would.
-                var tooltip = new PropertyBasedTooltipVM(typeof(string), Array.Empty<object>());
-                TaleWorlds.CampaignSystem.ViewModelCollection.TooltipRefresherCollection
-                    .RefreshItemTooltip(tooltip, new object[] { element });
-                return TooltipReader.ComposeRows(tooltip.TooltipPropertyList, log);
-            });
+        /// <summary>
+        /// A neutral invoked type keeps the tooltip's own refresh, which goes by a registry,
+        /// inert; the refresher then fills the list exactly as a hover would.
+        /// </summary>
+        private static string? ReadTooltip(Action<PropertyBasedTooltipVM, object[]> refresh, object subject, LogService log)
+        {
+            var tooltip = new PropertyBasedTooltipVM(typeof(string), Array.Empty<object>());
+            refresh(tooltip, new[] { subject });
+            return TooltipReader.ComposeRows(tooltip.TooltipPropertyList, log);
         }
     }
 }

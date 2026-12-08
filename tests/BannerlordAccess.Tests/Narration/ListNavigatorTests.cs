@@ -356,5 +356,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Custom Battle, 2 of 5", navigator.ReadCurrent());
             Assert.Equal("Custom Battle, 2 of 5", navigator.ReadCurrent());
         }
+
+        /// <summary>
+        /// The big button is a screen's last row, and a hand-built list builds itself anew for
+        /// every row it is asked about (round 122): the smithy's has more than forty.
+        /// </summary>
+        [Fact]
+        public void FindMainRow_LooksFromTheEnd()
+        {
+            var asked = new List<int>();
+            var navigator = new ListNavigator(new ListSource(
+                count: () => 40,
+                textAt: i => $"Row {i}",
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: _ => { },
+                marksAt: i =>
+                {
+                    asked.Add(i);
+                    return i == 39 ? RowMarks.MainAction : RowMarks.None;
+                }));
+
+            Assert.Equal(39, navigator.FindMainRow());
+            Assert.Equal(new[] { 39 }, asked);
+        }
     }
 }

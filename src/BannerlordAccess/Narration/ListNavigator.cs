@@ -185,18 +185,15 @@ namespace BannerlordAccess.Narration
             return ComposeAnnouncement(visible, position);
         }
 
-        /// <summary>Where the screen's main row stands (RowMarks.MainAction); null when the list has none.</summary>
+        /// <summary>
+        /// Where the screen's main row stands (RowMarks.MainAction); null when the list has
+        /// none. It is a screen's last row as a rule, so the search starts at the end.
+        /// </summary>
         public int? FindMainRow()
         {
-            foreach (int index in GetVisibleIndices())
-            {
-                if (IsMainRow(index))
-                {
-                    return index;
-                }
-            }
-
-            return null;
+            List<int> visible = GetVisibleIndices();
+            int place = visible.FindLastIndex(IsMainRow);
+            return place < 0 ? null : visible[place];
         }
 
         public bool IsMainRow(int index) =>
