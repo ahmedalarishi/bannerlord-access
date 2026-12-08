@@ -22,9 +22,11 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Said once the window with the finished weapon is closed: what is on the anvil now.
         /// After an order the game takes the next one by itself, or goes back to free build.
+        /// Nothing when the game's keys have turned the tab under the window: that tab is said.
         /// </summary>
-        public string AfterResult() =>
-            Said($"Now: {Listed(WorkText(), Stamina)}", When(!Is(_smithy, "IsMainActionEnabled"), MainText()));
+        public string? AfterResult() => ShownTab != ForgeTab
+            ? null
+            : Said($"Now: {Listed(WorkText(), Stamina)}", When(!Is(_smithy, "IsMainActionEnabled"), MainText()));
 
         private ListSource Choices(string list, Converter<object, PanelRow> row) =>
             PanelRow.ToSource(() => List(_smithy, list).ConvertAll(row));

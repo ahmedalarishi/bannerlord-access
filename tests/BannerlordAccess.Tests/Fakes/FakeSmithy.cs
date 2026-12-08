@@ -55,7 +55,7 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool IsMainActionEnabled => MainReason == null;
 
-        public FakeBasicTooltip MainActionHint => new FakeBasicTooltip(() => MainReason ?? string.Empty);
+        public FakeBasicTooltip MainActionHint => new FakeBasicTooltip(() => MainReason ?? OldReason);
 
         public List<FakeMaterial> PlayerCurrentMaterials { get; } = new List<FakeMaterial>();
 
@@ -71,6 +71,10 @@ namespace BannerlordAccess.Tests.Fakes
 
         [OnlyInTheFake]
         public string? ForgeReason { get; set; }
+
+        /// <summary>What the hint still says while the button is on: the Smelt and the Refine tab never clear it.</summary>
+        [OnlyInTheFake]
+        public string OldReason { get; set; } = string.Empty;
 
         [OnlyInTheFake]
         public int Forged { get; private set; }
@@ -92,7 +96,11 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public FakeMaterial Material(string name) => PlayerCurrentMaterials.Single(material => material.ResourceName == name);
 
-        public void ExecuteSwitchToSmelting() => Switch(smelting: true);
+        public void ExecuteSwitchToSmelting()
+        {
+            Switch(smelting: true);
+            Smelting.MakeListAnew();
+        }
 
         public void ExecuteSwitchToCrafting() => Switch(forging: true);
 
@@ -226,9 +234,16 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public Action Smelted { get; set; } = () => { };
 
-        /// <summary>The game makes its list anew each time the tab comes up.</summary>
+        /// <summary>
+        /// The game makes its list anew each time the tab comes up. It looks for the chosen
+        /// weapon by the item alone there, so every quality of it takes the choice in turn.
+        /// </summary>
         [OnlyInTheFake]
-        public void MakeListAnew() => SmeltableItemList = SmeltableItemList.ToList();
+        public void MakeListAnew()
+        {
+            SmeltableItemList = SmeltableItemList.ToList();
+            SmeltableItemList.FindAll(item => item.Name == CurrentSelectedItem?.Name).ForEach(Choose);
+        }
 
         [OnlyInTheFake]
         public FakeSmeltingItem Add(string name, int count = 1, string? quality = null)

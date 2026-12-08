@@ -70,13 +70,22 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void AnOldReason_IsNotSaidWhileTheWeaponCanBeSmelted()
+        {
+            Smithy.Smelting.Add("Falchion");
+            Smithy.OldReason = Rest;
+
+            Assert.Equal("Falchion, selected", Press(Source(), "Falchion"));
+        }
+
+        [Fact]
         public void TheSmeltRow_SmeltsOne_AndSaysWhatIsLeft()
         {
             Smithy.Smelting.Add("Falchion", count: 2).ExecuteSelection();
             ListSource source = Source();
 
             Assert.Equal("event:/ui/crafting/smelt_success", source.SoundAt!(source.Count() - 1));
-            Assert.Equal("Smelted, 1 left. Charcoal 8, stamina 60%", PressMain(source));
+            Assert.Equal("Falchion smelted, 1 left. Charcoal 8, stamina 60%", PressMain(source));
             Assert.Equal("Smelt: Falchion", Spoken(source).Last());
         }
 
@@ -87,7 +96,7 @@ namespace BannerlordAccess.Tests.Narration
             Smithy.Smelting.Add("Falchion").ExecuteSelection();
             ListSource source = Source();
 
-            Assert.Equal("Smelted, none left. Charcoal 8, stamina 60%", PressMain(source));
+            Assert.Equal("Falchion smelted, none left. Charcoal 8, stamina 60%", PressMain(source));
 
             Assert.Null(Smithy.Smelting.CurrentSelectedItem);
             Assert.False(blade.IsSelected);
@@ -103,7 +112,7 @@ namespace BannerlordAccess.Tests.Narration
             FakeSmeltingItem good = Smithy.Smelting.Add("Falchion", quality: "Masterwork");
             Smithy.Smelting.Add("Falchion", quality: "Rusty").ExecuteSelection();
 
-            Assert.Equal("Smelted, none left. Charcoal 8, stamina 60%", PressMain(Source()));
+            Assert.Equal("Rusty Falchion smelted, none left. Charcoal 8, stamina 60%", PressMain(Source()));
 
             Assert.Null(Smithy.Smelting.CurrentSelectedItem);
             Assert.False(good.IsSelected);
@@ -117,7 +126,7 @@ namespace BannerlordAccess.Tests.Narration
             FakeSmeltingItem rusty = Smithy.Smelting.Add("Falchion", count: 3, quality: "Rusty");
             rusty.ExecuteSelection();
 
-            Assert.Equal("Smelted, 2 left. Charcoal 8, stamina 60%", PressMain(Source()));
+            Assert.Equal("Rusty Falchion smelted, 2 left. Charcoal 8, stamina 60%", PressMain(Source()));
 
             Assert.Same(rusty, Smithy.Smelting.CurrentSelectedItem);
         }
@@ -129,7 +138,7 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Source();
             Smithy.Smelting.Smelted = () => Smithy.ForgeReason = Rest;
 
-            Assert.Equal($"Smelted, 1 left. Charcoal 8, stamina 60%. {Rest}", PressMain(source));
+            Assert.Equal($"Falchion smelted, 1 left. Charcoal 8, stamina 60%. {Rest}", PressMain(source));
         }
 
         /// <summary>The game asks before it smelts a weapon that is locked in the inventory, and smelts inside the answer.</summary>
@@ -146,7 +155,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Smithy.Smelting.AnswerYes();
 
-            Assert.Equal("Smelted, none left. Charcoal 8, stamina 60%", source.WhatHappened!());
+            Assert.Equal("Falchion smelted, none left. Charcoal 8, stamina 60%", source.WhatHappened!());
             Assert.Null(source.WhatHappened!());
         }
 
@@ -195,20 +204,66 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Sort: Name, ascending", Adjust(source, "Sort", -1));
         }
 
-        /// <summary>
-        /// Shift plus Enter smelts from any row, so the tab names the weapon the game holds as
-        /// chosen. The game leaves the list unsorted there while the header shows the sort.
-        /// </summary>
+        /// <summary>Shift plus Enter smelts from any row, so the tab names the weapon the game holds as chosen.</summary>
         [Fact]
-        public void TheTabLine_NamesTheChosenWeapon_AndTheListIsSortedAsItsHeaderSays()
+        public void TheTabLine_NamesTheChosenWeapon()
         {
             Assert.Equal("Smelt tab, 1 of 3. Select an item to smelt", TabLine());
 
             Smithy.Smelting.Add("Falchion", quality: "Rusty").ExecuteSelection();
-            int resorted = Smithy.Smelting.SortController.Resorted;
 
             Assert.Equal("Smelt tab, 1 of 3. Selected: Rusty Falchion", TabLine());
-            Assert.Equal(resorted + 1, Smithy.Smelting.SortController.Resorted);
+        }
+
+        /// <summary>The game leaves the list in the bag's order when the tab comes up, while the header shows the sort.</summary>
+        [Theory]
+        [InlineData("Smelt", 1)]
+        [InlineData("Refine", 0)]
+        public void TheListIsSortedAsItsHeaderSays_WhenTheTabComesUp(string tab, int resorted)
+        {
+            if (tab == "Refine")
+            {
+                Smithy.ExecuteSwitchToRefinement();
+            }
+
+            TabShown();
+            TabLine();
+
+            Assert.Equal(resorted, Smithy.Smelting.SortController.Resorted);
+        }
+
+        /// <summary>
+        /// The game lets the last quality in the bag take the choice when the tab comes up
+        /// again (found by the review of round 122). Shift plus Enter would destroy that one.
+        /// </summary>
+        [Fact]
+        public void WithTwoQualitiesOfAWeapon_NoneIsChosenWhenTheTabComesUpAgain()
+        {
+            Smithy.Smelting.Add("Falchion", quality: "Rusty").ExecuteSelection();
+            FakeSmeltingItem good = Smithy.Smelting.Add("Falchion", quality: "Masterwork");
+            Smithy.ExecuteSwitchToRefinement();
+            Smithy.ExecuteSwitchToSmelting();
+            Assert.Same(good, Smithy.Smelting.CurrentSelectedItem);
+
+            TabShown();
+
+            Assert.Equal("Smelt tab, 1 of 3. Select an item to smelt", TabLine());
+            Assert.False(good.IsSelected);
+            Assert.Equal(1, Smithy.SmeltChoicesTaken);
+        }
+
+        [Fact]
+        public void TheOnlyWeaponOfItsName_StaysChosenWhenTheTabComesUpAgain()
+        {
+            FakeSmeltingItem falchion = Smithy.Smelting.Add("Falchion", quality: "Rusty");
+            falchion.ExecuteSelection();
+            Smithy.Smelting.Add("Hatchet");
+            Smithy.ExecuteSwitchToRefinement();
+            Smithy.ExecuteSwitchToSmelting();
+
+            TabShown();
+
+            Assert.Same(falchion, Smithy.Smelting.CurrentSelectedItem);
         }
 
         [Fact]

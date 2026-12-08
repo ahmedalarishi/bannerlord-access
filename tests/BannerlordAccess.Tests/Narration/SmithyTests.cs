@@ -39,6 +39,9 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>The tab as the screen says it when it comes up.</summary>
         private protected string? TabLine() => Screen.TabAnnounce!(Smithy, Log);
 
+        /// <summary>What the screen does once when a tab has come up, before it says it.</summary>
+        private protected void TabShown() => Screen.TabShown!(Smithy, Log);
+
         /// <summary>The first row that starts with these words.</summary>
         private protected static int Find(ListSource source, string start)
         {

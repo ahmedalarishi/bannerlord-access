@@ -31,6 +31,7 @@ namespace BannerlordAccess.Narration
                     ScreenSummary = (smithy, log) => new SmithyScreen(smithy, log).Summary(),
                     TabSwitch = (smithy, log, direction) => new SmithyScreen(smithy, log).SwitchTab(direction),
                     TabSound = (smithy, log) => new SmithyScreen(smithy, log).TabSound,
+                    TabShown = (smithy, log) => new SmithyScreen(smithy, log).TabShown(),
                     TabAnnounce = (smithy, log) => new SmithyScreen(smithy, log).TabLine(),
                     TabChangeProperty = "MainActionText",
                     ChildViewModelProperties = new[]

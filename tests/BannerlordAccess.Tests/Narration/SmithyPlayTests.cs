@@ -238,6 +238,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, Smithy.Forged);
         }
 
+        /// <summary>
+        /// The game's Q under the window with the finished weapon turns the tab. After Done
+        /// the player stands on the Smelt tab, and what is on the anvil is not its business.
+        /// </summary>
+        [Fact]
+        public void ATabTurnedUnderTheFinishedWeapon_IsWhatIsSaidAfterDone()
+        {
+            Smithy.WeaponForged = () =>
+            {
+                Design.IsInFinalCraftingStage = true;
+                Design.CraftingResultPopup = Finished("Falchion");
+                Changed("CraftingResultPopup");
+            };
+            Open();
+            Enter(shift: true);
+            Smithy.ExecuteSwitchToSmelting();
+            Changed("MainActionText");
+            Assert.Empty(Said(_smithing.Tick));
+
+            Assert.Equal(new[] { "Smelt tab, 1 of 3. Select an item to smelt" }, Said(() =>
+            {
+                Enter();
+                _smithing.Tick();
+            }));
+        }
+
         /// <summary>At the second forging of a visit the flag goes up while the window still holds the weapon before.</summary>
         [Fact]
         public void TheSecondWeapon_IsNotToldAsTheFirst()

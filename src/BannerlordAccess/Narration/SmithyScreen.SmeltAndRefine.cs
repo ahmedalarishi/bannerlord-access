@@ -11,6 +11,9 @@ namespace BannerlordAccess.Narration
     /// </summary>
     internal sealed partial class SmithyScreen
     {
+        /// <summary>Where a row of the Smelt list says which item it is, whatever its quality.</summary>
+        private const string WeaponItem = "EquipmentElement.Item.StringId";
+
         /// <summary>The three headers over the weapons, in the screen's order.</summary>
         private static readonly (string State, string Word, string Sort)[] Sorts =
         {
@@ -48,6 +51,23 @@ namespace BannerlordAccess.Narration
             StartSection(rows, first);
         }
 
+        /// <summary>
+        /// The game makes the list anew when the tab comes up (SmeltingVM.RefreshList). It
+        /// leaves it in the bag's order then, while the header still shows the sort that was
+        /// chosen: so it is sorted again. And it looks for the chosen weapon by the item
+        /// alone: of two qualities of it, the last one in the bag takes the choice. The next
+        /// press would destroy that one, so there is no choice then.
+        /// </summary>
+        private void PutSmeltListInOrder()
+        {
+            Run(Read(_smithy, "Smelting.SortController"), "SortByCurrentState");
+            string chosen = Text(ChosenWeaponRow, WeaponItem);
+            if (List(_smithy, "Smelting.SmeltableItemList").Count(weapon => Text(weapon, WeaponItem) == chosen) > 1)
+            {
+                ChooseNoWeapon();
+            }
+        }
+
         private PanelRow WeaponRow(object weapon) => new PanelRow(
             () => Listed(
                 WeaponName(weapon),
@@ -74,7 +94,7 @@ namespace BannerlordAccess.Narration
 
         /// <summary>Which weapon this is: the item and its quality. The game makes new rows after every smelt.</summary>
         private string WeaponId(object? weapon) =>
-            $"weapon:{Text(weapon, "EquipmentElement.Item.StringId")}|{Text(weapon, "EquipmentElement.ItemModifier.StringId")}";
+            $"weapon:{Text(weapon, WeaponItem)}|{Text(weapon, "EquipmentElement.ItemModifier.StringId")}";
 
         private string? CountText(object? weapon) =>
             When(Number(weapon, "NumOfItems") > 1, $"you have {Number(weapon, "NumOfItems")}");
@@ -128,8 +148,8 @@ namespace BannerlordAccess.Narration
         {
             object? weapon = ChosenWeaponRow;
             _started = new StartedSmelt(
-                Read(_smithy, "Smelting.SmeltableItemList"), WeaponId(weapon), Number(weapon, "NumOfItems"),
-                Names(weapon, "InputMaterials"));
+                Read(_smithy, "Smelting.SmeltableItemList"), WeaponId(weapon), WeaponName(weapon),
+                Number(weapon, "NumOfItems"), Names(weapon, "InputMaterials"));
             Run(_smithy, "ExecuteMainAction");
             return WhatHappened();
         }
@@ -166,8 +186,9 @@ namespace BannerlordAccess.Narration
                 ChooseNoWeapon();
             }
 
+            // Shift plus Enter smelts from any row, so the weapon that is gone is named.
             return Said(
-                $"Smelted, {(left == 0 ? "none" : left.ToString())} left",
+                $"{smelt.Name} smelted, {(left == 0 ? "none" : left.ToString())} left",
                 Amounts(smelt.Materials),
                 rest == null ? null : MainReason());
         }
@@ -236,10 +257,11 @@ namespace BannerlordAccess.Narration
 
         private sealed class StartedSmelt
         {
-            public StartedSmelt(object? list, string weapon, int count, List<string> materials)
+            public StartedSmelt(object? list, string weapon, string name, int count, List<string> materials)
             {
                 List = list;
                 Weapon = weapon;
+                Name = name;
                 Count = count;
                 Materials = materials;
             }
@@ -247,6 +269,8 @@ namespace BannerlordAccess.Narration
             public object? List { get; }
 
             public string Weapon { get; }
+
+            public string Name { get; }
 
             public int Count { get; }
 

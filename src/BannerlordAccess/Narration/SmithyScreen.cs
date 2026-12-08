@@ -54,19 +54,18 @@ namespace BannerlordAccess.Narration
             return ReflectionAccess.InvokeParameterlessMethod(_smithy, Tabs[next].Switch, Log);
         }
 
-        /// <summary>
-        /// The tab as it comes up, with what its big button would act on. The game leaves the
-        /// Smelt tab's list in the bag's order then, while the header still shows the sort
-        /// that was chosen (SmeltingVM.RefreshList); so the list is sorted again first.
-        /// </summary>
+        public void TabShown()
+        {
+            if (ShownTab == SmeltTab)
+            {
+                PutSmeltListInOrder();
+            }
+        }
+
+        /// <summary>The tab with what its big button would act on.</summary>
         public string TabLine()
         {
             int tab = ShownTab;
-            if (tab == SmeltTab)
-            {
-                Run(Read(_smithy, "Smelting.SortController"), "SortByCurrentState");
-            }
-
             return Said(TabText(), tab == SmeltTab ? ChosenWeapon() : tab == RefineTab ? ChosenRecipe() : WorkText());
         }
 
