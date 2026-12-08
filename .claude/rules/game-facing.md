@@ -32,9 +32,10 @@ A Harmony patch is the last resort: narrow, and logged when it fails. The achiev
 - No silent failure: every catch logs with enough to find the place.
 - A diagnostic that can repeat is logged once for each distinct text. One that was logged on every status read wrote 26,000 lines in a session and pushed the session before it out of the log.
 - A log line is the field test's witness. When a change cannot be told by ear, say in its item of `docs/FIELD-TESTS.md` what the log must show.
+- The log's place is asked of the game, in `src/BannerlordAccess/Abstractions/Adapters/PlayerFiles.cs`, and never built from a folder's name. The log says where it lies in words and not as a path: under Documents the path carries the account's name.
 
 ## After a change here
 
-Deploy with `tools/deploy.ps1`, then check with `tools/smoke-start.ps1`. Copy the owner's two logs aside first: the mod keeps two sessions, and a check start is one. Never end the game by force: its next start then asks about safe mode and loads nothing until someone answers.
+Deploy with `tools/deploy.ps1`, then check with `tools/smoke-start.ps1`. It writes the mod's log into a folder of its own and reads it there, so the owner's two logs stay as they are. Never end the game by force: its next start then asks about safe mode and loads nothing until someone answers.
 
 Check word of this file: anvil.

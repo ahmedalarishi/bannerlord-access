@@ -7,9 +7,11 @@ description: Handle the owner's notes after they played with the mod. Read the s
 
 ## First, before anything starts the game
 
-Copy the two logs into the session's scratch folder, never into the repository: they carry the times of play. They are `BannerlordAccess.log` and `BannerlordAccess.prev.log`, in the user's local app data folder under `BannerlordAccess\Logs`. PowerShell names that folder with `[Environment]::GetFolderPath('LocalApplicationData')`. The mod keeps two sessions, and a check start is a session.
+Copy the two logs into the session's scratch folder, never into the repository: they carry the times of play. They are `BannerlordAccess.log` and `BannerlordAccess.prev.log`, under Documents, in the game's folder there, under `BannerlordAccess\Logs`. PowerShell names Documents with `[Environment]::GetFolderPath('MyDocuments')`; the game's folder in it is `Mount and Blade II Bannerlord`. The mod keeps two sessions, so the owner's next session pushes the older one out. A check start has a folder of its own and touches neither.
 
-A log from before round 124 lies in the game's folder under `Modules\BannerlordAccess\Logs`, and so does the log of a session that could not use the first place; it warns of that. The sound library's own log, `OpenALSoft.log`, is always in the game's folder. The game's folder is named in PowerShell by `. tools\Find-Bannerlord.ps1; Find-BannerlordFolder`. Started by itself, `tools/Find-Bannerlord.ps1` prints nothing.
+A log from rounds 124 and 125 lies in the user's local app data folder under `BannerlordAccess\Logs`. A session's tools may see a private copy of that folder first: `.claude/rules/tools.md` has it. A log from before round 124 lies in the game's folder under `Modules\BannerlordAccess\Logs`, and so does the log of a session that could not use the first place; it warns of that.
+
+The sound library's own log, `OpenALSoft.log`, is always in the game's folder. The game's folder is named in PowerShell by `. tools\Find-Bannerlord.ps1; Find-BannerlordFolder`. Started by itself, `tools/Find-Bannerlord.ps1` prints nothing.
 
 ## Then
 
@@ -29,6 +31,12 @@ Every one of these is written by the mod. The words in angle brackets change.
 Which build:
 
 - `Build: <version>, commit <commit>, built <date and time>.`: the build that wrote this log.
+
+Where the log lies:
+
+- `The log's folder was named for this start, by the variable BANNERLORDACCESS_LOGS. ...`: the log of a check start, never of a player's session. Its second sentence says whether the game named a place for a player's log; where it named none, the line is a warning and gives the reason.
+- `The log lies in the game's folder, under Modules, BannerlordAccess, Logs: ...`: a warning. The log could not lie where the player's files are, and the line says why.
+- Neither line: the log lies where a player's log does, under Documents.
 
 What was said and done:
 

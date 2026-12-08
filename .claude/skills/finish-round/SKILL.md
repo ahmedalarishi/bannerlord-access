@@ -11,7 +11,7 @@ A round is one set of the owner's notes. Its number is the next one after the ne
 
 1. `dotnet test`: the whole suite passes.
 2. Each new rule was seen failing first. A rule in code was also broken on purpose once, in a scratch clone (`tools/dev/break-on-purpose.py`).
-3. If the mod's code changed: copy the owner's two logs aside, run `tools/deploy.ps1`, then `tools/smoke-start.ps1`. Never end the game by force.
+3. If the mod's code changed: run `tools/deploy.ps1`, then `tools/smoke-start.ps1`. The check start writes its log into a folder of its own, so the owner's two logs stay as they are. Never end the game by force.
 
 ## 2. Bring the documents up to date
 

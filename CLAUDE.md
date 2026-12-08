@@ -59,7 +59,7 @@ When a plan is put to the owner in the plan dialog, say that text typed into its
 - `dotnet test`: the whole suite, offline, no game needed.
 - `tools/deploy.ps1` puts a build into the game. It fails while the game runs.
 - `tools/smoke-start.ps1` starts the game with the build, waits for the main menu, reports the log's warnings, and closes the game through its window. Never end the game by force: its next start then asks about safe mode.
-- The logs are in the user's local app data folder under `BannerlordAccess\Logs`: the last session and the one before it. Every spoken line is in them. Where that folder cannot be used they are in the game's folder under `Modules\BannerlordAccess\Logs`, and the log warns of it. Copy both into the session's scratch folder before any check start, and never into the repository.
+- The logs are under Documents, in the game's folder there, under `BannerlordAccess\Logs`: the last session and the one before it. Every spoken line is in them. Where that folder cannot be used they are in the game's folder under `Modules\BannerlordAccess\Logs`, and the log warns of it. A check start writes its log into a folder of its own and leaves them as they are. Copy both into the session's scratch folder before reading them, and never into the repository.
 - The three checks before a push: each commit built and tested by itself with `tools/dev/check-each-commit.py`, then `tools/compare-commits.ps1`, then `tools/privacy-scan.ps1`. A git hook also scans what each push sends, by itself; a finding refuses the push.
 
 ## Where things live
@@ -107,7 +107,7 @@ Write replies and documents so that a screen reader reads them well too: short s
 
 1. What agrees with itself is not thereby right. A direction is checked against something outside the mod; mirrored words and mirrored keys agreed with each other for weeks.
 2. The view model is not the screen. Read the prefab too.
-3. The files are not the process. What lies in a folder may never run: ask the running code.
+3. The files are not the process. What lies in a folder may never run: ask the running code. And a folder is not the same folder for every program: `.claude/rules/tools.md` has the private copy of the app data folders.
 4. A method's name does not say what it does, and a flag means what the code that sets it means. Read the body.
 5. A checker has to find a planted hit before its clean result is believed.
 6. A test that cannot fail protects nothing. Break the rule on purpose once, in a scratch clone, never in the real folder.
