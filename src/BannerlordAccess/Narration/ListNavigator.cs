@@ -185,9 +185,31 @@ namespace BannerlordAccess.Narration
             return ComposeAnnouncement(visible, position);
         }
 
-        public ActivationResult Activate()
+        /// <summary>Where the screen's main row stands (RowMarks.MainAction); null when the list has none.</summary>
+        public int? FindMainRow()
         {
-            int index = FindCurrent();
+            foreach (int index in GetVisibleIndices())
+            {
+                if (IsMainRow(index))
+                {
+                    return index;
+                }
+            }
+
+            return null;
+        }
+
+        public bool IsMainRow(int index) =>
+            index >= 0 && _source.MarksAt != null && (_source.MarksAt(index) & RowMarks.MainAction) != 0;
+
+        /// <summary>The game's own sound for this row's button (ListSource.SoundAt); null when the click will do.</summary>
+        public string? SoundAt(int index) => index < 0 ? null : _source.SoundAt?.Invoke(index);
+
+        public ActivationResult Activate() => Activate(FindCurrent());
+
+        /// <summary>Activates a row wherever the cursor stands; the cursor stays.</summary>
+        public ActivationResult Activate(int index)
+        {
             if (!GetVisibleIndices().Contains(index))
             {
                 return new ActivationResult(false, NothingFocusedAnnouncement, nothingToActivate: true);

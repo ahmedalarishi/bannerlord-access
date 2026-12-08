@@ -22,7 +22,8 @@ namespace BannerlordAccess.Narration
             Action? focus = null,
             Func<string?>? popupOutcome = null,
             RowMarks marks = RowMarks.None,
-            object? identity = null)
+            object? identity = null,
+            string? sound = null)
         {
             Text = text;
             Adjust = adjust;
@@ -37,12 +38,13 @@ namespace BannerlordAccess.Narration
             PopupOutcome = popupOutcome;
             Marks = marks;
             Identity = identity;
+            Sound = sound;
         }
 
         /// <summary>The same row with a kind added: a formation row that heads its share rows (round 95).</summary>
         internal PanelRow Marked(RowMarks marks) => new PanelRow(
             Text, Adjust, Activate, Disabled, DisabledReason, Item, Alternate, ActivateForResult, Refusal, Focus,
-            PopupOutcome, Marks | marks, Identity);
+            PopupOutcome, Marks | marks, Identity, Sound);
 
         /// <summary>A heading over the rows that follow: read with "heading", a stop for the heading key (round 95).</summary>
         internal static PanelRow Heading(Func<string> text, Func<string?>? refusal = null) =>
@@ -87,6 +89,9 @@ namespace BannerlordAccess.Narration
         /// its rows should: a row without one is told by its place.
         /// </summary>
         public object? Identity { get; }
+
+        /// <summary>The game's own sound for this button, by its name, in place of the click (ListSource.SoundAt).</summary>
+        public string? Sound { get; }
 
         /// <summary>
         /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
@@ -181,6 +186,11 @@ namespace BannerlordAccess.Narration
                 {
                     var rows = buildRows();
                     return rows.Exists(row => row.Identity != null) ? rows.ConvertAll(row => row.Identity) : null;
+                },
+                soundAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].Sound : null;
                 });
         }
     }

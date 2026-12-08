@@ -467,6 +467,7 @@ namespace BannerlordAccess.Narration
                 marksAt: inner?.MarksAt == null
                     ? (Func<int, RowMarks>?)null
                     : index => index < prefix ? RowMarks.None : inner.MarksAt(index - prefix),
+                soundAt: index => index < prefix ? null : inner?.SoundAt?.Invoke(index - prefix),
                 identities: inner?.Identities == null
                     ? (Func<IReadOnlyList<object?>?>?)null
                     : () =>

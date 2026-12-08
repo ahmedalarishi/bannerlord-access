@@ -72,9 +72,12 @@ namespace BannerlordAccess.Input
             // Full-screen story notifications come first: they are modal and sit above
             // everything, but never own a context (their host loads once at boot), and
             // the game itself only takes a mouse click on them.
+            //
+            // Shift plus Enter presses the screen's main row (round 122). Shift counts as
+            // Enter goes down: a hand lets go of the two in either order.
             if (_input.IsKeyPressed(Key.Enter) || _input.IsKeyPressed(Key.NumpadEnter))
             {
-                _coordinator.NoteEnterPressed();
+                _coordinator.NoteEnterPressed(ShiftHeld());
             }
 
             if ((_input.IsKeyReleased(Key.Enter) || _input.IsKeyReleased(Key.NumpadEnter))

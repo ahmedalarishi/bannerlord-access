@@ -27,7 +27,8 @@ namespace BannerlordAccess.Narration
             Func<int, string?>? detailsAt = null,
             Func<int, RowMarks>? marksAt = null,
             Action? leave = null,
-            Func<IReadOnlyList<object?>?>? identities = null)
+            Func<IReadOnlyList<object?>?>? identities = null,
+            Func<int, string?>? soundAt = null)
         {
             Count = count;
             TextAt = textAt;
@@ -47,6 +48,7 @@ namespace BannerlordAccess.Narration
             MarksAt = marksAt;
             Leave = leave;
             Identities = identities;
+            SoundAt = soundAt;
         }
 
         public Func<int> Count { get; }
@@ -157,5 +159,11 @@ namespace BannerlordAccess.Narration
         /// has an identity. Null, the delegate or its answer: the cursor is a place.
         /// </summary>
         public Func<IReadOnlyList<object?>?>? Identities { get; }
+
+        /// <summary>
+        /// The sound the game has for this row's button, by its name (round 122: the smithy's
+        /// hammer). It is played once the press was taken, in place of the click.
+        /// </summary>
+        public Func<int, string?>? SoundAt { get; }
     }
 }

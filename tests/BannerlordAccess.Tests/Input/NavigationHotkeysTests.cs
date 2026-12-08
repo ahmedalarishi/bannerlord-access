@@ -283,6 +283,35 @@ namespace BannerlordAccess.Tests.Input
             Assert.Empty(_activated);
         }
 
+        /// <summary>
+        /// Round 122: Shift plus Enter presses the screen's main row. Shift counts as Enter
+        /// goes down, since a hand may let go of the two in either order.
+        /// </summary>
+        [Fact]
+        public void ShiftCountsWhenEnterGoesDown()
+        {
+            NavigationHotkeys hotkeys = OpenListScreen(descriptor => descriptor.CustomListSource = (vm, log) => new ListSource(
+                count: () => 3,
+                textAt: index => $"Item {index + 1}",
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index => _activated.Add(index),
+                marksAt: index => index == 2 ? RowMarks.MainAction : RowMarks.None));
+            Tick(hotkeys, Key.Down);
+
+            _input.Hold(Key.LeftShift);
+            Tick(hotkeys, Key.Enter);
+            _input.ReleaseAll();
+            _input.Press(Key.Enter);
+            Tick(hotkeys);
+            Assert.Equal(new[] { 2 }, _activated);
+
+            Tick(hotkeys, Key.Enter);
+            _input.Hold(Key.RightShift);
+            Tick(hotkeys);
+            Assert.Equal(new[] { 2, 0 }, _activated);
+        }
+
         [Fact]
         public void EnterActivates_UnlessTheGameOwnsIt()
         {

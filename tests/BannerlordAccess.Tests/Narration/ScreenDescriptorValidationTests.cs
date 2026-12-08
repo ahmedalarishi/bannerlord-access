@@ -181,6 +181,25 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(both), p => p.Contains("PopupClosedText"));
         }
 
+        /// <summary>Round 122: a window whose Enter presses its main row has a list of its own making, and its Enter is the mod's.</summary>
+        [Fact]
+        public void EnterForTheMainRow_NeedsTheModsEnterAndAHandBuiltList()
+        {
+            var result = new ScreenDescriptor("X") { CustomListSource = (vm, log) => null, EnterPressesMainRow = true };
+            var gamesEnter = new ScreenDescriptor("X")
+            {
+                CustomListSource = (vm, log) => null,
+                EnterPressesMainRow = true,
+                SuppressEnterActivation = true,
+            };
+            var declaredList = ListScreen();
+            declaredList.EnterPressesMainRow = true;
+
+            Assert.Empty(Problems(result));
+            Assert.Contains(Problems(gamesEnter), p => p.Contains("SuppressEnterActivation"));
+            Assert.Contains(Problems(declaredList), p => p.Contains("CustomListSource"));
+        }
+
         [Fact]
         public void ContradictoryPairsAreRefused()
         {

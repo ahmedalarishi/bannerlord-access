@@ -26,5 +26,11 @@ namespace BannerlordAccess.Narration
 
         /// <summary>Right on this row opens another list in place: read "Polmarc's Party, submenu".</summary>
         Submenu = 4,
+
+        /// <summary>
+        /// The row that stands for the screen's one big button (the smithy's Forge): Shift
+        /// plus Enter presses it from any row of the list (round 122, the user's wish).
+        /// </summary>
+        MainAction = 8,
     }
 }

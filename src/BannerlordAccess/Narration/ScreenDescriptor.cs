@@ -242,6 +242,13 @@ namespace BannerlordAccess.Narration
         public bool SuppressEnterActivation { get; set; }
 
         /// <summary>
+        /// Enter presses the window's main row (RowMarks.MainAction) wherever the cursor is,
+        /// and the focused row is Space's (round 122: the smithy's window with the finished
+        /// weapon, where Enter means Done in the game too).
+        /// </summary>
+        public bool EnterPressesMainRow { get; set; }
+
+        /// <summary>
         /// Leave bare Space to the game too (conversations bind it as a continue key —
         /// activating on it would skip the NPC's voiced reply).
         /// </summary>
@@ -602,7 +609,7 @@ namespace BannerlordAccess.Narration
                 || ItemEncyclopediaMethod != null || ItemEncyclopediaLinkProperty != null
                 || ItemEncyclopediaLink != null || DigitItemActivation || RightActivatesItem
                 || AnnounceCurrentAfterActivate || AdjustRebuildsList || ActivateRebuildsList || AdjustMagnitudes
-                || ActivateAnnounceScreenProperties.Count > 0
+                || EnterPressesMainRow || ActivateAnnounceScreenProperties.Count > 0
                 || ActivationPopupProperty != null || ActivationPopupDescriptor != null;
 
             if (CompanionName != null)
@@ -804,6 +811,11 @@ namespace BannerlordAccess.Narration
                 {
                     Problem("IntroductionWaitsForContent contradicts ReannounceRestartsScreen, which speaks the whole screen as at attach.");
                 }
+            }
+
+            if (EnterPressesMainRow && (CustomListSource == null || SuppressEnterActivation))
+            {
+                Problem("EnterPressesMainRow needs a CustomListSource, whose rows can be marked, and contradicts SuppressEnterActivation.");
             }
 
             if (PopupConfirmedAnnouncement != null && !SuppressEnterActivation)

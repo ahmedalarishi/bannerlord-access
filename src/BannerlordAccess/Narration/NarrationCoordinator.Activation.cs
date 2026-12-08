@@ -13,6 +13,9 @@ namespace BannerlordAccess.Narration
         /// <summary>What Enter went down on, until the key comes up: a screen, or the modal notice.</summary>
         private object? _enterWentDownOn;
 
+        /// <summary>Shift was held as Enter went down: the press is for the screen's main row.</summary>
+        private bool _enterIsForMainRow;
+
         private static readonly object ModalNotice = new object();
 
         private static bool EnterBelongsToTheGame(NarrationContext context) =>
@@ -22,11 +25,13 @@ namespace BannerlordAccess.Narration
         /// Enter went down (round 96). The mod's own Enter acts when the key comes up, on
         /// what it went down on: this remembers what that is. Where Enter is the game's,
         /// the press only arms what the game's own Enter will mean (a popup's close
-        /// words), as before, and the release is nothing to the mod.
+        /// words), as before, and the release is nothing to the mod. With Shift the press
+        /// is for the screen's main row (round 122, the user's wish: an instant forge).
         /// </summary>
-        public void NoteEnterPressed()
+        public void NoteEnterPressed(bool shift = false)
         {
             _enterWentDownOn = null;
+            _enterIsForMainRow = shift;
             if (IsModalOverlayShowing)
             {
                 _enterWentDownOn = ModalNotice;
@@ -76,7 +81,7 @@ namespace BannerlordAccess.Narration
                 return false;
             }
 
-            Activate();
+            Activate(_enterIsForMainRow);
             return true;
         }
 
@@ -87,7 +92,11 @@ namespace BannerlordAccess.Narration
         /// an item in the same instant the screen closes. The key table reaches it through
         /// <see cref="NoteEnterPressed"/> and <see cref="NoteEnterReleased"/>.
         /// </summary>
-        public void Activate()
+        /// <param name="mainRow">
+        /// Press the screen's main row (RowMarks.MainAction) and not the row under the
+        /// cursor; a screen without one takes the press as a plain Enter.
+        /// </param>
+        public void Activate(bool mainRow = false)
         {
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
@@ -115,7 +124,8 @@ namespace BannerlordAccess.Narration
 
             if (context.Navigator != null)
             {
-                ActivateItemOn(context);
+                ActivateItemOn(
+                    context, mainRow || context.Descriptor.EnterPressesMainRow ? context.Navigator.FindMainRow() : null);
                 return;
             }
 
@@ -210,9 +220,25 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        private void ActivateItemOn(NarrationContext context)
+        /// <summary>
+        /// Activates the row under the cursor, or the one given. A press on the screen's
+        /// main row cannot be taken back, and the game may say something because of it (the
+        /// smithy's "New Smithing Part Unlocked"). So what was still being read is cut off
+        /// before that press, and the outcome waits behind what the game said.
+        /// </summary>
+        private void ActivateItemOn(NarrationContext context, int? row = null)
         {
-            ActivationResult result = context.Navigator!.Activate();
+            ListNavigator navigator = context.Navigator!;
+            int index = row ?? navigator.CurrentIndex;
+            string? sound = navigator.SoundAt(index);
+            AnnouncementPriority outcomePriority = AnnouncementPriority.Interrupt;
+            if (navigator.IsMainRow(index))
+            {
+                outcomePriority = AnnouncementPriority.High;
+                _screenReader.Stop();
+            }
+
+            ActivationResult result = navigator.Activate(index);
             if (!result.Activated)
             {
                 _screenReader.Announce(
@@ -229,7 +255,7 @@ namespace BannerlordAccess.Narration
 
             // The mouse path plays button audio at the widget layer we bypass;
             // this is the same call the game's views make (experimental).
-            _playActivationSound?.Invoke();
+            PlayPressSound(sound);
 
             if (TryOpenActivationPopup(context))
             {
@@ -246,7 +272,7 @@ namespace BannerlordAccess.Narration
                 if (result.Speak && context.Opener != null && ReferenceEquals(Top, context.Opener)
                     && !_contexts.Contains(context))
                 {
-                    _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
+                    _screenReader.Announce(result.Announcement, outcomePriority);
                 }
 
                 return;
@@ -259,7 +285,7 @@ namespace BannerlordAccess.Narration
                 string? said = RestartBrowsing(context, result.Speak ? result.Announcement : null);
                 if (said != null)
                 {
-                    _screenReader.Announce(said, AnnouncementPriority.Interrupt);
+                    _screenReader.Announce(said, outcomePriority);
                     return;
                 }
             }
@@ -268,7 +294,7 @@ namespace BannerlordAccess.Narration
             {
                 // The row reported its own outcome (a bookmark toggled, a board move
                 // committed) — that IS the feedback; the row text would be stale.
-                _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(result.Announcement, outcomePriority);
                 return;
             }
 
@@ -277,10 +303,10 @@ namespace BannerlordAccess.Narration
                 // The item changed state in place — speak the new state (selected-item
                 // details included), plus any activate-only detail texts and the
                 // screen-level result of the action.
-                var parts = new List<string> { ComposeCurrentItemAnnouncement(context, context.Navigator.ReadCurrent()) };
+                var parts = new List<string> { ComposeCurrentItemAnnouncement(context, navigator.ReadCurrent()) };
                 AppendItemProperties(parts, context, context.Descriptor.ItemActivateAnnounceProperties);
                 AppendScreenProperties(parts, context);
-                _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.Interrupt);
+                _screenReader.Announce(Sentences.Join(parts), outcomePriority);
             }
 
             // Otherwise stay silent on success: the incoming screen announces itself.
