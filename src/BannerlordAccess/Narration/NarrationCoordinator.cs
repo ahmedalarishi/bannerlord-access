@@ -120,6 +120,9 @@ namespace BannerlordAccess.Narration
             /// </summary>
             public bool SeenAvailable { get; set; }
 
+            /// <summary>The tab turned (TabChangeProperty) and has not been said yet: the game was still switching.</summary>
+            public bool TabTurned { get; set; }
+
             /// <summary>For an embedded popup: the screen it opened over (its liveness and its rows).</summary>
             public NarrationContext? Opener { get; set; }
 
@@ -193,6 +196,9 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private readonly Func<string, string?>? _openEncyclopediaLink;
 
+        /// <summary>Plays one of the game's interface sounds by its name, where a screen names the sound a button of the game has.</summary>
+        private readonly Action<string>? _playGameSound;
+
         public NarrationCoordinator(
             IScreenReaderService screenReader,
             ScreenDescriptorRegistry registry,
@@ -200,7 +206,8 @@ namespace BannerlordAccess.Narration
             Action? playActivationSound = null,
             Func<bool>? tryFocusSearchField = null,
             Action? releaseSearchField = null,
-            Func<string, string?>? openEncyclopediaLink = null)
+            Func<string, string?>? openEncyclopediaLink = null,
+            Action<string>? playGameSound = null)
         {
             _screenReader = screenReader;
             _registry = registry;
@@ -209,6 +216,20 @@ namespace BannerlordAccess.Narration
             _tryFocusSearchField = tryFocusSearchField;
             _releaseSearchField = releaseSearchField;
             _openEncyclopediaLink = openEncyclopediaLink;
+            _playGameSound = playGameSound;
+        }
+
+        /// <summary>A press was taken: the game's own sound for it where the screen names one, else the click.</summary>
+        private void PlayPressSound(string? gameSound)
+        {
+            if (gameSound != null && _playGameSound != null)
+            {
+                _playGameSound(gameSound);
+            }
+            else
+            {
+                _playActivationSound?.Invoke();
+            }
         }
 
         public bool HasActiveNavigation => _contexts.Count > 0;
@@ -326,6 +347,7 @@ namespace BannerlordAccess.Narration
             PurgeDeadContexts();
             LetGoOfTheListLeft();
             AnnounceScreenBackInCharge();
+            SayTurnedTabs();
         }
 
         /// <summary>The context that had the focus at the last upkeep, for LetGoOfTheListLeft.</summary>

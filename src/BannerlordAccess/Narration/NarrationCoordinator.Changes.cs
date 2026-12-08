@@ -23,6 +23,7 @@ namespace BannerlordAccess.Narration
                 && (descriptor.ReannounceOnPropertyChange.Count > 0
                     || descriptor.TextEchoProperty != null
                     || descriptor.AutoPopups != null
+                    || descriptor.TabChangeProperty != null
                     || descriptor.OverlaySession != null);
         }
 
@@ -77,6 +78,8 @@ namespace BannerlordAccess.Narration
 
                 return;
             }
+
+            NoteTurnedTab(viewModel, propertyName);
 
             // Auto popups open on the game's own schedule: any routed change on a host
             // that declares them — top or buried — re-checks visibility. A popup already

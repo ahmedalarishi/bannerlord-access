@@ -27,22 +27,25 @@ namespace BannerlordAccess.Narration
             if (tabs == null)
             {
                 // Non-Options tabbed screens (the appearance screen) declare the game's
-                // own tab methods directly; the live source shows the new tab's rows.
-                if (context.Descriptor.TabNextMethod != null && context.Descriptor.TabPreviousMethod != null)
+                // own tab methods directly, or a function; the live source shows the new
+                // tab's rows.
+                ScreenDescriptor descriptor = context.Descriptor;
+                if (descriptor.TabSwitch != null
+                    || (descriptor.TabNextMethod != null && descriptor.TabPreviousMethod != null))
                 {
-                    string method = focusDirection > 0
-                        ? context.Descriptor.TabNextMethod
-                        : context.Descriptor.TabPreviousMethod;
-                    if (ReflectionAccess.InvokeParameterlessMethod(context.ViewModel, method, _log))
+                    if (TurnTab(context, focusDirection))
                     {
-                        _playActivationSound?.Invoke();
-                        string? announcement = context.Descriptor.TabAnnounce == null
+                        PlayPressSound(descriptor.TabSound == null
                             ? null
-                            : ReflectionAccess.Guard<string?>(_log, "tab announce", null,
-                                () => context.Descriptor.TabAnnounce(context.ViewModel, _log));
-                        if (!string.IsNullOrEmpty(announcement))
+                            : ReflectionAccess.Guard<string?>(
+                                _log, "tab sound", null, () => descriptor.TabSound(context.ViewModel, _log)));
+                        if (descriptor.TabChangeProperty == null)
                         {
-                            _screenReader.Announce(announcement!, AnnouncementPriority.Interrupt);
+                            AnnounceTab(context);
+                        }
+                        else
+                        {
+                            SayTurnedTab(context);
                         }
                     }
 
@@ -66,6 +69,86 @@ namespace BannerlordAccess.Narration
             ReflectionAccess.InvokeParameterlessMethod(context.ViewModel, methodSelector(tabs), _log);
             RefreshTabView(context);
             _screenReader.Announce(Sentences.Join(context.TabParts), AnnouncementPriority.Interrupt);
+        }
+
+        private bool TurnTab(NarrationContext context, int direction)
+        {
+            ScreenDescriptor descriptor = context.Descriptor;
+            return descriptor.TabSwitch != null
+                ? ReflectionAccess.Guard(
+                    _log, "tab switch", false, () => descriptor.TabSwitch(context.ViewModel, _log, direction))
+                : ReflectionAccess.InvokeParameterlessMethod(
+                    context.ViewModel, direction > 0 ? descriptor.TabNextMethod : descriptor.TabPreviousMethod, _log);
+        }
+
+        private void AnnounceTab(NarrationContext context)
+        {
+            string? announcement = context.Descriptor.TabAnnounce == null
+                ? null
+                : ReflectionAccess.Guard<string?>(
+                    _log, "tab announce", null, () => context.Descriptor.TabAnnounce(context.ViewModel, _log));
+            if (!string.IsNullOrEmpty(announcement))
+            {
+                _screenReader.Announce(announcement!, AnnouncementPriority.Interrupt);
+            }
+        }
+
+        /// <summary>A screen's tab turned, on a key of the mod's or of the game's (TabChangeProperty). Said once the switch is done.</summary>
+        private void NoteTurnedTab(object viewModel, string propertyName)
+        {
+            foreach (NarrationContext context in _contexts)
+            {
+                if (ReferenceEquals(context.ViewModel, viewModel)
+                    && string.Equals(context.Descriptor.TabChangeProperty, propertyName, StringComparison.Ordinal))
+                {
+                    context.TabTurned = true;
+                }
+            }
+        }
+
+        private void SayTurnedTabs()
+        {
+            foreach (NarrationContext context in _contexts)
+            {
+                if (context.TabTurned)
+                {
+                    SayTurnedTab(context);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The rows are another tab's now: the cursor goes to the first one, the tab row.
+        /// The tab is said while the screen is in front, its own popups aside.
+        /// </summary>
+        private void SayTurnedTab(NarrationContext context)
+        {
+            context.TabTurned = false;
+            ReflectionAccess.Guard(
+                _log, "focus on the tab row", false, () => context.Navigator?.TryFocusVisiblePosition(0) == true);
+            if (IsInFront(context))
+            {
+                AnnounceTab(context);
+            }
+        }
+
+        /// <summary>True while the screen takes input and nothing but its own popups stands over it.</summary>
+        private bool IsInFront(NarrationContext context)
+        {
+            for (int i = _contexts.Count - 1; i >= 0; i--)
+            {
+                if (ReferenceEquals(_contexts[i], context))
+                {
+                    return context.IsAvailable();
+                }
+
+                if (!ReferenceEquals(_contexts[i].Opener, context))
+                {
+                    return false;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Reads the host's active category and rebuilds navigator/adjuster/announcement parts.</summary>

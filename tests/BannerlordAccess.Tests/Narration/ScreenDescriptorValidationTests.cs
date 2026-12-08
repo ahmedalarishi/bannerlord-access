@@ -135,6 +135,31 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(both), p => p.Contains("TabbedOptions"));
         }
 
+        /// <summary>Round 122: a function in place of the two methods, and a property that says the tab turned.</summary>
+        [Fact]
+        public void ATabFunctionStandsInForTheTwoMethods_AndATurnedTabNeedsItsWords()
+        {
+            var function = ListScreen();
+            function.TabSwitch = (vm, log, direction) => true;
+            function.TabAnnounce = (vm, log) => "Forge tab, 2 of 3";
+            function.TabSound = (vm, log) => "event:/ui/crafting/craft_tab";
+            function.TabChangeProperty = "MainActionText";
+            var functionAndMethods = ListScreen();
+            functionAndMethods.TabSwitch = (vm, log, direction) => true;
+            functionAndMethods.TabNextMethod = "SelectNextTab";
+            functionAndMethods.TabPreviousMethod = "SelectPreviousTab";
+            var soundOnly = ListScreen();
+            soundOnly.TabSound = (vm, log) => null;
+            var changeWithoutWords = ListScreen();
+            changeWithoutWords.TabSwitch = (vm, log, direction) => true;
+            changeWithoutWords.TabChangeProperty = "MainActionText";
+
+            Assert.Empty(Problems(function));
+            Assert.Contains(Problems(functionAndMethods), p => p.Contains("exclusive"));
+            Assert.Contains(Problems(soundOnly), p => p.Contains("TabSound"));
+            Assert.Contains(Problems(changeWithoutWords), p => p.Contains("TabAnnounce"));
+        }
+
         [Fact]
         public void EchoModifiersNeedAnEchoProperty()
         {

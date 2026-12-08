@@ -140,7 +140,8 @@ namespace BannerlordAccess
                     releaseSearchField: Hooks.EncyclopediaSearchFieldFocus.Release,
                     // Ctrl+Period's link route: the game's own encyclopedia jump
                     // (the very call the menu overlay's Encyclopedia action makes).
-                    openEncyclopediaLink: OpenEncyclopediaLink);
+                    openEncyclopediaLink: OpenEncyclopediaLink,
+                    playGameSound: PlayGameSound);
                 // The seams the key tables read through: keys, where the player is, and
                 // the portrait-lock sentry — all faked under the offline tests.
                 var input = new GameInputSource();
@@ -489,11 +490,14 @@ namespace BannerlordAccess
         /// bypass; this is the same call the game's own views make around their actions
         /// (experimental — remove or make configurable if doubles annoy in the field).
         /// </summary>
-        private static void PlayActivationClick()
+        private static void PlayActivationClick() => PlayGameSound("event:/ui/default");
+
+        /// <summary>One of the game's interface sounds: the click above, or the sound a screen names for a button of its own (round 122).</summary>
+        private static void PlayGameSound(string eventPath)
         {
             try
             {
-                TaleWorlds.MountAndBlade.View.UISoundsHelper.PlayUISound("event:/ui/default");
+                TaleWorlds.MountAndBlade.View.UISoundsHelper.PlayUISound(eventPath);
             }
             catch
             {

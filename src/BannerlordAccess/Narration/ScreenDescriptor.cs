@@ -429,8 +429,27 @@ namespace BannerlordAccess.Narration
         /// <summary>See TabNextMethod.</summary>
         public string? TabPreviousMethod { get; set; }
 
+        /// <summary>
+        /// Tab and Shift+Tab through a function, for a screen with one method for each tab
+        /// and none for "the next" (round 122, the smithy): gets the direction, and says
+        /// whether the tab turned. In place of TabNextMethod and TabPreviousMethod.
+        /// </summary>
+        public Func<object, LogService, int, bool>? TabSwitch { get; set; }
+
         /// <summary>Live announcer for the active tab after a switch ("Hair, 6 of 7").</summary>
         public Func<object, LogService, string?>? TabAnnounce { get; set; }
+
+        /// <summary>The game's own sound for the tab that is up now, which the Tab key plays in place of the click.</summary>
+        public Func<object, LogService, string?>? TabSound { get; set; }
+
+        /// <summary>
+        /// The property whose change says that the tab turned, for a screen whose tabs the
+        /// game's own keys turn too (round 122, the smithy's Q and E, which look at no
+        /// popup). Whichever key it was, TabAnnounce speaks once, and the cursor stands on
+        /// the list's first row, the tab row. It speaks after the game has finished the
+        /// switch, since the change is reported in the middle of it.
+        /// </summary>
+        public string? TabChangeProperty { get; set; }
 
         /// <summary>
         /// Overlays (tutorial hints, objectives, toasts) float over gameplay: they never own
@@ -579,7 +598,7 @@ namespace BannerlordAccess.Narration
                     || AnnounceProperties.Count > 0 || AttachHint != null || DynamicAttachHint != null
                     || ActivateMethod != null || ReannounceOnPropertyChange.Count > 0
                     || TextEchoProperty != null || BackCompanionName != null || AutoPopups != null
-                    || TabNextMethod != null || OverlayComposer != null || OverlayAttachComposer != null
+                    || TabNextMethod != null || TabSwitch != null || OverlayComposer != null || OverlayAttachComposer != null
                     || MutedMessageTextIds.Count > 0)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
@@ -694,14 +713,20 @@ namespace BannerlordAccess.Narration
                 Problem("TabNextMethod and TabPreviousMethod must be set together.");
             }
 
-            if (TabAnnounce != null && TabNextMethod == null)
+            if (TabNextMethod == null && TabSwitch == null && (TabAnnounce != null || TabSound != null))
             {
-                Problem("TabAnnounce needs TabNextMethod and TabPreviousMethod.");
+                Problem("TabAnnounce and TabSound need a way to turn the tabs (TabNextMethod and TabPreviousMethod, or TabSwitch).");
             }
 
-            if (TabbedOptions != null && TabNextMethod != null)
+            if ((TabbedOptions != null && (TabNextMethod != null || TabSwitch != null))
+                || (TabNextMethod != null && TabSwitch != null))
             {
-                Problem("TabbedOptions and TabNextMethod are exclusive tab mechanisms.");
+                Problem("TabbedOptions, TabNextMethod and TabSwitch are exclusive tab mechanisms.");
+            }
+
+            if (TabChangeProperty != null && TabAnnounce == null)
+            {
+                Problem("TabChangeProperty needs TabAnnounce; a tab that turned would have no words.");
             }
 
             if (TextEchoProperty == null && (TextEchoObfuscatedProperty != null || TextEchoValidationProperty != null))
@@ -773,10 +798,10 @@ namespace BannerlordAccess.Narration
             }
 
             if (ChildViewModelProperties.Count > 0 && ReannounceOnPropertyChange.Count == 0
-                && TextEchoProperty == null && AutoPopups == null && OverlaySession == null)
+                && TextEchoProperty == null && AutoPopups == null && OverlaySession == null && TabChangeProperty == null)
             {
                 Problem("ChildViewModelProperties route change events, but nothing consumes them "
-                    + "(ReannounceOnPropertyChange, TextEchoProperty, AutoPopups, or an OverlaySession whose flag is a child's).");
+                    + "(ReannounceOnPropertyChange, TextEchoProperty, AutoPopups, TabChangeProperty, or an OverlaySession whose flag is a child's).");
             }
 
             OverlaySession?.Descriptor.Validate(problems, prefix + "OverlaySession: ");
