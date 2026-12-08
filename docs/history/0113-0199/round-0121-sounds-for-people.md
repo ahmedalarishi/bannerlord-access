@@ -1,6 +1,6 @@
 # Round 121: the sweep's verdict, and sounds for people
 
-Started 2026-12-07. State: in progress.
+Started 2026-12-07, finished 2026-12-08. State: finished.
 
 The owner listened to the four sound files of the sweep, used the sweep in the game, and sent notes with the build of round 120. Two wishes came with them: an option for the path beacon, and cue sounds that tell kinds of people apart.
 
@@ -120,8 +120,11 @@ Everything here is read from the game's code and files, v1.5.7, and from the log
 
 Three findings about travel on the map are in `docs/BACKLOG.md`: a quest's party that cannot be seen, the bracket line at a town's own gate, and the quest notes read at each bracket press.
 
-## Progress
+## What was verified, and how
 
-1. The record: opened. The owner's two logs were set aside before anything started the game.
-2. Everything under "What was built", with the manual and the other documents.
-3. Under way: the breaks in a scratch clone, then the round's end.
+- The owner's two logs were set aside before anything started the game.
+- Each rule of the round was broken on purpose in a scratch clone: 105 breaks. Five of them were not caught at first, and each got its test: a long rise, a pitch that lags with its overtones, a rise of no time, an overtone after the cue's end, a thing with the number zero. All 105 are caught now.
+- The whole suite of 3160 tests passes. Each commit was built and tested by itself.
+- The five listening files were rendered again at the end and are, bit for bit, what the code makes.
+- The build was deployed, and its check start reached the main menu with no warning. A first try had copied nothing, because the script's output was cut short while it ran. The log's "Build:" line showed it.
+- None of it has been heard or played yet: E5 to E9, A9, M11, S20 to S24 and F13 await the owner.
