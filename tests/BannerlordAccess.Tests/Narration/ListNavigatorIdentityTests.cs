@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Narration;
@@ -27,13 +28,15 @@ namespace BannerlordAccess.Tests.Narration
             new Weapon { Name = "Highland Broad Blade", Id = "highland" },
         };
 
-        private static ListNavigator Over(List<Weapon> bag, bool withIdentities = true) =>
+        private static ListNavigator Over(
+            List<Weapon> bag, bool withIdentities = true, Func<Weapon, RowMarks>? marks = null) =>
             new ListNavigator(new ListSource(
                 count: () => bag.Count,
                 textAt: i => bag[i].Name,
                 isDisabledAt: _ => false,
                 isHiddenAt: _ => false,
                 activateAt: i => bag[i].Smelted++,
+                marksAt: marks == null ? null : i => marks(bag[i]),
                 identities: withIdentities
                     ? () => bag.Select(weapon => (object?)weapon.Id).ToList()
                     : null));
@@ -205,14 +208,8 @@ namespace BannerlordAccess.Tests.Narration
         public void The_cursor_leaves_the_main_row_for_another_row_and_stays_on_any_other()
         {
             List<Weapon> bag = Bag();
-            var navigator = new ListNavigator(new ListSource(
-                count: () => bag.Count,
-                textAt: i => bag[i].Name,
-                isDisabledAt: _ => false,
-                isHiddenAt: _ => false,
-                activateAt: _ => { },
-                marksAt: i => i == bag.Count - 1 ? RowMarks.MainAction : RowMarks.None,
-                identities: () => bag.Select(weapon => (object?)weapon.Id).ToList()));
+            ListNavigator navigator = Over(
+                bag, marks: weapon => weapon.Id == "highland" ? RowMarks.MainAction : RowMarks.None);
 
             navigator.MoveToLast();
             navigator.LeaveMainRow("falchion");
@@ -258,16 +255,9 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void The_heading_key_goes_on_from_the_gap()
         {
-            var marks = new Dictionary<string, RowMarks> { ["seax"] = RowMarks.SectionStart, ["hatchet"] = RowMarks.SectionStart };
             List<Weapon> bag = Bag();
-            var navigator = new ListNavigator(new ListSource(
-                count: () => bag.Count,
-                textAt: i => bag[i].Name,
-                isDisabledAt: _ => false,
-                isHiddenAt: _ => false,
-                activateAt: _ => { },
-                marksAt: i => marks.TryGetValue(bag[i].Id!, out RowMarks mark) ? mark : RowMarks.None,
-                identities: () => bag.Select(weapon => (object?)weapon.Id).ToList()));
+            ListNavigator navigator = Over(
+                bag, marks: weapon => weapon.Id is "hatchet" or "seax" ? RowMarks.SectionStart : RowMarks.None);
             navigator.MoveNext();
             navigator.MoveNext();
             bag.RemoveAt(1);

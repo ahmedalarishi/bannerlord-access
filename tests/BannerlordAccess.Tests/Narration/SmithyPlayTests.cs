@@ -182,12 +182,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void AfterTheFinishedWeapon_OneEnterTooMany_ForgesNothing()
         {
-            Smithy.WeaponForged = () =>
-            {
-                Design.IsInFinalCraftingStage = true;
-                Design.CraftingResultPopup = Finished("Falchion");
-                Changed("CraftingResultPopup");
-            };
+            TheForgeMakes("Falchion");
             Open();
             Assert.StartsWith("Forge, ", Said(_smithing.FocusLast).Single());
             Enter();
@@ -245,12 +240,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheFinishedWeaponsWindow_KeepsTheKeys_OnTabAndSlash()
         {
-            Smithy.WeaponForged = () =>
-            {
-                Design.IsInFinalCraftingStage = true;
-                Design.CraftingResultPopup = Finished("Falchion");
-                Changed("CraftingResultPopup");
-            };
+            TheForgeMakes("Falchion");
             Open();
             Enter(shift: true);
 
@@ -273,12 +263,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void ATabTurnedUnderTheFinishedWeapon_IsWhatIsSaidAfterDone()
         {
-            Smithy.WeaponForged = () =>
-            {
-                Design.IsInFinalCraftingStage = true;
-                Design.CraftingResultPopup = Finished("Falchion");
-                Changed("CraftingResultPopup");
-            };
+            TheForgeMakes("Falchion");
             Open();
             Enter(shift: true);
             Smithy.ExecuteSwitchToSmelting();
@@ -304,6 +289,14 @@ namespace BannerlordAccess.Tests.Narration
             Design.CraftingResultPopup = Finished("Second");
             Assert.StartsWith("Weapon Crafted! Second.", Said(() => Changed("CraftingResultPopup")).Single());
         }
+
+        /// <summary>The next press of Forge opens the window with this weapon.</summary>
+        private void TheForgeMakes(string weapon) => Smithy.WeaponForged = () =>
+        {
+            Design.IsInFinalCraftingStage = true;
+            Design.CraftingResultPopup = Finished(weapon);
+            Changed("CraftingResultPopup");
+        };
 
         private FakeCraftingResult Finished(string name) => new FakeCraftingResult
         {
