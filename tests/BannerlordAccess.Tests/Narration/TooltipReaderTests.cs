@@ -98,6 +98,83 @@ namespace BannerlordAccess.Tests.Narration
                 TooltipReader.ReadBasicTooltip(hint, _log));
         }
 
+        /// <summary>
+        /// The game's item tooltip (RefreshItemTooltip, v1.5.7) names the plain item in its
+        /// title, also for one with a quality: "Leather Scale Armor" for a "Legendary
+        /// Leather Scale Armor". Its numbers have the quality counted in. The trade screen's
+        /// own panel shows the full name (ItemMenuVM.ItemName), so the line begins with it.
+        /// </summary>
+        [Fact]
+        public void ANameGivenFromOutside_TakesTheTitleRowsPlace()
+        {
+            var rows = new List<object>
+            {
+                FakeTooltipRow.Title("Leather Scale Armor"),
+                new FakeTooltipRow("Type", "Body Armor"),
+                new FakeTooltipRow("Body Armor", "23"),
+            };
+
+            Assert.Equal(
+                "Legendary Leather Scale Armor. Type: Body Armor. Body Armor: 23",
+                TooltipReader.ComposeRows(rows, _log, "Legendary Leather Scale Armor"));
+        }
+
+        [Fact]
+        public void WithNoNameFromOutside_TheTitleRowReadsAsItStands()
+        {
+            var rows = new List<object>
+            {
+                FakeTooltipRow.Title("Leather Scale Armor"),
+                new FakeTooltipRow("Type", "Body Armor"),
+            };
+
+            Assert.Equal("Leather Scale Armor. Type: Body Armor", TooltipReader.ComposeRows(rows, _log));
+            Assert.Equal("Leather Scale Armor. Type: Body Armor", TooltipReader.ComposeRows(rows, _log, "  "));
+        }
+
+        /// <summary>Only the title gives way. A row that merely holds the same words keeps them.</summary>
+        [Fact]
+        public void ARowThatIsNoTitle_KeepsItsWords()
+        {
+            var rows = new List<object>
+            {
+                FakeTooltipRow.Title("Fish Harpoon"),
+                new FakeTooltipRow("Class", "Fish Harpoon"),
+            };
+
+            Assert.Equal(
+                "Cracked Fish Harpoon. Class: Fish Harpoon",
+                TooltipReader.ComposeRows(rows, _log, "Cracked Fish Harpoon"));
+        }
+
+        /// <summary>
+        /// Should the game stop marking the title, the name is not lost without a word: it
+        /// is said first, and the rows follow as they stand.
+        /// </summary>
+        [Fact]
+        public void WhereNoRowIsMarkedAsTheTitle_TheNameComesFirst()
+        {
+            var rows = new List<object>
+            {
+                new FakeTooltipRow(string.Empty, "Fish Harpoon"),
+                new FakeTooltipRow("Type", "Polearm"),
+            };
+
+            Assert.Equal(
+                "Cracked Fish Harpoon. Fish Harpoon. Type: Polearm",
+                TooltipReader.ComposeRows(rows, _log, "Cracked Fish Harpoon"));
+        }
+
+        /// <summary>A tooltip of a title alone reads as the name. One with no row at all stays nothing: a name alone is no detail.</summary>
+        [Fact]
+        public void ATooltipWithNothingButATitle_ReadsAsTheName()
+        {
+            var rows = new List<object> { FakeTooltipRow.Title("Fish Harpoon") };
+
+            Assert.Equal("Cracked Fish Harpoon", TooltipReader.ComposeRows(rows, _log, "Cracked Fish Harpoon"));
+            Assert.Null(TooltipReader.ComposeRows(new List<object>(), _log, "Cracked Fish Harpoon"));
+        }
+
         [Fact]
         public void AThrowingDelegate_IsContainedAndReadsAsNothing()
         {

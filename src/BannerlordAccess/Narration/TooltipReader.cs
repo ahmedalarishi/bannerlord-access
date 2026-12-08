@@ -39,19 +39,36 @@ namespace BannerlordAccess.Narration
             });
         }
 
+        /// <summary>The game's mark on the row that is a tooltip's title (TooltipProperty.TooltipPropertyFlags.Title, v1.5.7).</summary>
+        private const int TitleFlag = 0x1000;
+
         /// <summary>
         /// Composes a spoken line from TooltipProperty rows — the shared walker behind
         /// hover hints and the item-stats tooltip. Extended-only rows are skipped to
         /// match the default hover view; delegate-backed labels are refreshed first.
         /// </summary>
-        internal static string? ComposeRows(System.Collections.IEnumerable rows, LogService log)
+        /// <param name="title">
+        /// A name to say in place of the tooltip's own title row, for a tooltip whose
+        /// title is not what the screen calls the thing. Where no row is marked as the
+        /// title, the name is said first and the rows follow as they stand.
+        /// </param>
+        internal static string? ComposeRows(System.Collections.IEnumerable rows, LogService log, string? title = null)
         {
+            string name = Clean(title);
+            bool named = name.Length == 0; // nothing to put in a title's place
             var lines = new List<string>();
             foreach (object? row in rows)
             {
                 if (row == null
                     || ReflectionAccess.ReadProperty<bool>(row, "OnlyShowWhenExtended", log))
                 {
+                    continue;
+                }
+
+                if (!named && (ReflectionAccess.ReadProperty<int>(row, "PropertyModifier", log) & TitleFlag) != 0)
+                {
+                    named = true;
+                    lines.Add(name);
                     continue;
                 }
 
@@ -71,7 +88,17 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            return lines.Count == 0 ? null : Sentences.Join(lines);
+            if (lines.Count == 0)
+            {
+                return null; // nothing was read, and a name is not put in front of nothing
+            }
+
+            if (!named)
+            {
+                lines.Insert(0, name);
+            }
+
+            return Sentences.Join(lines);
         }
 
         /// <summary>A tooltip cell without its period, and without the dash that stands before a name in a list ("- Ira"); "-3" keeps its sign.</summary>

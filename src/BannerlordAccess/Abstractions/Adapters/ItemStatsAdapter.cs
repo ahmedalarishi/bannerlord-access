@@ -11,8 +11,16 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// The item-stats tooltip a sighted player hovers for — armor values, weapon
     /// damage, speed, reach, requirements. Built by the game's OWN generator:
     /// TooltipRefresherCollection.RefreshItemTooltip fills a PropertyBasedTooltipVM
-    /// from a boxed EquipmentElement (decompile-verified v1.4.8); its rows read
+    /// from a boxed EquipmentElement (decompile-verified v1.4.8 and v1.5.7); its rows read
     /// through the shared tooltip walker, so what speaks is what hovers.
+    ///
+    /// One thing is not taken from it: the name. The generator's numbers have an item's
+    /// quality counted in, but its title is the plain item, "Leather Scale Armor" for a
+    /// "Legendary Leather Scale Armor" (read from the game's code, v1.5.7). The trade
+    /// screen's own panel shows the full name (ItemMenuVM.ItemName, from the row's
+    /// EquipmentElement.GetModifiedItemName), so the line begins with that. The smelting
+    /// list's tooltip does show the plain name; there the full one is the owner's choice,
+    /// as on the row itself (rounds 122 and 124).
     /// </summary>
     internal static class ItemStatsAdapter
     {
@@ -38,7 +46,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             return ReflectionAccess.Guard<string?>(log, "item stats read", null, () =>
                 ReflectionAccess.ReadProperty<object>(itemViewModel, elementPath, log) is EquipmentElement element
                     && element.Item != null
-                    ? ReadTooltip(TooltipRefresherCollection.RefreshItemTooltip, element, log)
+                    ? ReadTooltip(TooltipRefresherCollection.RefreshItemTooltip, element, log, element.GetModifiedItemName()?.ToString())
                     : null);
         }
 
@@ -46,11 +54,12 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// A neutral invoked type keeps the tooltip's own refresh, which goes by a registry,
         /// inert; the refresher then fills the list exactly as a hover would.
         /// </summary>
-        private static string? ReadTooltip(Action<PropertyBasedTooltipVM, object[]> refresh, object subject, LogService log)
+        /// <param name="title">The name to say in place of the tooltip's own title; null keeps the title.</param>
+        private static string? ReadTooltip(Action<PropertyBasedTooltipVM, object[]> refresh, object subject, LogService log, string? title = null)
         {
             var tooltip = new PropertyBasedTooltipVM(typeof(string), Array.Empty<object>());
             refresh(tooltip, new[] { subject });
-            return TooltipReader.ComposeRows(tooltip.TooltipPropertyList, log);
+            return TooltipReader.ComposeRows(tooltip.TooltipPropertyList, log, title);
         }
     }
 }

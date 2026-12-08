@@ -30,21 +30,34 @@ namespace BannerlordAccess.Tests.Fakes
         }
     }
 
-    /// <summary>One row of a tooltip: its label, its value, and whether it shows only in the tooltip's longer view.</summary>
+    /// <summary>
+    /// One row of a tooltip: its label, its value, whether it shows only in the tooltip's
+    /// longer view, and whether it is the tooltip's title.
+    /// </summary>
     [StandsFor("TaleWorlds.Core.ViewModelCollection.Information.TooltipProperty")]
     internal sealed class FakeTooltipRow
     {
-        public FakeTooltipRow(string definition, string value, bool onlyExtended = false)
+        /// <summary>The game's mark on a title row: TooltipProperty.TooltipPropertyFlags.Title (v1.5.7).</summary>
+        public const int TitleFlag = 0x1000;
+
+        public FakeTooltipRow(string definition, string value, bool onlyExtended = false, bool title = false)
         {
             DefinitionLabel = definition;
             ValueLabel = value;
             OnlyShowWhenExtended = onlyExtended;
+            PropertyModifier = title ? TitleFlag : 0;
         }
+
+        /// <summary>The row that the game's item tooltip begins with: no label, the item's plain name, marked as the title.</summary>
+        public static FakeTooltipRow Title(string name) => new FakeTooltipRow(string.Empty, name, title: true);
 
         public string DefinitionLabel { get; }
 
         public string ValueLabel { get; }
 
         public bool OnlyShowWhenExtended { get; }
+
+        /// <summary>The row's flags, as a number.</summary>
+        public int PropertyModifier { get; }
     }
 }
