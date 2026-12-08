@@ -24,8 +24,12 @@ namespace BannerlordAccess.Tests.Audio
         private readonly FakeClock _clock = new FakeClock();
         private readonly List<string> _shown = new List<string>();
         private bool _atMainMenu = true;
-        private bool _outputOpens = true;
-        private Action<bool>? _pendingOutput;
+        private readonly FakeSoundOutput _output;
+
+        public HearingQuizTests()
+        {
+            _output = new FakeSoundOutput(_device);
+        }
 
         private HearingQuiz Create(int trialsPerDirection = 1)
         {
@@ -35,18 +39,7 @@ namespace BannerlordAccess.Tests.Audio
                 new LogService(_logSink),
                 _clock,
                 () => _atMainMenu,
-                whenEnded =>
-                {
-                    if (_outputOpens)
-                    {
-                        _device.Open(out _);
-                        whenEnded(true);
-                    }
-                    else
-                    {
-                        _pendingOutput = whenEnded;
-                    }
-                },
+                _output.EnsureOpen,
                 shown => _shown.Add("shown"),
                 hidden => _shown.Add("hidden"),
                 seed: 7)
@@ -93,7 +86,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void AtTheMainMenuItOpensOnceTheSoundOutputIsThere_AndTheSameKeyClosesIt()
         {
-            _outputOpens = false; // the output takes its time
+            _output.StillOpening = true; // the output takes its time
             HearingQuiz quiz = Create();
 
             quiz.Toggle();
@@ -103,8 +96,7 @@ namespace BannerlordAccess.Tests.Audio
             quiz.Toggle(); // pressed again while the output is still opening
             Assert.Equal("The sound output is still opening.", LastSpoken);
 
-            _device.Open(out _);
-            _pendingOutput!(true);
+            _output.Ends(opened: true);
             Assert.True(quiz.IsOpen);
             Assert.Equal(new[] { "shown" }, _shown);
 
@@ -117,17 +109,17 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void ASoundOutputThatDoesNotOpenLeavesTheQuizClosed()
         {
-            _outputOpens = false;
+            _output.StillOpening = true;
             HearingQuiz quiz = Create();
 
             quiz.Toggle();
-            _pendingOutput!(false);
+            _output.Ends(opened: false);
 
             Assert.False(quiz.IsOpen);
             Assert.Empty(_shown);
 
             // And the key works again afterwards.
-            _outputOpens = true;
+            _output.StillOpening = false;
             quiz.Toggle();
             Assert.True(quiz.IsOpen);
         }

@@ -38,9 +38,7 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>Where the sweep has its sound made: at once here, unless a test holds it back.</summary>
         private Action<Action> _runElsewhere = work => work();
 
-        private bool _outputOpens = true;
-        private Action<bool>? _pendingOutput;
-        private int _outputAsked;
+        private readonly FakeSoundOutput _output;
         private int _sceneReads;
         private bool _nothingAround;
 
@@ -55,6 +53,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             _director = new SoundDirector(_clock);
             _cues = new CuePlayer(_device, SharedCues.Bank);
+            _output = new FakeSoundOutput(_device);
         }
 
         private SurroundSweep Create()
@@ -64,19 +63,7 @@ namespace BannerlordAccess.Tests.Audio
                 _speech,
                 new LogService(_logSink),
                 _clock,
-                whenEnded =>
-                {
-                    _outputAsked++;
-                    if (_outputOpens)
-                    {
-                        _device.Open(out _);
-                        whenEnded(true);
-                    }
-                    else
-                    {
-                        _pendingOutput = whenEnded;
-                    }
-                },
+                _output.EnsureOpen,
                 _director,
                 work => _runElsewhere(work));
         }
@@ -180,7 +167,7 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>A sweep of the three things, asked for while the sound output is not open yet.</summary>
         private SurroundSweep AskedBeforeTheOutputIsOpen()
         {
-            _outputOpens = false;
+            _output.StillOpening = true;
             PutThreeThings();
             return Asked();
         }
@@ -197,12 +184,7 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>The sound output that was still opening has opened, or has failed to.</summary>
         private void TheOutputEnds(bool opened)
         {
-            if (opened)
-            {
-                _device.Open(out _);
-            }
-
-            _pendingOutput!(opened);
+            _output.Ends(opened);
         }
 
         /// <summary>Where each sound came from, in whole degrees clockwise from straight ahead.</summary>
@@ -728,7 +710,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.False(sweep.IsRunning);
             Assert.Empty(_device.Played);
-            Assert.Equal(0, _outputAsked);
+            Assert.Equal(0, _output.Asked);
         }
 
         [Fact]
@@ -821,14 +803,14 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void TheSoundOutputIsOpenedByTheFirstSweep_AndTheSceneIsLookedAtOnceItIsOpen()
         {
-            _outputOpens = false;
+            _output.StillOpening = true;
             PutThreeThings();
             SurroundSweep sweep = Create();
-            Assert.Equal(0, _outputAsked); // nothing is opened before a sweep is asked for
+            Assert.Equal(0, _output.Asked); // nothing is opened before a sweep is asked for
 
             Press(sweep);
             Run(sweep, 0.5);
-            Assert.Equal(1, _outputAsked);
+            Assert.Equal(1, _output.Asked);
             Assert.Empty(_device.Played);
             Assert.Equal(0, _sceneReads);
             Assert.True(sweep.IsRunning);
@@ -850,7 +832,7 @@ namespace BannerlordAccess.Tests.Audio
             Press(sweep);
             Frame(sweep);
 
-            Assert.Equal(1, _outputAsked);
+            Assert.Equal(1, _output.Asked);
         }
 
         [Fact]
@@ -868,10 +850,10 @@ namespace BannerlordAccess.Tests.Audio
             Assert.False(sweep.IsRunning);
 
             // The next press asks again: the output may open this time.
-            _outputOpens = true;
+            _output.StillOpening = false;
             Press(sweep);
             Frame(sweep);
-            Assert.Equal(2, _outputAsked);
+            Assert.Equal(2, _output.Asked);
             Assert.Equal(new[] { -80 }, Heard);
         }
 
@@ -928,7 +910,7 @@ namespace BannerlordAccess.Tests.Audio
             SurroundSweep sweep = Create();
             Assert.False(bank.IsPrepared(CueSounds.PingName)); // nothing is made before a sweep is asked for
 
-            _outputOpens = false;
+            _output.StillOpening = true;
             PutThreeThings();
             Press(sweep);
 

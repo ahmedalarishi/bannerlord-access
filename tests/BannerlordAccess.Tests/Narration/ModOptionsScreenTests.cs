@@ -27,9 +27,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeModalHost _host = new FakeModalHost();
         private readonly FakeInputSource _input = new FakeInputSource();
         private readonly List<string> _previews = new List<string>();
-        private readonly List<System.Action<bool>> _outputWaiting = new List<System.Action<bool>>();
-        private bool _outputOpensLater;
-        private bool _outputOpens = true;
+        private readonly FakeSoundOutput _output = new FakeSoundOutput();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
         private readonly NarrationCoordinator _coordinator;
         private readonly NavigationHotkeys _keys;
@@ -53,18 +51,7 @@ namespace BannerlordAccess.Tests.Narration
                 _host,
                 shown => _coordinator.OnMovieLoaded("ModOptions", shown, () => true, () => shown.IsOpen),
                 hidden => _coordinator.OnMovieReleased(hidden),
-                whenEnded =>
-                {
-                    // The sound output: open already, or still opening (the tests end the opening themselves).
-                    if (_outputOpensLater)
-                    {
-                        _outputWaiting.Add(whenEnded);
-                    }
-                    else
-                    {
-                        whenEnded(_outputOpens);
-                    }
-                },
+                _output.EnsureOpen,
                 cue => _previews.Add(cue),
                 () => _refuseToOpen,
                 () => _coordinator.IsOnTop(_screen!));
@@ -499,7 +486,7 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>The screen open on the off course sound, one step to the right, with the sound output not there yet.</summary>
         private void ChooseASoundWhileTheOutputIsStillOpening()
         {
-            _outputOpensLater = true;
+            _output.StillOpening = true;
             Open();
             GoTo("Off course sound");
             Press(Key.Right);
@@ -515,10 +502,7 @@ namespace BannerlordAccess.Tests.Narration
             Press(Key.Left);
             Assert.Empty(_previews);
 
-            foreach (System.Action<bool> whenEnded in _outputWaiting)
-            {
-                whenEnded(true);
-            }
+            _output.Ends(opened: true);
 
             Assert.Equal(new[] { _store.Get(ModOptions.BeaconOffCourseSound) }, _previews);
         }
@@ -529,7 +513,8 @@ namespace BannerlordAccess.Tests.Narration
             ChooseASoundWhileTheOutputIsStillOpening();
 
             Press(Key.Escape);
-            _outputWaiting.Single()(true);
+            Assert.Single(_output.Waiting);
+            _output.Ends(opened: true);
 
             Assert.False(_screen.IsOpen);
             Assert.Empty(_previews);
@@ -538,7 +523,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void ASoundOutputThatDidNotOpenPlaysNothing_AndTheChoiceStillHolds()
         {
-            _outputOpens = false;
+            _output.Opens = false;
             Open();
             GoTo("Off course sound");
 
