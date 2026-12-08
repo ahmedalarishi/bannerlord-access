@@ -425,6 +425,27 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void WithoutKeys_WhileTheSoundOutputIsStillOpening_ItWaits_ThenPlaysAndCloses()
+        {
+            // The smoke start asks for the quiz before anything has opened the sound output.
+            _output.StillOpening = true;
+            HearingQuiz quiz = Create();
+
+            quiz.RunUnattended();
+            quiz.RunUnattended(); // asked for again meanwhile: nothing happens, and nothing is said
+            Assert.False(quiz.IsOpen);
+            Assert.Empty(_speech.Announced);
+            Assert.Equal(1, _output.Asked);
+
+            _output.Ends(opened: true);
+            Assert.True(quiz.IsOpen);
+            Run(quiz, 10.0);
+
+            Assert.False(quiz.IsOpen);
+            Assert.Contains(_logSink.Entries, entry => entry.Message == "Hearing quiz check played: right, then left.");
+        }
+
+        [Fact]
         public void EveryDirectionComesAsOftenAsTheRoundSays()
         {
             HearingQuiz quiz = Create(trialsPerDirection: HearingQuiz.DefaultTrialsPerDirection);

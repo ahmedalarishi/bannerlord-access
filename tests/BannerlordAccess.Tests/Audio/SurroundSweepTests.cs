@@ -826,6 +826,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Empty(_device.Played);
             Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
             Assert.False(sweep.IsRunning);
+            Assert.Contains(_logSink.Entries, entry => entry.Message == "Sweep without sounds: the sound output did not open.");
 
             // The next press asks again: the output may open this time.
             _output.StillOpening = false;
@@ -867,6 +868,7 @@ namespace BannerlordAccess.Tests.Audio
             Run(sweep, 0.2);
             Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
             Assert.False(sweep.IsRunning);
+            Assert.Contains(_logSink.Entries, entry => entry.Message == "Sweep without sounds: the sound output or the sweep's sounds were not ready in time.");
 
             // The output opening afterwards starts nothing: that key press was answered.
             TheOutputEnds(opened: true);
@@ -928,7 +930,9 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Empty(_device.Played);
             Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
-            Assert.Single(_logSink.Entries, entry => entry.Level == LogLevel.Error);
+            Assert.StartsWith(
+                "The sweep's sounds could not be made; a sweep answers in words alone." + Environment.NewLine,
+                _logSink.Entries.Single(entry => entry.Level == LogLevel.Error).Message);
         }
 
         [Fact]
@@ -944,6 +948,7 @@ namespace BannerlordAccess.Tests.Audio
             Run(sweep, 1);
 
             Assert.Equal(new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.GrowlName }, Enumerable.Range(0, 3).Select(_played.CueOf));
+            Assert.Contains(_logSink.Entries, entry => entry.Message == "Sweep sound for neutral: Tock.");
         }
 
         [Fact]
@@ -957,7 +962,8 @@ namespace BannerlordAccess.Tests.Audio
             Frame(sweep);
 
             Assert.Equal(CueSounds.PingName, _played.CueOf(0));
-            Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("Bell"));
+            Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Warning
+                && entry.Message == "'Bell' is no cue sound of the mod's; the sweep keeps Ping for things.");
         }
 
         [Fact]
@@ -972,6 +978,80 @@ namespace BannerlordAccess.Tests.Audio
             Press(sweep);
             Frame(sweep);
             Assert.Equal(CueSounds.TickName, _played.CueOf(3));
+        }
+
+        [Fact]
+        public void ANewlyChosenSoundIsMadeAwayFromTheGamesThread_AndTheNextSweepWaitsForIt()
+        {
+            var bank = new CueBank();
+            _cues = new CuePlayer(_device, bank);
+            var held = new List<Action>();
+            _runElsewhere = work => held.Add(work);
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            Press(sweep);
+            held.Single()();
+            Run(sweep, 2);
+            held.Clear();
+            Assert.Equal(3, _device.Played.Count);
+
+            sweep.UseSound(SweepKind.Thing, CueSounds.TickName);
+            Press(sweep);
+            Run(sweep, 0.5);
+
+            Assert.Equal(3, _device.Played.Count); // nothing with a sound that is not made yet
+            Assert.False(bank.IsPrepared(CueSounds.TickName));
+            Assert.Single(held);
+
+            held.Single()();
+            Frame(sweep);
+            Assert.Equal(CueSounds.TickName, _played.CueOf(3));
+        }
+
+        [Fact]
+        public void ChoosingASoundBeforeAnySweepIsAskedFor_MakesNothingAndOpensNothing()
+        {
+            // As the settings do when the game starts. Nothing is loaded until the player asks for sound.
+            var bank = new CueBank();
+            _cues = new CuePlayer(_device, bank);
+            var held = new List<Action>();
+            _runElsewhere = work => held.Add(work);
+            SurroundSweep sweep = Create();
+
+            sweep.UseSound(SweepKind.Thing, CueSounds.TickName);
+
+            Assert.Empty(held);
+            Assert.Equal(0, _output.Asked);
+        }
+
+        [Fact]
+        public void ASoundChosenWhileASweepWaitsForTheOutput_IsMadeBeforeTheSweepBegins()
+        {
+            var bank = new CueBank();
+            _cues = new CuePlayer(_device, bank);
+            SurroundSweep sweep = AskedBeforeTheOutputIsOpen();
+            Frame(sweep);
+
+            sweep.UseSound(SweepKind.Thing, CueSounds.TickName);
+            Assert.False(bank.IsPrepared(CueSounds.TickName));
+            Frame(sweep);
+
+            Assert.True(bank.IsPrepared(CueSounds.TickName));
+            TheOutputEnds(opened: true);
+            Frame(sweep);
+            Assert.Equal(CueSounds.TickName, _played.CueOf(0));
+        }
+
+        [Fact]
+        public void OnceTheOutputIsOpen_ALaterSweepDoesNotAskForItAgain()
+        {
+            SurroundSweep sweep = Playing();
+            Run(sweep, 2);
+
+            Press(sweep);
+            Frame(sweep);
+
+            Assert.Equal(1, _output.Asked);
         }
 
         // ---- the log -------------------------------------------------------------------------------

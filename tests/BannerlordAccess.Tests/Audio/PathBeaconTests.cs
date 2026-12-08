@@ -297,6 +297,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal("Ping 0", Heard.First());
             Assert.Contains("Tock 60", Heard);
             Assert.Equal("Tick 170", Heard.Last());
+            Assert.Contains(_logSink.Entries, entry => entry.Message == "Path beacon sounds: Ping on course, Tock off course, Tick behind.");
         }
 
         [Fact]
@@ -309,8 +310,15 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Equal("Tick 0", Heard.First()); // on course stays what it was
             Assert.Contains("Ping 60", Heard);     // the name that is a cue sound is taken up
-            Assert.Equal(2, _logSink.Entries.Count(entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Warning
-                && entry.Message.Contains("is no cue sound")));
+            Assert.Equal(
+                new[]
+                {
+                    "'Gong' is no cue sound of the mod's; the path beacon keeps Tick for on course.",
+                    "'' is no cue sound of the mod's; the path beacon keeps Tock for behind.",
+                },
+                _logSink.Entries
+                    .Where(entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Warning)
+                    .Select(entry => entry.Message));
         }
 
         [Fact]
@@ -966,7 +974,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Empty(_device.Played);
             Assert.Contains(_logSink.Entries, entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Error
-                && entry.Message.Contains("The path beacon's sounds could not be made"));
+                && entry.Message.StartsWith("The path beacon's sounds could not be made; it stays silent." + Environment.NewLine, StringComparison.Ordinal));
         }
 
         [Fact]
@@ -982,6 +990,24 @@ namespace BannerlordAccess.Tests.Audio
             beacon.Toggle(tracking: true);
 
             Assert.True(_cues.Bank.IsPrepared(PathBeacon.OffCourseCue));
+            Frame(beacon);
+            Assert.Single(_device.Played);
+        }
+
+        [Fact]
+        public void SwitchedOnFromTheOptionsWithTheOutputOpen_TheSoundsAreMadeToo()
+        {
+            // The output opened for a beacon that had been switched off meanwhile, so nothing was made then.
+            _cues = new CuePlayer(_device, new CueBank());
+            PathBeacon beacon = SwitchedOn(outputOpens: false);
+            beacon.Toggle(tracking: true);
+            TheOutputOpens();
+            Assert.False(_cues.Bank.IsPrepared(PathBeacon.OffCourseCue));
+
+            beacon.SetOn(true);
+
+            Assert.True(_cues.Bank.IsPrepared(PathBeacon.OffCourseCue));
+            Assert.Equal(1, _output.Asked);
             Frame(beacon);
             Assert.Single(_device.Played);
         }
