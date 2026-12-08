@@ -17,7 +17,8 @@ namespace BannerlordAccess.Abstractions
             int refreshHz,
             int openMilliseconds,
             IReadOnlyList<string>? notes = null,
-            IReadOnlyList<string>? warnings = null)
+            IReadOnlyList<string>? warnings = null,
+            string? openSteps = null)
         {
             DeviceName = deviceName;
             LibraryVersion = libraryVersion;
@@ -25,6 +26,7 @@ namespace BannerlordAccess.Abstractions
             SampleRate = sampleRate;
             RefreshHz = refreshHz;
             OpenMilliseconds = openMilliseconds;
+            OpenSteps = openSteps;
             Notes = notes ?? new string[0];
             Warnings = warnings ?? new string[0];
         }
@@ -46,6 +48,12 @@ namespace BannerlordAccess.Abstractions
         /// <summary>How long opening took. It runs on the calling thread.</summary>
         public int OpenMilliseconds { get; }
 
+        /// <summary>
+        /// What each step of the opening took, in the log's words, or null where the device
+        /// does not tell them apart. The whole time alone names no cause.
+        /// </summary>
+        public string? OpenSteps { get; }
+
         /// <summary>Whatever else is worth knowing: the ear data in use, settings found on this machine.</summary>
         public IReadOnlyList<string> Notes { get; }
 
@@ -60,6 +68,11 @@ namespace BannerlordAccess.Abstractions
         {
             string line = $"device '{DeviceName}', library '{LibraryVersion}', {Rendering}, {SampleRate} Hz, "
                 + $"{RefreshHz} mixing blocks a second, opened in {OpenMilliseconds} ms";
+            if (!string.IsNullOrEmpty(OpenSteps))
+            {
+                line += " (" + OpenSteps + ")";
+            }
+
             if (Notes.Count > 0)
             {
                 line += "; " + string.Join("; ", Notes);

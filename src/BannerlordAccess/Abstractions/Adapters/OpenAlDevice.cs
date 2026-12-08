@@ -158,7 +158,9 @@ namespace BannerlordAccess.Abstractions.Adapters
         {
             lock (_gate)
             {
+                // What each step took goes into the report: the whole time names no cause.
                 var watch = Stopwatch.StartNew();
+                var steps = new StepTimes();
                 if (_context != IntPtr.Zero && _report != null)
                 {
                     failure = null;
@@ -173,13 +175,18 @@ namespace BannerlordAccess.Abstractions.Adapters
                     return null;
                 }
 
+                steps.Done("finding the library", watch.ElapsedMilliseconds);
+
                 // One opening at a time in the whole process, from here to the report: the
                 // stretch of the library's log written meanwhile is then this device's.
                 lock (LibraryGate)
                 {
+                    steps.Done("waiting for another opening", watch.ElapsedMilliseconds);
+
                     // Before the library is in the process at all: it reads its settings
                     // at its first use and never again.
                     PrepareLibraryOnce();
+                    steps.Done("on the library's files", watch.ElapsedMilliseconds);
 
                     if (TolkNative.LoadLibraryW(path) == IntPtr.Zero)
                     {
@@ -188,6 +195,8 @@ namespace BannerlordAccess.Abstractions.Adapters
                         failure = $"Windows could not load the sound library, error {error}. An antivirus may be holding the file";
                         return null;
                     }
+
+                    steps.Done("loading the library", watch.ElapsedMilliseconds);
 
                     try
                     {
@@ -199,7 +208,15 @@ namespace BannerlordAccess.Abstractions.Adapters
                             return null;
                         }
 
-                        _context = alcCreateContext(_device, ContextAttributes(AsksBinaural ? FindEarData(WantedEarData) : -1));
+                        steps.Done("opening the device", watch.ElapsedMilliseconds);
+
+                        // A step of its own, apart from the context: the library's log shows
+                        // it looking through its folders for ear data between the two.
+                        int earData = AsksBinaural ? FindEarData(WantedEarData) : -1;
+                        steps.Done("finding the ear data", watch.ElapsedMilliseconds);
+
+                        _context = alcCreateContext(_device, ContextAttributes(earData));
+                        steps.Done("making the context", watch.ElapsedMilliseconds);
                         if (_context == IntPtr.Zero)
                         {
                             int error = alcGetError(_device);
@@ -222,7 +239,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                         }
 
                         failure = null;
-                        _report = ReadReport((int)watch.ElapsedMilliseconds);
+                        _report = ReadReport((int)watch.ElapsedMilliseconds, steps.Describe());
                         _open = true;
                         return _report;
                     }
@@ -563,7 +580,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>What the open device says about itself. The lock is held; sets and clears the thread's context itself.</summary>
-        private AudioDeviceReport ReadReport(int openMilliseconds)
+        private AudioDeviceReport ReadReport(int openMilliseconds, string openSteps)
         {
             alcSetThreadContext(_context);
             try
@@ -603,7 +620,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 string rendering = binaural
                     ? (ownEarData ? "binaural with the mod's own head model" : "binaural")
                     : _intoMemory && _layout == RenderLayout.AllDirections ? "all directions" : RenderingWord(mode);
-                return new AudioDeviceReport(deviceName, version, rendering, rate, refresh, openMilliseconds, notes, warnings);
+                return new AudioDeviceReport(deviceName, version, rendering, rate, refresh, openMilliseconds, notes, warnings, openSteps);
             }
             finally
             {
