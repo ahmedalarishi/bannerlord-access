@@ -137,7 +137,7 @@ Good to know:
 - Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
 - The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered.
 - Home: jump straight to that text line from anywhere in the list and hear it again. End: jump to the last item.
-- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, and the advanced options of the campaign start screen. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops: ..."), each team of a tournament, each formation of the deployment screen, each notable in the recruitment list, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
+- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, and the advanced options of the campaign start screen. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable in the recruitment list, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes).
@@ -152,7 +152,8 @@ Good to know:
   This is the sighted "click the name" affordance made into a key.
 - Ctrl plus Space, or U: the screen's alternate action on the focused item, where
   one exists. It equips or unequips on the inventory, upgrades or recruits on the
-  party screen, and adds hero troops or removes a captain on the deployment
+  party screen, locks a weapon on the smithy's Smelt tab, and adds hero troops or
+  removes a captain on the deployment
   screen. Use Ctrl plus Space on the deployment screen: inside missions U is the
   game's fleet key, and the game answers it with "Can't access fleet menu right
   now!".
@@ -171,7 +172,7 @@ Persuasion: when you try to persuade someone, each argument reads with the same 
 
 ## Typing text
 
-Text dialogs (your family name after the hideout, save names) echo your typing: each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters, digits, and punctuation speak by name. If the game rejects the current text, the reason is spoken once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
+Text dialogs (your family name after the hideout, save names) echo your typing: each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters, digits, and punctuation speak by name. If the game rejects the current text, you hear why right behind the letter, once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
 
 ## Saved games
 
@@ -651,6 +652,141 @@ thing is offered; those read as disabled.
 Enter proposes the deal (the other side accepts or refuses, and the outcome is
 read), and Escape calls the whole thing off. The game's own reset of the table has
 no key on the keyboard: Space takes each thing back off the table.
+
+## The smithy
+
+Every town has one: choose "Enter smithy" on the town menu. Where a blacksmith stands in
+the town center by day, you can also tell them "I want to use your forge." Going in is
+free, and time stands still inside. You can forge weapons of your own design, forge what
+people have ordered, smelt weapons down for their metal, and refine materials.
+
+It opens on the Forge tab: "Smithy. Forge tab, 2 of 3. One Handed Sword", then the keys.
+
+- Tab and Shift plus Tab switch between the three tabs, Smelt, Forge and Refine. Left
+  and Right on the top row do the same, and so do the game's own Q and E. Those two also
+  turn the tab under an open window; you hear the new tab once the window is closed.
+- Up and Down browse, and H jumps from one part of the tab to the next.
+- Space or Enter acts on the row you are on, and on nothing else.
+- Shift plus Enter presses the tab's big button from any row: it forges, smelts or
+  refines at once.
+- The big button is also the last row of each tab, so End goes to it.
+- F1 on the Forge tab reads all the weapon's numbers in one line, and what it takes of
+  your materials: "Crude Iron 12 (-2)". Your place in the list stays where it was.
+- Period reads what the mouse would show over a row: a piece's own numbers, the weapon
+  you would smelt, the smith's stamina in figures.
+- Escape closes a window, and after that it leaves the smithy.
+
+**Forging, smelting and refining cannot be taken back, and the game does not ask first.**
+Only the big button does them. Everything else on these tabs only chooses, and costs
+nothing. For a sighted player plain Enter is that button; in the smithy the mod keeps it
+from the game, so that Enter on a row cannot forge by accident.
+
+### The smith, stamina and materials
+
+On every tab, after the tab's own rows, come the smith and the nine materials.
+
+- "Smith: Ira, stamina 100%, skill 120". Space opens the list of the heroes in your
+  party, you among them, each with their stamina, skill and smithing perks. Space on
+  one puts them to work.
+- "Crude Iron: 12 (-2)" is what you have, and in brackets what the big button would do
+  to it.
+
+Each smith has stamina of their own. Forging, smelting and refining each cost some, and
+none of them works with 10 points or less; Period on the Smith row reads the points.
+Stamina comes back hour by hour, and only while the smith is in a settlement: wait
+there, or choose another smith.
+
+To begin with, buy hardwood and refine it into charcoal, which smelting needs. Then
+smelt the weapons you looted: that gives you metal, and now and then it unlocks a new
+piece: "New Smithing Part Unlocked: Sickle Blade for One Handed Axe." Forging does too.
+
+### Forging a weapon of your own
+
+The rows of the Forge tab, from top to bottom:
+
+- "Orders (6)" and "Free Build, selected": whose weapon you make. See "Orders" below.
+- "One Handed Sword, Choose What to Craft": the weapon type. Space opens the list of
+  types, each with the number of parts you have unlocked for it.
+- "Show only unlocked pieces: off" and "Tier: All": two filters for the pieces. Space
+  switches the first, Left and Right the second.
+- The pieces, such as "Blade: Simple Warsword Blade, tier 1". Left and Right put the next
+  piece on at once, and you hear what that did to the weapon: "Tournament Flat Blade,
+  tier 1. Weight 1.15, minus 0.10. Weapon Reach 91, minus 10. Swing Speed 100, plus 6."
+- Under each piece its size, as in "Blade size: 100 percent". Left and Right change it by
+  one percent, between 90 and 110. With Shift they go straight to the end.
+- What the pieces make together: its marks, such as "One Handed"; the ways it can be
+  used, where Space on one reads the numbers of that use; then each number on a row.
+- "Difficulty: 50" and "Smithing: 35", your smith's skill. A weapon that is harder than
+  the skill may come out worse. Period reads the game's own words on it.
+- Randomize, Crafting History, Undo and Redo. The history lists what you forged before,
+  the newest first; Space on a design puts its pieces back on.
+
+"locked" after a piece means you have not unlocked it. You can still try it on and hear
+its numbers, but the weapon cannot be forged with it. "new" marks a piece that was just
+unlocked, and "new pieces" a row or a weapon type that has some. Two pieces of the same
+name and tier are told apart by their length.
+
+Then go to the last row and press Space, or press Shift plus Enter anywhere. While the
+button is off, its row says why: "Forge, disabled: You don't have all required
+materials!" You hear the same when the tab comes up, when you take another weapon type or
+an order, and right behind a piece that switches the button off or on.
+
+### The finished weapon
+
+A window shows what came out: "Weapon Crafted! Balanced Crafted One Handed Sword. Thrust
+Speed 94, plus 1. Swing Cut Damage 53, plus 3." The numbers you hear are the ones that
+the weapon's quality changed, up or down. All of them are rows there, and F1 reads them
+in one go. H jumps over them to the name, or with an order to the client's verdict.
+
+Space on the "Name:" row lets you type another name, in the game's usual text dialog,
+which begins empty. Enter or Escape finishes, from any row. The weapon is in your
+inventory by then. Back on the tab you hear what is on the anvil now, and how much stamina
+is left: "Now: One Handed Sword, stamina 78%". If you forged from the last row, you now
+stand on that weapon type's row, so that one Enter too many does not forge again.
+
+### Orders
+
+Space on "Orders (6)" takes the first order that your smith can do, as the button does on
+the screen, and reads its whole weapon. The row below "Free Build" is then the order:
+"Dagger, for Ector, price 310". Space on it opens the list of all orders.
+
+In that list an order reads what the client wants of the weapon, its difficulty and its
+price: "Dagger, for Ector, Weapon Reach: 42, Swing Speed: 121, Difficulty: 50, price 310".
+"hard for this smith" means that the difficulty is above the smith's skill. "part of your
+quest" marks an order that a quest of yours is about.
+
+While you work on an order, each number that the client cares about says what is wanted:
+"Swing Speed: 94 of 100, not met". Space on "Free Build" leaves the order, which stays in
+the town, and goes back to a weapon of your own. That one always begins as a dagger.
+
+When it is forged, the window opens with the client's verdict and the price they pay.
+Enter or Escape then hands the weapon over; it is not yours to keep. A client who is
+displeased pays half at the most, and the order is gone either way. The game then puts the
+next order on the anvil by itself, and you hear which: "Now: Javelin, for Ector, price
+890, stamina 78%".
+
+### Smelting
+
+Each row is a weapon from your inventory with what you get for it: "Rusty Falchion, you
+have 2, Yield: 1 Crude Iron, 5 Wrought Iron".
+
+- Space only chooses a weapon: "Rusty Falchion, selected". The last row then reads
+  "Smelt: Rusty Falchion, you have 2", and smelts one of them: "Rusty Falchion smelted, 1
+  left. Charcoal 8, stamina 60%".
+- The choice stays on that weapon until the last one is gone. After that nothing is
+  chosen, so another press cannot destroy a weapon you did not pick. Nor is anything
+  chosen when you come back to the tab and it has that weapon in two qualities.
+- Ctrl plus Space, or U, locks a weapon or unlocks it, the same lock as in your
+  inventory. The game asks before it smelts a locked one.
+- "Sort" at the top: Left and Right sort by type, name or yield, and Space turns the
+  order round.
+
+### Refining
+
+Each row is a recipe, what it makes before what it takes: "1 Charcoal from 2 Hardwood".
+Space chooses it, and the last row refines: "Refined. Charcoal 1, Hardwood 3, stamina
+94%". A recipe you cannot pay for says what is missing: "disabled: not enough Wrought
+Iron, you have 1". A smith with the right perks has more recipes.
 
 ## Board games in taverns
 
@@ -1423,6 +1559,9 @@ If the game seems to hang at its start, before any speech: after it was closed b
 - More rows for the mod's options screen: the path beacon's own volume, how wide "on
   course" is, and a balance between the two ears.
 - On the campaign start screen, typing a world seed (it can be randomized with Space).
+- On a town's menu, the quest marker beside an option, such as "Enter smithy" while a
+  quest's order waits there. In the smithy, the two buttons that only turn the picture
+  of the weapon.
 
 ## Every key, by where you are
 
@@ -1448,6 +1587,14 @@ A short reference. Each key is described in full in the section that deals with 
 - Slash: moves between a screen's panels. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
 - 1 to 9: choose that answer in a conversation.
 - Escape: the game's own "back" or "cancel".
+
+### In the smithy
+
+- Tab and Shift plus Tab, or the game's Q and E: the Smelt, Forge and Refine tabs.
+- Space or Enter: the row you are on. In the window with the finished weapon, Enter or Escape is Done.
+- Shift plus Enter: forges, smelts or refines at once, from any row.
+- Left and Right: the next piece, or its size by one percent. With Shift: the size to its end.
+- F1: all the weapon's numbers. Period: what the mouse would show over the row.
 
 ### On the campaign map
 
