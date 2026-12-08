@@ -32,6 +32,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Steam first; single player only. [2026-07-15]
 - NVDA is the screen reader tested with; a Windows voice is the fallback. [2026-07-15]
 - The source lives outside the game's folder, which only receives builds. [2026-07-15]
+- The mod's log lies in the user's local app data folder, under `BannerlordAccess\Logs`, and in the game's folder only where that one cannot be used. It is written line by line on the thread that logs, so a crash of the game eats no line. What the mod writes for the sound library stays in the game's folder. [124]
 - The folder above the repository may move, and the repository's own folder is named like the repository, `bannerlord-access`. The owner does the move, never a fresh clone. [113]
 - The project's license is MIT, with the owner's name alone on its copyright line. [104, 106]
 - The System Access library is not carried. [104]
@@ -131,6 +132,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 
 ## Measured or tried, and decided against
 
+- No thread of its own for the log, for now. One line of the log held the game's thread for 214 ms. A probe on a slow drive took 177 ms for one line with nothing else going on, and 3.7 s for a line that met a write-out the probe had forced; on a fast drive, no line took 3 ms. Three other accessibility mods were read: none has such a thread, and two keep their log in the user's profile. So the log moved, and a session's last line counts the lines that kept the game's thread. A thread waits for that count. [124]
 - No reflection cache. A read costs about half a microsecond and an idle frame makes less than one. The cost of a key press on a long list is the row list being rebuilt, not the lookup. [113]
 - No test groups that skip tests. The suite is made fast instead. [113]
 - No file inventory kept by hand. Each source file says what it is in the comment above the type it is named after, and `tools/dev/list-files.py` lists a folder from those comments. [113]

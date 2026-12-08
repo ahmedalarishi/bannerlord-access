@@ -7,7 +7,9 @@ description: Handle the owner's notes after they played with the mod. Read the s
 
 ## First, before anything starts the game
 
-Copy the two logs into the session's scratch folder, never into the repository: they carry the times of play. They are in the game's folder under `Modules\BannerlordAccess\Logs`: `BannerlordAccess.log` and `BannerlordAccess.prev.log`. The game's folder is named in PowerShell by `. tools\Find-Bannerlord.ps1; Find-BannerlordFolder`. Started by itself, `tools/Find-Bannerlord.ps1` prints nothing. The mod keeps two sessions, and a check start is a session.
+Copy the two logs into the session's scratch folder, never into the repository: they carry the times of play. They are `BannerlordAccess.log` and `BannerlordAccess.prev.log`, in the user's local app data folder under `BannerlordAccess\Logs`. PowerShell names that folder with `[Environment]::GetFolderPath('LocalApplicationData')`. The mod keeps two sessions, and a check start is a session.
+
+A log from before round 124 lies in the game's folder under `Modules\BannerlordAccess\Logs`, and so does the log of a session that could not use the first place; it warns of that. The sound library's own log, `OpenALSoft.log`, is always in the game's folder. The game's folder is named in PowerShell by `. tools\Find-Bannerlord.ps1; Find-BannerlordFolder`. Started by itself, `tools/Find-Bannerlord.ps1` prints nothing.
 
 ## Then
 
@@ -59,12 +61,14 @@ In a scene:
 
 How fast:
 
-- `Slow key press: <keys> <place> took <milliseconds> ms. Of that: ...`: the mod's work in the frame a key went down took more than 8 milliseconds. Written the first time for a key and a place, and again only when it is slower than ever there. What follows says how much went into waiting for the log, writing it and speech calls, and how many garbage collections fell into it. The rest is the key's own work.
-- `Slow log write: ...` and `Slow speech call: ...`: one such call over 8 milliseconds, also outside key presses, by the same rule.
+- `Slow key press: <keys> <place> took <milliseconds> ms. Of that: ...`: the mod's work in the frame a key went down took more than 8 milliseconds. Written the first time for a key and a place, and again only when it is slower than ever there. What follows says how much went into waiting for the log, making its lines, writing them and speech calls, and how many garbage collections fell into it. The rest is the key's own work.
+- `Slow log line: <n> ms waiting for the log, <n> ms making the line, <n> ms writing it, on <thread>. ...`: one part of one line took more than 8 milliseconds, also outside key presses, by the same rule. Only a line "on the game's thread" kept the game waiting. Time that passed before the write began is not the drive's.
+- `Slow speech call: ...`: one call to the screen reader over 8 milliseconds, by the same rule.
+- `Log lines this session: <n>. On the game's thread, lines over 1 ms: ..., of them over 8 ms: ..., over 50 ms: ..., over 200 ms: .... The slowest took <n> ms.`: the log's last line, after "Bannerlord Access unloaded." It decides whether the log needs a thread of its own. A log that ends without it was cut off.
 
 Sound:
 
-- `Sound output: device ..., library ..., <rendering>, ... opened in <n> ms`: what the device is and how it renders.
+- `Sound output: device ..., library ..., <rendering>, ... opened in <n> ms (<what each step took>)`: what the device is, how it renders, and where the time of its opening went. The library's files are written into the game's folder and the library is loaded from there; the device and its context are Windows' sound.
 - `Path beacon: <state>, the path <where>, <meters> m.`: written when the beacon changes what it sounds, never at every sound.
 - `Path beacon course reads in the last minute or less: ...`: what reading the course cost.
 - `Path beacon sounds: <cue> on course, <cue> off course, <cue> behind.`

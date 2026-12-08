@@ -50,7 +50,8 @@ for through the library's own interface: in a try such a file's
 
 The library reads the file named by the environment variable `ALSOFT_CONF` last, and a
 later file wins, key by key. So at each start the mod writes its own settings file,
-`BannerlordAccess.OpenALSoft.ini`, into its `Logs` folder and names it to the library.
+`BannerlordAccess.OpenALSoft.ini`, into the `Logs` folder of its module folder in the game
+and names it to the library.
 It pins what the mod's sound depends on and such a file could change:
 
 - `hrtf-mode = full`: each sound gets the ear filters of its own direction.

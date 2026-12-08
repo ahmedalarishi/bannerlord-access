@@ -417,12 +417,18 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
 
 ## Logs and troubleshooting
 
-Everything logs to `<game>\Modules\BannerlordAccess\Logs\BannerlordAccess.log`, a fresh file
-per session; the previous session is kept as `BannerlordAccess.prev.log`. Its first lines name
+Everything logs to `BannerlordAccess\Logs\BannerlordAccess.log` in the user's local app data
+folder, which Windows names `%LOCALAPPDATA%`: a fresh file per session; the previous session
+is kept as `BannerlordAccess.prev.log`. Where that folder cannot be used, the log lies in
+`<game>\Modules\BannerlordAccess\Logs` and warns of it. The log is written line by line on
+the thread that logs, so it does not lie in the game's folder, which can be on a slow drive;
+`docs/DECISIONS.md` has the measurement. What the mod writes for the sound library stays in
+the game's folder, in that `Logs` folder. The log's first lines name
 the build ("Build:", with the version, the commit and when the library was built) and the
 runtime the game runs the mod on ("Runtime:"). Speech
 initialization, Harmony patching, every screen attaching and detaching, every spoken line and
-every failure are recorded. Silence at the menu: read the log. No log file at all: the module
+every failure are recorded. A session that ended in the usual way closes its log with a count
+of the lines that kept the game's thread waiting. Silence at the menu: read the log. No log file at all: the module
 did not load (check the Harmony subscription and the run script's warnings). If the game's
 own settings or saves fail to write, check the antivirus first: it can block
 the game's own programs, `Bannerlord.exe` and `Watchdog.exe`.

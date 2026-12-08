@@ -1531,7 +1531,9 @@ headphones, and switch NumLock on.
 
 ## Troubleshooting
 
-Everything the mod does is logged to `Modules\BannerlordAccess\Logs\BannerlordAccess.log` inside the game folder, one fresh file per session. Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
+Everything the mod does is logged to the file `BannerlordAccess.log`, one fresh file per session. The session before it is kept beside it as `BannerlordAccess.prev.log`. Both are in your local app data folder, under `BannerlordAccess\Logs`: press Windows plus R, type `%LOCALAPPDATA%\BannerlordAccess\Logs`, and press Enter. Where the mod cannot use that folder, the log is inside the game folder instead, under `Modules\BannerlordAccess\Logs`.
+
+Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
 
 If the game seems to hang at its start, before any speech: after it was closed by force or shut down unexpectedly, the game first asks "Game shut down unexpectedly on previous session. Would you like to enable safe mode?" and loads nothing until it has an answer. The question is a standard Windows dialog named "Safe Mode", with the buttons Yes and No. Bring it to the front with Alt plus Tab if it is not there. For a normal start, choose No: the arrow keys move between the two buttons, and Enter presses the one you are on.
 
