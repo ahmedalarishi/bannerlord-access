@@ -32,6 +32,21 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **T4.** A village's settlement panel. Expect its name, then "Militia", then "Hearth" with its number. [117]
 - **T5.** On the panel, Space on a lord's party. Expect its name and lines, then its first action, as in "Derthert's Party. Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". Up reads the lines again; a greyed-out Talk to Party Leader says the game's reason. Leave the popup once by an action, once by Slash and once by Escape. Log: each ends in "Portrait popup closed, open balance 0.", never in "Clearing a stuck portrait time lock". [118]
 
+## In the smithy
+
+All of it is new. The manual's section "The smithy" describes it.
+
+- **W1.** Town menu, "Enter smithy". Expect: "Smithy. Forge tab, 2 of 3. One Handed Sword", then the keys. Switch tabs with Tab, with Q and E, and with Left and Right on the top row. Expect each tab once, as in "Smelt tab, 1 of 3. Select an item to smelt". [122]
+- **W2.** On the Forge tab, Enter on a blade and on a number. Expect "Left and Right change the piece." and "No action here.", and that nothing is forged. [122]
+- **W3.** Left and Right on the Blade row, then on its size, also held down. Expect the piece, then each number that changed with its difference. To tell me: is that line too long, and does a held key lag. [122]
+- **W4.** On the Blade row, F1 and then Period. Expect all the weapon's numbers in one line with the materials it takes, then the blade's own. [122]
+- **W5.** Forge once with Space on the last row and once with Shift plus Enter. Expect the hammer, then "Weapon Crafted!" with the weapon and what its quality changed. Enter: "Now: One Handed Sword, stamina 78%". Where it was forged from the last row, a second Enter opens the weapon types and forges nothing. [122]
+- **W10.** In the window with the finished weapon: H, Space on the "Name:" row, two letters, then the rest of a name, Enter. Expect an empty field, the game's reason after the first letter, then "Name: " and the new name, with the window still open. Log: "The key that opened the text field typed into it; that is taken out." [122]
+- **W6.** Smelt tab: Space on a weapon, End, Space. Expect "Rusty Falchion, selected", "Smelt: Rusty Falchion, you have 2", "Rusty Falchion smelted, 1 left. Charcoal 8, stamina 60%". After the last one of a kind the row says "No item selected". U locks a weapon, and the game then asks before it smelts it. [122]
+- **W7.** Refine tab: Space on "1 Charcoal from 2 Hardwood", then Shift plus Enter. Expect "Refined." with what you have now. [122]
+- **W8.** Space on "Orders" takes one and reads its weapon; Space on the order's row lists them all. Forge it and hand it over. Expect the client's verdict and the price, then "Now:" with the next work. [122]
+- **W9.** With a companion in the party, Space on the Smith row and choose them. Expect their stamina and skill. [122]
+
 ## Walking in a scene
 
 - **S3.** On the options screen, under Scenes, set "Arrow turn, one press" to 30 degrees and "Arrow turn, held" to 120. Turn with Left and Right. [111]

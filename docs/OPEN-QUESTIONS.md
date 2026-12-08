@@ -29,7 +29,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 ## Keys
 
-- **Q56.** Enter on the settlement panel and the encounter panel acts on the row, and the game opens its event log with it. The owner deferred the choice: for now the mod does not overrule the game's own keys, and once the mod is more complete that rule may change where it fits. Space does the panels' actions alone. [119]
+- **Q56.** Enter on the settlement panel and the encounter panel acts on the row, and the game opens its event log with it. Space does the panels' actions alone. The owner's word: leave it for now. The mod may take over a key of the game by now where that fits, as it does in the smithy. [119, 122]
 
 ## Sound
 
@@ -41,4 +41,5 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 - **Q20.** Names in a text: Ctrl plus Period would open a short list of the links in that text. Proposed details: the list is called "Links"; each row reads the name and its kind; Enter opens the page; a text with one link opens it at once. [98]
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
+- **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]

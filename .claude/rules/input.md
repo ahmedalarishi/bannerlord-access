@@ -15,12 +15,13 @@ paths:
 
 ## How keys behave here
 
-- The mod reads keys raw, whoever has the keyboard, and never consumes one. A key the game also reads acts twice.
+- The mod reads keys raw, whoever has the keyboard, and consumes none. A key the game also reads acts twice.
+- One exception, by the owner's word: in the smithy a patch keeps the game's Enter from forging (`Hooks/HarmonyPatches/SmithyEnterPatch.cs`). Such a patch answers the game's own method; it never touches the key. Each further case is put to the owner.
 - The game's hotkeys take no notice of Shift, Ctrl or Alt. "Shift plus a key of the game" is not a free key.
 - The game reads some keys when they come up. A key of the mod that gives the keyboard back to the game acts at key-up, on what it went down on, or its release lands in the game.
 - A key that is also a typed letter does nothing at all where it has no meaning, speech included. H is the heading key and the letter h of every name field.
-- Typing survives through real focus on the game's own text field, taken one tick after the key that opens it, so that key does not type itself.
-- Silence after a key means the game refused it. The mod cannot swallow a key.
+- Typing survives through real focus on the game's own text field, taken one tick after the key that opens it, so that key does not type itself. A dialog of the game takes the keyboard while it loads; there the key's letter is taken out a frame later (`NarrationCoordinator.FinishTextEcho`).
+- Silence after a key means the game refused it.
 
 ## Tests first
 

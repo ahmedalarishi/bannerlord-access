@@ -10,7 +10,7 @@ Each fact names the game version it was read on, from the decompiled code. After
 
 - **The game's hotkeys ignore modifiers.** A game key fires on its base key whether Shift, Ctrl or Alt is held or not. So "Shift plus a game key" is not a free key. [1.5.7]
 - **The game reads some keys when they come up, not when they go down.** Enter is one: the confirm key of panels and the event log's key. A mod action at key-down that closes a screen hands the key's release to whatever has the keyboard next. A mod key that gives the keyboard back to the game acts at key-up. [1.5.7]
-- **One layer has the keyboard in a frame.** The mod reads keys raw, whoever has the keyboard, and never consumes one. Silence after a key means the game refused it. [1.5.7]
+- **One layer has the keyboard in a frame.** The mod reads keys raw, whoever has the keyboard, and consumes none. The one exception is the smithy's Enter, which a patch keeps from the game. Silence after a key means the game refused it. [1.5.7]
 - **A focused text field silences the game's hotkeys** on that screen. Real focus on the field is how typing survives there. [1.4.8]
 - **The numpad belongs to NVDA while NumLock is off.** [observed]
 
@@ -56,6 +56,7 @@ Each fact names the game version it was read on, from the decompiled code. After
 - The save screen: Enter loads or overwrites the selected save; Delete deletes it. [1.4.8]
 - The trade screen: Enter keeps what was traded, Escape reverts it. [1.4.8]
 - The deployment screen: its confirm and auto-deploy hotkeys work with a gamepad only. [1.4.8]
+- The smithy: Enter presses the tab's big button whatever the player reads, on the key's release. It forges, smelts or refines at once; in a popup it confirms. The mod's patch keeps that Enter from the game. Q and E switch the tab, also under an open popup. Escape closes the popup in front, then leaves; in the finished weapon's window it means Done. Ctrl plus C and Ctrl plus V copy a design and paste one. F1 is free there. [1.5.7]
 - A board game: Escape forfeits. [1.4.8]
 - The game's Reset, which drops pending changes on the character sheet, barter and army management, is a gamepad button only. R is bound to the game's Randomize, which those screens do not read. [1.5.7]
 - Free of the game on panels, read from its code: Home, End, Slash, Period, U (outside missions), H. [1.5.7]

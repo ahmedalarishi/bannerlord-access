@@ -60,6 +60,8 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The options screen is on Ctrl plus F11, the sound check on F11. [111]
 - The hearing quiz is on Ctrl plus Shift plus F11, the owner's choice; Shift plus F11, its key since round 111, does nothing. [120]
 - In a scene, Slash sweeps everything around the player and Shift plus Slash only the enemies. The owner's choice for now; it may change later. [121]
+- The mod is stable enough now to take over one of the game's own keys where that fits. Each case is still put to the owner. [122]
+- In the smithy, Enter does what Space does, on the focused row only, and the game's own Enter no longer forges. Shift plus Enter is the instant forge, the owner's own addition. In the window with the finished weapon Enter stays Done. [122]
 
 ## Wording and what is spoken
 
@@ -91,6 +93,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Change Clothing says "selected" while the figure is dressed, as its toggle shows. [118]
 - How to Play: each page of the rules is a row of its own under it, read with Up and Down, its title and number first. Right and Left no longer turn the page. The owner's verdict after trying the arrows at the board. [119]
 - Army management in a siege: the army's cards leave out a party's cost and "in the army", as the screen hides them. [118]
+- The smithy: after a change, each number that changed is said with its difference. The smelting list says a weapon's quality word, as in "Rusty Falchion", though the screen leaves it out. [122]
 
 ## Design
 
@@ -104,6 +107,9 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Space on a party in the settlement panel opens its popup, which reads the party's description, food, speed and view distance, then its actions as rows; Space on one takes it. The party's row stays as its portrait shows it. [118]
 - The party's popup closes on Left, back to the party's row, and on its last row, Close, for its X button. Every other way out closes it too, since the game holds time still while it is open. [118]
 - The party's popup opens by reading its name and its lines, then stands on its first action; a party without actions stops on its last line. [118]
+- The smithy's pieces: Left and Right on a piece's row put the next one on at once. [122]
+- The smithy's Smelt tab: Space only chooses a weapon. The Smelt row smelts it. [122]
+- The smithy's numbers: F1 reads them all in one line, and they are rows of the list as well. [122]
 - The beacon leads to the tracked target and to nothing else. [109]
 - The beacon calls a path "on course" within ten degrees of where the player heads. [108, 121]
 - The sweep keeps its pace of five sounds a second. [121]
