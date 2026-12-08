@@ -25,3 +25,5 @@ Further notes:
 ## Progress
 
 1. The record: opened. The game's two logs hold only check starts, so there is no session to read.
+2. The sounds: done. The plainer neutral sound is in, and the documents have the answers.
+3. The smithy, research: three helpers read the game's code, each a part: the screen with its smith and orders; the weapon design; smelting, refining and the rules behind them. Then come the questions to the owner, then the building.
