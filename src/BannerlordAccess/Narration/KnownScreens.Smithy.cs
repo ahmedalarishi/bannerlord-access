@@ -69,6 +69,7 @@ namespace BannerlordAccess.Narration
             DynamicAttachHint = (design, log) => new SmithyResult(design, log).Hint(),
             CustomListSource = (design, log) => new SmithyResult(design, log).CreateList(),
             EnterPressesMainRow = true,
+            ScreenSummary = (design, log) => new SmithyResult(design, log).Summary(),
             PopupOpensOnChangeOf = "CraftingResultPopup",
             PopupClosedText = (smithy, log) => new SmithyScreen(smithy, log).AfterResult(),
             PopupClosedRow = SmithyScreen.WorkRow,

@@ -49,7 +49,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Balanced Crafted One Handed Sword. Thrust Speed 94, plus 1. Swing Cut Damage 53, plus 3", Story());
             Assert.Equal(new[] { "CraftingResultPopup.WeaponCraftedText" }, Window.AnnounceProperties);
             Assert.Equal(
-                "Up and down browse. Space on the name changes it. Enter or Escape finishes.",
+                "Up and down browse, H jumps to the name. Space there changes it. Enter or Escape finishes.",
                 Window.DynamicAttachHint!(Smithy.WeaponDesign, Log));
         }
 
@@ -61,8 +61,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "Balanced Crafted One Handed Sword. The client is displeased. This is not what I ordered. Price 155", Story());
             Assert.Equal(
-                "Up and down browse. Enter or Escape hands the weapon over.",
+                "Up and down browse, H jumps to the verdict. Enter or Escape hands the weapon over.",
                 Window.DynamicAttachHint!(Smithy.WeaponDesign, Log));
+        }
+
+        /// <summary>The numbers are long, and what a player comes for stands behind them.</summary>
+        [Fact]
+        public void TheHeadingKey_JumpsOverTheNumbers()
+        {
+            Assert.Equal(new[] { "Name: Balanced Crafted One Handed Sword" }, HeadingStops(List()));
+
+            MakeOrder();
+            Assert.Equal(new[] { "The client is displeased." }, HeadingStops(List()));
+        }
+
+        /// <summary>The window opens with what the quality changed; F1 reads the rest of the numbers too.</summary>
+        [Fact]
+        public void F1_ReadsAllNumbersOfTheFinishedWeapon()
+        {
+            Assert.Equal(
+                "Weight 1.25. Thrust Speed 94, plus 1. Swing Cut Damage 53, plus 3", Window.ScreenSummary!(Smithy.WeaponDesign, Log));
         }
 
         [Fact]

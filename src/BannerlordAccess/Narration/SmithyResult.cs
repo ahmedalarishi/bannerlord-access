@@ -44,11 +44,14 @@ namespace BannerlordAccess.Narration
                 Text(Window, "OrderResultText"),
                 Text(Window, "OrderOwnerRemarkText"),
                 $"Price {Text(Window, "CraftedWeaponFinalWorth")}")
-            : Said(Text(Window, "ItemName"), QualityText());
+            : Said(Text(Window, "ItemName"), WhatQualityChanged());
 
         public string Hint() => HasOrder
-            ? "Up and down browse. Enter or Escape hands the weapon over."
-            : "Up and down browse. Space on the name changes it. Enter or Escape finishes.";
+            ? "Up and down browse, H jumps to the verdict. Enter or Escape hands the weapon over."
+            : "Up and down browse, H jumps to the name. Space there changes it. Enter or Escape finishes.";
+
+        /// <summary>All numbers, for F1.</summary>
+        public string Summary() => NumbersText(_ => true);
 
         public ListSource CreateList() => PanelRow.ToSource(BuildRows, whatHappened: WhatHappened);
 
@@ -63,6 +66,7 @@ namespace BannerlordAccess.Narration
                 rows.Add(Line("number:" + label, () => $"{label}: {NumberText(property)}"));
             }
 
+            int behindTheNumbers = rows.Count;
             string NameText() => $"Name: {Text(window, "ItemName")}";
             if (HasOrder)
             {
@@ -76,6 +80,7 @@ namespace BannerlordAccess.Narration
                 rows.Add(new PanelRow(NameText, activate: AskName, identity: "name"));
             }
 
+            StartSection(rows, behindTheNumbers);
             rows.Add(new PanelRow(
                 () => Text(window, "DoneLbl"),
                 activate: () => Run(window, "ExecuteFinalizeCrafting"),
@@ -99,13 +104,15 @@ namespace BannerlordAccess.Narration
             activateForResult: () =>
             {
                 Run(usage, "ExecuteSelect");
-                return Said(Choice(usage, "StringItem"), QualityText());
+                return Said(Choice(usage, "StringItem"), WhatQualityChanged());
             },
             identity: "usage:" + Text(usage, "StringItem"));
 
-        /// <summary>The numbers that the weapon's quality changed, a sentence each.</summary>
-        private string QualityText() => Said(List(Window, "DesignResultPropertyList")
-            .Where(property => Decimal(property, "ChangeAmount") != 0f)
+        private string WhatQualityChanged() => NumbersText(property => Decimal(property, "ChangeAmount") != 0f);
+
+        /// <summary>The finished weapon's numbers, or some of them, a sentence each.</summary>
+        private string NumbersText(Func<object, bool> which) => Said(List(Window, "DesignResultPropertyList")
+            .Where(which)
             .Select(property => $"{LabelValue.Join(Text(property, "PropertyLbl"), null)} {NumberText(property)}")
             .ToArray());
 

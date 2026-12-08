@@ -61,7 +61,7 @@ namespace BannerlordAccess.Services
         public static string? ButtonChange(string label, string? offBefore, string? offAfter) =>
             offBefore == offAfter ? null : offAfter ?? $"{label}, enabled";
 
-        /// <summary>The weapon and all its numbers in one line.</summary>
+        /// <summary>The weapon and all its numbers in one line, with what it takes of the materials.</summary>
         public static string AllNumbers(WeaponDesignState state) => Close(Compose(state, withPieces: false));
 
         /// <summary>The weapon, its pieces and all its numbers: a design the player has not heard yet.</summary>
@@ -89,6 +89,11 @@ namespace BannerlordAccess.Services
             said.Add(Listed(state.Numbers.Select(number => $"{number.Label} {ValueText(number)}")));
             said.Add(Listed(One(state.Difficulty).Concat(One(state.OrderDifficulty)).Concat(One(state.Smithing))
                 .Select(number => $"{number.Label} {number.Value}")));
+            if (!withPieces)
+            {
+                said.Add(Listed(state.Materials));
+            }
+
             said.Add(state.Warning);
             said.Add(state.ForgeOff ?? string.Empty);
             said.RemoveAll(part => part.Length == 0);

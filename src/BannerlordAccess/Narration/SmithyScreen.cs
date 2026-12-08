@@ -140,14 +140,15 @@ namespace BannerlordAccess.Narration
             foreach (object material in List(_smithy, "PlayerCurrentMaterials"))
             {
                 string name = Text(material, "ResourceName");
-                rows.Add(Line(
-                    "material:" + name,
-                    () => $"{name}: {Text(material, "ResourceAmount")}"
-                        + KnownScreens.ChangeAmountText(Number(material, "ResourceChangeAmount"))));
+                rows.Add(Line("material:" + name, () => $"{name}: {AmountAndChange(material)}"));
             }
 
             StartSection(rows, first);
         }
+
+        /// <summary>What the player has of a material, and what the big button would do to it: "12 (-2)".</summary>
+        private string AmountAndChange(object material) =>
+            Text(material, "ResourceAmount") + KnownScreens.ChangeAmountText(Number(material, "ResourceChangeAmount"));
 
         /// <summary>The smith's card. The card's bar, percentage and icon have no words on the screen.</summary>
         private string SmithText()

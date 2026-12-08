@@ -160,7 +160,7 @@ namespace BannerlordAccess.Tests.Narration
                 new[]
                 {
                     "New Smithing Part Unlocked",
-                    "Weapon Crafted! Balanced Crafted One Handed Sword. Up and down browse. Space on the name changes it. "
+                    "Weapon Crafted! Balanced Crafted One Handed Sword. Up and down browse, H jumps to the name. Space there changes it. "
                         + "Enter or Escape finishes.",
                 },
                 Said(() => Enter(shift: true)));

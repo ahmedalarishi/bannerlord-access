@@ -336,6 +336,9 @@ namespace BannerlordAccess.Narration
                     Is(card, "IsEmpty") ? null : 100 + Size(kind)));
             }
 
+            state.Materials.AddRange(List(_smithy, "PlayerCurrentMaterials")
+                .Where(material => Number(material, "ResourceChangeAmount") != 0)
+                .Select(material => $"{Text(material, "ResourceName")} {AmountAndChange(material)}"));
             state.Numbers.AddRange(Properties.Select(NumberOf));
             state.Flags.AddRange(Flags);
             return state;

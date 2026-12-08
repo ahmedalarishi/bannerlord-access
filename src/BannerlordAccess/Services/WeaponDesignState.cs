@@ -31,6 +31,9 @@ namespace BannerlordAccess.Services
         /// <summary>The smith's skill, which the difficulty is compared with.</summary>
         public DesignNumber? Smithing { get; set; }
 
+        /// <summary>The materials the weapon takes, as their rows read: "Crude Iron 12 (-2)".</summary>
+        public List<string> Materials { get; } = new List<string>();
+
         /// <summary>The game's warning about an order: "Weapon should have Swing Cut Damage". Empty without one.</summary>
         public string Warning { get; set; } = string.Empty;
 

@@ -359,11 +359,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Orders (6), disabled: Cannot complete any orders", Press(Source(), "Orders"));
         }
 
+        /// <summary>The materials that the weapon takes are numbers on the screen too, with the same signs as in their rows.</summary>
         [Fact]
-        public void F1_ReadsAllNumbers_OnThisTabOnly()
+        public void F1_ReadsAllNumbers_AndWhatTheWeaponTakes_OnThisTabOnly()
         {
+            (Smithy.Material("Crude Iron").ResourceAmount, Smithy.Material("Crude Iron").ResourceChangeAmount) = (12, -2);
+            (Smithy.Material("Charcoal").ResourceAmount, Smithy.Material("Charcoal").ResourceChangeAmount) = (3, -1);
+            Smithy.Material("Steel").ResourceAmount = 7;
+
             Assert.Equal(
-                "One Handed Sword, One Handed. Weight 1.25, Weapon Reach 101, Swing Speed 94. Difficulty 50, Smithing 35.",
+                "One Handed Sword, One Handed. Weight 1.25, Weapon Reach 101, Swing Speed 94. Difficulty 50, Smithing 35. "
+                    + "Crude Iron 12 (-2), Charcoal 3 (-1).",
                 Screen.ScreenSummary!(Smithy, Log));
 
             Smithy.ExecuteSwitchToSmelting();
