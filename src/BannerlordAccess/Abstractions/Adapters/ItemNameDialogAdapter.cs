@@ -11,12 +11,13 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// <summary>
     /// Asks for a crafted weapon's name in the game's usual text dialog, with the game's own
     /// rule for such names (round 122). The smithy has a text field for it, but over that
-    /// field the mod's keys and the game's would act on the letters as well.
+    /// field the mod's keys and the game's would act on the letters as well. The dialog begins
+    /// with an empty field, as the game's own dialogs for a name do.
     /// </summary>
     internal static class ItemNameDialogAdapter
     {
         /// <param name="title">A text of the game's, with its id.</param>
-        internal static void Ask(string title, string currentName, Action<string> named, LogService log)
+        internal static void Ask(string title, Action<string> named, LogService log)
         {
             ReflectionAccess.Guard(log, "item name dialog", false, () =>
             {
@@ -29,8 +30,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     GameTexts.FindText("str_cancel").ToString(),
                     named,
                     negativeAction: null,
-                    textCondition: Check,
-                    defaultInputText: currentName));
+                    textCondition: Check));
                 return true;
             });
         }

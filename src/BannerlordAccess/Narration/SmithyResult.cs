@@ -18,18 +18,18 @@ namespace BannerlordAccess.Narration
         private const string DialogTitle = "{=2lFwF07j}Change Name";
 
         private readonly object _design;
-        private readonly Action<string, Action<string>> _askName;
+        private readonly Action<Action<string>> _askName;
 
         /// <summary>The weapon got another name, and that was not said yet.</summary>
         private bool _isRenamed;
 
         /// <param name="design">The Forge tab's view model, which holds the window's.</param>
-        /// <param name="askName">Asks for a name, with the present one filled in; the game's text dialog when left out.</param>
-        public SmithyResult(object design, LogService log, Action<string, Action<string>>? askName = null)
+        /// <param name="askName">Asks for a name and hands it on; the game's text dialog when left out.</param>
+        public SmithyResult(object design, LogService log, Action<Action<string>>? askName = null)
             : base(log)
         {
             _design = design;
-            _askName = askName ?? ((current, named) => ItemNameDialogAdapter.Ask(DialogTitle, current, named, log));
+            _askName = askName ?? (named => ItemNameDialogAdapter.Ask(DialogTitle, named, log));
         }
 
         /// <summary>The game makes a new one for each weapon.</summary>
@@ -133,7 +133,7 @@ namespace BannerlordAccess.Narration
         private void AskName()
         {
             object? window = Window;
-            _askName(Text(window, "ItemName"), name =>
+            _askName(name =>
             {
                 Write(window, "ItemName", name);
                 _isRenamed = true;

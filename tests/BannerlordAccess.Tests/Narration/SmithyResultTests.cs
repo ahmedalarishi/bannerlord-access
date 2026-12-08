@@ -33,11 +33,7 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>The same list with the game's text dialog replaced: the test answers it.</summary>
         private ListSource ListWithDialog() =>
-            new SmithyResult(Smithy.WeaponDesign, Log, (current, named) =>
-            {
-                Assert.Equal(_result.ItemName, current);
-                _named = named;
-            }).CreateList();
+            new SmithyResult(Smithy.WeaponDesign, Log, askName: named => _named = named).CreateList();
 
         private void MakeOrder()
         {
