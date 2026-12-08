@@ -7,13 +7,15 @@ namespace BannerlordAccess.Services
     /// <summary>
     /// Appends to Logs/BannerlordAccess.log under the deployed module folder. Fresh file per
     /// session, flushed per line so a crash never eats the evidence. Never throws outward.
-    /// A line that was slow to write is followed by one that says so (round 121).
+    /// A line that was slow is followed by one that says so (round 121), and the session's
+    /// last line counts the lines that kept the game waiting (round 124).
     /// </summary>
     public sealed class FileLogSink : ILogSink, IDisposable
     {
         private readonly TextWriter _writer;
         private readonly OutputCost _cost;
         private readonly object _gate = new object();
+        private bool _closed;
 
         internal FileLogSink(TextWriter writer, OutputCost? cost = null)
         {
@@ -65,12 +67,14 @@ namespace BannerlordAccess.Services
                 lock (_gate)
                 {
                     ClockReading begun = _cost.Now();
-                    WriteLine(level, message);
-                    string? slow = _cost.LogWritten(asked, begun, _cost.Now());
+                    string line = Line(level, message);
+                    ClockReading made = _cost.Now();
+                    _writer.WriteLine(line);
+                    string? slow = _cost.LogWritten(asked, begun, made, _cost.Now());
                     if (slow != null)
                     {
-                        // Not timed itself: a line about a slow write must not bring on the next one.
-                        WriteLine(LogLevel.Info, slow);
+                        // Not timed itself: a line about a slow line must not bring on the next one.
+                        _writer.WriteLine(Line(LogLevel.Info, slow));
                     }
                 }
             }
@@ -80,9 +84,9 @@ namespace BannerlordAccess.Services
             }
         }
 
-        private void WriteLine(LogLevel level, string message)
+        private static string Line(LogLevel level, string message)
         {
-            _writer.WriteLine($"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level,-7}] {message}");
+            return $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level,-7}] {message}";
         }
 
         public void Dispose()
@@ -91,11 +95,25 @@ namespace BannerlordAccess.Services
             {
                 lock (_gate)
                 {
-                    _writer.Dispose();
+                    if (_closed)
+                    {
+                        return;
+                    }
+
+                    _closed = true;
+                    try
+                    {
+                        _writer.WriteLine(Line(LogLevel.Info, _cost.DescribeSession()));
+                    }
+                    finally
+                    {
+                        _writer.Dispose();
+                    }
                 }
             }
             catch
             {
+                // Nowhere left to report a log that will not close.
             }
         }
     }

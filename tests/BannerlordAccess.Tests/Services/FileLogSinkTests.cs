@@ -9,8 +9,9 @@ using Xunit;
 namespace BannerlordAccess.Tests.Services
 {
     /// <summary>
-    /// What the log says about its own slow lines (round 121): one line right behind the slow
-    /// one, which is not timed itself. And whatever fails in there, nobody who logs hears of it.
+    /// What the log says about its own slow lines (rounds 121 and 124): one line right behind
+    /// the slow one, which is not timed itself, and a count as the session's last line. And
+    /// whatever fails in there, nobody who logs hears of it.
     /// </summary>
     public class FileLogSinkTests
     {
@@ -23,7 +24,7 @@ namespace BannerlordAccess.Tests.Services
         {
             var writer = new FakeSlowWriter(_clock);
             writer.NextLinesTake(245);
-            var sink = new FileLogSink(writer, new OutputCost(_clock.Read));
+            var sink = new FileLogSink(writer, OnTheGamesThread());
 
             sink.Write(LogLevel.Debug, "Spoke [Interrupt]: Tavern.");
             sink.Write(LogLevel.Debug, "Spoke [Interrupt]: Smithy.");
@@ -32,19 +33,57 @@ namespace BannerlordAccess.Tests.Services
                 new[]
                 {
                     "[Debug  ] Spoke [Interrupt]: Tavern.",
-                    "[Info   ] Slow log write: 0.0 ms waiting for the log, 245.0 ms writing it. Garbage collections meanwhile: 0, of them full: 0.",
+                    "[Info   ] Slow log line: 0.0 ms waiting for the log, 0.0 ms making the line, 245.0 ms writing it, on the game's thread. Garbage collections meanwhile: 0, of them full: 0.",
                     "[Debug  ] Spoke [Interrupt]: Smithy.",
                 },
                 WithoutStamps(writer));
         }
 
+        /// <summary>
+        /// What the first sighting of round 124 was: a thread came back from reading the clock
+        /// into a running garbage collection and waited there, before the line was made. The
+        /// note called those 19.3 ms "writing it", and so raised the bar for a slow write.
+        /// </summary>
         [Fact]
-        public void The_line_about_a_slow_write_is_not_timed_itself()
+        public void A_wait_that_falls_before_the_write_is_not_called_writing()
+        {
+            var writer = new FakeSlowWriter(_clock);
+            int readings = 0;
+            var cost = new OutputCost(() =>
+            {
+                ClockReading reading = _clock.Read();
+
+                // The first reading begins the key press, the second is taken when the line
+                // is asked for, the third inside the log's lock.
+                if (++readings == 3)
+                {
+                    _clock.Milliseconds += 19.3;
+                    _clock.Collections++;
+                }
+
+                return reading;
+            });
+            cost.BeginKeyPress();
+            var sink = new FileLogSink(writer, cost);
+
+            sink.Write(LogLevel.Info, "Sound library prepared.");
+
+            Assert.Equal(
+                new[]
+                {
+                    "[Info   ] Sound library prepared.",
+                    "[Info   ] Slow log line: 0.0 ms waiting for the log, 19.3 ms making the line, 0.0 ms writing it, on the game's thread. Garbage collections meanwhile: 1, of them full: 0.",
+                },
+                WithoutStamps(writer));
+        }
+
+        [Fact]
+        public void The_line_about_a_slow_line_is_not_timed_itself()
         {
             // Each line slower than the one before, the mod's own among them.
             var writer = new FakeSlowWriter(_clock);
             writer.NextLinesTake(10, 20, 30, 40, 50, 60);
-            var sink = new FileLogSink(writer, new OutputCost(_clock.Read));
+            var sink = new FileLogSink(writer, OnTheGamesThread());
 
             sink.Write(LogLevel.Info, "first");
             sink.Write(LogLevel.Info, "second");
@@ -52,9 +91,9 @@ namespace BannerlordAccess.Tests.Services
             string[] lines = WithoutStamps(writer);
             Assert.Equal(4, lines.Length);
             Assert.Equal("[Info   ] first", lines[0]);
-            Assert.Contains(" 10.0 ms writing it.", lines[1]);
+            Assert.Contains(" 10.0 ms writing it,", lines[1]);
             Assert.Equal("[Info   ] second", lines[2]);
-            Assert.Contains("Slow log write: 0.0 ms waiting for the log, 30.0 ms writing it.", lines[3]);
+            Assert.Contains("Slow log line: 0.0 ms waiting for the log, 0.0 ms making the line, 30.0 ms writing it,", lines[3]);
         }
 
         [Fact]
@@ -99,9 +138,51 @@ namespace BannerlordAccess.Tests.Services
             string[] lines = WithoutStamps(writer);
             Assert.Equal(4, lines.Length);
             Assert.Equal("[Info   ] first", lines[0]);
-            Assert.Contains("Slow log write: 0.0 ms waiting for the log, 20.0 ms writing it.", lines[1]);
+            Assert.Contains(
+                "Slow log line: 0.0 ms waiting for the log, 0.0 ms making the line, 20.0 ms writing it, on thread " + first.ManagedThreadId + ".",
+                lines[1]);
             Assert.Equal("[Info   ] second", lines[2]);
-            Assert.Contains("Slow log write: 20.0 ms waiting for the log, 0.0 ms writing it.", lines[3]);
+            Assert.Contains(
+                "Slow log line: 20.0 ms waiting for the log, 0.0 ms making the line, 0.0 ms writing it, on the thread 'second'.",
+                lines[3]);
+        }
+
+        /// <summary>
+        /// The notes come only for a line slower than any before it. How often the game was
+        /// kept is what the session's last line says (round 124).
+        /// </summary>
+        [Fact]
+        public void The_last_line_of_a_session_counts_the_lines_that_kept_the_game()
+        {
+            // Four lines; the second and the fourth are slow, and each note is a line of the file too.
+            var writer = new FakeSlowWriter(_clock);
+            writer.NextLinesTake(0, 12, 0, 0, 214.4);
+            var sink = new FileLogSink(writer, OnTheGamesThread());
+
+            sink.Write(LogLevel.Debug, "one");
+            sink.Write(LogLevel.Debug, "two");
+            sink.Write(LogLevel.Debug, "three");
+            sink.Write(LogLevel.Debug, "four");
+            sink.Dispose();
+
+            string[] lines = WithoutStamps(writer);
+            Assert.Equal(7, lines.Length);
+            Assert.Equal(
+                "[Info   ] Log lines this session: 4. On the game's thread, lines over 1 ms: 2, of them over 8 ms: 2, over 50 ms: 1, over 200 ms: 1. The slowest took 214.4 ms.",
+                lines[6]);
+        }
+
+        [Fact]
+        public void A_log_that_is_closed_twice_counts_once()
+        {
+            var writer = new FakeSlowWriter(_clock);
+            var sink = new FileLogSink(writer, OnTheGamesThread());
+            sink.Write(LogLevel.Info, "one");
+
+            sink.Dispose();
+            Assert.Null(Record.Exception(() => sink.Dispose()));
+
+            Assert.Equal(2, writer.Lines.Count);
         }
 
         [Fact]
@@ -114,6 +195,16 @@ namespace BannerlordAccess.Tests.Services
 
             Assert.Null(Record.Exception(() => noFile.Write(LogLevel.Info, "lost")));
             Assert.Null(Record.Exception(() => noClock.Write(LogLevel.Info, "lost")));
+            Assert.Null(Record.Exception(() => noFile.Dispose()));
+            Assert.Null(Record.Exception(() => noClock.Dispose()));
+        }
+
+        /// <summary>The clock of a test, with this thread as the one the game's keys come on.</summary>
+        private OutputCost OnTheGamesThread()
+        {
+            var cost = new OutputCost(_clock.Read);
+            cost.BeginKeyPress();
+            return cost;
         }
 
         /// <summary>The lines without the date and the time each begins with.</summary>
