@@ -34,8 +34,11 @@ namespace BannerlordAccess.Services
         /// <summary>The game's warning about an order: "Weapon should have Swing Cut Damage". Empty without one.</summary>
         public string Warning { get; set; } = string.Empty;
 
-        /// <summary>The main button as its row reads: "Forge", or "Forge, disabled: " and the game's reason.</summary>
-        public string ForgeText { get; set; } = string.Empty;
+        /// <summary>The big button's word: "Forge".</summary>
+        public string ForgeLabel { get; set; } = string.Empty;
+
+        /// <summary>What is said of the big button while it is off: "Forge, disabled: " and the game's reason. Null while it is on.</summary>
+        public string? ForgeOff { get; set; }
     }
 
     /// <summary>One piece of the weapon: the blade, the guard, the handle or the pommel.</summary>

@@ -12,6 +12,8 @@ namespace BannerlordAccess.Tests.Services
     /// </summary>
     public class WeaponDesignLineTests
     {
+        private const string Locked = "Forge, disabled: You haven't unlocked some of the selected pieces.";
+
         private static readonly string[] SwordNumbers =
         {
             "Weight: =1.25", "Weapon Reach: =101", "Thrust Speed: =93", "Swing Speed: =94",
@@ -26,6 +28,7 @@ namespace BannerlordAccess.Tests.Services
                 Usage = "One Handed",
                 Difficulty = DesignNumber.Parse("Difficulty: 50"),
                 Smithing = DesignNumber.Parse("Smithing: 35"),
+                ForgeLabel = "Forge",
             };
             state.Pieces.Add(new DesignPiece("Blade", "simple_warsword", "Simple Warsword Blade, tier 1"));
             state.Pieces.Add(new DesignPiece("Guard", "ridged", "Ridged Northern Guard, tier 1"));
@@ -147,12 +150,40 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void TheForgeGoingOffOrOnIsSaidWithTheGamesReason()
         {
-            const string locked = "You haven't unlocked some of the selected pieces.";
-            WeaponDesignState off = Sword(state => state.ForgeText = "Forge, disabled: " + locked);
-            WeaponDesignState on = Sword(state => state.ForgeText = "Forge");
+            WeaponDesignState off = Sword(state => state.ForgeOff = Locked);
+            WeaponDesignState otherwise = Sword(state => state.ForgeOff = "Forge, disabled: You don't have all required materials!");
 
-            Assert.Equal("Forge, disabled: You haven't unlocked some of the selected pieces.", WeaponDesignLine.Change(on, off, null));
-            Assert.Equal("Forge, enabled.", WeaponDesignLine.Change(off, on, null));
+            Assert.Equal(Locked, WeaponDesignLine.Change(Sword(), off, null));
+            Assert.Equal("Forge, disabled: You don't have all required materials!", WeaponDesignLine.Change(off, otherwise, null));
+            Assert.Equal("Nothing changed.", WeaponDesignLine.Change(off, off, null));
+            Assert.Equal("Forge, enabled.", WeaponDesignLine.Change(off, Sword(), null));
+        }
+
+        /// <summary>Whether it can be forged at all is heard before the numbers, which a player who steps on cuts off.</summary>
+        [Fact]
+        public void WhatAPieceDoesToTheForge_ComesRightBehindIt()
+        {
+            WeaponDesignState after = WithTournamentBlade();
+            after.ForgeOff = Locked;
+
+            Assert.StartsWith(
+                "Tournament Flat Blade, tier 1. " + Locked + " Weight 1.15, minus 0.10.", WeaponDesignLine.Change(Sword(), after, "Blade"));
+        }
+
+        /// <summary>A design that is heard as a whole: there is nothing to compare, so a button that is off is always said.</summary>
+        [Fact]
+        public void AWholeDesign_AndF1_SayThatItCannotBeForged()
+        {
+            WeaponDesignState axe = Sword(state =>
+            {
+                state.WeaponType = "One Handed Axe";
+                state.ForgeOff = Locked;
+            });
+
+            WeaponDesignState sword = Sword(state => state.ForgeOff = Locked);
+
+            Assert.EndsWith("Difficulty 50, Smithing 35. " + Locked, WeaponDesignLine.Change(sword, axe, null));
+            Assert.EndsWith("Difficulty 50, Smithing 35. " + Locked, WeaponDesignLine.AllNumbers(axe));
         }
 
         [Fact]

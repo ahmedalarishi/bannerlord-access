@@ -33,7 +33,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public string? AfterResult() => ShownTab != ForgeTab
             ? null
-            : Said($"Now: {Listed(WorkText(), Stamina)}", When(!Is(_smithy, "IsMainActionEnabled"), MainText()));
+            : Said($"Now: {Listed(WorkText(), Stamina)}", MainOff());
 
         private ListSource Choices(string list, Converter<object, PanelRow> row) =>
             PanelRow.ToSource(() => List(_smithy, list).ConvertAll(row));
@@ -51,12 +51,12 @@ namespace BannerlordAccess.Narration
 
         private string ChooseSmith(object smith)
         {
-            string before = MainText();
+            string? before = MainOff();
             Run(smith, "ExecuteSelection");
             return Said(
                 SmithText(),
                 ShownTab == RefineTab ? ChosenRecipe() : null,
-                WeaponDesignLine.ButtonChange(before, MainText()));
+                WeaponDesignLine.ButtonChange(MainLabel, before, MainOff()));
         }
 
         /// <summary>

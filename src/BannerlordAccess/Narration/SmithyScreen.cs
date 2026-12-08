@@ -65,11 +65,18 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>The tab with what its big button would act on.</summary>
+        /// <summary>The tab with what its big button would act on, and why the button is off all the same.</summary>
         public string TabLine()
         {
-            int tab = ShownTab;
-            return Said(TabText(), tab == SmeltTab ? ChosenWeapon() : tab == RefineTab ? ChosenRecipe() : WorkText());
+            switch (ShownTab)
+            {
+                case SmeltTab:
+                    return Said(TabText(), ChosenWeapon(), ChosenWeaponRow == null ? null : MainReason());
+                case RefineTab:
+                    return Said(TabText(), ChosenRecipe(), ChosenRecipeRow == null ? null : MainReason());
+                default:
+                    return Said(TabText(), WorkText(), MainOff());
+            }
         }
 
         private string TabText()
@@ -110,7 +117,7 @@ namespace BannerlordAccess.Narration
             AddSmithAndMaterials(rows);
             rows.Add(new PanelRow(
                 () => LabelValue.Join(
-                    Text(_smithy, "MainActionText"),
+                    MainLabel,
                     tab == SmeltTab ? WeaponWithCount(ChosenWeaponRow) : tab == RefineTab ? RecipeText(ChosenRecipeRow) : null),
                 activateForResult: () => tab == SmeltTab ? Smelt() : tab == RefineTab ? Refine() : Forge(),
                 disabled: () => !Is(_smithy, "IsMainActionEnabled"),
@@ -157,12 +164,12 @@ namespace BannerlordAccess.Narration
         /// <summary>Why the big button is off; null while it is on, when its hint can still hold an old reason.</summary>
         private string? MainReason() => Is(_smithy, "IsMainActionEnabled") ? null : Tooltip(_smithy, "MainActionHint");
 
-        /// <summary>The big button as its row reads: "Forge", or "Forge, disabled: " and the game's reason.</summary>
-        private string MainText()
-        {
-            string? reason = MainReason();
-            return Listed(Text(_smithy, "MainActionText"), reason == null ? null : $"disabled: {reason}");
-        }
+        private string MainLabel => Text(_smithy, "MainActionText");
+
+        /// <summary>What is said of the big button while it is off: "Forge, disabled: " and the game's reason. Null while it is on.</summary>
+        private string? MainOff() => Is(_smithy, "IsMainActionEnabled")
+            ? null
+            : Listed(MainLabel, LabelValue.Join("disabled", MainReason()));
 
         /// <summary>What Period reads on a row (ScreenDescriptor.ItemInspect): the function that reads it.</summary>
         private static Func<object?> Details(Func<string?> read) => () => read;

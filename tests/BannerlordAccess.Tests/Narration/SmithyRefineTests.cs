@@ -95,6 +95,11 @@ namespace BannerlordAccess.Tests.Narration
             _charcoal.ExecuteSelectAction();
 
             Assert.Equal("Refine tab, 3 of 3. Selected: 1 Charcoal from 2 Hardwood", TabLine());
+
+            Smithy.ForgeReason = "You must rest and spend time before you can do this action.";
+            Assert.Equal(
+                "Refine tab, 3 of 3. Selected: 1 Charcoal from 2 Hardwood. You must rest and spend time before you can do this action.",
+                TabLine());
         }
     }
 }

@@ -29,6 +29,13 @@ namespace BannerlordAccess.Services
                 AddPiece(said, before.Pieces.Find(old => old.Kind == piece.Kind), piece, piece.Kind == kind);
             }
 
+            // Before the numbers, which a player who steps on to the next piece cuts off.
+            string? button = ButtonChange(after.ForgeLabel, before.ForgeOff, after.ForgeOff);
+            if (button != null)
+            {
+                said.Add(button);
+            }
+
             if (after.Usage != before.Usage && after.Usage.Length > 0)
             {
                 said.Add($"{after.Usage}, selected");
@@ -43,28 +50,16 @@ namespace BannerlordAccess.Services
                 said.Add(after.Warning);
             }
 
-            string? button = ButtonChange(before.ForgeText, after.ForgeText);
-            if (button != null)
-            {
-                said.Add(button);
-            }
-
             return said.Count == 0 ? NothingChanged : Close(said);
         }
 
         /// <summary>
-        /// What a change did to the big button, from its row's text before and after: "Forge,
-        /// enabled", or "Forge, disabled: " and the game's reason. Null where it stayed.
+        /// What a change did to the big button: "Forge, enabled", or "Forge, disabled: " and
+        /// the game's reason. Null where it stayed as it was.
         /// </summary>
-        public static string? ButtonChange(string before, string after)
-        {
-            if (before == after)
-            {
-                return null;
-            }
-
-            return before.StartsWith(after, StringComparison.Ordinal) ? $"{after}, enabled" : after;
-        }
+        /// <param name="offBefore">What was said of the button while it was off (WeaponDesignState.ForgeOff); null while it was on.</param>
+        public static string? ButtonChange(string label, string? offBefore, string? offAfter) =>
+            offBefore == offAfter ? null : offAfter ?? $"{label}, enabled";
 
         /// <summary>The weapon and all its numbers in one line.</summary>
         public static string AllNumbers(WeaponDesignState state) => Close(Compose(state, withPieces: false));
@@ -95,6 +90,7 @@ namespace BannerlordAccess.Services
             said.Add(Listed(One(state.Difficulty).Concat(One(state.OrderDifficulty)).Concat(One(state.Smithing))
                 .Select(number => $"{number.Label} {number.Value}")));
             said.Add(state.Warning);
+            said.Add(state.ForgeOff ?? string.Empty);
             said.RemoveAll(part => part.Length == 0);
             return said;
         }

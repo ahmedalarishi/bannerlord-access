@@ -213,6 +213,9 @@ namespace BannerlordAccess.Tests.Narration
             Smithy.Smelting.Add("Falchion", quality: "Rusty").ExecuteSelection();
 
             Assert.Equal("Smelt tab, 1 of 3. Selected: Rusty Falchion", TabLine());
+
+            Smithy.ForgeReason = "You don't have all required materials!";
+            Assert.Equal("Smelt tab, 1 of 3. Selected: Rusty Falchion. You don't have all required materials!", TabLine());
         }
 
         /// <summary>The game leaves the list in the bag's order when the tab comes up, while the header shows the sort.</summary>

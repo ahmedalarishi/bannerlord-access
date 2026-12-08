@@ -321,7 +321,8 @@ namespace BannerlordAccess.Narration
                 OrderDifficulty = HasOrder ? DesignNumber.Parse(Text(Design, "CurrentOrderDifficultyText")) : null,
                 Smithing = DesignNumber.Parse(Text(Design, "CurrentCraftingSkillValueText")),
                 Warning = Text(Design, "MissingPropertyWarningText"),
-                ForgeText = MainText(),
+                ForgeLabel = MainLabel,
+                ForgeOff = MainOff(),
             };
             foreach (object list in PieceLists)
             {

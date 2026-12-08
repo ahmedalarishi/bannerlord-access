@@ -148,8 +148,8 @@ namespace BannerlordAccess.Tests.Narration
             _blades.Pieces[1].ExecuteSelect();
 
             Assert.Equal(
-                "Iron Spatha Blade, tier 2, locked. Difficulty 75, plus 25. "
-                    + "Forge, disabled: You haven't unlocked some of the selected pieces.",
+                "Iron Spatha Blade, tier 2, locked. Forge, disabled: You haven't unlocked some of the selected pieces. "
+                    + "Difficulty 75, plus 25.",
                 Adjust(Source(), "Blade:", 1));
             Assert.Equal("Blade: Iron Spatha Blade, tier 2, locked", Read(Source(), "Blade:"));
         }
@@ -304,6 +304,18 @@ namespace BannerlordAccess.Tests.Narration
                 "Dagger, for Ector, part of your quest, price 310, One Handed. Blade: Simple Warsword Blade, tier 1. Guard: None. "
                     + "Weight 1.25, Weapon Reach 101, Swing Speed 94. Difficulty 50, Order Difficulty 80, Smithing 35.",
                 Press(Source(), "Orders"));
+        }
+
+        /// <summary>On the screen the button is gray all the time, so it is said wherever a player comes to a weapon.</summary>
+        [Fact]
+        public void AWeaponThatCannotBeForged_SaysSo_WhenItComesUp()
+        {
+            Design.OrdersTabOpened = () => TakeOrder();
+            Smithy.ForgeReason = Locked;
+
+            Assert.Equal("Forge tab, 2 of 3. One Handed Sword. Forge, disabled: " + Locked, TabLine());
+            Assert.EndsWith("Smithing 35. Forge, disabled: " + Locked, Press(Source(), "Orders"));
+            Assert.EndsWith("Smithing 35. Forge, disabled: " + Locked, Screen.ScreenSummary!(Smithy, Log));
         }
 
         /// <summary>The screen's two buttons do nothing either while they are lit.</summary>
