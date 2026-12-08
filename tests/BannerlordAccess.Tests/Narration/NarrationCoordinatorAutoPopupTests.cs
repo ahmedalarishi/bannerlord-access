@@ -240,6 +240,157 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Support, strength 2", _screenReader.Announced.Last().Text);
         }
 
+        private sealed class FakeResult
+        {
+            public FakeResult(string weapon)
+            {
+                Weapon = weapon;
+            }
+
+            public string Weapon { get; }
+        }
+
+        private sealed class FakeDesign
+        {
+            public bool IsInFinalCraftingStage { get; set; }
+
+            public FakeResult? CraftingResultPopup { get; set; }
+        }
+
+        private sealed class FakeSmithy
+        {
+            public FakeDesign WeaponDesign { get; } = new FakeDesign();
+        }
+
+        /// <summary>
+        /// The smithy's flag for the finished weapon goes up before the weapon's own view
+        /// model exists, and the second time it still holds the weapon before (round 122).
+        /// Such a popup opens on the change that brings its content, and not on its flag.
+        /// </summary>
+        [Fact]
+        public void APopupWhoseContentComesAfterItsFlag_OpensOnTheContent()
+        {
+            _registry.Register(typeof(FakeSmithy).FullName!, new ScreenDescriptor("Smithy")
+            {
+                AutoPopups = new[]
+                {
+                    ("WeaponDesign", "IsInFinalCraftingStage", new ScreenDescriptor("Weapon crafted")
+                    {
+                        AnnounceProperties = new[] { "CraftingResultPopup.Weapon" },
+                        PopupOpensOnChangeOf = "CraftingResultPopup",
+                    }),
+                },
+            });
+            var coordinator = CreateCoordinator();
+            var smithy = new FakeSmithy();
+            coordinator.OnMovieLoaded("Crafting", smithy);
+
+            foreach (string weapon in new[] { "Falchion", "Seax" })
+            {
+                int before = _screenReader.Announced.Count;
+                smithy.WeaponDesign.IsInFinalCraftingStage = true;
+                coordinator.OnViewModelPropertyChanged(smithy, "IsInFinalCraftingStage");
+                Assert.Equal(before, _screenReader.Announced.Count);
+
+                smithy.WeaponDesign.CraftingResultPopup = new FakeResult(weapon);
+                coordinator.OnViewModelPropertyChanged(smithy, "CraftingResultPopup");
+                Assert.Equal("Weapon crafted. " + weapon, _screenReader.Announced.Last().Text);
+                Assert.True(coordinator.IsOnTop(smithy.WeaponDesign));
+
+                smithy.WeaponDesign.IsInFinalCraftingStage = false;
+                coordinator.OnViewModelPropertyChanged(smithy, "IsInFinalCraftingStage");
+                Assert.True(coordinator.IsOnTop(smithy));
+            }
+        }
+
+        private sealed class FakeSmiths
+        {
+            public bool IsVisible { get; set; }
+
+            public string Current { get; set; } = "Ira";
+        }
+
+        private sealed class FakeSmithsHost
+        {
+            public FakeSmiths Smiths { get; } = new FakeSmiths();
+        }
+
+        /// <summary>
+        /// Space on a smith chooses them and closes the popup in one step (round 122). The
+        /// close arrives as a change event in the middle of the activation, and what the
+        /// row has to say about the choice must still be heard.
+        /// </summary>
+        [Fact]
+        public void AChoiceThatClosesItsOwnPopup_StillSaysWhatItDid()
+        {
+            NarrationCoordinator? coordinator = null;
+            var host = new FakeSmithsHost();
+            _registry.Register(typeof(FakeSmithsHost).FullName!, new ScreenDescriptor("Smithy")
+            {
+                AutoPopups = new[]
+                {
+                    ("Smiths", "IsVisible", new ScreenDescriptor("Smiths")
+                    {
+                        CustomListSource = (_, __) => PanelRow.ToSource(() => new List<PanelRow>
+                        {
+                            new PanelRow(() => "Gudra", activateForResult: () =>
+                            {
+                                host.Smiths.Current = "Gudra";
+                                host.Smiths.IsVisible = false;
+                                coordinator!.OnViewModelPropertyChanged(host, "IsVisible");
+                                return "Smith: " + host.Smiths.Current;
+                            }),
+                        }),
+                    }),
+                },
+            });
+            coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("Crafting", host);
+            host.Smiths.IsVisible = true;
+            coordinator.OnViewModelPropertyChanged(host, "IsVisible");
+            coordinator.MoveNext();
+            int before = _screenReader.Announced.Count;
+
+            coordinator.ActivateCurrentItem();
+
+            Assert.Equal(new[] { "Smith: Gudra" }, _screenReader.Announced.Skip(before).Select(one => one.Text));
+            Assert.True(coordinator.IsOnTop(host));
+        }
+
+        /// <summary>
+        /// The smithy's result closes on the game's Escape as well as on Enter, and both mean
+        /// Done (round 122): what stands on the anvil now is said once it has closed, behind
+        /// what the game itself said about the finished weapon.
+        /// </summary>
+        [Fact]
+        public void APopupCanSayWhatItsCloseLeft_WhicheverKeyClosedIt()
+        {
+            _registry.Register(typeof(FakeSmithsHost).FullName!, new ScreenDescriptor("Smithy")
+            {
+                AutoPopups = new[]
+                {
+                    ("Smiths", "IsVisible", new ScreenDescriptor("Smiths")
+                    {
+                        AnnounceProperties = new[] { "Current" },
+                        PopupClosedText = (host, _) => "Smith: " + ((FakeSmithsHost)host).Smiths.Current,
+                    }),
+                },
+            });
+            var coordinator = CreateCoordinator();
+            var host = new FakeSmithsHost();
+            coordinator.OnMovieLoaded("Crafting", host);
+            host.Smiths.IsVisible = true;
+            coordinator.OnViewModelPropertyChanged(host, "IsVisible");
+            int before = _screenReader.Announced.Count;
+
+            host.Smiths.Current = "Gudra";
+            host.Smiths.IsVisible = false;
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal(new[] { ("Smith: Gudra", AnnouncementPriority.High) }, _screenReader.Announced.Skip(before));
+        }
+
         private sealed class FakeManageRow
         {
             private readonly System.Action _open;

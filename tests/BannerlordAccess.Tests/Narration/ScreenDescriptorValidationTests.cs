@@ -169,6 +169,19 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void APopupThatSaysWhatItsCloseLeft_HasNoOtherCloseWords()
+        {
+            var closedText = ListScreen();
+            closedText.PopupClosedText = (vm, log) => "Dagger";
+            var both = ListScreen();
+            both.PopupClosedText = (vm, log) => "Dagger";
+            both.PopupCanceledAnnouncement = "Canceled.";
+
+            Assert.Empty(Problems(closedText));
+            Assert.Contains(Problems(both), p => p.Contains("PopupClosedText"));
+        }
+
+        [Fact]
         public void ContradictoryPairsAreRefused()
         {
             var twoActivations = ListScreen();

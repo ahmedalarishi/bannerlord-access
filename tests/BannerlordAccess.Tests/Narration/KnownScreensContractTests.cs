@@ -54,11 +54,18 @@ namespace BannerlordAccess.Tests.Narration
                 ListPropertyName = "MenuOptions",
                 ItemTextProperty = "NameText",
                 ItemActivateMethod = "NoSuchMethod",
+                TabChangeProperty = "NoSuchTabChange",
+                AutoPopups = new[]
+                {
+                    ("MenuOptions", "Count", new ScreenDescriptor("Probe popup") { PopupOpensOnChangeOf = "NoSuchContent" }),
+                },
             }, problems);
 
             Assert.Contains(problems, p => p.Contains("NoSuchProperty"));
             Assert.Contains(problems, p => p.Contains("NoSuchMethod"));
-            Assert.Equal(2, problems.Count);
+            Assert.Contains(problems, p => p.Contains("NoSuchTabChange"));
+            Assert.Contains(problems, p => p.Contains("NoSuchContent"));
+            Assert.Equal(4, problems.Count);
         }
 
         [Fact]
@@ -189,13 +196,20 @@ namespace BannerlordAccess.Tests.Narration
                 }
             }
 
-            foreach (string declared in descriptor.ReannounceOnPropertyChange)
+            void CheckChange(string? declared, string what)
             {
-                if (!changeHosts.Any(type => HasMember(type, declared)))
+                if (declared != null && !changeHosts.Any(type => HasMember(type, declared)))
                 {
-                    Missing("re-announce property", declared);
+                    Missing(what, declared);
                 }
             }
+
+            foreach (string declared in descriptor.ReannounceOnPropertyChange)
+            {
+                CheckChange(declared, "re-announce property");
+            }
+
+            CheckChange(descriptor.TabChangeProperty, "tab change property");
 
             foreach (string entry in descriptor.AnnounceProperties)
             {
@@ -260,6 +274,7 @@ namespace BannerlordAccess.Tests.Narration
             {
                 foreach ((string property, string visible, ScreenDescriptor popup) in descriptor.AutoPopups)
                 {
+                    CheckChange(popup.PopupOpensOnChangeOf, "popup's opening change");
                     CheckPopup(host, property, visible, popup, problems, Missing);
                 }
             }

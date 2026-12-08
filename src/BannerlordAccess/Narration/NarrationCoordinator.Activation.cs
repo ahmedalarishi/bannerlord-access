@@ -241,6 +241,14 @@ namespace BannerlordAccess.Narration
                 // The activation itself opened a new surface (a movie load, or an auto
                 // popup pushed by the change events it raised) — that surface announced
                 // itself and owns speech; re-reading the old row would talk over it.
+                // A choice that closed its own popup opened nothing (round 122): what the
+                // row has to say about it is heard over the screen that is back.
+                if (result.Speak && context.Opener != null && ReferenceEquals(Top, context.Opener)
+                    && !_contexts.Contains(context))
+                {
+                    _screenReader.Announce(result.Announcement, AnnouncementPriority.Interrupt);
+                }
+
                 return;
             }
 
@@ -316,15 +324,28 @@ namespace BannerlordAccess.Narration
         /// A popup closed by the game after a key armed what its close means (round 91):
         /// Escape speaks the popup's PopupCanceledAnnouncement; Enter speaks what the row
         /// it was opened from says now (the game's state after the change, read live),
-        /// else the popup's PopupConfirmedAnnouncement. Nothing when the screen under it
-        /// went away too.
+        /// else the popup's PopupConfirmedAnnouncement. A popup with a PopupClosedText says
+        /// that, whatever closed it. Nothing when the screen under it went away too.
         /// </summary>
         private void AnnouncePopupClose(NarrationContext closed)
         {
             NarrationContext? opener = closed.Opener;
-            if (closed.PendingClose == PopupClose.None || opener == null
+            Func<object, LogService, string?>? closedText = closed.Descriptor.PopupClosedText;
+            if ((closed.PendingClose == PopupClose.None && closedText == null) || opener == null
                 || !ReflectionAccess.Guard(_log, "popup opener liveness probe", false, opener.IsAlive))
             {
+                return;
+            }
+
+            if (closedText != null)
+            {
+                string? left = ReflectionAccess.Guard<string?>(
+                    _log, "popup closed text", null, () => closedText(opener.ViewModel, _log));
+                if (!string.IsNullOrWhiteSpace(left))
+                {
+                    _screenReader.Announce(left!, AnnouncementPriority.High);
+                }
+
                 return;
             }
 
@@ -355,9 +376,10 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Auto popups declared by this context: embedded popups the game opens on its own
         /// (the kingdom election, the gift-fief chooser). Checked at attach and on every
-        /// routed host change; a popup that turned visible pushes over the host.
+        /// routed host change; a popup that turned visible pushes over the host. One that
+        /// waits for its content (PopupOpensOnChangeOf) is looked at on that change only.
         /// </summary>
-        private bool CheckAutoPopups(NarrationContext hostContext)
+        private bool CheckAutoPopups(NarrationContext hostContext, string? changedProperty = null)
         {
             var entries = hostContext.Descriptor.AutoPopups;
             if (entries == null)
@@ -368,6 +390,12 @@ namespace BannerlordAccess.Narration
             bool pushedAny = false;
             foreach ((string popupProperty, string visibleProperty, ScreenDescriptor popupDescriptor) in entries)
             {
+                string? opensOn = popupDescriptor.PopupOpensOnChangeOf;
+                if (opensOn != null && !string.Equals(opensOn, changedProperty, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
                 if (TryPushPopupContext(hostContext, popupProperty, visibleProperty, popupDescriptor, openerIndex: -1))
                 {
                     pushedAny = true;

@@ -222,6 +222,20 @@ namespace BannerlordAccess.Narration
         public string? PopupCanceledAnnouncement { get; set; }
 
         /// <summary>
+        /// For an auto popup whose flag goes up before its content is there: the change that
+        /// opens it (round 122, the smithy's finished weapon: at the flag there is no weapon
+        /// yet, and the second time still the one before). Not checked when the screen opens.
+        /// </summary>
+        public string? PopupOpensOnChangeOf { get; set; }
+
+        /// <summary>
+        /// What is said once this popup has closed, whichever key or button closed it, read
+        /// from the screen under it (round 122: after the smithy's result, what stands on
+        /// the anvil now). Queued behind what the game itself says about the close.
+        /// </summary>
+        public Func<object, LogService, string?>? PopupClosedText { get; set; }
+
+        /// <summary>
         /// Leave Enter entirely to the game on this screen (it already maps Confirm to
         /// something like stage-advance); item activation then lives on Space only.
         /// </summary>
@@ -795,6 +809,11 @@ namespace BannerlordAccess.Narration
             if (PopupConfirmedAnnouncement != null && !SuppressEnterActivation)
             {
                 Problem("PopupConfirmedAnnouncement needs SuppressEnterActivation: it speaks when the game's own Enter closes the popup.");
+            }
+
+            if (PopupClosedText != null && (PopupConfirmedAnnouncement != null || PopupCanceledAnnouncement != null))
+            {
+                Problem("PopupClosedText speaks at every close; PopupConfirmedAnnouncement and PopupCanceledAnnouncement are dead beside it.");
             }
 
             if (ChildViewModelProperties.Count > 0 && ReannounceOnPropertyChange.Count == 0

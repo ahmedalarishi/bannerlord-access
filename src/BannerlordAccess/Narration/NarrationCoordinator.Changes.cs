@@ -98,7 +98,7 @@ namespace BannerlordAccess.Narration
 
             if (autoPopupHost != null)
             {
-                if (CheckAutoPopups(autoPopupHost))
+                if (CheckAutoPopups(autoPopupHost, propertyName))
                 {
                     return; // the popup announced itself
                 }
