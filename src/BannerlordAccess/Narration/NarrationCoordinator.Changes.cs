@@ -183,31 +183,33 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>Seed the echo diff base so pre-filled default text is not replayed as typing.</summary>
+        /// <summary>
+        /// Seed the echo diff base so pre-filled default text is not replayed as typing. The
+        /// game's reason is not seeded: the one popup it uses for all its questions can still
+        /// hold the reason of the last one, and an empty field is refused before any key.
+        /// </summary>
         private void SeedTextEchoState(NarrationContext context)
         {
-            ScreenDescriptor descriptor = context.Descriptor;
-            if (descriptor.TextEchoProperty == null)
+            if (context.Descriptor.TextEchoProperty != null)
             {
-                return;
+                context.LastEchoText = ReflectionAccess.ReadProperty<string>(
+                    context.ViewModel, context.Descriptor.TextEchoProperty, _log);
+                context.OpeningKeyTypes = true;
             }
-
-            context.LastEchoText = ReflectionAccess.ReadProperty<string>(
-                context.ViewModel, descriptor.TextEchoProperty, _log);
-            context.LastEchoReason = descriptor.TextEchoValidationProperty == null
-                ? null
-                : ReflectionAccess.ReadPropertyAsText(
-                    context.ViewModel, descriptor.TextEchoValidationProperty, _log);
         }
 
         /// <summary>
         /// The echo property changed on the focused text field: speak the diff (the typed
         /// or deleted characters) at Interrupt priority — fast typing preempts itself and
-        /// repeated characters bypass the dedup window. The validator's failure reason
-        /// rides along the first time it appears.
+        /// repeated characters bypass the dedup window.
         /// </summary>
         private void AnnounceTextEcho(NarrationContext context)
         {
+            if (context.OpeningKeyTypes)
+            {
+                return; // not the player's: FinishTextEcho takes it out
+            }
+
             ScreenDescriptor descriptor = context.Descriptor;
             string? newText = ReflectionAccess.ReadProperty<string>(
                 context.ViewModel, descriptor.TextEchoProperty, _log);
@@ -215,34 +217,59 @@ namespace BannerlordAccess.Narration
                 && ReflectionAccess.ReadProperty<bool>(
                     context.ViewModel, descriptor.TextEchoObfuscatedProperty, _log);
             string? echo = TextEchoComposer.ComposeChange(context.LastEchoText, newText, obfuscated);
+            context.EchoReasonDue |= !IsSameText(context.LastEchoText, newText);
             context.LastEchoText = newText;
+            if (echo != null)
+            {
+                _screenReader.Announce(echo, AnnouncementPriority.Interrupt);
+            }
+        }
 
-            string? reasonNow = descriptor.TextEchoValidationProperty == null
-                ? null
-                : ReflectionAccess.ReadPropertyAsText(
-                    context.ViewModel, descriptor.TextEchoValidationProperty, _log);
-            string? reasonAnnouncement = TextEchoComposer.ComposeValidationChange(
-                context.LastEchoReason, reasonNow);
-            context.LastEchoReason = reasonNow;
-
-            if (echo == null && reasonAnnouncement == null)
+        /// <summary>
+        /// What a text field leaves for the frame after (round 122, read from the game's
+        /// code, v1.5.7). A dialog's field takes the keyboard while the dialog loads, and
+        /// the letter of the very key that opened it arrives after that: a name dialog
+        /// opened with Space began with a space. That letter goes here and not in the change
+        /// itself, where the field still counts its cursor from it. And the game runs its
+        /// rule about a text only after it has told of the new one: the reason against it is
+        /// there by now, and is said when it is a new one.
+        /// </summary>
+        private void FinishTextEcho()
+        {
+            NarrationContext? top = Top;
+            string? textProperty = top?.Descriptor.TextEchoProperty;
+            if (textProperty == null)
             {
                 return;
             }
 
-            var parts = new List<string>();
-            if (echo != null)
+            if (top!.OpeningKeyTypes)
             {
-                parts.Add(echo);
-            }
+                if (!IsSameText(ReflectionAccess.ReadProperty<string>(top.ViewModel, textProperty, _log), top.LastEchoText))
+                {
+                    _log.Info("The key that opened the text field typed into it; that is taken out.");
+                    ReflectionAccess.WriteProperty(top.ViewModel, textProperty, top.LastEchoText ?? string.Empty, _log);
+                }
 
-            if (reasonAnnouncement != null)
+                top.OpeningKeyTypes = false;
+            }
+            else if (top.EchoReasonDue)
             {
-                parts.Add(reasonAnnouncement);
+                top.EchoReasonDue = false;
+                string? reason = top.Descriptor.TextEchoValidationProperty == null
+                    ? null
+                    : ReflectionAccess.ReadPropertyAsText(top.ViewModel, top.Descriptor.TextEchoValidationProperty, _log);
+                string? announcement = TextEchoComposer.ComposeValidationChange(top.LastEchoReason, reason);
+                top.LastEchoReason = reason;
+                if (announcement != null)
+                {
+                    _screenReader.Announce(announcement, AnnouncementPriority.High);
+                }
             }
-
-            _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.Interrupt);
         }
+
+        private static bool IsSameText(string? one, string? other) =>
+            string.Equals(one ?? string.Empty, other ?? string.Empty, StringComparison.Ordinal);
 
         /// <summary>Is this context one of the host's declared auto popups? (Descriptors are registered instances.)</summary>
         private static bool IsAutoPopupOf(NarrationContext host, NarrationContext candidate)

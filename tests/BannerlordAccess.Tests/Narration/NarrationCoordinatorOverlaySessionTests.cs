@@ -186,6 +186,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TextTypedIntoTheSessionsViewModelIsEchoed()
         {
             NarrationCoordinator coordinator = Open();
+            coordinator.Tick();
 
             _eventLog.WrittenText = "h";
             coordinator.OnViewModelPropertyChanged(_eventLog, "WrittenText");

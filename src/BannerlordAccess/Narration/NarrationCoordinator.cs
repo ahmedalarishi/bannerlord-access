@@ -81,8 +81,14 @@ namespace BannerlordAccess.Narration
             /// <summary>Last seen text of the echo property — the diff base for typed-input echo.</summary>
             public string? LastEchoText { get; set; }
 
-            /// <summary>Last seen validation reason, so it speaks once instead of per keystroke.</summary>
+            /// <summary>The game's reason against the last text that was typed, so it speaks once instead of per keystroke.</summary>
             public string? LastEchoReason { get; set; }
+
+            /// <summary>Until the first upkeep after a text field came up: what it gets is the letter of the key that opened it.</summary>
+            public bool OpeningKeyTypes { get; set; }
+
+            /// <summary>The text has changed, and what the game says against it was not looked at yet.</summary>
+            public bool EchoReasonDue { get; set; }
 
             /// <summary>A synthetic search session (typed characters edit the query).</summary>
             public bool IsSearch { get; set; }
@@ -353,6 +359,7 @@ namespace BannerlordAccess.Narration
             AnnounceScreenBackInCharge();
             SayTurnedTab();
             SayWhatHappened();
+            FinishTextEcho();
         }
 
         /// <summary>

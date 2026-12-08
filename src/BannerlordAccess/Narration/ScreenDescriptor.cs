@@ -414,8 +414,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Property holding the input validator's failure reason (dotted paths and
-        /// public fields supported); spoken once when it appears or changes, appended
-        /// after the echo.
+        /// public fields supported); spoken once when it appears or changes, behind the
+        /// echo, a frame later: the game runs its rule after it has told of the text.
         /// </summary>
         public string? TextEchoValidationProperty { get; set; }
 
