@@ -21,6 +21,12 @@ namespace BannerlordAccess.Tests.Services
         private const string AmongThePlayersFiles = "the folder the game named";
         private static readonly string InTheModule = Path.Combine("module", "Logs");
 
+        /// <summary>
+        /// What the game's answer can be when it names no place for the player's files:
+        /// nothing, an empty text, or blanks. Each counts as no place.
+        /// </summary>
+        public static TheoryData<string?> NoPlaceNamed => new TheoryData<string?> { null, "", "  " };
+
         private static string[] Folders(IReadOnlyList<LogChoice> choices)
         {
             return choices.Select(choice => choice.Folder).ToArray();
@@ -47,9 +53,7 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("  ")]
+        [MemberData(nameof(NoPlaceNamed))]
         public void Where_the_game_names_no_such_place_the_games_folder_is_the_only_choice(string? playersFolder)
         {
             IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, playersFolder, "module");
@@ -152,9 +156,7 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("  ")]
+        [MemberData(nameof(NoPlaceNamed))]
         public void A_log_whose_only_choice_was_the_games_folder_warns_and_says_why(string? playersFolder)
         {
             IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, playersFolder, "module");
@@ -187,9 +189,7 @@ namespace BannerlordAccess.Tests.Services
         /// has a place: the read of the game that names it runs in no offline test.
         /// </summary>
         [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("  ")]
+        [MemberData(nameof(NoPlaceNamed))]
         public void A_log_in_a_named_folder_warns_when_the_game_named_no_place_for_a_players_log(string? playersFolder)
         {
             IReadOnlyList<LogChoice> choices = LogFolder.Choices("named", playersFolder, "module");
