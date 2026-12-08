@@ -150,7 +150,7 @@ namespace BannerlordAccess.Tests.Audio
                 {
                     (int buffer, float right, float up, float ahead, float gain) = device.Played[i];
                     short[] samples = device.Buffers[buffer - 1];
-                    result.Sounds.Add(new PlayedSound(at, BeaconScript.CueOf(samples), samples, new SoundPlacement(right, up, ahead, gain)));
+                    result.Sounds.Add(new PlayedSound(at, PlayedSounds.CueOf(samples), samples, new SoundPlacement(right, up, ahead, gain)));
                 }
 
                 for (int i = linesBefore; i < speech.Announced.Count; i++)

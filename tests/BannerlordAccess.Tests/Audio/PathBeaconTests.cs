@@ -30,7 +30,7 @@ namespace BannerlordAccess.Tests.Audio
         private readonly FakeClock _clock = new FakeClock();
         private readonly SoundDirector _director;
         private readonly List<bool> _remembered = new List<bool>();
-        private readonly List<DateTime> _playedAt = new List<DateTime>();
+        private readonly PlayedSounds _played;
         private readonly Func<BeaconPoint?> _read;
         private CuePlayer _cues;
 
@@ -50,6 +50,7 @@ namespace BannerlordAccess.Tests.Audio
             // One bank for all these tests: making a cue's versions takes a tenth of a second and more.
             _cues = new CuePlayer(_device, SharedCues.Bank);
             _output = new FakeSoundOutput(_device);
+            _played = new PlayedSounds(_device, _clock);
             _director = new SoundDirector(_clock);
             _read = () =>
             {
@@ -117,13 +118,9 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>One frame of the game, a sixtieth of a second by default.</summary>
         private void Frame(PathBeacon beacon, string key = Door, double milliseconds = 1000.0 / 60)
         {
-            _clock.Advance(TimeSpan.FromTicks((long)(milliseconds * TimeSpan.TicksPerMillisecond)));
-            int before = _device.Played.Count;
-            beacon.Tick(key, _x, _y, _z, _headingX, _headingY, _read);
-            for (int i = before; i < _device.Played.Count; i++)
-            {
-                _playedAt.Add(_clock.UtcNow);
-            }
+            _played.Frame(
+                TimeSpan.FromTicks((long)(milliseconds * TimeSpan.TicksPerMillisecond)),
+                () => beacon.Tick(key, _x, _y, _z, _headingX, _headingY, _read));
         }
 
         private void Run(PathBeacon beacon, double seconds, string key = Door)
@@ -135,27 +132,12 @@ namespace BannerlordAccess.Tests.Audio
             }
         }
 
-        /// <summary>Which cue a played sound was: the three differ in length.</summary>
-        private string CueOf(int played)
-        {
-            int length = _device.Buffers[_device.Played[played].Buffer - 1].Length;
-            foreach (string name in new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.TickName })
-            {
-                if (_cues.Cue(name).Samples(CueGlide.Level, 0).Length == length)
-                {
-                    return name;
-                }
-            }
-
-            throw new InvalidOperationException("A sound was played that is none of the mod's cues.");
-        }
-
         /// <summary>
         /// Every sound played, as its cue and where it came from in whole degrees
         /// clockwise from straight ahead: "Tick 40" is the tick, forty degrees to the right.
         /// </summary>
         private List<string> Heard => Enumerable.Range(0, _device.Played.Count)
-            .Select(i => $"{CueOf(i)} {(int)Math.Round(Math.Atan2(_device.Played[i].Right, _device.Played[i].Ahead) * 180.0 / Math.PI, MidpointRounding.AwayFromZero)}")
+            .Select(i => $"{_played.CueOf(i)} {_played.DegreesOf(i)}")
             .ToList();
 
         private string LastSpoken => _speech.Announced.Last().Text;
@@ -446,10 +428,10 @@ namespace BannerlordAccess.Tests.Audio
             Run(beacon, seconds: 4);
 
             double period = Placement.Place(0f, 0f, (float)meters, _cues.Coding).PeriodSeconds;
-            Assert.True(_playedAt.Count >= 3);
-            for (int i = 1; i < _playedAt.Count; i++)
+            Assert.True(_played.At.Count >= 3);
+            for (int i = 1; i < _played.At.Count; i++)
             {
-                double apart = (_playedAt[i] - _playedAt[i - 1]).TotalSeconds;
+                double apart = (_played.At[i] - _played.At[i - 1]).TotalSeconds;
                 Assert.InRange(apart, period, period + 0.02); // never early; late by less than a frame and a bit
             }
         }
@@ -547,12 +529,12 @@ namespace BannerlordAccess.Tests.Audio
             Run(beacon, seconds: 0.5);
             Turn(40);
             Frame(beacon);
-            DateTime tick = _playedAt.Last();
+            DateTime tick = _played.At.Last();
 
             Run(beacon, seconds: 1.2);
 
             Assert.Equal(3, _device.Played.Count);
-            Assert.InRange((_playedAt.Last() - tick).TotalSeconds, 1.0, 1.02);
+            Assert.InRange((_played.At.Last() - tick).TotalSeconds, 1.0, 1.02);
         }
 
         [Fact]
@@ -624,10 +606,10 @@ namespace BannerlordAccess.Tests.Audio
                 Frame(beacon);
             }
 
-            Assert.True(_playedAt.Count >= 10);
-            for (int i = 1; i < _playedAt.Count; i++)
+            Assert.True(_played.At.Count >= 10);
+            for (int i = 1; i < _played.At.Count; i++)
             {
-                Assert.True(_playedAt[i] - _playedAt[i - 1] >= PathBeacon.MinimumGap);
+                Assert.True(_played.At[i] - _played.At[i - 1] >= PathBeacon.MinimumGap);
             }
         }
 

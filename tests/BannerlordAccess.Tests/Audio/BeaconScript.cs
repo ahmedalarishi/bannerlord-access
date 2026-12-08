@@ -103,7 +103,7 @@ namespace BannerlordAccess.Tests.Audio
                 {
                     (int buffer, float right, float up, float ahead, float gain) = device.Played[i];
                     short[] samples = device.Buffers[buffer - 1];
-                    sounds.Add(new PlayedSound(at, CueOf(samples), samples, new SoundPlacement(right, up, ahead, gain)));
+                    sounds.Add(new PlayedSound(at, PlayedSounds.CueOf(samples), samples, new SoundPlacement(right, up, ahead, gain)));
                 }
 
                 clock.Advance(TimeSpan.FromTicks(TimeSpan.TicksPerSecond / FramesASecond));
@@ -140,12 +140,6 @@ namespace BannerlordAccess.Tests.Audio
             return new BeaconMoment(
                 0f, 0f, 0f, 1f,
                 new BeaconPoint((float)(Math.Sin(radians) * meters), (float)(Math.Cos(radians) * meters), 0f, isTarget: false));
-        }
-
-        /// <summary>Which cue a sound was: every cue has a length of its own, in all its versions.</summary>
-        internal static string CueOf(short[] samples)
-        {
-            return CueSounds.All.Single(cue => cue.Value.Milliseconds == samples.Length * 1000.0 / CueSynth.SampleRate).Key;
         }
     }
 

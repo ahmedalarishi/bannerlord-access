@@ -29,7 +29,7 @@ namespace BannerlordAccess.Tests.Audio
         private readonly FakeLogSink _logSink = new FakeLogSink();
         private readonly FakeClock _clock = new FakeClock();
         private readonly SoundDirector _director;
-        private readonly List<DateTime> _playedAt = new List<DateTime>();
+        private readonly PlayedSounds _played;
         private readonly List<string> _order = new List<string>();
         private readonly Dictionary<string, SweepThing> _things = new Dictionary<string, SweepThing>();
         private readonly List<string> _thingReads = new List<string>();
@@ -54,6 +54,7 @@ namespace BannerlordAccess.Tests.Audio
             _director = new SoundDirector(_clock);
             _cues = new CuePlayer(_device, SharedCues.Bank);
             _output = new FakeSoundOutput(_device);
+            _played = new PlayedSounds(_device, _clock);
         }
 
         private SurroundSweep Create()
@@ -129,13 +130,7 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>One frame of the game, a sixtieth of a second by default.</summary>
         private void Frame(SurroundSweep sweep, double seconds = FrameSeconds)
         {
-            _clock.Advance(TimeSpan.FromTicks((long)(seconds * TimeSpan.TicksPerSecond)));
-            int before = _device.Played.Count;
-            sweep.Tick();
-            for (int i = before; i < _device.Played.Count; i++)
-            {
-                _playedAt.Add(_clock.UtcNow);
-            }
+            _played.Frame(TimeSpan.FromTicks((long)(seconds * TimeSpan.TicksPerSecond)), sweep.Tick);
         }
 
         private void Run(SurroundSweep sweep, double seconds)
@@ -188,27 +183,10 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         /// <summary>Where each sound came from, in whole degrees clockwise from straight ahead.</summary>
-        private List<int> Heard => _device.Played
-            .Select(played => (int)Math.Round(Math.Atan2(played.Right, played.Ahead) * 180.0 / Math.PI, MidpointRounding.AwayFromZero))
-            .ToList();
+        private List<int> Heard => Enumerable.Range(0, _device.Played.Count).Select(_played.DegreesOf).ToList();
 
         /// <summary>When each sound was played, in seconds after the key.</summary>
-        private List<double> Times => _playedAt.Select(at => (at - _startedAt).TotalSeconds).ToList();
-
-        /// <summary>Which cue a played sound was: they all differ in length.</summary>
-        private string CueOf(int played)
-        {
-            int length = _device.Buffers[_device.Played[played].Buffer - 1].Length;
-            foreach (string name in CueSounds.All.Select(cue => cue.Key))
-            {
-                if (_cues.Cue(name).Samples(CueGlide.Level, 0).Length == length)
-                {
-                    return name;
-                }
-            }
-
-            throw new InvalidOperationException("A sound was played that is none of the mod's cues.");
-        }
+        private List<double> Times => _played.At.Select(at => (at - _startedAt).TotalSeconds).ToList();
 
         private static double Seconds(TimeSpan time) => time.TotalSeconds;
 
@@ -251,7 +229,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(new[] { -60, -20, 20, 60 }, Heard);
             Assert.Equal(
                 new[] { CueSounds.GrowlName, CueSounds.ChimeName, CueSounds.CooName, CueSounds.PingName },
-                Enumerable.Range(0, 4).Select(CueOf));
+                Enumerable.Range(0, 4).Select(_played.CueOf));
         }
 
         [Fact]
@@ -265,7 +243,7 @@ namespace BannerlordAccess.Tests.Audio
             Put("townsman", 20, 6, kind: SweepKind.Hostile);
             Run(sweep, 1);
 
-            Assert.Equal(CueSounds.GrowlName, CueOf(1));
+            Assert.Equal(CueSounds.GrowlName, _played.CueOf(1));
         }
 
         [Theory]
@@ -297,7 +275,7 @@ namespace BannerlordAccess.Tests.Audio
             SurroundSweep sweep = Playing();
 
             Assert.Equal(new[] { -80 }, Heard);
-            Assert.Equal(CueSounds.PingName, CueOf(0));
+            Assert.Equal(CueSounds.PingName, _played.CueOf(0));
             Assert.True(sweep.IsRunning);
 
             // Placed by the codes every cue has: the direction, and the volume of its distance.
@@ -965,7 +943,7 @@ namespace BannerlordAccess.Tests.Audio
             Press(sweep);
             Run(sweep, 1);
 
-            Assert.Equal(new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.GrowlName }, Enumerable.Range(0, 3).Select(CueOf));
+            Assert.Equal(new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.GrowlName }, Enumerable.Range(0, 3).Select(_played.CueOf));
         }
 
         [Fact]
@@ -978,7 +956,7 @@ namespace BannerlordAccess.Tests.Audio
             Press(sweep);
             Frame(sweep);
 
-            Assert.Equal(CueSounds.PingName, CueOf(0));
+            Assert.Equal(CueSounds.PingName, _played.CueOf(0));
             Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("Bell"));
         }
 
@@ -989,11 +967,11 @@ namespace BannerlordAccess.Tests.Audio
 
             sweep.UseSound(SweepKind.Thing, CueSounds.TickName);
             Run(sweep, 1.5);
-            Assert.All(Enumerable.Range(0, 3), played => Assert.Equal(CueSounds.PingName, CueOf(played)));
+            Assert.All(Enumerable.Range(0, 3), played => Assert.Equal(CueSounds.PingName, _played.CueOf(played)));
 
             Press(sweep);
             Frame(sweep);
-            Assert.Equal(CueSounds.TickName, CueOf(3));
+            Assert.Equal(CueSounds.TickName, _played.CueOf(3));
         }
 
         // ---- the log -------------------------------------------------------------------------------
