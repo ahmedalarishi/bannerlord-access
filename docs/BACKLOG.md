@@ -102,6 +102,9 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
   - Builds of every commit, published by themselves, only after continuous integration exists and runs the privacy scan of built files on each.
   - Against it: a broken build can silence speech until the player switches back, so the way back to the last release has to be one spoken step.
 
+- What a player's log gives away, question Q60. One place that writes a path inside the user's profile with a short name would cover every line of the log, also the reasons taken from exceptions. [126]
+- The log's rotation fails without a word. Where the log of the session before cannot be kept, the catch says nothing, and that session's log is written over. Under Documents a cloud service's program may hold the file. A warning as the new log's first line would say it; its reason holds a path, so it waits for Q60. [126]
+
 The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 
 ## Code, deferred from the review of round 112

@@ -100,7 +100,7 @@ Two commits of code, tests first.
 - The log's first choice is the game's folder under Documents, asked of the game through a new adapter. The game's install folder stays the second choice, and the only one where the game names no place.
 - The rule for the place now carries what kind each choice is. The old rule told the game's folder by the number of choices, which a named folder as the only choice would have broken.
 - What the log says about its place: nothing where a player's log lies; one line for a folder that was named; a warning with its reason in the game's folder, and where the game named no place for a player's log. So a check start still finds a broken adapter, though its own log lies elsewhere.
-- The log does not print its folder as a path. Under Documents the path would carry the account's name into every log a player sends.
+- Those lines name the folder in words and not as a path: under Documents the path would carry the account's name into every log a player sends. The reason behind a warning is another matter: "Found on the way" has it.
 
 The documents: the manual's way to the log; the decisions, with the places that were weighed; the instructions, the rule files and the skills, which no longer send a session to the app data folder; the build guide, the code map, the sound plan; the field tests, the backlog, the plan and the status.
 
@@ -127,12 +127,14 @@ The documents: the manual's way to the log; the decisions, with the places that 
 ## Found on the way
 
 - A privacy matter, told to the owner before anything is done about it. One line of the mod's log, written each time the sound output opens, repeats where the sound library looked for its settings. One of those places is a path inside the user's profile, so the line names the player's Windows account. In the owner's log it is 1 of 311 lines. The sound device's name stands in the log too, and a headset's name can hold a person's. Nothing was changed. It is question Q60.
+- The same matter in this round's own warning. Where a folder refuses the log, the reason is the exception's message. On the runtime the game runs the mod on, that message holds the file's full path. Verified on the development machine, in a shell on the same runtime: for a file that another program holds, and for a folder that is not there. It belongs to question Q60 too.
+- The log's rotation fails without a word: where the log of the session before cannot be kept, the catch says nothing, and that session's log is written over. It is as old as the rotation. Under Documents a cloud service's program may hold the file, so it matters more now. The backlog has it.
 - The app's private copy still holds what these tools left there: the setup program's speech libraries, and the check start's own folder. Neither is read by the owner.
 
 ## Left open
 
 - The log of the owner's last session still lies in the old place. It is deleted on the owner's word, once their next session's log has been read under Documents.
-- Question Q60.
+- Question Q60, and with it the warning for a rotation that fails.
 - The deploy could leave an unchanged sound library file alone. The owner's session was a fifth first load after a deploy, of 732 ms, so the measured range stands: 462 to 1265 ms. The backlog has it.
 - Whether the sound output's openings of several seconds were such first loads is still not known. None has come back since the log names the steps.
 
@@ -162,4 +164,5 @@ The documents: the manual's way to the log; the decisions, with the places that 
 - The decisions, with the log's place and what was weighed.
 - The build guide, the code map and the sound plan.
 - What the owner's session settled, and what it left open.
-- At the end: the status and this record.
+- The status and this record.
+- At the end: what a warning's reason can carry, in the open question, the backlog and this record.

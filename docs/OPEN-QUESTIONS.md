@@ -9,7 +9,7 @@ Each item has a short name, and the round whose record holds the details.
 - **Q1.** The old record, now frozen under `docs/history/0001-0112`, is worded more loosely than the documents of today. What of it should be reworded before the repository is public? The scrub tool does that in every version; the frozen files' checksums are then renewed. [98, 99]
 - **Q2.** The time of day that every commit carries. Keep or remove? [99]
 - **Q3.** Quotation marks in the old record. Which of them stay? [113]
-- **Q60.** The mod's log names the player's Windows account. Each time the sound output opens, one line repeats where the sound library looked for its settings, and one of those places is a path inside the user's profile. A player who sends a log sends that name with it. Should the log name such places without the account, as Windows' own short names do? The sound device's name stands in the log too, and a headset's name can hold a person's. [126]
+- **Q60.** The mod's log names the player's Windows account. Each time the sound output opens, one line repeats where the sound library looked for its settings, and one of those places is a path inside the user's profile. A file that could not be written is named with its full path too, in the warning's reason. A player who sends a log sends that name with it. Should the log write such paths without the account, as Windows' own short names do? The sound device's name stands in the log as well, and a headset's name can hold a person's. [126]
 
 ## Departures from what sighted players see
 

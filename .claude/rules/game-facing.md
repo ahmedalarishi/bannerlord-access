@@ -32,7 +32,7 @@ A Harmony patch is the last resort: narrow, and logged when it fails. The achiev
 - No silent failure: every catch logs with enough to find the place.
 - A diagnostic that can repeat is logged once for each distinct text. One that was logged on every status read wrote 26,000 lines in a session and pushed the session before it out of the log.
 - A log line is the field test's witness. When a change cannot be told by ear, say in its item of `docs/FIELD-TESTS.md` what the log must show.
-- The log's place is asked of the game, in `src/BannerlordAccess/Abstractions/Adapters/PlayerFiles.cs`, and never built from a folder's name. The log says where it lies in words and not as a path: under Documents the path carries the account's name.
+- The log's place is asked of the game, in `src/BannerlordAccess/Abstractions/Adapters/PlayerFiles.cs`, and never built from a folder's name.
 
 ## After a change here
 
