@@ -182,6 +182,22 @@ namespace BannerlordAccess.Tests.Audio
             _output.Ends(opened);
         }
 
+        /// <summary>A bank of the test's own, with nothing made in it yet.</summary>
+        private CueBank ABankOfItsOwn()
+        {
+            var bank = new CueBank();
+            _cues = new CuePlayer(_device, bank);
+            return bank;
+        }
+
+        /// <summary>The making of the sounds is held back: what the sweep hands away is kept here until the test runs it.</summary>
+        private List<Action> TheMakingHeldBack()
+        {
+            var held = new List<Action>();
+            _runElsewhere = work => held.Add(work);
+            return held;
+        }
+
         /// <summary>Where each sound came from, in whole degrees clockwise from straight ahead.</summary>
         private List<int> Heard => Enumerable.Range(0, _device.Played.Count).Select(_played.DegreesOf).ToList();
 
@@ -879,10 +895,8 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void ItsSoundsAreMadeAwayFromTheGamesThread_AndTheSweepWaitsForAllOfThem()
         {
-            var bank = new CueBank();
-            _cues = new CuePlayer(_device, bank);
-            var held = new List<Action>();
-            _runElsewhere = work => held.Add(work);
+            CueBank bank = ABankOfItsOwn();
+            List<Action> held = TheMakingHeldBack();
             PutThreeThings();
             SurroundSweep sweep = Create();
 
@@ -906,8 +920,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void TheSoundsAreMadeWhileTheOutputOpens_SoThatTheFirstSweepWaitsForOneOfTheTwoOnly()
         {
-            var bank = new CueBank();
-            _cues = new CuePlayer(_device, bank);
+            CueBank bank = ABankOfItsOwn();
             SurroundSweep sweep = Create();
             Assert.False(bank.IsPrepared(CueSounds.PingName)); // nothing is made before a sweep is asked for
 
@@ -983,10 +996,8 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void ANewlyChosenSoundIsMadeAwayFromTheGamesThread_AndTheNextSweepWaitsForIt()
         {
-            var bank = new CueBank();
-            _cues = new CuePlayer(_device, bank);
-            var held = new List<Action>();
-            _runElsewhere = work => held.Add(work);
+            CueBank bank = ABankOfItsOwn();
+            List<Action> held = TheMakingHeldBack();
             PutThreeThings();
             SurroundSweep sweep = Create();
             Press(sweep);
@@ -1013,10 +1024,8 @@ namespace BannerlordAccess.Tests.Audio
         public void ChoosingASoundBeforeAnySweepIsAskedFor_MakesNothingAndOpensNothing()
         {
             // As the settings do when the game starts. Nothing is loaded until the player asks for sound.
-            var bank = new CueBank();
-            _cues = new CuePlayer(_device, bank);
-            var held = new List<Action>();
-            _runElsewhere = work => held.Add(work);
+            ABankOfItsOwn();
+            List<Action> held = TheMakingHeldBack();
             SurroundSweep sweep = Create();
 
             sweep.UseSound(SweepKind.Thing, CueSounds.TickName);
@@ -1028,8 +1037,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void ASoundChosenWhileASweepWaitsForTheOutput_IsMadeBeforeTheSweepBegins()
         {
-            var bank = new CueBank();
-            _cues = new CuePlayer(_device, bank);
+            CueBank bank = ABankOfItsOwn();
             SurroundSweep sweep = AskedBeforeTheOutputIsOpen();
             Frame(sweep);
 

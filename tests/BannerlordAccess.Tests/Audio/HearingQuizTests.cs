@@ -69,6 +69,20 @@ namespace BannerlordAccess.Tests.Audio
                 .ToList();
         }
 
+        /// <summary>
+        /// The player's own key, later, opens a quiz that waits for their keys: it plays
+        /// nothing by itself and does not close by itself.
+        /// </summary>
+        private void AssertTheNextQuizIsAnOrdinaryOne(HearingQuiz quiz)
+        {
+            quiz.Toggle();
+            Run(quiz, 10.0);
+
+            Assert.True(quiz.IsOpen);
+            Assert.Empty(_device.Played);
+            Assert.DoesNotContain(_logSink.Entries, entry => entry.Message == "Hearing quiz check played: right, then left.");
+        }
+
         [Fact]
         public void AwayFromTheMainMenuItDoesNotOpen()
         {
@@ -470,11 +484,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.False(quiz.IsOpen);
 
             _atMainMenu = true;
-            quiz.Toggle(); // the player's own key, later
-            Run(quiz, 10.0);
-
-            Assert.True(quiz.IsOpen); // it does not close by itself
-            Assert.Empty(_device.Played); // and plays nothing by itself
+            AssertTheNextQuizIsAnOrdinaryOne(quiz);
         }
 
         [Fact]
@@ -487,12 +497,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.False(quiz.IsOpen);
 
             _output.StillOpening = false;
-            quiz.Toggle(); // the player's own key, later
-            Run(quiz, 10.0);
-
-            Assert.True(quiz.IsOpen); // it does not close by itself
-            Assert.Empty(_device.Played); // and plays nothing by itself
-            Assert.DoesNotContain(_logSink.Entries, entry => entry.Message == "Hearing quiz check played: right, then left.");
+            AssertTheNextQuizIsAnOrdinaryOne(quiz);
         }
 
         [Fact]
@@ -503,11 +508,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Throws<InvalidOperationException>(() => quiz.RunUnattended());
 
             _output.ThrowOnAsking = null;
-            quiz.Toggle(); // the player's own key, later
-            Run(quiz, 10.0);
-
-            Assert.True(quiz.IsOpen);
-            Assert.Empty(_device.Played);
+            AssertTheNextQuizIsAnOrdinaryOne(quiz);
         }
 
         [Fact]

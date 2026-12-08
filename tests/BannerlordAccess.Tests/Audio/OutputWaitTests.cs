@@ -203,11 +203,7 @@ namespace BannerlordAccess.Tests.Audio
             wait.Ask(_told.Add);
             _passedOn[0](false);
 
-            _passedOn[0](true);
-
-            Assert.Equal(new[] { false }, _told);
-            Assert.False(wait.IsReady);
-            Assert.True(wait.HasFailed);
+            AssertALaterYesIsDropped(wait);
         }
 
         [Fact]
@@ -217,6 +213,12 @@ namespace BannerlordAccess.Tests.Audio
             OutputWait wait = Create();
             Assert.Throws<InvalidOperationException>(() => wait.Ask(_told.Add));
 
+            AssertALaterYesIsDropped(wait);
+        }
+
+        /// <summary>The asking has ended with a no. A yes that comes for it afterwards changes nothing, and nobody is told.</summary>
+        private void AssertALaterYesIsDropped(OutputWait wait)
+        {
             _passedOn[0](true);
 
             Assert.Equal(new[] { false }, _told);
