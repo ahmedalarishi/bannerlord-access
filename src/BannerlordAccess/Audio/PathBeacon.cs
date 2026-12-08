@@ -266,11 +266,12 @@ namespace BannerlordAccess.Audio
         /// </summary>
         public void EnsureOutput()
         {
-            if (!IsOn || _output.IsReady || _output.IsAsked)
+            if (!IsOn || _output.IsReady)
             {
                 return;
             }
 
+            // Asked on every frame while the output opens: the wait passes one asking on.
             _output.Ask(opened =>
             {
                 if (opened)
