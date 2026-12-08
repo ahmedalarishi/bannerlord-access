@@ -37,6 +37,7 @@ namespace BannerlordAccess.Narration
             RegisterMissions(registry, settings);
             RegisterCampaign(registry);
             RegisterKingdom(registry);
+            RegisterSmithy(registry);
         }
     }
 }

@@ -24,7 +24,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var registry = Registered();
 
-            Assert.Equal(57, registry.RegisteredTypeNames.Count);
+            Assert.Equal(58, registry.RegisteredTypeNames.Count);
             Assert.Equal(registry.RegisteredTypeNames.Count, registry.RegisteredTypeNames.Distinct().Count());
         }
 

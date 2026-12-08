@@ -15,12 +15,19 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// </summary>
     internal static class ItemStatsAdapter
     {
-        internal static string? ReadItemStats(object? itemViewModel, LogService log)
+        /// <summary>The stats of a row on the trade screen.</summary>
+        internal static string? ReadItemStats(object? itemViewModel, LogService log) =>
+            ReadStats(itemViewModel, "ItemRosterElement.EquipmentElement", log);
+
+        /// <summary>The stats of a weapon on the smithy's Smelt tab, whose row holds the item itself.</summary>
+        internal static string? ReadSmeltingItemStats(object? itemViewModel, LogService log) =>
+            ReadStats(itemViewModel, "EquipmentElement", log);
+
+        private static string? ReadStats(object? itemViewModel, string elementPath, LogService log)
         {
             return ReflectionAccess.Guard<string?>(log, "item stats read", null, () =>
             {
-                object? boxedElement = ReflectionAccess.ReadProperty<object>(
-                    itemViewModel, "ItemRosterElement.EquipmentElement", log);
+                object? boxedElement = ReflectionAccess.ReadProperty<object>(itemViewModel, elementPath, log);
                 if (!(boxedElement is EquipmentElement element) || element.Item == null)
                 {
                     return null;

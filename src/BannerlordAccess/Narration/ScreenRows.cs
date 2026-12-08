@@ -1,0 +1,65 @@
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// The base of a hand-built screen that is a class of its own (round 122): short names
+    /// for reading the game's view models and for pressing their buttons, with the log
+    /// handed along. Nothing read is kept.
+    /// </summary>
+    internal abstract class ScreenRows
+    {
+        protected const string NoActionHere = "No action here.";
+
+        protected ScreenRows(LogService log)
+        {
+            Log = log;
+        }
+
+        protected LogService Log { get; }
+
+        protected object? Read(object? target, string path) => ReflectionAccess.ReadProperty<object>(target, path, Log);
+
+        /// <summary>Trimmed: some of the game's texts end in a space.</summary>
+        protected string Text(object? target, string path) =>
+            (ReflectionAccess.ReadPropertyAsText(target, path, Log) ?? string.Empty).Trim();
+
+        protected bool Is(object? target, string path) => ReflectionAccess.ReadProperty<bool>(target, path, Log);
+
+        protected int Number(object? target, string path) => ReflectionAccess.ReadProperty<int>(target, path, Log);
+
+        protected float Decimal(object? target, string path) => ReflectionAccess.ReadProperty<float>(target, path, Log);
+
+        protected List<object> List(object? target, string path) => ReflectionAccess.ReadList(target, path, Log);
+
+        /// <summary>What the mouse would show over this: the text of a tooltip; null when it has none.</summary>
+        protected string? Tooltip(object? target, string path) => TooltipReader.ReadBasicTooltip(Read(target, path), Log);
+
+        protected void Run(object? target, string method) => ReflectionAccess.InvokeParameterlessMethod(target, method, Log);
+
+        protected void Write(object? target, string property, object? value) =>
+            ReflectionAccess.WriteProperty(target, property, value, Log);
+
+        /// <summary>The parts of a row behind one another, the empty ones left out.</summary>
+        protected static string Listed(params string?[] parts) =>
+            string.Join(", ", parts.Where(part => !string.IsNullOrEmpty(part)));
+
+        /// <summary>The parts of an outcome, a sentence each, the empty ones left out.</summary>
+        protected static string Said(params string?[] parts) =>
+            Sentences.Join(parts.Where(part => !string.IsNullOrEmpty(part)).Select(part => part!).ToList());
+
+        /// <summary>A word that a row says only while something is so.</summary>
+        protected static string? When(bool condition, string words) => condition ? words : null;
+
+        /// <summary>Makes a row a stop for the heading key.</summary>
+        protected static void StartSection(List<PanelRow> rows, int index)
+        {
+            if (index < rows.Count)
+            {
+                rows[index] = rows[index].Marked(RowMarks.SectionStart);
+            }
+        }
+    }
+}
