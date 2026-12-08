@@ -1208,42 +1208,6 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void The_two_neutral_sounds_are_one_sweep_equally_loud_and_two_sounds_to_the_ear()
-        {
-            Comparison comparison = Compared.Single(c => c.FileName.StartsWith("the neutral sound", StringComparison.Ordinal));
-            Assert.Equal(comparison.Parts[0].Key, comparison.Parts[1].Key); // one rendering: only the sound differs
-            float[] one = Render(comparison, 0), two = Render(comparison, 1);
-            (int From, int To) frames = comparison.Parts[0].Value.Segment(Auditions.FirstWay);
-            Assert.Equal(frames, comparison.Parts[1].Value.Segment(Auditions.SecondWay));
-
-            // The same twelve people twice over in each, at the sweep's own pace.
-            Assert.Equal(24, Onsets(one, frames).Count);
-            Assert.Equal(24, Onsets(two, frames).Count);
-
-            double Loud(float[] samples) => Loudness.Momentary(Mono(samples, frames.From, frames.To - frames.From), SoundScene.Rate);
-            Assert.InRange(Loud(one) - Loud(two), -1, 1);
-
-            // Further apart than two steps of distance: worth a listener's time.
-            double apart = SoundPicture.Apart(Heard(one, frames.From), Heard(two, frames.From));
-            double twoSteps = SoundPicture.Apart(
-                SoundPicture.Of(SharedCues.Bank.Cue(CueSounds.CooName).Samples(CueGlide.Level, 0, 4)),
-                SoundPicture.Of(SharedCues.Bank.Cue(CueSounds.CooName).Samples(CueGlide.Level, 0, 6)));
-            Assert.True(apart > twoSteps, $"{apart:F2} apart, two steps of distance are {twoSteps:F2}");
-        }
-
-        [Fact]
-        public void The_other_neutral_sound_is_softer_still_and_could_be_a_cue()
-        {
-            // What its key tells the listener, and what a cue has to be able to say.
-            CueVersions other = CueVersions.Build("The other neutral sound", Auditions.OtherNeutral, Coding);
-            short[] ahead = other.Samples(CueGlide.Level, 0), behind = other.Samples(CueGlide.Level, other.DarknessSteps - 1);
-            short[] coo = SharedCues.Bank.Cue(CueSounds.CooName).Samples(CueGlide.Level, 0);
-
-            Assert.True(Sharpness.Acum(ahead, CueSynth.SampleRate) < Sharpness.Acum(coo, CueSynth.SampleRate) - 0.1);
-            Assert.True(Loudness.Momentary(ahead, CueSynth.SampleRate) - Loudness.Momentary(behind, CueSynth.SampleRate) >= 3);
-        }
-
-        [Fact]
         public void With_the_option_on_the_beacon_ticks_right_through_the_sweep()
         {
             StageResult result = StageScript.Run(

@@ -15,8 +15,7 @@ namespace BannerlordAccess.Audio
     ///  - a darker version, the plan's code for behind: the overtones above a corner
     ///    frequency are weakened, each by what a shelf filter would take from it;
     ///  - what a cue is, beyond its pitch and its overtones (round 121): how it rises and
-    ///    ends, whether its overtones open one after the other, beats that make it rough,
-    ///    and the notes of a chord.
+    ///    ends, beats that make it rough, and the notes of a chord.
     /// </summary>
     internal static class CueSynth
     {
@@ -67,7 +66,8 @@ namespace BannerlordAccess.Audio
             double glideOctaves = spec.GlideSemitones / 12.0;
 
             double highestPitch = spec.FrequencyHz * Math.Pow(2, Math.Abs(glideOctaves) / 2);
-            Note[] notes = spec.Notes().Select(note => new Note(spec, note, highestPitch, length)).ToArray();
+            Note[] notes = spec.Notes().Select(note => new Note(spec, note, highestPitch)).ToArray();
+            double rise = EdgeSamples(spec.RiseMilliseconds, length);
             double fall = EdgeSamples(spec.FallMilliseconds, length);
             double beatPerSample = 2 * Math.PI * spec.BeatHz / SampleRate;
 
@@ -92,11 +92,11 @@ namespace BannerlordAccess.Audio
                         note.DarkenAt(frequency);
                     }
 
-                    sum += note.Sample(i, cycles);
+                    sum += note.Sample(cycles);
                 }
 
                 double beat = spec.BeatDepth > 0 ? 1 - spec.BeatDepth * 0.5 * (1 - Math.Cos(beatPerSample * i)) : 1;
-                shape[i] = sum * Math.Exp(-decayPerSample * i) * beat * Edge(length - 1 - i, fall);
+                shape[i] = sum * Math.Exp(-decayPerSample * i) * beat * Edge(i, rise) * Edge(length - 1 - i, fall);
                 cycles += frequency / SampleRate;
             }
 
@@ -107,23 +107,16 @@ namespace BannerlordAccess.Audio
         private sealed class Note
         {
             private readonly (double Multiple, double Strength)[] _tones;
-            private readonly double[] _rises;
             private readonly double[] _kept;
             private readonly double _multiple;
             private readonly double _cornerHz;
             private readonly double _shelf;
 
-            public Note(CueSpec spec, ChordNote note, double highestPitch, int length)
+            public Note(CueSpec spec, ChordNote note, double highestPitch)
             {
                 // A tone the sample rate cannot carry would fold back as a wrong pitch: it is
                 // left out, for the whole cue, judged at the highest pitch the glide reaches.
                 _tones = spec.TonesOf(note).Where(tone => tone.Multiple * highestPitch < SampleRate / 2.0).ToArray();
-
-                // Each tone's own rise: the higher it stands, the later it is there. Without a
-                // lag they are all the same.
-                _rises = _tones
-                    .Select(tone => EdgeSamples(spec.RiseMilliseconds + (tone.Multiple - 1) * spec.OvertoneLagMilliseconds, length))
-                    .ToArray();
                 _kept = _tones.Select(tone => 1.0).ToArray();
                 _multiple = note.Multiple;
                 _cornerHz = spec.DarkenCornerHz;
@@ -144,7 +137,7 @@ namespace BannerlordAccess.Audio
             /// of each multiple follows from the two below it. So a sample costs one sine and
             /// one cosine, however many overtones there are.
             /// </summary>
-            public double Sample(int i, double cycles)
+            public double Sample(double cycles)
             {
                 double turn = 2 * Math.PI * _multiple * cycles;
                 double twiceCosine = 2 * Math.Cos(turn);
@@ -153,7 +146,7 @@ namespace BannerlordAccess.Audio
                 double sum = 0;
                 for (int tone = 0; tone < _tones.Length; tone++)
                 {
-                    sum += _tones[tone].Strength * _kept[tone] * Edge(i, _rises[tone]) * here;
+                    sum += _tones[tone].Strength * _kept[tone] * here;
                     double above = twiceCosine * here - below;
                     below = here;
                     here = above;
@@ -286,12 +279,6 @@ namespace BannerlordAccess.Audio
             if (spec.Chord == null || spec.Chord.Any(note => !(note.Multiple > 0) || !(note.Strength > 0)))
             {
                 throw new ArgumentOutOfRangeException(nameof(spec), "A note of a chord has a pitch and a strength above zero.");
-            }
-
-            double lastRise = spec.RiseMilliseconds + (spec.Tones().Max(tone => tone.Multiple) - 1) * spec.OvertoneLagMilliseconds;
-            if (!(spec.OvertoneLagMilliseconds >= 0) || lastRise > spec.Milliseconds)
-            {
-                throw new ArgumentOutOfRangeException(nameof(spec), "The overtones' lag is not negative, and the last of them has risen before the cue ends.");
             }
 
             if (!(spec.BeatHz >= 0) || !(spec.BeatDepth >= 0) || spec.BeatDepth > 1)

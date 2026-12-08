@@ -31,7 +31,7 @@ Their recipes, with the reasons, are in `Audio/CueSounds.cs`. What each is for, 
 - **The ping**: bright, bell-like. In a sweep, whatever is no person.
 - **The knock**: low and dry. The path beacon, for what is behind.
 - **The tick**: one plain tone, soft and short. The path beacon, ahead and to the sides. It has two limits: behind it is only quieter, and at the side it is the hardest to place. [105, 106]
-- **The coo**: a soft "woo" that swells and opens. In a sweep, someone on no side. It is heard the most, so it is the softest. [121]
+- **The coo**: a soft, plain tone that swells. In a sweep, someone on no side. It is heard the most, so it is the softest, and of two recipes the owner chose the plainer. Behind it is quieter more than duller. [121, 122]
 - **The chime**: a small chord, a note with its third and its octave. In a sweep, someone on the player's side. [121]
 - **The growl**: short, low and rough. In a sweep, an enemy. It says who is there and is no alarm: the warnings of step 5 need a sound of their own. [121]
 

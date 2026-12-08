@@ -21,7 +21,8 @@ namespace BannerlordAccess.Audio
     /// moves the pitch. So each has a character of its own that no pitch can take away:
     /// the coo swells, the chime is a chord, the growl is rough. Their numbers come from a
     /// search for the recipes that stay farthest from each other and from the three older
-    /// cues; the cue tests hold every pair as far apart as the ping and the knock.
+    /// cues; the cue tests hold every pair as far apart as the ping and the knock. The
+    /// coo's are the owner's choice between two since round 122: the plainer one.
     /// </summary>
     internal static class CueSounds
     {
@@ -65,22 +66,21 @@ namespace BannerlordAccess.Audio
         };
 
         /// <summary>
-        /// A soft "woo": its pitch swells alone, and its two overtones open after it, one
-        /// and then the other. The least sharp of all the cues, because it is heard the
-        /// most: for people who are neither friend nor enemy. Its corner lies just above its
-        /// pitch, so behind it is both duller and quieter: so soft a sound has little
+        /// A soft "woo": a plain tone that swells, with one weak overtone. The least sharp of
+        /// all the cues, because it is heard the most: for people who are neither friend nor
+        /// enemy, and they need no high profile. Its corner lies just above its pitch, so
+        /// behind it is quieter more than duller: so plain a sound has hardly any
         /// brightness to lose.
         /// </summary>
         public static CueSpec Coo => new CueSpec
         {
             FrequencyHz = 440,
             Milliseconds = 160,
-            Partials = 3,
-            PartialRolloff = 0.7,
-            DecayDb = 4,
-            DarkenCornerHz = 530,
-            RiseMilliseconds = 30,
-            OvertoneLagMilliseconds = 50,
+            Partials = 2,
+            PartialRolloff = 0.3,
+            DecayDb = 12,
+            DarkenCornerHz = 480,
+            RiseMilliseconds = 40,
             FallMilliseconds = 45,
         };
 

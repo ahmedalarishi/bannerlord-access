@@ -1314,8 +1314,8 @@ The sweep lets you hear what is around you in a few seconds. Wear headphones.
   horses. It does not matter which category the brackets are on.
 - **Shift plus Slash** plays enemies only.
 - **What a sound is, says who or what is there.**
-  - A soft, swelling "woo", the **coo**: someone on no side, such as townsfolk and
-    guards.
+  - A soft, plain tone that swells, the **coo**: someone on no side, such as townsfolk
+    and guards.
   - A small **chime**: someone on your side.
   - A short, low, rough **growl**: an enemy.
   - A bright **ping**: whatever is no person, such as a door, a seat, an item or a

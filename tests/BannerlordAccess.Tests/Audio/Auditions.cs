@@ -246,25 +246,6 @@ namespace BannerlordAccess.Tests.Audio
             new Someone(SweepKind.Hostile, -150, 8), new Someone(SweepKind.Neutral, 160, 7),
         };
 
-        /// <summary>Twelve neutral people from left to right, near and far: as much of the neutral sound as one sweep can play.</summary>
-        public static readonly IReadOnlyList<KeyValuePair<double, double>> TwelveNeutral = Places(
-            (-100, 14), (-80, 6), (-62, 20), (-45, 4), (-28, 9), (-10, 25), (8, 5), (25, 12), (42, 7), (60, 18), (78, 5), (98, 10));
-
-        /// <summary>
-        /// The other way of the comparison: the coo with one weak overtone that does not
-        /// open. Softer still, and behind it is quieter more than duller. It is no cue of
-        /// the mod's unless the listener chooses it.
-        /// </summary>
-        public static CueSpec OtherNeutral => CueSounds.Coo.With(spec =>
-        {
-            spec.Partials = 2;
-            spec.PartialRolloff = 0.3;
-            spec.DecayDb = 12;
-            spec.DarkenCornerHz = 480;
-            spec.RiseMilliseconds = 40;
-            spec.OvertoneLagMilliseconds = 0;
-        });
-
         public static bool IsFar(Someone someone) => someone.Meters > PeopleMeters;
 
         public static bool IsBehind(Someone someone) => Math.Abs(someone.Degrees) > 90;
@@ -382,7 +363,7 @@ namespace BannerlordAccess.Tests.Audio
         public static IReadOnlyList<Comparison> Comparisons(CueCoding coding)
         {
             CueVersions ping = CueVersions.Build("Ping", CueSounds.Ping, coding);
-            return new[] { DiagonalAgainstSide(coding, ping), TheNeutralSoundTwoWays(coding) };
+            return new[] { DiagonalAgainstSide(coding, ping) };
         }
 
         /// <summary>
@@ -426,39 +407,6 @@ namespace BannerlordAccess.Tests.Audio
                 "Way one: the sound library's own ear data, as in the \"binaural\" folder. Way two: the mod's own head model, as in the \"head model\" folder.",
                 new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.Binaural, Part(FirstWay)),
                 new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.BinauralHeadModel, Part(SecondWay)));
-        }
-
-        /// <summary>
-        /// The sound that is heard the most, twelve in a row and once more, as it is in the
-        /// game and as a plainer one (round 121).
-        /// </summary>
-        private static Comparison TheNeutralSoundTwoWays(CueCoding coding)
-        {
-            SoundScene Part(string way, CueSpec recipe)
-            {
-                CueVersions cue = CueVersions.Build("Neutral", recipe, coding);
-                var scene = new SoundScene(coding);
-                scene.Say(way);
-                for (int time = 0; time < 2; time++)
-                {
-                    foreach (KeyValuePair<double, double> place in TwelveNeutral)
-                    {
-                        scene.Cue(cue, Spot.At(place.Key, place.Value));
-                        scene.Wait(SurroundSweep.Step.TotalSeconds);
-                    }
-
-                    scene.Wait(Pause);
-                }
-
-                return scene;
-            }
-
-            return new Comparison(
-                "the neutral sound, two ways",
-                "Twelve neutral people, twice over, with one sound and then with another. Which would you rather hear often: way one, way two, or neither?",
-                "Way one: the neutral sound as it is in the game now, a soft \"woo\" that opens. Way two: a plainer one, softer still, that does not open.",
-                new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.Binaural, Part(FirstWay, CueSounds.Coo)),
-                new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.Binaural, Part(SecondWay, OtherNeutral)));
         }
 
         private static Audition LeftAndRight(CueCoding coding, CueVersions ping)

@@ -216,12 +216,6 @@ namespace BannerlordAccess.Tests.Audio
             return Math.Sqrt(sum / (to - from));
         }
 
-        private static short[] Part(short[] cue, double fromMs, double toMs)
-        {
-            int from = (int)(fromMs * CueSynth.SampleRate / 1000), to = (int)(toMs * CueSynth.SampleRate / 1000);
-            return cue.Skip(from).Take(to - from).ToArray();
-        }
-
         [Fact]
         public void A_cue_is_struck_unless_its_recipe_says_how_long_it_rises()
         {
@@ -252,30 +246,6 @@ namespace BannerlordAccess.Tests.Audio
             Assert.InRange(Strength(cut, 179, 181) / Strength(cut, 100, 120), 0.97, 1.03);
             Assert.InRange(Strength(fading, 179, 181) / Strength(fading, 100, 120), 0.45, 0.55);
             Assert.Equal(0, fading[fading.Length - 1]);
-        }
-
-        [Fact]
-        public void Overtones_that_lag_come_in_one_after_the_other_so_the_sound_opens()
-        {
-            Action<CueSpec> shape = s => { s.FrequencyHz = 500; s.Partials = 4; s.PartialRolloff = 0.8; s.Milliseconds = 200; s.DecayDb = 0; s.RiseMilliseconds = 20; };
-            short[] together = CueSynth.Cue(Spec(shape));
-            short[] opening = CueSynth.Cue(Spec(s => { shape(s); s.OvertoneLagMilliseconds = 20; }));
-
-            double Brightness(short[] cue, double fromMs, double toMs)
-            {
-                short[] part = Part(cue, fromMs, toMs);
-                return Decibels(PowerAt(part, 2000) / PowerAt(part, 500));
-            }
-
-            // Together, the fourth tone stands as high above the first in the rise as later
-            // on. Opening, it is far behind in the rise, and the same once all have risen.
-            Assert.InRange(Brightness(together, 10, 20) - Brightness(together, 120, 130), -1.0, 1.0);
-            Assert.True(Brightness(opening, 10, 20) - Brightness(opening, 120, 130) < -10);
-            Assert.InRange(Brightness(opening, 120, 130) - Brightness(together, 120, 130), -0.5, 0.5);
-
-            // The pitch itself waits for nothing: it rises as it does without a lag.
-            double PitchInTheRise(short[] cue) => Decibels(PowerAt(Part(cue, 10, 20), 500) / PowerAt(Part(cue, 120, 130), 500));
-            Assert.InRange(PitchInTheRise(opening) - PitchInTheRise(together), -0.5, 0.5);
         }
 
         [Fact]
@@ -373,8 +343,6 @@ namespace BannerlordAccess.Tests.Audio
         [InlineData("fall", -1.0)]
         [InlineData("fall", 0.0)]
         [InlineData("fall", 60.0)]
-        [InlineData("lag", -1.0)]
-        [InlineData("lag", 33.0)]    // the last of four tones would be there after 101 milliseconds
         [InlineData("beat", -1.0)]
         [InlineData("depth", -0.1)]
         [InlineData("depth", 1.1)]
@@ -390,7 +358,6 @@ namespace BannerlordAccess.Tests.Audio
                 {
                     case "rise": s.RiseMilliseconds = value; break;
                     case "fall": s.FallMilliseconds = value; break;
-                    case "lag": s.OvertoneLagMilliseconds = value; break;
                     case "beat": s.BeatHz = value; break;
                     case "depth": s.BeatDepth = value; break;
                     case "note": s.Chord = new[] { new ChordNote(value, 1) }; break;

@@ -32,9 +32,8 @@ namespace BannerlordAccess.Audio
     ///
     /// Round 121, for the sounds of people: what a cue is has to be told at any distance,
     /// and the distance moves its pitch. So a cue can differ from another by more than its
-    /// pitch and its overtones: by a slow rise, by overtones that open one after the
-    /// other, by beats that make it rough, by notes that make it a chord. A recipe that
-    /// names none of them is the struck, plain cue of before.
+    /// pitch and its overtones: by a slow rise, by beats that make it rough, by notes that
+    /// make it a chord. A recipe that names none of them is the struck, plain cue of before.
     /// </summary>
     internal sealed class CueSpec
     {
@@ -67,13 +66,6 @@ namespace BannerlordAccess.Audio
 
         /// <summary>How long the cue takes to fall silent at its very end. Two only keeps it from clicking; more lets it fade.</summary>
         public double FallMilliseconds { get; set; } = StruckMilliseconds;
-
-        /// <summary>
-        /// How much longer each whole step up the overtones takes to rise, in milliseconds.
-        /// The overtones then come in one after the other, and the sound opens as a mouth
-        /// does on "woo". Zero: all rise together.
-        /// </summary>
-        public double OvertoneLagMilliseconds { get; set; }
 
         /// <summary>How many times a second the cue's strength dips. Some sixty times a second are heard as a rough sound, not as dips.</summary>
         public double BeatHz { get; set; }

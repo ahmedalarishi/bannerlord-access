@@ -22,7 +22,7 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 - Warnings for attacks, gated by the attacker's own target. [105]
 - A script that turns the attack timing log into numbers: how long a wind-up lasts, whom each attacker was after. The earlier ones were written for one session and are gone. [105]
 - Switching the rendering while the game runs. [111]
-- Noise in a cue sound, such as a hiss or a breath: the synthesizer has none. Since round 121 a cue can swell, open, be rough or be a chord. [103, 121]
+- Noise in a cue sound, such as a hiss or a breath: the synthesizer has none. Since round 121 a cue can swell, be rough or be a chord. [103, 121]
 - The library's cheaper binaural modes for crowds, not tried yet. [102]
 - More measures that stand in for hearing: which directions would be confused; how much a crowd of cues covers speech. [103]
 

@@ -417,15 +417,16 @@ namespace BannerlordAccess.Tests.Audio
         public void The_coo_is_the_softest_cue_it_swells_and_has_the_least_sharpness()
         {
             // The owner asked for a very soft sound, something like "wu", for the people who
-            // are neither friend nor enemy: it is heard the most.
+            // are neither friend nor enemy: it is heard the most. Of two that soft, they
+            // chose the softer (round 122).
             double Sharp(string name) => Sharpness.Acum(Build(name).Samples(CueGlide.Level, 0), CueSynth.SampleRate);
             double Rise(string name) => RiseOf(Build(name).Samples(CueGlide.Level, 0));
 
-            Assert.True(Sharp(CueSounds.CooName) <= 0.8, $"{Sharp(CueSounds.CooName):F2} acum");
+            Assert.True(Sharp(CueSounds.CooName) <= 0.65, $"{Sharp(CueSounds.CooName):F2} acum");
             Assert.True(Rise(CueSounds.CooName) >= 20, $"{Rise(CueSounds.CooName):F1} ms");
             foreach (string other in CueSounds.All.Select(cue => cue.Key).Where(name => name != CueSounds.CooName))
             {
-                Assert.True(Sharp(other) > Sharp(CueSounds.CooName) + 0.2, $"{other}: {Sharp(other):F2} acum");
+                Assert.True(Sharp(other) > Sharp(CueSounds.CooName) + 0.3, $"{other}: {Sharp(other):F2} acum");
             }
 
             foreach (string struck in new[] { CueSounds.PingName, CueSounds.TockName, CueSounds.TickName, CueSounds.ChimeName })
@@ -434,32 +435,24 @@ namespace BannerlordAccess.Tests.Audio
             }
         }
 
-        /// <summary>How strong a cue's overtones are beside its own pitch, over a stretch of it, in decibels.</summary>
-        private static double OvertonesOver(CueSpec recipe, short[] samples, double fromMilliseconds, double toMilliseconds)
-        {
-            int from = (int)(fromMilliseconds * CueSynth.SampleRate / 1000), to = (int)(toMilliseconds * CueSynth.SampleRate / 1000);
-            short[] part = samples.Skip(from).Take(to - from).ToArray();
-            double own = CueShapeTests.PowerAt(part, recipe.FrequencyHz);
-            double above = recipe.Tones().Where(tone => tone.Multiple > 1).Sum(tone => CueShapeTests.PowerAt(part, tone.Multiple * recipe.FrequencyHz));
-            return 10 * Math.Log10(above / own);
-        }
-
         [Fact]
-        public void The_coo_opens_far_enough_to_be_heard_at_every_distance_ahead_and_behind()
+        public void The_coo_keeps_a_low_profile_at_every_distance_and_behind_it_is_quieter()
         {
-            // "Woo" is told from a plain soft tone by its opening. The first recipe opened by
-            // four decibels, which moved its picture by half of what one step of distance
-            // does: nobody would have heard it. At least twice that is asked for.
+            // The owner's choice (round 122): someone on no side needs no more than a plain
+            // tone. Its overtones stay far below its pitch, so behind there is hardly any
+            // brightness left to lose, and it has to be clearly quieter there.
             CueVersions coo = Build(CueSounds.CooName);
             for (int lowering = 0; lowering < coo.PitchSteps; lowering++)
             {
-                foreach (int darkness in new[] { 0, coo.DarknessSteps - 1 })
-                {
-                    CueSpec recipe = coo.RecipeAt(lowering);
-                    short[] samples = coo.Samples(CueGlide.Level, darkness, lowering);
-                    double opens = OvertonesOver(recipe, samples, 90, 115) - OvertonesOver(recipe, samples, 10, 35);
-                    Assert.True(opens >= 8, $"lowering {lowering}, darkness {darkness}: {opens:F1} dB");
-                }
+                CueSpec recipe = coo.RecipeAt(lowering);
+                short[] ahead = coo.Samples(CueGlide.Level, 0, lowering), behind = coo.Samples(CueGlide.Level, coo.DarknessSteps - 1, lowering);
+
+                double own = CueShapeTests.PowerAt(ahead, recipe.FrequencyHz);
+                double above = recipe.Tones().Where(tone => tone.Multiple > 1).Sum(tone => CueShapeTests.PowerAt(ahead, tone.Multiple * recipe.FrequencyHz));
+                Assert.True(10 * Math.Log10(above / own) <= -9, $"lowering {lowering}: the overtones lie at {10 * Math.Log10(above / own):F1} dB");
+
+                double quieter = Loudness.Momentary(ahead, CueSynth.SampleRate) - Loudness.Momentary(behind, CueSynth.SampleRate);
+                Assert.True(quieter >= 3, $"lowering {lowering}: behind it is {quieter:F1} dB quieter");
             }
         }
 
