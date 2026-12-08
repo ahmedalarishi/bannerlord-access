@@ -17,6 +17,7 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 - Pulses: things of a kind that sound by themselves, each on its own clock, faster when nearer. With them the director needs a budget of voices. [111]
 - Battles recorded to a file while a fight goes on, and replayed in the tests and as listening tests. [100]
 - A sound of its own for each kind of thing that is no person: a door, a seat, an item, a horse. Today they share the ping. [111, 121]
+- A second look at the three sounds for people: the owner calls them a good start and not yet perfect. [122]
 - The hearing quiz's later forms: height and distance; the two headphone renderings scored side by side; turning to face a hidden sound; speech against a crowd of sounds. [106]
 - What is in the way: a person, something solid with its distance, a person on the next stretch of the path, the test for being stuck. The research is done: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. The owner's word is to measure first: the log's "Way to" lines. [94, 121]
 - Warnings for attacks, gated by the attacker's own target. [105]

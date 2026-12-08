@@ -6,13 +6,7 @@ The list is ordered by where you are in the game, so that one sitting in one pla
 
 ## Sound files that await your ear
 
-In `dist\sound-auditions\listen next`, with `questions.txt` beside them. That folder is in the working folder only, never in git: a fresh clone does not have these files.
-
-- **E5.** "1 three sounds for people". [121]
-- **E6.** "2 people ahead and behind". [121]
-- **E7.** "3 three sweeps of a town square". [121]
-- **E8.** "4 the neutral sound, two ways". [121]
-- **E9.** "5 a sweep while the path beacon goes on". [121]
+None at the moment. New ones go into `dist\sound-auditions\listen next`, with `questions.txt` beside them. That folder is in the working folder only, never in git.
 
 ## Anywhere, and at the main menu
 

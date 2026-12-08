@@ -49,9 +49,10 @@ A listening test for the owner is one question for each file, with the values sp
 - **1b. Cues, codes, placement, auditions without the game.** Done; every code was confirmed by ear. [102, 103]
 - **1c. The hearing quiz.** Its first form is done: eight directions on the numpad, practice, a scored round. The hard pair is a side against the diagonal ahead of it. Still to come: height and distance; the two headphone renderings scored side by side; a moving task in a scene; speech against a crowd of sounds. [106, 107]
 - **2. The path beacon.** Done and confirmed in the field. A tick where the next stretch of the path leads, the knock behind; it leads to the tracked target only. [108, 109]
-- **3. What is around you, and the director.** In progress. [111, 121]
+- **3. What is around you, and the director.** In progress. [111, 121, 122]
   - Confirmed in the field: the sweep, and the beacon that rests while it plays.
-  - Built, and awaiting the ear and the field: Slash for everything and Shift plus Slash for enemies, a sound for each kind of person, the beacon going on during a sweep as an option.
+  - Confirmed by ear, and awaiting the field: a sound for each kind of person, the beacon going on during a sweep as an option.
+  - Awaiting the field: Slash for everything and Shift plus Slash for enemies.
   - Still to come: pulses (things that sound by themselves, each on its own clock); battles recorded to a file and replayed in tests; a sound for each kind of thing that is no person; the quiz and the options screen's preview asking the director.
 - **4. What is in the way.** Not built. The research is done, and the owner's word is to measure first: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. A person in the way, something solid with its distance, a person on the next stretch of the path, and the test for being stuck. [94, 121]
 - **5. Combat.** Not started. Warnings for attacks meant for the player. The gate is the attacker's own target, asked of the game as the wind-up begins, with a wait of about 30 milliseconds. About one second passes from wind-up to blow. [105]
@@ -62,6 +63,7 @@ A listening test for the owner is one question for each file, with the values sp
 - Left and right, all eight directions, height by the glide, the far end, two sounds apart: all read. [103]
 - Ahead and behind can be told apart. Far against behind can be told, though not easily: in a sweep, a far thing at a front corner sounds a little like one at a back corner. [105, 107, 121]
 - A sweep can be read: each thing's place, ahead against behind, near against far. Five sounds a second are not too fast. [121]
+- The three sounds for people are easy to tell apart, near and far, and a sweep of a town square says whether an enemy is there and where. Ahead against behind is hardest straight ahead and straight behind, with no angle to help. [122]
 - The front diagonals against the sides are the hard pair. Through the library's ear data the level difference for a few tones shrinks toward the side, as a real head does it; the head model keeps both signs growing. [103, 104]
 - Walking and riding by the beacon alone work. [109]
 - In the fights blows came from behind too, where "warnings follow sight" gives none. The rule stands until the owner says otherwise. [104]
