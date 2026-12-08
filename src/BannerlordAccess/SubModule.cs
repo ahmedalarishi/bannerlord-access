@@ -327,8 +327,11 @@ namespace BannerlordAccess
                 // ships a Mono library beside the .NET Framework's loader and the process
                 // loads both, so the files do not say; the running code does. It decides
                 // what a native or COM-based library (a sound output, for one) can rely on.
-                Log.Info("Runtime: " + System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription
-                    + ", " + (Environment.Is64BitProcess ? "64" : "32") + "-bit process.");
+                Log.Info(RuntimeLine.Describe(
+                    System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+                    Environment.Is64BitProcess,
+                    System.Runtime.GCSettings.IsServerGC,
+                    System.Runtime.GCSettings.LatencyMode.ToString()));
             }
             catch (Exception exception)
             {
