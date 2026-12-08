@@ -43,14 +43,27 @@ namespace BannerlordAccess.Services
                 said.Add(after.Warning);
             }
 
-            if (after.ForgeText != before.ForgeText)
+            string? button = ButtonChange(before.ForgeText, after.ForgeText);
+            if (button != null)
             {
-                said.Add(before.ForgeText.StartsWith(after.ForgeText, StringComparison.Ordinal)
-                    ? $"{after.ForgeText}, enabled"
-                    : after.ForgeText);
+                said.Add(button);
             }
 
             return said.Count == 0 ? NothingChanged : Close(said);
+        }
+
+        /// <summary>
+        /// What a change did to the big button, from its row's text before and after: "Forge,
+        /// enabled", or "Forge, disabled: " and the game's reason. Null where it stayed.
+        /// </summary>
+        public static string? ButtonChange(string before, string after)
+        {
+            if (before == after)
+            {
+                return null;
+            }
+
+            return before.StartsWith(after, StringComparison.Ordinal) ? $"{after}, enabled" : after;
         }
 
         /// <summary>The weapon and all its numbers in one line.</summary>

@@ -347,6 +347,8 @@ namespace BannerlordAccess.Tests.Fakes
         public string OrderCountText { get; set; } = "Orders (6)";
 
         public List<FakeOrder> CraftingOrders { get; } = new List<FakeOrder>();
+
+        public void ExecuteCloseWithoutSelection() => IsVisible = false;
     }
 
     [StandsFor(SmithyTypes.Order + "CraftingOrderItemVM")]

@@ -155,6 +155,13 @@ namespace BannerlordAccess.Narration
         /// <summary>Why the big button is off; null while it is on, when its hint can still hold an old reason.</summary>
         private string? MainReason() => Is(_smithy, "IsMainActionEnabled") ? null : Tooltip(_smithy, "MainActionHint");
 
+        /// <summary>The big button as its row reads: "Forge", or "Forge, disabled: " and the game's reason.</summary>
+        private string MainText()
+        {
+            string? reason = MainReason();
+            return Listed(Text(_smithy, "MainActionText"), reason == null ? null : $"disabled: {reason}");
+        }
+
         /// <summary>A line to hear, with nothing to press.</summary>
         private static PanelRow Line(string identity, Func<string> text, Func<object?>? item = null) =>
             new PanelRow(text, refusal: () => NoActionHere, item: item, identity: identity);

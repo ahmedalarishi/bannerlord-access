@@ -301,7 +301,6 @@ namespace BannerlordAccess.Narration
 
         private WeaponDesignState ReadDesign(List<object>? unlocked = null)
         {
-            string? reason = MainReason();
             var state = new WeaponDesignState
             {
                 WeaponType = WorkText(),
@@ -310,7 +309,7 @@ namespace BannerlordAccess.Narration
                 OrderDifficulty = HasOrder ? DesignNumber.Parse(Text(Design, "CurrentOrderDifficultyText")) : null,
                 Smithing = DesignNumber.Parse(Text(Design, "CurrentCraftingSkillValueText")),
                 Warning = Text(Design, "MissingPropertyWarningText"),
-                ForgeText = Listed(Text(_smithy, "MainActionText"), reason == null ? null : $"disabled: {reason}"),
+                ForgeText = MainText(),
             };
             foreach (object list in PieceLists)
             {

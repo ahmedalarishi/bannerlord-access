@@ -23,7 +23,8 @@ namespace BannerlordAccess.Narration
             Func<string?>? popupOutcome = null,
             RowMarks marks = RowMarks.None,
             object? identity = null,
-            string? sound = null)
+            string? sound = null,
+            Func<string?>? details = null)
         {
             Text = text;
             Adjust = adjust;
@@ -39,12 +40,13 @@ namespace BannerlordAccess.Narration
             Marks = marks;
             Identity = identity;
             Sound = sound;
+            Details = details;
         }
 
         /// <summary>The same row with a kind added: a formation row that heads its share rows (round 95).</summary>
         internal PanelRow Marked(RowMarks marks) => new PanelRow(
             Text, Adjust, Activate, Disabled, DisabledReason, Item, Alternate, ActivateForResult, Refusal, Focus,
-            PopupOutcome, Marks | marks, Identity, Sound);
+            PopupOutcome, Marks | marks, Identity, Sound, Details);
 
         /// <summary>A heading over the rows that follow: read with "heading", a stop for the heading key (round 95).</summary>
         internal static PanelRow Heading(Func<string> text, Func<string?>? refusal = null) =>
@@ -92,6 +94,9 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The game's own sound for this button, by its name, in place of the click (ListSource.SoundAt).</summary>
         public string? Sound { get; }
+
+        /// <summary>The rest of a long row, read after its name and its disabled reason (ListSource.DetailsAt).</summary>
+        public Func<string?>? Details { get; }
 
         /// <summary>
         /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
@@ -177,6 +182,11 @@ namespace BannerlordAccess.Narration
                 {
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].PopupOutcome?.Invoke() : null;
+                },
+                detailsAt: index =>
+                {
+                    var rows = buildRows();
+                    return index >= 0 && index < rows.Count ? rows[index].Details?.Invoke() : null;
                 },
                 marksAt: index =>
                 {
