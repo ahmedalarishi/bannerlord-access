@@ -93,7 +93,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Change Clothing says "selected" while the figure is dressed, as its toggle shows. [118]
 - How to Play: each page of the rules is a row of its own under it, read with Up and Down, its title and number first. Right and Left no longer turn the page. The owner's verdict after trying the arrows at the board. [119]
 - Army management in a siege: the army's cards leave out a party's cost and "in the army", as the screen hides them. [118]
-- The smithy: after a change, each number that changed is said with its difference. The smelting list says a weapon's quality word, as in "Rusty Falchion", though the screen leaves it out. [122]
+- The smithy: after a change, each number that changed is said with its difference. The smelting list says a weapon's quality word, as in "Rusty Falchion", though the screen leaves it out. Period on such a weapon begins with the same name, though the game's tooltip there has the plain one. [122, 124]
 
 ## Design
 

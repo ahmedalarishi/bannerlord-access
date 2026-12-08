@@ -553,7 +553,10 @@ mount armor, each naming the item or saying "empty".
 Two more keys work on any focused item in this screen:
 
 - Period reads the item's full stats, the same popup sighted players hover for:
-  armor values, weapon damage and speed and reach, requirements, weight, and price.
+  armor values, weapon damage and speed and reach, requirements and weight. It begins
+  with the item's name as the row has it, quality word and all: "Legendary Leather
+  Scale Armor. Type: Body Armor." The numbers have the quality counted in. The price
+  is on the row itself.
   On trade goods it ends with the popup's trade rumors, when there are any: "Trade
   rumors: Can buy at Poros for: 9. Can sell at Ortysia for: 30." A rumor is a price
   you saw yourself; every market you enter records its prices for ten days (the
@@ -673,7 +676,7 @@ It opens on the Forge tab: "Smithy. Forge tab, 2 of 3. One Handed Sword", then t
 - F1 on the Forge tab reads all the weapon's numbers in one line, and what it takes of
   your materials: "Crude Iron 12 (-2)". Your place in the list stays where it was.
 - Period reads what the mouse would show over a row: a piece's own numbers, the weapon
-  you would smelt, the smith's stamina in figures.
+  you would smelt under the name its row has, the smith's stamina in figures.
 - Escape closes a window, and after that it leaves the smithy.
 
 **Forging, smelting and refining cannot be taken back, and the game does not ask first.**
