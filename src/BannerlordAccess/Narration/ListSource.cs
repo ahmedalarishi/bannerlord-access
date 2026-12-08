@@ -28,7 +28,8 @@ namespace BannerlordAccess.Narration
             Func<int, RowMarks>? marksAt = null,
             Action? leave = null,
             Func<IReadOnlyList<object?>?>? identities = null,
-            Func<int, string?>? soundAt = null)
+            Func<int, string?>? soundAt = null,
+            Func<string?>? whatHappened = null)
         {
             Count = count;
             TextAt = textAt;
@@ -49,6 +50,7 @@ namespace BannerlordAccess.Narration
             Leave = leave;
             Identities = identities;
             SoundAt = soundAt;
+            WhatHappened = whatHappened;
         }
 
         public Func<int> Count { get; }
@@ -165,5 +167,13 @@ namespace BannerlordAccess.Narration
         /// hammer). It is played once the press was taken, in place of the click.
         /// </summary>
         public Func<int, string?>? SoundAt { get; }
+
+        /// <summary>
+        /// What came of a press that the game answered with a question of its own (round 122:
+        /// a weapon locked in the inventory is smelted inside the dialog's Yes). Asked on
+        /// every frame while the list's screen is in front, so it only looks at a note of its
+        /// own, and it answers once; null while there is nothing to tell.
+        /// </summary>
+        public Func<string?>? WhatHappened { get; }
     }
 }

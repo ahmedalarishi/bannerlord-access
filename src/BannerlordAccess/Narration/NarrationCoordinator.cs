@@ -348,6 +348,28 @@ namespace BannerlordAccess.Narration
             LetGoOfTheListLeft();
             AnnounceScreenBackInCharge();
             SayTurnedTabs();
+            SayWhatHappened();
+        }
+
+        /// <summary>
+        /// A press that the game answered with a question of its own came to something while
+        /// that question was up (ListSource.WhatHappened): the screen in front tells it now,
+        /// behind its own name and what the game said.
+        /// </summary>
+        private void SayWhatHappened()
+        {
+            NarrationContext? top = Top;
+            Func<string?>? whatHappened = top?.Source?.WhatHappened;
+            if (whatHappened == null || !top!.IsAvailable())
+            {
+                return;
+            }
+
+            string? outcome = ReflectionAccess.Guard<string?>(_log, "what happened", null, whatHappened);
+            if (!string.IsNullOrWhiteSpace(outcome))
+            {
+                _screenReader.Announce(outcome!, AnnouncementPriority.High);
+            }
         }
 
         /// <summary>The context that had the focus at the last upkeep, for LetGoOfTheListLeft.</summary>
