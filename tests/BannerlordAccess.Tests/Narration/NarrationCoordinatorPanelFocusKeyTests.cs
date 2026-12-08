@@ -12,7 +12,8 @@ namespace BannerlordAccess.Tests.Narration
     /// InputKey.Tab, decompile-verified: MapScreen runs the menu's leave option on it —
     /// the field round where Tab closed the town). On those screens our focus cycling
     /// yields Tab to the game and moves to its own key, which drives CyclePanelFocus
-    /// directly; everywhere else Tab keeps cycling.
+    /// directly; everywhere else Tab keeps cycling. Both keys move between a screen and the
+    /// panels beside it, and never leave what lies on top of them (round 122).
     /// </summary>
     public class NarrationCoordinatorPanelFocusKeyTests
     {
@@ -24,6 +25,11 @@ namespace BannerlordAccess.Tests.Narration
         private sealed class FakePanel
         {
             public List<FakeRow> Rows { get; } = new List<FakeRow> { new FakeRow("Loyalty 54") };
+        }
+
+        private sealed class FakeDialog
+        {
+            public List<FakeRow> Options { get; } = new List<FakeRow> { new FakeRow("Yes") };
         }
 
         private sealed class FakeRow
@@ -49,9 +55,14 @@ namespace BannerlordAccess.Tests.Narration
             });
             _registry.Register(typeof(FakePanel).FullName!, new ScreenDescriptor("Settlement panel")
             {
-                IsAuxiliary = true,
+                SidePanelOf = "Menu",
                 AttachHint = "Slash returns to the menu.",
                 ListPropertyName = "Rows",
+                ItemTextProperty = "Name",
+            });
+            _registry.Register(typeof(FakeDialog).FullName!, new ScreenDescriptor("Dialog")
+            {
+                ListPropertyName = "Options",
                 ItemTextProperty = "Name",
             });
             return new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
@@ -88,6 +99,68 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Settlement panel. Slash returns to the menu.", _reader.Announced.Last().Text);
             coordinator.MoveNext();
             Assert.Equal("Loyalty 54, 1 of 1", _reader.Announced.Last().Text);
+        }
+
+        /// <summary>The row the arrows stand on next: which screen has the keys.</summary>
+        private string Row(NarrationCoordinator coordinator)
+        {
+            coordinator.MoveNext();
+            return _reader.Announced.Last().Text;
+        }
+
+        private void AssertTheDialogKeepsTheKeys(NarrationCoordinator coordinator)
+        {
+            int announced = _reader.Announced.Count;
+
+            coordinator.CyclePanelFocus(+1);
+            coordinator.CyclePanelFocus(-1);
+            coordinator.NextTab();
+            coordinator.PreviousTab();
+
+            Assert.Equal(announced, _reader.Announced.Count);
+            Assert.Equal("Yes, 1 of 1", Row(coordinator));
+        }
+
+        [Fact]
+        public void ADialogOverTheMenuAndItsPanel_KeepsTheKeys()
+        {
+            var coordinator = CreateLoadedCoordinator();
+            coordinator.OnMovieLoaded("SingleQueryPopup", new FakeDialog());
+
+            AssertTheDialogKeepsTheKeys(coordinator);
+        }
+
+        /// <summary>The panel attaches right under what is on top, so it lies next to a dialog that was there first.</summary>
+        [Fact]
+        public void APanelThatComesUnderADialog_IsReachedOnceTheDialogIsGone()
+        {
+            var coordinator = CreateCoordinator();
+            var dialog = new FakeDialog();
+            coordinator.OnMovieLoaded("GameMenu", new FakeMenu());
+            coordinator.OnMovieLoaded("SingleQueryPopup", dialog);
+            coordinator.OnMovieLoaded("SettlementOverlay", new FakePanel());
+            AssertTheDialogKeepsTheKeys(coordinator);
+
+            coordinator.OnMovieReleased(dialog);
+            var reached = new List<string> { Row(coordinator) };
+            coordinator.CyclePanelFocus(+1);
+            reached.Add(Row(coordinator));
+
+            Assert.Equal(new[] { "Leave, 1 of 1", "Loyalty 54, 1 of 1" }, reached.OrderBy(row => row));
+        }
+
+        /// <summary>A conversation can sit suspended above the menu that is really live: the menu has the keys, and one press goes on from there.</summary>
+        [Fact]
+        public void UnderASuspendedScreen_OnePressReachesThePanel()
+        {
+            var coordinator = CreateLoadedCoordinator();
+            coordinator.OnMovieLoaded("Conversation", new FakeDialog(), () => false);
+            Assert.Equal("Leave, 1 of 1", Row(coordinator));
+
+            coordinator.CyclePanelFocus(+1);
+            Assert.Equal("Loyalty 54, 1 of 1", Row(coordinator));
+            coordinator.CyclePanelFocus(+1);
+            Assert.Equal("Leave, 1 of 1", Row(coordinator));
         }
 
         [Fact]

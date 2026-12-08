@@ -596,7 +596,7 @@ namespace BannerlordAccess.Tests.Narration
             var catalog = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(catalog);
             var registry = new ScreenDescriptorRegistry();
-            registry.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Town")
+            registry.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Menu")
             {
                 ListPropertyName = "Options",
                 ItemTextProperty = "Name",

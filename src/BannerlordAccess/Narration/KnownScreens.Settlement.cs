@@ -591,7 +591,7 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.SettlementMenuOverlayVM",
                 new ScreenDescriptor("Settlement panel")
                 {
-                    IsAuxiliary = true,
+                    SidePanelOf = "Menu",
                     AttachHint = "Browse the settlement's numbers, people, and parties. "
                         + "Right reads a number's breakdown. Space talks to the focused person, "
                         + "or opens a party's popup, which Left closes. Slash returns to the menu.",
@@ -607,7 +607,7 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.EncounterMenuOverlayVM",
                 new ScreenDescriptor("Encounter panel")
                 {
-                    IsAuxiliary = true,
+                    SidePanelOf = "Menu",
                     AttachHint = "Browse the sides of this encounter. Slash returns to the menu.",
                     CustomListSource = (viewModel, log) =>
                     {

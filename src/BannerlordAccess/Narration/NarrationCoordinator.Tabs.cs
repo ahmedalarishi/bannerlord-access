@@ -60,9 +60,8 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                // No tab host focused: Tab cycles focus across stacked contexts instead
-                // (settlement menu and its people panel coexist on the same screen).
-                CycleContextFocus(focusDirection);
+                // No tab host focused: Tab moves between a screen and its side panels.
+                CycleContextFocus(context, focusDirection);
                 return;
             }
 

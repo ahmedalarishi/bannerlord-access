@@ -62,6 +62,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(screenName, registry.Find(typeName)?.ScreenName);
         }
 
+        /// <summary>A side panel names the screen it stands beside; a name no screen has would leave it out of reach.</summary>
+        [Fact]
+        public void EverySidePanel_StandsBesideAScreenOfTheCatalog()
+        {
+            var registry = Registered();
+            ScreenDescriptor[] screens = registry.RegisteredTypeNames.Select(name => registry.Find(name)!).ToArray();
+            ScreenDescriptor[] panels = screens.Where(screen => screen.IsAuxiliary).ToArray();
+
+            Assert.Equal(2, panels.Length);
+            Assert.All(panels, panel => Assert.Contains(
+                screens, screen => !screen.IsAuxiliary && screen.ScreenName == panel.SidePanelOf));
+        }
+
         [Fact]
         public void TheCompanionsAndTheSearchDescriptorStayReachable()
         {

@@ -602,9 +602,9 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// The dedicated panel-focus gesture (Slash): cycles focus across stacked
-        /// contexts even on screens that yield Tab to the game (settlement menus,
-        /// where Tab is the game's leave key).
+        /// The dedicated panel-focus gesture (Slash): moves between a screen and its side
+        /// panels, also where Tab is left to the game (settlement menus, where Tab is the
+        /// game's leave key).
         /// </summary>
         public void CyclePanelFocus(int direction)
         {
@@ -633,33 +633,27 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            CycleContextFocus(direction);
+            CycleContextFocus(context, direction);
         }
 
-        private void CycleContextFocus(int direction)
+        /// <summary>
+        /// From what has the keys to the next side panel, or back to the screen the panels
+        /// stand beside. Nowhere else to go: it stays put silently.
+        /// </summary>
+        private void CycleContextFocus(NarrationContext focused, int direction)
         {
-            if (_contexts.Count < 2)
+            int from = _contexts.IndexOf(focused);
+            for (int step = 1; step < _contexts.Count; step++)
             {
-                return;
-            }
-
-            for (int step = 1; step <= _contexts.Count; step++)
-            {
-                int candidate = (((_focusOffset + (direction * step)) % _contexts.Count) + _contexts.Count)
-                    % _contexts.Count;
-                if (candidate == _focusOffset)
-                {
-                    continue; // full circle: nothing else focusable, stay put silently
-                }
-
-                NarrationContext context = _contexts[_contexts.Count - 1 - candidate];
+                int place = (((from - (direction * step)) % _contexts.Count) + _contexts.Count) % _contexts.Count;
+                NarrationContext context = _contexts[place];
                 // Skip panels with nothing to browse (the people panel after everyone
                 // leaves) — focusing them would strand the user on an empty list.
                 bool hasItems = context.Source != null
                     && ReflectionAccess.Guard(_log, "focus item count", 0, () => context.Source.Count()) > 0;
-                if (context.IsAvailable() && hasItems)
+                if (IsSideBySide(context) && context.IsAvailable() && hasItems)
                 {
-                    _focusOffset = candidate;
+                    _focusOffset = _contexts.Count - 1 - place;
                     // Entering a list always starts at the top (user rule): a panel
                     // revisited via Tab must not resume at a stale position.
                     context.Navigator?.MoveToHeader();
@@ -676,6 +670,19 @@ namespace BannerlordAccess.Narration
                     return;
                 }
             }
+        }
+
+        /// <summary>
+        /// True for the screen in charge and for its side panels. Everything else on the
+        /// stack is covered, and what covers it keeps the keys (round 122): from the window
+        /// with a finished weapon, Tab reached the smithy underneath, where the next Enter
+        /// forged again.
+        /// </summary>
+        private bool IsSideBySide(NarrationContext context)
+        {
+            NarrationContext? screen = _contexts.FindLast(other => !other.Descriptor.IsAuxiliary && other.IsAvailable());
+            return screen != null
+                && (ReferenceEquals(context, screen) || context.Descriptor.SidePanelOf == screen.Descriptor.ScreenName);
         }
 
         private void MoveOrReread(Func<ListNavigator, string> navigatorAction)

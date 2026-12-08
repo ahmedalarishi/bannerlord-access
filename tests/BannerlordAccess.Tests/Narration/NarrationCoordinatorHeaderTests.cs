@@ -175,7 +175,7 @@ namespace BannerlordAccess.Tests.Narration
             });
             _registry.Register(typeof(FakePeoplePanel).FullName!, new ScreenDescriptor("People here")
             {
-                IsAuxiliary = true,
+                SidePanelOf = "Menu",
                 ListPropertyName = "People",
                 ItemTextProperty = "NameText",
             });

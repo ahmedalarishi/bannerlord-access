@@ -163,6 +163,34 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, Smithy.Forged);
         }
 
+        /// <summary>
+        /// Tab and Slash went to the smithy under the window (found by the review of round
+        /// 122): the next Shift plus Enter forged a second weapon, and said nothing of it.
+        /// </summary>
+        [Fact]
+        public void TheFinishedWeaponsWindow_KeepsTheKeys_OnTabAndSlash()
+        {
+            Smithy.WeaponForged = () =>
+            {
+                Design.IsInFinalCraftingStage = true;
+                Design.CraftingResultPopup = Finished("Falchion");
+                Changed("CraftingResultPopup");
+            };
+            Open();
+            Enter(shift: true);
+
+            Assert.Empty(Said(() =>
+            {
+                _smithing.NextTab();
+                _smithing.PreviousTab();
+                _smithing.CyclePanelFocus(+1);
+                _smithing.Tick();
+            }));
+            Assert.StartsWith("Name: Falchion", Said(_smithing.MoveNext).Single());
+            Assert.Equal(new[] { "Now: One Handed Sword, stamina 100%" }, Said(() => Enter(shift: true)));
+            Assert.Equal(1, Smithy.Forged);
+        }
+
         /// <summary>At the second forging of a visit the flag goes up while the window still holds the weapon before.</summary>
         [Fact]
         public void TheSecondWeapon_IsNotToldAsTheFirst()

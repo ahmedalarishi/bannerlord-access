@@ -54,7 +54,7 @@ namespace BannerlordAccess.Tests.Narration
             });
             _registry.Register(typeof(FakePanel).FullName!, new ScreenDescriptor("Settlement panel")
             {
-                IsAuxiliary = true,
+                SidePanelOf = "Menu",
                 CustomListSource = (viewModel, _) => new ListSource(
                     count: () => 1,
                     textAt: _ => "Caravan of Ector, 23",

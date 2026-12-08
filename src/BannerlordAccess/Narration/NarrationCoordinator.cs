@@ -268,7 +268,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// Cycled by Tab when stacked contexts coexist (settlement menu + people panel);
+        /// Moved by Slash and Tab between a screen and its side panels (CycleContextFocus);
         /// any stack mutation resets focus to the true top.
         /// </summary>
         private int _focusOffset;

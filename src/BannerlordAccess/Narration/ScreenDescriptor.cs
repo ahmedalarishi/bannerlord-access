@@ -524,11 +524,15 @@ namespace BannerlordAccess.Narration
         public bool OverlayQuietOnRepeat { get; set; }
 
         /// <summary>
-        /// A side panel that coexists with a primary surface (the settlement menu's
-        /// people panel): it attaches BELOW the current top context without announcing,
-        /// so the primary keeps the arrows; Tab cycles focus onto it.
+        /// The name of the screen this one is a side panel of (the people panel beside a
+        /// settlement's menu). A panel attaches BELOW the current top context without
+        /// announcing, so the screen keeps the arrows. Slash moves between the two, and so
+        /// does Tab where the game does not use it, while that screen is in charge.
         /// </summary>
-        public bool IsAuxiliary { get; set; }
+        public string? SidePanelOf { get; set; }
+
+        /// <summary>A side panel (SidePanelOf), not a screen of its own.</summary>
+        public bool IsAuxiliary => SidePanelOf != null;
 
         /// <summary>
         /// Registers this ViewModel as a silent named companion instead of a context:
@@ -739,7 +743,7 @@ namespace BannerlordAccess.Narration
 
                 if (IsAuxiliary)
                 {
-                    Problem("IsOverlay and IsAuxiliary contradict each other.");
+                    Problem("IsOverlay and SidePanelOf contradict each other.");
                 }
 
                 if (ActivateMethod != null)

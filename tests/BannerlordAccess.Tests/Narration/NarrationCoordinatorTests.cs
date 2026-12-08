@@ -50,7 +50,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _registry.Register(typeof(FakePeopleViewModel).FullName!, new ScreenDescriptor("People here")
             {
-                IsAuxiliary = true,
+                SidePanelOf = "Main menu",
                 ListPropertyName = "People",
                 ItemTextProperty = "NameText",
             });
