@@ -1531,7 +1531,9 @@ headphones, and switch NumLock on.
 
 ## Troubleshooting
 
-Everything the mod does is logged to the file `BannerlordAccess.log`, one fresh file per session. The session before it is kept beside it as `BannerlordAccess.prev.log`. Both are in your local app data folder, under `BannerlordAccess\Logs`: press Windows plus R, type `%LOCALAPPDATA%\BannerlordAccess\Logs`, and press Enter. Where the mod cannot use that folder, the log is inside the game folder instead, under `Modules\BannerlordAccess\Logs`.
+Everything the mod does is logged to the file `BannerlordAccess.log`, one fresh file per session. The session before it is kept beside it as `BannerlordAccess.prev.log`.
+
+Both are in your Documents folder, beside the game's saves and settings: in the folder `Mount and Blade II Bannerlord`, then `BannerlordAccess`, then `Logs`. To open Documents wherever it lies on your computer, press Windows plus R, type `shell:Personal`, and press Enter. Where the mod cannot use that folder, the log is inside the game folder instead, under `Modules\BannerlordAccess\Logs`.
 
 Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
 
