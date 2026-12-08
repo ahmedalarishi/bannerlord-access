@@ -129,8 +129,7 @@ namespace BannerlordAccess.Narration
             // design): Up from the first item — or from nowhere — lands on it and reads
             // it; Down re-enters the list at item one. List-less screens keep their
             // full re-read (hint included) on every arrow.
-            if (IsListUsable(context)
-                && (context.Navigator!.CurrentIndex < 0 || context.Navigator.IsAtStart))
+            if (IsListUsable(context) && context.Navigator!.IsAtTop)
             {
                 context.Navigator.MoveToHeader();
                 _screenReader.Announce(
@@ -468,7 +467,26 @@ namespace BannerlordAccess.Narration
                 detailsAt: index => index < prefix ? null : inner?.DetailsAt?.Invoke(index - prefix),
                 marksAt: inner?.MarksAt == null
                     ? (Func<int, RowMarks>?)null
-                    : index => index < prefix ? RowMarks.None : inner.MarksAt(index - prefix));
+                    : index => index < prefix ? RowMarks.None : inner.MarksAt(index - prefix),
+                identities: inner?.Identities == null
+                    ? (Func<IReadOnlyList<object?>?>?)null
+                    : () =>
+                    {
+                        IReadOnlyList<object?>? own = inner.Identities();
+                        if (own == null)
+                        {
+                            return null;
+                        }
+
+                        var all = new List<object?>(prefix + own.Count);
+                        foreach (var entry in entries)
+                        {
+                            all.Add(entry.Label);
+                        }
+
+                        all.AddRange(own);
+                        return all;
+                    });
         }
 
         /// <summary>

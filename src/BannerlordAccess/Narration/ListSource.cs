@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace BannerlordAccess.Narration
 {
@@ -25,7 +26,8 @@ namespace BannerlordAccess.Narration
             Func<int, string?>? popupOutcomeAt = null,
             Func<int, string?>? detailsAt = null,
             Func<int, RowMarks>? marksAt = null,
-            Action? leave = null)
+            Action? leave = null,
+            Func<IReadOnlyList<object?>?>? identities = null)
         {
             Count = count;
             TextAt = textAt;
@@ -44,6 +46,7 @@ namespace BannerlordAccess.Narration
             DetailsAt = detailsAt;
             MarksAt = marksAt;
             Leave = leave;
+            Identities = identities;
         }
 
         public Func<int> Count { get; }
@@ -144,5 +147,15 @@ namespace BannerlordAccess.Narration
         /// still while that popup is open. Null when the list holds nothing open.
         /// </summary>
         public Action? Leave { get; }
+
+        /// <summary>
+        /// Who stands at each place right now (round 122). With it the cursor follows the
+        /// row it stands on and not the place: in the smithy the last copy of a weapon goes,
+        /// the bag's last entry takes its place, and Space must not melt that one down. All
+        /// of them in one read, because a row is looked for in the whole list. A row without
+        /// an identity of its own (null) is told by its place, but never taken for one that
+        /// has an identity. Null, the delegate or its answer: the cursor is a place.
+        /// </summary>
+        public Func<IReadOnlyList<object?>?>? Identities { get; }
     }
 }

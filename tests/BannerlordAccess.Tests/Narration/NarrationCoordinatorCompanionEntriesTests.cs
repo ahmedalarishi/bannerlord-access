@@ -95,6 +95,34 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Caladog, 2 of 2", _screenReader.Announced.Last().Text);
         }
 
+        /// <summary>A page whose own list follows its rows (ListSource.Identities) still does behind the entries.</summary>
+        [Fact]
+        public void CompanionEntries_KeepTheIdentitiesOfThePagesOwnRows()
+        {
+            RegisterBarAndArticle(withLinks: false);
+            var article = new FakeArticle();
+            article.Links.Add(new FakeLink("Caladog"));
+            article.Links.Add(new FakeLink("Corein"));
+            _registry.Resolve(typeof(FakeArticle))!.CustomListSource = (page, _) => PanelRow.ToSource(
+                () => ((FakeArticle)page).Links.ConvertAll(link => new PanelRow(() => link.NameText, identity: link)));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("EncyclopediaBar", new FakeBar());
+            coordinator.OnMovieLoaded("EncyclopediaFactionPage", article);
+            coordinator.MoveNext(); // Forward
+            coordinator.MoveNext();
+            Assert.Equal("Caladog, 2 of 3", _screenReader.Announced.Last().Text);
+
+            article.Links.Reverse();
+            coordinator.ReadCurrent();
+            Assert.Equal("Caladog, 3 of 3", _screenReader.Announced.Last().Text);
+
+            coordinator.FocusHeader();
+            coordinator.MoveNext();
+            article.Links.Reverse();
+            coordinator.ReadCurrent();
+            Assert.Equal("Forward, 1 of 3", _screenReader.Announced.Last().Text);
+        }
+
         [Fact]
         public void ActivatingTheEntry_InvokesTheCompanionMethod_Silently()
         {

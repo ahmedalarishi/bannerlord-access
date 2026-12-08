@@ -6,7 +6,8 @@ namespace BannerlordAccess.Narration
     /// <summary>
     /// Cursor over a live item list: skips hidden items, announces "text, position of total",
     /// clamps at edges without wrapping (wrapping disorients when you cannot see the list).
-    /// Re-queries the source on every call; only the cursor position itself is state.
+    /// Re-queries the source on every call; only the cursor position itself is state, and
+    /// where the rows have identities (ListSource.Identities), which row it stands on.
     /// </summary>
     public sealed class ListNavigator
     {
@@ -21,24 +22,36 @@ namespace BannerlordAccess.Narration
 
         private readonly ListSource _source;
 
-        /// <summary>Absolute index into the underlying list; -1 before the first move.</summary>
-        private int _currentAbsoluteIndex = -1;
+        /// <summary>
+        /// Where the cursor was set down last, an absolute index into the underlying list;
+        /// -1 at the header. Once its row is gone this is the place of the gap it left.
+        /// </summary>
+        private int _place = -1;
+
+        /// <summary>The identity of the row the cursor was set down on (ListSource.Identities); null where the list names none.</summary>
+        private object? _identity;
 
         public ListNavigator(ListSource source)
         {
             _source = source;
         }
 
-        /// <summary>Absolute index of the focused item; -1 when nothing is focused yet.</summary>
-        public int CurrentIndex => _currentAbsoluteIndex;
+        /// <summary>
+        /// Absolute index of the focused item; -1 when nothing is focused: at the header,
+        /// and where the row the cursor stood on is gone (round 122).
+        /// </summary>
+        public int CurrentIndex => FindCurrent();
 
-        /// <summary>True when the focused item is the first visible item (computed live).</summary>
-        public bool IsAtStart
+        /// <summary>
+        /// True when no row stands above the cursor: at the header, on the first visible
+        /// item, or in the gap that the first one left (computed live).
+        /// </summary>
+        public bool IsAtTop
         {
             get
             {
-                List<int> visible = GetVisibleIndices();
-                return visible.Count > 0 && visible.IndexOf(_currentAbsoluteIndex) == 0;
+                FindCurrent();
+                return _place < 0 || CountVisibleBefore(GetVisibleIndices(), _place) == 0;
             }
         }
 
@@ -51,7 +64,11 @@ namespace BannerlordAccess.Narration
         /// own text (the caller announces it; this list knows only items). Down from
         /// here enters the list at item one.
         /// </summary>
-        public void MoveToHeader() => _currentAbsoluteIndex = -1;
+        public void MoveToHeader()
+        {
+            _place = -1;
+            _identity = null;
+        }
 
         /// <summary>Focus the last visible item and compose its announcement (the End key).</summary>
         public string MoveToLast()
@@ -62,7 +79,7 @@ namespace BannerlordAccess.Narration
                 return EmptyMenuAnnouncement;
             }
 
-            _currentAbsoluteIndex = visible[visible.Count - 1];
+            StandOn(visible[visible.Count - 1]);
             return ComposeAnnouncement(visible, visible.Count - 1);
         }
 
@@ -102,12 +119,12 @@ namespace BannerlordAccess.Narration
             }
 
             List<int> visible = GetVisibleIndices();
-            int position = visible.IndexOf(_currentAbsoluteIndex);
+            int position = visible.IndexOf(FindCurrent());
             if (position < 0)
             {
                 // The header position, or a row that vanished: the rows before the cursor's
                 // old place are behind it, the rest ahead.
-                position = _currentAbsoluteIndex < 0 ? -1 : CountVisibleBefore(visible, _currentAbsoluteIndex) - 1;
+                position = _place < 0 ? -1 : CountVisibleBefore(visible, _place) - 1;
                 if (direction < 0)
                 {
                     position++;
@@ -118,7 +135,7 @@ namespace BannerlordAccess.Narration
             {
                 if ((_source.MarksAt(visible[i]) & HeadingStops) != 0)
                 {
-                    _currentAbsoluteIndex = visible[i];
+                    StandOn(visible[i]);
                     return ComposeAnnouncement(visible, i);
                 }
             }
@@ -135,7 +152,7 @@ namespace BannerlordAccess.Narration
                 return false;
             }
 
-            _currentAbsoluteIndex = visible[visiblePosition];
+            StandOn(visible[visiblePosition]);
             return true;
         }
 
@@ -147,7 +164,7 @@ namespace BannerlordAccess.Narration
                 return false;
             }
 
-            _currentAbsoluteIndex = absoluteIndex;
+            StandOn(absoluteIndex);
             return true;
         }
 
@@ -159,7 +176,7 @@ namespace BannerlordAccess.Narration
                 return EmptyMenuAnnouncement;
             }
 
-            int position = visible.IndexOf(_currentAbsoluteIndex);
+            int position = visible.IndexOf(FindCurrent());
             if (position < 0)
             {
                 return NothingFocusedAnnouncement;
@@ -170,20 +187,19 @@ namespace BannerlordAccess.Narration
 
         public ActivationResult Activate()
         {
-            List<int> visible = GetVisibleIndices();
-            int position = visible.IndexOf(_currentAbsoluteIndex);
-            if (position < 0)
+            int index = FindCurrent();
+            if (!GetVisibleIndices().Contains(index))
             {
                 return new ActivationResult(false, NothingFocusedAnnouncement, nothingToActivate: true);
             }
 
-            string text = _source.TextAt(_currentAbsoluteIndex);
-            if (_source.IsDisabledAt(_currentAbsoluteIndex))
+            string text = _source.TextAt(index);
+            if (_source.IsDisabledAt(index))
             {
-                return new ActivationResult(false, text + DescribeDisabled(_currentAbsoluteIndex));
+                return new ActivationResult(false, text + DescribeDisabled(index));
             }
 
-            string? refusal = _source.ActivationRefusalAt?.Invoke(_currentAbsoluteIndex);
+            string? refusal = _source.ActivationRefusalAt?.Invoke(index);
             if (!string.IsNullOrWhiteSpace(refusal))
             {
                 return new ActivationResult(false, refusal!);
@@ -191,15 +207,54 @@ namespace BannerlordAccess.Narration
 
             if (_source.ActivateForResultAt != null)
             {
-                string? outcome = _source.ActivateForResultAt(_currentAbsoluteIndex);
+                string? outcome = _source.ActivateForResultAt(index);
                 if (outcome != null)
                 {
                     return new ActivationResult(true, outcome, speak: true);
                 }
             }
 
-            _source.ActivateAt(_currentAbsoluteIndex);
+            _source.ActivateAt(index);
             return new ActivationResult(true, text);
+        }
+
+        /// <summary>The cursor is set down on a row: its place, and who stands there.</summary>
+        private void StandOn(int index)
+        {
+            _place = index;
+            IReadOnlyList<object?>? identities = _source.Identities?.Invoke();
+            _identity = identities != null && index < identities.Count ? identities[index] : null;
+        }
+
+        /// <summary>
+        /// Where the row under the cursor stands now; -1 at the header, or when that row is
+        /// gone. A list that names identities is searched for the row, so a row that moved
+        /// is followed and another one in its old place is never taken for it. Looked up at
+        /// each key and not when the list changes: the game empties a list and fills it
+        /// again while it rebuilds, and a row missing for a moment is not gone.
+        /// </summary>
+        private int FindCurrent()
+        {
+            IReadOnlyList<object?>? identities = _place < 0 ? null : _source.Identities?.Invoke();
+            if (identities == null)
+            {
+                return _place;
+            }
+
+            if (_place < identities.Count && Equals(identities[_place], _identity))
+            {
+                return _place;
+            }
+
+            for (int i = 0; _identity != null && i < identities.Count; i++)
+            {
+                if (Equals(identities[i], _identity))
+                {
+                    return _place = i;
+                }
+            }
+
+            return -1;
         }
 
         private string Move(int direction)
@@ -211,13 +266,14 @@ namespace BannerlordAccess.Narration
             }
 
             int target;
-            if (_currentAbsoluteIndex < 0)
+            int current = FindCurrent();
+            if (_place < 0)
             {
                 target = 0; // First interaction lands on the first visible item, in both directions.
             }
             else
             {
-                int currentPosition = visible.IndexOf(_currentAbsoluteIndex);
+                int currentPosition = visible.IndexOf(current);
                 if (currentPosition >= 0)
                 {
                     target = Clamp(currentPosition + direction, 0, visible.Count - 1);
@@ -226,13 +282,13 @@ namespace BannerlordAccess.Narration
                 {
                     // The focused item vanished (list shrank or item hid). Land on the item now
                     // occupying the neighborhood rather than jumping to an edge.
-                    int itemsBeforeCurrent = CountVisibleBefore(visible, _currentAbsoluteIndex);
+                    int itemsBeforeCurrent = CountVisibleBefore(visible, _place);
                     int approximatePosition = direction > 0 ? itemsBeforeCurrent : itemsBeforeCurrent - 1;
                     target = Clamp(approximatePosition, 0, visible.Count - 1);
                 }
             }
 
-            _currentAbsoluteIndex = visible[target];
+            StandOn(visible[target]);
             return ComposeAnnouncement(visible, target);
         }
 

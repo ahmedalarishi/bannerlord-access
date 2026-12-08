@@ -21,7 +21,8 @@ namespace BannerlordAccess.Narration
             Func<string?>? refusal = null,
             Action? focus = null,
             Func<string?>? popupOutcome = null,
-            RowMarks marks = RowMarks.None)
+            RowMarks marks = RowMarks.None,
+            object? identity = null)
         {
             Text = text;
             Adjust = adjust;
@@ -35,12 +36,13 @@ namespace BannerlordAccess.Narration
             Focus = focus;
             PopupOutcome = popupOutcome;
             Marks = marks;
+            Identity = identity;
         }
 
         /// <summary>The same row with a kind added: a formation row that heads its share rows (round 95).</summary>
         internal PanelRow Marked(RowMarks marks) => new PanelRow(
             Text, Adjust, Activate, Disabled, DisabledReason, Item, Alternate, ActivateForResult, Refusal, Focus,
-            PopupOutcome, Marks | marks);
+            PopupOutcome, Marks | marks, Identity);
 
         /// <summary>A heading over the rows that follow: read with "heading", a stop for the heading key (round 95).</summary>
         internal static PanelRow Heading(Func<string> text, Func<string?>? refusal = null) =>
@@ -78,6 +80,13 @@ namespace BannerlordAccess.Narration
 
         /// <summary>What kind of row this is: a heading, a section's first row, a row that opens another list (ListSource.MarksAt).</summary>
         public RowMarks Marks { get; }
+
+        /// <summary>
+        /// Who this row is, whatever place it stands at (ListSource.Identities, round 122):
+        /// the cursor then follows the row. Where one row of a list has an identity, all of
+        /// its rows should: a row without one is told by its place.
+        /// </summary>
+        public object? Identity { get; }
 
         /// <summary>
         /// Wraps a live row builder as a ListSource; rows are rebuilt on every access.
@@ -167,7 +176,12 @@ namespace BannerlordAccess.Narration
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].Marks : RowMarks.None;
                 },
-                leave: leave);
+                leave: leave,
+                identities: () =>
+                {
+                    var rows = buildRows();
+                    return rows.Exists(row => row.Identity != null) ? rows.ConvertAll(row => row.Identity) : null;
+                });
         }
     }
 }
