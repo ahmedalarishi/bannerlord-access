@@ -8,10 +8,13 @@ namespace BannerlordAccess.Services
     /// (the encyclopedia read "Culture:: Khuzait", in 1.4.8 as well), "Total Expenses "
     /// with a trailing space, "Level : 2" with a space before the colon, and since 1.5.7
     /// whole texts in the label with an empty value ("Surgeon" in the character sheet's
-    /// character section). Every join of a game label with a value goes through here.
+    /// character section). The game's Chinese, and much of its Japanese, writes the colon
+    /// as a wide sign of its own. Every join of a game label with a value goes through here.
     /// </summary>
     public static class LabelValue
     {
+        private const char WideColon = '\uFF1A';
+
         private static readonly Regex SpaceBeforeColon = new Regex(@"\s+:", RegexOptions.Compiled);
 
         private static readonly Regex SpacesAfterColon = new Regex(@":\s+", RegexOptions.Compiled);
@@ -29,7 +32,7 @@ namespace BannerlordAccess.Services
             return cleanValue.Length == 0 ? cleanLabel : $"{cleanLabel}: {cleanValue}";
         }
 
-        /// <summary>"Level : 2" → "Level: 2": no space before a colon, one after it, ends trimmed.</summary>
+        /// <summary>"Level : 2" → "Level: 2": no space before a colon, one after it, ends trimmed. A wide colon becomes a plain one.</summary>
         public static string Tidy(string? text)
         {
             if (string.IsNullOrWhiteSpace(text))
@@ -37,7 +40,7 @@ namespace BannerlordAccess.Services
                 return string.Empty;
             }
 
-            string tidy = SpaceBeforeColon.Replace(text!.Trim(), ":");
+            string tidy = SpaceBeforeColon.Replace(text!.Trim().Replace(WideColon, ':'), ":");
             return SpacesAfterColon.Replace(tidy, ": ").Trim();
         }
     }

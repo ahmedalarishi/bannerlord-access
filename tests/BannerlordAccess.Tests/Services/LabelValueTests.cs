@@ -18,6 +18,7 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("Total Expenses ", "-188", "Total Expenses: -188")]
         [InlineData("Level :", "2", "Level: 2")]
         [InlineData("  Age: ", " 21 ", "Age: 21")]
+        [InlineData("\u6587\u5316\uFF1A", "\u5E93\u585E\u7279", "\u6587\u5316: \u5E93\u585E\u7279")] // Culture: Khuzait, in Chinese
         public void JoinsALabelAndAValueWithOneColon(string label, string value, string expected)
         {
             Assert.Equal(expected, LabelValue.Join(label, value));

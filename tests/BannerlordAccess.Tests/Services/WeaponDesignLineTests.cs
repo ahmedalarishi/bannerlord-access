@@ -234,6 +234,17 @@ namespace BannerlordAccess.Tests.Services
                 WeaponDesignLine.AllNumbers(order));
         }
 
+        /// <summary>The game's Chinese and Japanese write "Difficulty: 50" with a wide colon and no space.</summary>
+        [Theory]
+        [InlineData("Difficulty: 50", "Difficulty")]
+        [InlineData("\u96E3\u6613\u5EA6\uFF1A50", "\u96E3\u6613\u5EA6")]
+        public void ALabelAndItsNumberInOneText_AreTakenApart(string text, string label)
+        {
+            DesignNumber number = DesignNumber.Parse(text)!;
+
+            Assert.Equal((label, "50"), (number.Label, number.Value));
+        }
+
         /// <summary>A new weapon type throws the old design away, so there is nothing to compare: the whole design is read.</summary>
         [Fact]
         public void AnotherWeaponTypeReadsTheWholeDesign()
