@@ -23,7 +23,7 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 - Warnings for attacks, gated by the attacker's own target. [105]
 - A script that turns the attack timing log into numbers: how long a wind-up lasts, whom each attacker was after. The earlier ones were written for one session and are gone. [105]
 - Switching the rendering while the game runs. [111]
-- Opening the sound output before the first scene, where a cue is on from the settings. The output has taken three, four and eleven seconds to open, and the first tick or sweep of a session waits for it. [124]
+- Opening the sound output before the first scene, where a cue is on from the settings. The output has taken three, four and eleven seconds to open, and the first tick or sweep of a session waits for it. The log now names each step. At one check start, of 1508 ms: 1145 ms loading the library file from the game's folder, 194 ms making and writing the library's settings and ear data there, 167 ms the device, its ear data and its context. Why the loading is slow is not known; a session with a slow opening has to show the same before anything is moved or loaded early. [124]
 - Noise in a cue sound, such as a hiss or a breath: the synthesizer has none. Since round 121 a cue can swell, be rough or be a chord. [103, 121]
 - The library's cheaper binaural modes for crowds, not tried yet. [102]
 - More measures that stand in for hearing: which directions would be confused; how much a crowd of cues covers speech. [103]
@@ -116,4 +116,6 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 
 - When the fleet panel is narrated: what U does in naval scenes, and whether the muted fleet message still tells the truth. [98]
 - After a game update: the method in `docs/BUILDING.md`.
+- A thread of its own for the log: when a session's last line counts lines over 50 ms on the game's thread although the log lies in the user's local app data folder. The design that was weighed is in round 124's record. [124]
+- A count of long frames in a scene, in the log. Without it nobody can say how often the game itself stands still for a quarter second, and so what a held line of the log adds to that. [124]
 - A test that failed once. One commit of round 113 failed one test when it was built and tested by itself. It passed in 17 more runs of that commit and in 9 of the next. The tool had kept no output, so the test is not known. `tools/dev/check-each-commit.py` now names the tests that fail and keeps each run's output: when it happens again, read the name there before anything else. [113]
