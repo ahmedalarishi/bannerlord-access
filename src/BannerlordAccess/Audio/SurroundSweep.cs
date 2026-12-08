@@ -59,17 +59,13 @@ namespace BannerlordAccess.Audio
         private readonly IScreenReaderService _speech;
         private readonly LogService _log;
         private readonly IClock _clock;
-        private readonly Action<Action<bool>> _ensureSoundOutput;
+        private readonly OutputWait _output;
+        private readonly CueSupply _supply;
         private readonly SoundDirector _director;
-        private readonly Action<Action> _runElsewhere;
 
         // The sound of each kind. A change replaces the whole table, so a sweep that is
         // playing keeps the one it began with.
         private IReadOnlyDictionary<SweepKind, string> _sounds = SweepKind.All.ToDictionary(kind => kind, kind => kind.DefaultCue);
-        private IReadOnlyDictionary<SweepKind, string>? _soundsAsked;
-        private bool _outputReady;
-        private bool _outputAsked;
-        private bool _outputFailed;
 
         private Phase _phase;
         private Func<SweepScene?>? _readScene;
@@ -102,9 +98,15 @@ namespace BannerlordAccess.Audio
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
-            _ensureSoundOutput = ensureSoundOutput ?? throw new ArgumentNullException(nameof(ensureSoundOutput));
+            _output = new OutputWait(ensureSoundOutput);
             _director = director ?? throw new ArgumentNullException(nameof(director));
-            _runElsewhere = runElsewhere ?? (work => System.Threading.ThreadPool.QueueUserWorkItem(_ => work()));
+            _supply = new CueSupply(
+                cues.Bank,
+                log,
+                "the sweep",
+                "The sweep's sounds could not be made; a sweep answers in words alone.",
+                _sounds.Values.ToArray(),
+                runElsewhere);
         }
 
         /// <summary>True from the key until the line is said, or until the sweep is stopped or dropped.</summary>
@@ -123,25 +125,19 @@ namespace BannerlordAccess.Audio
         /// </summary>
         public void UseSound(SweepKind kind, string? name)
         {
-            foreach (KeyValuePair<string, CueSpec> cue in CueSounds.All)
+            string cue = _supply.Known(name, _sounds[kind], kind.Words(2));
+            if (cue == _sounds[kind])
             {
-                if (string.Equals(cue.Key, name, StringComparison.OrdinalIgnoreCase))
-                {
-                    if (cue.Key != _sounds[kind])
-                    {
-                        _sounds = _sounds.ToDictionary(sound => sound.Key, sound => sound.Key == kind ? cue.Key : sound.Value);
-                        _log.Info($"Sweep sound for {kind.Words(2)}: {cue.Key}.");
-                        if (_outputReady)
-                        {
-                            PrepareSounds();
-                        }
-                    }
-
-                    return;
-                }
+                return;
             }
 
-            _log.Warn($"'{name}' is no cue sound of the mod's; the sweep keeps {_sounds[kind]} for {kind.Words(2)}.");
+            _sounds = _sounds.ToDictionary(sound => sound.Key, sound => sound.Key == kind ? cue : sound.Value);
+            _supply.Use(_sounds.Values.ToArray());
+            _log.Info($"Sweep sound for {kind.Words(2)}: {cue}.");
+            if (_output.IsReady)
+            {
+                _supply.Prepare();
+            }
         }
 
         /// <summary>
@@ -158,12 +154,15 @@ namespace BannerlordAccess.Audio
             _readThing = readThing ?? throw new ArgumentNullException(nameof(readThing));
             _phase = Phase.Waiting;
             _askedAt = _clock.UtcNow;
-            _outputFailed = false;
             _readFailureLogged = false;
-            PrepareSounds();
-            if (!_outputReady)
+
+            // The sounds are made while the output opens: the first sweep waits for the
+            // slower of the two, not for one after the other. An output that did not
+            // open last time is asked for again.
+            _supply.Prepare();
+            if (!_output.IsReady)
             {
-                EnsureOutput();
+                _output.Ask();
             }
         }
 
@@ -190,17 +189,17 @@ namespace BannerlordAccess.Audio
         private void TickWaiting()
         {
             DateTime now = _clock.UtcNow;
-            PrepareSounds(); // one may have been changed meanwhile
-            if (_outputReady && _sounds.Values.All(_cues.Bank.IsPrepared))
+            _supply.Prepare(); // one may have been changed meanwhile
+            if (_output.IsReady && _supply.IsReady)
             {
                 Begin(now);
                 return;
             }
 
-            if (_outputFailed || now - _askedAt >= WaitAtMost)
+            if (_output.HasFailed || now - _askedAt >= WaitAtMost)
             {
                 // No sounds this time. The key is still answered, in words.
-                _log.Debug(_outputFailed
+                _log.Debug(_output.HasFailed
                     ? "Sweep without sounds: the sound output did not open."
                     : "Sweep without sounds: the sound output or the sweep's sounds were not ready in time.");
                 SweepScene? scene = ReadScene();
@@ -392,58 +391,6 @@ namespace BannerlordAccess.Audio
                 _readFailureLogged = true; // once for a sweep
                 _log.Error(message, exception);
             }
-        }
-
-        /// <summary>Opens the sound output for a sweep that waits for it, once at a time.</summary>
-        private void EnsureOutput()
-        {
-            if (_outputAsked)
-            {
-                return;
-            }
-
-            _outputAsked = true;
-            _ensureSoundOutput(opened =>
-            {
-                _outputAsked = false;
-                if (opened)
-                {
-                    _outputReady = true;
-                }
-                else
-                {
-                    // The reason has been said by whoever opens the output.
-                    _outputFailed = true;
-                }
-            });
-        }
-
-        /// <summary>
-        /// Has the sounds made, once, away from the game's thread: making one cue's versions
-        /// is a tenth of a second of work and more.
-        /// </summary>
-        private void PrepareSounds()
-        {
-            if (_soundsAsked == _sounds)
-            {
-                return;
-            }
-
-            _soundsAsked = _sounds;
-            CueBank bank = _cues.Bank;
-            LogService log = _log;
-            string[] cues = _sounds.Values.ToArray();
-            _runElsewhere(() =>
-            {
-                try
-                {
-                    bank.Prepare(cues);
-                }
-                catch (Exception exception)
-                {
-                    log.Error("The sweep's sounds could not be made; a sweep answers in words alone.", exception);
-                }
-            });
         }
 
         private void End()
