@@ -4,26 +4,29 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 125 is built and waits for the owner's check in the game: the plan's step 3, the sound systems share their wait for the sound output and the making of their sounds. Its record is `docs/history/0113-0199/round-0125-the-sound-systems-share-one-piece.md`. It is a refactor, so it stands on the branch `refactor/sound-supply`, and that branch is merged into `main` after the check. The branch is pushed as a backup, by the owner's word, as every later refactor branch will be.
-- Nothing a player hears has changed, and no line of the log. The proof: the tests now hold the three systems' log lines word for word, and the whole suite was run with the three systems as they were before the round. 3448 of 3453 tests passed. The five that failed test the two things that were changed on purpose, named below.
-- What is shared: the path beacon, the sweep and the hearing quiz each waited for the sound output in code of their own. The beacon and the sweep also each had their sounds made away from the game's thread, and each took a cue by its name. Two small parts do that now.
-- The options screen's sound preview stays as it is. It keeps nothing about the output, so nothing of it was a copy. The owner asked for the cleaner of the two ways, so the other way was built once in a scratch clone: it takes one statement out of the screen, and it makes the screen engine and the sound code name each other. `docs/DECISIONS.md` has it.
-- The one new rule: an asking for the sound output that throws has ended. The beacon switches off as when the output does not open, the sweep answers in words on the next frame, the quiz's key works again. Before, each was left waiting for good. In the game it can happen only where the sound check cannot start its opening.
-- Mended on the way: a hearing quiz that a check start opens without keys kept that mark when its output did not open. And the check start script now refuses the quiz and the options screen in one start, which could never pass.
-- The tests came first. Every new rule was then broken on purpose in a scratch clone: 104 breaks, all caught. A first run had found 11 rules that no test held; each has a test now.
-- Measured on the way: the sound library loads slowly only at the first start after a deploy has written its file again, 462 to 1265 ms at four such starts, and 48 and 8 ms at two later starts with no deploy in between. A deploy writes that file anew each time, though the file is always the same. Whether the four seconds that the output once took at a first scene's start were such a first load is not known: that log is from before the line that names each step.
+- Round 126 is done and pushed. Its record is `docs/history/0113-0199/round-0126-the-log-a-check-start-hid.md`.
+- Round 125's refactor is merged. The owner checked the branch's build in the game, the log of that session holds no warning, and the branch went into `main` and was deleted. The plan's step 3 is done.
+- The mod's log has moved, by the owner's word. It lies under Documents, in the game's folder there, in `BannerlordAccess\Logs`, beside the saves. The mod asks the game for that place. Where the game names none, or the folder cannot be used, the log lies in the game's folder and warns of it. The manual's Troubleshooting says how a player gets there.
+- Why it moved: since round 124 the log lay in the local app data folder. The desktop app that a session's tools run in is a packaged app, and Windows gives such an app a private copy of the app data folders. Every check start wrote its log into that copy, where it hid the owner's log from the tools under the same name. Round 124's check of the place had seen only the copy. `.claude/rules/tools.md` has the rule that follows.
+- A check start now writes its log into a folder of its own, which it names to the mod for that one start. A player's two logs stay as they are.
+- Verified on the development machine, by five check starts. In its own folder: no warning, and the owner's log kept its bytes. As a player's session: the log lay under Documents, with no line about its place. With a fault planted in the build: the check start reported the warning and failed, and as a player's session the log fell back into the game's folder with its warning. Then the real build again, with no warning.
+- The tests came first: 3465 pass. Each new rule was then broken on purpose in a scratch clone: 37 breaks, all caught.
+- Measured before the choice: a folder that a cloud service keeps does not hold a line of the log. Of 504 lines the longest took 3.7 ms. `docs/DECISIONS.md` has the numbers and the places that were weighed.
+- From the owner's session: the kinds of sound in a sweep could be told apart in a tavern, and twelve in a row were not too much (S20, confirmed by the owner). The beacon went on during a sweep (S22, shown by the log). The sound output opened in 969 ms, 732 of them the library's first load after a deploy. The log counted no line over 1 ms on the game's thread.
+- A privacy matter, told and not yet acted on: one line of the mod's log repeats a path inside the user's profile, and so names the player's Windows account. It is question Q60.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
-- In the game's folder that the owner tests with: the branch's build, made at the end of round 125 from the commit 1081bb0. The commits after that one change documents only. It passed the check start. Its log's second line names it. The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done. The two logs from before round 124's move still lie in the game's folder, and nothing writes to them. They are deleted after the owner's next session: "Next" has it.
+- In the game's folder that the owner tests with: the build made from the commit 3e85973. The commits after that one change documents only. It passed the check start. Its log's second line names it. The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
+- The log of the owner's last session still lies in the old place, the local app data folder. Nothing writes there any more.
 
 ## What can be tested now
 
 The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, with its second part, `docs/FIELD-TESTS-SPECIAL.md`. First in line:
 
-1. The branch's check, which decides the merge. At the main menu: the hearing quiz on Ctrl plus Shift plus F11, a few directions, Escape. Then in one town: F11 twice for the sound check, a target tracked with Equals and the beacon on Ctrl plus M, and a sweep on Slash. All of it should sound and read as it did.
+1. After any session with this build: the log under Documents, and the manual's way to it through the Run dialog (A10).
 2. In a town's smithy, with nothing in hand: Q and E between the tabs (W1), a size row held down and with Shift (W3), F1 and then Period on the Blade row (W4), the choice of a smith (W9), Period on a weapon in the smelting list (W11).
 3. In a trade: Period on an item with a quality word in its name (T6).
 4. With hardwood: the Refine tab makes the charcoal (W7). Then W2 first, Enter on a blade: nothing may be forged. Then the forge, the smelt, an order and the finished weapon's window (W5, W6, W8, W10). A saved game before the visit costs nothing.
-5. In a town: what the kinds of sound tell you in a sweep (S20), and the beacon during a sweep (S22). In a tavern: seats close together with the brackets (S23). Wherever a walk stops: M once on that spot (S24).
+5. In a tavern: seats close together with the brackets (S23). Wherever a walk stops: M once on that spot (S24).
 6. On the map: PageUp and PageDown held to the two ends (M7), Shift plus G on open sea (M6).
 7. At the main menu: the hearing quiz closed by its own keys (A8), and the four sounds of a sweep on the options screen (A9).
 8. In a town: a lord's party on the settlement panel, with its actions (T5); a person with a quest, and Space on a number (T3). A barber (S19).
@@ -35,8 +38,8 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, w
 
 ## Next
 
-1. The owner's check of the branch's build. On their word the branch is merged into `main`, without a merge commit, and pushed.
-2. The first sound of the owner's next session opens the sound output. Its line in the log names each step, and so says whether a first load of the library after a deploy is what held the opening for seconds. The log's last line says whether the log needs a thread of its own. Once that log has been read from its new place, the two old logs in the game's folder are deleted, by the owner's word. The sound library's own log stays there.
+1. The owner's next session writes the first log of a player's under Documents. Once it has been read there, the log in the old place is deleted, on the owner's word.
+2. Question Q60, the account's name in the log: it wants an answer before the first release.
 3. Charcoal decides the rest of the smithy's field tests, and with them its wording and the length of its lines.
 4. A second look at the three sounds for people, when the owner wants it: they are a good start and not final.
 5. The log's "Way to" lines decide whether the path keeps the body's width from walls and fences.

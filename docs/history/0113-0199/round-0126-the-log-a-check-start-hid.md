@@ -1,6 +1,6 @@
 # Round 126: the log a check start hid
 
-Started 2026-12-08. State: open.
+Started and finished 2026-12-08. State: finished.
 
 ## The owner's word
 
@@ -44,7 +44,7 @@ The owner's log was there all along. This session's tools could not see it.
 - Of the watch list nothing else showed: no sweep without sounds and none dropped, no missing member, no stuck popup, and no kind of unregistered screen that an earlier session did not have.
 - Not shown: who stood under "Friendly".
 
-## Why the log lies in the app data folder
+## Why the log lay in the app data folder
 
 Round 124's reasons, and what that round did not weigh.
 
@@ -71,7 +71,7 @@ Measured first, with the game closed: round 124's probe as it was, in a folder t
 
 The three places:
 
-- The local app data folder, where the log lies now. It is inside the user's own profile, and in no cloud service's folder. One of the three mods keeps its file there. Its cost: a program started from a packaged app gets the private copy. That is this session's tools, and not a game started the usual way.
+- The local app data folder, where the log lay when this was weighed. It is inside the user's own profile, and in no cloud service's folder. One of the three mods keeps its file there. Its cost: a program started from a packaged app gets the private copy. That is this session's tools, and not a game started the usual way.
 - Documents, in the game's folder there. A player can walk to it, and every program sees the same file. Its cost: where a cloud service keeps Documents, each session's log is sent there, with every line the mod spoke.
 - The program data folder, beside the game's own logs. It is not copied and lies in no cloud service's folder. Its cost, by the folder's rights as read on the development machine: every account of the computer can read what lies there, and a second account cannot replace the first one's files.
 
@@ -85,11 +85,81 @@ Asked with the question dialog, with the facts above.
 2. A check start writes its log into a folder of its own.
 3. The sweeps in the tavern: the kinds could be told apart, and twelve sounds in a row were not too much. That is field test S20, confirmed by the owner.
 
-## Progress
+## What was read from the game's code, v1.5.7
 
-- Done: the merge, the branch deleted, the owner's log read, the old logs deleted, the three mods read again, the measurement, the owner's answers.
-- Read from the game's code, v1.5.7, for the new place: the engine's start gives the game a file helper, in the class Common of the game's library. On a computer it names a file of the player's under the user's Documents folder and then the game's own name, which the engine supplies. So the mod asks that helper and names no folder itself. Whether the helper is there when the game loads its modules cannot be read from the managed code alone: the first check start says it.
-- The build, in two commits, tests first. First: a check start names a folder of its own to the mod, through the variable BANNERLORDACCESS_LOGS, and reads the log there. Then: the log's usual place becomes the game's folder under Documents, and the game's install folder stays the second choice.
-- Then: each new rule broken once in a scratch clone; a deploy; a check start in its own folder, and one that writes where a player's session does; the documents; the three checks; the push; this record finished.
-- The documents: the manual, the decisions, the status, the plan's step 3 as done, the field tests without S20 and S22, the watch list, the backlog, and where the logs are, in `CLAUDE.md`, the rule files and the skills.
-- Until a check start has a folder of its own: no check start without the owner's log copied aside first and the private copy's files moved away after it.
+- The engine's start gives the game a file helper, in the class Common of the game's library. On a computer it names a file of the player's under the user's Documents folder and then the game's own name, which the engine supplies. The game's saves and settings lie there.
+- So the mod asks that helper for the folder of its log and names no folder itself.
+- Whether the helper is there when the game loads its modules could not be read from the managed code alone: the order is the native engine's. The first check start showed that it is.
+- Where Windows names no Documents folder, the helper builds the player's folder from the game's name alone, and its place then depends on the folder the game was started in. The game's own saves go the same way. That was read and not tried.
+
+## What was built
+
+Two commits of code, tests first.
+
+- A check start names a folder of its own to the mod, through a variable of the mod's own, and reads the log there. A folder that was named is the mod's only choice, and the variable is gone again when the start is over. A second way of starting leaves the folder to the mod, as in a player's session, and reads the log in a folder that is named to the script.
+- The log's first choice is the game's folder under Documents, asked of the game through a new adapter. The game's install folder stays the second choice, and the only one where the game names no place.
+- The rule for the place now carries what kind each choice is. The old rule told the game's folder by the number of choices, which a named folder as the only choice would have broken.
+- What the log says about its place: nothing where a player's log lies; one line for a folder that was named; a warning with its reason in the game's folder, and where the game named no place for a player's log. So a check start still finds a broken adapter, though its own log lies elsewhere.
+- The log does not print its folder as a path. Under Documents the path would carry the account's name into every log a player sends.
+
+The documents: the manual's way to the log; the decisions, with the places that were weighed; the instructions, the rule files and the skills, which no longer send a session to the app data folder; the build guide, the code map, the sound plan; the field tests, the backlog, the plan and the status.
+
+## What was verified, and how
+
+- The tests came first. 3465 pass; 3453 did before the round.
+- Each new rule was broken on purpose in a scratch clone: 37 breaks, all caught. Before that run one test was tightened: it looked for a line that the script holds twice, and so could not have caught the break it was written for.
+- Verified on the development machine, by five check starts:
+    - In the check start's own folder: the main menu, no warning, the line that says the folder was named. The owner's log in the old place kept its bytes, and nothing appeared under Documents.
+    - As a player's session: the log lay under Documents, with no line about its place. The game wrote 31 lines there, none over 1 ms on the game's thread, the slowest 0.1 ms. That test log was moved into the scratch folder.
+    - With a fault planted in a scratch clone's build, the adapter getting no helper: the check start reported the warning with its reason, and failed. That is the planted hit a checker has to find.
+    - The same build as a player's session: the log fell back into the game's folder and warned of it with the reason. That test log was moved out of the game's folder.
+    - The real build again, made from the round's last commit of code: no warning.
+- For the manual: Windows names the Documents folder "Personal", read from its registry. Its shell resolves that name to the folder the game asks for, and the name with the three folders behind it to the log's folder. A name that does not exist resolves to nothing. No window was opened for this.
+- The three checks before the push: each commit built and tested by itself, the commits compared, and the privacy scan.
+
+## What was not verified
+
+- A player's session that writes under Documents. The owner's next session is the first.
+- That the Run dialog opens Documents by that name, and whether it takes the name with the three folders in one line. Only a person at the keyboard can check it: field test A10.
+- What a guard program on Documents would cost a line of the log.
+- Whether a cloud service sends the log while it grows.
+
+## Found on the way
+
+- A privacy matter, told to the owner before anything is done about it. One line of the mod's log, written each time the sound output opens, repeats where the sound library looked for its settings. One of those places is a path inside the user's profile, so the line names the player's Windows account. In the owner's log it is 1 of 311 lines. The sound device's name stands in the log too, and a headset's name can hold a person's. Nothing was changed. It is question Q60.
+- The app's private copy still holds what these tools left there: the setup program's speech libraries, and the check start's own folder. Neither is read by the owner.
+
+## Left open
+
+- The log of the owner's last session still lies in the old place. It is deleted on the owner's word, once their next session's log has been read under Documents.
+- Question Q60.
+- The deploy could leave an unchanged sound library file alone. The owner's session was a fifth first load after a deploy, of 732 ms, so the measured range stands: 462 to 1265 ms. The backlog has it.
+- Whether the sound output's openings of several seconds were such first loads is still not known. None has come back since the log names the steps.
+
+## What awaits the owner
+
+- A session with this build. Its log is the first under Documents.
+- Field test A10: the manual's way to the log.
+- As before: A8 and A9 at the main menu, S3, S23 and S24 in a scene, and the smithy's items.
+
+## Where the lasting facts stand
+
+- Where the log lies, and the places decided against, with the measurement: `docs/DECISIONS.md`.
+- The private copy of the app data folders, and the rule that follows: `.claude/rules/tools.md`.
+- The check start's own folder and the start that writes as a player's session does: `docs/BUILDING.md`.
+- The lines that say where a log lies: the skill `field-report`.
+- A player's way to the log: `PLAYING.md`, under Troubleshooting.
+
+## The commits
+
+`git log --grep="^Round 126:"` lists them, newest first. In short, oldest first:
+
+- The record opened, and took the owner's answers.
+- A check start writes its log into a folder of its own.
+- The log lies in the game's folder under Documents.
+- The manual says where the log lies now.
+- What a session is told about the logs and a check start.
+- The decisions, with the log's place and what was weighed.
+- The build guide, the code map and the sound plan.
+- What the owner's session settled, and what it left open.
+- At the end: the status and this record.
