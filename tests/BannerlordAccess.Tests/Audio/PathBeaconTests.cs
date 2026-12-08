@@ -322,6 +322,32 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void ANameThatIsNoCueSound_LeavesThatPlaceItsOwnSound_WhicheverPlaceItIsFor()
+        {
+            // Three different sounds first: with the sounds it starts with, two places share one.
+            PathBeacon beacon = Create();
+            beacon.UseSounds(onCourse: CueSounds.PingName, offCourse: CueSounds.TockName, behind: CueSounds.TickName);
+
+            beacon.UseSounds(onCourse: "Gong", offCourse: CueSounds.TockName, behind: CueSounds.TickName);
+            beacon.UseSounds(onCourse: CueSounds.PingName, offCourse: "Bell", behind: CueSounds.TickName);
+            beacon.UseSounds(onCourse: CueSounds.PingName, offCourse: CueSounds.TockName, behind: "Horn");
+
+            Assert.Equal(
+                new[]
+                {
+                    "'Gong' is no cue sound of the mod's; the path beacon keeps Ping for on course.",
+                    "'Bell' is no cue sound of the mod's; the path beacon keeps Tock for off course.",
+                    "'Horn' is no cue sound of the mod's; the path beacon keeps Tick for behind.",
+                },
+                _logSink.Entries
+                    .Where(entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Warning)
+                    .Select(entry => entry.Message));
+
+            // Nothing changed after the first choice: the log names the sounds once.
+            Assert.Single(_logSink.Entries, entry => entry.Message.StartsWith("Path beacon sounds:", StringComparison.Ordinal));
+        }
+
+        [Fact]
         public void ANameIsTakenWhateverItsCase()
         {
             PathBeacon beacon = Create();
@@ -375,6 +401,41 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Equal(before, asked);
             Assert.True(_device.Played.Count >= 2);
+            Assert.DoesNotContain(_logSink.Entries, entry => entry.Message.StartsWith("Path beacon sounds:", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void SoundsChosenWhileItIsOff_AreMadeOnlyWhenItIsSwitchedOn()
+        {
+            _cues = new CuePlayer(_device, new CueBank());
+            var making = new List<Action>();
+            _runElsewhere = work => making.Add(work);
+            PathBeacon beacon = SwitchedOn(); // the output is open, and its first sounds are handed away
+            Assert.Single(making);
+            beacon.Toggle(tracking: true);
+
+            beacon.UseSounds(onCourse: CueSounds.PingName, offCourse: CueSounds.TickName, behind: CueSounds.TockName);
+            Assert.Single(making); // off: nothing is made for a cue that is not on
+
+            beacon.Toggle(tracking: true);
+            Assert.Equal(2, making.Count);
+        }
+
+        [Fact]
+        public void SoundsChosenWhileTheOutputIsStillOpening_AreMadeOnceItIsOpen_AndNotBefore()
+        {
+            _cues = new CuePlayer(_device, new CueBank());
+            var making = new List<Action>();
+            _runElsewhere = work => making.Add(work);
+            PathBeacon beacon = SwitchedOn(outputOpens: false);
+
+            beacon.UseSounds(onCourse: CueSounds.PingName, offCourse: CueSounds.TickName, behind: CueSounds.TockName);
+            Assert.Empty(making); // an output that may not open has nothing made for it
+
+            TheOutputOpens();
+            making.Single()();
+            Frame(beacon);
+            Assert.Equal(new[] { "Ping 0" }, Heard);
         }
 
         // ---- switched from the options screen (round 110) ------------------------------------------
@@ -871,7 +932,8 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.False(beacon.IsOn);
             Assert.Equal(new[] { true, false }, _remembered);
-            Assert.Contains(_logSink.Entries, entry => entry.Message.Contains("Path beacon off: the sound output did not open."));
+            Assert.Contains(_logSink.Entries, entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Warning
+                && entry.Message == "Path beacon off: the sound output did not open.");
         }
 
         [Fact]
@@ -886,7 +948,8 @@ namespace BannerlordAccess.Tests.Audio
             // Left on, it would ask again on every frame, or wait for good for an answer that never comes.
             Assert.False(beacon.IsOn);
             Assert.Equal(new[] { true, false }, _remembered);
-            Assert.Contains(_logSink.Entries, entry => entry.Message.Contains("Path beacon off: the sound output did not open."));
+            Assert.Contains(_logSink.Entries, entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Warning
+                && entry.Message == "Path beacon off: the sound output did not open.");
 
             // Switched on again, it asks again.
             _output.ThrowOnAsking = null;
@@ -914,6 +977,17 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void Off_AskedToOpenTheSoundOutput_ItOpensNothing()
+        {
+            // Nothing is loaded until the player switches a cue on.
+            PathBeacon beacon = Create(on: false);
+
+            beacon.EnsureOutput();
+
+            Assert.Equal(0, _output.Asked);
+        }
+
+        [Fact]
         public void SwitchedOffWhileTheOutputIsStillOpening_ItStaysOff()
         {
             PathBeacon beacon = SwitchedOn(outputOpens: false);
@@ -925,6 +999,20 @@ namespace BannerlordAccess.Tests.Audio
             Assert.False(beacon.IsOn);
             Assert.Empty(_device.Played);
             Assert.Equal(new[] { true, false }, _remembered);
+        }
+
+        [Fact]
+        public void SwitchedOffWhileTheOutputIsStillOpening_AnOutputThatDoesNotOpenIsNoLongerItsConcern()
+        {
+            PathBeacon beacon = SwitchedOn(outputOpens: false);
+            beacon.Toggle(tracking: true);
+
+            _output.Ends(opened: false);
+
+            // It was off already: the choice is not written again, and the beacon warns of nothing.
+            Assert.False(beacon.IsOn);
+            Assert.Equal(new[] { true, false }, _remembered);
+            Assert.DoesNotContain(_logSink.Entries, entry => entry.Level == BannerlordAccess.Abstractions.LogLevel.Warning);
         }
 
         [Fact]

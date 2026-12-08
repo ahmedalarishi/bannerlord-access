@@ -996,12 +996,13 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(3, _device.Played.Count);
 
             sweep.UseSound(SweepKind.Thing, CueSounds.TickName);
+            Assert.Single(held); // handed away as it is chosen: the output is open, and the next sweep may be near
             Press(sweep);
             Run(sweep, 0.5);
 
             Assert.Equal(3, _device.Played.Count); // nothing with a sound that is not made yet
             Assert.False(bank.IsPrepared(CueSounds.TickName));
-            Assert.Single(held);
+            Assert.Single(held); // and not handed away again by the key or by a frame
 
             held.Single()();
             Frame(sweep);
@@ -1052,6 +1053,26 @@ namespace BannerlordAccess.Tests.Audio
             Frame(sweep);
 
             Assert.Equal(1, _output.Asked);
+        }
+
+        [Fact]
+        public void ChoosingTheSoundAKindAlreadyHas_OrANameThatIsNone_MakesNothingAgain_AndTheLogNamesNoNewSound()
+        {
+            int makings = 0;
+            _runElsewhere = work =>
+            {
+                makings++;
+                work();
+            };
+            SurroundSweep sweep = Playing();
+            Run(sweep, 2);
+            Assert.Equal(1, makings);
+
+            sweep.UseSound(SweepKind.Thing, SweepKind.Thing.DefaultCue); // as the settings do at every start
+            sweep.UseSound(SweepKind.Thing, "Bell");
+
+            Assert.Equal(1, makings);
+            Assert.DoesNotContain(_logSink.Entries, entry => entry.Message.StartsWith("Sweep sound for", StringComparison.Ordinal));
         }
 
         // ---- the log -------------------------------------------------------------------------------

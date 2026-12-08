@@ -446,6 +446,38 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void WithoutKeys_AskedForAgainWhileItIsOpen_ItGoesOnAsItWas()
+        {
+            HearingQuiz quiz = Create();
+            quiz.RunUnattended();
+            Run(quiz, 3.0); // the sound on the right has played
+
+            quiz.RunUnattended();
+
+            Assert.True(quiz.IsOpen); // its key would have closed it
+            Run(quiz, 10.0);
+            Assert.False(quiz.IsOpen);
+            Assert.Equal(2 * HearingQuiz.PingsPerSound, _device.Played.Count);
+            Assert.Contains(_logSink.Entries, entry => entry.Message == "Hearing quiz check played: right, then left.");
+        }
+
+        [Fact]
+        public void WithoutKeys_AwayFromTheMainMenu_ItDoesNotOpen_AndTheNextQuizIsAnOrdinaryOne()
+        {
+            _atMainMenu = false;
+            HearingQuiz quiz = Create();
+            quiz.RunUnattended();
+            Assert.False(quiz.IsOpen);
+
+            _atMainMenu = true;
+            quiz.Toggle(); // the player's own key, later
+            Run(quiz, 10.0);
+
+            Assert.True(quiz.IsOpen); // it does not close by itself
+            Assert.Empty(_device.Played); // and plays nothing by itself
+        }
+
+        [Fact]
         public void EveryDirectionComesAsOftenAsTheRoundSays()
         {
             HearingQuiz quiz = Create(trialsPerDirection: HearingQuiz.DefaultTrialsPerDirection);
