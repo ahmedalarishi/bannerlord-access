@@ -215,7 +215,8 @@ namespace BannerlordAccess.Narration
             }
 
             InvokeItemFocusMethod(context);
-            _screenReader.Announce(ComposeCurrentItemAnnouncement(context, line), AnnouncementPriority.Interrupt);
+            _screenReader.Announce(
+                ComposeItemAnnouncement(context, context.Navigator!.CurrentIndex, line!), AnnouncementPriority.Interrupt);
         }
 
         private bool IsListUsable(NarrationContext context)
@@ -311,7 +312,7 @@ namespace BannerlordAccess.Narration
             {
                 if (context.Descriptor.AdjustRebuildsList && context.Source != null)
                 {
-                    newValueText = RestartBrowsing(context, newValueText) ?? newValueText;
+                    newValueText = RestartBrowsing(context, context.Navigator.CurrentIndex, newValueText) ?? newValueText;
                 }
 
                 _screenReader.Announce(newValueText, AnnouncementPriority.Interrupt);
@@ -326,10 +327,10 @@ namespace BannerlordAccess.Narration
         /// one reads the row landed on, and a move to another row reads that row after
         /// whatever the source said. Null when there is no outcome and the cursor stayed.
         /// </summary>
-        private string? RestartBrowsing(NarrationContext context, string? outcome)
+        /// <param name="previous">The row that brought the other level up.</param>
+        private string? RestartBrowsing(NarrationContext context, int previous, string? outcome)
         {
             ListSource source = context.Source!;
-            int previous = context.Navigator!.CurrentIndex;
             context.Navigator = new ListNavigator(source);
             int focus = source.FocusIndexAfterRebuild == null
                 ? -1
@@ -709,7 +710,7 @@ namespace BannerlordAccess.Narration
             {
                 string moveText = navigatorAction(context.Navigator!);
                 InvokeItemFocusMethod(context);
-                announcement = ComposeCurrentItemAnnouncement(context, moveText);
+                announcement = ComposeItemAnnouncement(context, context.Navigator!.CurrentIndex, moveText);
             }
             else
             {
@@ -753,21 +754,20 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// Appends the focused item's detail properties when it is the current selection —
-        /// the spoken equivalent of detail text that stays visible for a selected option.
+        /// Appends the item's detail properties when it is the current selection: the spoken
+        /// equivalent of detail text that stays visible for a selected option.
         /// </summary>
-        private string ComposeCurrentItemAnnouncement(NarrationContext context, string baseText)
+        private string ComposeItemAnnouncement(NarrationContext context, int index, string baseText)
         {
             if (context.Descriptor.ItemDetailProperties.Count == 0
                 || context.Descriptor.ItemSelectedProperty == null
                 || context.Source?.ItemAt == null
-                || context.Navigator == null
-                || context.Navigator.CurrentIndex < 0)
+                || index < 0)
             {
                 return baseText;
             }
 
-            object? item = context.Source.ItemAt(context.Navigator.CurrentIndex);
+            object? item = context.Source.ItemAt(index);
             if (item == null
                 || !ReflectionAccess.ReadProperty<bool>(item, context.Descriptor.ItemSelectedProperty, _log))
             {
@@ -775,18 +775,19 @@ namespace BannerlordAccess.Narration
             }
 
             var parts = new List<string> { baseText };
-            AppendItemProperties(parts, context, context.Descriptor.ItemDetailProperties);
+            AppendItemProperties(parts, context, index, context.Descriptor.ItemDetailProperties);
             return Sentences.Join(parts);
         }
 
-        private void AppendItemProperties(List<string> parts, NarrationContext context, IReadOnlyList<string> propertyNames)
+        private void AppendItemProperties(
+            List<string> parts, NarrationContext context, int index, IReadOnlyList<string> propertyNames)
         {
-            if (propertyNames.Count == 0 || context.Source?.ItemAt == null || context.Navigator == null)
+            if (propertyNames.Count == 0 || context.Source?.ItemAt == null || index < 0)
             {
                 return;
             }
 
-            object? item = context.Source.ItemAt(context.Navigator.CurrentIndex);
+            object? item = context.Source.ItemAt(index);
             foreach (string propertyName in propertyNames)
             {
                 string? detail = ReflectionAccess.ReadProperty<string>(item, propertyName, _log);

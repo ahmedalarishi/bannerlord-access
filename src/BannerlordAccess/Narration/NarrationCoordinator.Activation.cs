@@ -10,13 +10,11 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public sealed partial class NarrationCoordinator
     {
-        /// <summary>What Enter went down on, until the key comes up: a screen, or the modal notice.</summary>
-        private object? _enterWentDownOn;
-
-        /// <summary>Shift was held as Enter went down: the press is for the screen's main row.</summary>
-        private bool _enterIsForMainRow;
-
-        private static readonly object ModalNotice = new object();
+        /// <summary>
+        /// What Enter does when it comes up, on what it went down on; true when there was
+        /// something to act on. Null while that release is nothing to the mod.
+        /// </summary>
+        private Func<bool>? _enterUp;
 
         private static bool EnterBelongsToTheGame(NarrationContext context) =>
             context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation;
@@ -35,18 +33,18 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Enter went down (round 96). The mod's own Enter acts when the key comes up, on
-        /// what it went down on: this remembers what that is. Where Enter is the game's,
-        /// the press only arms what the game's own Enter will mean (a popup's close
-        /// words), as before, and the release is nothing to the mod. With Shift the press
-        /// is for the screen's main row (round 122, the user's wish: an instant forge).
+        /// what it went down on: this remembers what that is, down to the row or the
+        /// board's square (round 122). Where Enter is the game's, the press only arms what
+        /// the game's own Enter will mean (a popup's close words), as before, and the
+        /// release is nothing to the mod. With Shift the press is for the screen's main row
+        /// (round 122, the user's wish: an instant forge).
         /// </summary>
         public void NoteEnterPressed(bool shift = false)
         {
-            _enterWentDownOn = null;
-            _enterIsForMainRow = shift;
+            _enterUp = null;
             if (IsModalOverlayShowing)
             {
-                _enterWentDownOn = ModalNotice;
+                _enterUp = TryActivateModalOverlay;
                 return;
             }
 
@@ -63,37 +61,36 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            _enterWentDownOn = context;
+            Func<bool> enter = EnterAction(context, shift);
+            _enterUp = () =>
+            {
+                PurgeDeadContexts();
+                return ReferenceEquals(AvailableTop(), context) && enter();
+            };
         }
 
         /// <summary>
-        /// Enter came up: the mod's Enter action, when the key went down on the same
-        /// thing. A screen that came on top or was uncovered in between does not take
-        /// the key as its own (an Enter that closed a screen through the game must not
-        /// activate the one underneath). True when the release was the mod's to act on.
+        /// Enter came up: the mod's Enter action, when what the key went down on is still
+        /// there. A screen that came on top or was uncovered in between does not take the
+        /// key as its own (an Enter that closed a screen through the game must not activate
+        /// the one underneath), and no row takes it for another. True when the release was
+        /// the mod's to act on.
         /// </summary>
         public bool NoteEnterReleased()
         {
-            object? wentDownOn = _enterWentDownOn;
-            _enterWentDownOn = null;
-            if (wentDownOn == null)
+            Func<bool>? enterUp = _enterUp;
+            _enterUp = null;
+            if (enterUp == null)
             {
                 return false;
             }
 
-            if (ReferenceEquals(wentDownOn, ModalNotice))
+            if (!enterUp())
             {
-                return TryActivateModalOverlay();
-            }
-
-            PurgeDeadContexts();
-            if (!ReferenceEquals(FindAvailableTop(), wentDownOn))
-            {
-                _log.Debug("Enter came up over another screen than it went down on; nothing activated.");
+                _log.Debug("What Enter went down on is gone or covered; nothing activated.");
                 return false;
             }
 
-            Activate(_enterIsForMainRow);
             return true;
         }
 
@@ -129,18 +126,49 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            if (TryGridGesture(context, grid => grid.Enter()))
+            EnterAction(context, mainRow)();
+        }
+
+        /// <summary>
+        /// What Enter does on this screen as it stands now, to be run at once or when the key
+        /// comes up: the board's, else the row's, else the screen's own. False when what it
+        /// was for is no longer there.
+        /// </summary>
+        private Func<bool> EnterAction(NarrationContext context, bool mainRow)
+        {
+            if (IsGridActive(context))
             {
-                return;
+                Func<string> enter = context.Grid!.RememberEnter();
+                return () => TryGridGesture(context, _ => enter());
             }
 
-            if (context.Navigator != null)
+            ListNavigator? navigator = context.Navigator;
+            if (navigator == null)
             {
-                ActivateItemOn(
-                    context, mainRow || context.Descriptor.EnterPressesMainRow ? context.Navigator.FindMainRow() : null);
-                return;
+                return () =>
+                {
+                    ActivateScreen(context);
+                    return true;
+                };
             }
 
+            int index = (mainRow || context.Descriptor.EnterPressesMainRow ? navigator.FindMainRow() : null)
+                ?? navigator.CurrentIndex;
+            Func<int> row = navigator.Remember(index);
+            return () =>
+            {
+                if (IsGridActive(context) || !ReferenceEquals(context.Navigator, navigator) || (index >= 0 && row() < 0))
+                {
+                    return false;
+                }
+
+                ActivateItemOn(context, row);
+                return true;
+            };
+        }
+
+        private void ActivateScreen(NarrationContext context)
+        {
             if (context.Descriptor.ActivateMethod == null)
             {
                 return;
@@ -232,16 +260,20 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        private void ActivateItemOn(NarrationContext context) =>
+            ActivateItemOn(context, () => context.Navigator!.CurrentIndex);
+
         /// <summary>
-        /// Activates the row under the cursor, or the one given. A press on the screen's
+        /// Activates a row, the cursor's or another; the cursor stays. A press on the screen's
         /// main row cannot be taken back, and the game may say something because of it (the
         /// smithy's "New Smithing Part Unlocked"). So what was still being read is cut off
         /// before that press, and the outcome waits behind what the game said.
         /// </summary>
-        private void ActivateItemOn(NarrationContext context, int? row = null)
+        /// <param name="row">Where the row stands, asked again after the press: it may have moved.</param>
+        private void ActivateItemOn(NarrationContext context, Func<int> row)
         {
             ListNavigator navigator = context.Navigator!;
-            int index = row ?? navigator.CurrentIndex;
+            int index = row();
             string? sound = navigator.SoundAt(index);
             AnnouncementPriority outcomePriority = AnnouncementPriority.Interrupt;
             if (navigator.IsMainRow(index))
@@ -269,7 +301,7 @@ namespace BannerlordAccess.Narration
             // this is the same call the game's views make (experimental).
             PlayPressSound(sound);
 
-            if (TryOpenActivationPopup(context))
+            if (TryOpenActivationPopup(context, row()))
             {
                 return; // the popup announced itself; it owns the keys now
             }
@@ -294,7 +326,7 @@ namespace BannerlordAccess.Narration
             {
                 // Space changed what the list shows (a party's popup opened or closed):
                 // the cursor follows, as after a drill.
-                string? said = RestartBrowsing(context, result.Speak ? result.Announcement : null);
+                string? said = RestartBrowsing(context, row(), result.Speak ? result.Announcement : null);
                 if (said != null)
                 {
                     _screenReader.Announce(said, outcomePriority);
@@ -315,8 +347,9 @@ namespace BannerlordAccess.Narration
                 // The item changed state in place — speak the new state (selected-item
                 // details included), plus any activate-only detail texts and the
                 // screen-level result of the action.
-                var parts = new List<string> { ComposeCurrentItemAnnouncement(context, navigator.ReadCurrent()) };
-                AppendItemProperties(parts, context, context.Descriptor.ItemActivateAnnounceProperties);
+                int now = row();
+                var parts = new List<string> { ComposeItemAnnouncement(context, now, navigator.Read(now)) };
+                AppendItemProperties(parts, context, now, context.Descriptor.ItemActivateAnnounceProperties);
                 AppendScreenProperties(parts, context);
                 _screenReader.Announce(Sentences.Join(parts), outcomePriority);
             }
@@ -342,7 +375,7 @@ namespace BannerlordAccess.Narration
         /// synthetic context over it whose liveness IS the popup's visibility: the game
         /// closing it (native Done or Escape) purges the context on the next action.
         /// </summary>
-        private bool TryOpenActivationPopup(NarrationContext context)
+        private bool TryOpenActivationPopup(NarrationContext context, int openerIndex)
         {
             ScreenDescriptor descriptor = context.Descriptor;
             if (descriptor.ActivationPopupProperty == null || descriptor.ActivationPopupDescriptor == null)
@@ -355,7 +388,7 @@ namespace BannerlordAccess.Narration
                 descriptor.ActivationPopupProperty,
                 descriptor.ActivationPopupVisibleProperty,
                 descriptor.ActivationPopupDescriptor,
-                context.Navigator?.CurrentIndex ?? -1);
+                openerIndex);
         }
 
         /// <summary>

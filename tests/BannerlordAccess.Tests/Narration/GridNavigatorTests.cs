@@ -67,7 +67,7 @@ namespace BannerlordAccess.Tests.Narration
             navigator.MoveRight();
 
             Assert.Equal("Activated B1", navigator.Activate());
-            Assert.Equal("Activated B1", navigator.Enter());
+            Assert.Equal("Activated B1", navigator.RememberEnter()());
             Assert.Equal(new[] { (1, 0), (1, 0) }, _activated);
         }
 
@@ -76,7 +76,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var navigator = new GridNavigator(ThreeByTwo(enterOutcome: "Rolling."));
 
-            Assert.Equal("Rolling.", navigator.Enter());
+            Assert.Equal("Rolling.", navigator.RememberEnter()());
             Assert.Empty(_activated);
         }
 

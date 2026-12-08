@@ -34,7 +34,7 @@ What was said and done:
 - `Activated '<screen>' row: <text>`: every row that was activated.
 - `No descriptor for <type> (movie '<name>')`: a screen of the game that the mod does not know.
 - `Message log line left unspoken`: a line of the game's message log that the mod kept quiet, because a screen says it itself or because it is the fleet key's refusal in a scene.
-- `Enter came up over another screen than it went down on; nothing activated.`
+- `What Enter went down on is gone or covered; nothing activated.`
 - `Control key pressed.` and `Space pressed: ctrl=<bool>, shift=<bool>`: what the game reported for the modifier keys.
 - `Clan lists at open: <counts>`: how many entries each list of the clan screen had. It tells missing content from a failed read.
 - `Board game move committed to <square>.`

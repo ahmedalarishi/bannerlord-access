@@ -1,3 +1,5 @@
+using System;
+
 namespace BannerlordAccess.Narration
 {
     /// <summary>
@@ -36,9 +38,16 @@ namespace BannerlordAccess.Narration
 
         public string Read() => _source.CellText(X, Y);
 
-        public string Activate() => _source.ActivateCell(X, Y) ?? NothingToDo;
+        public string Activate() => ActivateCell(X, Y);
 
-        public string Enter() => _source.Enter?.Invoke() ?? Activate();
+        /// <summary>What Enter does on the cell under the cursor now, to be run once the key comes up, wherever the cursor went.</summary>
+        public Func<string> RememberEnter()
+        {
+            (int x, int y) = (X, Y);
+            return () => _source.Enter?.Invoke() ?? ActivateCell(x, y);
+        }
+
+        private string ActivateCell(int x, int y) => _source.ActivateCell(x, y) ?? NothingToDo;
 
         private string Move(int dx, int dy)
         {

@@ -114,7 +114,7 @@ namespace BannerlordAccess.Narration
                 disabled: () => !Is(_smithy, "IsMainActionEnabled"),
                 disabledReason: MainReason,
                 marks: RowMarks.MainAction,
-                identity: "main",
+                identity: "main:" + Tabs[tab].Sound,
                 sound: $"event:/ui/crafting/{Tabs[tab].Sound}_success"));
             return rows;
         }

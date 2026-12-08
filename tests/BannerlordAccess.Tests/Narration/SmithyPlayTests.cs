@@ -87,8 +87,11 @@ namespace BannerlordAccess.Tests.Narration
             }));
         }
 
-        [Fact]
-        public void ASmith_IsChosenInTheirWindow_WithEnter()
+        /// <summary>Enter chooses the smith in their window. An Escape right before it that the game did not take is forgotten.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void ASmith_IsChosenInTheirWindow_WithEnter(bool escapeBefore)
         {
             var gudra = new FakeSmith("Gudra the Shieldmaiden", "85%", 62);
             FakeSmithPopup window = Smithy.CraftingHeroPopup;
@@ -105,6 +108,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(Said(_smithing.ActivateCurrentItem));
             Assert.Equal(new[] { "Select character for smithing. " + ChoiceKeys }, Said(() => Changed("IsVisible")));
             GoTo("Gudra");
+            if (escapeBefore)
+            {
+                _smithing.NoteEscapePressed();
+            }
+
             Assert.Equal(new[] { "Smith: Gudra the Shieldmaiden, stamina 85%, skill 62" }, Said(() => Enter()));
             Assert.Equal(0, Smithy.Forged);
         }
@@ -161,6 +169,45 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Now: One Handed Sword, stamina 100%" }, Said(() => Enter()));
             Assert.Equal(new[] { "Left and Right change the piece." }, Said(() => Enter()));
             Assert.Equal(1, Smithy.Forged);
+        }
+
+        /// <summary>Enter goes down on one weapon, and End is pressed before it comes up: that weapon is chosen, none is smelted.</summary>
+        [Fact]
+        public void Enter_ActsOnTheWeaponItWentDownOn()
+        {
+            Smithy.ExecuteSwitchToSmelting();
+            Smithy.Smelting.Add("Falchion", 1);
+            Smithy.Smelting.Add("Heirloom Sword", 1);
+            Smithy.Material("Charcoal").ResourceAmount = 5;
+            Open();
+            GoTo("Heirloom Sword");
+            _smithing.ActivateCurrentItem();
+            _smithing.MovePrevious();
+
+            _smithing.NoteEnterPressed();
+            Assert.Equal("Smelt: Heirloom Sword, 15 of 15", Said(_smithing.FocusLast).Single());
+            Assert.Equal(new[] { "Falchion, selected" }, Said(() => _smithing.NoteEnterReleased()));
+
+            Assert.Equal(2, Smithy.Smelting.SmeltableItemList.Count);
+        }
+
+        /// <summary>Shift plus Enter goes down on the Smelt tab and comes up on the Forge tab: nothing is smelted, nothing is forged.</summary>
+        [Fact]
+        public void ShiftEnter_IsForTheTabItWentDownOn()
+        {
+            Smithy.ExecuteSwitchToSmelting();
+            Smithy.Smelting.Add("Falchion", 1);
+            Smithy.Material("Charcoal").ResourceAmount = 5;
+            Open();
+            GoTo("Falchion");
+            _smithing.ActivateCurrentItem();
+
+            _smithing.NoteEnterPressed(shift: true);
+            Smithy.ExecuteSwitchToCrafting();
+            _smithing.NoteEnterReleased();
+
+            Assert.Equal(0, Smithy.Forged);
+            Assert.Single(Smithy.Smelting.SmeltableItemList);
         }
 
         /// <summary>

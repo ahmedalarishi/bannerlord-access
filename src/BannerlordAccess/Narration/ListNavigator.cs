@@ -168,7 +168,10 @@ namespace BannerlordAccess.Narration
             return true;
         }
 
-        public string ReadCurrent()
+        public string ReadCurrent() => Read(FindCurrent());
+
+        /// <summary>The announcement of a row wherever the cursor stands; the cursor stays.</summary>
+        public string Read(int index)
         {
             List<int> visible = GetVisibleIndices();
             if (visible.Count == 0)
@@ -176,7 +179,7 @@ namespace BannerlordAccess.Narration
                 return EmptyMenuAnnouncement;
             }
 
-            int position = visible.IndexOf(FindCurrent());
+            int position = visible.IndexOf(index);
             if (position < 0)
             {
                 return NothingFocusedAnnouncement;
@@ -237,39 +240,69 @@ namespace BannerlordAccess.Narration
             return new ActivationResult(true, text);
         }
 
+        /// <summary>
+        /// The row under the cursor, or the one given, for a key that acts on it later (round
+        /// 122): where that row stands by then, wherever the cursor went; -1 once it is gone.
+        /// </summary>
+        public Func<int> Remember(int? index = null)
+        {
+            int place = index ?? FindCurrent();
+            object? identity = place < 0 ? null : IdentityAt(place);
+            return () => Find(place, identity);
+        }
+
         /// <summary>The cursor is set down on a row: its place, and who stands there.</summary>
         private void StandOn(int index)
         {
             _place = index;
+            _identity = IdentityAt(index);
+        }
+
+        private object? IdentityAt(int index)
+        {
             IReadOnlyList<object?>? identities = _source.Identities?.Invoke();
-            _identity = identities != null && index < identities.Count ? identities[index] : null;
+            return identities != null && index < identities.Count ? identities[index] : null;
         }
 
         /// <summary>
         /// Where the row under the cursor stands now; -1 at the header, or when that row is
-        /// gone. A list that names identities is searched for the row, so a row that moved
-        /// is followed and another one in its old place is never taken for it. Looked up at
-        /// each key and not when the list changes: the game empties a list and fills it
-        /// again while it rebuilds, and a row missing for a moment is not gone.
+        /// gone. Looked up at each key and not when the list changes: the game empties a list
+        /// and fills it again while it rebuilds, and a row missing for a moment is not gone.
         /// </summary>
         private int FindCurrent()
         {
-            IReadOnlyList<object?>? identities = _place < 0 ? null : _source.Identities?.Invoke();
+            int found = Find(_place, _identity);
+            if (found >= 0)
+            {
+                _place = found;
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// Where the row stands that was at this place; -1 when it is gone, and for the
+        /// header. A list that names identities is searched for the row, so a row that moved
+        /// is followed and another one in its old place is never taken for it.
+        /// </summary>
+        private int Find(int place, object? identity)
+        {
+            IReadOnlyList<object?>? identities = place < 0 ? null : _source.Identities?.Invoke();
             if (identities == null)
             {
-                return _place;
+                return place;
             }
 
-            if (_place < identities.Count && Equals(identities[_place], _identity))
+            if (place < identities.Count && Equals(identities[place], identity))
             {
-                return _place;
+                return place;
             }
 
-            for (int i = 0; _identity != null && i < identities.Count; i++)
+            for (int i = 0; identity != null && i < identities.Count; i++)
             {
-                if (Equals(identities[i], _identity))
+                if (Equals(identities[i], identity))
                 {
-                    return _place = i;
+                    return i;
                 }
             }
 
