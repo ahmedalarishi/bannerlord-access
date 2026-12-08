@@ -179,12 +179,15 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, pressed);
         }
 
-        /// <summary>The small picture of the type is the only word a design's own name may lack.</summary>
+        /// <summary>
+        /// The game keeps the newest design last and stacks the list from the bottom up, so
+        /// it stands on top. The picture of the type is the only word a design's name may lack.
+        /// </summary>
         [Fact]
         public void TheHistory_ReadsItsDesigns_WithTheTypeWhereTheNameLacksIt()
         {
-            Design.CraftingHistory.Add("Oath", "Dagger", () => { });
             Design.CraftingHistory.Add("Crafted One Handed Sword", "OneHandedSword", () => { });
+            Design.CraftingHistory.Add("Oath", "Dagger", () => { });
             ListSource source = Popup(History);
 
             Assert.Equal(new[] { "Oath, Dagger", "Crafted One Handed Sword" }, Spoken(source));

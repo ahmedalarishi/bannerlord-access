@@ -112,7 +112,8 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// A number as it stands once the window has counted it up: the quality's part is in
         /// it, and stands beside it once more. The client's number is in parentheses there,
-        /// in green or in red; the price has one too, and only a wanted number has a hint.
+        /// in green or in red. The price has one too, without the hint of a wanted number;
+        /// and where the client wants nothing there is none to see, whatever the color says.
         /// </summary>
         private string NumberText(object property)
         {
@@ -124,7 +125,7 @@ namespace BannerlordAccess.Narration
             return Listed(
                 target == 0f ? value : $"{value} of {Shown(target)}",
                 When(
-                    Text(property, "OrderRequirementTooltip.HintText").Length > 0,
+                    target != 0f && Text(property, "OrderRequirementTooltip.HintText").Length > 0,
                     Is(property, "HasBenefit") ? "met" : "not met"),
                 When(change != 0f, $"{(change > 0f ? "plus" : "minus")} {Shown(Math.Abs(change))}"));
         }

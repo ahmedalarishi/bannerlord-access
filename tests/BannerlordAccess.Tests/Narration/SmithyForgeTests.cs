@@ -215,6 +215,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Two Handed, selected", Press(Source(), "Two Handed"));
         }
 
+        /// <summary>
+        /// The game left the first use marked too, and the mod went on naming that one (found
+        /// by the review of round 122). On the screen two buttons were lit.
+        /// </summary>
+        [Fact]
+        public void OnlyTheChosenUseIsNamed_AndOnlyItsButtonIsLit()
+        {
+            FakeUsage second = Design.SecondaryUsageSelector.Add("Two Handed");
+            Press(Source(), "Two Handed");
+
+            Assert.Contains("One Handed", Spoken(Source()));
+            Assert.Contains("Two Handed, selected", Spoken(Source()));
+            Assert.StartsWith("One Handed Sword, Two Handed. Weight", Screen.ScreenSummary!(Smithy, Log));
+            Assert.Equal(new[] { second }, Design.SecondaryUsageSelector.ItemList.FindAll(usage => usage.IsSelected));
+        }
+
+        /// <summary>The window with the finished weapon chooses the use on the Forge tab too, and leaves the first one marked there.</summary>
+        [Fact]
+        public void AUseThatTheGameChose_IsToldByItsIndex()
+        {
+            Design.SecondaryUsageSelector.Choose(Design.SecondaryUsageSelector.Add("Two Handed"));
+
+            Assert.Contains("One Handed", Spoken(Source()));
+            Assert.Contains("Two Handed, selected", Spoken(Source()));
+        }
+
         [Fact]
         public void TheTwoFilters_SayWhatTheyAreSetTo()
         {

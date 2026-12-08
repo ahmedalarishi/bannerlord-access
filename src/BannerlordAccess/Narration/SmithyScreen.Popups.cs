@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Services;
 
@@ -17,7 +18,13 @@ namespace BannerlordAccess.Narration
 
         public ListSource CreateTypeList() => Choices("WeaponDesign.WeaponClassSelectionPopup.WeaponClasses", TypeRow);
 
-        public ListSource CreateHistoryList() => Choices("WeaponDesign.CraftingHistory.CraftingHistory", HistoryRow);
+        /// <summary>The newest first: the game keeps it last, and stacks this one list from the bottom up.</summary>
+        public ListSource CreateHistoryList() => PanelRow.ToSource(() =>
+        {
+            List<PanelRow> rows = List(_smithy, "WeaponDesign.CraftingHistory.CraftingHistory").ConvertAll(HistoryRow);
+            rows.Reverse();
+            return rows;
+        });
 
         /// <summary>
         /// Said once the window with the finished weapon is closed: what is on the anvil now.

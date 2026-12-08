@@ -272,10 +272,18 @@ namespace BannerlordAccess.Tests.Fakes
         public FakeHint Hint { get; }
     }
 
+    /// <summary>
+    /// The uses of a weapon. The Forge tab marks the first one without telling the selector,
+    /// so the selector leaves that mark on when another use is chosen. A click takes it off.
+    /// </summary>
     [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
     internal sealed class FakeUsageSelector
     {
         public List<FakeUsage> ItemList { get; } = new List<FakeUsage>();
+
+        public int SelectedIndex { get; set; }
+
+        public FakeUsage? SelectedItem { get; set; }
 
         [OnlyInTheFake]
         public FakeUsage Add(string name)
@@ -283,6 +291,19 @@ namespace BannerlordAccess.Tests.Fakes
             var usage = new FakeUsage(name, this) { IsSelected = ItemList.Count == 0 };
             ItemList.Add(usage);
             return usage;
+        }
+
+        [OnlyInTheFake]
+        public void Choose(FakeUsage usage)
+        {
+            if (SelectedItem != null)
+            {
+                SelectedItem.IsSelected = false;
+            }
+
+            SelectedIndex = ItemList.IndexOf(usage);
+            SelectedItem = usage;
+            usage.IsSelected = true;
         }
     }
 
@@ -307,7 +328,7 @@ namespace BannerlordAccess.Tests.Fakes
 
         public void ExecuteSelect()
         {
-            _selector.ItemList.ForEach(usage => usage.IsSelected = usage == this);
+            _selector.Choose(this);
             Taken();
         }
     }

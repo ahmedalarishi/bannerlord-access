@@ -30,6 +30,12 @@ namespace BannerlordAccess.Narration
 
         private List<object> Usages => List(_smithy, "WeaponDesign.SecondaryUsageSelector.ItemList");
 
+        /// <summary>
+        /// The use whose numbers are shown. The selector's index says which it is: the game
+        /// marks the first use without telling the selector, and that mark can stay on.
+        /// </summary>
+        private object? ChosenUsage => Usages.ElementAtOrDefault(Number(_smithy, "WeaponDesign.SecondaryUsageSelector.SelectedIndex"));
+
         private IEnumerable<object> Properties =>
             List(_smithy, "WeaponDesign.PrimaryPropertyList").Where(property => Is(property, "IsValidForUsage"));
 
@@ -219,11 +225,10 @@ namespace BannerlordAccess.Narration
 
             foreach (object usage in Usages)
             {
+                string UsageText() => Listed(Text(usage, "StringItem"), When(usage == ChosenUsage, "selected"));
                 rows.Add(new PanelRow(
-                    () => Choice(usage, "StringItem"),
-                    activateForResult: () => Is(usage, "IsSelected")
-                        ? Choice(usage, "StringItem")
-                        : Change(() => Run(usage, "ExecuteSelect")),
+                    UsageText,
+                    activateForResult: () => usage == ChosenUsage ? UsageText() : Change(() => ChooseUsage(usage)),
                     identity: "usage:" + Text(usage, "StringItem")));
             }
 
@@ -235,6 +240,13 @@ namespace BannerlordAccess.Narration
                     return $"{number.Label}: {WeaponDesignLine.ValueText(number)}";
                 }));
             }
+        }
+
+        /// <summary>As a click does: the button that is clicked takes the light from the others.</summary>
+        private void ChooseUsage(object usage)
+        {
+            Run(usage, "ExecuteSelect");
+            Usages.FindAll(other => other != usage).ForEach(other => Write(other, "IsSelected", false));
         }
 
         /// <summary>With an order the client's number stands behind the weapon's, in green or in red.</summary>
@@ -304,7 +316,7 @@ namespace BannerlordAccess.Narration
             var state = new WeaponDesignState
             {
                 WeaponType = WorkText(),
-                Usage = Text(Usages.Find(usage => Is(usage, "IsSelected")), "StringItem"),
+                Usage = Text(ChosenUsage, "StringItem"),
                 Difficulty = DesignNumber.Parse(Text(Design, "CurrentDifficultyText")),
                 OrderDifficulty = HasOrder ? DesignNumber.Parse(Text(Design, "CurrentOrderDifficultyText")) : null,
                 Smithing = DesignNumber.Parse(Text(Design, "CurrentCraftingSkillValueText")),

@@ -17,7 +17,7 @@ namespace BannerlordAccess.Tests.Narration
         public SmithyResultTests()
         {
             Smithy.WeaponDesign.CraftingResultPopup = _result;
-            _result.SecondaryUsageSelector.Add("One Handed");
+            _result.SecondaryUsageSelector.Choose(_result.SecondaryUsageSelector.Add("One Handed"));
             _result.WeaponFlagIconsList.Add(new FakeItemFlag("Civillian"));
             _result.WeaponFlagIconsList.Add(new FakeItemFlag("One Handed"));
             _result.DesignResultPropertyList.Add(new FakeResultProperty("Weight: ", 1.25f) { ShowFloatingPoint = true });
@@ -86,12 +86,16 @@ namespace BannerlordAccess.Tests.Narration
                 Spoken(List()));
         }
 
-        /// <summary>The client's number stands in parentheses there. The last row is the price, which the client does not ask for.</summary>
+        /// <summary>
+        /// The client's number stands in parentheses there. A number the client does not ask
+        /// for has none, and the game's mark for it means nothing. Nor is the price wanted.
+        /// </summary>
         [Fact]
         public void AnOrder_ReadsWhatTheClientWanted_TheVerdictAndThePrice()
         {
             MakeOrder();
             _result.DesignResultPropertyList.Clear();
+            _result.DesignResultPropertyList.Add(Wanted("Weapon Reach: ", 101f, change: 0f, target: 0f, met: false));
             _result.DesignResultPropertyList.Add(Wanted("Swing Cut Damage: ", 50f, change: 3f, target: 55f, met: false));
             _result.DesignResultPropertyList.Add(Wanted("Handling: ", 106f, change: -10f, target: 96f, met: true));
             _result.DesignResultPropertyList.Add(
@@ -102,6 +106,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     "One Handed, selected",
                     "Civillian, One Handed",
+                    "Weapon Reach: 101",
                     "Swing Cut Damage: 53 of 55, not met, plus 3",
                     "Handling: 96 of 96, met, minus 10",
                     "Worth: 155 of 310, minus 155",
@@ -143,6 +148,7 @@ namespace BannerlordAccess.Tests.Narration
             };
 
             Assert.Equal("Two Handed, selected. Swing Cut Damage 64, plus 3", Press(List(), "Two Handed"));
+            Assert.Equal("One Handed", Read(List(), "One Handed"));
         }
 
         /// <summary>The game's own field would hear the mod's keys too, so the name is typed in the game's usual text dialog.</summary>
