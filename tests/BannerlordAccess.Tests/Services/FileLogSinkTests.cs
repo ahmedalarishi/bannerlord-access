@@ -173,6 +173,7 @@ namespace BannerlordAccess.Tests.Services
                 lines[6]);
         }
 
+        /// <summary>A file that is closed takes no line: the second close writes nothing and throws nothing.</summary>
         [Fact]
         public void A_log_that_is_closed_twice_counts_once()
         {
@@ -212,7 +213,9 @@ namespace BannerlordAccess.Tests.Services
                 FileLogSink? sink = FileLogSink.TryCreate(Path.Combine(taken, "Logs"), null, out string? failure);
 
                 Assert.Null(sink);
-                Assert.False(string.IsNullOrWhiteSpace(failure));
+
+                // The kind of failure first, then what Windows says of it.
+                Assert.Matches("^[A-Za-z]+Exception: \\S", failure ?? "");
             }
         }
 

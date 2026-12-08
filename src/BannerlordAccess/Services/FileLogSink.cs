@@ -21,7 +21,6 @@ namespace BannerlordAccess.Services
         private readonly TextWriter _writer;
         private readonly OutputCost _cost;
         private readonly object _gate = new object();
-        private bool _closed;
 
         internal FileLogSink(TextWriter writer, OutputCost? cost = null)
         {
@@ -110,14 +109,9 @@ namespace BannerlordAccess.Services
             {
                 lock (_gate)
                 {
-                    if (_closed)
-                    {
-                        return;
-                    }
-
-                    _closed = true;
                     try
                     {
+                        // A log that was closed before refuses this line: the count stands once.
                         _writer.WriteLine(Line(LogLevel.Info, _cost.DescribeSession()));
                     }
                     finally
@@ -128,7 +122,7 @@ namespace BannerlordAccess.Services
             }
             catch
             {
-                // Nowhere left to report a log that will not close.
+                // Nowhere left to report a log that will not close, or one that is closed again.
             }
         }
     }
