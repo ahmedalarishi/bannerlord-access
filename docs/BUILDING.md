@@ -252,10 +252,14 @@ Only on the owner's word. The order matters:
 6. **`git ls-remote origin`**: any other branch or tag there would keep the old history.
 7. **The privacy scan**, which now must find nothing at all.
 
-What the server keeps: GitHub's documentation says that after a forced push the old
-commits can still be reached by their ids in its cached views until it collects them. On
-the day a repository goes public, push the history to a new repository instead, where the
-old commits never existed.
+What the server keeps, and for how long: GitHub's documentation says that after a forced
+push the old commits can still be reached by their ids in its cached views until it
+collects them, and it names no time. Days after such a push
+it can still hand out the removed head, by the first four characters of its id, with the
+commits behind it. Its list of a repository's pushes names that head, and a switch to public
+opens the list to anyone, back to the first day. So commits that were only ever private are
+not safe from a switch. On the day the project goes public, push the history to a new
+repository instead, where the old commits never existed. Round 123's record has the sources.
 
 ## Put a build into the game
 
@@ -564,10 +568,12 @@ reasons.
    `Licenses\LICENSE.txt` carries the owner's name, as `LICENSE` does by their word:
    accept it for that built file in `tools\privacy-allow.txt`. [105]
 5. The history is published by pushing it, whole, into a newly created repository, never
-   by switching the present one to public: GitHub names no time after which commits that
-   a forced push removed are gone. Every commit keeps its own dates, so the timeline
-   since July 2026 shows in the new repository. Then switch on GitHub's secret scanning
-   with push protection. [106]
+   by switching the present one to public: GitHub can still hand out the commits that a
+   forced push removed, and its list of pushes names where they end. The new repository is
+   made empty, never as a fork of the present one: forks share their commits. The present
+   one stays private. Every commit keeps its own dates, so the timeline since
+   July 2026 shows in the new repository. Then switch on GitHub's secret scanning with push
+   protection. [106, 123]
 6. TaleWorlds' own terms about mods, read in a browser: its website answers automated
    reading with a bot check. [101]
 7. The owner's judgement on the wording of the old record: questions Q1 to Q3
