@@ -885,6 +885,28 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void WhenAskingForTheSoundOutputThrows_ItIsSwitchedOffAgain_AsWhenTheOutputDoesNotOpen()
+        {
+            _output.ThrowOnAsking = new InvalidOperationException("no thread for the opening");
+            PathBeacon beacon = Create(on: false);
+            PathLeads(degrees: 0, meters: 20);
+
+            Assert.Throws<InvalidOperationException>(() => beacon.Toggle(tracking: true));
+
+            // Left on, it would ask again on every frame, or wait for good for an answer that never comes.
+            Assert.False(beacon.IsOn);
+            Assert.Equal(new[] { true, false }, _remembered);
+            Assert.Contains(_logSink.Entries, entry => entry.Message.Contains("Path beacon off: the sound output did not open."));
+
+            // Switched on again, it asks again.
+            _output.ThrowOnAsking = null;
+            beacon.Toggle(tracking: true);
+            Frame(beacon);
+            Assert.Equal(2, _output.Asked);
+            Assert.Single(_device.Played);
+        }
+
+        [Fact]
         public void OnFromTheSettings_TheSoundOutputIsOpenedAtItsFirstUse_AndOnlyOnce()
         {
             PathBeacon beacon = Create(on: true, ready: false);

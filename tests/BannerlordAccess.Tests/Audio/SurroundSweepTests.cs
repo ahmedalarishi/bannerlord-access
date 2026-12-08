@@ -858,6 +858,27 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void WhenAskingForTheSoundOutputThrows_TheKeyIsAnsweredInWordsOnTheNextFrame_AndTheNextKeyAsksAgain()
+        {
+            _output.ThrowOnAsking = new InvalidOperationException("no thread for the opening");
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+
+            Assert.Throws<InvalidOperationException>(() => Press(sweep));
+            Frame(sweep);
+
+            Assert.Empty(_device.Played);
+            Assert.Equal("Objects: 3 targets.", _speech.Announced.Single().Text);
+            Assert.False(sweep.IsRunning);
+
+            _output.ThrowOnAsking = null;
+            Press(sweep);
+            Frame(sweep);
+            Assert.Equal(2, _output.Asked);
+            Assert.Equal(new[] { -80 }, Heard);
+        }
+
+        [Fact]
         public void WhenTheSoundOutputTakesTooLong_TheLineIsSaidWithoutTheSounds()
         {
             SurroundSweep sweep = AskedBeforeTheOutputIsOpen();
