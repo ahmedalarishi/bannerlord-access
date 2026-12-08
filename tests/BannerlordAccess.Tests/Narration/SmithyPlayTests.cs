@@ -67,9 +67,13 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheSmithy_OpensWithItsTabAndTheWorkOnTheAnvil()
         {
-            string line = Said(Open).Single();
-
-            Assert.StartsWith("Smithy. Forge tab, 2 of 3. One Handed Sword. The top row switches tabs", line);
+            Assert.Equal(
+                new[]
+                {
+                    "Smithy. Forge tab, 2 of 3. One Handed Sword. Tab switches tabs, H jumps between parts. Space or Enter acts on the row. "
+                        + "Shift plus Enter forges, smelts or refines at once. F1 reads the numbers. Escape leaves.",
+                },
+                Said(Open));
         }
 
         [Fact]

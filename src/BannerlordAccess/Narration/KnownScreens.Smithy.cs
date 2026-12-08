@@ -21,10 +21,8 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Smithy")
                 {
                     AnnounceBody = (smithy, log) => new SmithyScreen(smithy, log).TabLine(),
-                    AttachHint = "The top row switches tabs with Left and Right; Tab works anywhere. "
-                        + "Up and down browse, H jumps. Space or Enter acts on the focused row. "
-                        + "Shift plus Enter forges, smelts or refines from any row, and that cannot be taken back. "
-                        + "F1 reads the weapon's numbers. Escape leaves.",
+                    AttachHint = "Tab switches tabs, H jumps between parts. Space or Enter acts on the row. "
+                        + "Shift plus Enter forges, smelts or refines at once. F1 reads the numbers. Escape leaves.",
                     CustomListSource = (smithy, log) => new SmithyScreen(smithy, log).CreateList(),
                     ItemInspect = ReadSmithyDetails,
                     AdjustMagnitudes = true,
