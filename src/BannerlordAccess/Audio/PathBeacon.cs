@@ -117,19 +117,14 @@ namespace BannerlordAccess.Audio
         private readonly IScreenReaderService _speech;
         private readonly LogService _log;
         private readonly IClock _clock;
-        private readonly Action<Action<bool>> _ensureSoundOutput;
+        private readonly OutputWait _output;
+        private readonly CueSupply _supply;
         private readonly Action<bool>? _remember;
-        private readonly Action<Action> _runElsewhere;
         private readonly SoundDirector? _director;
 
         private string _onCourseCue = OnCourseCue;
         private string _offCourseCue = OffCourseCue;
         private string _behindCue = BehindCue;
-
-        private bool _outputReady;
-        private bool _outputAsked;
-        private bool _soundsAsked;
-        private bool _soundsReady;
 
         private string? _key;
         private Course _sounding;
@@ -157,12 +152,18 @@ namespace BannerlordAccess.Audio
             SoundDirector? director = null)
         {
             _director = director;
-            _runElsewhere = runElsewhere ?? (work => System.Threading.ThreadPool.QueueUserWorkItem(_ => work()));
             _cues = cues ?? throw new ArgumentNullException(nameof(cues));
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
-            _ensureSoundOutput = ensureSoundOutput ?? throw new ArgumentNullException(nameof(ensureSoundOutput));
+            _output = new OutputWait(ensureSoundOutput);
+            _supply = new CueSupply(
+                cues.Bank,
+                log,
+                "the path beacon",
+                "The path beacon's sounds could not be made; it stays silent.",
+                new[] { OnCourseCue, OffCourseCue, BehindCue },
+                runElsewhere);
             _remember = remember;
             IsOn = on;
         }
@@ -189,9 +190,9 @@ namespace BannerlordAccess.Audio
             _speech.Announce(
                 tracking ? "Path beacon on." : "Path beacon on. Choose a target and press Equals to track it.",
                 AnnouncementPriority.Interrupt);
-            if (_outputReady)
+            if (_output.IsReady)
             {
-                PrepareCues();
+                _supply.Prepare();
             }
             else
             {
@@ -221,9 +222,9 @@ namespace BannerlordAccess.Audio
             }
 
             _log.Info("Path beacon on (from the options).");
-            if (_outputReady)
+            if (_output.IsReady)
             {
-                PrepareCues();
+                _supply.Prepare();
             }
             else
             {
@@ -240,9 +241,9 @@ namespace BannerlordAccess.Audio
         /// </summary>
         public void UseSounds(string onCourse, string offCourse, string behind)
         {
-            string on = Known(onCourse, _onCourseCue, "on course");
-            string off = Known(offCourse, _offCourseCue, "off course");
-            string back = Known(behind, _behindCue, "behind");
+            string on = _supply.Known(onCourse, _onCourseCue, "on course");
+            string off = _supply.Known(offCourse, _offCourseCue, "off course");
+            string back = _supply.Known(behind, _behindCue, "behind");
             if (on == _onCourseCue && off == _offCourseCue && back == _behindCue)
             {
                 return;
@@ -251,58 +252,12 @@ namespace BannerlordAccess.Audio
             _onCourseCue = on;
             _offCourseCue = off;
             _behindCue = back;
-            _soundsAsked = false;
-            _soundsReady = false;
+            _supply.Use(on, off, back);
             _log.Info($"Path beacon sounds: {on} on course, {off} off course, {back} behind.");
-            if (IsOn && _outputReady)
+            if (IsOn && _output.IsReady)
             {
-                PrepareCues();
+                _supply.Prepare();
             }
-        }
-
-        /// <summary>A cue sound's name as the mod has it, whatever case it was given in; what it was before when it is none.</summary>
-        private string Known(string? name, string before, string where)
-        {
-            foreach (System.Collections.Generic.KeyValuePair<string, CueSpec> cue in CueSounds.All)
-            {
-                if (string.Equals(cue.Key, name, StringComparison.OrdinalIgnoreCase))
-                {
-                    return cue.Key;
-                }
-            }
-
-            _log.Warn($"'{name}' is no cue sound of the mod's; the path beacon keeps {before} for {where}.");
-            return before;
-        }
-
-        /// <summary>
-        /// Has the sounds made, once, away from the game's thread: making them is
-        /// half a second of work, and no turn off the path may wait for its sound.
-        /// </summary>
-        private void PrepareCues()
-        {
-            if (_soundsAsked)
-            {
-                return;
-            }
-
-            _soundsAsked = true;
-            CueBank bank = _cues.Bank;
-            LogService log = _log;
-            string onCourse = _onCourseCue;
-            string offCourse = _offCourseCue;
-            string behind = _behindCue;
-            _runElsewhere(() =>
-            {
-                try
-                {
-                    bank.Prepare(onCourse, offCourse, behind);
-                }
-                catch (Exception exception)
-                {
-                    log.Error("The path beacon's sounds could not be made; it stays silent.", exception);
-                }
-            });
         }
 
         /// <summary>
@@ -311,21 +266,20 @@ namespace BannerlordAccess.Audio
         /// </summary>
         public void EnsureOutput()
         {
-            if (!IsOn || _outputReady || _outputAsked)
+            if (!IsOn || _output.IsReady || _output.IsAsked)
             {
                 return;
             }
 
-            _outputAsked = true;
-            _ensureSoundOutput(opened =>
+            _output.Ask(opened =>
             {
-                _outputAsked = false;
                 if (opened)
                 {
-                    _outputReady = true;
+                    // Making the sounds is half a second of work, and no turn off the
+                    // path may wait for its sound: they are made now, away from this thread.
                     if (IsOn)
                     {
-                        PrepareCues();
+                        _supply.Prepare();
                     }
                 }
                 else if (IsOn)
@@ -360,7 +314,7 @@ namespace BannerlordAccess.Audio
         /// <param name="readCourse">Reads where the next stretch of the path leads, now. Null: there is nothing to point at.</param>
         public void Tick(string key, float x, float y, float z, float headingX, float headingY, Func<BeaconPoint?> readCourse)
         {
-            if (!IsOn || !_outputReady)
+            if (!IsOn || !_output.IsReady)
             {
                 return;
             }
@@ -375,15 +329,9 @@ namespace BannerlordAccess.Audio
                 return;
             }
 
-            if (!_soundsReady)
+            if (!_supply.IsReady)
             {
-                CueBank bank = _cues.Bank;
-                if (!bank.IsPrepared(_onCourseCue) || !bank.IsPrepared(_offCourseCue) || !bank.IsPrepared(_behindCue))
-                {
-                    return;
-                }
-
-                _soundsReady = true;
+                return;
             }
 
             DateTime now = _clock.UtcNow;
