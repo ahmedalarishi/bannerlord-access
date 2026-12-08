@@ -22,6 +22,18 @@ namespace BannerlordAccess.Narration
             context.Descriptor.TabbedOptions != null || context.Descriptor.SuppressEnterActivation;
 
         /// <summary>
+        /// Whether the mod's Enter stands in the place of the game's on this screen: the mod
+        /// narrates it and acts on its rows itself. Asked by the patch that keeps the
+        /// smithy's own Enter from forging (Hooks/HarmonyPatches/SmithyEnterPatch.cs, round
+        /// 122). A popup over the screen changes nothing.
+        /// </summary>
+        public bool TakesEnterFrom(object viewModel)
+        {
+            NarrationContext? context = _contexts.Find(c => ReferenceEquals(c.ViewModel, viewModel));
+            return context != null && !EnterBelongsToTheGame(context);
+        }
+
+        /// <summary>
         /// Enter went down (round 96). The mod's own Enter acts when the key comes up, on
         /// what it went down on: this remembers what that is. Where Enter is the game's,
         /// the press only arms what the game's own Enter will mean (a popup's close
