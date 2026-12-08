@@ -124,6 +124,23 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(quiz.IsOpen);
         }
 
+        [Fact]
+        public void WhenAskingForTheSoundOutputThrows_TheQuizIsNotLeftWaiting_AndTheKeyWorksAgain()
+        {
+            _output.ThrowOnAsking = new InvalidOperationException("no thread for the opening");
+            HearingQuiz quiz = Create();
+
+            Assert.Throws<InvalidOperationException>(() => quiz.Toggle());
+            Assert.False(quiz.IsOpen);
+            Assert.Empty(_shown);
+
+            _output.ThrowOnAsking = null;
+            quiz.Toggle();
+
+            Assert.True(quiz.IsOpen);
+            Assert.DoesNotContain(_speech.Announced, line => line.Text == "The sound output is still opening.");
+        }
+
         [Theory]
         [InlineData(8, 0f, 1f, "Ahead.")]
         [InlineData(6, 1f, 0f, "Right.")]

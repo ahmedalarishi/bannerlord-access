@@ -60,7 +60,7 @@ namespace BannerlordAccess.Audio
         private readonly LogService _log;
         private readonly IClock _clock;
         private readonly Func<bool> _atMainMenu;
-        private readonly Action<Action<bool>> _ensureSoundOutput;
+        private readonly OutputWait _output;
         private readonly Action<HearingQuiz> _show;
         private readonly Action<HearingQuiz> _hide;
         private readonly Random _seeds;
@@ -71,7 +71,6 @@ namespace BannerlordAccess.Audio
         private bool _unattended;
 
         private bool _open;
-        private bool _waitingForOutput;
         private int _sound;
         private List<int>? _round;
         private int _roundIndex;
@@ -104,7 +103,7 @@ namespace BannerlordAccess.Audio
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _atMainMenu = atMainMenu ?? throw new ArgumentNullException(nameof(atMainMenu));
-            _ensureSoundOutput = ensureSoundOutput ?? throw new ArgumentNullException(nameof(ensureSoundOutput));
+            _output = new OutputWait(ensureSoundOutput);
             _show = show ?? throw new ArgumentNullException(nameof(show));
             _hide = hide ?? throw new ArgumentNullException(nameof(hide));
             _seeds = new Random(seed ?? unchecked((int)clock.UtcNow.Ticks));
@@ -145,7 +144,7 @@ namespace BannerlordAccess.Audio
                 return;
             }
 
-            if (_waitingForOutput)
+            if (_output.IsAsked)
             {
                 _speech.Announce("The sound output is still opening.", AnnouncementPriority.Interrupt);
                 return;
@@ -157,10 +156,9 @@ namespace BannerlordAccess.Audio
                 return;
             }
 
-            _waitingForOutput = true;
-            _ensureSoundOutput(opened =>
+            // Whoever opens the output says why when it does not open.
+            _output.Ask(opened =>
             {
-                _waitingForOutput = false;
                 if (opened)
                 {
                     Open();
@@ -176,14 +174,14 @@ namespace BannerlordAccess.Audio
         /// </summary>
         public void RunUnattended()
         {
-            if (_open || _waitingForOutput)
+            if (_open || _output.IsAsked)
             {
                 return;
             }
 
             _unattended = true;
             Toggle();
-            if (!_open && !_waitingForOutput)
+            if (!_open && !_output.IsAsked)
             {
                 _unattended = false; // it did not open: away from the main menu
             }
