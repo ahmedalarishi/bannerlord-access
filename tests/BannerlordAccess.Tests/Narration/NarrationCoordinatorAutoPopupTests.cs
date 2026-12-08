@@ -192,6 +192,54 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(coordinator.WantsPropertyChanges(new FakeKingdomScreen()));
         }
 
+        private sealed class FakeVote
+        {
+            public bool IsActive { get; set; }
+
+            public int Strength { get; set; } = 1;
+        }
+
+        private sealed class FakeVoteHost
+        {
+            public FakeVote Vote { get; } = new FakeVote();
+        }
+
+        /// <summary>
+        /// An election's option takes its strength of support from Left and Right, inside
+        /// the popup. Until round 122 the two keys did nothing in any embedded popup: only
+        /// a screen that loaded by itself was given its rows' Left and Right.
+        /// </summary>
+        [Fact]
+        public void LeftAndRight_ChangeAValueInsideThePopup()
+        {
+            var host = new FakeVoteHost();
+            _registry.Register(typeof(FakeVoteHost).FullName!, new ScreenDescriptor("Kingdom")
+            {
+                AutoPopups = new[]
+                {
+                    ("Vote", "IsActive", new ScreenDescriptor("Decision")
+                    {
+                        CustomListSource = (_, __) => PanelRow.ToSource(() => new List<PanelRow>
+                        {
+                            new PanelRow(
+                                () => "Support",
+                                adjust: direction => $"Support, strength {host.Vote.Strength += direction}"),
+                        }),
+                    }),
+                },
+            });
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("KingdomManagement", host);
+            host.Vote.IsActive = true;
+            coordinator.OnViewModelPropertyChanged(host, "IsActive");
+            coordinator.MoveNext();
+
+            coordinator.AdjustCurrent(+1);
+
+            Assert.Equal(2, host.Vote.Strength);
+            Assert.Equal("Support, strength 2", _screenReader.Announced.Last().Text);
+        }
+
         private sealed class FakeManageRow
         {
             private readonly System.Action _open;

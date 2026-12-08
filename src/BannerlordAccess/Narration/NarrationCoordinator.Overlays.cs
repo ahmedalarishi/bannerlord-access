@@ -123,8 +123,7 @@ namespace BannerlordAccess.Narration
                 ? ReflectionAccess.Guard<ListSource?>(_log, "session list source", null,
                     () => sessionDescriptor.CustomListSource(viewModel, _log))
                 : ViewModelListSourceFactory.TryCreate(viewModel, sessionDescriptor, _log);
-            session.Source = source;
-            session.Navigator = source == null ? null : new ListNavigator(source);
+            session.UseList(source);
             SeedTextEchoState(session);
             _contexts.Add(session);
             _focusOffset = 0;

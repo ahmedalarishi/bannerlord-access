@@ -417,8 +417,7 @@ namespace BannerlordAccess.Narration
                 source = ViewModelListSourceFactory.TryCreate(popup, popupDescriptor, _log);
             }
 
-            popupContext.Source = source;
-            popupContext.Navigator = source == null ? null : new ListNavigator(source);
+            popupContext.UseList(source);
             SeedTextEchoState(popupContext);
             _contexts.Add(popupContext);
             _focusOffset = 0;

@@ -101,8 +101,7 @@ namespace BannerlordAccess.Narration
             };
             ListSource? source = ViewModelListSourceFactory.TryCreate(
                 companion.ViewModel, searchDescriptor, _log);
-            context.Source = source;
-            context.Navigator = source == null ? null : new ListNavigator(source);
+            context.UseList(source);
             SeedTextEchoState(context);
 
             _contexts.Add(context);

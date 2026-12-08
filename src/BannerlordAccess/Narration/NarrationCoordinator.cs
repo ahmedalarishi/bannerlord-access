@@ -51,8 +51,21 @@ namespace BannerlordAccess.Narration
             /// <summary>The source behind Navigator, for item-level reads (activation announcements).</summary>
             public ListSource? Source { get; set; }
 
-            /// <summary>(index, direction) → new value text; present only for adjustable option lists.</summary>
+            /// <summary>(index, direction) → new value text: what Left and Right do on a row of the list.</summary>
             public Func<int, int, string?>? AdjustAt { get; set; }
+
+            /// <summary>
+            /// The list the player browses here, with what Left and Right do on its rows. Every
+            /// kind of context gets its list through this (round 122): an embedded popup used to
+            /// get its rows without their Left and Right, and an election's strength of support
+            /// could not be changed.
+            /// </summary>
+            public void UseList(ListSource? source)
+            {
+                Source = source;
+                Navigator = source == null ? null : new ListNavigator(source);
+                AdjustAt = source?.AdjustAt;
+            }
 
             /// <summary>The cell cursor of a screen with a grid (round 78, the board games).</summary>
             public GridNavigator? Grid { get; set; }
@@ -543,13 +556,7 @@ namespace BannerlordAccess.Narration
                     source = WrapWithCompanionEntries(descriptor.CompanionListEntries, source);
                 }
 
-                context.Source = source;
-                context.Navigator = source == null ? null : new ListNavigator(source);
-                if (source?.AdjustAt != null)
-                {
-                    context.AdjustAt = source.AdjustAt; // custom Left/Right semantics (drilling)
-                }
-
+                context.UseList(source);
                 if (descriptor.CustomGridSource != null)
                 {
                     // A board (round 78): the grid takes the arrows first; the control
