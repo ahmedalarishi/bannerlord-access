@@ -167,4 +167,5 @@ The documents: the manual's way to the log; the decisions, with the places that 
 - The status and this record.
 - What a warning's reason can carry, in the open question, the backlog and this record.
 - The tests' shared values, which the comparison of the commits asked for.
-- At the end: this record's last lines.
+- This record's last lines.
+- At the end, after the push: one sentence of the status, on what the commits after the deployed build change.
