@@ -29,7 +29,8 @@ namespace BannerlordAccess.Narration
             Action? leave = null,
             Func<IReadOnlyList<object?>?>? identities = null,
             Func<int, string?>? soundAt = null,
-            Func<string?>? whatHappened = null)
+            Func<string?>? whatHappened = null,
+            Func<IReadOnlyList<RowMarks>>? allMarks = null)
         {
             Count = count;
             TextAt = textAt;
@@ -51,6 +52,7 @@ namespace BannerlordAccess.Narration
             Identities = identities;
             SoundAt = soundAt;
             WhatHappened = whatHappened;
+            AllMarks = allMarks;
         }
 
         public Func<int> Count { get; }
@@ -144,6 +146,12 @@ namespace BannerlordAccess.Narration
         /// Null when the list has plain rows only.
         /// </summary>
         public Func<int, RowMarks>? MarksAt { get; }
+
+        /// <summary>
+        /// The marks of all rows in one read, for the heading key, which looks for a row in
+        /// the whole list (round 122). Null: MarksAt is asked row by row.
+        /// </summary>
+        public Func<IReadOnlyList<RowMarks>>? AllMarks { get; }
 
         /// <summary>
         /// What the list lets go of once the player's focus has left it (round 118): the

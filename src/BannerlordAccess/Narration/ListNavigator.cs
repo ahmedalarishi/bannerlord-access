@@ -84,26 +84,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>True when any visible row is a heading or opens a section: the heading key has somewhere to go.</summary>
-        public bool HasHeadings
-        {
-            get
-            {
-                if (_source.MarksAt == null)
-                {
-                    return false;
-                }
-
-                foreach (int index in GetVisibleIndices())
-                {
-                    if ((_source.MarksAt(index) & HeadingStops) != 0)
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
-            }
-        }
+        public bool HasHeadings => _source.MarksAt != null && GetVisibleIndices().Exists(FindHeadingStops());
 
         /// <summary>
         /// The heading key (round 95, the user's design): focus the next heading after
@@ -119,6 +100,7 @@ namespace BannerlordAccess.Narration
             }
 
             List<int> visible = GetVisibleIndices();
+            Predicate<int> isHeadingStop = FindHeadingStops();
             int position = visible.IndexOf(FindCurrent());
             if (position < 0)
             {
@@ -133,7 +115,7 @@ namespace BannerlordAccess.Narration
 
             for (int i = position + direction; i >= 0 && i < visible.Count; i += direction)
             {
-                if ((_source.MarksAt(visible[i]) & HeadingStops) != 0)
+                if (isHeadingStop(visible[i]))
                 {
                     StandOn(visible[i]);
                     return ComposeAnnouncement(visible, i);
@@ -141,6 +123,20 @@ namespace BannerlordAccess.Narration
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// Tells the rows the heading key stops at, for one walk over the list. A hand-built
+        /// list is made anew at every read, so its marks are read in one go.
+        /// </summary>
+        private Predicate<int> FindHeadingStops()
+        {
+            IReadOnlyList<RowMarks>? all = _source.AllMarks?.Invoke();
+            return index =>
+            {
+                RowMarks marks = all == null ? _source.MarksAt!(index) : index < all.Count ? all[index] : RowMarks.None;
+                return (marks & HeadingStops) != 0;
+            };
         }
 
         /// <summary>Focus the item at a zero-based visible position without announcing.</summary>

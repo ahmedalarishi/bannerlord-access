@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Narration;
 using Xunit;
 
@@ -41,6 +42,32 @@ namespace BannerlordAccess.Tests.Narration
             new Row { Text = "Polmarc's Party, 27 / 28", Marks = RowMarks.Submenu },
             new Row { Text = "Fiefs", Marks = RowMarks.Heading },
         };
+
+        /// <summary>
+        /// A hand-built list is made anew at every read. Asked row by row, the smithy's Smelt
+        /// tab with 300 weapons took 150 milliseconds for one press of H (round 122).
+        /// </summary>
+        [Theory]
+        [InlineData(+1)]
+        [InlineData(-1)]
+        public void TheHeadingKey_DoesNotBuildALongListOnceForEachRow(int direction)
+        {
+            int built = 0;
+            ListSource source = PanelRow.ToSource(() =>
+            {
+                built++;
+                return Enumerable.Range(1, 200)
+                    .Select(row => new PanelRow(() => $"Row {row}", marks: row == 1 || row == 200 ? RowMarks.Heading : RowMarks.None))
+                    .ToList();
+            });
+            var navigator = new ListNavigator(source);
+            navigator.TryFocusIndex(100);
+            built = 0;
+
+            Assert.True(navigator.HasHeadings);
+            Assert.Equal(direction > 0 ? "Row 200, heading, 200 of 200" : "Row 1, heading, 1 of 200", navigator.MoveToHeading(direction));
+            Assert.InRange(built, 1, 20);
+        }
 
         [Fact]
         public void AHeadingSaysSoAfterItsText()

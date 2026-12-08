@@ -204,7 +204,8 @@ namespace BannerlordAccess.Narration
                     var rows = buildRows();
                     return index >= 0 && index < rows.Count ? rows[index].Sound : null;
                 },
-                whatHappened: whatHappened);
+                whatHappened: whatHappened,
+                allMarks: () => buildRows().ConvertAll(row => row.Marks));
         }
     }
 }
