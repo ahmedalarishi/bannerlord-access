@@ -77,9 +77,19 @@ The three places:
 
 A check start's own log folder is a second matter, and is wanted with each place: it keeps a check start from pushing one of the owner's two sessions out.
 
+## The owner's answers
+
+Asked with the question dialog, with the facts above.
+
+1. The log moves under Documents, into the game's folder there, beside the saves.
+2. A check start writes its log into a folder of its own.
+3. The sweeps in the tavern: the kinds could be told apart, and twelve sounds in a row were not too much. That is field test S20, confirmed by the owner.
+
 ## Progress
 
-- Done: the merge, the branch deleted, the owner's log read, the old logs deleted, the three mods read again, the measurement.
-- Asked, and awaiting the answer: where the log lies, whether a check start gets a log folder of its own, and the owner's verdict on the sweeps, field test S20.
-- Next: build what is decided, tests first. Then the documents: the status, the plan's step 3 as done, the field tests without S22, the watch list, the backlog, the decisions, and where the logs are, in `CLAUDE.md` and in the skill for a field report.
+- Done: the merge, the branch deleted, the owner's log read, the old logs deleted, the three mods read again, the measurement, the owner's answers.
+- Read from the game's code, v1.5.7, for the new place: the engine's start gives the game a file helper, in the class Common of the game's library. On a computer it names a file of the player's under the user's Documents folder and then the game's own name, which the engine supplies. So the mod asks that helper and names no folder itself. Whether the helper is there when the game loads its modules cannot be read from the managed code alone: the first check start says it.
+- The build, in two commits, tests first. First: a check start names a folder of its own to the mod, through the variable BANNERLORDACCESS_LOGS, and reads the log there. Then: the log's usual place becomes the game's folder under Documents, and the game's install folder stays the second choice.
+- Then: each new rule broken once in a scratch clone; a deploy; a check start in its own folder, and one that writes where a player's session does; the documents; the three checks; the push; this record finished.
+- The documents: the manual, the decisions, the status, the plan's step 3 as done, the field tests without S20 and S22, the watch list, the backlog, and where the logs are, in `CLAUDE.md`, the rule files and the skills.
 - Until a check start has a folder of its own: no check start without the owner's log copied aside first and the private copy's files moved away after it.
