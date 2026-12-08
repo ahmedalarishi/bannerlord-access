@@ -5,13 +5,19 @@ using BannerlordAccess.Abstractions;
 namespace BannerlordAccess.Services
 {
     /// <summary>
-    /// Appends to Logs/BannerlordAccess.log under the deployed module folder. Fresh file per
-    /// session, flushed per line so a crash never eats the evidence. Never throws outward.
+    /// Appends to BannerlordAccess.log in the folder that <see cref="LogFolder"/> names.
+    /// A fresh file for each session; the one before is kept beside it. Every line is handed
+    /// to Windows before the call returns. So a crash of the game eats no line; a power cut
+    /// or a drive that drops out still can. Never throws outward.
+    ///
     /// A line that was slow is followed by one that says so (round 121), and the session's
     /// last line counts the lines that kept the game waiting (round 124).
     /// </summary>
     public sealed class FileLogSink : ILogSink, IDisposable
     {
+        internal const string FileName = "BannerlordAccess.log";
+        internal const string PreviousFileName = "BannerlordAccess.prev.log";
+
         private readonly TextWriter _writer;
         private readonly OutputCost _cost;
         private readonly object _gate = new object();
@@ -25,10 +31,16 @@ namespace BannerlordAccess.Services
 
         public static FileLogSink? TryCreate(string logDirectory, OutputCost? cost = null)
         {
+            return TryCreate(logDirectory, cost, out _);
+        }
+
+        /// <summary>The log in this folder, or null with the reason why the folder cannot hold one.</summary>
+        public static FileLogSink? TryCreate(string logDirectory, OutputCost? cost, out string? failure)
+        {
             try
             {
                 Directory.CreateDirectory(logDirectory);
-                string logPath = Path.Combine(logDirectory, "BannerlordAccess.log");
+                string logPath = Path.Combine(logDirectory, FileName);
                 try
                 {
                     // Keep exactly one previous session's log: field findings often span
@@ -36,7 +48,7 @@ namespace BannerlordAccess.Services
                     // first one.
                     if (File.Exists(logPath))
                     {
-                        string previousPath = Path.Combine(logDirectory, "BannerlordAccess.prev.log");
+                        string previousPath = Path.Combine(logDirectory, PreviousFileName);
                         File.Delete(previousPath);
                         File.Move(logPath, previousPath);
                     }
@@ -51,11 +63,14 @@ namespace BannerlordAccess.Services
                     FileMode.Create,
                     FileAccess.Write,
                     FileShare.Read);
+                failure = null;
                 return new FileLogSink(new StreamWriter(stream) { AutoFlush = true }, cost);
             }
-            catch
+            catch (Exception exception)
             {
-                return null; // Caller falls back to a null sink; a broken log path must not block the mod.
+                // The caller tries the next folder and writes this reason into the log it gets.
+                failure = exception.GetType().Name + ": " + exception.Message;
+                return null;
             }
         }
 

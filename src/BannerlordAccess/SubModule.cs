@@ -90,10 +90,29 @@ namespace BannerlordAccess
             {
                 string moduleBinDirectory = Path.GetDirectoryName(typeof(SubModule).Assembly.Location)!;
                 string moduleRoot = Path.GetFullPath(Path.Combine(moduleBinDirectory, "..", ".."));
-                _fileSink = FileLogSink.TryCreate(Path.Combine(moduleRoot, "Logs"), OutputCost);
+
+                // The log lies in the user's own folder, and in the game's only where that
+                // one cannot be used (round 124). LogFolder says why.
+                IReadOnlyList<string> logFolders = LogFolder.Choices(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), moduleRoot);
+                string? refused = null;
+                _fileSink = LogFolder.OpenFirst(
+                    logFolders,
+                    folder =>
+                    {
+                        FileLogSink? sink = FileLogSink.TryCreate(folder, OutputCost, out string? failure);
+                        refused ??= failure;
+                        return sink;
+                    },
+                    out string? logFolder);
                 Log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
                 Log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
                 LogBuild();
+                string? logPlace = LogFolder.NoteFor(logFolders, logFolder);
+                if (logPlace != null)
+                {
+                    Log.Warn(refused == null ? logPlace : logPlace + " The reason: " + refused);
+                }
 
                 // The settings file first: it decides the behaviors a player can switch.
                 // Two things are read once here and hold until the game closes: the board

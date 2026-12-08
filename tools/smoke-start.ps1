@@ -162,8 +162,20 @@ public static class GameWindows
 }
 '@
 
-$log = Join-Path $GameDir "Modules\BannerlordAccess\Logs\BannerlordAccess.log"
-$firstLineBefore = if (Test-Path $log) { Get-Content $log -TotalCount 1 } else { "" }
+# Where the mod writes its log (round 124): the user's local app data folder first, and the
+# game's folder only where that one cannot be used. The same two places, in the same order,
+# as the mod's own rule (Services/LogFolder.cs); a test holds the two together.
+$logChoices = @(
+    (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) "BannerlordAccess\Logs\BannerlordAccess.log"),
+    (Join-Path $GameDir "Modules\BannerlordAccess\Logs\BannerlordAccess.log")
+)
+$firstLinesBefore = @{}
+foreach ($choice in $logChoices) {
+    $firstLinesBefore[$choice] = if (Test-Path $choice) { Get-Content $choice -TotalCount 1 } else { "" }
+}
+
+# The log of the session that this script starts: none until one of the two has a new first line.
+$log = $null
 
 # The started game inherits this process's variables; the variable is taken away again
 # right after the start, so nothing else started from this window gets it.
@@ -196,8 +208,12 @@ while ((Get-Date) -lt $deadline) {
         $answeredSafeMode = $true
         Write-Host "The game asked about safe mode: its last session did not end cleanly. Answered No."
     }
-    if (-not (Test-Path $log)) { continue }
-    if ((Get-Content $log -TotalCount 1) -eq $firstLineBefore) { continue }
+    if (-not $log) {
+        $log = $logChoices |
+            Where-Object { (Test-Path $_) -and ((Get-Content $_ -TotalCount 1) -ne $firstLinesBefore[$_]) } |
+            Select-Object -First 1
+        if (-not $log) { continue }
+    }
     $state = "a new session started, the main menu was not reached"
     if ((Get-Content $log -Raw) -match 'Spoke \[[A-Za-z]+\]: Main menu') {
         $state = "main menu reached"
@@ -267,7 +283,10 @@ if ($game) {
 }
 
 $warnings = 0
-if ($reachedMenu -or (Test-Path $log)) {
+if (-not $log) {
+    Write-Host "Log: no log of a new session, neither in the local app data folder nor in the game's folder."
+}
+else {
     $lines = @(Get-Content $log)
     $bad = @($lines | Where-Object { $_ -match '\[(Warn|Error)' })
     $warnings = $bad.Count

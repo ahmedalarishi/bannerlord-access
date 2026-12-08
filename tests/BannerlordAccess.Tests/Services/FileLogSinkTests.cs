@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using BannerlordAccess.Abstractions;
@@ -197,6 +198,37 @@ namespace BannerlordAccess.Tests.Services
             Assert.Null(Record.Exception(() => noClock.Write(LogLevel.Info, "lost")));
             Assert.Null(Record.Exception(() => noFile.Dispose()));
             Assert.Null(Record.Exception(() => noClock.Dispose()));
+        }
+
+        [Fact]
+        public void A_folder_that_cannot_be_made_gives_no_log_and_says_why()
+        {
+            using (var folder = new ManyScriptsFolder("nolog"))
+            {
+                // A file stands where the folder would have to be.
+                string taken = folder.File("taken");
+                File.WriteAllText(taken, "");
+
+                FileLogSink? sink = FileLogSink.TryCreate(Path.Combine(taken, "Logs"), null, out string? failure);
+
+                Assert.Null(sink);
+                Assert.False(string.IsNullOrWhiteSpace(failure));
+            }
+        }
+
+        [Fact]
+        public void A_folder_that_takes_the_log_gives_no_reason()
+        {
+            using (var folder = new ManyScriptsFolder("alog"))
+            {
+                using (FileLogSink? sink = FileLogSink.TryCreate(Path.Combine(folder.Path, "Logs"), null, out string? failure))
+                {
+                    Assert.NotNull(sink);
+                    Assert.Null(failure);
+                }
+
+                Assert.True(File.Exists(Path.Combine(folder.Path, "Logs", FileLogSink.FileName)));
+            }
         }
 
         /// <summary>The clock of a test, with this thread as the one the game's keys come on.</summary>
