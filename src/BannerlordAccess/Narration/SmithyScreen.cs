@@ -13,6 +13,9 @@ namespace BannerlordAccess.Narration
     /// </summary>
     internal sealed partial class SmithyScreen : ScreenRows
     {
+        /// <summary>The row with the work on the anvil: the type of weapon, or the order.</summary>
+        public const string WorkRow = "work";
+
         private const int SmeltTab = 0;
         private const int ForgeTab = 1;
         private const int RefineTab = 2;

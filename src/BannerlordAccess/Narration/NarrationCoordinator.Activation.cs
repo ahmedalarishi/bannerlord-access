@@ -410,8 +410,15 @@ namespace BannerlordAccess.Narration
 
             if (closedText != null)
             {
-                string? left = ReflectionAccess.Guard<string?>(
-                    _log, "popup closed text", null, () => closedText(opener.ViewModel, _log));
+                string? left = ReflectionAccess.Guard<string?>(_log, "popup closed text", null, () =>
+                {
+                    if (closed.Descriptor.PopupClosedRow != null)
+                    {
+                        opener.Navigator?.LeaveMainRow(closed.Descriptor.PopupClosedRow);
+                    }
+
+                    return closedText(opener.ViewModel, _log);
+                });
                 if (!string.IsNullOrWhiteSpace(left))
                 {
                     _screenReader.Announce(left!, AnnouncementPriority.High);

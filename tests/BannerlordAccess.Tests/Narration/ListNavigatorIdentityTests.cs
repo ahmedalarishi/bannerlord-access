@@ -200,6 +200,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Highland Broad Blade, 4 of 4", navigator.ReadCurrent());
         }
 
+        /// <summary>After the smithy's window with the finished weapon: one Enter too many must not forge again.</summary>
+        [Fact]
+        public void The_cursor_leaves_the_main_row_for_another_row_and_stays_on_any_other()
+        {
+            List<Weapon> bag = Bag();
+            var navigator = new ListNavigator(new ListSource(
+                count: () => bag.Count,
+                textAt: i => bag[i].Name,
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: _ => { },
+                marksAt: i => i == bag.Count - 1 ? RowMarks.MainAction : RowMarks.None,
+                identities: () => bag.Select(weapon => (object?)weapon.Id).ToList()));
+
+            navigator.MoveToLast();
+            navigator.LeaveMainRow("falchion");
+            Assert.Equal("Falchion, 2 of 4", navigator.ReadCurrent());
+
+            navigator.LeaveMainRow("seax");
+            Assert.Equal("Falchion, 2 of 4", navigator.ReadCurrent());
+
+            navigator.MoveToLast();
+            navigator.LeaveMainRow("a row that is not there");
+            Assert.Equal("Highland Broad Blade, 4 of 4", navigator.ReadCurrent());
+        }
+
         [Fact]
         public void The_header_forgets_the_row()
         {

@@ -205,6 +205,19 @@ namespace BannerlordAccess.Narration
         /// <summary>The game's own sound for this row's button (ListSource.SoundAt); null when the click will do.</summary>
         public string? SoundAt(int index) => index < 0 ? null : _source.SoundAt?.Invoke(index);
 
+        /// <summary>
+        /// From the screen's main row, and from no other, the cursor goes to the row with this
+        /// identity, without a word (ScreenDescriptor.PopupClosedRow).
+        /// </summary>
+        public void LeaveMainRow(object identity)
+        {
+            int row = IsMainRow(FindCurrent()) ? Find(0, identity) : -1;
+            if (row >= 0)
+            {
+                StandOn(row);
+            }
+        }
+
         public ActivationResult Activate() => Activate(FindCurrent());
 
         /// <summary>Activates a row wherever the cursor stands; the cursor stays.</summary>

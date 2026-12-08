@@ -243,6 +243,14 @@ namespace BannerlordAccess.Narration
         public Func<object, LogService, string?>? PopupClosedText { get; set; }
 
         /// <summary>
+        /// The identity of the row that PopupClosedText speaks of. Where the press that led to
+        /// this popup came from the screen's main row (RowMarks.MainAction), the cursor goes
+        /// there as the popup closes: Enter means Done in the smithy's window, and one Enter
+        /// too many would forge a second weapon.
+        /// </summary>
+        public object? PopupClosedRow { get; set; }
+
+        /// <summary>
         /// Leave Enter entirely to the game on this screen (it already maps Confirm to
         /// something like stage-advance); item activation then lives on Space only.
         /// </summary>
@@ -867,6 +875,11 @@ namespace BannerlordAccess.Narration
             if (PopupClosedText != null && (PopupConfirmedAnnouncement != null || PopupCanceledAnnouncement != null))
             {
                 Problem("PopupClosedText speaks at every close; PopupConfirmedAnnouncement and PopupCanceledAnnouncement are dead beside it.");
+            }
+
+            if (PopupClosedRow != null && PopupClosedText == null)
+            {
+                Problem("PopupClosedRow needs PopupClosedText: the cursor must not move without a word.");
             }
 
             if (ChildViewModelProperties.Count > 0 && ReannounceOnPropertyChange.Count == 0

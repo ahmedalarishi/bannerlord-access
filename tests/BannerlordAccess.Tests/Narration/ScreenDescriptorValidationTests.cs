@@ -182,9 +182,12 @@ namespace BannerlordAccess.Tests.Narration
             var both = ListScreen();
             both.PopupClosedText = (vm, log) => "Dagger";
             both.PopupCanceledAnnouncement = "Canceled.";
+            var silentMove = ListScreen();
+            silentMove.PopupClosedRow = "work";
 
             Assert.Empty(Problems(closedText));
             Assert.Contains(Problems(both), p => p.Contains("PopupClosedText"));
+            Assert.Contains(Problems(silentMove), p => p.Contains("PopupClosedRow"));
         }
 
         [Fact]

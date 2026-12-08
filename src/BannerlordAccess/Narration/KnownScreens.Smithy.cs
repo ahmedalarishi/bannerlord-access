@@ -71,6 +71,7 @@ namespace BannerlordAccess.Narration
             EnterPressesMainRow = true,
             PopupOpensOnChangeOf = "CraftingResultPopup",
             PopupClosedText = (smithy, log) => new SmithyScreen(smithy, log).AfterResult(),
+            PopupClosedRow = SmithyScreen.WorkRow,
         };
 
         /// <summary>

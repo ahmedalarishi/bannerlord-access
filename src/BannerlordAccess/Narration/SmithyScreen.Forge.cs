@@ -91,7 +91,7 @@ namespace BannerlordAccess.Narration
             rows.Add(new PanelRow(
                 () => hasOrder ? WorkText() : Listed(WorkText(), Text(Design, "WeaponClassSelectionPopup.PopupHeader")),
                 activate: () => Run(Design, hasOrder ? "ExecuteOpenOrderPopup" : "ExecuteOpenWeaponClassSelectionPopup"),
-                identity: "work"));
+                identity: WorkRow));
         }
 
         /// <summary>What is on the anvil: "One Handed Sword", or "Dagger, for Ector, price 310".</summary>

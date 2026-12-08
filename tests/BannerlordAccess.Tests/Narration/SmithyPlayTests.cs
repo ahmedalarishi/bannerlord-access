@@ -171,6 +171,30 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, Smithy.Forged);
         }
 
+        /// <summary>
+        /// Forged from the Forge row, and left with Enter: the cursor stands on the work, which
+        /// is what the line names. One Enter too many opens the weapon types, and costs nothing.
+        /// </summary>
+        [Fact]
+        public void AfterTheFinishedWeapon_OneEnterTooMany_ForgesNothing()
+        {
+            Smithy.WeaponForged = () =>
+            {
+                Design.IsInFinalCraftingStage = true;
+                Design.CraftingResultPopup = Finished("Falchion");
+                Changed("CraftingResultPopup");
+            };
+            Open();
+            Assert.StartsWith("Forge, ", Said(_smithing.FocusLast).Single());
+            Enter();
+
+            Assert.Equal(new[] { "Now: One Handed Sword, stamina 100%" }, Said(() => Enter()));
+            Enter();
+
+            Assert.Equal(1, Smithy.Forged);
+            Assert.True(Design.WeaponClassSelectionPopup.IsVisible);
+        }
+
         /// <summary>Enter goes down on one weapon, and End is pressed before it comes up: that weapon is chosen, none is smelted.</summary>
         [Fact]
         public void Enter_ActsOnTheWeaponItWentDownOn()
