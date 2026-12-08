@@ -525,7 +525,7 @@ namespace BannerlordAccess.Narration
             _contexts.Add(popupContext);
             _focusOffset = 0;
             _log.Info($"Embedded popup opened: '{popupDescriptor.ScreenName}' ({popup.GetType().Name}).");
-            _screenReader.Announce(Sentences.Join(BuildAttachParts(popupContext)), AnnouncementPriority.High);
+            Introduce(popupContext);
             return true;
         }
     }

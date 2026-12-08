@@ -70,6 +70,10 @@ namespace BannerlordAccess.Tests.Narration
             };
         }
 
+        private sealed class FakeDialog
+        {
+        }
+
         private readonly FakeScreenReader _screenReader = new FakeScreenReader();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
 
@@ -97,6 +101,28 @@ namespace BannerlordAccess.Tests.Narration
                 AutoPopups = new[] { ("Decision", "IsActive", DecisionPopupDescriptor()) },
             });
             return new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+        }
+
+        /// <summary>
+        /// A popup has said all of itself when it opened. Back from a dialog over it, it says
+        /// its name (found by the review of round 122: after the smithy's name dialog the
+        /// whole window with the finished weapon was read again).
+        /// </summary>
+        [Fact]
+        public void ADialogOverThePopup_LeavesThePopupsNameBehind()
+        {
+            var coordinator = CreateCoordinator();
+            _registry.Register(typeof(FakeDialog).FullName!, new ScreenDescriptor("Dialog"));
+            var dialog = new FakeDialog();
+            var screen = new FakeKingdomScreen();
+            screen.Decision.IsActive = true;
+            coordinator.OnMovieLoaded("KingdomManagement", screen);
+            coordinator.OnMovieLoaded("SingleQueryPopup", dialog);
+            int before = _screenReader.Announced.Count;
+
+            coordinator.OnMovieReleased(dialog);
+
+            Assert.Equal(new[] { "Decision" }, _screenReader.Announced.Skip(before).Select(said => said.Text));
         }
 
         [Fact]

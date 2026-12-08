@@ -106,7 +106,7 @@ namespace BannerlordAccess.Narration
             _contexts.Add(context);
             _focusOffset = 0;
             _log.Info($"Search session opened over companion '{companionName}'.");
-            _screenReader.Announce(Sentences.Join(BuildAttachParts(context)), AnnouncementPriority.High);
+            Introduce(context);
             return true;
         }
 

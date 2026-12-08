@@ -114,8 +114,6 @@ namespace BannerlordAccess.Narration
             var session = new NarrationContext(viewModel, sessionDescriptor, SessionLive, SessionLive)
             {
                 IsOverlaySession = true,
-                Announced = true,
-                InCharge = true,
                 SeenAvailable = true,
             };
             ListSource? source = sessionDescriptor.CustomListSource != null
@@ -127,7 +125,7 @@ namespace BannerlordAccess.Narration
             _contexts.Add(session);
             _focusOffset = 0;
             _log.Info($"Overlay session opened: '{sessionDescriptor.ScreenName}' over '{overlay.Descriptor.ScreenName}'.");
-            _screenReader.Announce(Sentences.Join(BuildAttachParts(session)), AnnouncementPriority.High);
+            Introduce(session);
             return true;
         }
 
