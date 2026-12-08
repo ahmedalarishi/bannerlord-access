@@ -162,10 +162,6 @@ namespace BannerlordAccess.Narration
             return Listed(Text(_smithy, "MainActionText"), reason == null ? null : $"disabled: {reason}");
         }
 
-        /// <summary>A line to hear, with nothing to press.</summary>
-        private static PanelRow Line(string identity, Func<string> text, Func<object?>? item = null) =>
-            new PanelRow(text, refusal: () => NoActionHere, item: item, identity: identity);
-
         /// <summary>What Period reads on a row (ScreenDescriptor.ItemInspect): the function that reads it.</summary>
         private static Func<object?> Details(Func<string?> read) => () => read;
     }

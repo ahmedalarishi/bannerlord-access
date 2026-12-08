@@ -26,6 +26,8 @@ namespace BannerlordAccess.Narration
         /// <summary>The kinds of piece that this weapon type has.</summary>
         private IEnumerable<object> PieceLists => List(_smithy, "WeaponDesign.PieceLists").Where(list => Is(list, "IsEnabled"));
 
+        private string[] Flags => HintTexts(_smithy, "WeaponDesign.WeaponFlagIconsList");
+
         private List<object> Usages => List(_smithy, "WeaponDesign.SecondaryUsageSelector.ItemList");
 
         private IEnumerable<object> Properties =>
@@ -210,18 +212,18 @@ namespace BannerlordAccess.Narration
         /// <summary>What the pieces make together: the small pictures' words, the uses, and the numbers of the chosen use.</summary>
         private void AddWeapon(List<PanelRow> rows)
         {
-            if (Flags().Count > 0)
+            if (Flags.Length > 0)
             {
-                rows.Add(Line("flags", () => Listed(Flags().ToArray())));
+                rows.Add(Line("flags", () => Listed(Flags)));
             }
 
             foreach (object usage in Usages)
             {
-                string UsageText() => Listed(Text(usage, "StringItem"), When(Is(usage, "IsSelected"), "selected"));
                 rows.Add(new PanelRow(
-                    UsageText,
-                    activateForResult: () =>
-                        Is(usage, "IsSelected") ? UsageText() : Change(() => Run(usage, "ExecuteSelect")),
+                    () => Choice(usage, "StringItem"),
+                    activateForResult: () => Is(usage, "IsSelected")
+                        ? Choice(usage, "StringItem")
+                        : Change(() => Run(usage, "ExecuteSelect")),
                     identity: "usage:" + Text(usage, "StringItem")));
             }
 
@@ -234,8 +236,6 @@ namespace BannerlordAccess.Narration
                 }));
             }
         }
-
-        private List<string> Flags() => List(Design, "WeaponFlagIconsList").ConvertAll(flag => Text(flag, "Hint.HintText"));
 
         /// <summary>With an order the client's number stands behind the weapon's, in green or in red.</summary>
         private DesignNumber NumberOf(object property)
@@ -324,7 +324,7 @@ namespace BannerlordAccess.Narration
             }
 
             state.Numbers.AddRange(Properties.Select(NumberOf));
-            state.Flags.AddRange(Flags());
+            state.Flags.AddRange(Flags);
             return state;
         }
 

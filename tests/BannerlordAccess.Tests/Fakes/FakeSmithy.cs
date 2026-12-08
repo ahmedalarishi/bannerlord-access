@@ -75,6 +75,10 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public int Forged { get; private set; }
 
+        /// <summary>What the game does while it forges: the weapon, its window, what it says on the way.</summary>
+        [OnlyInTheFake]
+        public Action WeaponForged { get; set; } = () => { };
+
         [OnlyInTheFake]
         public string? MainReason =>
             IsInSmeltingMode && Smelting.CurrentSelectedItem == null ? "No item selected."
@@ -109,6 +113,7 @@ namespace BannerlordAccess.Tests.Fakes
             else
             {
                 Forged++;
+                WeaponForged();
             }
         }
 

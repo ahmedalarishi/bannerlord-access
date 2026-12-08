@@ -36,6 +36,7 @@ namespace BannerlordAccess.Narration
                     ChildViewModelProperties = new[]
                     {
                         "CraftingHeroPopup",
+                        "WeaponDesign",
                         "WeaponDesign.CraftingOrderPopup",
                         "WeaponDesign.WeaponClassSelectionPopup",
                         "WeaponDesign.CraftingHistory",
@@ -50,9 +51,26 @@ namespace BannerlordAccess.Narration
                             SmithyChoice("Weapon types", "PopupHeader", screen => screen.CreateTypeList())),
                         ("WeaponDesign.CraftingHistory", "IsVisible",
                             SmithyChoice("Crafting history", "TitleText", screen => screen.CreateHistoryList())),
+                        ("WeaponDesign", "IsInFinalCraftingStage", SmithyFinishedWeapon()),
                     },
                 });
         }
+
+        /// <summary>
+        /// The window with the finished weapon. At the second forging of a visit its flag is
+        /// up while it still holds the weapon before: it opens with the weapon.
+        /// </summary>
+        private static ScreenDescriptor SmithyFinishedWeapon() => new ScreenDescriptor("Finished weapon")
+        {
+            ScreenNameSpeech = ScreenNameSpeech.Never,
+            AnnounceProperties = new[] { "CraftingResultPopup.WeaponCraftedText" },
+            AnnounceBody = (design, log) => new SmithyResult(design, log).Story(),
+            DynamicAttachHint = (design, log) => new SmithyResult(design, log).Hint(),
+            CustomListSource = (design, log) => new SmithyResult(design, log).CreateList(),
+            EnterPressesMainRow = true,
+            PopupOpensOnChangeOf = "CraftingResultPopup",
+            PopupClosedText = (smithy, log) => new SmithyScreen(smithy, log).AfterResult(),
+        };
 
         /// <summary>
         /// One of the smithy's windows in which something is chosen. On the screen the history

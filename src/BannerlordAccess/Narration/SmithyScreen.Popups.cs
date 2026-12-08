@@ -19,11 +19,18 @@ namespace BannerlordAccess.Narration
 
         public ListSource CreateHistoryList() => Choices("WeaponDesign.CraftingHistory.CraftingHistory", HistoryRow);
 
+        /// <summary>
+        /// Said once the window with the finished weapon is closed: what is on the anvil now.
+        /// After an order the game takes the next one by itself, or goes back to free build.
+        /// </summary>
+        public string AfterResult() =>
+            Said($"Now: {Listed(WorkText(), Stamina)}", When(!Is(_smithy, "IsMainActionEnabled"), MainText()));
+
         private ListSource Choices(string list, Converter<object, PanelRow> row) =>
             PanelRow.ToSource(() => List(_smithy, list).ConvertAll(row));
 
         private PanelRow SmithRow(object smith) => new PanelRow(
-            () => Listed(Text(smith, "HeroData.NameText"), When(Is(smith, "IsSelected"), "selected")),
+            () => Choice(smith, "HeroData.NameText"),
             activateForResult: () => ChooseSmith(smith),
             disabled: () => Is(smith, "IsDisabled"),
             disabledReason: () => Tooltip(smith, "Hint"),
@@ -81,22 +88,18 @@ namespace BannerlordAccess.Narration
                 : text;
         }
 
-        private PanelRow TypeRow(object type)
-        {
-            string TypeText() => Listed(Text(type, "TemplateName"), When(Is(type, "IsSelected"), "selected"));
-            return new PanelRow(
-                () => Listed(
-                    TypeText(),
-                    When(Is(type, "HasNewlyUnlockedPieces"), "new pieces"),
-                    LabelValue.Join(Text(type, "UnlockedPiecesLabelText"), Text(type, "UnlockedPiecesCount"))),
-                activateForResult: () =>
-                {
-                    // On the type in hand the game's own press only closes the window.
-                    string? inHand = Is(type, "IsSelected") ? TypeText() : null;
-                    string change = Change(() => Run(type, "ExecuteSelect"));
-                    return inHand ?? change;
-                });
-        }
+        private PanelRow TypeRow(object type) => new PanelRow(
+            () => Listed(
+                Choice(type, "TemplateName"),
+                When(Is(type, "HasNewlyUnlockedPieces"), "new pieces"),
+                LabelValue.Join(Text(type, "UnlockedPiecesLabelText"), Text(type, "UnlockedPiecesCount"))),
+            activateForResult: () =>
+            {
+                // On the type in hand the game's own press only closes the window.
+                string? inHand = When(Is(type, "IsSelected"), Choice(type, "TemplateName"));
+                string change = Change(() => Run(type, "ExecuteSelect"));
+                return inHand ?? change;
+            });
 
         /// <summary>A design forged before. The small picture of its type has no word; the name often holds it.</summary>
         private PanelRow HistoryRow(object old) => new PanelRow(

@@ -536,7 +536,15 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public int Finished { get; private set; }
 
-        public void ExecuteFinalizeCrafting() => Finished++;
+        /// <summary>What the game does at Done: the window closes, and the next work is on the anvil.</summary>
+        [OnlyInTheFake]
+        public Action WindowLeft { get; set; } = () => { };
+
+        public void ExecuteFinalizeCrafting()
+        {
+            Finished++;
+            WindowLeft();
+        }
     }
 
     [StandsFor(SmithyTypes.Design + "WeaponDesignResultPropertyItemVM")]
@@ -555,7 +563,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public float ChangeAmount { get; }
 
-        public string RequiredValueText { get; set; } = string.Empty;
+        /// <summary>What the client of an order wants; 0 without one.</summary>
+        public float TargetValue { get; set; }
 
         public FakeHint OrderRequirementTooltip { get; } = new FakeHint();
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Services;
@@ -52,6 +53,17 @@ namespace BannerlordAccess.Narration
 
         /// <summary>A word that a row says only while something is so.</summary>
         protected static string? When(bool condition, string words) => condition ? words : null;
+
+        /// <summary>One of several to choose from: its name, and "selected" while it is the chosen one.</summary>
+        protected string Choice(object? row, string namePath) => Listed(Text(row, namePath), When(Is(row, "IsSelected"), "selected"));
+
+        /// <summary>The words of a row of small pictures, which the mouse shows over each of them.</summary>
+        protected string[] HintTexts(object? target, string listPath) =>
+            List(target, listPath).ConvertAll(picture => Text(picture, "Hint.HintText")).ToArray();
+
+        /// <summary>A line to hear, with nothing to press.</summary>
+        protected static PanelRow Line(string identity, Func<string> text, Func<object?>? item = null) =>
+            new PanelRow(text, refusal: () => NoActionHere, item: item, identity: identity);
 
         /// <summary>Makes a row a stop for the heading key.</summary>
         protected static void StartSection(List<PanelRow> rows, int index)

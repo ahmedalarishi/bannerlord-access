@@ -1,0 +1,149 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Abstractions.Adapters;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess.Narration
+{
+    /// <summary>
+    /// The smithy's window with the finished weapon (round 122). A weapon of the player's own
+    /// is in the bag by then and can get another name; with an order, Done hands it to the
+    /// client for good. Enter presses Done from any row, as the game's own Enter does, and
+    /// Escape does the same. Read from the game's code and the window's prefab, v1.5.7.
+    /// </summary>
+    internal sealed class SmithyResult : ScreenRows
+    {
+        /// <summary>The game's own title for such a dialog, from the clan screen. The id finds it in every language.</summary>
+        private const string DialogTitle = "{=2lFwF07j}Change Name";
+
+        private readonly object _design;
+        private readonly Action<string, Action<string>> _askName;
+
+        /// <summary>The weapon got another name, and that was not said yet.</summary>
+        private bool _isRenamed;
+
+        /// <param name="design">The Forge tab's view model, which holds the window's.</param>
+        /// <param name="askName">Asks for a name, with the present one filled in; the game's text dialog when left out.</param>
+        public SmithyResult(object design, LogService log, Action<string, Action<string>>? askName = null)
+            : base(log)
+        {
+            _design = design;
+            _askName = askName ?? ((current, named) => ItemNameDialogAdapter.Ask(DialogTitle, current, named, log));
+        }
+
+        /// <summary>The game makes a new one for each weapon.</summary>
+        private object? Window => Read(_design, "CraftingResultPopup");
+
+        private bool HasOrder => Is(Window, "IsInOrderMode");
+
+        /// <summary>What the window is there to tell: the client's verdict, or what the quality changed.</summary>
+        public string Story() => HasOrder
+            ? Said(
+                Text(Window, "ItemName"),
+                Text(Window, "OrderResultText"),
+                Text(Window, "OrderOwnerRemarkText"),
+                $"Price {Text(Window, "CraftedWeaponFinalWorth")}")
+            : Said(Text(Window, "ItemName"), QualityText());
+
+        public string Hint() => HasOrder
+            ? "Up and down browse. Enter or Escape hands the weapon over."
+            : "Up and down browse. Space on the name changes it. Enter or Escape finishes.";
+
+        public ListSource CreateList() => PanelRow.ToSource(BuildRows, whatHappened: WhatHappened);
+
+        private List<PanelRow> BuildRows()
+        {
+            object? window = Window;
+            List<PanelRow> rows = List(window, "SecondaryUsageSelector.ItemList").ConvertAll(UsageRow);
+            AddLine(rows, "flags", () => Listed(HintTexts(window, "WeaponFlagIconsList")));
+            foreach (object property in List(window, "DesignResultPropertyList"))
+            {
+                string label = LabelValue.Join(Text(property, "PropertyLbl"), null);
+                rows.Add(Line("number:" + label, () => $"{label}: {NumberText(property)}"));
+            }
+
+            string NameText() => $"Name: {Text(window, "ItemName")}";
+            if (HasOrder)
+            {
+                AddLine(rows, "verdict", () => Text(window, "OrderResultText"));
+                AddLine(rows, "remark", () => Text(window, "OrderOwnerRemarkText"));
+                rows.Add(Line("price", () => $"Price: {Text(window, "CraftedWeaponFinalWorth")}"));
+                rows.Add(Line("name", NameText));
+            }
+            else
+            {
+                rows.Add(new PanelRow(NameText, activate: AskName, identity: "name"));
+            }
+
+            rows.Add(new PanelRow(
+                () => Text(window, "DoneLbl"),
+                activate: () => Run(window, "ExecuteFinalizeCrafting"),
+                disabled: () => !Is(window, "CanConfirm"),
+                disabledReason: () => Text(window, "ConfirmDisabledReasonHint.HintText"),
+                marks: RowMarks.MainAction,
+                identity: "done"));
+            return rows;
+        }
+
+        private static void AddLine(List<PanelRow> rows, string identity, Func<string> text)
+        {
+            if (text().Length > 0)
+            {
+                rows.Add(Line(identity, text));
+            }
+        }
+
+        private PanelRow UsageRow(object usage) => new PanelRow(
+            () => Choice(usage, "StringItem"),
+            activateForResult: () =>
+            {
+                Run(usage, "ExecuteSelect");
+                return Said(Choice(usage, "StringItem"), QualityText());
+            },
+            identity: "usage:" + Text(usage, "StringItem"));
+
+        /// <summary>The numbers that the weapon's quality changed, a sentence each.</summary>
+        private string QualityText() => Said(List(Window, "DesignResultPropertyList")
+            .Where(property => Decimal(property, "ChangeAmount") != 0f)
+            .Select(property => $"{LabelValue.Join(Text(property, "PropertyLbl"), null)} {NumberText(property)}")
+            .ToArray());
+
+        /// <summary>
+        /// A number as it stands once the window has counted it up: the quality's part is in
+        /// it, and stands beside it once more. The client's number is in parentheses there,
+        /// in green or in red; the price has one too, and only a wanted number has a hint.
+        /// </summary>
+        private string NumberText(object property)
+        {
+            bool hasDecimals = Is(property, "ShowFloatingPoint");
+            string Shown(float number) => hasDecimals ? number.ToString("F2") : Math.Floor(number).ToString();
+            float change = Decimal(property, "ChangeAmount");
+            float target = Decimal(property, "TargetValue");
+            string value = Shown(Decimal(property, "InitialValue") + change);
+            return Listed(
+                target == 0f ? value : $"{value} of {Shown(target)}",
+                When(
+                    Text(property, "OrderRequirementTooltip.HintText").Length > 0,
+                    Is(property, "HasBenefit") ? "met" : "not met"),
+                When(change != 0f, $"{(change > 0f ? "plus" : "minus")} {Shown(Math.Abs(change))}"));
+        }
+
+        private void AskName()
+        {
+            object? window = Window;
+            _askName(Text(window, "ItemName"), name =>
+            {
+                Write(window, "ItemName", name);
+                _isRenamed = true;
+            });
+        }
+
+        private string? WhatHappened()
+        {
+            bool isRenamed = _isRenamed;
+            _isRenamed = false;
+            return When(isRenamed, $"Name: {Text(Window, "ItemName")}");
+        }
+    }
+}
