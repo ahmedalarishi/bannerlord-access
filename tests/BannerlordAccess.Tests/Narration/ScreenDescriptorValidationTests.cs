@@ -183,6 +183,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(both), p => p.Contains("PopupClosedText"));
         }
 
+        [Fact]
+        public void APopupsListSource_IsItsOnlyList()
+        {
+            var popup = new ScreenDescriptor("X") { PopupListSource = (vm, opener, log) => null, EnterPressesMainRow = true };
+            var both = ListScreen();
+            both.PopupListSource = (vm, opener, log) => null;
+
+            Assert.Empty(Problems(popup));
+            Assert.Contains(Problems(both), p => p.Contains("PopupListSource"));
+        }
+
         /// <summary>Round 122: a window whose Enter presses its main row has a list of its own making, and its Enter is the mod's.</summary>
         [Fact]
         public void EnterForTheMainRow_NeedsTheModsEnterAndAHandBuiltList()

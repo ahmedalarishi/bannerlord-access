@@ -91,6 +91,13 @@ namespace BannerlordAccess.Narration
         public Func<object, LogService, ListSource?>? CustomListSource { get; set; }
 
         /// <summary>
+        /// The list of an embedded popup, built with the popup's view model and that of the
+        /// screen under it (round 122: a choice in one of the smithy's popups changes the
+        /// weapon of that screen, and the choice says how). In place of CustomListSource.
+        /// </summary>
+        public Func<object, object, LogService, ListSource?>? PopupListSource { get; set; }
+
+        /// <summary>
         /// Builds a two-dimensional surface for the screen (round 78, the tavern board
         /// games): arrows move a cell cursor instead of a list, Space and Enter act on
         /// the cell, Period inspects with the ViewModel as the item, and Slash switches
@@ -603,7 +610,7 @@ namespace BannerlordAccess.Narration
         {
             void Problem(string text) => problems.Add(prefix + text);
 
-            bool hasList = ListPropertyName != null || CustomListSource != null || CustomGridSource != null
+            bool hasList = ListPropertyName != null || CustomListSource != null || PopupListSource != null || CustomGridSource != null
                 || CompanionListEntries != null || TabbedOptions != null;
             bool hasItemOptions = ItemTextProperty != null || ItemDisabledProperty != null
                 || ItemEnabledProperty != null || ItemHiddenProperty != null
@@ -649,6 +656,11 @@ namespace BannerlordAccess.Narration
             if (ListPropertyName != null && CustomListSource != null)
             {
                 Problem("ListPropertyName and CustomListSource are both set; CustomListSource wins and ListPropertyName is dead.");
+            }
+
+            if (PopupListSource != null && (ListPropertyName != null || CustomListSource != null))
+            {
+                Problem("PopupListSource stands in place of ListPropertyName and CustomListSource; both are dead beside it.");
             }
 
             if (ItemActivateMethod != null && ItemActivateToggleProperty != null)
@@ -825,9 +837,9 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            if (EnterPressesMainRow && (CustomListSource == null || SuppressEnterActivation))
+            if (EnterPressesMainRow && ((CustomListSource == null && PopupListSource == null) || SuppressEnterActivation))
             {
-                Problem("EnterPressesMainRow needs a CustomListSource, whose rows can be marked, and contradicts SuppressEnterActivation.");
+                Problem("EnterPressesMainRow needs a CustomListSource or PopupListSource, whose rows can be marked, and contradicts SuppressEnterActivation.");
             }
 
             if (PopupConfirmedAnnouncement != null && !SuppressEnterActivation)

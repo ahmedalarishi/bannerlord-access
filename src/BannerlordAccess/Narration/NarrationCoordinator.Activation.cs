@@ -472,7 +472,12 @@ namespace BannerlordAccess.Narration
                 OpenerIndex = openerIndex,
             };
             ListSource? source;
-            if (popupDescriptor.CustomListSource != null)
+            if (popupDescriptor.PopupListSource != null)
+            {
+                source = ReflectionAccess.Guard<ListSource?>(_log, "popup list source", null,
+                    () => popupDescriptor.PopupListSource(popup, context.ViewModel, _log));
+            }
+            else if (popupDescriptor.CustomListSource != null)
             {
                 source = ReflectionAccess.Guard<ListSource?>(_log, "popup list source", null,
                     () => popupDescriptor.CustomListSource(popup, _log));

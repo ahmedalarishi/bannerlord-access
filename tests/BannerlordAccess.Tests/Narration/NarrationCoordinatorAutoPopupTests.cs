@@ -116,6 +116,38 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Support, 1 of 2", _screenReader.Announced.Last().Text);
         }
 
+        /// <summary>
+        /// Round 122: a choice in one of the smithy's popups changes the weapon of the screen
+        /// under it, and the popup's own view model does not know that screen.
+        /// </summary>
+        [Fact]
+        public void APopupsListCanBeBuiltWithTheScreenUnderIt()
+        {
+            _registry.Register(typeof(FakeKingdomScreen).FullName!, new ScreenDescriptor("Kingdom")
+            {
+                AutoPopups = new[]
+                {
+                    ("Decision", "IsActive", new ScreenDescriptor("Decision")
+                    {
+                        PopupListSource = (popup, screen, log) => new ListSource(
+                            count: () => 1,
+                            textAt: _ => $"{((FakeDecisionHost)popup).CurrentDecision.TitleText}, {((FakeKingdomScreen)screen).Rows[0].Name}",
+                            isDisabledAt: _ => false,
+                            isHiddenAt: _ => false,
+                            activateAt: _ => { }),
+                    }),
+                },
+            });
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+            var kingdom = new FakeKingdomScreen();
+            kingdom.Decision.IsActive = true;
+
+            coordinator.OnMovieLoaded("KingdomManagement", kingdom);
+            coordinator.MoveNext();
+
+            Assert.Equal("New policy: Citizenship, Clan of the Wolf, 1 of 1", _screenReader.Announced.Last().Text);
+        }
+
         [Fact]
         public void PopupTurningVisibleOnAHostChange_PushesAndAnnouncesIt()
         {
