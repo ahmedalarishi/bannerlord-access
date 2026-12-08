@@ -9,15 +9,16 @@ using Xunit;
 namespace BannerlordAccess.Tests.Services
 {
     /// <summary>
-    /// Where the mod's log lies (round 124): in the user's local app data folder first, and
-    /// in the game's folder only where that one cannot be used. A start for which a folder
-    /// was named has its log there and nowhere else (round 126): the check start names one,
-    /// so that it never writes where a player's sessions lie. <see cref="LogFolder"/> says
-    /// why, and the check start's script is held to the mod's side of it.
+    /// Where the mod's log lies (round 126): where the game keeps the player's own files,
+    /// a place the game is asked for, and in the game's folder only where that place cannot
+    /// be used. A start for which a folder was named has its log there and nowhere else:
+    /// the check start names one, so that it never writes where a player's sessions lie.
+    /// <see cref="LogFolder"/> says why, and the check start's script is held to the mod's
+    /// side of it.
     /// </summary>
     public class LogFolderTests
     {
-        private static readonly string InAppData = Path.Combine("appdata", "BannerlordAccess", "Logs");
+        private const string AmongThePlayersFiles = "the folder the game named";
         private static readonly string InTheModule = Path.Combine("module", "Logs");
 
         private static string[] Folders(IReadOnlyList<LogChoice> choices)
@@ -31,21 +32,27 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void The_log_lies_in_the_users_local_app_data_folder_first()
+        public void The_log_lies_where_the_game_keeps_the_players_files_first()
         {
-            IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, "appdata", "module");
+            IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, AmongThePlayersFiles, "module");
 
-            Assert.Equal(new[] { InAppData, InTheModule }, Folders(choices));
+            Assert.Equal(new[] { AmongThePlayersFiles, InTheModule }, Folders(choices));
             Assert.Equal(new[] { "Usual", "GameFolder" }, Places(choices));
+        }
+
+        [Fact]
+        public void Among_the_players_files_the_log_has_a_folder_of_the_mods_own()
+        {
+            Assert.Equal(Path.Combine("BannerlordAccess", "Logs"), LogFolder.InPlayersFiles);
         }
 
         [Theory]
         [InlineData(null)]
         [InlineData("")]
         [InlineData("  ")]
-        public void Where_Windows_names_no_such_folder_the_games_folder_is_the_only_choice(string? localAppData)
+        public void Where_the_game_names_no_such_place_the_games_folder_is_the_only_choice(string? playersFolder)
         {
-            IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, localAppData, "module");
+            IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, playersFolder, "module");
 
             Assert.Equal(new[] { InTheModule }, Folders(choices));
             Assert.Equal(new[] { "GameFolder" }, Places(choices));
@@ -54,7 +61,7 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void A_folder_that_was_named_for_this_start_is_the_only_choice()
         {
-            IReadOnlyList<LogChoice> choices = LogFolder.Choices("named", "appdata", "module");
+            IReadOnlyList<LogChoice> choices = LogFolder.Choices("named", AmongThePlayersFiles, "module");
 
             Assert.Equal(new[] { "named" }, Folders(choices));
             Assert.Equal(new[] { "Named" }, Places(choices));
@@ -65,9 +72,9 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("  ")]
         public void A_name_that_is_empty_names_no_folder(string named)
         {
-            IReadOnlyList<LogChoice> choices = LogFolder.Choices(named, "appdata", "module");
+            IReadOnlyList<LogChoice> choices = LogFolder.Choices(named, AmongThePlayersFiles, "module");
 
-            Assert.Equal(new[] { InAppData, InTheModule }, Folders(choices));
+            Assert.Equal(new[] { AmongThePlayersFiles, InTheModule }, Folders(choices));
             Assert.Equal(new[] { "Usual", "GameFolder" }, Places(choices));
         }
 
@@ -125,56 +132,82 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void A_log_where_a_players_log_lies_has_nothing_to_say_of_its_place()
         {
-            IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, "appdata", "module");
+            IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, AmongThePlayersFiles, "module");
 
-            Assert.Null(LogFolder.NoteFor(choices, choices[0]));
+            Assert.Null(LogFolder.NoteFor(choices[0], AmongThePlayersFiles));
         }
 
         [Fact]
         public void A_log_that_lies_in_its_second_choice_warns_of_it()
         {
-            IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, "appdata", "module");
+            IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, AmongThePlayersFiles, "module");
 
-            LogNote? note = LogFolder.NoteFor(choices, choices[1]);
-
-            Assert.NotNull(note);
-            Assert.True(note!.IsWarning);
-            Assert.Equal(
-                "The log lies in the game's folder, under Modules, BannerlordAccess, Logs: the user's local app data folder could not be used for it.",
-                note.Text);
-        }
-
-        [Fact]
-        public void A_log_whose_only_choice_was_the_games_folder_warns_and_says_why()
-        {
-            IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, null, "module");
-
-            LogNote? note = LogFolder.NoteFor(choices, choices[0]);
+            LogNote? note = LogFolder.NoteFor(choices[1], AmongThePlayersFiles);
 
             Assert.NotNull(note);
             Assert.True(note!.IsWarning);
             Assert.Equal(
-                "The log lies in the game's folder, under Modules, BannerlordAccess, Logs: Windows named no local app data folder.",
+                "The log lies in the game's folder, under Modules, BannerlordAccess, Logs: its place under Documents could not be used.",
+                note.Text);
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("  ")]
+        public void A_log_whose_only_choice_was_the_games_folder_warns_and_says_why(string? playersFolder)
+        {
+            IReadOnlyList<LogChoice> choices = LogFolder.Choices(null, playersFolder, "module");
+
+            LogNote? note = LogFolder.NoteFor(choices[0], playersFolder);
+
+            Assert.NotNull(note);
+            Assert.True(note!.IsWarning);
+            Assert.Equal(
+                "The log lies in the game's folder, under Modules, BannerlordAccess, Logs: the game named no place for it under Documents.",
                 note.Text);
         }
 
         [Fact]
-        public void A_log_in_a_folder_that_was_named_says_so_and_warns_of_nothing()
+        public void A_log_in_a_folder_that_was_named_says_so_and_where_a_players_log_lies()
         {
-            IReadOnlyList<LogChoice> choices = LogFolder.Choices("named", "appdata", "module");
+            IReadOnlyList<LogChoice> choices = LogFolder.Choices("named", AmongThePlayersFiles, "module");
 
-            LogNote? note = LogFolder.NoteFor(choices, choices[0]);
+            LogNote? note = LogFolder.NoteFor(choices[0], AmongThePlayersFiles);
 
             Assert.NotNull(note);
             Assert.False(note!.IsWarning);
-            Assert.Equal("The log's folder was named for this start, by the variable BANNERLORDACCESS_LOGS.", note.Text);
+            Assert.Equal(
+                "The log's folder was named for this start, by the variable BANNERLORDACCESS_LOGS. A player's log lies in the game's folder under Documents.",
+                note.Text);
+        }
+
+        /// <summary>
+        /// A check start writes into its own folder, and still says whether a player's log
+        /// has a place: the read of the game that names it runs in no offline test.
+        /// </summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("  ")]
+        public void A_log_in_a_named_folder_warns_when_the_game_named_no_place_for_a_players_log(string? playersFolder)
+        {
+            IReadOnlyList<LogChoice> choices = LogFolder.Choices("named", playersFolder, "module");
+
+            LogNote? note = LogFolder.NoteFor(choices[0], playersFolder);
+
+            Assert.NotNull(note);
+            Assert.True(note!.IsWarning);
+            Assert.Equal(
+                "The log's folder was named for this start, by the variable BANNERLORDACCESS_LOGS. The game named no place under Documents for a player's log.",
+                note.Text);
         }
 
         [Fact]
         public void Where_there_is_no_log_there_is_nothing_to_say_in_it()
         {
-            Assert.Null(LogFolder.NoteFor(LogFolder.Choices(null, "appdata", "module"), null));
-            Assert.Null(LogFolder.NoteFor(LogFolder.Choices("named", "appdata", "module"), null));
+            Assert.Null(LogFolder.NoteFor(null, AmongThePlayersFiles));
+            Assert.Null(LogFolder.NoteFor(null, null));
         }
 
         /// <summary>

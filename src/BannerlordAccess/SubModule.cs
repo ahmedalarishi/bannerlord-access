@@ -91,13 +91,14 @@ namespace BannerlordAccess
                 string moduleBinDirectory = Path.GetDirectoryName(typeof(SubModule).Assembly.Location)!;
                 string moduleRoot = Path.GetFullPath(Path.Combine(moduleBinDirectory, "..", ".."));
 
-                // The log lies in the user's own folder, and in the game's only where that
-                // one cannot be used (round 124). A start can name a folder for it, and a
-                // check start does (round 126). LogFolder says why.
+                // The log lies where the game keeps the player's own files, a place the game
+                // is asked for, and in the game's folder only where that place cannot be used
+                // (round 126). A start can name a folder for it, and a check start does.
+                // LogFolder says why.
+                string? playersLogFolder = Abstractions.Adapters.PlayerFiles.FolderOf(
+                    LogFolder.InPlayersFiles, FileLogSink.FileName, out string? notNamed);
                 IReadOnlyList<LogChoice> logFolders = LogFolder.Choices(
-                    Environment.GetEnvironmentVariable(LogFolder.NamedBy),
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    moduleRoot);
+                    Environment.GetEnvironmentVariable(LogFolder.NamedBy), playersLogFolder, moduleRoot);
                 string? refused = null;
                 _fileSink = LogFolder.OpenFirst(
                     logFolders,
@@ -111,10 +112,13 @@ namespace BannerlordAccess
                 Log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
                 Log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
                 LogBuild();
-                LogNote? logPlace = LogFolder.NoteFor(logFolders, logFolder);
+                LogNote? logPlace = LogFolder.NoteFor(logFolder, playersLogFolder);
                 if (logPlace != null && logPlace.IsWarning)
                 {
-                    Log.Warn(refused == null ? logPlace.Text : logPlace.Text + " The reason: " + refused);
+                    // Why a player's log has no place there: the game named none, or the
+                    // folder it named took no log.
+                    string? reason = playersLogFolder == null ? notNamed : refused;
+                    Log.Warn(reason == null ? logPlace.Text : logPlace.Text + " The reason: " + reason);
                 }
                 else if (logPlace != null)
                 {
