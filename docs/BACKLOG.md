@@ -97,7 +97,9 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 ## Screen readers and languages
 
 - Screen readers that Tolk does not know (ZDSR, BoyPCReader, PC-Talker): a speech provider of the mod's own behind `ISpeechProvider`, or a move to a library that knows them. Needs someone who runs one. [104]
-- Translation of the mod's words: the research is step 5 of the plan.
+- Translation of the mod's words. The research is done: `docs/TRANSLATION.md` has what the game does, a proposal, and the size of the work. Next comes a trial on the words a row is built from, on a branch, once the owner has named its language. [129]
+- The names of keys on a keyboard that is not an English one: a hint names the brackets, Slash and Period, and other signs stand on those keys there. [129]
+- The setup program in the language of Windows: it runs without the game and cannot use the game's translation files. [129]
 
 ## Before a release
 
