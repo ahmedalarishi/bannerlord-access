@@ -434,6 +434,9 @@ namespace BannerlordAccess.Narration
                     ItemDisabledProperty = "IsDisabled",
                     ItemHiddenProperty = "IsHidden",
                     ItemActivateMethod = "ExecuteAction",
+                    // The game can put the campaign start screen up before this menu
+                    // (see there): the menu then lies behind it.
+                    YieldsToHigherPriority = true,
                 });
 
             // The campaign start screen (v1.5.7): the main menu's Sandbox entry opens it
@@ -456,6 +459,13 @@ namespace BannerlordAccess.Narration
                     // The two stages share one ViewModel: the flip restarts the screen.
                     ReannounceOnPropertyChange = new[] { "IsASOShown" },
                     ReannounceRestartsScreen = true,
+                    // Round 129, from a session's log and the game's code (v1.5.7,
+                    // SandBoxViewSubModule.OnBeforeInitialModuleScreenSetAsRoot): when a
+                    // campaign that was started with changed advanced options is left on
+                    // the way back to the main menu, the game puts this screen up again
+                    // BEFORE the menu, in front of it and with the keyboard. The menu,
+                    // which loads later, yields to it.
+                    StackPriority = 10,
                 });
 
             // GauntletFullScreenNoticeView (a GlobalLayer over the main menu): the one-time

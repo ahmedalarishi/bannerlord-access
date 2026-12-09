@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -292,6 +293,89 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
             Assert.Equal("United Empire", KnownScreens.InspectStartingOption(source.ItemAt!(3)!, _log));
             Assert.Same(seed, source.ItemAt!(2));
+        }
+
+        private const string StartScreenType = "SandBox.ViewModelCollection.CampaignStartingOptions.CampaignStartingOptionsVM";
+        private const string MainMenuType = "TaleWorlds.MountAndBlade.ViewModelCollection.InitialMenu.InitialMenuVM";
+
+        /// <summary>
+        /// The real registrations of the start screen and of the main menu, filed under
+        /// the fakes' types, so what the mod declares of the two runs through the real
+        /// coordinator.
+        /// </summary>
+        private (NarrationCoordinator Coordinator, FakeScreenReader Reader) StartScreenAndMainMenu()
+        {
+            var real = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(real);
+            var registry = new ScreenDescriptorRegistry();
+            registry.Register(typeof(FakeStartingOptions).FullName!, real.Find(StartScreenType)!);
+            registry.Register(typeof(FakeMenuViewModel).FullName!, real.Find(MainMenuType)!);
+            var reader = new FakeScreenReader();
+            return (new NarrationCoordinator(reader, registry, _log), reader);
+        }
+
+        private static FakeMenuViewModel MainMenu()
+        {
+            var menu = new FakeMenuViewModel();
+            menu.MenuOptions.Add(new FakeMenuOption("Saved Games"));
+            menu.MenuOptions.Add(new FakeMenuOption("SandBox"));
+            return menu;
+        }
+
+        /// <summary>
+        /// Round 129, from a session's log and the game's code (v1.5.7,
+        /// SandBoxViewSubModule.OnBeforeInitialModuleScreenSetAsRoot): Escape on the first
+        /// stage of character creation leads back to the main menu, and when the advanced
+        /// options were changed the game puts the start screen up again first, in front of
+        /// the menu and with the keyboard. The menu, which loads after it, took the mod's
+        /// keys: the arrows read a menu that lay behind.
+        /// </summary>
+        [Fact]
+        public void BroughtBackBeforeTheMainMenu_TheStartScreenKeepsTheKeys()
+        {
+            var (coordinator, reader) = StartScreenAndMainMenu();
+            coordinator.OnMovieLoaded("CampaignStartingOptionsScreen", new FakeStartingOptions());
+            int spoken = reader.Announced.Count;
+
+            coordinator.OnMovieLoaded("InitialScreen", MainMenu());
+
+            Assert.Equal(spoken, reader.Announced.Count);
+            coordinator.MoveNext();
+            Assert.StartsWith("Default Start.", reader.Announced.Last().Text);
+        }
+
+        /// <summary>The menu behind it speaks when the start screen is gone, and has the keys then.</summary>
+        [Fact]
+        public void WhenTheStartScreenCloses_TheMainMenuBehindItSpeaks()
+        {
+            var (coordinator, reader) = StartScreenAndMainMenu();
+            bool open = true;
+            coordinator.OnMovieLoaded("CampaignStartingOptionsScreen", new FakeStartingOptions(), isAlive: () => open);
+            coordinator.OnMovieLoaded("InitialScreen", MainMenu());
+            int spoken = reader.Announced.Count;
+
+            open = false;
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal(spoken + 1, reader.Announced.Count);
+            Assert.Equal("Main menu", reader.Announced.Last().Text);
+            coordinator.MoveNext();
+            Assert.Equal("Saved Games, 1 of 2", reader.Announced.Last().Text);
+        }
+
+        /// <summary>The usual order, the menu first and the start screen from its SandBox entry, stays as it was.</summary>
+        [Fact]
+        public void OpenedFromTheMainMenu_TheStartScreenTakesTheKeys()
+        {
+            var (coordinator, reader) = StartScreenAndMainMenu();
+            coordinator.OnMovieLoaded("InitialScreen", MainMenu());
+
+            coordinator.OnMovieLoaded("CampaignStartingOptionsScreen", new FakeStartingOptions());
+
+            Assert.StartsWith("Campaign start. Up and down browse the two ways to start.", reader.Announced.Last().Text);
+            coordinator.MoveNext();
+            Assert.StartsWith("Default Start.", reader.Announced.Last().Text);
         }
     }
 }
