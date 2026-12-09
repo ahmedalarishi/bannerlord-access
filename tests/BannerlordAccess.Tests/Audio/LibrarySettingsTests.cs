@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using BannerlordAccess.Audio;
 using Xunit;
 
@@ -231,6 +232,55 @@ namespace BannerlordAccess.Tests.Audio
             LibraryLog.ReadAtOpening(FullBinaural, FullBinaural, out LibraryLog? start, out _);
 
             Assert.Null(start);
+        }
+
+        /// <summary>
+        /// What the sound device's adapter does at each opening: it hands in the file as it
+        /// stands, and how much of it the openings before have read. The answer is how much
+        /// is read now.
+        /// </summary>
+        [Fact]
+        public void Each_opening_reads_on_from_where_the_one_before_it_stopped()
+        {
+            byte[] atTheFirst = Encoding.UTF8.GetBytes(Start + Devices);
+            byte[] atTheSecond = Encoding.UTF8.GetBytes(Start + Devices + "[ALSOFT] (WW) Device \"Speakers (Planted Audio)\" not found\n");
+
+            long read = LibraryLog.ReadAtOpening(atTheFirst, 0, out LibraryLog? firstStart, out LibraryLog first);
+            Assert.Equal(atTheFirst.Length, read);
+            Assert.Equal(3, firstStart!.SettingsFiles.Count);
+            Assert.Equal(2, first.Problems.Count);
+
+            read = LibraryLog.ReadAtOpening(atTheSecond, read, out LibraryLog? secondStart, out LibraryLog second);
+            Assert.Equal(atTheSecond.Length, read);
+            Assert.Equal(3, secondStart!.SettingsFiles.Count);
+            Assert.Equal(new[] { "Device \"<sound device>\" not found" }, second.Problems);
+        }
+
+        /// <summary>The place is counted in the file's bytes. A letter outside the plain ones takes more than one.</summary>
+        [Fact]
+        public void What_was_read_is_counted_in_bytes_so_letters_of_many_scripts_before_it_move_nothing()
+        {
+            string before = "[ALSOFT] (II) Loading config C:\\\u0416\u03bb\u65e5\u0628\u05d0\u00e9\\alsoft.ini...\n";
+            string after = "[ALSOFT] (WW) Something new\n";
+
+            LibraryLog.ReadAtOpening(Encoding.UTF8.GetBytes(before + after), Encoding.UTF8.GetByteCount(before), out LibraryLog? start, out LibraryLog opening);
+
+            Assert.Equal(new[] { "Something new" }, opening.Problems);
+            Assert.Empty(opening.SettingsFiles);
+            Assert.Equal("C:\\\u0416\u03bb\u65e5\u0628\u05d0\u00e9\\alsoft.ini", Assert.Single(start!.SettingsFiles).Path);
+        }
+
+        /// <summary>The library only writes on in a process. Should the file ever be shorter than what was read, nothing in it counts as new.</summary>
+        [Fact]
+        public void A_file_that_is_shorter_than_what_was_read_has_nothing_new()
+        {
+            byte[] file = Encoding.UTF8.GetBytes(Start);
+
+            long read = LibraryLog.ReadAtOpening(file, file.Length + 500, out LibraryLog? start, out LibraryLog opening);
+
+            Assert.Equal(file.Length, read);
+            Assert.Empty(opening.Problems);
+            Assert.Equal(3, start!.SettingsFiles.Count);
         }
 
         [Fact]

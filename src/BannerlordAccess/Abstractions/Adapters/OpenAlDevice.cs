@@ -716,8 +716,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// </summary>
         private void ReadBackFromTheLibrarysLog(List<string> notes, List<string> warnings)
         {
-            string earlier;
-            string latest;
+            byte[] written;
             try
             {
                 if (_libraryLogPath == null)
@@ -727,20 +726,13 @@ namespace BannerlordAccess.Abstractions.Adapters
                 }
 
                 // The library keeps the file open and writes on. The file is read whole at
-                // each opening, in two parts: what the openings before this one have read,
-                // and what the library wrote since. LibraryLog.ReadAtOpening says why.
-                byte[] all;
+                // each opening: LibraryLog.ReadAtOpening says why.
                 using (var stream = new FileStream(_libraryLogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 using (var whole = new MemoryStream())
                 {
                     stream.CopyTo(whole);
-                    all = whole.ToArray();
+                    written = whole.ToArray();
                 }
-
-                int before = (int)Math.Min(_libraryLogRead, all.Length);
-                earlier = Encoding.UTF8.GetString(all, 0, before);
-                latest = Encoding.UTF8.GetString(all, before, all.Length - before);
-                _libraryLogRead = all.Length;
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
@@ -749,7 +741,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return;
             }
 
-            LibraryLog.ReadAtOpening(earlier, latest, out LibraryLog? start, out LibraryLog opening);
+            _libraryLogRead = LibraryLog.ReadAtOpening(written, _libraryLogRead, out LibraryLog? start, out LibraryLog opening);
             if (start != null)
             {
                 foreach (LibrarySettingsFile file in start.SettingsFiles)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 
 namespace BannerlordAccess.Audio
 {
@@ -120,6 +121,26 @@ namespace BannerlordAccess.Audio
             LibraryLog whole = Parse((earlier ?? string.Empty) + latest, deviceNames);
             start = whole.SettingsFiles.Count > 0 ? whole : null;
             opening = Parse(latest, deviceNames);
+        }
+
+        /// <summary>
+        /// The same for the library's log file as it stands, with the number of its bytes
+        /// that the openings before this one have read. This is what the sound device's
+        /// adapter calls. It keeps the answer for the next opening, and that is all it
+        /// has to remember of the library's log.
+        /// </summary>
+        /// <returns>How many bytes are read now.</returns>
+        public static long ReadAtOpening(byte[] file, long readBefore, out LibraryLog? start, out LibraryLog opening)
+        {
+            // The library only writes on in a process. Should the file ever be shorter
+            // than what was read, nothing in it counts as new.
+            int before = (int)Math.Max(0, Math.Min(readBefore, file.Length));
+            ReadAtOpening(
+                Encoding.UTF8.GetString(file, 0, before),
+                Encoding.UTF8.GetString(file, before, file.Length - before),
+                out start,
+                out opening);
+            return file.Length;
         }
 
         /// <summary>
