@@ -40,6 +40,12 @@ namespace BannerlordAccess.Tests.Narration
 
             public FakeSelectorItem SelectedItem => ItemList[SelectedIndex];
 
+            // How often one of the game's two arrow methods was called.
+            public int Steps { get; private set; }
+
+            // A step that does not take: the method is called and the choice stays.
+            public bool Stuck { get; set; }
+
             // The game's selector skips choices that cannot be selected, and wraps.
             public void ExecuteSelectNextItem() => Step(+1);
 
@@ -47,6 +53,12 @@ namespace BannerlordAccess.Tests.Narration
 
             private void Step(int direction)
             {
+                Steps++;
+                if (Stuck)
+                {
+                    return;
+                }
+
                 int count = ItemList.Count;
                 for (int i = (SelectedIndex + direction + count) % count; i != SelectedIndex; i = (i + direction + count) % count)
                 {
@@ -255,7 +267,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(fastMode.ValueAsBoolean);
 
             scenario.ComposedDescription = "The Empire stands united.";
-            Assert.Equal("United Empire, 3 of 3. The Empire stands united.", source.AdjustAt!(4, 1));
+            // Left from the first choice goes round to the last, as the game's arrow does.
+            Assert.Equal("United Empire, 3 of 3. The Empire stands united.", source.AdjustAt!(4, -1));
             Assert.Equal(2, scenario.Selector!.SelectedIndex);
             Assert.Equal("None, 1 of 3", source.AdjustAt!(4, 1)!.Split('.')[0]);
 
@@ -293,75 +306,249 @@ namespace BannerlordAccess.Tests.Narration
             scenario.ComposedDescription = "No scenario: the classic Calradia.";
 
             Assert.Equal("The seed shapes the world.", KnownScreens.InspectStartingOption(source.ItemAt!(2)!, _log));
-            Assert.StartsWith("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+            Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
             Assert.Equal("United Empire", KnownScreens.InspectStartingOption(source.ItemAt!(3)!, _log));
             Assert.Same(seed, source.ItemAt!(2));
         }
 
         /// <summary>
-        /// Round 129, from a session's log: Right on the Type row went from the first of
-        /// seven choices to the fifth. Read from the game's code and prefab (v1.5.7): the
-        /// dropdown lists every choice, one that cannot be chosen is greyed there, and the
-        /// pointer on it shows why (SelectorItemVM.CanBeSelected and Hint,
-        /// Standard.DropdownWithHorizontalControl). The arrows step over such a choice, in
-        /// the game and here, so Period names it, in the words of a row that is disabled.
+        /// Round 129, from a session's log and then the owner's ruling. Right on the Type
+        /// row went from the first of seven choices to the fifth. Read from the game's code
+        /// and prefab (v1.5.7): the dropdown lists every choice, one that cannot be chosen
+        /// is greyed there, and the pointer on it shows why (SelectorItemVM.CanBeSelected
+        /// and Hint, Standard.DropdownWithHorizontalControl). The game's arrows step over
+        /// such a choice. Left and Right here stop on it: it is said in the words of a row
+        /// that is disabled, and the game keeps the choice it has.
         /// </summary>
         [Fact]
-        public void PeriodOnASelectorNamesEachChoiceThatCannotBeChosen_WithTheGameOwnReason()
+        public void RightStopsOnAChoiceThatCannotBeChosen_SaysTheGameOwnReason_AndTheGameKeepsItsChoice()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            scenario.Selector!.ItemList[1].Hint = new FakeHint("Win a campaign to unlock this scenario.");
+
+            Assert.Equal("Last Stand, disabled: Win a campaign to unlock this scenario, 2 of 3", source.AdjustAt!(4, 1));
+
+            Assert.Equal(0, scenario.Selector.SelectedIndex);
+            Assert.Equal(0, scenario.Selector.Steps);
+            Assert.Equal("Scenario, selector, None, 1 of 3", source.TextAt(4));
+        }
+
+        /// <summary>The next press goes on to the choice the game's own arrow would have gone to.</summary>
+        [Fact]
+        public void RightFromAClosedChoice_ChoosesTheNextOneThatCanBeChosen()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            scenario.ComposedDescription = "The Empire stands united.";
+            source.AdjustAt!(4, 1);
+
+            Assert.Equal("United Empire, 3 of 3. The Empire stands united.", source.AdjustAt!(4, 1));
+
+            Assert.Equal(2, scenario.Selector!.SelectedIndex);
+            Assert.Equal(1, scenario.Selector.Steps);
+        }
+
+        /// <summary>Back from a closed choice to the chosen one: it is read, and nothing is asked of the game.</summary>
+        [Fact]
+        public void LeftFromAClosedChoice_ReadsTheChosenOneAgain_AndAsksNothingOfTheGame()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            scenario.ComposedDescription = "No scenario: the classic Calradia.";
+            source.AdjustAt!(4, 1);
+
+            Assert.Equal("None, 1 of 3. No scenario: the classic Calradia.", source.AdjustAt!(4, -1));
+
+            Assert.Equal(0, scenario.Selector!.SelectedIndex);
+            Assert.Equal(0, scenario.Selector.Steps);
+        }
+
+        /// <summary>A closed choice without a reason of the game's is plainly disabled.</summary>
+        [Fact]
+        public void AClosedChoiceWithoutAReason_IsPlainlyDisabled()
+        {
+            var (host, _, _, _, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+
+            Assert.Equal("Last Stand, disabled, 2 of 3", source.AdjustAt!(4, 1));
+        }
+
+        /// <summary>
+        /// A row like the Type row of the owner's log: the first choice is chosen and the
+        /// next three are closed. Each press is one choice, and the fourth press chooses
+        /// the fifth, the one the game's own arrow goes to. The way back is the same.
+        /// </summary>
+        [Fact]
+        public void ThreeClosedChoicesInARow_AreEachStoppedOn_BeforeTheNextOpenOneIsChosen()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            FakeSelector type = scenario.Selector!;
+            type.ItemList.Clear();
+            type.ItemList.Add(new FakeSelectorItem("Default"));
+            foreach (string closed in new[] { "King", "Vassal", "Mercenary" })
+            {
+                type.ItemList.Add(new FakeSelectorItem(closed, canBeSelected: false) { Hint = new FakeHint("Play as one first.") });
+            }
+
+            type.ItemList.Add(new FakeSelectorItem("Trader"));
+
+            Assert.Equal("King, disabled: Play as one first, 2 of 5", source.AdjustAt!(4, 1));
+            Assert.Equal("Vassal, disabled: Play as one first, 3 of 5", source.AdjustAt!(4, 1));
+            Assert.Equal("Mercenary, disabled: Play as one first, 4 of 5", source.AdjustAt!(4, 1));
+            Assert.Equal(0, type.SelectedIndex);
+            Assert.Equal("Trader, 5 of 5", source.AdjustAt!(4, 1));
+            Assert.Equal(4, type.SelectedIndex);
+
+            Assert.Equal("Mercenary, disabled: Play as one first, 4 of 5", source.AdjustAt!(4, -1));
+            Assert.Equal("Vassal, disabled: Play as one first, 3 of 5", source.AdjustAt!(4, -1));
+            Assert.Equal("King, disabled: Play as one first, 2 of 5", source.AdjustAt!(4, -1));
+            Assert.Equal(4, type.SelectedIndex);
+            Assert.Equal("Default, 1 of 5", source.AdjustAt!(4, -1));
+            Assert.Equal(0, type.SelectedIndex);
+            Assert.Equal(2, type.Steps);
+        }
+
+        /// <summary>
+        /// Where every other choice is closed, the walk goes round and comes back to the
+        /// chosen one. The game's own arrow is never asked: with nothing to choose it
+        /// would have nothing to stop at.
+        /// </summary>
+        [Fact]
+        public void WhereOnlyTheChosenOneIsOpen_TheWalkGoesRound_AndAsksNothingOfTheGame()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            FakeSelector selector = scenario.Selector!;
+            selector.ItemList.RemoveAt(2);
+
+            Assert.Equal("Last Stand, disabled, 2 of 2", source.AdjustAt!(4, 1));
+            Assert.Equal("None, 1 of 2", source.AdjustAt!(4, 1));
+            Assert.Equal("Last Stand, disabled, 2 of 2", source.AdjustAt!(4, -1));
+
+            Assert.Equal(0, selector.Steps);
+            Assert.Equal(0, selector.SelectedIndex);
+        }
+
+        /// <summary>
+        /// The row itself always reads the game's choice. So the walk through the choices
+        /// starts from that choice again once the cursor has left the row and come back:
+        /// the real coordinator tells the list where the cursor lands.
+        /// </summary>
+        [Fact]
+        public void AfterTheCursorLeftTheRow_TheWalkStartsFromTheChosenOneAgain()
+        {
+            var (coordinator, reader) = StartScreenAndMainMenu();
+            var (host, _, _, scenario, _, _) = Advanced();
+            coordinator.OnMovieLoaded("CampaignStartingOptionsScreen", host);
+            for (int row = 0; row < 5; row++)
+            {
+                coordinator.MoveNext();
+            }
+
+            Assert.StartsWith("Scenario, selector, None, 1 of 3", reader.Announced.Last().Text);
+            coordinator.AdjustCurrent(1);
+            Assert.Equal("Last Stand, disabled, 2 of 3", reader.Announced.Last().Text);
+
+            coordinator.MoveNext();
+            coordinator.MovePrevious();
+            Assert.StartsWith("Scenario, selector, None, 1 of 3", reader.Announced.Last().Text);
+            coordinator.AdjustCurrent(1);
+
+            Assert.Equal("Last Stand, disabled, 2 of 3", reader.Announced.Last().Text);
+            Assert.Equal(0, scenario.Selector!.SelectedIndex);
+        }
+
+        /// <summary>Reading the row again is leaving and coming back: the row says the game's choice, and the walk starts there.</summary>
+        [Fact]
+        public void AfterTheRowWasReadAgain_TheWalkStartsFromTheChosenOneAgain()
+        {
+            var (coordinator, reader) = StartScreenAndMainMenu();
+            var (host, _, _, scenario, _, _) = Advanced();
+            coordinator.OnMovieLoaded("CampaignStartingOptionsScreen", host);
+            for (int row = 0; row < 5; row++)
+            {
+                coordinator.MoveNext();
+            }
+
+            coordinator.AdjustCurrent(1);
+            coordinator.ReadCurrent();
+            Assert.StartsWith("Scenario, selector, None, 1 of 3", reader.Announced.Last().Text);
+            coordinator.AdjustCurrent(1);
+
+            Assert.Equal("Last Stand, disabled, 2 of 3", reader.Announced.Last().Text);
+            Assert.Equal(0, scenario.Selector!.SelectedIndex);
+        }
+
+        /// <summary>
+        /// The game can move its own choice (v1.5.7: StartingOptionVM.UpdateOptionState
+        /// does, when the chosen one closes). The walk belongs to the choice it started
+        /// from, so the next press starts from where the game stands now.
+        /// </summary>
+        [Fact]
+        public void WhenTheGameMovesItsChoiceUnderTheWalk_TheNextPressStartsFromTheGameChoice()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            source.AdjustAt!(4, 1);
+            scenario.Selector!.SelectedIndex = 2;
+
+            Assert.Equal("None, 1 of 3", source.AdjustAt!(4, 1));
+
+            Assert.Equal(0, scenario.Selector.SelectedIndex);
+        }
+
+        /// <summary>
+        /// What is said after the game's own step is what the game then has, read anew. A
+        /// step that did not take is not announced as taken.
+        /// </summary>
+        [Fact]
+        public void WhenTheGameStepDoesNotTake_TheChoiceTheGameStillHasIsRead()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            scenario.Selector!.Stuck = true;
+
+            Assert.Equal("None, 1 of 3", source.AdjustAt!(4, -1));
+
+            Assert.Equal(1, scenario.Selector.Steps);
+        }
+
+        /// <summary>
+        /// Period reads the description and nothing else. That it once listed the closed
+        /// choices was this round's first answer, and the owner chose the stops in its place.
+        /// </summary>
+        [Fact]
+        public void PeriodOnASelector_ReadsItsDescription_AndDoesNotListTheClosedChoices()
         {
             var (host, _, _, scenario, _, _) = Advanced();
             ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
             scenario.ComposedDescription = "No scenario: the classic Calradia.";
             scenario.Selector!.ItemList[1].Hint = new FakeHint("Win a campaign to unlock this scenario.");
-            scenario.Selector.ItemList.Add(new FakeSelectorItem("Invasion", canBeSelected: false));
 
-            Assert.Equal(
-                "No scenario: the classic Calradia. Last Stand, disabled: Win a campaign to unlock this scenario. "
-                + "Invasion, disabled",
-                KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+            Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
         }
 
+        /// <summary>Where the chosen item has no description, the option's own hint is read.</summary>
         [Fact]
-        public void ASelectorWhoseChoicesCanAllBeChosen_ReadsItsDescriptionOnly()
+        public void ASelectorWhoseChoiceHasNoDescription_ReadsTheOptionHint()
         {
             var (host, _, _, scenario, _, _) = Advanced();
             ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
-            scenario.ComposedDescription = "No scenario: the classic Calradia.";
-            scenario.Selector!.ItemList.RemoveAt(1);
+            scenario.DescriptionHint.HintText = "How the world begins.";
 
-            Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+            Assert.Equal("How the world begins.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
         }
 
         /// <summary>Nothing to read is nothing, not an empty line.</summary>
         [Fact]
         public void ASelectorWithNothingToSay_ReadsNothing()
         {
-            var (host, _, _, scenario, _, _) = Advanced();
+            var (host, _, _, _, _, _) = Advanced();
             ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
-            scenario.Selector!.ItemList.RemoveAt(1);
 
             Assert.Null(KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
-        }
-
-        /// <summary>Where the chosen item has no description, the option's own hint is read, as before round 129.</summary>
-        [Fact]
-        public void ASelectorWhoseChoiceHasNoDescription_ReadsTheOptionHint_AndThenWhatCannotBeChosen()
-        {
-            var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
-            scenario.DescriptionHint.HintText = "How the world begins.";
-
-            Assert.Equal("How the world begins. Last Stand, disabled", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
-        }
-
-        /// <summary>A selector without a description of its own still names what cannot be chosen.</summary>
-        [Fact]
-        public void ASelectorWithoutADescription_StillNamesWhatCannotBeChosen()
-        {
-            var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
-
-            Assert.Equal("Last Stand, disabled", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
         }
 
         private const string StartScreenType = "SandBox.ViewModelCollection.CampaignStartingOptions.CampaignStartingOptionsVM";

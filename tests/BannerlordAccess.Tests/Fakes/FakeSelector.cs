@@ -46,7 +46,10 @@ namespace BannerlordAccess.Tests.Fakes
         }
     }
 
-    /// <summary>One choice of a selector: its text.</summary>
+    /// <summary>
+    /// One choice of a selector: its text, and whether it can be chosen. A choice starts
+    /// open, as the game's does (read from the game's code, v1.5.7).
+    /// </summary>
     [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorItemVM")]
     public sealed class FakeSelectorItem
     {
@@ -56,5 +59,7 @@ namespace BannerlordAccess.Tests.Fakes
         }
 
         public string StringItem { get; set; }
+
+        public bool CanBeSelected { get; set; } = true;
     }
 }

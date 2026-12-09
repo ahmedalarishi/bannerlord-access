@@ -267,14 +267,16 @@ option reads its name, its kind and its value, the way the Options screen does: 
 Mode, toggle, off", "Scenario, selector, None, 1 of 6", "Seed, number, 1234567".
 
 - Left and Right: change the focused option. A selector also reads the chosen item's
-  description, for example what a campaign scenario does. They step over a choice that
-  cannot be chosen, as the game's own arrows do: "Type, selector, Default, 1 of 7" can
-  be followed by "Trader, 5 of 7".
+  description, for example what a campaign scenario does. They go one choice at a time,
+  and they also stop on a choice that cannot be chosen, which the game's own arrows
+  step over. After "Type, selector, Default, 1 of 7", Right says "King, disabled:
+  Become the ruler of a kingdom in another playthrough to unlock this start, 2 of 7".
+  Nothing is changed by such a stop: the game keeps the choice it had until Left or
+  Right reaches one that can be chosen, as in "Trader, 5 of 7". The row itself always
+  reads the choice the game has.
 - Space: switch a toggle, or pick a random world seed.
-- Period: the option's description. On a selector it then names each choice that
-  cannot be chosen, with the game's reason where it gives one: "King, disabled: Become
-  the ruler of a kingdom in another playthrough to unlock this start". On a group's
-  name Period reads the game's summary of what that group currently changes.
+- Period: the option's description. On a group's name it reads the game's summary of
+  what that group currently changes.
 - Enter: start the game with your options. Escape: back to choosing a start.
 
 Options that do not apply to your current choices are hidden or read as disabled,
