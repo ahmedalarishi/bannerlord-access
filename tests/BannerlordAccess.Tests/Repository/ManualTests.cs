@@ -93,6 +93,43 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
+        public void What_stands_under_a_heading_ends_at_the_next_heading_of_any_size()
+        {
+            string text = "# Title\n\nOpening.\n\n## One\n\nFirst.\n\n### A part of it\n\nInside.\n\n## Two\n\nSecond.\n";
+
+            string? one = DocumentRules.StretchUnder(text, "One");
+            Assert.NotNull(one);
+            Assert.StartsWith("## One\n", one);
+            Assert.Contains("First.", one);
+            Assert.DoesNotContain("Opening.", one);
+            Assert.DoesNotContain("Inside.", one);
+            Assert.DoesNotContain("Second.", one);
+
+            Assert.Contains("Inside.", DocumentRules.StretchUnder(text, "A part of it"));
+            Assert.Contains("Second.", DocumentRules.StretchUnder(text, "Two"));
+        }
+
+        [Fact]
+        public void A_heading_that_a_document_does_not_have_has_nothing_under_it()
+        {
+            Assert.Null(DocumentRules.StretchUnder("# Title\n\n## One\n\nFirst.\n", "Two"));
+
+            // A heading's words in a paragraph are no heading, and what stands before the
+            // first heading stands under none.
+            Assert.Null(DocumentRules.StretchUnder("Opening.\n\nSee Troubleshooting.\n\n## One\n", "Troubleshooting"));
+            Assert.Null(DocumentRules.StretchUnder("Opening.\n\n## One\n", "the opening"));
+        }
+
+        [Fact]
+        public void A_hash_line_in_a_block_of_code_neither_begins_nor_ends_what_stands_under_a_heading()
+        {
+            string text = "## One\n\nBefore.\n\n```\n# Two\n```\n\nAfter.\n";
+
+            Assert.Contains("After.", DocumentRules.StretchUnder(text, "One"));
+            Assert.Null(DocumentRules.StretchUnder(text, "Two"));
+        }
+
+        [Fact]
         public void Long_lines_are_counted_outside_blocks_of_code()
         {
             string longLine = new string('a', DocumentRules.LineLimit + 1);

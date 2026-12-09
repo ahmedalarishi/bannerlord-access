@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace BannerlordAccess.Tests.Repository
@@ -67,6 +68,9 @@ namespace BannerlordAccess.Tests.Repository
 
         private const string SourceRoot = "src/BannerlordAccess/";
 
+        // What stands before a document's first heading, as a problem names it.
+        private const string Opening = "the opening";
+
         private static readonly Regex Ticked = new Regex(@"`([^`\n]+)`");
         private static readonly Regex MarkdownLink = new Regex(@"\]\(([^)\s#]+)(?:#[^)]*)?\)");
         private static readonly Regex Record = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+\.md$");
@@ -130,9 +134,24 @@ namespace BannerlordAccess.Tests.Repository
         /// </summary>
         public static IReadOnlyList<string> ProblemsOfSections(string name, string text, int limit)
         {
-            var problems = new List<string>();
-            string heading = "the opening";
-            int characters = 0;
+            return Stretches(text)
+                .Where(stretch => stretch.Value.Length > limit)
+                .Select(stretch => $"{name}: \"{stretch.Key}\" runs for {stretch.Value.Length} characters before the next heading, more than {limit}. "
+                    + "Give its parts headings of their own.")
+                .ToList();
+        }
+
+        /// <summary>
+        /// A document cut at its headings: each stretch under the heading it begins with, the
+        /// heading's own line included. What stands before the first heading is "the
+        /// opening". A line in a fenced block of code is never a heading. A line counts with
+        /// its line end.
+        /// </summary>
+        public static IReadOnlyList<KeyValuePair<string, string>> Stretches(string text)
+        {
+            var stretches = new List<KeyValuePair<string, string>>();
+            string heading = Opening;
+            var stretch = new StringBuilder();
             bool fenced = false;
             foreach (string line in (text.Replace("\r\n", "\n") + "\n#").Split('\n'))
             {
@@ -143,20 +162,33 @@ namespace BannerlordAccess.Tests.Repository
 
                 if (!fenced && line.StartsWith("#", StringComparison.Ordinal))
                 {
-                    if (characters > limit)
-                    {
-                        problems.Add($"{name}: \"{heading}\" runs for {characters} characters before the next heading, more than {limit}. "
-                            + "Give its parts headings of their own.");
-                    }
-
+                    stretches.Add(new KeyValuePair<string, string>(heading, stretch.ToString()));
                     heading = line.TrimStart('#').Trim();
-                    characters = 0;
+                    stretch.Clear();
                 }
 
-                characters += line.Length + 1;
+                stretch.Append(line).Append('\n');
             }
 
-            return problems;
+            return stretches;
+        }
+
+        /// <summary>
+        /// What stands under one heading of a document, the heading's own line first, up to
+        /// the next heading of any level. Null where the document has no such heading.
+        /// </summary>
+        public static string? StretchUnder(string text, string heading)
+        {
+            foreach (KeyValuePair<string, string> stretch in Stretches(text))
+            {
+                // What stands before the first heading begins with no heading's line.
+                if (stretch.Key == heading && stretch.Value.StartsWith("#", StringComparison.Ordinal))
+                {
+                    return stretch.Value;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>How many lines of a text are longer than the line limit, outside blocks of code.</summary>
