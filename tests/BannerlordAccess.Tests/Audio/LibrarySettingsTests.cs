@@ -305,14 +305,17 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal("Stereo rendering on <sound device>", log.Rendering);
         }
 
-        [Fact]
-        public void A_device_without_a_name_changes_nothing()
+        /// <summary>A name of blanks alone is no name: taken out, it would take every such blank out of the library's words.</summary>
+        [Theory]
+        [InlineData("")]
+        [InlineData("  ")]
+        public void A_device_without_a_name_changes_nothing(string name)
         {
             LibraryLog log = LibraryLog.Parse(
-                "[ALSOFT] (II) Got device \"\", \"{11111111-2222-3333-4444-555555555555}\", \"{0.0.0.00000000}.{11111111-2222-3333-4444-555555555555}\"\n"
-                + "[ALSOFT] (WW) Something broke\n");
+                "[ALSOFT] (II) Got device \"" + name + "\", \"{11111111-2222-3333-4444-555555555555}\", \"{0.0.0.00000000}.{11111111-2222-3333-4444-555555555555}\"\n"
+                + "[ALSOFT] (WW) Something  broke\n");
 
-            Assert.Equal(new[] { "Something broke" }, log.Problems);
+            Assert.Equal(new[] { "Something  broke" }, log.Problems);
         }
 
         [Theory]

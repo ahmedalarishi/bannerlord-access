@@ -115,6 +115,53 @@ namespace BannerlordAccess.Tests.Audio
                 && entry.Message.Contains(LibrarySettings.FileName));
         }
 
+        /// <summary>
+        /// An opening reads on in the library's log from where the one before it stopped,
+        /// and the device's adapter is what remembers the place. The library draws no
+        /// warning here, so one is planted in what has been read: the first line of its
+        /// log, an information, is marked as a warning where it stands. An opening that
+        /// began at the file's start again would say it.
+        /// </summary>
+        [Fact]
+        public void An_opening_does_not_read_again_what_an_earlier_one_has_read()
+        {
+            Open(RenderLayout.Stereo, new FakeLogSink());
+            MarkTheLibrarysFirstLineAsAWarning();
+            var sink = new FakeLogSink();
+
+            AudioDeviceReport later = Open(RenderLayout.Stereo, sink);
+
+            Assert.NotEmpty(TheLibrarysWholeLog().Problems);
+            Assert.False(
+                sink.Entries.Any(entry => entry.Message.StartsWith("The sound library says:", StringComparison.Ordinal)),
+                "A later opening said a warning that stands in what an earlier opening had read.");
+            Assert.False(
+                later.Notes.Any(note => note.Contains("from the sound library")),
+                "A later opening counted a warning that stands in what an earlier opening had read.");
+        }
+
+        /// <summary>
+        /// Two letters of the library's log are written over where they stand, through a
+        /// handle of the test's own. The library writes on at its own place in the file,
+        /// behind them.
+        /// </summary>
+        private static void MarkTheLibrarysFirstLineAsAWarning()
+        {
+            string path = Path.Combine(AppContext.BaseDirectory, LibrarySettings.LogFileName);
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete))
+            {
+                var first = new byte[64];
+                int read = stream.Read(first, 0, first.Length);
+                string begins = Encoding.ASCII.GetString(first, 0, read);
+                int level = begins.IndexOf("] (", StringComparison.Ordinal) + 3;
+                string marked = level >= 3 && level + 2 <= begins.Length ? begins.Substring(level, 2) : string.Empty;
+                Assert.True(marked == "II" || marked == "WW", "The first line of the library's log does not begin as its lines do.");
+
+                stream.Position = level;
+                stream.Write(Encoding.ASCII.GetBytes("WW"), 0, 2);
+            }
+        }
+
         [Fact]
         public void What_the_library_read_is_written_into_the_mods_log()
         {

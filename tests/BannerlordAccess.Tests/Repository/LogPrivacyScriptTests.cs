@@ -119,7 +119,7 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>
         /// The check start runs the script over the log of the session it started, hands it
         /// the sound library's own log in the game's folder, and does not pass while the
-        /// script finds something.
+        /// script finds something. It then prints no line of the log either.
         /// </summary>
         [Fact]
         public void The_check_start_runs_the_script_and_does_not_pass_while_it_finds_something()
@@ -130,6 +130,19 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Contains("& (Join-Path $PSScriptRoot \"log-privacy.ps1\") -Log $log -LibraryLog $libraryLog", script);
             Assert.Contains("$private = $LASTEXITCODE", script);
             Assert.Contains("if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly ", script);
+
+            // With a finding, no line of the log is printed: one of them holds the thing.
+            Assert.Contains(
+                "    if ($private -ne 0) {\n"
+                + "        Write-Host \"  No line of the log is printed here: one of them holds something private.\"\n"
+                + "    }\n"
+                + "    else {\n"
+                + "        $bad | Select-Object -First 10 | ForEach-Object { Write-Host (\"  \" + $_) }\n"
+                + "        foreach ($pattern in $Show) {\n"
+                + "            $lines | Where-Object { $_ -match $pattern } | Select-Object -First 10 | ForEach-Object { Write-Host (\"  \" + $_) }\n"
+                + "        }\n"
+                + "    }\n",
+                script);
         }
 
         /// <summary>Two lists of devices as the library writes them, one for each of its ways of sound that has a number in braces.</summary>

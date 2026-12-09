@@ -142,6 +142,48 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(@"in '<Documents>'", folders.Shorten(@"in '\\school\homes\someone\Documents'"));
         }
 
+        /// <summary>
+        /// A folder on a network begins with slashes, so a slash is what the search looks
+        /// for, and of either kind: an address of a file writes such a folder with forward
+        /// ones.
+        /// </summary>
+        [Theory]
+        [InlineData("//school/homes/someone/Documents/Game/a.log", "<Documents>/Game/a.log")]
+        [InlineData("file://school/homes/someone/Documents/Game/a.log", "file:<Documents>/Game/a.log")]
+        public void A_folder_on_a_network_is_found_with_forward_slashes_too(string text, string written)
+        {
+            PrivateFolders folders = PrivateFolders.Of((PrivateFolders.Documents, @"\\school\homes\someone\Documents"));
+
+            Assert.Equal(written, folders.Shorten(text));
+        }
+
+        /// <summary>
+        /// One folder's last letter can be another's drive. What was written short is not
+        /// looked through again: a second folder that would begin inside it is left as it
+        /// stands, and the line comes out whole. Without that the line would be lost.
+        /// </summary>
+        [Fact]
+        public void A_folder_that_would_begin_inside_one_that_was_written_short_is_left_as_it_stands()
+        {
+            PrivateFolders folders = PrivateFolders.Of(("<One>", User), ("<Two>", @"E:\Data"));
+
+            Assert.Equal(@"<One>:\Data\x and <Two>\y", folders.Shorten(@"C:\Users\SomeonE:\Data\x and E:\Data\y"));
+        }
+
+        /// <summary>
+        /// Windows names a folder with its drive or its place on a network. A name of
+        /// letters alone has neither, and it must not stop the log from opening: it is
+        /// looked for by its first letter.
+        /// </summary>
+        [Fact]
+        public void A_folder_that_is_named_by_letters_alone_is_looked_for_by_its_first_letter()
+        {
+            PrivateFolders folders = PrivateFolders.Of(("<Games>", "Games"));
+
+            Assert.Empty(folders.Unknown);
+            Assert.Equal(@"<Games>\x and <Games>/y", folders.Shorten(@"Games\x and games/y"));
+        }
+
         [Theory]
         [InlineData(null)]
         [InlineData("")]
