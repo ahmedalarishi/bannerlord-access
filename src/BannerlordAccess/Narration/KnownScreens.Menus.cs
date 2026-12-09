@@ -90,7 +90,7 @@ namespace BannerlordAccess.Narration
                 string text = Text(viewModel, titleProperty);
                 if (ReflectionAccess.ReadProperty<bool>(viewModel, selectedProperty, log))
                 {
-                    text += ", selected";
+                    text += ", " + RowWords.Selected();
                 }
 
                 var description = new List<string>();
@@ -112,7 +112,7 @@ namespace BannerlordAccess.Narration
                 string chosen = Text(ReflectionAccess.ReadProperty<object>(selector, "SelectedItem", log), "StringItem");
                 int index = ReflectionAccess.ReadProperty<int>(selector, "SelectedIndex", log);
                 int count = ReflectionAccess.ReadList(selector, "ItemList", log).Count;
-                return count > 0 ? $"{chosen}, {index + 1} of {count}" : chosen;
+                return count > 0 ? $"{chosen}, {RowWords.Position(index + 1, count)}" : chosen;
             }
 
             string OptionText(object option)

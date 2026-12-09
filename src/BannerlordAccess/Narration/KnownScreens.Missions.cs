@@ -229,7 +229,7 @@ namespace BannerlordAccess.Narration
                     object target = each;
                     rows.Add(new PanelRow(
                         () => $"To formation {Number(target)}: {Contents(target)}"
-                            + (ReflectionAccess.ReadProperty<bool>(target, "IsSelected", log) ? ", selected" : string.Empty),
+                            + (ReflectionAccess.ReadProperty<bool>(target, "IsSelected", log) ? ", " + RowWords.Selected() : string.Empty),
                         disabled: () => !ReflectionAccess.ReadProperty<bool>(target, "IsSelectable", log),
                         disabledReason: () => "the troops come from it",
                         activateForResult: () =>
@@ -673,7 +673,7 @@ namespace BannerlordAccess.Narration
                         bool selected = ReflectionAccess.ReadProperty<bool>(hero, "IsSelected", log);
                         if (selected)
                         {
-                            text += ", selected";
+                            text += ", " + RowWords.Selected();
                         }
 
                         // Disabled rows carry the game's reason instead of a hint.

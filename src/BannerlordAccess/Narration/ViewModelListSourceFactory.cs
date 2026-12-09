@@ -102,7 +102,7 @@ namespace BannerlordAccess.Narration
                     if (descriptor.ItemSelectedProperty != null
                         && ReflectionAccess.ReadProperty<bool>(item, descriptor.ItemSelectedProperty, log))
                     {
-                        composed += ", selected";
+                        composed += ", " + RowWords.Selected();
                     }
 
                     if (descriptor.ItemFlagSuffixes != null)
