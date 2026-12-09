@@ -27,6 +27,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 ## Defaults and additions that were not asked for
 
 - **Q13.** The mod's Enter acts when the key comes up, on every screen. It was changed to stop the event log from opening by itself. [96]
+- **Q62.** The setup program keeps a small log beside itself. Since round 127 it follows the rule of the mod's log: a path into one of the user's own folders is written by its short name. The owner's word was about the mod's log, so this was not asked for. Keep it, or write that log as before? [127]
 
 ## Keys
 
