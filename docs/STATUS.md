@@ -4,21 +4,19 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 127 is done and pushed. Its record is `docs/history/0113-0199/round-0127-no-account-and-no-device-in-the-log.md`.
-- The mod's log names no Windows account and no sound device, by the owner's word. That answers question Q60.
-- A path into one of the user's own folders is written by a short name, in every line: `%USERPROFILE%` for the user's folder, `%APPDATA%` for the roaming app data folder, `<Documents>` for Documents. The last two are the assistant's choice within the owner's word: a Documents folder that a cloud service keeps can carry an employer's or a school's name.
-- The line on the sound output names no device. Where the sound library's words named one, `<sound device>` stands.
-- New: the log's first line says when the session before could not be kept.
-- The setup program's own log follows the same rule. That was not asked for. It is the choice that is easiest to undo, and it is put to the owner.
-- A check start now fails on a log that names a folder of the user's own or a sound device. `tools/log-privacy.ps1` looks, from outside the mod, and prints line numbers and kinds only.
-- Verified on the development machine, by four check starts. The real build with the sound check: no warning, the settings file in the roaming folder written with `%APPDATA%`, nothing private found. With a fault planted, every line going into the file as it came: the check start named the one line, printed none of the log, and failed. Then the real build twice more, with no warning and nothing private.
-- The tests came first: 3566 pass. Each new rule was then broken on purpose in a scratch clone. Of 82 breaks 76 were caught at once. Five were not: each got a test, and a second pass of seven breaks was caught whole.
-- Measured: the shortening costs a short line 0.05 microseconds, and an exception's text of 2,076 characters 3.7, on the Release build.
+- Round 128 is done and pushed. Its record is `docs/history/0113-0199/round-0128-the-manual-names-the-library-log.md`.
+- It carried out the owner's two answers to the questions that closed round 127. The mod's code did not change.
+- The manual's Troubleshooting names the sound library's own log as a file that is not meant to be sent. The file stays as it is: it lies in the mod's folder inside the game's folder, names every sound device, and holds a path with the Windows account's name.
+- The setup program's log keeps the rule of the mod's log, now by the owner's word.
+- New: a test holds what Troubleshooting says of the logs to the names the code gives them. A name that changes in the code fails there, and so does a sentence that is dropped from the manual.
+- The tests came first: 3579 pass. Each new rule was then broken on purpose in a scratch clone: 19 breaks, all caught.
+- From round 127, by the owner's word: the mod's log names no Windows account and no sound device. A path into one of the user's own folders is written by a short name: `%USERPROFILE%`, `%APPDATA%`, `<Documents>`. Where the sound library's words named a device, `<sound device>` stands. The log's first line says when the session before could not be kept.
+- A check start fails on a log that names a folder of the user's own or a sound device. `tools/log-privacy.ps1` looks, from outside the mod, and prints line numbers and kinds only.
 - What the rule does not reach, and the manual says so: the folder the game is installed in, where a player chose one with a name in it, and the names in the player's game, which the mod speaks.
-- A privacy matter, told and not yet acted on: the sound library keeps a log of its own in the game's folder. It names every sound device, and it holds a full path into the roaming app data folder. Nothing sends it anywhere. It is question Q61.
-- The privacy scan before the push named eight made-up values in the round's tests. They are false alarms and stand in the list of accepted findings, each with its reason.
+- Not verified in a player's session yet: any of round 127's changes to the log. The owner's next session writes the first log under Documents.
+- On the backlog since round 127: asked directly, the sound library offers a function that by its name hands its log lines to a program. What it does was not read. If it holds, the library need not write its own log at all.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
-- In the game's folder that the owner tests with: the build made from the commit 15e65bc. The commits after that one change documents, one test file and the list of accepted findings; the mod's code is as that build has it. It passed the check start. Its log's second line names it. The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
+- In the game's folder that the owner tests with: the build made from the commit 15e65bc. The commits after that one change documents, tests and the list of accepted findings; the mod's code is as that build has it. It passed the check start. Its log's second line names it. The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
 - The log of the owner's last session still lies in the old place, the local app data folder. Nothing writes there any more.
 
 ## What can be tested now
@@ -42,11 +40,10 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, w
 ## Next
 
 1. The owner's next session writes the first log of a player's under Documents. It is read there and looked through by the script. Then the log in the old place is deleted: the owner's word for that is given.
-2. Question Q61, the sound library's own log, and the owner's word on the setup program's log.
-3. Charcoal decides the rest of the smithy's field tests, and with them its wording and the length of its lines.
-4. A second look at the three sounds for people, when the owner wants it: they are a good start and not final.
-5. The log's "Way to" lines decide whether the path keeps the body's width from walls and fences.
-6. Of the plan, steps 5 to 8 are left: the two pieces of research, the mission behavior, the wiring, the screen builders. `docs/PLAN-2026-12.md` has their state.
+2. Charcoal decides the rest of the smithy's field tests, and with them its wording and the length of its lines.
+3. A second look at the three sounds for people, when the owner wants it: they are a good start and not final.
+4. The log's "Way to" lines decide whether the path keeps the body's width from walls and fences.
+5. Of the plan, steps 5 to 8 are left: the two pieces of research, the mission behavior, the wiring, the screen builders. `docs/PLAN-2026-12.md` has their state.
 
 ## What awaits the owner's word
 
