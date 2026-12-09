@@ -22,7 +22,7 @@ paths:
 - A public test method cannot take a type that is not public: write a theory's cases as words or numbers.
 - No blocking wait on a task: the analyzer refuses it. Use a plain thread with a time limit.
 - A test that times something by the clock joins the collection that runs alone, after the others (`tests/BannerlordAccess.Tests/Audio/TimedAloneCollection.cs`). Beside the other classes, the clock also counts the wait for the processor. A guard holds it.
-- A made-up path in a test names what the privacy scan knows to be nobody's: `Someone` as the account under `Users`, and `Folder`, `Path` or `Example` as the first folder on a drive. `tools/PrivacyScan/Core/RuleCatalog.cs` has both lists. Any other made-up name is a finding at the push, and then an entry in `tools/privacy-allow.txt` for good.
+- A made-up path in a test names what the privacy scan knows to be nobody's: `Someone` as the account under `Users`, `Folder`, `Path` or `Example` as the first folder on a drive, and `server` as the host of a network share. `tools/PrivacyScan/Core/RuleCatalog.cs` has the lists. Any other made-up name is a finding at the push, and then an entry in `tools/privacy-allow.txt` for good.
 
 ## The guards over the repository
 
