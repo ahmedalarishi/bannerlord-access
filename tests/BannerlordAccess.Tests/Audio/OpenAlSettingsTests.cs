@@ -95,6 +95,26 @@ namespace BannerlordAccess.Tests.Audio
             Assert.DoesNotContain(sink.Entries, entry => entry.Level == LogLevel.Warning || entry.Level == LogLevel.Error);
         }
 
+        /// <summary>
+        /// The library names its settings files once in a process, and the mod reads the
+        /// library's log anew at each opening. What an opening knows of the start, it knows
+        /// from the lines that the openings before it have read, and so it is with the
+        /// names of the sound devices (round 127). The second opening here is never the
+        /// first of the process.
+        /// </summary>
+        [Fact]
+        public void A_second_opening_knows_what_the_library_read_at_its_start()
+        {
+            Open(RenderLayout.Binaural, new FakeLogSink());
+            var sink = new FakeLogSink();
+
+            AudioDeviceReport second = Open(RenderLayout.Binaural, sink);
+
+            Assert.Empty(second.Warnings);
+            Assert.Contains(sink.Entries, entry => entry.Message.StartsWith("Sound library settings:", StringComparison.Ordinal)
+                && entry.Message.Contains(LibrarySettings.FileName));
+        }
+
         [Fact]
         public void What_the_library_read_is_written_into_the_mods_log()
         {

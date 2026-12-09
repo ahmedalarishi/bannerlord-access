@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Audio;
 using Xunit;
@@ -101,6 +102,167 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal("1st order + Full HRTF rendering enabled, using \"Built-In HRTF\"", log.Rendering);
             Assert.True(log.RendersFullBinaural);
             Assert.Equal(new[] { "Error generated on device 0x18aa21dcdf0, code 0xa001", "Something broke" }, log.Problems);
+        }
+
+        /// <summary>
+        /// The lines in which the library lists the machine's sound devices, as its Windows
+        /// way of sound writes them: the name, and two numbers of the system's own.
+        /// </summary>
+        private const string Devices =
+            "[ALSOFT] (II) Got device \"Planted Headset (Somebody's Buds)\", \"{11111111-2222-3333-4444-555555555555}\", \"{0.0.0.00000000}.{11111111-2222-3333-4444-555555555555}\"\n"
+            + "[ALSOFT] (II) Got device \"Speakers (Planted Audio)\", \"{66666666-2222-3333-4444-555555555555}\", \"{0.0.0.00000000}.{66666666-2222-3333-4444-555555555555}\"\n"
+            + "[ALSOFT] (II) Created device 0x18aa21dcdf0, \"OpenAL Soft on Planted Headset (Somebody's Buds)\"\n";
+
+        /// <summary>
+        /// The mod writes the library's warnings into its own log word for word, and the
+        /// library names a device in several of them (read from the library's own file,
+        /// round 127). A headset's name can hold a person's.
+        /// </summary>
+        [Fact]
+        public void What_the_library_says_went_wrong_names_no_sound_device()
+        {
+            LibraryLog log = LibraryLog.Parse(
+                Devices
+                + "[ALSOFT] (WW) Failed to open device \"Planted Headset (Somebody's Buds)\": 0x88890008\n"
+                + "[ALSOFT] (EE) Device \"Speakers (Planted Audio)\" not found\n"
+                + "[ALSOFT] (EE) Failed to reopen playback device: OpenAL Soft on Planted Headset (Somebody's Buds)\n");
+
+            Assert.Equal(
+                new[]
+                {
+                    "Failed to open device \"<sound device>\": 0x88890008",
+                    "Device \"<sound device>\" not found",
+                    "Failed to reopen playback device: <sound device>",
+                },
+                log.Problems);
+        }
+
+        /// <summary>Each is a line of the library's own, with its place for a device's name; the first three are its three ways of sound on Windows.</summary>
+        [Theory]
+        [InlineData("Got device \"Planted Headset\", \"{11111111-2222-3333-4444-555555555555}\", \"{0.0.0.00000000}.{11111111-2222-3333-4444-555555555555}\"")]
+        [InlineData("Got device \"Planted Headset\", GUID \"{11111111-2222-3333-4444-555555555555}\"")]
+        [InlineData("Got device \"Planted Headset\", ID 0")]
+        [InlineData("Removing device \"Planted Headset\", \"{11111111-2222-3333-4444-555555555555}\", \"{0.0.0.00000000}.{11111111-2222-3333-4444-555555555555}\"")]
+        [InlineData("Opening playback device \"Planted Headset\"")]
+        [InlineData("Opening capture device \"Planted Headset\"")]
+        [InlineData("Created device 0x18aa21dcdf0, \"Planted Headset\"")]
+        [InlineData("Created capture device 0x18aa21dcdf0, \"Planted Headset\"")]
+        [InlineData("Reopened device 0x18aa21dcdf0, \"Planted Headset\"")]
+        [InlineData("Got device: Planted Headset = system:playback_")]
+        [InlineData("Got custom device: Planted Headset = system:playback_")]
+        [InlineData("Customized device name: Planted Headset = system:playback_")]
+        public void A_sound_device_is_known_from_every_line_in_which_the_library_names_one(string line)
+        {
+            LibraryLog log = LibraryLog.Parse("[ALSOFT] (II) " + line + "\n[ALSOFT] (EE) Device \"Planted Headset\" not found\n");
+
+            Assert.Equal(new[] { "Device \"<sound device>\" not found" }, log.Problems);
+        }
+
+        [Fact]
+        public void A_name_with_a_quotation_mark_and_a_comma_in_it_is_taken_whole()
+        {
+            LibraryLog log = LibraryLog.Parse(
+                "[ALSOFT] (II) Got device \"Dana \"The Ear\", Buds\", \"{11111111-2222-3333-4444-555555555555}\", \"{0.0.0.00000000}.{11111111-2222-3333-4444-555555555555}\"\n"
+                + "[ALSOFT] (WW) Failed to open device \"Dana \"The Ear\", Buds\": 0x88890008\n");
+
+            Assert.Equal(new[] { "Failed to open device \"<sound device>\": 0x88890008" }, log.Problems);
+        }
+
+        /// <summary>A line that ends with the name has no part of its own after it: what looks like one belongs to the name.</summary>
+        [Theory]
+        [InlineData("Opening playback device \"Dana \"The Ear\", \"Buds\"\"")]
+        [InlineData("Opening capture device \"Dana \"The Ear\", \"Buds\"\"")]
+        [InlineData("Created device 0x18aa21dcdf0, \"Dana \"The Ear\", \"Buds\"\"")]
+        public void A_name_with_marks_and_commas_in_it_is_taken_whole_where_the_line_ends_with_it(string line)
+        {
+            LibraryLog log = LibraryLog.Parse(
+                "[ALSOFT] (II) " + line + "\n[ALSOFT] (WW) Failed to open device \"Dana \"The Ear\", \"Buds\"\": 0x88890008\n");
+
+            Assert.Equal(new[] { "Failed to open device \"<sound device>\": 0x88890008" }, log.Problems);
+        }
+
+        /// <summary>
+        /// The library lists the sound devices when the first device opens. A warning at a
+        /// later opening can name one of them, and that opening's own lines do not list it.
+        /// </summary>
+        [Fact]
+        public void A_device_that_an_earlier_opening_listed_is_taken_out_of_what_a_later_one_says()
+        {
+            LibraryLog.ReadAtOpening(
+                Start + Devices,
+                "[ALSOFT] (WW) Device \"Speakers (Planted Audio)\" not found\n",
+                out _,
+                out LibraryLog opening);
+
+            Assert.Equal(new[] { "Device \"<sound device>\" not found" }, opening.Problems);
+        }
+
+        /// <summary>The library names its settings files once in a process, when it starts.</summary>
+        [Fact]
+        public void A_later_opening_still_knows_the_settings_files_of_the_librarys_start()
+        {
+            LibraryLog.ReadAtOpening(Start, FullBinaural, out LibraryLog? start, out LibraryLog opening);
+
+            Assert.Equal(3, start!.SettingsFiles.Count);
+            Assert.Empty(opening.SettingsFiles);
+            Assert.True(opening.RendersFullBinaural);
+        }
+
+        [Fact]
+        public void What_went_wrong_at_an_earlier_opening_is_not_said_again_at_a_later_one()
+        {
+            LibraryLog.ReadAtOpening(Start, "[ALSOFT] (WW) Something new\n", out _, out LibraryLog opening);
+
+            Assert.Equal(new[] { "Something new" }, opening.Problems);
+        }
+
+        [Fact]
+        public void The_first_opening_finds_the_start_in_its_own_lines()
+        {
+            LibraryLog.ReadAtOpening("", Start, out LibraryLog? start, out LibraryLog opening);
+
+            Assert.Equal(3, start!.SettingsFiles.Count);
+            Assert.Equal(2, opening.Problems.Count);
+        }
+
+        [Fact]
+        public void A_log_that_never_named_a_settings_file_has_no_start()
+        {
+            LibraryLog.ReadAtOpening(FullBinaural, FullBinaural, out LibraryLog? start, out _);
+
+            Assert.Null(start);
+        }
+
+        [Fact]
+        public void A_warning_that_stands_before_the_line_that_names_the_device_loses_the_name_too()
+        {
+            LibraryLog log = LibraryLog.Parse("[ALSOFT] (WW) Device \"Speakers (Planted Audio)\" not found\n" + Devices);
+
+            Assert.Equal(new[] { "Device \"<sound device>\" not found" }, log.Problems);
+        }
+
+        /// <summary>A settings file elsewhere on the machine is the player's own, and the mod writes what it sets into its log.</summary>
+        [Fact]
+        public void What_a_settings_file_sets_and_the_rendering_name_no_sound_device_either()
+        {
+            LibraryLog log = LibraryLog.Parse(
+                Devices
+                + "[ALSOFT] (II) Loading config roaming\\alsoft.ini...\n"
+                + "[ALSOFT] (II)  setting 'device' = 'Speakers (Planted Audio)'\n"
+                + "[ALSOFT] (II) Stereo rendering on Speakers (Planted Audio)\n");
+
+            Assert.Equal("<sound device>", Assert.Single(Assert.Single(log.SettingsFiles).Settings).Value);
+            Assert.Equal("Stereo rendering on <sound device>", log.Rendering);
+        }
+
+        [Fact]
+        public void A_device_without_a_name_changes_nothing()
+        {
+            LibraryLog log = LibraryLog.Parse(
+                "[ALSOFT] (II) Got device \"\", \"{11111111-2222-3333-4444-555555555555}\", \"{0.0.0.00000000}.{11111111-2222-3333-4444-555555555555}\"\n"
+                + "[ALSOFT] (WW) Something broke\n");
+
+            Assert.Equal(new[] { "Something broke" }, log.Problems);
         }
 
         [Theory]

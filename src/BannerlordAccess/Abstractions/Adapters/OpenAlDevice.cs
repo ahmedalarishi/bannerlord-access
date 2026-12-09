@@ -70,7 +70,6 @@ namespace BannerlordAccess.Abstractions.Adapters
         private static bool _libraryPrepared;
         private static string? _libraryLogPath;
         private static long _libraryLogRead;
-        private static LibraryLog? _libraryStart;
 
         private readonly string _nativeDirectory;
         private readonly string _stateDirectory;
@@ -709,14 +708,16 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// What the library wrote into its own log since the last device opened: which
-        /// settings files it read and what they set, which rendering it ended up with, and
-        /// its own warnings. The mod does not assume its settings held; it reads what the
-        /// library did. Both locks are held.
+        /// What the library wrote into its own log: which settings files it read and what
+        /// they set, which rendering this device ended up with, and the library's warnings
+        /// since the last device opened. The mod does not assume its settings held; it reads
+        /// what the library did. No word that it takes from there names a sound device
+        /// (round 127): <see cref="LibraryLog"/> says why and how. Both locks are held.
         /// </summary>
         private void ReadBackFromTheLibrarysLog(List<string> notes, List<string> warnings)
         {
-            string text;
+            string earlier;
+            string latest;
             try
             {
                 if (_libraryLogPath == null)
@@ -725,17 +726,21 @@ namespace BannerlordAccess.Abstractions.Adapters
                     return;
                 }
 
-                // The library keeps the file open and writes on.
+                // The library keeps the file open and writes on. The file is read whole at
+                // each opening, in two parts: what the openings before this one have read,
+                // and what the library wrote since. LibraryLog.ReadAtOpening says why.
+                byte[] all;
                 using (var stream = new FileStream(_libraryLogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                using (var whole = new MemoryStream())
                 {
-                    stream.Seek(Math.Min(_libraryLogRead, stream.Length), SeekOrigin.Begin);
-                    using (var reader = new StreamReader(stream, Encoding.UTF8))
-                    {
-                        text = reader.ReadToEnd();
-                    }
-
-                    _libraryLogRead += Encoding.UTF8.GetByteCount(text);
+                    stream.CopyTo(whole);
+                    all = whole.ToArray();
                 }
+
+                int before = (int)Math.Min(_libraryLogRead, all.Length);
+                earlier = Encoding.UTF8.GetString(all, 0, before);
+                latest = Encoding.UTF8.GetString(all, before, all.Length - before);
+                _libraryLogRead = all.Length;
             }
             catch (Exception exception) when (exception is IOException || exception is UnauthorizedAccessException)
             {
@@ -744,16 +749,10 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return;
             }
 
-            LibraryLog opening = LibraryLog.Parse(text);
-            if (_libraryStart == null && opening.SettingsFiles.Count > 0)
+            LibraryLog.ReadAtOpening(earlier, latest, out LibraryLog? start, out LibraryLog opening);
+            if (start != null)
             {
-                // The library reads its settings once, when it starts in this process.
-                _libraryStart = opening;
-            }
-
-            if (_libraryStart != null)
-            {
-                foreach (LibrarySettingsFile file in _libraryStart.SettingsFiles)
+                foreach (LibrarySettingsFile file in start.SettingsFiles)
                 {
                     _log.Info("Sound library settings: " + file.Path + (file.Settings.Count == 0
                         ? " (not there, or it sets nothing)"
@@ -766,7 +765,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 _log.Warn("The sound library says: " + problem);
             }
 
-            LibraryVerdict verdict = LibraryLog.Judge(_libraryStart, opening, fullBinauralAsked: AsksBinaural);
+            LibraryVerdict verdict = LibraryLog.Judge(start, opening, fullBinauralAsked: AsksBinaural);
             notes.AddRange(verdict.Notes);
             warnings.AddRange(verdict.Warnings);
         }

@@ -38,11 +38,41 @@ namespace BannerlordAccess.Audio
     /// reads it, each setting the file makes, and the rendering it ends up with. That is
     /// the read-back the plan asks for: the mod does not assume its settings held, it reads
     /// what the library did.
+    ///
+    /// No word that leaves this class names a sound device (round 127, the owner's word).
+    /// The library lists every sound device of the machine by name in its log, and it names
+    /// a device in several of its warnings. The mod writes those warnings into its own log,
+    /// which a player may send, and a headset's name can hold a person's. So the names are
+    /// gathered from the lines that list them, and taken out of every word that is kept.
+    /// The library's own log stays as the library wrote it.
     /// </summary>
     internal sealed class LibraryLog
     {
+        /// <summary>What stands in the library's words where it named a sound device.</summary>
+        public const string SoundDevice = "<sound device>";
+
         private const string LoadingFile = "Loading config ";
         private const string Setting = " setting '";
+
+        /// <summary>
+        /// How the lines begin in which the library names a device first, in quotation
+        /// marks, with numbers of the system's own after it. These and the three kinds
+        /// below are read from the texts in the library's own file, v1.25.2.
+        /// </summary>
+        private static readonly string[] NamesADeviceFirst = { "Got device \"", "Removing device \"" };
+
+        /// <summary>How the lines begin that end with the device's name, in quotation marks.</summary>
+        private static readonly string[] NamesADeviceAlone = { "Opening playback device \"", "Opening capture device \"" };
+
+        /// <summary>How the lines begin in which the device's name comes last, after a number of the library's own.</summary>
+        private static readonly string[] NamesADeviceLast = { "Created device ", "Created capture device ", "Reopened device " };
+
+        /// <summary>
+        /// How the lines begin in which the name stands without marks, before an equals
+        /// sign and what the name stands for. They are the lines of a way of sound that
+        /// is used on Windows only where a player has set it up.
+        /// </summary>
+        private static readonly string[] NamesADeviceBeforeAnEqualsSign = { "Got device: ", "Got custom device: ", "Customized device name: " };
 
         private LibraryLog()
         {
@@ -67,19 +97,78 @@ namespace BannerlordAccess.Audio
         /// </summary>
         public static LibraryLog Parse(string text)
         {
-            var log = new LibraryLog();
-            LibrarySettingsFile? file = null;
+            return Parse(text, null);
+        }
+
+        /// <summary>
+        /// The library's log of this process as it stands when a device has opened.
+        /// <paramref name="earlier"/> is what the openings before this one have read, and
+        /// <paramref name="latest"/> what the library wrote since.
+        ///
+        /// Two things come from the whole log. The start: the library names its settings
+        /// files once in a process, so only the first opening has them in its own lines.
+        /// And the names of the sound devices: the library lists them when the first
+        /// device opens, and a warning at a later opening can name one. Both hang on the
+        /// one text that is handed in, so the one cannot be right and the other forgotten.
+        /// What went wrong and how the device renders come from the latest part alone.
+        /// </summary>
+        /// <param name="start">The log with the settings files in it, or null when the library named none.</param>
+        /// <param name="opening">The latest part.</param>
+        public static void ReadAtOpening(string earlier, string latest, out LibraryLog? start, out LibraryLog opening)
+        {
+            var deviceNames = new HashSet<string>(StringComparer.Ordinal);
+            LibraryLog whole = Parse((earlier ?? string.Empty) + latest, deviceNames);
+            start = whole.SettingsFiles.Count > 0 ? whole : null;
+            opening = Parse(latest, deviceNames);
+        }
+
+        /// <summary>
+        /// Reads a stretch of the log. <paramref name="deviceNames"/> holds the sound
+        /// devices that are known already, and takes those that this stretch names.
+        /// </summary>
+        private static LibraryLog Parse(string text, ICollection<string>? deviceNames)
+        {
+            var lines = new List<KeyValuePair<string, string>>();
             foreach (string raw in (text ?? string.Empty).Split('\n'))
             {
                 string line = raw.TrimEnd('\r');
                 int marker = line.IndexOf("] (", StringComparison.Ordinal);
-                if (marker < 0 || line.Length < marker + 7 || line[marker + 5] != ')')
+                if (marker >= 0 && line.Length >= marker + 7 && line[marker + 5] == ')')
                 {
-                    continue;
+                    lines.Add(new KeyValuePair<string, string>(line.Substring(marker + 3, 2), line.Substring(marker + 7)));
+                }
+            }
+
+            // The names first, from the whole stretch: a warning can stand before the
+            // line that lists the device it names.
+            ICollection<string> names = deviceNames ?? new HashSet<string>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, string> line in lines)
+            {
+                string? name = DeviceNamedIn(line.Value);
+                if (!string.IsNullOrWhiteSpace(name) && !names.Contains(name!))
+                {
+                    names.Add(name!);
+                }
+            }
+
+            // The longest first: the library also names a device with its own name before it.
+            string[] longestFirst = names.OrderByDescending(name => name.Length).ToArray();
+            string Unnamed(string words)
+            {
+                foreach (string name in longestFirst)
+                {
+                    words = words.Replace(name, SoundDevice);
                 }
 
-                string level = line.Substring(marker + 3, 2);
-                string message = line.Substring(marker + 7);
+                return words;
+            }
+
+            var log = new LibraryLog();
+            LibrarySettingsFile? file = null;
+            foreach (KeyValuePair<string, string> line in lines)
+            {
+                string level = line.Key;
+                string message = Unnamed(line.Value);
                 if (level == "WW" || level == "EE")
                 {
                     log.Problems.Add(message.Trim());
@@ -120,6 +209,80 @@ namespace BannerlordAccess.Audio
             }
 
             return log;
+        }
+
+        /// <summary>
+        /// The sound device that a line of the library names, or null for a line that names
+        /// none. The library writes the name between quotation marks and does not change a
+        /// mark inside it, so the name is cut where the line's own parts say it ends.
+        /// </summary>
+        private static string? DeviceNamedIn(string message)
+        {
+            foreach (string start in NamesADeviceFirst)
+            {
+                if (!message.StartsWith(start, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                // The name ends where the rest of the line begins. The library's three usual
+                // ways of sound on Windows write that rest differently: a number of the
+                // system's after the word GUID; one after the word ID; or two, each in
+                // quotation marks. A line in another form names no device here: a guess at
+                // where its name ends would have no line of the library behind it.
+                const string between = "\", \"";
+                const string beforeId = "\", ID ";
+                string rest = message.Substring(start.Length);
+                int end = rest.LastIndexOf("\", GUID \"", StringComparison.Ordinal);
+                if (end < 0)
+                {
+                    int id = rest.LastIndexOf(beforeId, StringComparison.Ordinal);
+                    if (id >= 0 && rest.Length > id + beforeId.Length && rest.Skip(id + beforeId.Length).All(char.IsDigit))
+                    {
+                        end = id;
+                    }
+                }
+
+                if (end < 0)
+                {
+                    int last = rest.LastIndexOf(between, StringComparison.Ordinal);
+                    end = last > 0 ? rest.LastIndexOf(between, last - 1, StringComparison.Ordinal) : -1;
+                }
+
+                return end > 0 ? rest.Substring(0, end) : null;
+            }
+
+            foreach (string start in NamesADeviceAlone)
+            {
+                if (message.StartsWith(start, StringComparison.Ordinal))
+                {
+                    int end = message.LastIndexOf('"');
+                    return end > start.Length ? message.Substring(start.Length, end - start.Length) : null;
+                }
+            }
+
+            foreach (string start in NamesADeviceLast)
+            {
+                if (!message.StartsWith(start, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                int begin = message.IndexOf(", \"", start.Length, StringComparison.Ordinal);
+                int end = message.LastIndexOf('"');
+                return begin >= 0 && end > begin + 3 ? message.Substring(begin + 3, end - begin - 3) : null;
+            }
+
+            foreach (string start in NamesADeviceBeforeAnEqualsSign)
+            {
+                if (message.StartsWith(start, StringComparison.Ordinal))
+                {
+                    int end = message.LastIndexOf(" = ", StringComparison.Ordinal);
+                    return end > start.Length ? message.Substring(start.Length, end - start.Length) : null;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>
