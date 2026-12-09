@@ -17,8 +17,8 @@ namespace BannerlordAccess.Tests.Services
     ///
     /// And what the file keeps to itself (round 127): a path into a folder of the user's own
     /// is written by the folder's short name, in every line. Before any other line the log
-    /// says what a reader has to know of the log itself: that a folder of the user's own
-    /// could not be learned.
+    /// says what a reader has to know of the log itself: that the session before was not
+    /// kept, and that a folder of the user's own could not be learned.
     /// </summary>
     public class FileLogSinkTests
     {
@@ -288,6 +288,94 @@ namespace BannerlordAccess.Tests.Services
                 Assert.True(
                     lines.All(line => line.IndexOf(user!, StringComparison.OrdinalIgnoreCase) < 0),
                     "A line of the log holds the path of the user's folder.");
+            }
+        }
+
+        /// <summary>
+        /// The log of the session before is moved aside when a new one opens. Where that
+        /// fails, the new log is written over it. Until round 127 that happened without a
+        /// word, and whoever read the two files took the older one for the session before.
+        /// </summary>
+        [Fact]
+        public void A_session_whose_log_could_not_be_kept_is_named_in_the_new_logs_first_line()
+        {
+            using (var folder = new ManyScriptsFolder("notkept"))
+            {
+                string logs = Path.Combine(folder.Path, "Logs");
+                Directory.CreateDirectory(logs);
+                string log = Path.Combine(logs, FileLogSink.FileName);
+                string older = Path.Combine(logs, FileLogSink.PreviousFileName);
+                File.WriteAllText(log, "the session before");
+                File.WriteAllText(older, "an older session");
+
+                // Another program holds the older log, so it cannot make room.
+                using (new FileStream(older, FileMode.Open, FileAccess.Read, FileShare.None))
+                using (FileLogSink? sink = FileLogSink.TryCreate(logs, OnAClockThatStandsStill(), PrivateFolders.Of(("<scratch>", folder.Path)), out string? failure))
+                {
+                    Assert.NotNull(sink);
+                    Assert.Null(failure);
+                    sink!.Write(LogLevel.Info, "the new session");
+                }
+
+                string[] lines = WithoutStamps(File.ReadAllLines(log, Encoding.UTF8));
+                Assert.StartsWith(
+                    "[Warning] The log of the session before this one was not kept. " + FileLogSink.PreviousFileName
+                    + " is from an older session. The reason: IOException: ",
+                    lines[0]);
+
+                // The reason names the file that was held, and its folder passes the same place as every line.
+                Assert.Contains(@"<scratch>\Logs\" + FileLogSink.PreviousFileName, lines[0]);
+                Assert.DoesNotContain(folder.Path, lines[0]);
+                Assert.Equal("[Info   ] the new session", lines[1]);
+                Assert.Equal("an older session", File.ReadAllText(older));
+            }
+        }
+
+        /// <summary>The older log made room, and then the last one could not be moved: no file is left that could be taken for it.</summary>
+        [Fact]
+        public void A_session_whose_log_could_not_be_moved_leaves_no_older_log_to_speak_of()
+        {
+            using (var folder = new ManyScriptsFolder("notmoved"))
+            {
+                string logs = Path.Combine(folder.Path, "Logs");
+                Directory.CreateDirectory(logs);
+                string log = Path.Combine(logs, FileLogSink.FileName);
+                string older = Path.Combine(logs, FileLogSink.PreviousFileName);
+                File.WriteAllText(log, "the session before");
+                File.WriteAllText(older, "an older session");
+
+                // Another program reads the last log and lets others write to it, but not move it.
+                using (new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                using (FileLogSink? sink = FileLogSink.TryCreate(logs, OnAClockThatStandsStill(), PrivateFolders.None, out string? failure))
+                {
+                    Assert.True(sink != null, "The log could not be opened: " + failure);
+                    sink!.Write(LogLevel.Info, "the new session");
+                }
+
+                string[] lines = WithoutStamps(File.ReadAllLines(log, Encoding.UTF8));
+                Assert.StartsWith("[Warning] The log of the session before this one was not kept. The reason: IOException: ", lines[0]);
+                Assert.Equal("[Info   ] the new session", lines[1]);
+                Assert.False(File.Exists(older));
+            }
+        }
+
+        [Fact]
+        public void A_session_whose_log_was_kept_begins_with_its_own_first_line()
+        {
+            using (var folder = new ManyScriptsFolder("kept"))
+            {
+                string logs = Path.Combine(folder.Path, "Logs");
+                Directory.CreateDirectory(logs);
+                string log = Path.Combine(logs, FileLogSink.FileName);
+                File.WriteAllText(log, "the session before");
+
+                using (FileLogSink? sink = FileLogSink.TryCreate(logs, OnAClockThatStandsStill(), PrivateFolders.None, out _))
+                {
+                    sink!.Write(LogLevel.Info, "the new session");
+                }
+
+                Assert.Equal("[Info   ] the new session", WithoutStamps(File.ReadAllLines(log, Encoding.UTF8))[0]);
+                Assert.Equal("the session before", File.ReadAllText(Path.Combine(logs, FileLogSink.PreviousFileName)));
             }
         }
 

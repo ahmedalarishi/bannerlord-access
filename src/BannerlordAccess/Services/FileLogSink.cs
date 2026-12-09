@@ -19,7 +19,8 @@ namespace BannerlordAccess.Services
     /// folders itself; nobody has to hand them in, so nobody can leave them out.
     ///
     /// Before any other line the log says what a reader has to know of the log itself: that
-    /// Windows did not name a folder of the user's own.
+    /// the log of the session before could not be kept, and that Windows did not name a
+    /// folder of the user's own.
     /// </summary>
     public sealed class FileLogSink : ILogSink, IDisposable
     {
@@ -59,6 +60,8 @@ namespace BannerlordAccess.Services
             {
                 Directory.CreateDirectory(logDirectory);
                 string logPath = Path.Combine(logDirectory, FileName);
+                string previousPath = Path.Combine(logDirectory, PreviousFileName);
+                string? notKept = null;
                 try
                 {
                     // Keep exactly one previous session's log: field findings often span
@@ -66,14 +69,15 @@ namespace BannerlordAccess.Services
                     // first one.
                     if (File.Exists(logPath))
                     {
-                        string previousPath = Path.Combine(logDirectory, PreviousFileName);
                         File.Delete(previousPath);
                         File.Move(logPath, previousPath);
                     }
                 }
-                catch
+                catch (Exception exception)
                 {
-                    // Rotation is best effort; a locked previous log must not block logging.
+                    // A log that another program holds must not block logging: the new log
+                    // is written over the last one, and says so in its first line.
+                    notKept = exception.GetType().Name + ": " + exception.Message;
                 }
 
                 var stream = new FileStream(
@@ -83,6 +87,17 @@ namespace BannerlordAccess.Services
                     FileShare.Read);
                 failure = null;
                 var sink = new FileLogSink(new StreamWriter(stream) { AutoFlush = true }, cost, privateFolders);
+                if (notKept != null)
+                {
+                    // The file that still stands under the older name is not the session
+                    // before this one, and a reader would take it for that.
+                    sink.Write(
+                        LogLevel.Warning,
+                        "The log of the session before this one was not kept. "
+                        + (File.Exists(previousPath) ? PreviousFileName + " is from an older session. " : string.Empty)
+                        + "The reason: " + notKept);
+                }
+
                 foreach (string folder in privateFolders.Unknown)
                 {
                     sink.Write(LogLevel.Warning, "Windows did not say where " + folder + " lies. A path into it stands in this log in full.");
