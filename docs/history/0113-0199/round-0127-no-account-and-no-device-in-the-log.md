@@ -92,6 +92,7 @@ On the development machine, what the shortening costs one line of the log.
 - The time before each line of the log is written by the culture of the thread that logs. Tried outside the game: under another culture the same call writes it another way. The line that names the build writes its time one way everywhere. Whether the game sets a culture of its own was not read. The backlog has it.
 - The round's check starts each loaded the sound library for the first time after a deploy: 1416 and 1572 ms, of the 1844 and 1939 ms the output took to open. Both lie above the range that round 125 measured. The backlog has them, with its item on the deploy writing an unchanged library file anew.
 - The privacy scan before the push named eight values in this round's tests: three account names, four folders and a network share. Each was made up for a test of the rule that writes such paths short. They are false alarms, and the list of accepted findings takes a false alarm without the owner's word: each is entered there with its reason, and the owner is told in the reply. Five of the eight need not have come up: the scan knows names that are nobody's, and the tests could have used them. The rule file for tests says so now.
+- Found after the round's push, while the question on the library's log was put together for the owner. Asked of the bundled library itself, on the development machine: its lookup for its own functions gives one that, by its name, hands the library's log lines to the program that asks. The library's file does not export that name. A known function and a planted name were asked beside it: the first was given, the second was not. What the function does was not read. It gives question Q61 a way that the question did not have, a library that writes no file, and it stands in the backlog.
 - This record's opening said at first that the setup program writes a line only when it cannot start the game. Its code says otherwise: a line at every start. It was corrected before the building, and that log now follows the rule.
 
 ## Left open
@@ -117,6 +118,7 @@ On the development machine, what the shortening costs one line of the log.
 - What a player is told: `PLAYING.md`, under Troubleshooting.
 - The library's lines that name a device, and what an update of the library has to check: `libs/openal/README.md`.
 - Which made-up names a test may use without a finding: `.claude/rules/tests.md`.
+- What the sound library itself offers for its log's lines: `docs/BACKLOG.md`, under "Before a release".
 
 ## The commits
 
@@ -143,3 +145,4 @@ On the development machine, what the shortening costs one line of the log.
 - A made-up path in a test uses a name the privacy scan knows.
 - The rule for made-up paths names a share's host too.
 - The status, and this record finished.
+- After the push: what the sound library offers for its own lines, in the backlog and in question Q61, with a line of this record.

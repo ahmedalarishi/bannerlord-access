@@ -105,6 +105,10 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 
 - The time before each line of the log is written by the culture of the thread that logs. Tried outside the game: under another culture the same call writes it another way. The line "Build:" writes its time one way everywhere, so the two would not match in such a log. The setup program's log writes its times the same way. Not read: whether the game sets a culture of its own. Writing every time one way changes what a log shows, so it waits for the owner's word. [127]
 
+- The sound library's lines without its log file. Asked of the bundled library itself, v1.25.2, on the development machine: its lookup for its own functions, `alcGetProcAddress` with no device, gives one named `alsoft_set_log_callback`. The library's file does not export that name. By its name it hands the library's log lines to the program that asks.
+  - Not read: what it does, whether the lines that the library writes at its start arrive that way, and whether the file is still needed then.
+  - If it holds, the library's own log need not be written, and no file would name a sound device. It waits for the owner's word on question Q61. [127]
+
 The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 
 ## Code, deferred from the review of round 112
