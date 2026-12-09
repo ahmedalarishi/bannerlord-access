@@ -281,6 +281,12 @@ Options that do not apply to your current choices are hidden or read as disabled
 exactly as the game shows them; picking a scenario, for example, reveals its faction
 choices. The world seed can be randomized but not typed in yet.
 
+The game keeps changed advanced options when you turn back. Escape on the first stage
+of character creation leads to the main menu, and after an advanced start with changed
+options the game puts the campaign start screen up again, in front of the menu. You
+hear "Campaign start" and its keys once more. Choose a start again, or press Escape to
+close it: the main menu then speaks.
+
 ## The appearance screen
 
 Press V on the campaign map, or reach the appearance stage of character creation. Both are the same screen with the same keys. It opens with its title, "Character Customization".
