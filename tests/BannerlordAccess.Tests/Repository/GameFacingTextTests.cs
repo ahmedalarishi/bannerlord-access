@@ -17,8 +17,11 @@ namespace BannerlordAccess.Tests.Repository
     /// </summary>
     public class GameFacingTextTests
     {
-        /// <summary>The count when round 115 began counting. When a sentence moves out, lower it here.</summary>
-        private const int SentencesLeft = 47;
+        /// <summary>
+        /// 47 when round 115 began counting; 45 since round 129, when the two sentences of
+        /// the player's fall moved into a builder. When a sentence moves out, lower it here.
+        /// </summary>
+        private const int SentencesLeft = 45;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");

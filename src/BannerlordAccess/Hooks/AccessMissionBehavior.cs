@@ -705,16 +705,21 @@ namespace BannerlordAccess.Hooks
                     return;
                 }
 
-                string what = agentState == AgentState.Unconscious
-                    ? "You are knocked unconscious."
-                    : "You are struck down.";
-                string by = affectorAgent != null
-                    && !ReferenceEquals(affectorAgent, affectedAgent)
-                    && !string.IsNullOrWhiteSpace(affectorAgent.Name)
-                        ? $" By {affectorAgent.Name}."
-                        : string.Empty;
-                _log.Debug($"Player agent removed: state {agentState}.");
-                _screenReader.Announce(what + by, AnnouncementPriority.Interrupt);
+                // Only two of the game's states are a fall. Routed is the state of a
+                // character the game itself takes out, as an arena's practice fight does
+                // at the start of every round (round 129): nothing is said then.
+                PlayerRemoval removal = agentState == AgentState.Killed
+                    ? PlayerRemoval.Killed
+                    : agentState == AgentState.Unconscious ? PlayerRemoval.Unconscious : PlayerRemoval.NoFall;
+                string? by = affectorAgent != null && !ReferenceEquals(affectorAgent, affectedAgent)
+                    ? affectorAgent.Name
+                    : null;
+                string? line = PlayerFallWords.Line(removal, by);
+                _log.Debug($"Player agent removed: state {agentState}{(line == null ? ", no fall, nothing said" : string.Empty)}.");
+                if (line != null)
+                {
+                    _screenReader.Announce(line, AnnouncementPriority.Interrupt);
+                }
             }
             catch (Exception exception)
             {
