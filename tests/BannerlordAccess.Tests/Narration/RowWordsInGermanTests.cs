@@ -168,6 +168,22 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        /// <summary>
+        /// A test that set German hands the mod back in English, whatever runs after it. The
+        /// tests after it would otherwise hear German only where the order of the run puts an
+        /// English one behind a German one.
+        /// </summary>
+        [Fact]
+        public void AfterGerman_TheModSpeaksEnglishAgain()
+        {
+            using (SpokenLanguage.German())
+            {
+                Assert.Equal("1 von 1", RowWords.Position(1, 1));
+            }
+
+            Assert.Equal("1 of 1", RowWords.Position(1, 1));
+        }
+
         /// <summary>The trial's file has every word a row is built from.</summary>
         [Fact]
         public void TheGermanFile_HasEveryWordOfTheRow()
