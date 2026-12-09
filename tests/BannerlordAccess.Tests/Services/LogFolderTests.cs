@@ -213,7 +213,9 @@ namespace BannerlordAccess.Tests.Services
         /// <summary>
         /// The check start names a folder of its own to the mod, through the variable the mod
         /// reads, and takes the variable away again. It reads the log in that folder, and it
-        /// never names the folder of a player's sessions.
+        /// never names the folder of a player's sessions for a log of the mod's. It names the
+        /// mod's folder in the game's folder once (round 127): the sound library's own log
+        /// lies there, and the check start reads the names of the sound devices from it.
         /// </summary>
         [Fact]
         public void The_check_start_names_a_folder_of_its_own_and_reads_the_log_there()
@@ -226,7 +228,8 @@ namespace BannerlordAccess.Tests.Services
             Assert.Contains("finally {\n    Remove-Item Env:\\" + LogFolder.NamedBy + " ", script);
             Assert.Contains("\"" + LogFolder.AppFolder + "\\CheckStart\"", script);
             Assert.Contains("\"" + FileLogSink.FileName + "\"", script);
-            Assert.DoesNotContain(LogFolder.AppFolder + "\\" + LogFolder.Name, script);
+            string line = Assert.Single(script.Split('\n'), one => one.Contains(LogFolder.AppFolder + "\\" + LogFolder.Name));
+            Assert.Contains(LogFolder.AppFolder + "\\" + LogFolder.Name + "\\" + BannerlordAccess.Audio.LibrarySettings.LogFileName + "\"", line);
         }
     }
 }

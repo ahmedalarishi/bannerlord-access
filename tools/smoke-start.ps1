@@ -5,7 +5,7 @@ holds, and closes the game the way a player does.
 
 .DESCRIPTION
 The check after a deploy that the build loads at all: the patches apply, speech starts,
-the main menu attaches, and the log holds no warning.
+the main menu attaches, the log holds no warning, and it names nothing private.
 
 Two things this script exists for (round 98):
 
@@ -23,8 +23,13 @@ Two things this script exists for (round 98):
     script names a folder of its own to the mod for the start it makes (round 126), and
     reads the log there. The logs of a player's own sessions stay as they are.
 
-Exit code 0: the main menu was reached, the log holds no warning or error, and the game
-closed by itself. 1 otherwise.
+  * The mod's log must never name the person at the computer (round 127): no path into
+    a folder of their own, and no sound device. tools\log-privacy.ps1 looks through the
+    session's log for both, from outside the mod. While it finds something, this script
+    does not pass, and it prints no line of the log: one of them holds the thing.
+
+Exit code 0: the main menu was reached, the log holds no warning or error and names
+nothing private, and the game closed by itself. 1 otherwise.
 
 .PARAMETER GameDir
 The game's folder. Found through Steam when left out.
@@ -301,6 +306,7 @@ if ($game) {
 }
 
 $warnings = 0
+$private = 0
 if (-not $log) {
     Write-Host "Log: no log of a new session in $logPlace."
 }
@@ -309,11 +315,24 @@ else {
     $bad = @($lines | Where-Object { $_ -match '\[(Warn|Error)' })
     $warnings = $bad.Count
     Write-Host ("Log, in {0}: {1} lines, {2} warnings or errors." -f $logPlace, $lines.Count, $warnings)
-    $bad | Select-Object -First 10 | ForEach-Object { Write-Host ("  " + $_) }
-    foreach ($pattern in $Show) {
-        $lines | Where-Object { $_ -match $pattern } | Select-Object -First 10 | ForEach-Object { Write-Host ("  " + $_) }
+
+    # What the log must never hold (round 127). The sound library lists the machine's
+    # sound devices in its own log, which lies in the game's folder wherever the mod's
+    # log lies.
+    $libraryLog = Join-Path $GameDir "Modules\BannerlordAccess\Logs\OpenALSoft.log"
+    $privacy = @(& (Join-Path $PSScriptRoot "log-privacy.ps1") -Log $log -LibraryLog $libraryLog)
+    $private = $LASTEXITCODE
+    $privacy | ForEach-Object { Write-Host ("  " + $_) }
+    if ($private -ne 0) {
+        Write-Host "  No line of the log is printed here: one of them holds something private."
+    }
+    else {
+        $bad | Select-Object -First 10 | ForEach-Object { Write-Host ("  " + $_) }
+        foreach ($pattern in $Show) {
+            $lines | Where-Object { $_ -match $pattern } | Select-Object -First 10 | ForEach-Object { Write-Host ("  " + $_) }
+        }
     }
 }
 
-if ($reachedMenu -and $warnings -eq 0 -and $closedCleanly -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options)) { exit 0 }
+if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options)) { exit 0 }
 exit 1
