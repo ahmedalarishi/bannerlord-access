@@ -332,6 +332,28 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
         }
 
+        /// <summary>Nothing to read is nothing, not an empty line.</summary>
+        [Fact]
+        public void ASelectorWithNothingToSay_ReadsNothing()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            scenario.Selector!.ItemList.RemoveAt(1);
+
+            Assert.Null(KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+        }
+
+        /// <summary>Where the chosen item has no description, the option's own hint is read, as before round 129.</summary>
+        [Fact]
+        public void ASelectorWhoseChoiceHasNoDescription_ReadsTheOptionHint_AndThenWhatCannotBeChosen()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            scenario.DescriptionHint.HintText = "How the world begins.";
+
+            Assert.Equal("How the world begins. Last Stand, disabled", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+        }
+
         /// <summary>A selector without a description of its own still names what cannot be chosen.</summary>
         [Fact]
         public void ASelectorWithoutADescription_StillNamesWhatCannotBeChosen()

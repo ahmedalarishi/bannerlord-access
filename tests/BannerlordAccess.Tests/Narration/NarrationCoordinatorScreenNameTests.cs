@@ -104,6 +104,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("LEADERBOARD. Up and down browse champions.", _screenReader.Announced.Last().Text);
         }
 
+        /// <summary>The game's texts come as they are, sometimes with a space at an end.</summary>
+        [Fact]
+        public void ATitleWithASpaceAfterIt_IsStillTheName()
+        {
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("GameMenuTournamentLeaderboard", new FakeTitledList { TitleText = "Leaderboard " });
+
+            Assert.Equal("Leaderboard. Up and down browse champions.", _screenReader.Announced.Last().Text);
+        }
+
         [Fact]
         public void ATitleThatIsAnotherWord_ComesAfterTheName()
         {

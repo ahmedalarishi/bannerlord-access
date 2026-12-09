@@ -362,7 +362,8 @@ namespace BannerlordAccess.Narration
                 : string.Empty;
             string? details = _source.DetailsAt?.Invoke(absoluteIndex);
             string rest = string.IsNullOrWhiteSpace(details) ? string.Empty : $", {details!.Trim()}";
-            string row = $"{text}{DescribeMarks(absoluteIndex)}{disabled}{rest}";
+            // The game's texts come as they are, sometimes with a space at the end.
+            string row = $"{text}{DescribeMarks(absoluteIndex)}{disabled}{rest}".TrimEnd();
 
             // A row that is a sentence keeps its own ending, and its position stands by
             // itself after it: a comma there gave "maintained., 1 of 2" (round 129).
@@ -372,13 +373,12 @@ namespace BannerlordAccess.Narration
 
         private static bool EndsASentence(string row)
         {
-            string trimmed = row.TrimEnd();
-            if (trimmed.Length == 0)
+            if (row.Length == 0)
             {
                 return false;
             }
 
-            char last = trimmed[trimmed.Length - 1];
+            char last = row[row.Length - 1];
             return last == '.' || last == '!' || last == '?';
         }
 

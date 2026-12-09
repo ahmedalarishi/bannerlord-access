@@ -29,9 +29,12 @@ namespace BannerlordAccess.Tests.Services
             /// <summary>What the game is said to have answered where it gave no path.</summary>
             public PathAnswer Answer = new PathAnswer(hasScene: true, startOnMesh: true, targetOnMesh: true, onOneFace: false, gameSaidYes: false, points: 0);
 
+            public readonly List<string> AskedAgain = new List<string>();
+
             public PathAnswer AskAgain(
                 float fromX, float fromY, float fromZ, float toX, float toY, float toZ, float bodyRadius)
             {
+                AskedAgain.Add(FormattableString.Invariant($"{fromX} {fromY} {fromZ} to {toX} {toY} {toZ}, radius {bodyRadius}"));
                 return Answer;
             }
         }
@@ -122,6 +125,22 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(
                 "Way to Arena, door from 10.00, 20.00: " + said + ". For a body of 0.37 m: the same.",
                 LineFor(_ => null));
+        }
+
+        [Fact]
+        public void TheGameIsAskedAgainOnlyWhereThereWasNoWay_ForTheSamePlacesAndTheSameWidth()
+        {
+            LineFor(radius => radius == 0f ? AlongTheFence : null);
+
+            Assert.Equal(new[] { "10 20 1.5 to 40 70 2.5, radius 0.37" }, _paths.AskedAgain);
+        }
+
+        [Fact]
+        public void WhereBothWaysAreFound_TheGameIsNotAskedAgain()
+        {
+            LineFor(_ => AlongTheFence);
+
+            Assert.Empty(_paths.AskedAgain);
         }
 
         [Fact]

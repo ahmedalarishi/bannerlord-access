@@ -59,6 +59,8 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("Attack!", "Attack! 1 of 1")]
         [InlineData("Do you yield?", "Do you yield? 1 of 1")]
         [InlineData("Campaign", "Campaign, 1 of 1")]
+        [InlineData("Hand over your goods. ", "Hand over your goods. 1 of 1")]
+        [InlineData("Campaign ", "Campaign, 1 of 1")]
         public void AfterARowThatEndsASentence_ThePositionFollowsWithoutAComma(string text, string spoken)
         {
             var navigator = CreateNavigator(new List<Item> { new Item { Text = text } });
