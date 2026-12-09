@@ -52,4 +52,6 @@ A document that has outgrown its limit is split by purpose. A tracked item is ne
 
 Every change of a key or of what the player hears goes into `PLAYING.md` in the same round, with the feature. It says what the player does and hears, never how the code does it.
 
+Where it names a file or a folder of the mod's, it uses the name the code gives it. `tests/BannerlordAccess.Tests/Repository/ManualTests.cs` holds Troubleshooting to the names of the logs and of the short names for the user's folders: a name that changes in the code changes there too.
+
 Check word of this file: ledger.
