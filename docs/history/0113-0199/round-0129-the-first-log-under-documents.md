@@ -20,7 +20,7 @@ It is too big to check in one go, and that is said first. Three parts, each push
 
 ## Progress
 
-The session ended while part 1 was being worked on. No code has changed yet. Nothing of this round is pushed.
+Part 1 is built and committed. Still owed for it: the breaks in a scratch clone, the field tests and the status, a deploy with a check start, the three checks and the push. The log in the old place is still there: its removal has the owner's word and is not done. Parts 2 and 3 have not begun.
 
 What the log showed, read whole. It is one session with the build of commit 15e65bc, and the first log written under Documents:
 
@@ -31,21 +31,22 @@ What the log showed, read whole. It is one session with the build of commit 15e6
 - Not shown: the order panel (F2 to F6). The fight was an arena practice fight, and no order panel was opened. Step 6 of the plan keeps waiting for it.
 - S24: 72 "Way to" lines, 13 of them with another way for the body's width. None came from a spot where a walk stopped.
 
-Wrong, with the cause found and nothing built yet:
+Mended, tests first, each with its cause read before anything changed:
 
-- "You are struck down." was spoken at each start of a practice round. The game fades the player's character out there and puts a new one in: `ArenaPracticeFightMissionController.StartPractice`, read from the game's code, v1.5.7. The removal arrives with the state Routed, and the mod says "struck down" for every state but Unconscious. The mending: a pure builder under `src/BannerlordAccess/Services` that speaks for Killed and Unconscious only, tests first. The count in `tests/BannerlordAccess.Tests/Repository/GameFacingTextTests.cs` then goes down by two.
+- 098e30a. "You are struck down." was spoken at each start of a practice round. The game fades the player's character out there and puts a new one in (`ArenaPracticeFightMissionController.StartPractice`, read from the game's code, v1.5.7). That removal arrives with the state Routed, and the mod spoke for every state but Unconscious. A pure builder now speaks for Killed and Unconscious only.
+- b044dba. The leaderboard said its name twice: the mod's name for the screen and the game's title on it are the same word. The coordinator leaves its own name out when a screen's text begins with it. The army management screen had the same doubling.
+- 07a1e73. After an advanced start with changed options, Escape on the first stage of character creation leads to the main menu, and the game puts the campaign start screen up again before the menu, in front of it and with the keyboard (`SandBoxViewSubModule.OnBeforeInitialModuleScreenSetAsRoot`, read from the game's code). The mod filed the menu on top because it loaded later, and its keys acted on a menu that lay behind. The menu now yields, by the engine's own rule: two declarations.
+- a891bb4. The Type row's jump from 1 of 7 to 5 of 7: three start types are closed until a campaign of that kind has been played. The game's dropdown lists them greyed, with the reason under the pointer, and its arrows step over them (code and prefab read). Period on a selector now names each choice that cannot be chosen, with the game's reason. 312a04f puts the screen's coming back into the manual.
+- d30a7ef. A row that is a sentence was followed by a comma and its position: "maintained., 1 of 2". The list navigator leaves the comma out after a full stop, an exclamation mark or a question mark. Every answer of a conversation and every line of the event log had the same.
+- cae4413. "No walkable path" one to two meters from a fighter at the arena's edge: the mod has three ways to end without a path, and the log could not tell them apart. No cause is named. The line of the path key now says which of the game's answers it was, so the next log decides.
 
-Seen in the log and not looked into yet:
+Looked into and left as it is:
 
-- The leaderboard's name is spoken twice when it opens.
-- On the campaign start screen a start's row ends in its description, a period, a comma and the position. The culture rows say the position first.
-- The advanced options' Type row goes from 1 of 7 to 5 of 7 on one press. Whether the game holds three choices back is to be read from its code.
-- Escape on the culture stage: "Pause menu" is spoken on the way back to the main menu, and once the campaign start screen's opening line as well.
-- A hint of the game comes up when the scenario "2 Faction War" is chosen. What it says was not read.
-- The practice fight's own panel has no reading in the mod.
-- "No walkable path" one meter from a fighter at the arena's edge.
-- In the arena a read of the beacon's course took 1.96 ms on average over 105 reads, 9.78 ms the longest.
+- "Pause menu" on Escape at the culture stage. Read from the game's code: that view opens the game's escape menu and runs the step back on the same key press, in the same frame. The mod says the menu's name for a screen that lives one frame. On the backlog.
+- The hint at "2 Faction War". It is the game's plain tooltip, the one a widget asks for when the pointer comes to rest on it. That scenario adds two rows, so another row comes to lie under the pointer. Which one it was, the log does not say. What such a hint holds, Period reads on that row.
+- A start's line spoken twice right after Space. Four times out of four the line after a Space was the row that Down leads to, and on the last row that is the same row again. The log does not record the arrow keys: this is read from the pattern, not seen.
+- A start's row says its description before its position, and a culture's row the other way round. Left.
+- The practice fight's own panel shows three lines of the game: the opponents beaten, the opponents remaining, and what was earned (view model and prefab read). The mod does not read it. That is an addition, and the owner's to decide: on the backlog, and asked.
+- In the arena a read of the beacon's course took 1.96 ms on average over 105 reads, 9.78 ms the longest. The targets there move. It stays on the watch list.
 
-Still to do in part 1: the mending above, the items of the list, the field tests and the status. The log in the old place is still there: its removal has the owner's word and is not done.
-
-Parts 2 and 3 have not begun.
+The tests: 3579 when the round began, 3607 now.
