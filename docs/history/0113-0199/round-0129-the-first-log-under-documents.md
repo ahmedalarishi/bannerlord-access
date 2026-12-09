@@ -20,7 +20,28 @@ It is too big to check in one go, and that is said first. Three parts, each push
 
 ## Progress
 
-Part 1 is whole, and is pushed once the three checks have run. Its new rules were broken on purpose in a scratch clone: 34 breaks, all caught. The build made from the commit 52bc39e is in the game's folder. It passed the check start: the main menu reached, no warning, nothing private in its log. The field tests and the backlog are brought up to date (52bc39e); the status is written anew at the round's end. The log in the old place is still there: its removal has the owner's word and is not done. Part 2 has begun: the game's text library is being read. Part 3 has not begun.
+All three parts are done and pushed. What is left is the owner's word on five questions, Q63 to Q67 in `docs/OPEN-QUESTIONS.md`, and what their answers call for.
+
+Part 1, the report from the game:
+
+- Its new rules were broken on purpose in a scratch clone: 34 breaks, all caught.
+- The build made from the commit 52bc39e is in the game's folder. It passed the check start: the main menu reached, no warning, nothing private in its log.
+- The field tests and the backlog are brought up to date (52bc39e).
+- The log in the old place is deleted, by the owner's word from round 127. It was held against the copy set aside first, and afterwards that folder showed no file. The look was taken from inside the desktop app; none was taken from outside it.
+
+Part 2, the translation (6f3abe9). `docs/TRANSLATION.md` has it whole. In short:
+
+- The game finds a module's language files by a folder's name. English comes from the code and from nowhere else. A language without a file falls back to English, so a translation can come piece by piece.
+- The tests cannot run the game's engine, so the sentences need one seam.
+- The game's two text libraries were asked directly, outside the game, with trial files: every point marked "tried" there comes from that.
+- A trap, found and tried: a module loaded after the game's own that names a language again takes that language's grammar processor away.
+- Counted by pattern: 658 texts that read like a sentence, and 59 glued pieces.
+
+Part 3, the unattended tour. `docs/UNATTENDED-TOUR.md` has it whole. In short:
+
+- The game continues the latest save on its own word of the command line. Every save passes one queue and one method. The autosave by time comes only while the campaign's time runs. The game's end takes a campaign down without a save.
+- Measured in one check start: only the game's two settings files changed, and only in their time. Steam's own list for the game names saves alone.
+- No tour has run, and no save of the owner's was loaded: that is theirs to allow.
 
 What the log showed, read whole. It is one session with the build of commit 15e65bc, and the first log written under Documents:
 
