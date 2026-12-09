@@ -9,7 +9,6 @@ Each item has a short name, and the round whose record holds the details.
 - **Q1.** The old record, now frozen under `docs/history/0001-0112`, is worded more loosely than the documents of today. What of it should be reworded before the repository is public? The scrub tool does that in every version; the frozen files' checksums are then renewed. [98, 99]
 - **Q2.** The time of day that every commit carries. Keep or remove? [99]
 - **Q3.** Quotation marks in the old record. Which of them stay? [113]
-- **Q61.** The sound library keeps a log of its own, `OpenALSoft.log`, in the game's folder under `Modules\BannerlordAccess\Logs`. It names every sound device, and its path of a settings file in the roaming app data folder names the Windows account. The mod has the library write it and reads back from it what the library did; since round 127 none of that reaches the mod's own log. The file is written anew at each start and is sent nowhere. Leave it, name it in the manual, or look for a way without it? The backlog has what the library itself offers for that. [127]
 
 ## Departures from what sighted players see
 
@@ -27,7 +26,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 ## Defaults and additions that were not asked for
 
 - **Q13.** The mod's Enter acts when the key comes up, on every screen. It was changed to stop the event log from opening by itself. [96]
-- **Q62.** The setup program keeps a small log beside itself. Since round 127 it follows the rule of the mod's log: a path into one of the user's own folders is written by its short name. The owner's word was about the mod's log, so this was not asked for. Keep it, or write that log as before? [127]
 
 ## Keys
 

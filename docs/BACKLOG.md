@@ -107,7 +107,7 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 
 - The sound library's lines without its log file. Asked of the bundled library itself, v1.25.2, on the development machine: its lookup for its own functions, `alcGetProcAddress` with no device, gives one named `alsoft_set_log_callback`. The library's file does not export that name. By its name it hands the library's log lines to the program that asks.
   - Not read: what it does, whether the lines that the library writes at its start arrive that way, and whether the file is still needed then.
-  - If it holds, the library's own log need not be written, and no file would name a sound device. It waits for the owner's word on question Q61. [127]
+  - If it holds, the library's own log need not be written, and no file would name a sound device. The owner's word in round 128 was a sentence in the manual, so this stays here as what could be built before a release. [127, 128]
 
 The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 
