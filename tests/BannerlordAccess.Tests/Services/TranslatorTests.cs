@@ -110,17 +110,22 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("B nach A", ATranslator().Say(Pair, TextValue.Of("FIRST", "A"), TextValue.Of("SECOND", "B")));
         }
 
-        /// <summary>Twelve texts in one line: the stand-in of the second is no part of the twelfth's.</summary>
+        /// <summary>
+        /// Twelve texts in one line: the stand-in of the second is no part of the eleventh's or
+        /// the twelfth's. The texts are words that hold no number, so that a stand-in cut short
+        /// cannot come out right by chance.
+        /// </summary>
         [Fact]
         public void ManyTexts_EachReachTheirOwnPlace()
         {
+            string[] words = { "Alpha", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett", "Kilo", "Lima" };
             var many = new ModText("BannerlordAccess.Test.Many", string.Join(" ", Enumerable.Range(0, 12).Select(index => $"{{V{index}}}")));
             _language.ActiveLanguage = "Deutsch";
-            TextValue[] values = Enumerable.Range(0, 12).Select(index => TextValue.Of($"V{index}", $"t{index}")).ToArray();
+            TextValue[] values = Enumerable.Range(0, 12).Select(index => TextValue.Of($"V{index}", words[index])).ToArray();
 
             string line = ATranslator().Say(many, values);
 
-            Assert.Equal(string.Join(" ", Enumerable.Range(0, 12).Select(index => $"t{index}")), line);
+            Assert.Equal(string.Join(" ", words), line);
         }
 
         [Fact]
