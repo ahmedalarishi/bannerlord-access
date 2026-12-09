@@ -12,7 +12,7 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 
 - **A2.** On the options screen, under Sound, set "Sound rendering" to the mod's own head model. Restart the game and press F11. Expect: "binaural with the mod's own head model". Log: a "Sound rendering:" line at startup names it. [111]
 - **A3.** The hearing quiz again, with the tick or the knock chosen in its Sound row. Optional. [106]
-- **A4.** On the campaign start screen's advanced options: Period on an option and on a group's name, and Escape back a stage. Period on the Type row: expect its description, then "King, disabled: Become the ruler of a kingdom in another playthrough to unlock this start", and the same for Vassal and Mercenary. [88, 129]
+- **A4.** On the campaign start screen's advanced options, Right on the Type row. Expect "King, disabled: Become the ruler of a kingdom in another playthrough to unlock this start, 2 of 7", the same for Vassal and Mercenary, then "Trader, 5 of 7". Up and Down again: the row reads the game's own choice. Also Period on an option and on a group's name, and Escape back a stage. [88, 129]
 - **A7.** A new campaign, at the appearance stage of character creation. Expect Body to start with "Gender". Change it to female: Hair then has no "Beard style". [117]
 - **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
 - **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]

@@ -75,6 +75,7 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 
 ## Screens
 
+- Left and Right stop on a closed choice on the campaign start screen only (`Narration/SelectorWalk.cs`). Every other selector of the mod steps through the game's own arrows, which pass over a closed choice. The game closes choices in one more place, the custom battle screen (its library calls the same setter, v1.5.7), and the mod has no custom battle screen yet. [129]
 - Clan screen: the clan's rename and banner buttons, the troop lists behind the troop-kind icons, sorting. [90]
 - Encyclopedia: filters and sorting, inline links in concept texts, equipment sets on troop pages. [59]
 - Trade: the search fields; the second mode of a weapon in the item popup. [96]
