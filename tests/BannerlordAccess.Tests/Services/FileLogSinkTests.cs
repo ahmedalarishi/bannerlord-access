@@ -291,6 +291,19 @@ namespace BannerlordAccess.Tests.Services
             }
         }
 
+        /// <summary>A log folder as two sessions left it: the last session's log, and the one before it under the older name.</summary>
+        /// <returns>The folder.</returns>
+        private static string TheLogsThatTwoSessionsLeft(ManyScriptsFolder folder, out string log, out string older)
+        {
+            string logs = Path.Combine(folder.Path, "Logs");
+            Directory.CreateDirectory(logs);
+            log = Path.Combine(logs, FileLogSink.FileName);
+            older = Path.Combine(logs, FileLogSink.PreviousFileName);
+            File.WriteAllText(log, "the session before");
+            File.WriteAllText(older, "an older session");
+            return logs;
+        }
+
         /// <summary>
         /// The log of the session before is moved aside when a new one opens. Where that
         /// fails, the new log is written over it. Until round 127 that happened without a
@@ -301,12 +314,7 @@ namespace BannerlordAccess.Tests.Services
         {
             using (var folder = new ManyScriptsFolder("notkept"))
             {
-                string logs = Path.Combine(folder.Path, "Logs");
-                Directory.CreateDirectory(logs);
-                string log = Path.Combine(logs, FileLogSink.FileName);
-                string older = Path.Combine(logs, FileLogSink.PreviousFileName);
-                File.WriteAllText(log, "the session before");
-                File.WriteAllText(older, "an older session");
+                string logs = TheLogsThatTwoSessionsLeft(folder, out string log, out string older);
 
                 // Another program holds the older log, so it cannot make room.
                 using (new FileStream(older, FileMode.Open, FileAccess.Read, FileShare.None))
@@ -337,12 +345,7 @@ namespace BannerlordAccess.Tests.Services
         {
             using (var folder = new ManyScriptsFolder("notmoved"))
             {
-                string logs = Path.Combine(folder.Path, "Logs");
-                Directory.CreateDirectory(logs);
-                string log = Path.Combine(logs, FileLogSink.FileName);
-                string older = Path.Combine(logs, FileLogSink.PreviousFileName);
-                File.WriteAllText(log, "the session before");
-                File.WriteAllText(older, "an older session");
+                string logs = TheLogsThatTwoSessionsLeft(folder, out string log, out string older);
 
                 // Another program reads the last log and lets others write to it, but not move it.
                 using (new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
