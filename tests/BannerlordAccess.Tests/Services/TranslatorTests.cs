@@ -151,17 +151,8 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("")]
         [InlineData("   ")]
         [InlineData("Error at id: BannerlordAccess.Test.Place. Lang: Deutsch")]
-        public void AnAnswerThatIsNoLine_GivesTheEnglish_AndALogLine(string answer)
-        {
-            InGerman();
-            _language.Answer = answer;
-
-            Assert.Equal("3 of 7", ThreeOfSeven(ATranslator()));
-
-            string warning = Assert.Single(Warnings());
-            Assert.Contains("BannerlordAccess.Test.Place", warning);
-            Assert.Contains("Deutsch", warning);
-        }
+        public void AnAnswerThatIsNoLine_GivesTheEnglish_AndALogLine(string answer) =>
+            InGerman_TheAnswerGivesTheEnglish_AndOneLogLineNamesWhere(answer);
 
         /// <summary>
         /// The engine goes on past a fault in a translation: its parser only marks a failed
@@ -174,7 +165,11 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("deaktiviert: ERROR: X variable has not been set before.")]
         [InlineData("}3 von 7")]
         [InlineData("3 von { 7")]
-        public void AnAnswerWithAFaultTheEngineWentPast_GivesTheEnglish_AndALogLine(string answer)
+        public void AnAnswerWithAFaultTheEngineWentPast_GivesTheEnglish_AndALogLine(string answer) =>
+            InGerman_TheAnswerGivesTheEnglish_AndOneLogLineNamesWhere(answer);
+
+        /// <summary>The engine answers in German; the line is the English, and one log line names the text and the language.</summary>
+        private void InGerman_TheAnswerGivesTheEnglish_AndOneLogLineNamesWhere(string answer)
         {
             InGerman();
             _language.Answer = answer;
