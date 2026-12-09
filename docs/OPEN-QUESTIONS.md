@@ -26,6 +26,8 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 ## Defaults and additions that were not asked for
 
 - **Q13.** The mod's Enter acts when the key comes up, on every screen. It was changed to stop the event log from opening by itself. [96]
+- **Q63.** The arena practice fight's own panel shows three lines while a round runs: the opponents beaten, the opponents remaining, and what was earned. The mod says none of them. Should it, and when: at each change, or only when asked? [129]
+- **Q64.** On the campaign start screen, Period on a selector names each choice that cannot be chosen, with the game's reason. The screen shows those choices greyed in the open list, and its arrows step over them. It was built as the choice that is easiest to undo. Is Period the right place? [129]
 
 ## Keys
 
@@ -43,3 +45,9 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
+
+## The plan
+
+- **Q65.** The translation trial, `docs/TRANSLATION.md`: which language it is in, and who checks its words. To hear it, the game is set to that language. [129]
+- **Q66.** The unattended tour, `docs/UNATTENDED-TOUR.md`: may it load a save of the owner's at all? And may its first trial run: the game continues the latest save, is closed through its window, and every save is compared with a copy made before. If the game did not close by itself with a campaign loaded, the owner would have to close it. [129]
+- **Q67.** Step 6 of the plan waits for a battle with the order panel. May step 7, the wiring, start before it, on its own branch? [129]
