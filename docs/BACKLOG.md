@@ -70,7 +70,7 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 
 - Siege deployment in the order of battle. [88]
 - The screens that pass unspoken: the countdown for leaving the battlefield, the health and ammunition readout, the kill feed, the leave prompt, the spectator controls after falling. [69]
-- The arena practice fight's own panel passes unspoken too. It shows three lines of the game while a round runs: "Beaten opponent" and "Remaining opponent", each with a number, and "Earned" with the denars (view model and prefab read, v1.5.7). How a fight's readouts are spoken at all is the owner's to decide. [129]
+- One overlay speaks once a frame, the practice fight's panel. Every other overlay still speaks at each change event, and leaves a burst of changes to the scheduler's window for repeats. Whether all of them should wait for the frame is not looked into. [129]
 - Formation filters on the deployment screen; formations as navigation targets. [67]
 
 ## Screens

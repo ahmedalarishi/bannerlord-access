@@ -23,7 +23,6 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 
 - **M6.** Shift plus G on open sea. Expect: "Cannot travel there." [85]
 - **M7.** Hold PageUp until the camera stops: "Closest view." as the key comes up. Then hold PageDown the same way: "Farthest view." Zoomed out, W A S D pans faster. [85]
-- **M9.** Dismiss a story notice with Enter. Expect: the event log does not open by itself afterwards. Log: no "Overlay session opened: 'Event log'" line right after the notice is dismissed. [96]
 - **M10.** An encounter on the map. Expect its menu to start straight with its description, without the word "Menu". [94]
 
 ## A town or village menu
@@ -94,6 +93,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 
 - **F1.** A bracket press on an enemy on a horse, and on one that runs away. Expect "mounted" in the first line and "fleeing" in the second. [105]
 - **F14.** At an arena, a practice fight, and a second round after the first. Expect no "You are struck down" when a round starts. Log: "Player agent removed: state Routed, no fall, nothing said." [129]
+- **F15.** At an arena, a practice fight. Expect no line of the panel when a round starts; "Remaining opponent: 29" when another beats one; "Beaten opponent: 1. Remaining opponent: 28" when you do. Ctrl plus O: both counts and "Earned". Tab in a round: the game asks "Practice Fight. Give up the fight?", and Cancel goes back. [129]
 - **F2.** In a battle, Backspace. Expect: "Orders open", a card for each formation (its number, troops by kind, morale, ammunition, captain), then the order groups with their keys. [111]
 - **F3.** Open an order group. Expect marks for what the selected formations are doing, such as "Charge, active". [111]
 - **F4.** Give an order. Expect it in the game's own line, such as "Infantry, Archers: Charge". [111]
@@ -124,11 +124,9 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **P18.** The appearance screen, V on the map: Space on Reset. Expect it to ask first, with Yes and No. [117]
 - **P19.** The appearance screen, V on the map, the Hair category. Expect its color first, then the styles, and no "Flip Hair". [117]
 - **P20.** Clan screen, L on the map. A town or castle with a governor names the governor on its row, as in "Galend, Governor: Ira, +310". [117]
-- **P21.** Clan screen, Right on a party other than your own, once you have one. Expect after the roles: the switches, the wage and its limit, then Change leader. [117]
 - **P23.** Clan screen, Right on a town or castle. Expect: its stats, its profit, the notables, the members and Send members, the villages, then "Governor:" with a name or "No Governor", and the governor button last. [117]
 - **P24.** Clan screen, Right on a workshop. Expect "Manage Workshop" right after its name. After the warehouse rows: "Inputs: Grain, warehouse 12", and the outputs the same way. [117]
 - **P25.** Clan screen, Right on a supporter group. Expect its title first, as in "Influential Supporters (2)". [117]
-- **P26.** Clan screen, a town whose loyalty is low enough for rebellion, or a halted workshop. Expect "warning" after the value, as in "Loyalty: 22 (-1), warning" or "Status: Halted, warning". [117]
 
 ## What needs something special first
 

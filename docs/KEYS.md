@@ -34,6 +34,7 @@ Each fact names the game version it was read on, from the decompiled code. After
 - G drops; BackSlash sheathes; Numpad 1 to 4 choose a weapon slot; NumpadPlus and NumpadMinus zoom. [1.4.8]
 - R switches between first and third person. [1.5.7]
 - O cheers. Tab holds the scoreboard. Tilde shows the character view. [1.4.7]
+- Tab is also a scene's leave key, "Leave", unless the scene turns that off: the battle scoreboard's view does, so in a battle Tab is the scoreboard's alone. While Tab is down, the game asks the scene in every frame whether the player may leave; if nothing objects, a hold of 0.6 seconds ends the scene. A scene may answer at once with a question: an arena's practice round asks "Practice Fight. Give up the fight?" and pauses the game, and its Ok ends the scene. [1.5.7]
 - The middle mouse button is "Lock target", when that option is on. [1.5.7]
 - F1 to F8 are orders, F9 goes back, 0 selects everyone, 1 to 8 select formations. Backspace opens and closes the order panel. [1.5.7]
 - T, Y and Enter open the event log, on the key's release. [1.5.7]

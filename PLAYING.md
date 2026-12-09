@@ -885,6 +885,21 @@ Not covered yet: Seega's blocked-pawn stage (when you have no legal move the gam
 lets you remove a pawn of the opponent's by clicking it), and stacked pawns in
 Puluc read as off the board until they are on top.
 
+## Practice fights at an arena
+
+A town's arena menu has "Practice fight", and a round starts at once. The game sends 30 opponents in all, up to 6 at a time, and they fight each other too.
+
+While a round runs, the game keeps a panel of three lines on the screen. The mod says a count whenever it changes, in the game's words, without cutting off other speech:
+
+- When you beat an opponent: "Beaten opponent: 3. Remaining opponent: 24"
+- When another fighter beats one: "Remaining opponent: 23"
+
+Nothing is said when a round starts: the counts stand at 0 and 30 then. After you go down, the panel stays for five seconds and the others fight on, so the remaining count can still fall.
+
+During a round, Ctrl plus O reads the whole panel, with its third line: "Beaten opponent: 3. Remaining opponent: 23. Earned: 5". What you have earned is not said when it changes. When the round is over, the arena master tells you how it went and any prize, and asks whether you want another go.
+
+Tab reads no scoreboard here: an arena has none. During a round, Tab is the game's own key to give up the fight. The game asks at once, and pauses: "Practice Fight. Give up the fight?" Escape answers Cancel and goes back to the fight. Enter answers Ok: you leave the arena, and the round earns nothing, as the prize comes only from the arena master after a round that ran to its end.
+
 ## Tournaments
 
 In a town with a tournament running, the arena menu's "Join the tournament" opens
@@ -1597,7 +1612,7 @@ A short reference. Each key is described in full in the section that deals with 
 - F11: the sound check.
 - Ctrl plus F11: the mod's options.
 - Ctrl plus Shift plus F11, at the main menu: the hearing quiz.
-- Ctrl plus O: reads the objectives and hints that are showing, and in a battle the formation cards.
+- Ctrl plus O: reads the objectives and hints that are showing, in a battle the formation cards, and in an arena's practice round its panel.
 
 ### On any menu or screen
 
@@ -1647,6 +1662,7 @@ A short reference. Each key is described in full in the section that deals with 
 - G, Z and CapsLock: the game's own keys to drop, to crouch and to walk. The mod says what happened.
 - J, L, I and K: swing left, swing right, overhead, thrust. H: block. On the numpad, with NumLock on: 7, 9, 8, 5, and 0 to block.
 - In a battle, Backspace: the order panel, read aloud. F1 to F9 and the digits are the game's order keys.
+- In an arena's practice round, Tab: the game's own question whether to give up the fight.
 - T, Y or Enter: the game's event log.
 
 ### In the hearing quiz

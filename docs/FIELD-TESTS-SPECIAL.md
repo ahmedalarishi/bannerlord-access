@@ -21,3 +21,6 @@ The second part of `docs/FIELD-TESTS.md`: the items that wait for something a si
 - **X9.** Your own Steam: the setup program's button that makes Steam's Play start the game with the mod. [80]
 - **X10.** A travel event on the map: while it is up, press N. Expect: if the encyclopedia opens over it, the encyclopedia has the keys, and the event has them again when it closes. [88]
 - **X12.** A garrison of your own, while the game locks your actions, as while you are a prisoner: the clan screen, the garrison's panel. Expect the "Auto Recruitment" row to say "disabled" with the game's reason. On "Current Limit", Left and Right say the reason and the limit stays. [116]
+- **P21.** Clan screen, Right on a party other than your own, once you have one. Expect after the roles: the switches, the wage and its limit, then Change leader. [117]
+- **P26.** Clan screen, a town whose loyalty is low enough for rebellion, or a halted workshop. Expect "warning" after the value, as in "Loyalty: 22 (-1), warning" or "Status: Halted, warning". [117]
+- **M9.** Dismiss a story notice with Enter. Expect: the event log does not open by itself afterwards. Log: no "Overlay session opened: 'Event log'" line right after the notice is dismissed. [96]

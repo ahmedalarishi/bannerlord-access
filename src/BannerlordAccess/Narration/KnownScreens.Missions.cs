@@ -10,6 +10,53 @@ namespace BannerlordAccess.Narration
     public static partial class KnownScreens
     {
         /// <summary>
+        /// What each practice fight's panel showed at the look before, to tell what changed
+        /// (PanelLinesWatch). A visit to an arena has its own view model.
+        /// </summary>
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, PanelLinesWatch>
+            PracticePanelWatches = new System.Runtime.CompilerServices.ConditionalWeakTable<object, PanelLinesWatch>();
+
+        /// <summary>
+        /// The panel of the arena's practice fight, whole, for the review on Ctrl plus O
+        /// (movie 'ArenaPracticeFight'; the view model and its prefab read from the game,
+        /// v1.5.7). Three lines in the game's words, at the top left while the player
+        /// fights: the opponents the player has beaten, the opponents remaining, and what
+        /// was earned. Nothing while the panel is hidden: the game goes on setting the
+        /// lines then, and they count the arena's show fights.
+        /// </summary>
+        private static string? ComposePracticePanel(object viewModel, LogService log)
+        {
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsPlayerPracticing", log))
+            {
+                return null;
+            }
+
+            return PanelLinesWatch.Whole(new[]
+            {
+                ReflectionAccess.ReadProperty<string>(viewModel, "OpponentsBeatenText", log),
+                ReflectionAccess.ReadProperty<string>(viewModel, "OpponentsRemainingText", log),
+                ReflectionAccess.ReadProperty<string>(viewModel, "PrizeText", log),
+            });
+        }
+
+        /// <summary>
+        /// What changed on the practice fight's panel: each of the two counts that differs
+        /// from the look before (the owner's choice, round 129). What was earned is not said
+        /// at its changes: the arena master says it when the round is over, in the game's
+        /// words, and the review reads it at any time.
+        /// </summary>
+        private static string? ComposePracticePanelChange(object viewModel, LogService log)
+        {
+            return PracticePanelWatches.GetOrCreateValue(viewModel).Look(
+                ReflectionAccess.ReadProperty<bool>(viewModel, "IsPlayerPracticing", log),
+                new[]
+                {
+                    ReflectionAccess.ReadProperty<string>(viewModel, "OpponentsBeatenText", log),
+                    ReflectionAccess.ReadProperty<string>(viewModel, "OpponentsRemainingText", log),
+                });
+        }
+
+        /// <summary>
         /// The battle scoreboard: silent until the player holds Tab (live snapshot) or the
         /// battle ends (result plus both sides' numbers). Sides are labeled by
         /// IsPlayerSide, and the numbers come from each side's Score stats VM
@@ -834,6 +881,24 @@ namespace BannerlordAccess.Narration
                     IsOverlay = true,
                     ReannounceOnPropertyChange = new[] { "IsOver", "ShowScoreboard", "BattleResult" },
                     OverlayComposer = ComposeScoreboard,
+                });
+
+            // The arena's practice fight (movie 'ArenaPracticeFight'): a panel of three
+            // lines while the player fights. An overlay: a count is said when it changes,
+            // and Ctrl+O reads the whole panel. The game sets the flag and the lines one
+            // after another in one update, so the overlay speaks once a frame; the flag is
+            // declared so that the frame in which the panel comes up is looked at too, and
+            // the counts of that frame are where the round starts. It has no key of its
+            // own: in the arena the game's Tab asks whether to give up the fight.
+            registry.Register(
+                "SandBox.ViewModelCollection.Missions.MissionArenaPracticeFightVM",
+                new ScreenDescriptor("Practice fight")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[] { "IsPlayerPracticing", "OpponentsBeatenText", "OpponentsRemainingText" },
+                    OverlaySpeaksOncePerFrame = true,
+                    OverlayAttachComposer = ComposePracticePanel,
+                    OverlayComposer = ComposePracticePanelChange,
                 });
 
             // The battle order UI (movies 'OrderBar'/'OrderRadial', both binding
