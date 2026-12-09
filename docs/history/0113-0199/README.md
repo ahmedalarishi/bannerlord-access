@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 128: the manual names the sound library's own log](round-0128-the-manual-names-the-library-log.md)
 - [Round 127: the log names no account and no sound device](round-0127-no-account-and-no-device-in-the-log.md)
 - [Round 126: the log a check start hid](round-0126-the-log-a-check-start-hid.md)
 - [Round 125: the sound systems share one piece](round-0125-the-sound-systems-share-one-piece.md)
