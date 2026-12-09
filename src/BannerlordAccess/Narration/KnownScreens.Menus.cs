@@ -280,9 +280,40 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The choices of a selector that cannot be chosen, each with the game's reason
+        /// where it gives one (round 129). The game's dropdown lists every choice and
+        /// greys these; the pointer on one shows the reason (v1.5.7: SelectorItemVM's
+        /// CanBeSelected and Hint, the prefab Standard.DropdownWithHorizontalControl).
+        /// Its arrows step over them, as Left and Right do here, so they are named on
+        /// Period, in the words of a row that is disabled.
+        /// </summary>
+        private static List<string> ChoicesThatCannotBeChosen(object option, Services.LogService log)
+        {
+            var named = new List<string>();
+            object? selector = ReflectionAccess.ReadProperty<object>(option, "Selector", log);
+            foreach (object choice in ReflectionAccess.ReadList(selector, "ItemList", log))
+            {
+                if (ReflectionAccess.ReadProperty<bool>(choice, "CanBeSelected", log))
+                {
+                    continue;
+                }
+
+                string name = (ReflectionAccess.ReadProperty<string>(choice, "StringItem", log) ?? string.Empty).Trim();
+                if (name.Length > 0)
+                {
+                    named.Add(name + ListNavigator.DisabledWords(
+                        ReflectionAccess.ReadPropertyAsText(choice, "Hint.HintText", log)));
+                }
+            }
+
+            return named;
+        }
+
+        /// <summary>
         /// Period on the campaign start screen: a selector reads its chosen item's
-        /// description, other options their hover hint, and a category header the game's
-        /// summary of what it currently changes (the sighted side panel's text).
+        /// description and then the choices that cannot be chosen, other options their
+        /// hover hint, and a category header the game's summary of what it currently
+        /// changes (the sighted side panel's text).
         /// </summary>
         internal static string? InspectStartingOption(object item, Services.LogService log)
         {
@@ -292,16 +323,28 @@ namespace BannerlordAccess.Narration
                 return summary.Length == 0 ? null : summary;
             }
 
-            if (ReflectionAccess.ReadProperty<int>(item, "OptionType", log) == 2)
+            if (ReflectionAccess.ReadProperty<int>(item, "OptionType", log) != 2)
             {
-                string? composed = ComposedStartingOptionDescription(item, log);
-                if (composed != null)
-                {
-                    return composed;
-                }
+                return ReflectionAccess.ReadPropertyAsText(item, "DescriptionHint.HintText", log);
             }
 
-            return ReflectionAccess.ReadPropertyAsText(item, "DescriptionHint.HintText", log);
+            var parts = new List<string>();
+            string? description = ComposedStartingOptionDescription(item, log)
+                ?? ReflectionAccess.ReadPropertyAsText(item, "DescriptionHint.HintText", log);
+            if (description != null)
+            {
+                parts.Add(description);
+            }
+
+            List<string> closed = ChoicesThatCannotBeChosen(item, log);
+            if (closed.Count == 0)
+            {
+                // Nothing to add: the description as the game wrote it, its own ending included.
+                return description;
+            }
+
+            parts.AddRange(closed);
+            return Services.Sentences.Join(parts);
         }
 
         /// <summary>The keys of the campaign start screen's current stage.</summary>

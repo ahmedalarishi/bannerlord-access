@@ -387,13 +387,18 @@ namespace BannerlordAccess.Narration
         /// ", disabled" — with the reason when the source knows it (a blind player cannot
         /// hover for the tooltip). Trailing period trimmed so the position readout flows.
         /// </summary>
-        private string DescribeDisabled(int absoluteIndex)
-        {
-            string? reason = _source.DisabledReasonAt?.Invoke(absoluteIndex);
-            return string.IsNullOrEmpty(reason)
+        private string DescribeDisabled(int absoluteIndex) =>
+            DisabledWords(_source.DisabledReasonAt?.Invoke(absoluteIndex));
+
+        /// <summary>
+        /// What follows the name of a thing that cannot be used: ", disabled", and the
+        /// game's reason where it gives one. One wording for a row and for a choice inside
+        /// a row (round 129).
+        /// </summary>
+        internal static string DisabledWords(string? reason) =>
+            string.IsNullOrWhiteSpace(reason)
                 ? DisabledSuffix
                 : $"{DisabledSuffix}: {reason!.TrimEnd('.', ' ')}";
-        }
 
         private List<int> GetVisibleIndices()
         {

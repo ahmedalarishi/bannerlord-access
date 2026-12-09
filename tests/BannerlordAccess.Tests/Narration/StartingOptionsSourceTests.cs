@@ -27,6 +27,9 @@ namespace BannerlordAccess.Tests.Narration
             public string StringItem { get; }
 
             public bool CanBeSelected { get; }
+
+            // The game shows it when the pointer rests on a choice that cannot be chosen.
+            public FakeHint? Hint { get; set; }
         }
 
         private sealed class FakeSelector
@@ -290,9 +293,53 @@ namespace BannerlordAccess.Tests.Narration
             scenario.ComposedDescription = "No scenario: the classic Calradia.";
 
             Assert.Equal("The seed shapes the world.", KnownScreens.InspectStartingOption(source.ItemAt!(2)!, _log));
-            Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+            Assert.StartsWith("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
             Assert.Equal("United Empire", KnownScreens.InspectStartingOption(source.ItemAt!(3)!, _log));
             Assert.Same(seed, source.ItemAt!(2));
+        }
+
+        /// <summary>
+        /// Round 129, from a session's log: Right on the Type row went from the first of
+        /// seven choices to the fifth. Read from the game's code and prefab (v1.5.7): the
+        /// dropdown lists every choice, one that cannot be chosen is greyed there, and the
+        /// pointer on it shows why (SelectorItemVM.CanBeSelected and Hint,
+        /// Standard.DropdownWithHorizontalControl). The arrows step over such a choice, in
+        /// the game and here, so Period names it, in the words of a row that is disabled.
+        /// </summary>
+        [Fact]
+        public void PeriodOnASelectorNamesEachChoiceThatCannotBeChosen_WithTheGameOwnReason()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            scenario.ComposedDescription = "No scenario: the classic Calradia.";
+            scenario.Selector!.ItemList[1].Hint = new FakeHint("Win a campaign to unlock this scenario.");
+            scenario.Selector.ItemList.Add(new FakeSelectorItem("Invasion", canBeSelected: false));
+
+            Assert.Equal(
+                "No scenario: the classic Calradia. Last Stand, disabled: Win a campaign to unlock this scenario. "
+                + "Invasion, disabled",
+                KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+        }
+
+        [Fact]
+        public void ASelectorWhoseChoicesCanAllBeChosen_ReadsItsDescriptionOnly()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            scenario.ComposedDescription = "No scenario: the classic Calradia.";
+            scenario.Selector!.ItemList.RemoveAt(1);
+
+            Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+        }
+
+        /// <summary>A selector without a description of its own still names what cannot be chosen.</summary>
+        [Fact]
+        public void ASelectorWithoutADescription_StillNamesWhatCannotBeChosen()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+
+            Assert.Equal("Last Stand, disabled", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
         }
 
         private const string StartScreenType = "SandBox.ViewModelCollection.CampaignStartingOptions.CampaignStartingOptionsVM";
