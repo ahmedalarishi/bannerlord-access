@@ -83,7 +83,7 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.MoveNext();
 
             // The conversation keeps the keys: browsing reads its answers, not the menu.
-            Assert.Equal("Hand over your goods., 1 of 1", _reader.Announced.Last().Text);
+            Assert.Equal("Hand over your goods. 1 of 1", _reader.Announced.Last().Text);
         }
 
         [Fact]
@@ -97,7 +97,7 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.OnMovieReleased(conversation);
             coordinator.MoveNext();
 
-            Assert.Equal("Attack!, 1 of 1", _reader.Announced.Last().Text);
+            Assert.Equal("Attack! 1 of 1", _reader.Announced.Last().Text);
         }
 
         [Fact]
@@ -109,7 +109,7 @@ namespace BannerlordAccess.Tests.Narration
 
             coordinator.MoveNext();
 
-            Assert.Equal("Hand over your goods., 1 of 1", _reader.Announced.Last().Text);
+            Assert.Equal("Hand over your goods. 1 of 1", _reader.Announced.Last().Text);
         }
 
         // Round 61: the weaponsmith's trade screen loading over a scene conversation.
@@ -126,7 +126,7 @@ namespace BannerlordAccess.Tests.Narration
 
             coordinator.MoveNext();
 
-            Assert.Equal("Attack!, 1 of 1", _reader.Announced.Last().Text);
+            Assert.Equal("Attack! 1 of 1", _reader.Announced.Last().Text);
         }
 
         [Fact]
@@ -143,7 +143,7 @@ namespace BannerlordAccess.Tests.Narration
 
             // The screen attached silently beneath; falling through introduces it
             // once, then the gesture reads the row.
-            Assert.Equal("Attack!, 1 of 1", _reader.Announced.Last().Text);
+            Assert.Equal("Attack! 1 of 1", _reader.Announced.Last().Text);
             Assert.Contains(_reader.Announced, a => a.Text.StartsWith("Menu"));
 
             coordinator.MoveNext();
@@ -191,7 +191,7 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.OnMovieReleased(pauseMenu);
             coordinator.MoveNext();
 
-            Assert.Equal("Hand over your goods., 1 of 1", _reader.Announced.Last().Text);
+            Assert.Equal("Hand over your goods. 1 of 1", _reader.Announced.Last().Text);
         }
     }
 }

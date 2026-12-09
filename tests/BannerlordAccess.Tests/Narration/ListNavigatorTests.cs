@@ -49,6 +49,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Campaign, 1 of 5", announcement);
         }
 
+        /// <summary>
+        /// Round 129, from a session's log: a row whose text is a sentence was followed by
+        /// a comma and then its position, "handcrafted and maintained., 1 of 2". After a
+        /// sentence the position stands by itself.
+        /// </summary>
+        [Theory]
+        [InlineData("Hand over your goods.", "Hand over your goods. 1 of 1")]
+        [InlineData("Attack!", "Attack! 1 of 1")]
+        [InlineData("Do you yield?", "Do you yield? 1 of 1")]
+        [InlineData("Campaign", "Campaign, 1 of 1")]
+        public void AfterARowThatEndsASentence_ThePositionFollowsWithoutAComma(string text, string spoken)
+        {
+            var navigator = CreateNavigator(new List<Item> { new Item { Text = text } });
+
+            Assert.Equal(spoken, navigator.MoveNext());
+        }
+
         [Fact]
         public void MoveNext_SkipsHiddenItems()
         {

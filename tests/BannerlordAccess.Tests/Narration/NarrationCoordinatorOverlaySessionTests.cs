@@ -108,9 +108,9 @@ namespace BannerlordAccess.Tests.Narration
             NarrationCoordinator coordinator = Open();
 
             coordinator.MoveNext();
-            Assert.Equal("Your relation increased with Derthert., 1 of 2", Last);
+            Assert.Equal("Your relation increased with Derthert. 1 of 2", Last);
             coordinator.MoveNext();
-            Assert.Equal("You paid 100., 2 of 2", Last);
+            Assert.Equal("You paid 100. 2 of 2", Last);
         }
 
         [Fact]

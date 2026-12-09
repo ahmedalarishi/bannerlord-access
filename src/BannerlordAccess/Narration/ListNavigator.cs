@@ -362,7 +362,24 @@ namespace BannerlordAccess.Narration
                 : string.Empty;
             string? details = _source.DetailsAt?.Invoke(absoluteIndex);
             string rest = string.IsNullOrWhiteSpace(details) ? string.Empty : $", {details!.Trim()}";
-            return $"{text}{DescribeMarks(absoluteIndex)}{disabled}{rest}, {position + 1} of {visible.Count}";
+            string row = $"{text}{DescribeMarks(absoluteIndex)}{disabled}{rest}";
+
+            // A row that is a sentence keeps its own ending, and its position stands by
+            // itself after it: a comma there gave "maintained., 1 of 2" (round 129).
+            string beforeThePosition = EndsASentence(row) ? " " : ", ";
+            return $"{row}{beforeThePosition}{position + 1} of {visible.Count}";
+        }
+
+        private static bool EndsASentence(string row)
+        {
+            string trimmed = row.TrimEnd();
+            if (trimmed.Length == 0)
+            {
+                return false;
+            }
+
+            char last = trimmed[trimmed.Length - 1];
+            return last == '.' || last == '!' || last == '?';
         }
 
         /// <summary>The row's kind in words, right after its text: ", heading", ", submenu" (round 95).</summary>
