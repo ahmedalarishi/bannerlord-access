@@ -420,6 +420,40 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Where the game's next and previous arrows lead to different open choices, Right
+        /// goes the way of the next one and Left the way of the previous one, also from a
+        /// closed choice and round the ends. In a list with two open choices both arrows
+        /// lead to the same one (round 129: a break on purpose showed it).
+        /// </summary>
+        [Fact]
+        public void RightAndLeftGoTheWayOfTheGameOwnArrows_WhereTheTwoLeadToDifferentChoices()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
+            FakeSelector type = scenario.Selector!;
+            type.ItemList.Clear();
+            type.ItemList.Add(new FakeSelectorItem("Default"));
+            type.ItemList.Add(new FakeSelectorItem("King", canBeSelected: false));
+            type.ItemList.Add(new FakeSelectorItem("Trader"));
+            type.ItemList.Add(new FakeSelectorItem("Smith"));
+
+            Assert.Equal("Smith, 4 of 4", source.AdjustAt!(4, -1));
+            Assert.Equal(3, type.SelectedIndex);
+
+            Assert.Equal("Default, 1 of 4", source.AdjustAt!(4, 1));
+            Assert.Equal(0, type.SelectedIndex);
+
+            Assert.Equal("King, disabled, 2 of 4", source.AdjustAt!(4, 1));
+            Assert.Equal("Trader, 3 of 4", source.AdjustAt!(4, 1));
+            Assert.Equal(2, type.SelectedIndex);
+
+            Assert.Equal("King, disabled, 2 of 4", source.AdjustAt!(4, -1));
+            Assert.Equal("Default, 1 of 4", source.AdjustAt!(4, -1));
+            Assert.Equal(0, type.SelectedIndex);
+            Assert.Equal(4, type.Steps);
+        }
+
+        /// <summary>
         /// Where every other choice is closed, the walk goes round and comes back to the
         /// chosen one. The game's own arrow is never asked: with nothing to choose it
         /// would have nothing to stop at.
