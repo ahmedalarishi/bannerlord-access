@@ -20,7 +20,7 @@ It is too big to check in one go, and that is said first. Three parts, each push
 
 ## Progress
 
-Part 1 is built and committed. Still owed for it: the breaks in a scratch clone, the field tests and the status, a deploy with a check start, the three checks and the push. The log in the old place is still there: its removal has the owner's word and is not done. Parts 2 and 3 have not begun.
+Part 1 is whole, and is pushed once the three checks have run. Its new rules were broken on purpose in a scratch clone: 34 breaks, all caught. The build made from the commit 52bc39e is in the game's folder. It passed the check start: the main menu reached, no warning, nothing private in its log. The field tests and the backlog are brought up to date (52bc39e); the status is written anew at the round's end. The log in the old place is still there: its removal has the owner's word and is not done. Part 2 has begun: the game's text library is being read. Part 3 has not begun.
 
 What the log showed, read whole. It is one session with the build of commit 15e65bc, and the first log written under Documents:
 
@@ -49,4 +49,4 @@ Looked into and left as it is:
 - The practice fight's own panel shows three lines of the game: the opponents beaten, the opponents remaining, and what was earned (view model and prefab read). The mod does not read it. That is an addition, and the owner's to decide: on the backlog, and asked.
 - In the arena a read of the beacon's course took 1.96 ms on average over 105 reads, 9.78 ms the longest. The targets there move. It stays on the watch list.
 
-The tests: 3579 when the round began, 3607 now.
+The tests: 3579 when the round began, 3614 now. The last seven came with 51277da, written while the breaks were prepared: each asks of a rule what no test asked yet. One of them found a fault: a row that ends in a space kept the space before its position, and is trimmed now.
