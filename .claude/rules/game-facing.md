@@ -33,6 +33,8 @@ A Harmony patch is the last resort: narrow, and logged when it fails. The achiev
 - A diagnostic that can repeat is logged once for each distinct text. One that was logged on every status read wrote 26,000 lines in a session and pushed the session before it out of the log.
 - A log line is the field test's witness. When a change cannot be told by ear, say in its item of `docs/FIELD-TESTS.md` what the log must show.
 - The log's place is asked of the game, in `src/BannerlordAccess/Abstractions/Adapters/PlayerFiles.cs`, and never built from a folder's name.
+- A line may hold a path as it came. Every line passes `src/BannerlordAccess/Services/PrivateFolders.cs` on its way into the file, which writes a folder of the user's own by a short name.
+- No line names a sound device, and no value read from a device is its name. What the sound library says goes through `src/BannerlordAccess/Audio/LibraryLog.cs`, which takes the names out.
 
 ## After a change here
 

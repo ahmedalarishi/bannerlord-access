@@ -71,6 +71,13 @@ device the mod reads that log back. Its settings file not read last, a pinned se
 missing, or a binaural rendering other than the full one becomes a warning that is
 logged and spoken; a settings file elsewhere is named in the log with what it sets.
 
+In that detail the library also lists every sound device of the machine by name in its
+own log, and several of its warnings name one. A headset's name can hold a person's.
+So the mod takes those names out of every word that it carries from the library's log
+into its own: `<sound device>` stands in their place (round 127, `LibraryLog`). The
+library's own log stays as the library wrote it. It names the sound devices, and it
+holds the full path of the settings file in the roaming application-data folder.
+
 The variables are set through the C runtime the library reads them with. Its import
 table names msvcrt's `_wgetenv` and no Windows call for the environment, and that
 runtime answers from a copy of the environment it makes once. Set through .NET alone,
@@ -96,3 +103,9 @@ Download the new release's archive, compare its checksum with the one GitHub sho
 `bin/Win64/soft_oal.dll`, copy it here under our file name, and write the new numbers
 into this file and into `NativeLibraryTests`. The tests name what changed in what it
 needs.
+
+Then read the new library's texts for the lines in which it names a sound device, and
+hold `LibraryLog` against them. How those lines begin, and where the name ends in each,
+was read from the texts inside this version's file: its lines that list, open, create
+or remove a device. A line in a form that `LibraryLog` does not know gives no name,
+and that device would then stand in the mod's log wherever a warning names it.

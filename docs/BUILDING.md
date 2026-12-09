@@ -300,8 +300,8 @@ powershell -ExecutionPolicy Bypass -File tools\smoke-start.ps1
 
 Starts the game with the mod, waits until the mod's log says "Main menu", prints how many
 warnings and errors the log holds, and closes the game. Exit code 0 means the main menu was
-reached, the log is clean and the game closed by itself. `-Show 'Runtime:'` also prints the
-log lines that match a pattern.
+reached, the log is clean and names nothing private, and the game closed by itself.
+`-Show 'Runtime:'` also prints the log lines that match a pattern.
 
 It exists because both of its steps have gone wrong by hand:
 
@@ -320,6 +320,19 @@ It exists because both of its steps have gone wrong by hand:
   the script sees that folder. A player's two logs stay as they are. The mod takes the
   folder from the variable `BANNERLORDACCESS_LOGS`, says so in its log, and warns there
   when the game named no place for a player's log.
+- **A log must not name the person at the computer.** The script runs
+  `tools\log-privacy.ps1` over the session's log. That script asks Windows for the
+  user's own folders, takes the sound devices from the lines in which the sound library
+  lists them in its own log, and looks for each of them in the mod's log. It shares no
+  code with the mod. It prints the number of a line and the kind of thing, never the
+  thing and never the line. A finding fails the check start, which then prints no line
+  of the log.
+
+The same check over any log, by itself:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\log-privacy.ps1 -Log <a log> -LibraryLog <the sound library's log>
+```
 
 `tools\smoke-start.ps1 -SoundCheck` also runs the mod's sound check without a key press:
 the sound library is loaded inside the game, the sound device opens, a tick plays on the
@@ -442,7 +455,11 @@ Where the game names none, or the folder cannot be used, the log lies in
 `<game>\Modules\BannerlordAccess\Logs` and warns of it, with the reason. The log is
 written line by line on the thread that logs, which is why it left the game's folder;
 `docs/DECISIONS.md` has the measurements and the places that were weighed. What the mod
-writes for the sound library stays in the game's folder, in that `Logs` folder. The log's first lines name
+writes for the sound library stays in the game's folder, in that `Logs` folder.
+Every line passes one place on its way into the file, which writes a path into a folder
+of the user's own by a short name: `%USERPROFILE%`, `%APPDATA%`, `<Documents>`. No line
+names a sound device. The setup program's own log, `BannerlordAccess.Setup.log` beside
+that program, follows the same rule. The log's first lines name
 the build ("Build:", with the version, the commit and when the library was built) and the
 runtime the game runs the mod on ("Runtime:"). Speech
 initialization, Harmony patching, every screen attaching and detaching, every spoken line and

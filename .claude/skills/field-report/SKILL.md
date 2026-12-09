@@ -38,6 +38,13 @@ Where the log lies:
 - `The log lies in the game's folder, under Modules, BannerlordAccess, Logs: ...`: a warning. The log could not lie where the player's files are, and the line says why.
 - Neither line: the log lies where a player's log does, under Documents.
 
+What the log keeps to itself:
+
+- `%USERPROFILE%`, `%APPDATA%` and `<Documents>` stand where a line held a path into a folder of the user's own. `<sound device>` stands in the sound library's words where it named a device.
+- `The log of the session before this one was not kept. ...`: a warning, the log's first line. The file under the older name is then not the session before, or there is none.
+- `Windows did not say where <name> lies. ...`: a warning. A path into that folder stands in this log in full.
+- `tools/log-privacy.ps1 -Log <a log> -LibraryLog <the sound library's log>` looks through a log for both, from outside the mod. It prints line numbers and kinds only.
+
 What was said and done:
 
 - `Spoke [<priority>]: <text>`: every line the mod spoke.
@@ -76,7 +83,7 @@ How fast:
 
 Sound:
 
-- `Sound output: device ..., library ..., <rendering>, ... opened in <n> ms (<what each step took>)`: what the device is, how it renders, and where the time of its opening went. The library's files are written into the game's folder and the library is loaded from there; the device and its context are Windows' sound.
+- `Sound output: library ..., <rendering>, ... opened in <n> ms (<what each step took>)`: how the device renders, and where the time of its opening went. It names no device. The library's files are written into the game's folder and the library is loaded from there; the device and its context are Windows' sound.
 - `Path beacon: <state>, the path <where>, <meters> m.`: written when the beacon changes what it sounds, never at every sound.
 - `Path beacon course reads in the last minute or less: ...`: what reading the course cost.
 - `Path beacon sounds: <cue> on course, <cue> off course, <cue> behind.`
