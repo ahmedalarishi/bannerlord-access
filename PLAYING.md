@@ -1539,6 +1539,8 @@ The log is written so that you can send it to someone who helps you. Where a lin
 
 It does hold every line the mod spoke, and with them the names in your game. It also names the folder the game is installed in. If any of that matters to you, read the log through before you send it.
 
+A second file is not meant to be sent: `OpenALSoft.log`, the sound library's own log, inside the game folder under `Modules\BannerlordAccess\Logs`. It names your sound devices, and it holds a path that spells out the name of your Windows account.
+
 Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
 
 If the game seems to hang at its start, before any speech: after it was closed by force or shut down unexpectedly, the game first asks "Game shut down unexpectedly on previous session. Would you like to enable safe mode?" and loads nothing until it has an answer. The question is a standard Windows dialog named "Safe Mode", with the buttons Yes and No. Bring it to the front with Alt plus Tab if it is not there. For a normal start, choose No: the arrow keys move between the two buttons, and Enter presses the one you are on.

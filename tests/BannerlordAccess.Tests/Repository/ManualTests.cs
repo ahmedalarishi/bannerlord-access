@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using BannerlordAccess.Audio;
 using BannerlordAccess.PrivacyScan.Git;
+using BannerlordAccess.Services;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Repository
@@ -49,6 +51,31 @@ namespace BannerlordAccess.Tests.Repository
                 count == LongLinesLeft,
                 $"PLAYING.md has {count} lines over {DocumentRules.LineLimit} characters, fewer than the {LongLinesLeft} this test allows. "
                 + "Lower the number in this test, so that the count cannot climb back.");
+        }
+
+        /// <summary>
+        /// What Troubleshooting tells a player about the logs, it says by the names the code
+        /// gives them: the two files of the mod's log, the short names that the log writes
+        /// the user's own folders by (round 127), and the sound library's own log, which the
+        /// manual names as a file that is not meant to be sent (round 128, the owner's word).
+        /// A name that changes in the code and a sentence that is dropped from the manual
+        /// both fail here.
+        /// </summary>
+        [Theory]
+        [InlineData(FileLogSink.FileName)]
+        [InlineData(FileLogSink.PreviousFileName)]
+        [InlineData(PrivateFolders.UsersFolder)]
+        [InlineData(PrivateFolders.RoamingAppData)]
+        [InlineData(PrivateFolders.Documents)]
+        [InlineData(LibrarySettings.LogFileName)]
+        public void Troubleshooting_names_the_logs_and_the_short_names_as_the_code_does(string name)
+        {
+            string? troubleshooting = DocumentRules.StretchUnder(Manual(), "Troubleshooting");
+
+            Assert.True(troubleshooting != null, "PLAYING.md has no heading \"Troubleshooting\".");
+            Assert.True(
+                troubleshooting!.Contains("`" + name + "`"),
+                $"PLAYING.md does not name `{name}` under \"Troubleshooting\". The code names it so, and that is where a player is told what a log holds and which file is not meant to be sent.");
         }
 
         // ---- the checks can fail ----
