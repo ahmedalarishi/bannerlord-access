@@ -354,7 +354,7 @@ namespace BannerlordAccess.Tests.Narration
         /// declares it speaks once a frame, at the upkeep, when all of them are set.
         /// </summary>
         private (FakeNoticeViewModel Panel, NarrationCoordinator Coordinator, System.Collections.Generic.List<string> Seen)
-            APanelThatSpeaksOncePerFrame()
+            APanelThatSpeaksOncePerFrame(System.Func<bool>? isAlive = null)
         {
             var seen = new System.Collections.Generic.List<string>();
             _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Panel")
@@ -371,7 +371,7 @@ namespace BannerlordAccess.Tests.Narration
             });
             var panel = new FakeNoticeViewModel { NoticeContentText = string.Empty };
             NarrationCoordinator coordinator = CreateCoordinator();
-            coordinator.OnMovieLoaded("Panel", panel);
+            coordinator.OnMovieLoaded("Panel", panel, isAlive: isAlive);
             seen.Clear();
             return (panel, coordinator, seen);
         }
@@ -442,25 +442,10 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void AnOverlayWhoseLayerDiedBeforeTheUpkeep_SaysNothing()
         {
-            var seen = new System.Collections.Generic.List<string>();
-            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Panel")
-            {
-                IsOverlay = true,
-                OverlaySpeaksOncePerFrame = true,
-                ReannounceOnPropertyChange = new[] { "NoticeContentText" },
-                OverlayComposer = (vm, log) =>
-                {
-                    seen.Add("composed");
-                    return "Panel.";
-                },
-            });
-            var panel = new FakeNoticeViewModel();
             bool alive = true;
-            NarrationCoordinator coordinator = CreateCoordinator();
-            coordinator.OnMovieLoaded("Panel", panel, isAlive: () => alive);
-            seen.Clear();
-            _screenReader.Announced.Clear();
+            var (panel, coordinator, seen) = APanelThatSpeaksOncePerFrame(isAlive: () => alive);
 
+            panel.NoticeContentText = "One.";
             coordinator.OnViewModelPropertyChanged(panel, "NoticeContentText");
             alive = false;
             coordinator.SpeakOverlaysThatChanged();

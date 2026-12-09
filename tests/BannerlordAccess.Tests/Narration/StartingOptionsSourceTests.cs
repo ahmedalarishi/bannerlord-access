@@ -482,30 +482,29 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void AfterTheCursorLeftTheRow_TheWalkStartsFromTheChosenOneAgain()
         {
-            var (coordinator, reader) = StartScreenAndMainMenu();
-            var (host, _, _, scenario, _, _) = Advanced();
-            coordinator.OnMovieLoaded("CampaignStartingOptionsScreen", host);
-            for (int row = 0; row < 5; row++)
-            {
-                coordinator.MoveNext();
-            }
-
-            Assert.StartsWith("Scenario, selector, None, 1 of 3", reader.Announced.Last().Text);
-            coordinator.AdjustCurrent(1);
-            Assert.Equal("Last Stand, disabled, 2 of 3", reader.Announced.Last().Text);
+            var (coordinator, reader, scenario) = OnTheScenarioRow();
+            TheWalkStartsFromTheChosenOne(coordinator, reader, scenario);
 
             coordinator.MoveNext();
             coordinator.MovePrevious();
-            Assert.StartsWith("Scenario, selector, None, 1 of 3", reader.Announced.Last().Text);
-            coordinator.AdjustCurrent(1);
 
-            Assert.Equal("Last Stand, disabled, 2 of 3", reader.Announced.Last().Text);
-            Assert.Equal(0, scenario.Selector!.SelectedIndex);
+            TheWalkStartsFromTheChosenOne(coordinator, reader, scenario);
         }
 
         /// <summary>Reading the row again is leaving and coming back: the row says the game's choice, and the walk starts there.</summary>
         [Fact]
         public void AfterTheRowWasReadAgain_TheWalkStartsFromTheChosenOneAgain()
+        {
+            var (coordinator, reader, scenario) = OnTheScenarioRow();
+            coordinator.AdjustCurrent(1);
+
+            coordinator.ReadCurrent();
+
+            TheWalkStartsFromTheChosenOne(coordinator, reader, scenario);
+        }
+
+        /// <summary>The real coordinator on the advanced options, with the cursor on the Scenario row.</summary>
+        private (NarrationCoordinator Coordinator, FakeScreenReader Reader, FakeOption Scenario) OnTheScenarioRow()
         {
             var (coordinator, reader) = StartScreenAndMainMenu();
             var (host, _, _, scenario, _, _) = Advanced();
@@ -515,8 +514,12 @@ namespace BannerlordAccess.Tests.Narration
                 coordinator.MoveNext();
             }
 
-            coordinator.AdjustCurrent(1);
-            coordinator.ReadCurrent();
+            return (coordinator, reader, scenario);
+        }
+
+        /// <summary>The row reads the game's choice, and Right goes from it to the closed choice after it, choosing nothing.</summary>
+        private static void TheWalkStartsFromTheChosenOne(NarrationCoordinator coordinator, FakeScreenReader reader, FakeOption scenario)
+        {
             Assert.StartsWith("Scenario, selector, None, 1 of 3", reader.Announced.Last().Text);
             coordinator.AdjustCurrent(1);
 

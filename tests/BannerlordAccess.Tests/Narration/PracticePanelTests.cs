@@ -191,11 +191,7 @@ namespace BannerlordAccess.Tests.Narration
             Frame(practicing: false, beaten: 0, remaining: 30, earned: 0);
             Frame(practicing: false, beaten: 0, remaining: 24, earned: 0);
 
-            Frame(practicing: true, beaten: 0, remaining: 30, earned: 0);
-            Assert.Empty(_reader.Announced);
-
-            Frame(practicing: true, beaten: 0, remaining: 29, earned: 0);
-            Assert.Equal(new[] { "Remaining opponent: 29" }, Said());
+            TheRoundStartsQuiet_AndSaysItsFirstChange();
         }
 
         [Fact]
@@ -206,6 +202,12 @@ namespace BannerlordAccess.Tests.Narration
             // round's first update changes the flag and no line.
             Frame(practicing: false, beaten: 0, remaining: 30, earned: 0);
 
+            TheRoundStartsQuiet_AndSaysItsFirstChange();
+        }
+
+        /// <summary>A round's first update says nothing, and the round's first change is said.</summary>
+        private void TheRoundStartsQuiet_AndSaysItsFirstChange()
+        {
             Frame(practicing: true, beaten: 0, remaining: 30, earned: 0);
             Assert.Empty(_reader.Announced);
 
