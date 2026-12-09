@@ -47,3 +47,4 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 ## The plan
 
 - **Q67.** Step 6 of the plan waits for a battle with the order panel. May step 7, the wiring, start before it, on its own branch? [129]
+- **Q68.** The tour's first trial went well: `docs/UNATTENDED-TOUR.md` has what it showed. Shall the tour be built now, as a switch of the check start? It would load the latest save at every run, open the screens that are reached from the map, walk their rows, and compare every save before and after. [129]
