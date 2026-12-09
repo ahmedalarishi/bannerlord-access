@@ -124,7 +124,7 @@ namespace BannerlordAccess.Tests.Audio
         public void A_device_that_did_not_read_back_as_asked_says_so_before_the_invitation_to_listen()
         {
             _device.Report = new AudioDeviceReport(
-                "Test headphones", "1.1 ALSOFT 1.25.2", "binaural", 48000, 100, 12,
+                "1.1 ALSOFT 1.25.2", "binaural", 48000, 100, 12,
                 warnings: new[] { "the binaural rendering is not the precise kind" });
 
             Opened();
@@ -133,16 +133,15 @@ namespace BannerlordAccess.Tests.Audio
                 "Sound check ready, binaural. Warning: the binaural rendering is not the precise kind. Press F11 again for a tick on the left, then one on the right.",
                 LastSpoken);
             Assert.Contains(_logSink.Entries, entry => entry.Level == LogLevel.Warning && entry.Message.Contains("not the precise kind"));
-            Assert.Contains("WARNING: the binaural rendering is not the precise kind", _logSink.Entries.Single(entry => entry.Message.StartsWith("Sound output: device", StringComparison.Ordinal)).Message);
+            Assert.Contains("WARNING: the binaural rendering is not the precise kind", _logSink.Entries.Single(entry => entry.Message.StartsWith("Sound output: library", StringComparison.Ordinal)).Message);
         }
 
         [Fact]
-        public void The_log_holds_everything_the_device_said_about_itself()
+        public void The_log_holds_what_the_device_said_about_itself()
         {
             Opened();
 
-            string line = _logSink.Entries.Single(entry => entry.Message.StartsWith("Sound output: device", StringComparison.Ordinal)).Message;
-            Assert.Contains("Test headphones", line);
+            string line = _logSink.Entries.Single(entry => entry.Message.StartsWith("Sound output: library", StringComparison.Ordinal)).Message;
             Assert.Contains("1.1 ALSOFT 1.25.2", line);
             Assert.Contains("binaural", line);
             Assert.Contains("48000", line);

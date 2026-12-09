@@ -39,7 +39,6 @@ namespace BannerlordAccess.Abstractions.Adapters
         public const int ALC_FREQUENCY = 0x1007;
         public const int ALC_REFRESH = 0x1008;
         public const int ALC_MONO_SOURCES = 0x1010;
-        public const int ALC_ALL_DEVICES_SPECIFIER = 0x1013;
 
         // ---- values: extensions -----------------------------------------------------------------
         public const int ALC_FORMAT_CHANNELS_SOFT = 0x1990;

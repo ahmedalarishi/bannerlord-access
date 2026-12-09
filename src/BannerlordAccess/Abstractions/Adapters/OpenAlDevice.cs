@@ -586,7 +586,6 @@ namespace BannerlordAccess.Abstractions.Adapters
             try
             {
                 string version = Text(alGetString(AL_VERSION)) ?? "unknown";
-                string deviceName = Text(alcGetString(_device, ALC_ALL_DEVICES_SPECIFIER)) ?? "unknown";
                 int rate = Integer(ALC_FREQUENCY);
 
                 // A device that renders into memory has no blocks of its own: asking it is an error to the library.
@@ -620,7 +619,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 string rendering = binaural
                     ? (ownEarData ? "binaural with the mod's own head model" : "binaural")
                     : _intoMemory && _layout == RenderLayout.AllDirections ? "all directions" : RenderingWord(mode);
-                return new AudioDeviceReport(deviceName, version, rendering, rate, refresh, openMilliseconds, notes, warnings, openSteps);
+                return new AudioDeviceReport(version, rendering, rate, refresh, openMilliseconds, notes, warnings, openSteps);
             }
             finally
             {

@@ -6,11 +6,14 @@ namespace BannerlordAccess.Abstractions
     /// <summary>
     /// What an opened sound device says about itself. Every value is read back from the
     /// device after it opened, never taken from what was asked for.
+    ///
+    /// The device's name is not among them (round 127, the owner's word). A headset's
+    /// name can hold a person's, and this goes into the log, which a player may send.
+    /// What tells one output from another for the mod is how it renders.
     /// </summary>
     public sealed class AudioDeviceReport
     {
         public AudioDeviceReport(
-            string deviceName,
             string libraryVersion,
             string rendering,
             int sampleRate,
@@ -20,7 +23,6 @@ namespace BannerlordAccess.Abstractions
             IReadOnlyList<string>? warnings = null,
             string? openSteps = null)
         {
-            DeviceName = deviceName;
             LibraryVersion = libraryVersion;
             Rendering = rendering;
             SampleRate = sampleRate;
@@ -30,9 +32,6 @@ namespace BannerlordAccess.Abstractions
             Notes = notes ?? new string[0];
             Warnings = warnings ?? new string[0];
         }
-
-        /// <summary>The sound output's name as the system gives it.</summary>
-        public string DeviceName { get; }
 
         /// <summary>The mixing library's own answer to "which version are you".</summary>
         public string LibraryVersion { get; }
@@ -66,7 +65,7 @@ namespace BannerlordAccess.Abstractions
         /// <summary>Everything in one line, for the log.</summary>
         public string Describe()
         {
-            string line = $"device '{DeviceName}', library '{LibraryVersion}', {Rendering}, {SampleRate} Hz, "
+            string line = $"library '{LibraryVersion}', {Rendering}, {SampleRate} Hz, "
                 + $"{RefreshHz} mixing blocks a second, opened in {OpenMilliseconds} ms";
             if (!string.IsNullOrEmpty(OpenSteps))
             {

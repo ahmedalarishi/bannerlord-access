@@ -9,7 +9,6 @@ namespace BannerlordAccess.Tests.Fakes
     public sealed class FakeAudioDevice : IAudioDevice
     {
         public AudioDeviceReport Report = new AudioDeviceReport(
-            deviceName: "Test headphones",
             libraryVersion: "1.1 ALSOFT 1.25.2",
             rendering: "binaural",
             sampleRate: 48000,
