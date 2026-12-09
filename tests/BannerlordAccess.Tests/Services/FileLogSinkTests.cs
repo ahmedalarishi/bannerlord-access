@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
@@ -13,6 +14,11 @@ namespace BannerlordAccess.Tests.Services
     /// What the log says about its own slow lines (rounds 121 and 124): one line right behind
     /// the slow one, which is not timed itself, and a count as the session's last line. And
     /// whatever fails in there, nobody who logs hears of it.
+    ///
+    /// And what the file keeps to itself (round 127): a path into a folder of the user's own
+    /// is written by the folder's short name, in every line. Before any other line the log
+    /// says what a reader has to know of the log itself: that a folder of the user's own
+    /// could not be learned.
     /// </summary>
     public class FileLogSinkTests
     {
@@ -234,6 +240,91 @@ namespace BannerlordAccess.Tests.Services
             }
         }
 
+        [Fact]
+        public void A_path_into_a_folder_of_the_users_own_is_written_short_in_the_file()
+        {
+            var writer = new FakeSlowWriter(_clock);
+            var sink = new FileLogSink(
+                writer,
+                new OutputCost(_clock.Read),
+                PrivateFolders.Of((PrivateFolders.UsersFolder, @"C:\Users\Someone"), (PrivateFolders.RoamingAppData, @"C:\Users\Someone\AppData\Roaming")));
+
+            sink.Write(LogLevel.Info, @"Sound library settings: C:\Users\Someone\AppData\Roaming\alsoft.ini (not there, or it sets nothing)");
+            sink.Write(LogLevel.Warning, @"The settings could not be saved: Access to the path 'C:\Users\Someone\settings.txt' is denied.");
+
+            Assert.Equal(
+                new[]
+                {
+                    @"[Info   ] Sound library settings: %APPDATA%\alsoft.ini (not there, or it sets nothing)",
+                    @"[Warning] The settings could not be saved: Access to the path '%USERPROFILE%\settings.txt' is denied.",
+                },
+                WithoutStamps(writer));
+        }
+
+        /// <summary>
+        /// The call that the mod makes when the game starts. Nothing is handed to it, so
+        /// nothing can be left out: the log it opens knows the folders of this computer's
+        /// user. The folder comes from the environment here, which the mod does not ask.
+        /// </summary>
+        [Fact]
+        public void The_log_that_a_session_opens_writes_the_folders_of_this_computers_user_short()
+        {
+            string? user = Environment.GetEnvironmentVariable("USERPROFILE");
+            Assert.False(string.IsNullOrWhiteSpace(user), "The environment has no variable USERPROFILE to hold the log against.");
+
+            using (var folder = new ManyScriptsFolder("short"))
+            {
+                string logs = Path.Combine(folder.Path, "Logs");
+                using (FileLogSink? sink = FileLogSink.TryCreate(logs, OnAClockThatStandsStill(), out _))
+                {
+                    Assert.NotNull(sink);
+                    sink!.Write(LogLevel.Info, "Loading config " + user + @"\Music\alsoft.ini...");
+                }
+
+                string[] lines = WithoutStamps(File.ReadAllLines(Path.Combine(logs, FileLogSink.FileName), Encoding.UTF8));
+                Assert.True(
+                    lines[0] == @"[Info   ] Loading config %USERPROFILE%\Music\alsoft.ini...",
+                    "The log's first line does not name the user's folder by its short name.");
+                Assert.True(
+                    lines.All(line => line.IndexOf(user!, StringComparison.OrdinalIgnoreCase) < 0),
+                    "A line of the log holds the path of the user's folder.");
+            }
+        }
+
+        [Fact]
+        public void A_folder_of_the_users_own_that_Windows_did_not_name_is_said_before_any_other_line()
+        {
+            using (var folder = new ManyScriptsFolder("unknown"))
+            {
+                string logs = Path.Combine(folder.Path, "Logs");
+                PrivateFolders folders = PrivateFolders.Of((PrivateFolders.UsersFolder, null), (PrivateFolders.Documents, ""));
+                using (FileLogSink? sink = FileLogSink.TryCreate(logs, OnAClockThatStandsStill(), folders, out _))
+                {
+                    sink!.Write(LogLevel.Info, "the session");
+                }
+
+                Assert.Equal(
+                    new[]
+                    {
+                        "[Warning] Windows did not say where %USERPROFILE% lies. A path into it stands in this log in full.",
+                        "[Warning] Windows did not say where <Documents> lies. A path into it stands in this log in full.",
+                        "[Info   ] the session",
+                    },
+                    WithoutStamps(File.ReadAllLines(Path.Combine(logs, FileLogSink.FileName), Encoding.UTF8)).Take(3));
+            }
+        }
+
+        /// <summary>
+        /// For a test that opens a real file and looks at where a line stands in it. By the
+        /// real clock, a write that the machine kept waiting adds a line of its own behind
+        /// it, and the lines after it stand one further down: such a test failed once in a
+        /// run of the whole suite. By this clock no time passes, so no line is slow.
+        /// </summary>
+        private OutputCost OnAClockThatStandsStill()
+        {
+            return new OutputCost(_clock.Read);
+        }
+
         /// <summary>The clock of a test, with this thread as the one the game's keys come on.</summary>
         private OutputCost OnTheGamesThread()
         {
@@ -245,7 +336,12 @@ namespace BannerlordAccess.Tests.Services
         /// <summary>The lines without the date and the time each begins with.</summary>
         private static string[] WithoutStamps(FakeSlowWriter writer)
         {
-            return writer.Lines.Select(line => line.Substring("yyyy-MM-dd HH:mm:ss.fff ".Length)).ToArray();
+            return WithoutStamps(writer.Lines);
+        }
+
+        private static string[] WithoutStamps(System.Collections.Generic.IEnumerable<string> lines)
+        {
+            return lines.Select(line => line.Substring("yyyy-MM-dd HH:mm:ss.fff ".Length)).ToArray();
         }
     }
 }

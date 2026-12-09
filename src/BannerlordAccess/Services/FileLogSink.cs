@@ -12,6 +12,14 @@ namespace BannerlordAccess.Services
     ///
     /// A line that was slow is followed by one that says so (round 121), and the session's
     /// last line counts the lines that kept the game waiting (round 124).
+    ///
+    /// Every line passes <see cref="PrivateFolders"/> on its way into the file (round 127): a
+    /// path into a folder of the user's own is written by the folder's short name, so the
+    /// file names no Windows account. The log that a session opens asks Windows for those
+    /// folders itself; nobody has to hand them in, so nobody can leave them out.
+    ///
+    /// Before any other line the log says what a reader has to know of the log itself: that
+    /// Windows did not name a folder of the user's own.
     /// </summary>
     public sealed class FileLogSink : ILogSink, IDisposable
     {
@@ -20,12 +28,14 @@ namespace BannerlordAccess.Services
 
         private readonly TextWriter _writer;
         private readonly OutputCost _cost;
+        private readonly PrivateFolders _privateFolders;
         private readonly object _gate = new object();
 
-        internal FileLogSink(TextWriter writer, OutputCost? cost = null)
+        internal FileLogSink(TextWriter writer, OutputCost? cost = null, PrivateFolders? privateFolders = null)
         {
             _writer = writer;
             _cost = cost ?? new OutputCost();
+            _privateFolders = privateFolders ?? PrivateFolders.None;
         }
 
         public static FileLogSink? TryCreate(string logDirectory, OutputCost? cost = null)
@@ -33,8 +43,17 @@ namespace BannerlordAccess.Services
             return TryCreate(logDirectory, cost, out _);
         }
 
-        /// <summary>The log in this folder, or null with the reason why the folder cannot hold one.</summary>
+        /// <summary>
+        /// The log of a session in this folder, or null with the reason why the folder
+        /// cannot hold one. It writes the folders of this computer's user short.
+        /// </summary>
         public static FileLogSink? TryCreate(string logDirectory, OutputCost? cost, out string? failure)
+        {
+            return TryCreate(logDirectory, cost, PrivateFolders.OnThisComputer(), out failure);
+        }
+
+        /// <summary>The same, with the folders that it writes short handed in.</summary>
+        internal static FileLogSink? TryCreate(string logDirectory, OutputCost? cost, PrivateFolders privateFolders, out string? failure)
         {
             try
             {
@@ -63,7 +82,13 @@ namespace BannerlordAccess.Services
                     FileAccess.Write,
                     FileShare.Read);
                 failure = null;
-                return new FileLogSink(new StreamWriter(stream) { AutoFlush = true }, cost);
+                var sink = new FileLogSink(new StreamWriter(stream) { AutoFlush = true }, cost, privateFolders);
+                foreach (string folder in privateFolders.Unknown)
+                {
+                    sink.Write(LogLevel.Warning, "Windows did not say where " + folder + " lies. A path into it stands in this log in full.");
+                }
+
+                return sink;
             }
             catch (Exception exception)
             {
@@ -98,9 +123,10 @@ namespace BannerlordAccess.Services
             }
         }
 
-        private static string Line(LogLevel level, string message)
+        /// <summary>A line as the file holds it. Every line is made here, so none goes into the file with a folder of the user's own in it.</summary>
+        private string Line(LogLevel level, string message)
         {
-            return $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level,-7}] {message}";
+            return $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level,-7}] {_privateFolders.Shorten(message)}";
         }
 
         public void Dispose()
