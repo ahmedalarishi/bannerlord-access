@@ -16,7 +16,7 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **A7.** A new campaign, at the appearance stage of character creation. Expect Body to start with "Gender". Change it to female: Hair then has no "Beard style". [117]
 - **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
 - **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
-- **A10.** After a session with this build: Windows plus R, type `shell:Personal`, Enter. Expect your Documents folder. In it `Mount and Blade II Bannerlord`, then `BannerlordAccess`, then `Logs`: expect `BannerlordAccess.log`. To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs` open that folder too. Log: the file lies there, and no line of it warns about its place. [126]
+- **A10.** After a session with this build: Windows plus R, type `shell:Personal`, Enter. Expect your Documents folder. In it `Mount and Blade II Bannerlord`, then `BannerlordAccess`, then `Logs`: expect `BannerlordAccess.log`. To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs` open that folder too. Log: the file lies there, and no line of it warns about its place. And no line names a folder of your own or a sound device: `tools/log-privacy.ps1` says so. [126, 127]
 
 ## The campaign map
 
@@ -138,6 +138,7 @@ Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a kingdom, 
 These need no test of their own. They are looked for whenever a log is read.
 
 - Any warning or error line. A clean session has none, and each one names what failed.
+- A folder of the user's own or a sound device named in a line: run `tools/log-privacy.ps1` over each log. [127]
 - A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of ... without sounds: ..." once. [111]
 - "Order executed" spoken twice in a row for one order: the mod's line and the game's would then differ by a letter. [111]
 - A "Path beacon:" line right after a bracket press with no tracking line before it. [109]
