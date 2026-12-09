@@ -110,7 +110,7 @@ Still open:
 - An ironman campaign was not tried, and a tour does not start on one.
 - Whether time stands by itself after every load. Rule 2 does not rely on it: the tour reads the time control.
 
-## What is the owner's to decide
+## What the owner decided
 
 - Decided in round 129, and in `docs/DECISIONS.md`: the first trial was allowed, once, on the latest save, with a copy of every save made first. Nothing was to be built into the mod by that word.
-- Open, and in `docs/OPEN-QUESTIONS.md`: whether the tour is built, and whether it may then load the owner's latest save at every run.
+- Decided at the end of round 129, and in `docs/DECISIONS.md`: the tour is to be built, as a switch of the check start. Every run that loads a save waits for the owner's word at that time.

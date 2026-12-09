@@ -1,6 +1,6 @@
 ---
 name: game-research
-description: Find out what Bannerlord itself does, from its own decompiled code and its data files, before any code of the mod relies on it. Use before using a member, a method, a key or a rule of the game, when a field report points at the game, and after a game update.
+description: Find out what Bannerlord itself does, from its own decompiled code and its data files, and where they leave a question from a look at its screen, before any code of the mod relies on it. Use before using a member, a method, a key or a rule of the game, when a field report points at the game, and after a game update.
 ---
 
 # Researching the game's own code
@@ -27,6 +27,16 @@ Never assume what the game does. Comparisons with other games give a shape, not 
 - The order in which the game does things, where the order matters: who sets a flag, and when.
 - The game's version. A fact about the game's keys goes into `docs/KEYS.md` with it.
 - What could not be verified, said plainly.
+
+## Looking at the game itself
+
+Computer use, through the desktop app, is an accepted way to look at the game where it is needed: where the code and the log leave a question about what the screen shows. The owner's example: screenshots of a fight while the combat design is improved, to see what goes on and to find ideas. Others: what a screen shows against what the mod says; a dialog that stops a check start.
+
+- Use it where it is needed, not by habit.
+- The owner approves each application through the tool's own request.
+- A screenshot never goes into the repository. What it showed is written in words.
+- It cannot hear. What a screen reader says is asked, or read in the log.
+- A save of the owner's is loaded only by their word.
 
 ## Traps
 

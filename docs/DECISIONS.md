@@ -27,6 +27,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - A changed behavior is revertible where the owner asked for that, and listed as a candidate for the options screen. [94]
 - Privacy findings are reported before anything is fixed. Scrubs and history rewrites happen in a scratch copy with a backup. [97, 98]
 - No release, public repository or forced push without the owner's word. [98]
+- Computer use, a look at the game's screen through the desktop app, is an accepted way where it is needed, not by habit. The owner's example: screenshots of a fight while the combat design is improved, to see what goes on and find ideas. The skill `game-research` says how. [129]
 
 ## The project
 
@@ -49,6 +50,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Continuous integration: not now. It is on the list of things before the repository is public. [113]
 - Translating the mod's words matters later. The rule "spoken text through one lookup" is staged, not retired. [113]
 - The hearing-model tools that need large downloads are parked. [106]
+- Step 7 of the plan, the wiring, may start before step 6, on its own branch, which the owner checks in the game before it is merged. [129]
 
 ## Keys
 
@@ -100,7 +102,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - How to Play: each page of the rules is a row of its own under it, read with Up and Down, its title and number first. Right and Left no longer turn the page. The owner's verdict after trying the arrows at the board. [119]
 - Army management in a siege: the army's cards leave out a party's cost and "in the army", as the screen hides them. [118]
 - The smithy: after a change, each number that changed is said with its difference. The smelting list says a weapon's quality word, as in "Rusty Falchion", though the screen leaves it out. Period on such a weapon begins with the same name, though the game's tooltip there has the plain one. [122, 124]
-- The arena practice fight's own panel is spoken at each change: one short line when an opponent is beaten, in the game's words, and what was earned when the round ends. Whether its lines can also stand in a scene's Tab readout is to be looked into. [129]
+- The arena practice fight's own panel: one short line at each change of its counts, in the game's words. What was earned is not said at its changes nor at the round's end: at the end the arena master tells how it went and any prize, in the game's words, and during a round Ctrl plus O reads the whole panel. The panel does not go on Tab, the game's give-up key there, and the give-up question does not read it. [129]
 - On the campaign start screen, Left and Right also stop on a choice that cannot be chosen and say "disabled" with the game's reason. The game's own arrows step over such a choice; the mod's do not. Period does not list those choices: that was built first, and the owner chose this in its place. [129]
 
 ## Design
@@ -132,6 +134,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The game's own "Lock Target" stays the game's. A key for it may come later. [107]
 - The translation trial is in German. Its words are the assistant's, and a native speaker checks them before a release carries them. [129]
 - The unattended tour's first trial may run on the owner's latest save, once, with every save copied aside before it and compared after it. Nothing is built into the mod for it by that word. [129]
+- The unattended tour is to be built, as a switch of the check start. Every run that loads a save waits for the owner's word at that time. [129]
 
 ## Settings
 
