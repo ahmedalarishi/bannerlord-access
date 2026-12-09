@@ -12,11 +12,12 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 
 - **A2.** On the options screen, under Sound, set "Sound rendering" to the mod's own head model. Restart the game and press F11. Expect: "binaural with the mod's own head model". Log: a "Sound rendering:" line at startup names it. [111]
 - **A3.** The hearing quiz again, with the tick or the knock chosen in its Sound row. Optional. [106]
-- **A4.** Sandbox from the main menu opens the campaign start screen. Space on a start, then Enter. On the advanced options: Left and Right, Space on Fast Mode and on the seed, Period on an option and on a group's name, Escape back a stage. [88]
+- **A4.** On the campaign start screen's advanced options: Period on an option and on a group's name, and Escape back a stage. Period on the Type row: expect its description, then "King, disabled: Become the ruler of a kingdom in another playthrough to unlock this start", and the same for Vassal and Mercenary. [88, 129]
 - **A7.** A new campaign, at the appearance stage of character creation. Expect Body to start with "Gender". Change it to female: Hair then has no "Beard style". [117]
 - **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
 - **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
-- **A10.** After a session with this build: Windows plus R, type `shell:Personal`, Enter. Expect your Documents folder. In it `Mount and Blade II Bannerlord`, then `BannerlordAccess`, then `Logs`: expect `BannerlordAccess.log`. To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs` open that folder too. Log: the file lies there, and no line of it warns about its place. And no line names a folder of your own or a sound device: `tools/log-privacy.ps1` says so. [126, 127]
+- **A10.** To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs`, typed after Windows plus R, open the log's folder. [126]
+- **A11.** Sandbox, the advanced start, change one option, Enter. On the culture stage press Escape. Expect "Campaign start" with its keys again, and the arrows on the two starts. Escape once more: "Main menu". Log: "slotted beneath a higher-priority surface: 'Main menu'". [129]
 
 ## The campaign map
 
@@ -31,6 +32,7 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **T4.** A village's settlement panel. Expect its name, then "Militia", then "Hearth" with its number. [117]
 - **T5.** On the panel, Space on a lord's party. Expect its name and lines, then its first action, as in "Derthert's Party. Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". Up reads the lines again; a greyed-out Talk to Party Leader says the game's reason. Leave the popup once by an action, once by Slash and once by Escape. Log: each ends in "Portrait popup closed, open balance 0.", never in "Clearing a stuck portrait time lock". [118]
 - **T6.** Trade, Period on an item with a quality word in its name. Expect the line to begin with the full name, as in "Legendary Leather Scale Armor. Type: Body Armor". [124]
+- **T7.** A town's arena menu, the leaderboard. Expect its name once: "Leaderboard. Up and down browse champions." [129]
 
 ## In the smithy
 
@@ -67,7 +69,6 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **S17.** F beside a seat someone sits on. Expect: "The seat is taken." A seat someone is walking to reads ", reserved". [79]
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
-- **S23.** Step with the brackets through seats that stand close together, as in a tavern. Expect: each press goes one further, and you get past every pair. [121]
 - **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. [121]
 
 ## In a tavern, at the board
@@ -91,8 +92,8 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 
 ## A fight
 
-- **F1.** The first bracket press in a fight. Expect: it lands on the nearest enemy, under "Hostile". In an arena the spectators are "Neutral" and the fighters "Hostile". An enemy on a horse reads "mounted", one running away "fleeing". [105]
-- **F13.** In a fight or at the arena, Shift plus Slash. Expect growls only, then a line such as "Hostile: 3 targets, 1 of them behind you." [121]
+- **F1.** A bracket press on an enemy on a horse, and on one that runs away. Expect "mounted" in the first line and "fleeing" in the second. [105]
+- **F14.** At an arena, a practice fight, and a second round after the first. Expect no "You are struck down" when a round starts. Log: "Player agent removed: state Routed, no fall, nothing said." [129]
 - **F2.** In a battle, Backspace. Expect: "Orders open", a card for each formation (its number, troops by kind, morale, ammunition, captain), then the order groups with their keys. [111]
 - **F3.** Open an order group. Expect marks for what the selected formations are doing, such as "Charge, active". [111]
 - **F4.** Give an order. Expect it in the game's own line, such as "Infantry, Archers: Charge". [111]
@@ -141,12 +142,14 @@ These need no test of their own. They are looked for whenever a log is read.
 - A folder of the user's own or a sound device named in a line: run `tools/log-privacy.ps1` over each log. [127]
 - A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of ... without sounds: ..." once. [111]
 - "Order executed" spoken twice in a row for one order: the mod's line and the game's would then differ by a letter. [111]
+- A spoken row with a comma right after a full stop, an exclamation mark or a question mark, as in "goods., 1 of 3": the comma should be gone. [129]
 - A "Path beacon:" line right after a bracket press with no tracking line before it. [109]
-- The sound output taking seconds to open ("opened in N ms" in the thousands). It did three times: eleven seconds, three, and four. The device of the last two has also opened in under one. The line now names what each step took: read which one held it. The first session with that line: 969 ms, 732 of them the library's first load after a deploy. [110, 119, 124, 126]
+- The sound output taking seconds to open ("opened in N ms" in the thousands). It did four times: eleven seconds, three, four and four. The line names what each step took. The fourth time 3689 of 4071 ms were the step that opens the device; that device has also opened in under a second. [110, 119, 124, 126, 129]
 - A minute of beacon course reads above a millisecond each on a short route, or a single read far above 18 ms. [109]
 - On a horse, a spoken direction and a "Path beacon:" line that disagree by more than a few degrees. [109]
+- A "Way to" line that ends in "none": it names which of the game's answers left no way. Seen three times one to two meters from a fighter at an arena's edge, before the line could say. [129]
 - A "Slow key press:" line: the mod's work in the frame that key went down took more than 8 milliseconds, there. Each such line is a fact for the open question of a cache of the game's members. [115]
-- A gap of a quarter second on the game's thread. Seen three times: twice inside one key press, and once measured, 214 ms inside one line of the log in the game's folder. The log has left the game's folder since, and lies under Documents now. Its last line, "Log lines this session:", counts the lines that kept the game's thread over 1, 8, 50 and 200 ms: any over 50 speaks for a thread of the log's own. The first session with a scene had none over 1 ms. "Slow log line:" names the part and the thread. [108, 121, 124, 126]
+- A gap of a quarter second on the game's thread. The log's last line, "Log lines this session:", counts the lines that kept the game's thread over 1, 8, 50 and 200 ms: any over 50 speaks for a thread of the log's own. The first two sessions with a scene had none over 1 ms. "Slow log line:" names the part and the thread. [108, 121, 124, 126]
 - "Horse turn ended" always as "not finished": the engine would not be taking the held turn. [107]
 - "Sound device paused" more than rarely while the game runs smoothly: the watchdog's limit would be too tight. [107]
 - A spoken "Warning:" in the sound check's ready line, or "The sound library says" in the log: the sound output did not read back as asked. [102]

@@ -68,9 +68,10 @@ In a scene:
 - `Interaction focus handed to the game's F: <name>`, also with "from the seat": the choice was given to the game. `Object used: <kind>` or `Object released: <kind>` right after it shows that the game acted.
 - `Sitting via F on <name> at <meters> m.`: the sit without aiming.
 - `Player mounted: <name>` and `Player dismounted`.
+- `Player agent removed: state <state>.`: the player's own character left the scene. "Routed" is no fall, and the line then ends in "no fall, nothing said".
 - `Character '<name>' has no words for what they do: ...` and `has an unworded behavior`: add the words from that line, with a test.
 - `Tracking <name> (<id>) at <x>, <y>, <z>.` and `Tracking stopped (<name>).`
-- `Way to <name> from <x>, <y>: <n> points, <meters> m, first ... For a body of <radius> m: ...`: a measurement at each press of M, until it is settled why a walk stopped at a fence. "the same" means that the body's width changes nothing. The points are the game's own, to a centimeter.
+- `Way to <name> from <x>, <y>: <n> points, <meters> m, first ... For a body of <radius> m: ...`: a measurement at each press of M, until it is settled why a walk stopped at a fence. "the same" means that the body's width changes nothing. The points are the game's own, to a centimeter. Where a way is "none", the line names which of the game's answers left none: no mesh at the start or at the target, or what the game's search returned.
 - `Turning the horse toward (<x>, <y>).` and `Horse turn ended: <how>`.
 - `Switched to first person at the start of the session's first scene`.
 

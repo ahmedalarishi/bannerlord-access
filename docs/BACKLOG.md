@@ -63,12 +63,14 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 - The weapon in an enemy's hand as a status; enemies beyond 75 meters; enemy formations as targets; the player's own troops apart from allies. [105]
 - The weapon wheel that a held U opens. [96]
 - A "ground lookup" in a scene: slope, water, surface. [84]
+- "No walkable path" one to two meters from a fighter at an arena's edge: three lines in one log, and the beacon said "Reached" right after. The log now names which of the game's answers left no way; what is mended follows the first such line. [129]
 - Real words for the animations the log still names as unworded. [94]
 
 ## Battles
 
 - Siege deployment in the order of battle. [88]
 - The screens that pass unspoken: the countdown for leaving the battlefield, the health and ammunition readout, the kill feed, the leave prompt, the spectator controls after falling. [69]
+- The arena practice fight's own panel passes unspoken too. It shows three lines of the game while a round runs: "Beaten opponent" and "Remaining opponent", each with a number, and "Earned" with the denars (view model and prefab read, v1.5.7). How a fight's readouts are spoken at all is the owner's to decide. [129]
 - Formation filters on the deployment screen; formations as navigation targets. [67]
 
 ## Screens
@@ -86,6 +88,7 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 - The quest marker beside a town menu's option, such as "Enter smithy" while an order of a quest waits there. The screen shows it, and the mod says none. [122]
 - The smithy: Ctrl plus V puts a copied design on, and the mod says nothing about it. [122]
 - A game menu that loads while a dialog of the game is up would take the keys from that dialog: on the mod's stack a dialog has no place of its own above a menu. Read in the code, not seen in the game. [122]
+- A screen that lives for one frame still says its name. Escape on the culture stage of character creation opens the game's escape menu and leaves the stage on the same key press (read from the game's code, v1.5.7), and the mod says "Pause menu" on the way to the main menu. Saying a screen's opening line one frame later, and only if the screen still stands, would cure every such case; it touches when every screen speaks. [129]
 - Blood feud notifications. [88]
 - Lists that change while they are open, spoken as they change. [2026-07-15]
 - Selectors for a captain and for a party's behavior on screens that show them, as an old note has it. Check first what game version 1.5.7 still shows. [39]
