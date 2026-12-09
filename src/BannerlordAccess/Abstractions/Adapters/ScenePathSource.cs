@@ -72,5 +72,34 @@ namespace BannerlordAccess.Abstractions.Adapters
 
             return points;
         }
+
+        /// <summary>
+        /// The steps of <see cref="GetPathPoints"/> once more, each answer kept: asked only
+        /// where that gave no path, for the log's line (round 129).
+        /// </summary>
+        public PathAnswer AskAgain(
+            float fromX, float fromY, float fromZ, float toX, float toY, float toZ, float bodyRadius)
+        {
+            Scene? scene = _scene();
+            if (scene == null)
+            {
+                return new PathAnswer(hasScene: false, startOnMesh: false, targetOnMesh: false, onOneFace: false, gameSaidYes: false, points: 0);
+            }
+
+            var start = new WorldPosition(scene, new Vec3(fromX, fromY, fromZ));
+            var end = new WorldPosition(scene, new Vec3(toX, toY, toZ));
+            UIntPtr startFace = start.GetNearestNavMesh();
+            UIntPtr endFace = end.GetNearestNavMesh();
+            bool startOnMesh = startFace != UIntPtr.Zero;
+            bool targetOnMesh = endFace != UIntPtr.Zero;
+            if (!startOnMesh || !targetOnMesh)
+            {
+                return new PathAnswer(true, startOnMesh, targetOnMesh, onOneFace: false, gameSaidYes: false, points: 0);
+            }
+
+            var path = new NavigationPath();
+            bool found = scene.GetPathBetweenAIFaces(startFace, endFace, start.AsVec2, end.AsVec2, bodyRadius, path, null);
+            return new PathAnswer(true, true, true, startFace == endFace, found, path.Size);
+        }
     }
 }

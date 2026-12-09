@@ -49,9 +49,9 @@ namespace BannerlordAccess.Services
                     target.Name,
                     player.X,
                     player.Y,
-                    Describe(player, asToday),
+                    Describe(player, target, asToday, 0f),
                     radius,
-                    AreTheSame(asToday, forTheBody) ? "the same" : Describe(player, forTheBody)));
+                    AreTheSame(asToday, forTheBody) ? "the same" : Describe(player, target, forTheBody, radius)));
             }
             catch (Exception exception)
             {
@@ -64,9 +64,39 @@ namespace BannerlordAccess.Services
             return _paths.GetPathPoints(player.X, player.Y, player.Z, target.X, target.Y, target.Z, radius);
         }
 
-        private static string Describe(NavPlayerState player, IReadOnlyList<(float X, float Y)>? way)
+        /// <summary>
+        /// Which of the game's answers left no way (round 129): the log of one session had
+        /// "none" one meter from a fighter, and could not tell a place off the mesh from a
+        /// search that failed.
+        /// </summary>
+        internal static string WhyNone(PathAnswer answer)
         {
-            return way == null ? "none" : string.Format(
+            if (!answer.HasScene)
+            {
+                return "none, no scene to ask";
+            }
+
+            if (!answer.StartOnMesh || !answer.TargetOnMesh)
+            {
+                return !answer.StartOnMesh && !answer.TargetOnMesh
+                    ? "none, no mesh at the start and none at the target"
+                    : !answer.StartOnMesh ? "none, no mesh at the start" : "none, no mesh at the target";
+            }
+
+            string search = answer.GameSaidYes
+                ? string.Format(CultureInfo.InvariantCulture, "the game says yes with {0} points", answer.Points)
+                : "the game says no";
+            return $"none, {search}, {(answer.OnOneFace ? "on one face" : "between two faces")}";
+        }
+
+        private string Describe(NavPlayerState player, NavTarget target, IReadOnlyList<(float X, float Y)>? way, float radius)
+        {
+            if (way == null)
+            {
+                return WhyNone(_paths.AskAgain(player.X, player.Y, player.Z, target.X, target.Y, target.Z, radius));
+            }
+
+            return string.Format(
                 CultureInfo.InvariantCulture,
                 "{0} points, {1:F2} m, first {2}",
                 way.Count,

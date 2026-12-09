@@ -25,6 +25,15 @@ namespace BannerlordAccess.Tests.Services
                 Asked.Add(FormattableString.Invariant($"{fromX} {fromY} {fromZ} to {toX} {toY} {toZ}, radius {bodyRadius}"));
                 return Resolve(bodyRadius);
             }
+
+            /// <summary>What the game is said to have answered where it gave no path.</summary>
+            public PathAnswer Answer = new PathAnswer(hasScene: true, startOnMesh: true, targetOnMesh: true, onOneFace: false, gameSaidYes: false, points: 0);
+
+            public PathAnswer AskAgain(
+                float fromX, float fromY, float fromZ, float toX, float toY, float toZ, float bodyRadius)
+            {
+                return Answer;
+            }
         }
 
         private static readonly (float X, float Y)[] AlongTheFence = { (10f, 20f), (10f, 30f), (40f, 30f), (40f, 70f) };
@@ -79,13 +88,40 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void NoWayIsSaidToo()
         {
-            Assert.EndsWith("40.00 30.00. For a body of 0.37 m: none.", LineFor(radius => radius == 0f ? AlongTheFence : null));
+            Assert.EndsWith(
+                "40.00 30.00. For a body of 0.37 m: none, the game says no, between two faces.",
+                LineFor(radius => radius == 0f ? AlongTheFence : null));
         }
 
         [Fact]
         public void NoWayEitherWay()
         {
-            Assert.Equal("Way to Arena, door from 10.00, 20.00: none. For a body of 0.37 m: the same.", LineFor(_ => null));
+            Assert.Equal(
+                "Way to Arena, door from 10.00, 20.00: none, the game says no, between two faces. For a body of 0.37 m: the same.",
+                LineFor(_ => null));
+        }
+
+        /// <summary>
+        /// Round 129, from a session's log: one meter from a fighter at an arena's edge the
+        /// line said "none", and nothing said which of the game's answers that was. The
+        /// line now names it, so the next log can tell.
+        /// </summary>
+        [Theory]
+        [InlineData(false, true, true, false, false, 0, "none, no scene to ask")]
+        [InlineData(true, false, true, false, false, 0, "none, no mesh at the start")]
+        [InlineData(true, true, false, false, false, 0, "none, no mesh at the target")]
+        [InlineData(true, false, false, false, false, 0, "none, no mesh at the start and none at the target")]
+        [InlineData(true, true, true, false, false, 0, "none, the game says no, between two faces")]
+        [InlineData(true, true, true, true, false, 0, "none, the game says no, on one face")]
+        [InlineData(true, true, true, true, true, 0, "none, the game says yes with 0 points, on one face")]
+        public void NoWaySaysWhichOfTheGameAnswersItWas(
+            bool hasScene, bool startOnMesh, bool targetOnMesh, bool onOneFace, bool gameSaidYes, int points, string said)
+        {
+            _paths.Answer = new PathAnswer(hasScene, startOnMesh, targetOnMesh, onOneFace, gameSaidYes, points);
+
+            Assert.Equal(
+                "Way to Arena, door from 10.00, 20.00: " + said + ". For a body of 0.37 m: the same.",
+                LineFor(_ => null));
         }
 
         [Fact]
