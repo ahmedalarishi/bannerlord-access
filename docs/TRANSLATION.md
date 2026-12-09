@@ -1,11 +1,12 @@
 # How the mod's words can be translated
 
-Research for step 5 of `docs/PLAN-2026-12.md`, done in round 129. Nothing here is built. It says what the game does, what follows for the mod, and what is still open.
+Research for step 5 of `docs/PLAN-2026-12.md`, done in round 129, and the trial it proposed, built in the same round on a branch of its own. It says what the game does, what follows for the mod, what the trial built, and what is still open.
 
 How to read it:
 
 - "Read from the game's code" means the game's own libraries, decompiled, Bannerlord v1.5.7.
 - "Tried" means verified on the development machine: the game's two text libraries were loaded into a script by themselves, with small language files made for the trial, and asked directly. No game was running. Nothing of it has been heard in the game.
+- "Checked" means run through the game's own engine by `tools/check-translations.ps1`, also on the development machine, also without a game.
 
 ## The short answer
 
@@ -52,7 +53,7 @@ Read from the game's code, v1.5.7, unless a point says "tried".
 - It knows the six comparisons, and plus, minus, times and divided by. It has no remainder. A language whose plural follows the last digit of a number cannot work it out there: the game's Russian texts abbreviate the word.
 - Each language can have functions of its own in its files. For eight of its thirteen languages the game also brings a processor for grammar marks. A line without a brace passes it unchanged.
 - A value that was never set is spoken as nothing, with no error. Tried: "3 von ", and nothing after it.
-- A translation whose braces are broken gives a broken line, with no error. Tried.
+- A fault in a translation stops nothing: the engine's parser only notes it and goes on. Checked, each in a German line. An empty translation, and a choice by a value that is never closed, give an empty line. A stray closing brace stays in the line, where a screen reader would say it. A value asked for a part after a dot, such as `{REASON.X}`, puts the engine's own English error into the line: "ERROR: X variable has not been set before." A brace left open at the end is read as if it were closed.
 - A value is itself read as a text. A brace in a value damages it: "A{B" came out as "A". Tried. A name that a player typed can hold one.
 
 ### When the language is known
@@ -76,7 +77,7 @@ A proposal. What the owner has ruled on it stands in `docs/DECISIONS.md`.
 4. The English stays in the code, beside its id, as the one source. A file with every id and its English is made from the code for translators, and a test holds that file to the code.
 5. An English text holds named values and nothing else: no choice by a value, no function. What depends on a number is chosen in the code, between two texts, and the number goes into both as a value. A translator can then decide by it in their own language.
 6. One seam. A sentence is an id, its English and its named values. In the tests, and for English in the game, the mod's own few lines put the values into the English, so English is spoken exactly as today. For every other language the game's engine does it.
-7. In the game the seam protects the line. A brace in a value is kept from the engine. An answer that is empty, or that is the engine's own error text, is replaced by the English, with a line in the log.
+7. In the game the seam protects the line. A brace in a value is kept from the engine. An answer that is empty, that is the engine's own error text, or that holds a fault the engine went past, is replaced by the English, with a line in the log.
 8. A row keeps the mod's order in every language: the distinguishing word first. Its pieces are translated one by one, and the position is one text of its own.
 9. Guards, each seen failing first: every id is unique and has the mod's prefix; an id that was released is still there; every value a translation names exists in its English; every brace closes; a declaration holds the id alone.
 10. One check outside the tests, on a machine with the game: every text and every translation is run through the game's own engine, as in this research, and the English has to come out as the mod's own lines make it. What agrees with itself is not thereby right.
@@ -95,16 +96,27 @@ Step 6 of the plan moves the scene's sentences into testable code as plain Engli
 
 ## A trial
 
-One small family: the words a row is built from, which are heard on every screen. The position, "disabled", "heading", "selected", "submenu" and their like, about a dozen.
+Built in round 129 on the branch `trial/translation-german`, which `main` does not carry until the owner's word. One small family: the words a row is built from, heard on every screen.
 
-- On a branch, as the plan says, until the owner's word.
-- It brings the seam, the guards, one language file, and the check against the game's own engine.
-- To hear it, the game is set to that language. Every row then ends in that language's words, and everything else is as before.
-- It is in German. Its words are the assistant's, and a native speaker checks them before a release carries them.
+- The seam: `src/BannerlordAccess/Abstractions/ITextLanguage.cs`, with the game's engine behind it in `src/BannerlordAccess/Abstractions/Adapters/GameTextLanguage.cs`. The rules of points 6 and 7 are `src/BannerlordAccess/Services/Translator.cs`. The mod's words are said from `src/BannerlordAccess/Services/Words.cs`, which the mod's start hands the game's engine; until then, and in the tests, it speaks English.
+- The words: nine texts in `src/BannerlordAccess/Narration/RowWords.cs`. A row's place, "3 of 7"; "disabled", alone and with the game's reason; "heading"; "submenu"; "selected"; "Unnamed choice"; "Menu is empty"; "Nothing focused". The comma between a row's parts stays the mod's, so a row keeps its order in every language.
+- One language file, German: `_Module/ModuleData/Languages/DE/strings.xml`, with its declaration beside it. The deploy and the package carry the folder. Its words are the assistant's; a native speaker checks them before a release carries them.
+- The guards of point 9, each seen failing first, but one: an id that a release carried is still there. No release has carried an id yet. Another guard holds that no screen glues one of these words itself; it found two places that a search had missed.
+- Tests that hear rows in German: a list, the options screen, a chosen row, the campaign start screen, and English again after it. They set the one language of the whole mod, so they run alone, after the others, and a guard holds that.
+- Not in the trial: the file for translators of point 4; ", locked", ", you", and the kinds of an option, such as "toggle" and "on"; the places of tabs; every sentence of a scene.
 
-## How the game's engine was asked
+To hear it, the build of the branch is put into the game, and the game's language is set to Deutsch. Every row then ends in German words, and everything else the mod says is as before. In English every line is as it was: the tests hold that.
 
-For whoever repeats it. A script loads `TaleWorlds.Library.dll` and `TaleWorlds.Localization.dll` from the game's `bin\Win64_Shipping_Client` into a process of its own. It hands `LocalizedTextManager.LoadLocalizationXmls` the folder of the game's Native module and the folders of trial modules that hold nothing but language files. It sets the language with `MBTextManager.ChangeLanguage`, makes a `TextObject`, sets its values and asks for its text. The script and its files were not kept: the check of point 10 takes their place when the trial is built.
+## The check against the game's engine
+
+Point 10, built with the trial: `tools/check-translations.ps1`. The tests load no library of the game, so they hold the files to their rules and run the translator over a fake engine. The check runs the real one, on a machine with the game.
+
+- It builds the mod, and loads the game's two text libraries and the mod's library into a process of its own. No game runs, and nothing in the game's folder changes.
+- It hands the game's loader the folder of the game's Native module and the mod's module folder, as the game does at its start, before any module's code is loaded. Read from the game's code, v1.5.7.
+- In English and in each language the module declares, it says every text of the mod's through the mod's own translator and its adapter: once with every value a number of its own, once with every value a text of its own that holds a brace.
+- A finding is what a player would hear wrongly: a line the engine could not give or gave with a fault, a value missing from the line, an untranslated text that is not the English, a translated id the code does not have, a language the game does not take. In English it also holds the engine's reading of each text to the mod's own line.
+- It found every fault planted in a copy of the German file that a player would hear, and a language the game does not know. The faults the engine reads as if they were right, such as a brace left open at the end, are the tests' to find. The repository's own files give no finding.
+- `-ModuleDir` points it at a copy of the files, for a translator. `-Lines` prints every line said.
 
 ## What the research could not settle
 
