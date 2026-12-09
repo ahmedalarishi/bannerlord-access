@@ -191,6 +191,27 @@ namespace BannerlordAccess.Tests.Repository
             return null;
         }
 
+        /// <summary>
+        /// The names that a document does not write under one of its headings. A name counts
+        /// where it stands in backticks by itself: a longer name that holds it is another
+        /// name. A document that tells a reader about a file or a folder says it by the name
+        /// the code gives it, and has to follow when that name changes.
+        /// </summary>
+        public static IReadOnlyList<string> ProblemsOfNamesUnder(string name, string text, string heading, IEnumerable<string> names)
+        {
+            string? stretch = StretchUnder(text, heading);
+            if (stretch == null)
+            {
+                return new[] { $"{name} has no heading \"{heading}\"." };
+            }
+
+            return names
+                .Where(wanted => !stretch.Contains("`" + wanted + "`"))
+                .Select(wanted => $"{name} does not name `{wanted}` under \"{heading}\". The code names it so: "
+                    + "say it there by that name, or change the name in the code and in the document together.")
+                .ToList();
+        }
+
         /// <summary>How many lines of a text are longer than the line limit, outside blocks of code.</summary>
         public static int LongLines(string text)
         {

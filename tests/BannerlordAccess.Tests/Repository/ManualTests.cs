@@ -70,12 +70,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData(LibrarySettings.LogFileName)]
         public void Troubleshooting_names_the_logs_and_the_short_names_as_the_code_does(string name)
         {
-            string? troubleshooting = DocumentRules.StretchUnder(Manual(), "Troubleshooting");
-
-            Assert.True(troubleshooting != null, "PLAYING.md has no heading \"Troubleshooting\".");
-            Assert.True(
-                troubleshooting!.Contains("`" + name + "`"),
-                $"PLAYING.md does not name `{name}` under \"Troubleshooting\". The code names it so, and that is where a player is told what a log holds and which file is not meant to be sent.");
+            Problems.AssertNone(DocumentRules.ProblemsOfNamesUnder("PLAYING.md", Manual(), "Troubleshooting", new[] { name }));
         }
 
         // ---- the checks can fail ----
@@ -154,6 +149,46 @@ namespace BannerlordAccess.Tests.Repository
 
             Assert.Contains("After.", DocumentRules.StretchUnder(text, "One"));
             Assert.Null(DocumentRules.StretchUnder(text, "Two"));
+        }
+
+        [Fact]
+        public void A_heading_that_only_begins_with_the_words_is_another_heading()
+        {
+            string text = "## Logs of the game\n\nTheirs.\n\n## Logs\n\nOurs.\n";
+
+            string? logs = DocumentRules.StretchUnder(text, "Logs");
+            Assert.NotNull(logs);
+            Assert.Contains("Ours.", logs);
+            Assert.DoesNotContain("Theirs.", logs);
+        }
+
+        [Fact]
+        public void A_name_that_stands_only_under_another_heading_is_missed_under_this_one()
+        {
+            string text = "## Logs\n\nThe file `a.log` is the log.\n\n## Keys\n\nThe file `b.log` is another.\n";
+
+            Assert.Empty(DocumentRules.ProblemsOfNamesUnder("PLAYING.md", text, "Logs", new[] { "a.log" }));
+
+            string problem = Assert.Single(DocumentRules.ProblemsOfNamesUnder("PLAYING.md", text, "Logs", new[] { "a.log", "b.log" }));
+            Assert.StartsWith("PLAYING.md does not name `b.log` under \"Logs\".", problem);
+        }
+
+        [Fact]
+        public void A_longer_name_that_holds_the_name_is_another_name()
+        {
+            string text = "## Logs\n\nThe file `the.a.log` is the log, and a.log without its marks names nothing.\n";
+
+            string problem = Assert.Single(DocumentRules.ProblemsOfNamesUnder("PLAYING.md", text, "Logs", new[] { "a.log", "the.a.log" }));
+            Assert.Contains("`a.log`", problem);
+        }
+
+        [Fact]
+        public void A_document_without_the_heading_is_told_so_once()
+        {
+            string problem = Assert.Single(
+                DocumentRules.ProblemsOfNamesUnder("PLAYING.md", "## Keys\n\nThe file `a.log`.\n", "Logs", new[] { "a.log", "b.log" }));
+
+            Assert.Equal("PLAYING.md has no heading \"Logs\".", problem);
         }
 
         [Fact]
