@@ -24,7 +24,19 @@ It is too big to check in one go, and that is said first. Five parts, each pushe
 
 ## Progress
 
-Parts 1 to 3 are done and pushed. Part 4 is built and checked; its push is next. Part 5 follows it.
+Parts 1 to 4 are done and pushed. Part 5 is built on its branch, and the branch is pushed. The questions that close the round are next.
+
+Part 5, the translation's trial in German, on the branch `trial/translation-german`. `main` does not carry it until the owner's word. Its own copy of `docs/TRANSLATION.md` says what was built.
+
+- The seam (5774ce0). A text of the mod's own is an id and its English. English stays the mod's own: the mod puts its values in, and every English line is as it was. Every other language is the game engine's, asked anew for every sentence. A text value is kept from the engine by a stand-in, since the engine cuts a value at a brace. A line the engine cannot give gives the English, with one log line.
+- The words a row is built from (b154e17): nine texts in one home, and every screen takes them from there. A guard holds that no screen glues one of them itself; it found two places in the clan screen that a search had missed.
+- German (171d277): one language file, declared by the language's id alone. The deploy and the package carry it. Tests hear rows in German, and English again after it; they set the one language of the whole mod, so they run alone, after the others.
+- A check against the game's own engine (6e3ba51), the script tools/check-translations.ps1 on the branch. Verified on the development machine: the repository's files give no finding; in German a row's place came out "100 von 137", and a value with a brace came out whole. A copy of the German file with planted faults gave a finding for each one a player would hear.
+- Read from the game's code, v1.5.7: the game reads the language files of every module it loads at its start, before any module's code. A fault in a translation stops nothing: the engine's parser only marks a failed assertion and goes on.
+- Found by the check: the engine can put its own English error inside a line, "ERROR: X variable has not been set before.", and it leaves a stray brace in a line. The translator now refuses both and gives the English, with a log line. The test came first and was seen failing.
+- Its rules were broken on purpose in a scratch clone: 51 breaks. 49 were caught at once. The two that were not showed tests that could not see them: twelve values named after their places, so that a stand-in cut short came out right by chance, and no test of an empty reason. Both are asked now (beacd4f). One more break was caught only by the order of the run, and has a test of its own (0a794ed). The adapter to the game's engine and the start's hand-over to it have no break: no test loads the game. The check and the owner's session stand for them.
+- The documents followed (acc7029), and a repeat in the new tests became one (75a59ca).
+- The build made from acc7029 is in the game's folder. It passed the check start, and a second one with the mod's options screen open: no warning, nothing private. No row was spoken in either, so the trial's lines have not yet passed through the game itself. The owner's next session shows the English; X21 asks for the German.
 
 Part 4, what the owner's answers call for:
 
@@ -34,7 +46,8 @@ Part 4, what the owner's answers call for:
 - What was earned is not said at its changes. Ctrl plus O reads the whole panel with it, during a round, and the arena master tells the prize when the round is over. The panel gives the mod no clean moment for a line of its own at the round's end. Whether the arena master's line is enough is Q69.
 - Tab, looked into as the owner asked. Read from the game's code: Tab is a scene's leave key wherever no battle scoreboard switches it off. In the arena the practice round answers it at once with the question "Practice Fight. Give up the fight?", and pauses the game. So the panel cannot go on Tab as the scoreboard does in a battle; Ctrl plus O reads it. Whether that question should also read the panel is Q70.
 - The field list was at its size limit: three items that wait for something special moved to the second file, P21, P26 and M9.
-- Its new rules were broken on purpose in a scratch clone: 30 breaks. 29 were caught at once. The one that was not called the game's arrow the other way round, and showed that every list in the tests had only two open choices, where both arrows lead to the same one. A test with three open choices (b08effd) catches it.
+- Its new rules were broken on purpose in a scratch clone: 31 breaks. 30 were caught at once. The one that was not called the game's arrow the other way round, and showed that every list in the tests had only two open choices, where both arrows lead to the same one. A test with three open choices (b08effd) catches it.
+- The comparison of the commits found three repeats in the new tests. Each became one (f6632f4).
 - The build made from b08effd is in the game's folder. It passed the check start: the main menu came up, the game closed by itself, and its log has no warning and nothing private.
 
 Part 1, the report from the game:
@@ -85,4 +98,4 @@ Looked into and left as it is:
 - The practice fight's own panel shows three lines of the game: the opponents beaten, the opponents remaining, and what was earned (view model and prefab read). The mod did not read it. That was an addition, and the owner's to decide: asked, and built in part 4.
 - In the arena a read of the beacon's course took 1.96 ms on average over 105 reads, 9.78 ms the longest. The targets there move. It stays on the watch list.
 
-The tests: 3579 when the round began, 3614 after part 1, 3660 after part 4. The last seven came with 51277da, written while the breaks were prepared: each asks of a rule what no test asked yet. One of them found a fault: a row that ends in a space kept the space before its position, and is trimmed now.
+The tests: 3579 when the round began, 3614 after part 1, 3660 after part 4, and on the trial's branch 3757. The last seven came with 51277da, written while the breaks were prepared: each asks of a rule what no test asked yet. One of them found a fault: a row that ends in a space kept the space before its position, and is trimmed now.
