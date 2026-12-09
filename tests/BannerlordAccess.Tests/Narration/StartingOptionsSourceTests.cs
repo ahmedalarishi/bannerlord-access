@@ -13,9 +13,13 @@ namespace BannerlordAccess.Tests.Narration
     /// the game's member names. Stage one chooses the default or the advanced start (no
     /// start is chosen at first, so the game's Enter does nothing until Space picks one);
     /// stage two lists the advanced options by category, read and changed per type.
+    /// Each fake names the game type it stands for, and a warning from the builder fails
+    /// the test, so every name the screen reads is held to the game (round 129: a choice
+    /// that cannot be chosen is told by one of those names).
     /// </summary>
-    public class StartingOptionsSourceTests
+    public class StartingOptionsSourceTests : ScreenBuilderTests
     {
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorItemVM")]
         private sealed class FakeSelectorItem
         {
             public FakeSelectorItem(string text, bool canBeSelected = true)
@@ -32,6 +36,7 @@ namespace BannerlordAccess.Tests.Narration
             public FakeHint? Hint { get; set; }
         }
 
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
         private sealed class FakeSelector
         {
             public List<FakeSelectorItem> ItemList { get; } = new List<FakeSelectorItem>();
@@ -41,9 +46,11 @@ namespace BannerlordAccess.Tests.Narration
             public FakeSelectorItem SelectedItem => ItemList[SelectedIndex];
 
             // How often one of the game's two arrow methods was called.
+            [OnlyInTheFake]
             public int Steps { get; private set; }
 
             // A step that does not take: the method is called and the choice stays.
+            [OnlyInTheFake]
             public bool Stuck { get; set; }
 
             // The game's selector skips choices that cannot be selected, and wraps.
@@ -71,6 +78,7 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        [StandsFor("SandBox.ViewModelCollection.CampaignStartingOptions.StartingOptionVM")]
         private sealed class FakeOption
         {
             private float _valueAsFloat;
@@ -111,6 +119,7 @@ namespace BannerlordAccess.Tests.Narration
 
             public FakeHint DescriptionHint { get; } = new FakeHint();
 
+            [OnlyInTheFake]
             public string? ComposedDescription { get; set; }
 
             public FakeTextObject? GetComposedDescription() =>
@@ -119,6 +128,7 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteRandomize() => ValueAsInt = 424242;
         }
 
+        [StandsFor("SandBox.ViewModelCollection.CampaignStartingOptions.StartingOptionCategoryVM")]
         private sealed class FakeCategory
         {
             public string Name { get; set; } = string.Empty;
@@ -128,6 +138,7 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeOption> Options { get; } = new List<FakeOption>();
         }
 
+        [StandsFor("SandBox.ViewModelCollection.CampaignStartingOptions.CampaignStartingOptionsVM")]
         private sealed class FakeStartingOptions
         {
             public bool IsASOShown { get; set; }
@@ -166,8 +177,6 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
-        private readonly LogService _log = new LogService(new FakeLogSink());
-
         private static (FakeStartingOptions Host, FakeOption FastMode, FakeOption Seed, FakeOption Scenario, FakeOption Speed, FakeOption Hidden)
             Advanced()
         {
@@ -204,7 +213,7 @@ namespace BannerlordAccess.Tests.Narration
         public void StageOneOffersTheTwoStarts_AndSpaceChoosesOne()
         {
             var host = new FakeStartingOptions();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
 
             Assert.Equal(2, source.Count());
             Assert.Equal("Default Start. Default starting options, handcrafted and maintained.", source.TextAt(0));
@@ -227,7 +236,7 @@ namespace BannerlordAccess.Tests.Narration
         public void StageTwoListsCategoriesAndVisibleOptions_ReadPerType()
         {
             var (host, _, _, _, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
 
             Assert.Equal(7, source.Count());
             Assert.Equal("General", source.TextAt(0));
@@ -251,7 +260,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void StageOneHasNoHeadings()
         {
-            ListSource source = KnownScreens.CreateStartingOptionsSource(new FakeStartingOptions(), _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(new FakeStartingOptions(), Log)!;
 
             Assert.Equal(RowMarks.None, source.MarksAt!(0));
             Assert.Equal(RowMarks.None, source.MarksAt!(1));
@@ -261,7 +270,7 @@ namespace BannerlordAccess.Tests.Narration
         public void LeftRightChangeTheFocusedOption_ThroughTheGameOwnSetters()
         {
             var (host, fastMode, _, scenario, speed, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
 
             Assert.Equal("on", source.AdjustAt!(1, 1));
             Assert.True(fastMode.ValueAsBoolean);
@@ -287,7 +296,7 @@ namespace BannerlordAccess.Tests.Narration
         public void SpaceTogglesAToggle_AndPicksARandomSeed()
         {
             var (host, fastMode, seed, _, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
 
             source.ActivateAt(1);
             Assert.True(fastMode.ValueAsBoolean);
@@ -302,12 +311,12 @@ namespace BannerlordAccess.Tests.Narration
         public void PeriodReadsTheChoiceDescription_OrTheOptionHint_OrTheCategorySummary()
         {
             var (host, _, seed, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
             scenario.ComposedDescription = "No scenario: the classic Calradia.";
 
-            Assert.Equal("The seed shapes the world.", KnownScreens.InspectStartingOption(source.ItemAt!(2)!, _log));
-            Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
-            Assert.Equal("United Empire", KnownScreens.InspectStartingOption(source.ItemAt!(3)!, _log));
+            Assert.Equal("The seed shapes the world.", KnownScreens.InspectStartingOption(source.ItemAt!(2)!, Log));
+            Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, Log));
+            Assert.Equal("United Empire", KnownScreens.InspectStartingOption(source.ItemAt!(3)!, Log));
             Assert.Same(seed, source.ItemAt!(2));
         }
 
@@ -324,7 +333,7 @@ namespace BannerlordAccess.Tests.Narration
         public void RightStopsOnAChoiceThatCannotBeChosen_SaysTheGameOwnReason_AndTheGameKeepsItsChoice()
         {
             var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
             scenario.Selector!.ItemList[1].Hint = new FakeHint("Win a campaign to unlock this scenario.");
 
             Assert.Equal("Last Stand, disabled: Win a campaign to unlock this scenario, 2 of 3", source.AdjustAt!(4, 1));
@@ -339,7 +348,7 @@ namespace BannerlordAccess.Tests.Narration
         public void RightFromAClosedChoice_ChoosesTheNextOneThatCanBeChosen()
         {
             var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
             scenario.ComposedDescription = "The Empire stands united.";
             source.AdjustAt!(4, 1);
 
@@ -354,7 +363,7 @@ namespace BannerlordAccess.Tests.Narration
         public void LeftFromAClosedChoice_ReadsTheChosenOneAgain_AndAsksNothingOfTheGame()
         {
             var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
             scenario.ComposedDescription = "No scenario: the classic Calradia.";
             source.AdjustAt!(4, 1);
 
@@ -369,7 +378,7 @@ namespace BannerlordAccess.Tests.Narration
         public void AClosedChoiceWithoutAReason_IsPlainlyDisabled()
         {
             var (host, _, _, _, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
 
             Assert.Equal("Last Stand, disabled, 2 of 3", source.AdjustAt!(4, 1));
         }
@@ -383,7 +392,7 @@ namespace BannerlordAccess.Tests.Narration
         public void ThreeClosedChoicesInARow_AreEachStoppedOn_BeforeTheNextOpenOneIsChosen()
         {
             var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
             FakeSelector type = scenario.Selector!;
             type.ItemList.Clear();
             type.ItemList.Add(new FakeSelectorItem("Default"));
@@ -419,7 +428,7 @@ namespace BannerlordAccess.Tests.Narration
         public void WhereOnlyTheChosenOneIsOpen_TheWalkGoesRound_AndAsksNothingOfTheGame()
         {
             var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
             FakeSelector selector = scenario.Selector!;
             selector.ItemList.RemoveAt(2);
 
@@ -490,7 +499,7 @@ namespace BannerlordAccess.Tests.Narration
         public void WhenTheGameMovesItsChoiceUnderTheWalk_TheNextPressStartsFromTheGameChoice()
         {
             var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
             source.AdjustAt!(4, 1);
             scenario.Selector!.SelectedIndex = 2;
 
@@ -507,7 +516,7 @@ namespace BannerlordAccess.Tests.Narration
         public void WhenTheGameStepDoesNotTake_TheChoiceTheGameStillHasIsRead()
         {
             var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
             scenario.Selector!.Stuck = true;
 
             Assert.Equal("None, 1 of 3", source.AdjustAt!(4, -1));
@@ -523,11 +532,11 @@ namespace BannerlordAccess.Tests.Narration
         public void PeriodOnASelector_ReadsItsDescription_AndDoesNotListTheClosedChoices()
         {
             var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
             scenario.ComposedDescription = "No scenario: the classic Calradia.";
             scenario.Selector!.ItemList[1].Hint = new FakeHint("Win a campaign to unlock this scenario.");
 
-            Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+            Assert.Equal("No scenario: the classic Calradia.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, Log));
         }
 
         /// <summary>Where the chosen item has no description, the option's own hint is read.</summary>
@@ -535,10 +544,10 @@ namespace BannerlordAccess.Tests.Narration
         public void ASelectorWhoseChoiceHasNoDescription_ReadsTheOptionHint()
         {
             var (host, _, _, scenario, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
             scenario.DescriptionHint.HintText = "How the world begins.";
 
-            Assert.Equal("How the world begins.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+            Assert.Equal("How the world begins.", KnownScreens.InspectStartingOption(source.ItemAt!(4)!, Log));
         }
 
         /// <summary>Nothing to read is nothing, not an empty line.</summary>
@@ -546,9 +555,9 @@ namespace BannerlordAccess.Tests.Narration
         public void ASelectorWithNothingToSay_ReadsNothing()
         {
             var (host, _, _, _, _, _) = Advanced();
-            ListSource source = KnownScreens.CreateStartingOptionsSource(host, _log)!;
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
 
-            Assert.Null(KnownScreens.InspectStartingOption(source.ItemAt!(4)!, _log));
+            Assert.Null(KnownScreens.InspectStartingOption(source.ItemAt!(4)!, Log));
         }
 
         private const string StartScreenType = "SandBox.ViewModelCollection.CampaignStartingOptions.CampaignStartingOptionsVM";
@@ -567,7 +576,7 @@ namespace BannerlordAccess.Tests.Narration
             registry.Register(typeof(FakeStartingOptions).FullName!, real.Find(StartScreenType)!);
             registry.Register(typeof(FakeMenuViewModel).FullName!, real.Find(MainMenuType)!);
             var reader = new FakeScreenReader();
-            return (new NarrationCoordinator(reader, registry, _log), reader);
+            return (new NarrationCoordinator(reader, registry, Log), reader);
         }
 
         private static FakeMenuViewModel MainMenu()
