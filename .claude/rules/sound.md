@@ -25,6 +25,7 @@ Read `docs/SOUND-ENGINE.md` before changing anything here: the decision, the one
 - Making a cue's versions takes 0.05 to 0.3 seconds, by the cue. Do it off the game's thread, and stay silent until the sounds are there.
 - Cue sounds are made by code and matched in loudness by measurement. A cue that cannot reach the common loudness without clipping is refused, never clipped. No sound files.
 - Only a function that the library file offers by name may be bound by name; `NativeLibraryTests` checks it. The library's settings are named to it through the C runtime it reads them with, and read back from its own log.
+- No line of the mod's log names a sound device, and nothing the mod reads from a device is its name: a headset's name can hold a person's. What the mod keeps of the library's words passes `Audio/LibraryLog.cs`, which takes the names out. `libs/openal/README.md` has the library's lines that name one.
 
 ## Tests
 
