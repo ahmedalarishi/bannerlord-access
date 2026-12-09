@@ -22,6 +22,21 @@ machine-folder  value:bd2197da85b8    an invented folder in a test's sample data
 machine-folder  value:13cacc941420    an invented folder in a test's sample data
 machine-folder  value:5f27d0248aa7    an invented folder in a test's sample data
 
+# Invented account names in the tests of the log's short names (round 127). The user's
+# folder there carries a name the scan knows to be nobody's. These three only begin
+# like it, or are shorter, to show that such a folder is another folder.
+account-folder  value:33bbb1d3a4ed    an invented account name in a test's sample data
+account-folder  value:365c5ec833a3    an invented account name in a test's sample data
+account-folder  value:16bf9bb3da9b    an invented account name in a test's sample data
+
+# Invented folders and an invented network share in the tests of round 127. None was
+# taken from a machine. The first is a folder named in letters of many scripts.
+machine-folder  value:6c3cf9834cbb    an invented folder in a test's sample data
+machine-folder  value:7f08168d49f1    an invented folder in a test's sample data
+machine-folder  value:d38cc32fe2a0    an invented folder in a test's sample data
+machine-folder  value:1fd8594bbef2    an invented folder in a test's sample data
+network-share   value:725e81eadc6a    an invented network share in a test's sample data
+
 # A speaker layout's name inside the OpenAL Soft library (four numbers with dots); no
 # address is meant. It travels with the library: the repository, the tests, the package.
 ip-address      value:63e018b9678d    a speaker layout's name inside the sound library, not an address
