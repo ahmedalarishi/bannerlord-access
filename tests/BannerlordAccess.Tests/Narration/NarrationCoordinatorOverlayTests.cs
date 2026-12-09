@@ -347,5 +347,142 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.False(coordinator.TryActivateModalOverlay());
         }
+
+        /// <summary>
+        /// Round 129, the arena's practice fight: the game sets a panel's lines one after
+        /// another inside one update, each with its own change event. An overlay that
+        /// declares it speaks once a frame, at the upkeep, when all of them are set.
+        /// </summary>
+        private (FakeNoticeViewModel Panel, NarrationCoordinator Coordinator, System.Collections.Generic.List<string> Seen)
+            APanelThatSpeaksOncePerFrame()
+        {
+            var seen = new System.Collections.Generic.List<string>();
+            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Panel")
+            {
+                IsOverlay = true,
+                OverlaySpeaksOncePerFrame = true,
+                ReannounceOnPropertyChange = new[] { "NoticeContentText", "CloseCalls" },
+                OverlayComposer = (vm, log) =>
+                {
+                    string text = (vm as FakeNoticeViewModel)!.NoticeContentText;
+                    seen.Add(text);
+                    return string.IsNullOrEmpty(text) ? null : $"Panel. {text}";
+                },
+            });
+            var panel = new FakeNoticeViewModel { NoticeContentText = string.Empty };
+            NarrationCoordinator coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("Panel", panel);
+            seen.Clear();
+            return (panel, coordinator, seen);
+        }
+
+        [Fact]
+        public void AnOverlayThatSpeaksOncePerFrame_IsNotComposedAtTheChange_ButAtTheUpkeep()
+        {
+            var (panel, coordinator, seen) = APanelThatSpeaksOncePerFrame();
+
+            panel.NoticeContentText = "Half set.";
+            coordinator.OnViewModelPropertyChanged(panel, "NoticeContentText");
+            Assert.Empty(seen);
+            Assert.Empty(_screenReader.Announced);
+
+            panel.NoticeContentText = "All set.";
+            coordinator.SpeakOverlaysThatChanged();
+
+            Assert.Equal(new[] { "All set." }, seen.ToArray());
+            Assert.Equal(("Panel. All set.", AnnouncementPriority.Normal), _screenReader.Announced.Single());
+        }
+
+        [Fact]
+        public void AnOverlayThatSpeaksOncePerFrame_IsComposedOnce_HoweverManyOfItsPropertiesChanged()
+        {
+            var (panel, coordinator, seen) = APanelThatSpeaksOncePerFrame();
+
+            panel.NoticeContentText = "One.";
+            coordinator.OnViewModelPropertyChanged(panel, "NoticeContentText");
+            coordinator.OnViewModelPropertyChanged(panel, "CloseCalls");
+            panel.NoticeContentText = "Two.";
+            coordinator.OnViewModelPropertyChanged(panel, "NoticeContentText");
+            coordinator.SpeakOverlaysThatChanged();
+
+            Assert.Single(seen);
+            Assert.Equal("Panel. Two.", _screenReader.Announced.Single().Text);
+        }
+
+        [Fact]
+        public void TheUpkeep_SaysNothing_WhenNothingChanged_AndSaysAChangeOnce()
+        {
+            var (panel, coordinator, seen) = APanelThatSpeaksOncePerFrame();
+
+            coordinator.SpeakOverlaysThatChanged();
+            Assert.Empty(seen);
+
+            panel.NoticeContentText = "One.";
+            coordinator.OnViewModelPropertyChanged(panel, "NoticeContentText");
+            coordinator.SpeakOverlaysThatChanged();
+            coordinator.SpeakOverlaysThatChanged();
+
+            Assert.Single(seen);
+            Assert.Single(_screenReader.Announced);
+        }
+
+        [Fact]
+        public void AChangeThatIsNotDeclared_DoesNotMakeTheOverlaySpeakAtTheUpkeep()
+        {
+            var (panel, coordinator, seen) = APanelThatSpeaksOncePerFrame();
+
+            panel.NoticeContentText = "One.";
+            coordinator.OnViewModelPropertyChanged(panel, "SomethingElse");
+            coordinator.SpeakOverlaysThatChanged();
+
+            Assert.Empty(seen);
+            Assert.Empty(_screenReader.Announced);
+        }
+
+        [Fact]
+        public void AnOverlayWhoseLayerDiedBeforeTheUpkeep_SaysNothing()
+        {
+            var seen = new System.Collections.Generic.List<string>();
+            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Panel")
+            {
+                IsOverlay = true,
+                OverlaySpeaksOncePerFrame = true,
+                ReannounceOnPropertyChange = new[] { "NoticeContentText" },
+                OverlayComposer = (vm, log) =>
+                {
+                    seen.Add("composed");
+                    return "Panel.";
+                },
+            });
+            var panel = new FakeNoticeViewModel();
+            bool alive = true;
+            NarrationCoordinator coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("Panel", panel, isAlive: () => alive);
+            seen.Clear();
+            _screenReader.Announced.Clear();
+
+            coordinator.OnViewModelPropertyChanged(panel, "NoticeContentText");
+            alive = false;
+            coordinator.SpeakOverlaysThatChanged();
+
+            Assert.Empty(seen);
+            Assert.Empty(_screenReader.Announced);
+        }
+
+        [Fact]
+        public void AnOverlayThatDoesNotDeclareIt_StillSpeaksAtTheChange()
+        {
+            RegisterObjectiveOverlay();
+            var overlay = new FakeNoticeViewModel { NoticeContentText = string.Empty };
+            NarrationCoordinator coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("TrainingFieldObjectives", overlay);
+
+            overlay.NoticeContentText = "Choose a weapon.";
+            coordinator.OnViewModelPropertyChanged(overlay, "NoticeContentText");
+            Assert.Equal("Objective. Choose a weapon.", _screenReader.Announced.Single().Text);
+
+            coordinator.SpeakOverlaysThatChanged();
+            Assert.Single(_screenReader.Announced);
+        }
     }
 }

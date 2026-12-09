@@ -538,5 +538,37 @@ namespace BannerlordAccess.Tests.Input
             Tap(hotkeys, Key.Enter);
             Assert.Equal(1, notice.Closed);
         }
+
+        /// <summary>
+        /// An overlay that speaks once a frame (round 129) is spoken by the key table's own
+        /// call, which runs every frame, and before it looks whether a screen is up: such an
+        /// overlay floats over a scene, where no screen is.
+        /// </summary>
+        [Fact]
+        public void AnOverlayThatSpeaksOncePerFrame_SpeaksAtTheNextTick_WithNoScreenUp()
+        {
+            var notice = new FakeNotice { IsShown = false };
+            _registry.Register(typeof(FakeNotice).FullName!, new ScreenDescriptor("Panel")
+            {
+                IsOverlay = true,
+                OverlaySpeaksOncePerFrame = true,
+                ReannounceOnPropertyChange = new[] { "IsShown" },
+                OverlayComposer = (vm, log) => ((FakeNotice)vm).IsShown ? "Panel is up." : null,
+            });
+            NarrationCoordinator coordinator = NewCoordinator();
+            coordinator.OnMovieLoaded("Panel", notice);
+            var hotkeys = new NavigationHotkeys(coordinator, _input);
+            Assert.False(coordinator.HasActiveNavigation);
+
+            notice.IsShown = true;
+            coordinator.OnViewModelPropertyChanged(notice, "IsShown");
+            Assert.Empty(_screenReader.Announced);
+
+            Tick(hotkeys);
+            Assert.Equal(("Panel is up.", AnnouncementPriority.Normal), _screenReader.Announced.Single());
+
+            Tick(hotkeys);
+            Assert.Single(_screenReader.Announced);
+        }
     }
 }

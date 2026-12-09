@@ -540,6 +540,16 @@ namespace BannerlordAccess.Narration
         public bool OverlayQuietOnRepeat { get; set; }
 
         /// <summary>
+        /// The overlay speaks once a frame (round 129, the practice fight's panel). The game
+        /// sets such an overlay's properties one after another inside one update of its own,
+        /// each with its change event: at the first event the others still hold what they
+        /// held before. So a declared change is only noted, and the overlay is composed at
+        /// the frame's upkeep (NarrationCoordinator.SpeakOverlaysThatChanged), once, when
+        /// all of them are set.
+        /// </summary>
+        public bool OverlaySpeaksOncePerFrame { get; set; }
+
+        /// <summary>
         /// The name of the screen this one is a side panel of (the people panel beside a
         /// settlement's menu). A panel attaches BELOW the current top context without
         /// announcing, so the screen keeps the arrows. Slash moves between the two, and so
@@ -733,6 +743,18 @@ namespace BannerlordAccess.Narration
             if (!IsOverlay && OverlayQuietOnRepeat)
             {
                 Problem("OverlayQuietOnRepeat needs IsOverlay; only an overlay speaks on its own.");
+            }
+
+            if (OverlaySpeaksOncePerFrame)
+            {
+                if (!IsOverlay)
+                {
+                    Problem("OverlaySpeaksOncePerFrame needs IsOverlay; only an overlay speaks on its own.");
+                }
+                else if (ReannounceOnPropertyChange.Count == 0 || OverlayComposer == null)
+                {
+                    Problem("OverlaySpeaksOncePerFrame waits for a declared change and then asks the composer: it needs ReannounceOnPropertyChange and OverlayComposer.");
+                }
             }
 
             if (IsOverlay)

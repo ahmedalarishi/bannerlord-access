@@ -47,6 +47,10 @@ namespace BannerlordAccess.Input
 
         public void Tick()
         {
+            // An overlay that speaks once a frame speaks here (round 129): this call comes
+            // every frame, and such an overlay floats over a scene, where no screen is up.
+            _coordinator.SpeakOverlaysThatChanged();
+
             // Ctrl+O: review objectives/hints on demand — works everywhere, including
             // missions where no navigation context exists (modifier combo per keybind
             // convention; O is unbound with Ctrl held in the game's key categories).

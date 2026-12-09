@@ -259,6 +259,43 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The frame's upkeep for overlays, with or without a screen up (the key table calls
+        /// it every frame): an overlay that speaks once a frame
+        /// (ScreenDescriptor.OverlaySpeaksOncePerFrame) is composed now if one of its
+        /// declared properties changed, whatever their number.
+        /// </summary>
+        public void SpeakOverlaysThatChanged()
+        {
+            // Every frame, and nearly always with nothing to do: no liveness probe before
+            // something has changed.
+            bool anyChanged = false;
+            for (int i = 0; i < _overlays.Count; i++)
+            {
+                if (_overlays[i].ChangedSinceComposed != null)
+                {
+                    anyChanged = true;
+                    break;
+                }
+            }
+
+            if (!anyChanged)
+            {
+                return;
+            }
+
+            PurgeDeadContexts();
+            foreach (OverlayEntry overlay in _overlays.ToArray())
+            {
+                string? changed = overlay.ChangedSinceComposed;
+                if (changed != null)
+                {
+                    overlay.ChangedSinceComposed = null;
+                    AnnounceOverlay(overlay, changed);
+                }
+            }
+        }
+
+        /// <summary>
         /// On-demand review of every live overlay's full state (objectives, hints) — bound
         /// to a hotkey. Speaks "No objectives." when nothing composes, so the key always
         /// gives feedback.

@@ -497,5 +497,39 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("Game.BrokenVM", error.Message);
             Assert.Contains("no list", error.Message);
         }
+
+        [Fact]
+        public void SpeakingOncePerFrameIsAnOverlayOption_AndNeedsAChangeAndAComposerForIt()
+        {
+            var screen = ListScreen();
+            screen.OverlaySpeaksOncePerFrame = true;
+            Assert.Contains(Problems(screen), p => p.Contains("OverlaySpeaksOncePerFrame needs IsOverlay"));
+
+            var nothingToWaitFor = new ScreenDescriptor("Panel")
+            {
+                IsOverlay = true,
+                OverlaySpeaksOncePerFrame = true,
+                OverlayComposer = (viewModel, log) => null,
+            };
+            Assert.Contains(Problems(nothingToWaitFor), p => p.Contains("ReannounceOnPropertyChange"));
+
+            var nothingToSay = new ScreenDescriptor("Panel")
+            {
+                IsOverlay = true,
+                OverlaySpeaksOncePerFrame = true,
+                ReannounceOnPropertyChange = new[] { "Text" },
+                OverlayAttachComposer = (viewModel, log) => null,
+            };
+            Assert.Contains(Problems(nothingToSay), p => p.Contains("OverlayComposer"));
+
+            var whole = new ScreenDescriptor("Panel")
+            {
+                IsOverlay = true,
+                OverlaySpeaksOncePerFrame = true,
+                ReannounceOnPropertyChange = new[] { "Text" },
+                OverlayComposer = (viewModel, log) => null,
+            };
+            Assert.Empty(Problems(whole));
+        }
     }
 }

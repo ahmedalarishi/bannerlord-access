@@ -73,7 +73,16 @@ namespace BannerlordAccess.Narration
 
                 if (IsDeclaredChange(overlay.Descriptor, propertyName))
                 {
-                    AnnounceOverlay(overlay, propertyName);
+                    if (overlay.Descriptor.OverlaySpeaksOncePerFrame)
+                    {
+                        // The game may be in the middle of its own update: the overlay is
+                        // composed at the frame's upkeep, when everything is set.
+                        overlay.ChangedSinceComposed = propertyName;
+                    }
+                    else
+                    {
+                        AnnounceOverlay(overlay, propertyName);
+                    }
                 }
 
                 return;

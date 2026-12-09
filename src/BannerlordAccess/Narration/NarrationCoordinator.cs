@@ -168,6 +168,12 @@ namespace BannerlordAccess.Narration
 
             /// <summary>The text this overlay last spoke on its own (OverlayQuietOnRepeat).</summary>
             public string? LastSpokenText { get; set; }
+
+            /// <summary>
+            /// A declared property that changed since the overlay was last composed, for an
+            /// overlay that speaks once a frame (OverlaySpeaksOncePerFrame); null when none did.
+            /// </summary>
+            public string? ChangedSinceComposed { get; set; }
         }
 
         private sealed class CompanionEntry
