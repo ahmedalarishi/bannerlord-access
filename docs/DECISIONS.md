@@ -100,6 +100,8 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - How to Play: each page of the rules is a row of its own under it, read with Up and Down, its title and number first. Right and Left no longer turn the page. The owner's verdict after trying the arrows at the board. [119]
 - Army management in a siege: the army's cards leave out a party's cost and "in the army", as the screen hides them. [118]
 - The smithy: after a change, each number that changed is said with its difference. The smelting list says a weapon's quality word, as in "Rusty Falchion", though the screen leaves it out. Period on such a weapon begins with the same name, though the game's tooltip there has the plain one. [122, 124]
+- The arena practice fight's own panel is spoken at each change: one short line when an opponent is beaten, in the game's words, and what was earned when the round ends. Whether its lines can also stand in a scene's Tab readout is to be looked into. [129]
+- On the campaign start screen, Left and Right also stop on a choice that cannot be chosen and say "disabled" with the game's reason. The game's own arrows step over such a choice; the mod's do not. Period does not list those choices: that was built first, and the owner chose this in its place. [129]
 
 ## Design
 
@@ -128,6 +130,8 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Sound: a nearer cue is higher in pitch. [103]
 - Combat warning sounds follow sight and fade toward its edge; nothing for a foe straight behind. Under question since the fights of rounds 104 and 105: see the open questions. [100]
 - The game's own "Lock Target" stays the game's. A key for it may come later. [107]
+- The translation trial is in German. Its words are the assistant's, and a native speaker checks them before a release carries them. [129]
+- The unattended tour's first trial may run on the owner's latest save, once, with every save copied aside before it and compared after it. Nothing is built into the mod for it by that word. [129]
 
 ## Settings
 

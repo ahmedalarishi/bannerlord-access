@@ -68,7 +68,7 @@ The Harmony module gives the name, and does no harm only because it is loaded be
 
 ## What follows for the mod
 
-A proposal. What is the owner's to decide stands in `docs/OPEN-QUESTIONS.md`.
+A proposal. What the owner has ruled on it stands in `docs/DECISIONS.md`.
 
 1. The mod follows the language of the game's texts, asked anew for every sentence. Its words then match the words they stand beside.
 2. Its files lie in its own module folder under `ModuleData\Languages`, one folder for each language, declared with the id alone.
@@ -100,7 +100,7 @@ One small family: the words a row is built from, which are heard on every screen
 - On a branch, as the plan says, until the owner's word.
 - It brings the seam, the guards, one language file, and the check against the game's own engine.
 - To hear it, the game is set to that language. Every row then ends in that language's words, and everything else is as before.
-- Which language it is, and who checks its words, is the owner's to say.
+- It is in German. Its words are the assistant's, and a native speaker checks them before a release carries them.
 
 ## How the game's engine was asked
 
