@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base type="string">
+  <tags>
+    <tag language="Deutsch" />
+  </tags>
+  <strings>
+    <string id="BannerlordAccess.Row.Position" text="{POSITION} von {TOTAL}" />
+    <string id="BannerlordAccess.Row.Disabled" text="deaktiviert" />
+    <string id="BannerlordAccess.Row.DisabledBecause" text="deaktiviert: {REASON}" />
+    <string id="BannerlordAccess.Row.Heading" text="Überschrift" />
+    <string id="BannerlordAccess.Row.Submenu" text="Untermenü" />
+    <string id="BannerlordAccess.Row.Selected" text="ausgewählt" />
+    <string id="BannerlordAccess.Row.UnnamedChoice" text="Unbenannte Auswahl" />
+    <string id="BannerlordAccess.List.Empty" text="Menü ist leer" />
+    <string id="BannerlordAccess.List.NothingFocused" text="Nichts im Fokus" />
+  </strings>
+</base>
