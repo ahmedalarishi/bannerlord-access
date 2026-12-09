@@ -500,7 +500,8 @@ namespace BannerlordAccess.Tests.Narration
 
             coordinator.ActivateCurrentItem();
 
-            Assert.Equal("Army management. Army management", _screenReader.Announced.Last().Text);
+            // The screen's name and the game's title on it are one word, said once (round 129).
+            Assert.Equal("Army management", _screenReader.Announced.Last().Text);
         }
     }
 }

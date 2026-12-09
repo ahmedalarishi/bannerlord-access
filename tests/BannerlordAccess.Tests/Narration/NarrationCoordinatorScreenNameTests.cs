@@ -23,6 +23,13 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeCulture> MenuItems { get; } = new List<FakeCulture> { new FakeCulture("Return to the Game", string.Empty) };
         }
 
+        private sealed class FakeTitledList
+        {
+            public string TitleText { get; set; } = string.Empty;
+
+            public List<FakeCulture> Entries { get; } = new List<FakeCulture> { new FakeCulture("A champion", string.Empty) };
+        }
+
         private readonly FakeScreenReader _screenReader = new FakeScreenReader();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
 
@@ -41,6 +48,13 @@ namespace BannerlordAccess.Tests.Narration
             _registry.Register(typeof(FakePauseMenu).FullName!, new ScreenDescriptor("Pause menu")
             {
                 ListPropertyName = "MenuItems",
+                ItemTextProperty = "NameText",
+            });
+            _registry.Register(typeof(FakeTitledList).FullName!, new ScreenDescriptor("Leaderboard")
+            {
+                AnnounceProperties = new[] { "TitleText" },
+                AttachHint = "Up and down browse champions.",
+                ListPropertyName = "Entries",
                 ItemTextProperty = "NameText",
             });
             return new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
@@ -62,6 +76,43 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Town Center. Galend is governed by Derthert. Up and down browse options.",
+                _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// Round 129: the mod names the arena's leaderboard "Leaderboard", and the game's
+        /// own title on it is the same word. A session's log showed it twice in a row.
+        /// </summary>
+        [Fact]
+        public void AScreenWhoseOwnTitleIsItsName_SaysTheWordOnce()
+        {
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("GameMenuTournamentLeaderboard", new FakeTitledList { TitleText = "Leaderboard" });
+
+            Assert.Equal("Leaderboard. Up and down browse champions.", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>The word that stays is the game's own, as the screen shows it.</summary>
+        [Fact]
+        public void ATitleThatIsTheNameInOtherLetters_StaysAsTheGameWritesIt()
+        {
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("GameMenuTournamentLeaderboard", new FakeTitledList { TitleText = "LEADERBOARD" });
+
+            Assert.Equal("LEADERBOARD. Up and down browse champions.", _screenReader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ATitleThatIsAnotherWord_ComesAfterTheName()
+        {
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("GameMenuTournamentLeaderboard", new FakeTitledList { TitleText = "Champions of the arena" });
+
+            Assert.Equal(
+                "Leaderboard. Champions of the arena. Up and down browse champions.",
                 _screenReader.Announced.Last().Text);
         }
 

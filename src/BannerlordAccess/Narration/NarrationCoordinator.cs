@@ -830,7 +830,8 @@ namespace BannerlordAccess.Narration
             NarrationContext context, List<string> content, bool includeHint, bool includeScreenName)
         {
             var parts = new List<string>();
-            if (includeScreenName && context.Descriptor.ScreenNameSpeech != ScreenNameSpeech.Never)
+            if (includeScreenName && context.Descriptor.ScreenNameSpeech != ScreenNameSpeech.Never
+                && !BeginsWithTheName(content, context.Descriptor.ScreenName))
             {
                 parts.Add(context.Descriptor.ScreenName);
             }
@@ -851,6 +852,14 @@ namespace BannerlordAccess.Narration
 
             return parts;
         }
+
+        /// <summary>
+        /// Whether a screen's own text begins with the word the mod names it by. The word
+        /// is then said once, as the game writes it (round 129: the arena's leaderboard is
+        /// titled "Leaderboard" by the game, and a session's log showed the word twice).
+        /// </summary>
+        private static bool BeginsWithTheName(List<string> content, string screenName) =>
+            content.Count > 0 && string.Equals(content[0].Trim(), screenName, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Whether a re-read of the screen text (Home, the header, a list-less screen's arrows) speaks the name.</summary>
         private static bool RereadSpeaksName(NarrationContext context) =>
