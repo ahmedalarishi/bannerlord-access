@@ -1535,6 +1535,10 @@ Everything the mod does is logged to the file `BannerlordAccess.log`, one fresh 
 
 Both are in your Documents folder, beside the game's saves and settings: in the folder `Mount and Blade II Bannerlord`, then `BannerlordAccess`, then `Logs`. To open Documents wherever it lies on your computer, press Windows plus R, type `shell:Personal`, and press Enter. Where the mod cannot use that folder, the log is inside the game folder instead, under `Modules\BannerlordAccess\Logs`.
 
+The log is written so that you can send it to someone who helps you. Where a line holds a path into one of your own folders, the folder is written by a short name: `%USERPROFILE%` for your user folder, `%APPDATA%` for the settings folder that travels with your account, and `<Documents>` for Documents. So such a path does not spell out the name of your Windows account. The log does not name your sound devices either.
+
+It does hold every line the mod spoke, and with them the names in your game. It also names the folder the game is installed in. If any of that matters to you, read the log through before you send it.
+
 Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
 
 If the game seems to hang at its start, before any speech: after it was closed by force or shut down unexpectedly, the game first asks "Game shut down unexpectedly on previous session. Would you like to enable safe mode?" and loads nothing until it has an answer. The question is a standard Windows dialog named "Safe Mode", with the buttons Yes and No. Bring it to the front with Alt plus Tab if it is not there. For a normal start, choose No: the arrow keys move between the two buttons, and Enter presses the one you are on.
