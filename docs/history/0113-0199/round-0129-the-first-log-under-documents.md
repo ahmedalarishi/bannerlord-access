@@ -9,18 +9,33 @@ Given in the assistant's words, as always.
 1. The three things named after round 128 were tested: a session with the build, a walk in a tavern with the seats and with M, and a fight with the sweep of enemies and the order panel.
 2. The campaign start screen that Sandbox opens was tried as well. The owner takes it that it had not been tested before.
 3. The word to go on with the plan's next steps, once the logs are read.
+4. Their answers to four questions of part 1. The practice fight's panel is spoken at each change, in the game's words, with what was earned at the round's end; and whether it can also go on Tab, as in a battle, is to be looked into. On the campaign start screen Left and Right stop on a choice that cannot be chosen. The translation's trial is in German. The tour's first trial may run on their latest save, once.
+5. A question of their own: would a look at the game's screen through the computer-use tool help the work, used sparingly.
 
 ## How the round is cut
 
-It is too big to check in one go, and that is said first. Three parts, each pushed when it is whole:
+It is too big to check in one go, and that is said first. Five parts, each pushed when it is whole:
 
 1. The report from the game: the log held against each note, and what the log shows to be wrong, mended.
 2. The plan's step 5, first half: how the mod's words can be translated. Research.
 3. The plan's step 5, second half: an unattended tour in the game. Research.
+4. What the owner's answers call for on `main`: the campaign start screen, the tour's first trial, the practice fight's panel.
+5. The translation's trial in German, on a branch of its own: `main` does not carry it until the owner's word.
 
 ## Progress
 
-All three parts are done and pushed. What is left is the owner's word on five questions, Q63 to Q67 in `docs/OPEN-QUESTIONS.md`, and what their answers call for.
+Parts 1 to 3 are done and pushed. Part 4 is built and checked; its push is next. Part 5 follows it.
+
+Part 4, what the owner's answers call for:
+
+- The campaign start screen (49ebb98, 60d9a77, 54076a8). Left and Right go one choice at a time and also stop on a choice that cannot be chosen: "King, disabled: Become the ruler of a kingdom in another playthrough to unlock this start, 2 of 7". Nothing is chosen by such a stop. Period reads the description alone again. The fakes of the screen's five types now stand for the game's types, checked member by member. That the game's own arrows step over a closed choice differs from the stops, and the manual says so.
+- The tour's first trial (a6c95cf). It ran once, on the owner's latest save, with every save and the settings copied aside first. No save changed. `docs/UNATTENDED-TOUR.md` has what it showed. Whether the tour is built is Q68.
+- The practice fight's panel (84673b7, a8a0028). Read from the game's code: the panel shows while a round runs, and its update sets the flag and its three lines one after another. A count is said when it changes, as one line: "Beaten opponent: 1. Remaining opponent: 28", or "Remaining opponent: 27" when another fighter beats one. For that, an overlay may now speak once a frame, when the game's update is whole. Nothing is said when a round starts, and nothing of a hidden panel: the game goes on counting the show fights there.
+- What was earned is not said at its changes. Ctrl plus O reads the whole panel with it, during a round, and the arena master tells the prize when the round is over. The panel gives the mod no clean moment for a line of its own at the round's end. Whether the arena master's line is enough is Q69.
+- Tab, looked into as the owner asked. Read from the game's code: Tab is a scene's leave key wherever no battle scoreboard switches it off. In the arena the practice round answers it at once with the question "Practice Fight. Give up the fight?", and pauses the game. So the panel cannot go on Tab as the scoreboard does in a battle; Ctrl plus O reads it. Whether that question should also read the panel is Q70.
+- The field list was at its size limit: three items that wait for something special moved to the second file, P21, P26 and M9.
+- Its new rules were broken on purpose in a scratch clone: 30 breaks. 29 were caught at once. The one that was not called the game's arrow the other way round, and showed that every list in the tests had only two open choices, where both arrows lead to the same one. A test with three open choices (b08effd) catches it.
+- The build made from b08effd is in the game's folder. It passed the check start: the main menu came up, the game closed by itself, and its log has no warning and nothing private.
 
 Part 1, the report from the game:
 
@@ -67,7 +82,7 @@ Looked into and left as it is:
 - The hint at "2 Faction War". It is the game's plain tooltip, the one a widget asks for when the pointer comes to rest on it. That scenario adds two rows, so another row comes to lie under the pointer. Which one it was, the log does not say. What such a hint holds, Period reads on that row.
 - A start's line spoken twice right after Space. Four times out of four the line after a Space was the row that Down leads to, and on the last row that is the same row again. The log does not record the arrow keys: this is read from the pattern, not seen.
 - A start's row says its description before its position, and a culture's row the other way round. Left.
-- The practice fight's own panel shows three lines of the game: the opponents beaten, the opponents remaining, and what was earned (view model and prefab read). The mod does not read it. That is an addition, and the owner's to decide: on the backlog, and asked.
+- The practice fight's own panel shows three lines of the game: the opponents beaten, the opponents remaining, and what was earned (view model and prefab read). The mod did not read it. That was an addition, and the owner's to decide: asked, and built in part 4.
 - In the arena a read of the beacon's course took 1.96 ms on average over 105 reads, 9.78 ms the longest. The targets there move. It stays on the watch list.
 
-The tests: 3579 when the round began, 3614 now. The last seven came with 51277da, written while the breaks were prepared: each asks of a rule what no test asked yet. One of them found a fault: a row that ends in a space kept the space before its position, and is trimmed now.
+The tests: 3579 when the round began, 3614 after part 1, 3660 after part 4. The last seven came with 51277da, written while the breaks were prepared: each asks of a rule what no test asked yet. One of them found a fault: a row that ends in a space kept the space before its position, and is trimmed now.
