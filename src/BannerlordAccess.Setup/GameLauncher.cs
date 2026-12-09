@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using BannerlordAccess.Setup.Core;
 
@@ -32,7 +31,7 @@ namespace BannerlordAccess.Setup
             }
             catch (Exception exception)
             {
-                Log(programDirectory, "Harmony sync failed: " + exception);
+                SetupLog.Append(programDirectory, "Harmony sync failed: " + exception);
             }
 
             var order = game.PresentLoadOrder();
@@ -50,7 +49,7 @@ namespace BannerlordAccess.Setup
 
             string arguments = LaunchCommand.SingleplayerFlag + " " + LaunchCommand.ModulesArgument(order);
             Speech.Speak("Starting Bannerlord with Bannerlord Access.");
-            Log(programDirectory, "Starting: " + game.GameExe + " " + arguments);
+            SetupLog.Append(programDirectory, "Starting: " + game.GameExe + " " + arguments);
             try
             {
                 var startInfo = new ProcessStartInfo(game.GameExe, arguments)
@@ -72,22 +71,9 @@ namespace BannerlordAccess.Setup
             }
             catch (Exception exception)
             {
-                Log(programDirectory, "Start failed: " + exception);
+                SetupLog.Append(programDirectory, "Start failed: " + exception);
                 Speech.Speak("Bannerlord could not be started: " + exception.Message);
                 return 5;
-            }
-        }
-
-        private static void Log(string programDirectory, string line)
-        {
-            try
-            {
-                File.AppendAllText(
-                    Path.Combine(programDirectory, "BannerlordAccess.Setup.log"),
-                    DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " " + line + Environment.NewLine);
-            }
-            catch (Exception)
-            {
             }
         }
     }
