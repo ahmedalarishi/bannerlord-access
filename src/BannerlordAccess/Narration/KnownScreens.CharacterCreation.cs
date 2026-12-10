@@ -91,13 +91,19 @@ namespace BannerlordAccess.Narration
                     SuppressEnterActivation = true,
                 });
 
-            // Campaign options stage: carries no narratable list data on the VM itself yet.
+            // The campaign options stage, the last of character creation (round 133): the same
+            // rows as the pause menu's campaign options (CampaignOptionsList). Read from the
+            // game's code, v1.5.7 (CharacterCreationOptionsStageView): Enter goes on to the next
+            // stage and Escape back to the one before; it reads no other key but the mouse's.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.OptionsStage.CharacterCreationOptionsStageVM",
                 new ScreenDescriptor("Campaign options")
                 {
                     AnnounceProperties = new[] { "Title", "Description" },
-                    AttachHint = "Not narrated yet; defaults are used. Enter continues, Escape goes back.",
+                    AttachHint = CampaignOptionsList.Keys + " Enter continues, Escape goes back.",
+                    CustomListSource = CampaignOptionsList.Create,
+                    ItemInspect = CampaignOptionsList.Inspect,
+                    SuppressEnterActivation = true,
                 });
         }
     }

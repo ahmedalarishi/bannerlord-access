@@ -489,18 +489,18 @@ namespace BannerlordAccess.Narration
                     TabbedOptions = new TabbedOptionsDescriptor(),
                 });
 
-            // Campaign options (escape menu -> Campaign options; movie 'CampaignOptions').
-            // The list lives on a nested controller — dotted path. Values are read-only for
-            // now (difficulty selectors etc. announce as "Name: value"); adjustment later.
+            // Campaign options (the pause menu's Campaign Options; movie 'CampaignOptions', the
+            // map's GauntletMapCampaignOptionsView, read from the game's code, v1.5.7). Every
+            // change commits at once, and the screen's one button, Done, only closes: the view
+            // maps Escape to it and reads no other key. Enter does nothing there, so the mod
+            // leaves it alone as well.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.CampaignOptionsVM",
                 new ScreenDescriptor("Campaign options")
                 {
-                    AttachHint = "Up and down browse. Values are read-only for now. Escape closes.",
-                    ListPropertyName = "OptionsController.Options",
-                    ItemTextProperty = "Name",
-                    ItemTextSecondaryProperty = "ValueAsString",
-                    ItemDisabledProperty = "IsDisabled",
+                    AttachHint = CampaignOptionsList.Keys + " Changes take effect at once. Escape closes.",
+                    CustomListSource = CampaignOptionsList.Create,
+                    ItemInspect = CampaignOptionsList.Inspect,
                     SuppressEnterActivation = true,
                 });
 

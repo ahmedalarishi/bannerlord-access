@@ -202,20 +202,20 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void ListPropertyName_SupportsDottedPaths_ForNestedLists()
         {
-            // CampaignOptionsVM keeps its list on OptionsController.Options.
-            var descriptor = new ScreenDescriptor("Campaign options")
+            // A conversation keeps its answers on DialogController.AnswerList.
+            var descriptor = new ScreenDescriptor("Conversation")
             {
                 ListPropertyName = "Controller.MenuOptions",
                 ItemTextProperty = "NameText",
             };
             var host = new NestedHost();
-            host.Controller.MenuOptions.Add(new FakeMenuOption("Difficulty"));
+            host.Controller.MenuOptions.Add(new FakeMenuOption("I need to leave now."));
 
             var source = ViewModelListSourceFactory.TryCreate(host, descriptor, Log);
 
             Assert.NotNull(source);
             Assert.Equal(1, source!.Count());
-            Assert.Equal("Difficulty", source.TextAt(0));
+            Assert.Equal("I need to leave now.", source.TextAt(0));
         }
 
         [Fact]

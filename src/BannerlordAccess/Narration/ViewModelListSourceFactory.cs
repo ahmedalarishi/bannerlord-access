@@ -25,7 +25,7 @@ namespace BannerlordAccess.Narration
                 return null; // Screen narrates without list navigation.
             }
 
-            // Dotted paths reach nested lists (e.g. CampaignOptionsVM's "OptionsController.Options").
+            // Dotted paths reach nested lists (e.g. a conversation's "DialogController.AnswerList").
             string[] listPath = descriptor.ListPropertyName.Split('.');
             if (viewModel.GetType().GetProperty(listPath[0], InstanceMembers) == null)
             {
