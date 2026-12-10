@@ -612,7 +612,7 @@ namespace BannerlordAccess.Narration
                         rows.Add(InfoRow(() =>
                         {
                             var parts = new List<string>();
-                            AddPart(parts, Text(entry, "WarLogText").Trim().TrimEnd('.'));
+                            AddPart(parts, Services.SentenceMarks.TrimFullStops(Text(entry, "WarLogText").Trim()));
                             AddPart(parts, Text(entry, "WarLogTimeText"));
                             return Join(parts);
                         }));

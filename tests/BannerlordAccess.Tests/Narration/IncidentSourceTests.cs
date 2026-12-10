@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -87,6 +88,28 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "Refuse, selected. One of the following happens: 70%: Nothing happens, 30%: Lose 5 health",
                 source.TextAt(1));
+        }
+
+        /// <summary>
+        /// Round 132: the game's Japanese ends an option in its own full stop, which goes as a
+        /// period does before the selection and the outcomes.
+        /// </summary>
+        [Fact]
+        public void AnOptionInJapanese_LosesTheGamesOwnFullStop()
+        {
+            var incident = new FakeIncident();
+            var pay = new FakeIncidentOption
+            {
+                Description = HandOverTheMoney + FullStop,
+                Hint = new FakeIncidentHint(null, null, new FakeIncidentHint("• " + GainRenown)),
+            };
+            incident.Options.Add(pay);
+
+            ListSource source = KnownScreens.CreateIncidentSource(incident, Log)!;
+
+            Assert.Equal(HandOverTheMoney + ". " + GainRenown, source.TextAt(0));
+            source.ActivateAt(0);
+            Assert.Equal(HandOverTheMoney + ", selected. " + GainRenown, source.TextAt(0));
         }
     }
 }

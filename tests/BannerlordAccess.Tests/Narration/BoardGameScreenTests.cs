@@ -5,6 +5,7 @@ using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -157,6 +158,23 @@ namespace BannerlordAccess.Tests.Narration
             _viewModel.Instructions.InstructionList.Add(new FakeBoardGameInstruction(" ", "Move a pawn.") { IsEnabled = true });
 
             Assert.Equal(new[] { "Your Turn", "How to Play", "1 of 1. Move a pawn.", "Forfeit" }, Spoken(Controls()));
+        }
+
+        /// <summary>
+        /// Round 132: a page's title loses a full stop at its end, the game's own in Japanese and
+        /// Chinese too, before its number follows. No title of the game ends in one (counted in its
+        /// language files, v1.5.7); one is put after the game's own title here to hold the rule.
+        /// The page's text keeps its own.
+        /// </summary>
+        [Fact]
+        public void APagesTitleInChinese_LosesTheGamesOwnFullStop()
+        {
+            _viewModel.Instructions.InstructionList.Add(
+                new FakeBoardGameInstruction(Movement + FullStop, OnlyToTheCenter + FullStop) { IsEnabled = true });
+
+            Assert.Equal(
+                new[] { "Your Turn", "How to Play", Movement + ", 1 of 1. " + OnlyToTheCenter + FullStop, "Forfeit" },
+                Spoken(Controls()));
         }
 
         [Fact]

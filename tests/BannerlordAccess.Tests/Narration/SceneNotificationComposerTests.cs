@@ -2,6 +2,7 @@ using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -55,6 +56,20 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Notice. You gained knowledge about the dey Gunric. Press Enter to continue.",
+                KnownScreens.ComposeSceneNotification(vm, _log));
+        }
+
+        /// <summary>
+        /// Round 132: the game's Japanese ends the notice in its own full stop, which goes as a
+        /// period does before the next sentence. The full stop inside the notice stays.
+        /// </summary>
+        [Fact]
+        public void ANoticeInJapanese_LosesTheGamesOwnFullStopAtItsEnd()
+        {
+            var vm = new FakeSceneNotification { IsShown = true, TitleText = FoundTheArtifact + FullStop };
+
+            Assert.Equal(
+                "Notice. " + FoundTheArtifact + ". Press Enter to continue.",
                 KnownScreens.ComposeSceneNotification(vm, _log));
         }
 

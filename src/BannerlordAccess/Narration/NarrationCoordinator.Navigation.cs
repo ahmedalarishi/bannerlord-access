@@ -666,7 +666,7 @@ namespace BannerlordAccess.Narration
                     string announcement =
                         context.Descriptor.IsAuxiliary && !string.IsNullOrEmpty(context.Descriptor.AttachHint)
                             ? $"{name}. {context.Descriptor.AttachHint}"
-                            : $"{name.TrimEnd('.', ' ')}.";
+                            : $"{SentenceMarks.TrimFullStops(name, ' ')}.";
                     _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);
                     return;
                 }

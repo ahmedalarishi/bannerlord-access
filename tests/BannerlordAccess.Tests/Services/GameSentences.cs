@@ -48,5 +48,83 @@ namespace BannerlordAccess.Tests.Services
         public const string NotStrongEnough =
             "\u653B\u6483\u3092\u4ED5\u639B\u3051\u308B\u306B\u306F\u6226\u529B\u304C\u4F4E\u3059\u304E\u307E\u3059\u3002"
             + "\u6751\u304B\u3089\u3082\u3063\u3068\u5175\u3092\u96C7\u3044\u307E\u3057\u3087\u3046";
+
+        /// <summary>
+        /// "On the 3rd day of Spring, 1084, you found the artifact which Tacteos mentioned", a
+        /// notice of the story, in Japanese: the date a sentence of its own with its full stop;
+        /// the game ends the second sentence in one too.
+        /// </summary>
+        public const string FoundTheArtifact =
+            "1084\u5E74\u3001\u6625\u30FB3\u65E5\u76EE\u3002"
+            + "\u3042\u306A\u305F\u306F\u3001\u30BF\u30AF\u30C6\u30AA\u30B9\u304C\u8A00\u3063\u3066\u3044\u305F\u907A\u7269\u3092\u767A\u898B\u3057\u307E\u3057\u305F";
+
+        /// <summary>"Gain 20 renown", an outcome of a map incident, in Japanese; the game writes no mark after it.</summary>
+        public const string GainRenown = "\u540D\u58F0\u3092" + "20" + "\u7372\u5F97\u3059\u308B";
+
+        /// <summary>"Caladog", in simplified Chinese.</summary>
+        public const string Caladog = "\u5361\u62C9\u591A\u683C";
+
+        /// <summary>"Sargot", in simplified Chinese.</summary>
+        public const string Sargot = "\u8428\u54E5\u7279";
+
+        /// <summary>
+        /// "+2 relation chance with notables per day", a line of a card of a clan member to send,
+        /// in simplified Chinese; the game ends it in a full stop.
+        /// </summary>
+        public const string RelationChanceWithNotables = "+2 \u6BCF\u5929\u4E0E\u8981\u4EBA\u7684\u5173\u7CFB\u51E0\u7387";
+
+        /// <summary>
+        /// "No relevant perks/effects", a card's property with a title alone, in simplified
+        /// Chinese; the game writes no mark after it.
+        /// </summary>
+        public const string NoRelevantPerks = "\u65E0\u76F8\u5173\u7279\u957F/\u6548\u679C";
+
+        /// <summary>"New owner of Sargot is Caladog", a line of a war's log, in simplified Chinese; the game ends it in a full stop.</summary>
+        public const string NewOwnerOfSargot = Sargot + "\u7684\u65B0\u4EFB\u9886\u4E3B\u662F" + Caladog;
+
+        /// <summary>"Summer 3, 1085", the date of a line of a war's log, in simplified Chinese.</summary>
+        public const string Summer3 = "1085\u5E74\u590F\u5B63" + "3\u65E5";
+
+        /// <summary>"Caladog's Party", in simplified Chinese.</summary>
+        public const string CaladogsParty = Caladog + "\u7684\u90E8\u961F";
+
+        /// <summary>"Defending Sargot", what a party is doing, in simplified Chinese; the game ends it in a full stop.</summary>
+        public const string DefendingSargot = "\u6B63\u5728\u9632\u5B88" + Sargot;
+
+        /// <summary>"Food", the label of a party's food, in simplified Chinese.</summary>
+        public const string Food = "\u98DF\u7269";
+
+        /// <summary>"Speed", the label of a party's speed, in simplified Chinese.</summary>
+        public const string Speed = "\u901F\u5EA6";
+
+        /// <summary>"View Distance", the label of how far a party sees, in simplified Chinese.</summary>
+        public const string ViewDistance = "\u89C6\u8DDD";
+
+        /// <summary>"You have encountered Looters", an encounter's menu, in Japanese; the game ends it in a full stop.</summary>
+        public const string EncounteredLooters = "\u7565\u596A\u8005\u3068\u906D\u9047\u3057\u307E\u3057\u305F";
+
+        /// <summary>"Movement", the title of a page of the board game's rules, in simplified Chinese; the game writes no mark after it.</summary>
+        public const string Movement = "\u79FB\u52A8";
+
+        /// <summary>
+        /// "You can only move a pawn that has an opposing pawn next to it, to the center tile",
+        /// the first sentence of that page, in simplified Chinese; the game ends it in a full stop.
+        /// </summary>
+        public const string OnlyToTheCenter = "\u4F60\u53EA\u80FD\u5C06\u65C1\u8FB9\u6709\u5BF9\u65B9\u68CB\u5B50\u7684\u68CB\u5B50\u79FB\u52A8\u5230\u4E2D\u5FC3\u683C";
+
+        /// <summary>"Smithing Difficulty", the title of a tooltip of the smithy, in simplified Chinese.</summary>
+        public const string SmithingDifficulty = "\u953B\u9020\u96BE\u5EA6";
+
+        /// <summary>
+        /// "Determines how difficult the design is to forge. Difficulties lower than the Smithing
+        /// skill...", the text of that tooltip, in simplified Chinese: two sentences, the first
+        /// with its full stop, the second with wide commas and a wide semicolon inside; the game
+        /// ends it in a full stop.
+        /// </summary>
+        public const string HowDifficultToForge =
+            "\u51B3\u5B9A\u4E86\u8BE5\u914D\u65B9\u953B\u9020\u7684\u96BE\u5EA6\u3002"
+            + "\u914D\u65B9\u96BE\u5EA6\u4F4E\u4E8E\u953B\u9020\u6280\u80FD\u65F6\uFF0C\u81F3\u5C11\u80FD\u4EA7\u51FA\u5408\u683C\u7684\u7269\u54C1\uFF1B"
+            + "\u914D\u65B9\u96BE\u5EA6\u9AD8\u4E8E\u953B\u9020\u6280\u80FD\u65F6\uFF0C\u5219\u4F1A\u6D88\u8017\u66F4\u591A\u4F53\u529B\uFF0C"
+            + "\u5E76\u53EF\u80FD\u4EA7\u51FA\u8D28\u91CF\u4E0D\u4F73\u7684\u7269\u54C1";
     }
 }

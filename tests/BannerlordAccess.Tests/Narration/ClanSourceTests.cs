@@ -4,6 +4,7 @@ using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -1492,6 +1493,40 @@ namespace BannerlordAccess.Tests.Narration
                 "Polmarc, disabled: This hero is already assigned to the maximum amount of roles allowed",
                 navigator.Activate().Announcement);
             Assert.Equal(0, polmarc.Selections);
+        }
+
+        /// <summary>
+        /// Round 132: the game's Chinese ends a card's line in its own full stop, which goes as a
+        /// period does, so that the place follows with its comma. A member's card to send has
+        /// such a line with no title (ClanFiefsVM, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void ACardsLineInChinese_LosesTheGamesOwnFullStop()
+        {
+            var popup = new FakeCardPopup();
+            var caladog = new FakeCard { Title = Caladog };
+            caladog.Properties.Add(new FakeCardProperty { Value = RelationChanceWithNotables + FullStop });
+            popup.Items.Add(caladog);
+            var navigator = new ListNavigator(KnownScreens.CreateClanCardSource(popup, Log)!);
+
+            Assert.Equal(Caladog + ", " + RelationChanceWithNotables + ", 1 of 1", navigator.MoveNext());
+        }
+
+        /// <summary>
+        /// Round 132: a property's title loses a full stop at its end as its lines do, the game's
+        /// own too. No title of the game ends in one (counted in its language files, v1.5.7); one
+        /// is put after the game's own title here to hold the rule.
+        /// </summary>
+        [Fact]
+        public void ACardsTitleInChinese_LosesTheGamesOwnFullStop()
+        {
+            var popup = new FakeCardPopup();
+            var caladog = new FakeCard { Title = Caladog };
+            caladog.Properties.Add(new FakeCardProperty { Title = NoRelevantPerks + FullStop });
+            popup.Items.Add(caladog);
+            var navigator = new ListNavigator(KnownScreens.CreateClanCardSource(popup, Log)!);
+
+            Assert.Equal(Caladog + ", " + NoRelevantPerks + ", 1 of 1", navigator.MoveNext());
         }
 
         [Fact]

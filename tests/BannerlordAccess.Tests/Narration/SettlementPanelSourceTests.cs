@@ -5,6 +5,7 @@ using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -475,6 +476,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Caravan of Ector. Food: 12. Speed: 4.50.", said);
             Assert.Equal(new[] { "Caravan of Ector", "Food: 12", "Speed: 4.50", "View Distance: 9", "Close" }, Spoken(source));
             Assert.Equal(3, landsOn);
+        }
+
+        /// <summary>
+        /// Round 132: the game's Chinese ends what a party is doing in its own full stop, which
+        /// goes as a period does. The game writes that on the description's first line where the
+        /// party is not simply staying in the settlement, and joins each label to its value with a
+        /// wide colon and no space (GameMenuPartyItemVM through "str_LEFT_colon_RIGHT", read from
+        /// the game's code and its files, v1.5.7). The colon is read as a plain one, and no space
+        /// comes after it: LabelValue.Tidy only evens out the spaces a text has.
+        /// </summary>
+        [Fact]
+        public void A_partys_popup_in_Chinese_reads_its_lines_without_the_games_own_full_stop()
+        {
+            (FakePanel panel, _) = Town();
+            string description = DefendingSargot + FullStop + "\n" + Food + Colon + "12\n" + Speed + Colon + "4.50\n"
+                + ViewDistance + Colon + "9";
+            var party = new FakePerson(panel, CaladogsParty, description) { PartySizeLbl = "84" };
+            party.Actions.Add(new FakeAction("Donate Troops"));
+            panel.PartyList.Add(party);
+            ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
+
+            (string said, _) = Space(source, 13);
+
+            Assert.Equal(
+                CaladogsParty + ". " + DefendingSargot + ". " + Food + ":12. " + Speed + ":4.50. " + ViewDistance + ":9.",
+                said);
         }
 
         [Fact]

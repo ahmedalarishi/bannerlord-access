@@ -251,7 +251,7 @@ namespace BannerlordAccess.Narration
                 var above = new List<string>();
                 for (int line = 0; line < landing; line++)
                 {
-                    above.Add(lines[line].TrimEnd('.', ' '));
+                    above.Add(Services.SentenceMarks.TrimFullStops(lines[line], ' '));
                 }
 
                 return above.Count == 0 ? string.Empty : string.Join(". ", above) + ".";

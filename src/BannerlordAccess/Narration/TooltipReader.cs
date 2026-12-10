@@ -101,10 +101,13 @@ namespace BannerlordAccess.Narration
             return Sentences.Join(lines);
         }
 
-        /// <summary>A tooltip cell without its period, and without the dash that stands before a name in a list ("- Ira"); "-3" keeps its sign.</summary>
+        /// <summary>
+        /// A tooltip cell without its full stop, the game's own in Japanese and Chinese too (round
+        /// 132), and without the dash that stands before a name in a list ("- Ira"); "-3" keeps its sign.
+        /// </summary>
         private static string Clean(string? cell)
         {
-            string text = (cell ?? string.Empty).Trim().TrimEnd('.', ' ');
+            string text = SentenceMarks.TrimFullStops((cell ?? string.Empty).Trim(), ' ');
             return text.StartsWith("- ", StringComparison.Ordinal) ? text.Substring(2).TrimStart() : text;
         }
 

@@ -531,7 +531,9 @@ namespace BannerlordAccess.Narration
             string title = ReflectionAccess.ReadProperty<string>(pages[index], "TitleText", log) ?? string.Empty;
             string body = ReflectionAccess.ReadProperty<string>(pages[index], "DescriptionText", log) ?? string.Empty;
             string number = $"{index + 1} of {pages.Count}";
-            return (string.IsNullOrWhiteSpace(title) ? $"{number}. {body}" : $"{title.Trim().TrimEnd('.')}, {number}. {body}").Trim();
+            return (string.IsNullOrWhiteSpace(title)
+                ? $"{number}. {body}"
+                : $"{SentenceMarks.TrimFullStops(title.Trim())}, {number}. {body}").Trim();
         }
     }
 }

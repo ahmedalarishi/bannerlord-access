@@ -3,6 +3,7 @@ using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -913,6 +914,25 @@ namespace BannerlordAccess.Tests.Narration
             source.ActivateAt(12);
             Focus(source, 5);
             Assert.DoesNotContain(Spoken(source), line => line.StartsWith("Tribute Received", StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// Round 132: the game's Chinese ends a line of the war's log in its own full stop, which
+        /// goes as a period does before the line's date.
+        /// </summary>
+        [Fact]
+        public void ALineOfTheWarsLogInChinese_LosesTheGamesOwnFullStop()
+        {
+            _kingdom.SetSelectedCategory(4);
+            FakeKingdomWar war = _kingdom.Diplomacy.AddWar("Battania", "Caladog", "For 32 days");
+            war.Stats.Add(new FakeWarStat("Casualties Inflicted", 380, 420));
+            war.WarLog.Add(new FakeWarLogEntry(NewOwnerOfSargot + FullStop, Summer3));
+            _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad").Stats.Add(new FakeWarStat("Tribute Received", 0, 1000));
+            ListSource source = Source();
+
+            source.ActivateAt(12);
+
+            Assert.Equal(NewOwnerOfSargot + ", " + Summer3, Spoken(source)[10]);
         }
 
         /// <summary>

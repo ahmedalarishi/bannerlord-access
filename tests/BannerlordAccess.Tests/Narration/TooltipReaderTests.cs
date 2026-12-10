@@ -4,6 +4,7 @@ using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -173,6 +174,24 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Cracked Fish Harpoon", TooltipReader.ComposeRows(rows, _log, "Cracked Fish Harpoon"));
             Assert.Null(TooltipReader.ComposeRows(new List<object>(), _log, "Cracked Fish Harpoon"));
+        }
+
+        /// <summary>
+        /// Round 132: a cell loses a full stop at its end, the game's own in Japanese and Chinese
+        /// too, also the last one, as it loses a period. The smithy's tooltip on a design's
+        /// difficulty is its title and one text (read from the game's code, v1.5.7); the full stop
+        /// and the wide marks inside that text stay.
+        /// </summary>
+        [Fact]
+        public void ACellInChinese_LosesTheGamesOwnFullStop()
+        {
+            var hint = new FakeBasicTooltip(() => new List<object>
+            {
+                FakeTooltipRow.Title(SmithingDifficulty),
+                new FakeTooltipRow(string.Empty, HowDifficultToForge + FullStop),
+            });
+
+            Assert.Equal(SmithingDifficulty + ". " + HowDifficultToForge, TooltipReader.ReadBasicTooltip(hint, _log));
         }
 
         [Fact]

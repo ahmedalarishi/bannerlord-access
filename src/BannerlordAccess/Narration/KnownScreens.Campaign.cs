@@ -35,7 +35,7 @@ namespace BannerlordAccess.Narration
                 string? value = ReflectionAccess.ReadProperty<string>(viewModel, property, log);
                 if (!string.IsNullOrWhiteSpace(value))
                 {
-                    parts.Add(value!.TrimEnd('.', ' '));
+                    parts.Add(Services.SentenceMarks.TrimFullStops(value!, ' '));
                 }
             }
 
@@ -260,8 +260,8 @@ namespace BannerlordAccess.Narration
                     return RowWords.UnnamedChoice();
                 }
 
-                string text = (ReflectionAccess.ReadProperty<string>(option, "Description", log) ?? string.Empty)
-                    .Trim().TrimEnd('.', ' ');
+                string text = Services.SentenceMarks.TrimFullStops(
+                    (ReflectionAccess.ReadProperty<string>(option, "Description", log) ?? string.Empty).Trim(), ' ');
                 if (ReflectionAccess.ReadProperty<bool>(option, "IsSelected", log))
                 {
                     text += ", " + RowWords.Selected();

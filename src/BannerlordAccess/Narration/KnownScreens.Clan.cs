@@ -116,7 +116,8 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// Lines of a multi-line game text (a card's properties, a description) as one comma
-        /// list: blank lines dropped, each line's closing period trimmed.
+        /// list: blank lines dropped, each line's closing full stop trimmed, the game's own in
+        /// Japanese and Chinese too (round 132).
         /// </summary>
         private static string JoinLines(string? text)
         {
@@ -128,7 +129,7 @@ namespace BannerlordAccess.Narration
             var lines = new List<string>();
             foreach (string line in text!.Split('\n'))
             {
-                string trimmed = line.Trim().TrimEnd('.', ' ');
+                string trimmed = Services.SentenceMarks.TrimFullStops(line.Trim(), ' ');
                 if (trimmed.Length > 0)
                 {
                     lines.Add(trimmed);
@@ -545,8 +546,8 @@ namespace BannerlordAccess.Narration
                 var properties = new List<string>();
                 foreach (object property in ReflectionAccess.ReadList(card, "Properties", log))
                 {
-                    string propertyTitle = (ReflectionAccess.ReadProperty<string>(property, "Title", log) ?? string.Empty)
-                        .Trim().TrimEnd('.', ' ');
+                    string propertyTitle = Services.SentenceMarks.TrimFullStops(
+                        (ReflectionAccess.ReadProperty<string>(property, "Title", log) ?? string.Empty).Trim(), ' ');
                     string propertyValue = JoinLines(ReflectionAccess.ReadProperty<string>(property, "Value", log));
                     if (propertyTitle.Length > 0 && propertyValue.Length > 0)
                     {

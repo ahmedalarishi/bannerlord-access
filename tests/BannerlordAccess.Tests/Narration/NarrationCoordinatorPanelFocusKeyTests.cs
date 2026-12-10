@@ -4,6 +4,7 @@ using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -30,6 +31,13 @@ namespace BannerlordAccess.Tests.Narration
         private sealed class FakeDialog
         {
             public List<FakeRow> Options { get; } = new List<FakeRow> { new FakeRow("Yes") };
+        }
+
+        private sealed class FakeEncounterMenu
+        {
+            public string Description { get; set; } = string.Empty;
+
+            public List<FakeRow> Options { get; } = new List<FakeRow> { new FakeRow("Attack") };
         }
 
         private sealed class FakeRow
@@ -99,6 +107,38 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Settlement panel. Slash returns to the menu.", _reader.Announced.Last().Text);
             coordinator.MoveNext();
             Assert.Equal("Loyalty 54, 1 of 1", _reader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// Round 132: back from its panel, a menu without a title of its own names itself by its
+        /// description, with one full stop at the end. The game's Japanese ends the description
+        /// in its own full stop, which goes as a period does.
+        /// </summary>
+        [Fact]
+        public void BackFromThePanel_AMenuInJapaneseSaysItsDescriptionWithOneFullStop()
+        {
+            _registry.Register(typeof(FakeEncounterMenu).FullName!, new ScreenDescriptor("Encounter")
+            {
+                AnnounceProperties = new[] { "Description" },
+                ScreenNameSpeech = ScreenNameSpeech.Never,
+                ListPropertyName = "Options",
+                ItemTextProperty = "Name",
+            });
+            _registry.Register(typeof(FakePanel).FullName!, new ScreenDescriptor("Settlement panel")
+            {
+                SidePanelOf = "Encounter",
+                ListPropertyName = "Rows",
+                ItemTextProperty = "Name",
+            });
+            var coordinator = new NarrationCoordinator(_reader, _registry, new LogService(new FakeLogSink()));
+            coordinator.OnMovieLoaded("GameMenu", new FakeEncounterMenu { Description = EncounteredLooters + FullStop });
+            coordinator.OnMovieLoaded("SettlementOverlay", new FakePanel());
+
+            coordinator.CyclePanelFocus(+1);
+            Assert.Equal("Settlement panel.", _reader.Announced.Last().Text);
+            coordinator.CyclePanelFocus(+1);
+
+            Assert.Equal(EncounteredLooters + ".", _reader.Announced.Last().Text);
         }
 
         /// <summary>The row the arrows stand on next: which screen has the keys.</summary>
