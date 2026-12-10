@@ -15,7 +15,7 @@ Given in the assistant's words, as always.
 - The subagents worked in scratch clones with no remote, each on a branch of its own. Neither deployed, started the game or pushed. The assistant read every change of the code and of the guards before taking it onto `main`, and wrote the documents.
 - The wiring went onto its own branch, as the plan asks of a refactor.
 - The status and this record were finished on the branch, as in round 125. The branch holds all of `main` and the wiring, and `main` takes both with the merge.
-- A question that came up while building: five screens call one of the game's reads directly, where a seam belongs. The choice easiest to undo was taken: they stay listed in the folder guard, each with its reason, and step 8 takes them with their families. It is put to the owner at the end of the round.
+- A question that came up while building: five screens call one of the game's reads directly, where a seam belongs. The choice easiest to undo was taken: they stay listed in the folder guard, each with its reason, and step 8 takes them with their families. Asked at the end of the round, the owner chose that.
 
 ## What was done
 
@@ -52,7 +52,7 @@ All of it verified on the development machine.
 - The game's full stop: 3992 tests pass, 71 more. The subagent's counts from the game's files were made again and agree, once the Harmony module and the mod's own file are left out: 8015 of the 21290 Japanese texts in the game's six modules end in "。". Its 35 breaks ran again on the code as it stands on `main`: all caught.
 - Each of the round's 30 commits on `main` built and passed by itself before it was pushed.
 - The wiring: 4136 tests pass on the branch, 144 more than on `main`. Each new rule was broken on purpose in a scratch clone: 24 breaks, all caught.
-- Each of the branch's 23 commits built and passed by itself, from 4004 tests at the first to 4136.
+- Each of the branch's 24 commits built and passed by itself, from 4004 tests at the first to 4136.
 - The branch's build passed two check starts: the main menu was reached, the game closed by itself when asked, and the log had 33 lines with no warning or error. Its opening lines stand in the order of the owner's two sessions before it, but for the check start's own line about its log folder.
 - The privacy scan found nothing open.
 
@@ -64,7 +64,7 @@ All of it verified on the development machine.
 
 ## Left open
 
-- The five screens and their seams: with step 8, unless the owner wants them now.
+- The five screens and their seams: with step 8, by the owner's word. `docs/DECISIONS.md` has it.
 - The tour's first full run, from round 131, waits for a save that names the new Harmony.
 - Not verified in the game: anything of this round. The two translation tasks have X24 and X25; the wiring has the check below.
 
@@ -83,4 +83,4 @@ On the owner's word the branch is merged into `main` without a merge commit, and
 
 ## The commits
 
-`git log --grep="^Round 132:"` lists them, newest first: on the branch refactor/wiring until the merge, and on `main` after it. 30 are on `main`; 23 are on the branch alone: the wiring, its documents, the status and this record.
+`git log --grep="^Round 132:"` lists them, newest first: on the branch refactor/wiring until the merge, and on `main` after it. 30 are on `main`; 24 are on the branch alone: the wiring, its documents, the status, this record and the owner's answer.

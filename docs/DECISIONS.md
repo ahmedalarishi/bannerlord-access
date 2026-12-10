@@ -52,6 +52,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Translating the mod's words matters later. The rule "spoken text through one lookup" is staged, not retired. [113]
 - The hearing-model tools that need large downloads are parked. [106]
 - Step 7 of the plan, the wiring, may start before step 6, on its own branch, which the owner checks in the game before it is merged. [129]
+- The five screens that still call one of the game's reads directly, past a seam, go behind seams with step 8, each with its family; not on the wiring's branch. [132]
 - The mod's log keeps the graphics card's model name, which the options screen speaks: it is the maker's name for the card, names no person, and helps a diagnosis. The log stays on the player's computer until they send it. [130]
 
 ## Keys
