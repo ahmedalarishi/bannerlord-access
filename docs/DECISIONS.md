@@ -51,6 +51,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Translating the mod's words matters later. The rule "spoken text through one lookup" is staged, not retired. [113]
 - The hearing-model tools that need large downloads are parked. [106]
 - Step 7 of the plan, the wiring, may start before step 6, on its own branch, which the owner checks in the game before it is merged. [129]
+- The mod's log keeps the graphics card's model name, which the options screen speaks: it is the maker's name for the card, names no person, and helps a diagnosis. The log stays on the player's computer until they send it. [130]
 
 ## Keys
 
@@ -103,6 +104,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Army management in a siege: the army's cards leave out a party's cost and "in the army", as the screen hides them. [118]
 - The smithy: after a change, each number that changed is said with its difference. The smelting list says a weapon's quality word, as in "Rusty Falchion", though the screen leaves it out. Period on such a weapon begins with the same name, though the game's tooltip there has the plain one. [122, 124]
 - The arena practice fight's own panel: one short line at each change of its counts, in the game's words. What was earned is not said at its changes nor at the round's end: at the end the arena master tells how it went and any prize, in the game's words, and during a round Ctrl plus O reads the whole panel. The panel does not go on Tab, the game's give-up key there, and the give-up question does not read it. [129]
+- The map camera's height has one decimal below 1 percent and above 99, and between the ends it never reads as an end: the least is 0.1, the most 99.9. One step out of the closest view had said "0 percent". [130]
 - On the campaign start screen, Left and Right also stop on a choice that cannot be chosen and say "disabled" with the game's reason. The game's own arrows step over such a choice; the mod's do not. Period does not list those choices: that was built first, and the owner chose this in its place. [129]
 
 ## Design
@@ -133,6 +135,8 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Combat warning sounds follow sight and fade toward its edge; nothing for a foe straight behind. Under question since the fights of rounds 104 and 105: see the open questions. [100]
 - The game's own "Lock Target" stays the game's. A key for it may come later. [107]
 - The translation trial is in German. Its words are the assistant's, and a native speaker checks them before a release carries them. [129]
+- `main` carries the German trial, by the owner's word. The kinds of an option, such as "selector", stay English until a family of their own. [130]
+- In a trade, when the game takes a row away at its last one, the cursor stays where the row was, as in the smithy: Left, Right and Space act on nothing there, and Up or Down go on from that place. Following the item to the other side was weighed and not chosen. [130]
 - The unattended tour's first trial may run on the owner's latest save, once, with every save copied aside before it and compared after it. Nothing is built into the mod for it by that word. [129]
 - The unattended tour is to be built, as a switch of the check start. Every run that loads a save waits for the owner's word at that time. [129]
 

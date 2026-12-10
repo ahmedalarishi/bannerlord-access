@@ -96,16 +96,16 @@ Step 6 of the plan moves the scene's sentences into testable code as plain Engli
 
 ## A trial
 
-Built in round 129 on the branch `trial/translation-german`, which `main` does not carry until the owner's word. One small family: the words a row is built from, heard on every screen.
+Built in round 129 on a branch of its own. It was tried in the game in round 130, and by the owner's word `main` carries it since. One small family: the words a row is built from, heard on every screen.
 
 - The seam: `src/BannerlordAccess/Abstractions/ITextLanguage.cs`, with the game's engine behind it in `src/BannerlordAccess/Abstractions/Adapters/GameTextLanguage.cs`. The rules of points 6 and 7 are `src/BannerlordAccess/Services/Translator.cs`. The mod's words are said from `src/BannerlordAccess/Services/Words.cs`, which the mod's start hands the game's engine; until then, and in the tests, it speaks English.
 - The words: nine texts in `src/BannerlordAccess/Narration/RowWords.cs`. A row's place, "3 of 7"; "disabled", alone and with the game's reason; "heading"; "submenu"; "selected"; "Unnamed choice"; "Menu is empty"; "Nothing focused". The comma between a row's parts stays the mod's, so a row keeps its order in every language.
 - One language file, German: `_Module/ModuleData/Languages/DE/strings.xml`, with its declaration beside it. The deploy and the package carry the folder. Its words are the assistant's; a native speaker checks them before a release carries them.
 - The guards of point 9, each seen failing first, but one: an id that a release carried is still there. No release has carried an id yet. Another guard holds that no screen glues one of these words itself; it found two places that a search had missed.
 - Tests that hear rows in German: a list, the options screen, a chosen row, the campaign start screen, and English again after it. They set the one language of the whole mod, so they run alone, after the others, and a guard holds that.
-- Not in the trial: the file for translators of point 4; ", locked", ", you", and the kinds of an option, such as "toggle" and "on"; the places of tabs; every sentence of a scene.
+- Not in the trial: the file for translators of point 4; ", locked", ", you", and the kinds of an option, such as "toggle" and "on"; the places of tabs; every sentence of a scene. In the game "selector" stayed English beside the German, as this says.
 
-To hear it, the build of the branch is put into the game, and the game's language is set to Deutsch. Every row then ends in German words, and everything else the mod says is as before. In English every line is as it was: the tests hold that.
+To hear it, the game's language is set to Deutsch. Every row then ends in German words, and everything else the mod says is as before. In English every line is as it was: the tests hold that.
 
 ## The check against the game's engine
 
