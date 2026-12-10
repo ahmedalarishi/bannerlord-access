@@ -123,7 +123,7 @@ namespace BannerlordAccess
             }
 
             SettingsAtStart = settings;
-            var store = new SettingsStore(loadSettings, saveSettings, _log);
+            var store = new SettingsStore(ModOptions.All, loadSettings, saveSettings, _log);
             Settings = store;
             _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
             ArrowTurn.Use(store.Get(ModOptions.ArrowTurnStep), store.Get(ModOptions.ArrowTurnRate));

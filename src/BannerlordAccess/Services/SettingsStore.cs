@@ -40,6 +40,7 @@ namespace BannerlordAccess.Services
     /// </summary>
     internal sealed class SettingsStore
     {
+        private readonly IReadOnlyList<ModOption> _options;
         private readonly Func<ModSettings> _load;
         private readonly Action<ModSettings> _save;
         private readonly LogService _log;
@@ -48,10 +49,12 @@ namespace BannerlordAccess.Services
         private readonly Dictionary<string, string> _held = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private ModSettings _current;
 
+        /// <param name="options">The options it tells of when the file says something new, in their order: the options table.</param>
         /// <param name="load">Reads the settings file as it is now. It may throw.</param>
         /// <param name="save">Writes the settings file. It may throw.</param>
-        public SettingsStore(Func<ModSettings> load, Action<ModSettings> save, LogService log)
+        public SettingsStore(IReadOnlyList<ModOption> options, Func<ModSettings> load, Action<ModSettings> save, LogService log)
         {
+            _options = options ?? throw new ArgumentNullException(nameof(options));
             _load = load ?? throw new ArgumentNullException(nameof(load));
             _save = save ?? throw new ArgumentNullException(nameof(save));
             _log = log ?? throw new ArgumentNullException(nameof(log));
@@ -182,10 +185,10 @@ namespace BannerlordAccess.Services
         /// <summary>Every option's value, in the table's order.</summary>
         private string[] Values()
         {
-            var values = new string[ModOptions.All.Count];
+            var values = new string[_options.Count];
             for (int index = 0; index < values.Length; index++)
             {
-                values[index] = Get(ModOptions.All[index]);
+                values[index] = Get(_options[index]);
             }
 
             return values;
@@ -196,7 +199,7 @@ namespace BannerlordAccess.Services
         {
             for (int index = 0; index < before.Length; index++)
             {
-                ModOption option = ModOptions.All[index];
+                ModOption option = _options[index];
                 if (Get(option) == before[index])
                 {
                     continue;

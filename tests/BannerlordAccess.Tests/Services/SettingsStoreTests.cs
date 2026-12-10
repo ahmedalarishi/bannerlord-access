@@ -25,6 +25,7 @@ namespace BannerlordAccess.Tests.Services
         private SettingsStore Create()
         {
             return new SettingsStore(
+                ModOptions.All,
                 () => ModSettings.Parse(_file),
                 settings =>
                 {
@@ -44,6 +45,7 @@ namespace BannerlordAccess.Tests.Services
         {
             int loads = 0;
             return new SettingsStore(
+                ModOptions.All,
                 () =>
                 {
                     loads++;
@@ -219,6 +221,23 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(CueSounds.PingName, store.Get(ModOptions.BeaconBehindSound));
             Assert.Equal(new[] { ModOptions.BeaconBehindSound.Key }, changed);
             Assert.Empty(_saved); // a refresh reads; it never writes
+        }
+
+        [Fact]
+        public void A_store_tells_of_the_options_of_its_own_table_in_that_order_and_of_no_other()
+        {
+            var offOrOn = new[] { new ModOptionChoice("false", "off"), new ModOptionChoice("true", "on") };
+            var alpha = new ModOption("Alpha", "Section", "Alpha", "The first.", offOrOn, "false", isSwitch: true);
+            var beta = new ModOption("Beta", "Section", "Beta", "The second.", offOrOn, "false", isSwitch: true);
+            var store = new SettingsStore(
+                new[] { beta, alpha }, () => ModSettings.Parse(_file), settings => _file = settings.Serialize(), new LogService(_logSink));
+            var changed = new List<string>();
+            store.Changed += option => changed.Add(option.Key);
+
+            _file = "Alpha=true\nBeta=true\nPathBeacon=true";
+            store.Refresh();
+
+            Assert.Equal(new[] { "Beta", "Alpha" }, changed);
         }
 
         [Fact]

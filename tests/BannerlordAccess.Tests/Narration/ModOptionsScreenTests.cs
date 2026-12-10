@@ -44,7 +44,7 @@ namespace BannerlordAccess.Tests.Narration
             _registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
             _coordinator = new NarrationCoordinator(_speech, _registry, log);
             _keys = new NavigationHotkeys(_coordinator, _input);
-            _store = new SettingsStore(() => ModSettings.Parse(_file), settings => _file = settings.Serialize(), log);
+            _store = new SettingsStore(ModOptions.All, () => ModSettings.Parse(_file), settings => _file = settings.Serialize(), log);
             _screen = new ModOptionsScreen(
                 _store,
                 _speech,
@@ -577,6 +577,7 @@ namespace BannerlordAccess.Tests.Narration
         public void AChangeThatCouldNotBeSavedSaysSo()
         {
             var failing = new SettingsStore(
+                ModOptions.All,
                 () => new ModSettings(),
                 _ => throw new System.UnauthorizedAccessException("held"),
                 new LogService(_logSink));
