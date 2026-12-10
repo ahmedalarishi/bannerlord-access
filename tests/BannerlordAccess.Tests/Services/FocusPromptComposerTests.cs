@@ -87,6 +87,18 @@ namespace BannerlordAccess.Tests.Services
                 FocusPromptComposer.Compose(BodkinArrows, null, QuiverIsEmpty + FullStop, InteractKey, null));
         }
 
+        /// <summary>
+        /// A text loses a comma at its end as it loses its full stop (round 92): the parts are
+        /// joined with commas, so a text's own would stand right before the next one. No test
+        /// held that until round 132, when a break of it went unnoticed.
+        /// </summary>
+        [Fact]
+        public void ATextThatEndsInAComma_LosesIt()
+        {
+            Assert.Equal("Horse, Riding Skill Not Adequate To Mount",
+                FocusPromptComposer.Compose("Horse,", null, "Riding Skill Not Adequate To Mount, ", InteractKey, null));
+        }
+
         [Fact]
         public void AnotherKeyThanF_IsKept()
         {
