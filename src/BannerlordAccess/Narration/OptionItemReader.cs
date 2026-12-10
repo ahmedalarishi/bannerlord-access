@@ -118,7 +118,7 @@ namespace BannerlordAccess.Narration
             string text = ReflectionAccess.ReadProperty<string>(selectedItem, "StringItem", log) ?? string.Empty;
             int index = ReflectionAccess.ReadProperty<int>(selector, "SelectedIndex", log);
             int count = (ReflectionAccess.ReadProperty<object>(selector, "ItemList", log) as IList)?.Count ?? 0;
-            return count > 0 ? $"{text}, {index + 1} of {count}" : text;
+            return count > 0 ? $"{text}, {RowWords.Position(index + 1, count)}" : text;
         }
     }
 }

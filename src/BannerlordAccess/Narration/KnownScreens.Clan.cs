@@ -506,13 +506,13 @@ namespace BannerlordAccess.Narration
                 object? card = CardAt(index);
                 if (card == null)
                 {
-                    return "Unnamed choice";
+                    return RowWords.UnnamedChoice();
                 }
 
                 string? title = ReflectionAccess.ReadProperty<bool>(card, "IsSpecialActionItem", log)
                     ? ReflectionAccess.ReadProperty<string>(card, "SpecialAction", log)
                     : ReflectionAccess.ReadProperty<string>(card, "Title", log);
-                return string.IsNullOrWhiteSpace(title) ? "Unnamed choice" : title!.Trim();
+                return string.IsNullOrWhiteSpace(title) ? RowWords.UnnamedChoice() : title!.Trim();
             }
 
             // Everything after the card's name (round 92, the user's ask: a greyed-out

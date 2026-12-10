@@ -32,6 +32,10 @@ The tests run offline in well under a minute and need no game process. They incl
 over the screen catalog: every registration validates itself, and every game member a
 registration names is checked against the game's reference assemblies.
 
+The mod's translations are held once more to the game's own text engine, which no test
+loads: `tools\check-translations.ps1`. It needs the game, builds the mod, and prints what a
+player would hear wrongly in each language; `docs/TRANSLATION.md` says what it checks.
+
 ## Commits, and comparing them before a push
 
 A piece of work goes into one commit per concern, each one building and passing the tests,

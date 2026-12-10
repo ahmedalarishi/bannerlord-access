@@ -17,6 +17,7 @@ namespace BannerlordAccess.Tests.Narration
     /// the test, so every name the screen reads is held to the game (round 129: a choice
     /// that cannot be chosen is told by one of those names).
     /// </summary>
+    [Collection(SpokenLanguageCollection.Name)]
     public class StartingOptionsSourceTests : ScreenBuilderTests
     {
         [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorItemVM")]
@@ -230,6 +231,45 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(host.IsAdvancedStartSelected);
             Assert.False(host.IsDefaultStartSelected);
             Assert.StartsWith("Advanced Starting Options, selected.", source.TextAt(1));
+        }
+
+        /// <summary>
+        /// The translation's trial (round 129): with the game's texts in German, a chosen
+        /// start is said chosen in German. The start's own words come from the game.
+        /// </summary>
+        [Fact]
+        public void InGerman_AChosenStart_IsSaidChosenInGerman()
+        {
+            var host = new FakeStartingOptions();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
+            source.ActivateAt(0);
+
+            using (SpokenLanguage.German())
+            {
+                Assert.StartsWith("Default Start, ausgewählt.", source.TextAt(0));
+            }
+        }
+
+        /// <summary>
+        /// The translation's trial (round 129): in German the walk's words and the places of
+        /// the choices are German. What kind of option it is, "selector", is no part of the
+        /// trial, and stays as it is.
+        /// </summary>
+        [Fact]
+        public void InGerman_TheWalkAndTheChoicesSayTheirPlaceInGerman()
+        {
+            var (host, _, _, scenario, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
+            scenario.Selector!.ItemList[1] = new FakeSelectorItem(string.Empty, canBeSelected: false)
+            {
+                Hint = new FakeHint("Gewinnt zuerst eine Kampagne."),
+            };
+
+            using (SpokenLanguage.German())
+            {
+                Assert.Equal("Scenario, selector, None, 1 von 3", source.TextAt(4));
+                Assert.Equal("Unbenannte Auswahl, deaktiviert: Gewinnt zuerst eine Kampagne, 2 von 3", source.AdjustAt!(4, 1));
+            }
         }
 
         [Fact]

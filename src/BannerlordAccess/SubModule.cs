@@ -112,6 +112,10 @@ namespace BannerlordAccess
                 Log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
                 Log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
                 LogBuild();
+
+                // The mod's own words follow the language of the game's texts, asked anew for
+                // every sentence (round 129). Until the game has set its language, it is English.
+                Words.Use(new Translator(new Abstractions.Adapters.GameTextLanguage(), Log));
                 LogNote? logPlace = LogFolder.NoteFor(logFolder, playersLogFolder);
                 if (logPlace != null && logPlace.IsWarning)
                 {

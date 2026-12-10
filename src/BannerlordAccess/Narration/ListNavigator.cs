@@ -11,12 +11,6 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public sealed class ListNavigator
     {
-        private const string EmptyMenuAnnouncement = "Menu is empty";
-        private const string NothingFocusedAnnouncement = "Nothing focused";
-        private const string DisabledSuffix = ", disabled";
-        private const string HeadingSuffix = ", heading";
-        private const string SubmenuSuffix = ", submenu";
-
         /// <summary>The marks the heading key stops at: a heading row, or the first row of a section.</summary>
         private const RowMarks HeadingStops = RowMarks.Heading | RowMarks.SectionStart;
 
@@ -76,7 +70,7 @@ namespace BannerlordAccess.Narration
             List<int> visible = GetVisibleIndices();
             if (visible.Count == 0)
             {
-                return EmptyMenuAnnouncement;
+                return RowWords.EmptyList();
             }
 
             StandOn(visible[visible.Count - 1]);
@@ -172,13 +166,13 @@ namespace BannerlordAccess.Narration
             List<int> visible = GetVisibleIndices();
             if (visible.Count == 0)
             {
-                return EmptyMenuAnnouncement;
+                return RowWords.EmptyList();
             }
 
             int position = visible.IndexOf(index);
             if (position < 0)
             {
-                return NothingFocusedAnnouncement;
+                return RowWords.NothingFocused();
             }
 
             return ComposeAnnouncement(visible, position);
@@ -221,7 +215,7 @@ namespace BannerlordAccess.Narration
         {
             if (!GetVisibleIndices().Contains(index))
             {
-                return new ActivationResult(false, NothingFocusedAnnouncement, nothingToActivate: true);
+                return new ActivationResult(false, RowWords.NothingFocused(), nothingToActivate: true);
             }
 
             string text = _source.TextAt(index);
@@ -323,7 +317,7 @@ namespace BannerlordAccess.Narration
             List<int> visible = GetVisibleIndices();
             if (visible.Count == 0)
             {
-                return EmptyMenuAnnouncement;
+                return RowWords.EmptyList();
             }
 
             int target;
@@ -368,7 +362,7 @@ namespace BannerlordAccess.Narration
             // A row that is a sentence keeps its own ending, and its position stands by
             // itself after it: a comma there gave "maintained., 1 of 2" (round 129).
             string beforeThePosition = EndsASentence(row) ? " " : ", ";
-            return $"{row}{beforeThePosition}{position + 1} of {visible.Count}";
+            return $"{row}{beforeThePosition}{RowWords.Position(position + 1, visible.Count)}";
         }
 
         private static bool EndsASentence(string row)
@@ -389,12 +383,12 @@ namespace BannerlordAccess.Narration
             string words = string.Empty;
             if ((marks & RowMarks.Heading) != 0)
             {
-                words += HeadingSuffix;
+                words += ", " + RowWords.Heading();
             }
 
             if ((marks & RowMarks.Submenu) != 0)
             {
-                words += SubmenuSuffix;
+                words += ", " + RowWords.Submenu();
             }
 
             return words;
@@ -408,14 +402,11 @@ namespace BannerlordAccess.Narration
             DisabledWords(_source.DisabledReasonAt?.Invoke(absoluteIndex));
 
         /// <summary>
-        /// What follows the name of a thing that cannot be used: ", disabled", and the
-        /// game's reason where it gives one. One wording for a row and for a choice inside
-        /// a row (round 129).
+        /// What follows the name of a thing that cannot be used: a comma, then the word for
+        /// it and the game's reason where it gives one. One wording for a row and for a
+        /// choice inside a row (round 129), from RowWords.
         /// </summary>
-        internal static string DisabledWords(string? reason) =>
-            string.IsNullOrWhiteSpace(reason)
-                ? DisabledSuffix
-                : $"{DisabledSuffix}: {reason!.TrimEnd('.', ' ')}";
+        internal static string DisabledWords(string? reason) => ", " + RowWords.Disabled(reason);
 
         private List<int> GetVisibleIndices()
         {

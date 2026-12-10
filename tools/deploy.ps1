@@ -26,6 +26,9 @@ $binDir = Join-Path $moduleDir "bin\Win64_Shipping_Client"
 New-Item -ItemType Directory -Force $binDir | Out-Null
 
 Copy-Item (Join-Path $repoRoot "_Module\SubModule.xml") $moduleDir -Force
+# The mod's language files (round 129): the game finds every language_data.xml under the
+# module's ModuleData\Languages by itself.
+Copy-Item (Join-Path $repoRoot "_Module\ModuleData") $moduleDir -Recurse -Force
 $buildOut = Join-Path $repoRoot "src\BannerlordAccess\bin\$Configuration"
 Copy-Item (Join-Path $buildOut "BannerlordAccess.dll") $binDir -Force
 if (Test-Path (Join-Path $buildOut "BannerlordAccess.pdb")) {

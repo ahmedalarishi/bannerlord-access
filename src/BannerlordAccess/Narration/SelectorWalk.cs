@@ -88,7 +88,7 @@ namespace BannerlordAccess.Narration
             _place = target;
             string name = (ReflectionAccess.ReadProperty<string>(choice, "StringItem", _log) ?? string.Empty).Trim();
             string? reason = ReflectionAccess.ReadPropertyAsText(choice, "Hint.HintText", _log);
-            return $"{(name.Length > 0 ? name : "Unnamed choice")}{ListNavigator.DisabledWords(reason)}, {target + 1} of {count}";
+            return $"{(name.Length > 0 ? name : RowWords.UnnamedChoice())}{ListNavigator.DisabledWords(reason)}, {RowWords.Position(target + 1, count)}";
         }
     }
 }

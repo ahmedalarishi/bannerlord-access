@@ -257,14 +257,14 @@ namespace BannerlordAccess.Narration
                 object? option = OptionAt(index);
                 if (option == null)
                 {
-                    return "Unnamed choice";
+                    return RowWords.UnnamedChoice();
                 }
 
                 string text = (ReflectionAccess.ReadProperty<string>(option, "Description", log) ?? string.Empty)
                     .Trim().TrimEnd('.', ' ');
                 if (ReflectionAccess.ReadProperty<bool>(option, "IsSelected", log))
                 {
-                    text += ", selected";
+                    text += ", " + RowWords.Selected();
                 }
 
                 string outcomes = Services.IncidentHintWords.Describe(
