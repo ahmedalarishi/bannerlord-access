@@ -7,7 +7,8 @@ namespace BannerlordAccess.Services
     /// Pieces of text as one spoken line, a sentence each: "Loyalty: 54. Governor: +1.5".
     /// Every piece but the last loses its own period, and a piece that ends in another
     /// mark (the game's texts often end in a colon or a question mark) keeps that mark and
-    /// gets no period after it.
+    /// gets no period after it. The game's own marks in Japanese and Chinese, its full stop and
+    /// its wide ones, are what the plain marks are (round 132).
     /// </summary>
     public static class Sentences
     {
@@ -16,11 +17,12 @@ namespace BannerlordAccess.Services
             var line = new StringBuilder();
             for (int i = 0; i < pieces.Count; i++)
             {
-                string piece = i < pieces.Count - 1 ? pieces[i].TrimEnd('.', ' ') : pieces[i];
+                string piece = i < pieces.Count - 1 ? SentenceMarks.TrimFullStops(pieces[i], ' ') : pieces[i];
                 if (line.Length > 0)
                 {
                     char last = line[line.Length - 1];
-                    bool alreadyTerminated = last == ':' || last == ';' || last == ',' || last == '!' || last == '?';
+                    bool alreadyTerminated = SentenceMarks.IsColon(last) || last == ';' || last == ','
+                        || SentenceMarks.IsExclamationMark(last) || SentenceMarks.IsQuestionMark(last);
                     line.Append(alreadyTerminated ? " " : ". ");
                 }
 
