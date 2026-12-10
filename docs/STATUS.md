@@ -4,25 +4,26 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 130 is done and pushed. Its record is `docs/history/0113-0199/round-0130-the-trial-build-in-the-game.md`.
-- It held the owner's log of the trial's build against their notes and the field tests. Ten items are off the list, five of them also confirmed by the owner. The log had no warning and no error.
-- `main` carries the German trial, by the owner's word: in a German game the words a row is built from are German. "selector" and the other kinds of an option stay English: they are the next family.
-- Mended from the log: the trade's filter row named Armors and "Shields and ranged" the wrong way round. The game numbers its filters in the order of its buttons.
-- By the owner's choices: in a trade, when the last one of an item goes, the cursor stays where its row was, as in the smithy. The map camera's height has one decimal near the ends. The log keeps the graphics card's model name.
-- The trade's tests now stand on the base that fails on any warning, and their fakes are held to the game's types. That showed names the fakes had lacked: the filtered flag and the twelve slots.
-- Not settled: one moment of the log in a trade, where the last one was bought. The record has it; T9 will show what happens now.
-- The tests came first: 3765 pass. Each new rule was then broken on purpose in a scratch clone: 17 breaks, all caught.
+- Round 131 is done and pushed. Its record is `docs/history/0113-0199/round-0131-the-tour.md`.
+- The tour is built: `tools\smoke-start.ps1 -Tour`. It continues the latest save, opens the screens reached from the map, walks their rows into its own log, and speaks nothing. A belt refuses any save while it runs, and the check start holds the saves and settings to a snapshot.
+- Its first run stopped at the main menu, on the game's question "Module Mismatch". Steam had updated the Harmony module in the Workshop after the last save. The tour answers no question, so it stopped, and nothing changed. By the owner's word it waits for a save that names the new Harmony.
+- So the owner's next load asks that question once. A save made after it lets the tour run, on the owner's word at that time.
+- The words a row is built from, and the words of an option, are now in every language the game has: 11 new languages beside German, each in a commit of its own. Their words are a first try; a native speaker checks them before a release carries them.
+- In German the kinds of an option are German too since this round: "Umschalter", "Auswahl", "ein" and the others.
+- The sound library's log is read right where two of the library's threads wrote at once. A damaged line is counted and noted, and no warning is spoken for a line the damage may have taken.
+- The tests of the remaining screens now hold their fakes to the game's types.
+- The tests came first: 3886 pass. Each new rule was then broken on purpose in a scratch clone: 62 breaks for the tour, all caught in the end, six of them after their tests were mended; and 18 for the log, all caught.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
-- In the game's folder that the owner tests with: the build made from 2d59473. The commits after it change documents only. It passed a check start. Its log's second line names it. The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
-- Not verified in the game yet: anything built in round 130.
+- In the game's folder that the owner tests with: the build made from d658073. The commits after it change documents only. It passed a check start. Its log's second line names it. The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
+- Not verified in the game yet: anything built in round 131.
 
 ## What can be tested now
 
 The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, with its second part, `docs/FIELD-TESTS-SPECIAL.md`. First in line:
 
-1. In a trade: the filter row (T8), and the last one of an item (T9).
-2. On the map: one tap of PageDown from the closest view (M13).
-3. With the game in Deutsch: "deaktiviert", "ausgewählt" and "Überschrift" (X21, in the second part).
+1. With the game in another of its languages: the row words and the words of an option (X21 to X23, in the second part).
+2. In a trade: the filter row (T8), and the last one of an item (T9).
+3. On the map: one tap of PageDown from the closest view (M13).
 4. From Sandbox, the campaign start screen: Period on a group's name, and Escape back to the starts (A4).
 5. In a battle, not at an arena: the order panel on Backspace (F2 to F6), and the first bracket press on a mounted and on a fleeing enemy (F1).
 6. Wherever a walk stops: M once on that spot (S24). The manual's way to the logs through the Run dialog (A10).
@@ -34,9 +35,9 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, w
 
 ## Next
 
-1. The tour, by the owner's word: a switch of the check start that opens the screens reached from the map and walks their rows. Every run that loads a save waits for the owner's word at that time.
+1. The tour's first full run, once a save names the Harmony the game loads, on the owner's word at that time. Then its findings.
 2. Step 7 of the plan, the wiring, on its own branch, checked by the owner in the game before it is merged.
-3. The kinds of an option in German, the translation's next family.
+3. The translation: the words of a tab, the next family. Beside it, from this round: the game's own full stop in Japanese and Chinese, and the mod's signs that NVDA's Japanese would speak.
 4. Step 6 waits for a battle with the order panel (F2 to F6).
 5. Charcoal decides the rest of the smithy's field tests. The log's "Way to" lines decide whether the path keeps the body's width (S24).
 
