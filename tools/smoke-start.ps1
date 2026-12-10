@@ -31,6 +31,10 @@ Two things this script exists for (round 98):
 Exit code 0: the main menu was reached, the log holds no warning or error and names
 nothing private, and the game closed by itself. 1 otherwise.
 
+With -Tour, the game continues the latest save, and the mod's unattended tour opens the
+screens reached from the map and walks their rows into the log (round 131). Every run that
+loads a save waits for the owner's word at that time.
+
 .PARAMETER GameDir
 The game's folder. Found through Steam when left out.
 
@@ -67,6 +71,21 @@ No setting is changed. Exit code 0 then also needs the log to say that the keybo
 back where it was. Not together with -Quiz: the mod's options screen does not open over
 its hearing quiz, so this check cannot pass beside that one. The script refuses the pair.
 
+.PARAMETER Tour
+Runs the mod's unattended tour (round 131, docs/UNATTENDED-TOUR.md). Ask the owner first:
+every run that loads a save waits for their word at that time. Before the start,
+tools\game-files.ps1 takes every save and every settings file of the game. The game is
+then started with the variable BANNERLORDACCESS_TOUR set and continues the latest save.
+The mod speaks nothing, refuses every save, opens each screen reached from the map, walks
+its rows, and closes it the way Escape does. This script waits for the log's last line of
+the tour, closes the game through its window, and holds the game's files against what
+they were. Exit code 0 then also needs "Tour done:" in the log and the game's files as
+they were. In a start of its own: not with -SoundCheck, -Quiz, -Options or
+-PlayersLogFolder.
+
+.PARAMETER TourSeconds
+How long to wait for the tour's end once the main menu or the map is reached.
+
 .PARAMETER PlayersLogFolder
 Checks the place of a player's log instead. The mod is then given no folder for this
 start, so it writes where a player's session does, and this script reads the log from
@@ -78,6 +97,9 @@ tools\smoke-start.ps1 -Show 'Runtime:'
 
 .EXAMPLE
 tools\smoke-start.ps1 -SoundCheck
+
+.EXAMPLE
+tools\smoke-start.ps1 -Tour
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -87,6 +109,8 @@ param(
     [switch]$SoundCheck,
     [switch]$Quiz,
     [switch]$Options,
+    [switch]$Tour,
+    [int]$TourSeconds = 480,
     [string]$PlayersLogFolder
 )
 
@@ -95,6 +119,11 @@ if ($Quiz -and $Options) {
     # Both ask for a screen of the mod's own at the main menu, and the mod opens neither
     # over the other. Said here, before the game is started for nothing.
     throw "Ask for -Quiz and -Options in two starts: the options screen does not open over the hearing quiz, so the options check cannot pass beside it."
+}
+if ($Tour -and ($SoundCheck -or $Quiz -or $Options -or $PlayersLogFolder)) {
+    # The tour continues a save past the main menu, and its log goes into the check
+    # start's own folder: it is a start of its own.
+    throw "Ask for -Tour in a start of its own: not with -SoundCheck, -Quiz, -Options or -PlayersLogFolder."
 }
 
 . (Join-Path $PSScriptRoot "Find-Bannerlord.ps1")
@@ -199,6 +228,18 @@ $firstLineBefore = if (Test-Path -LiteralPath $logPath) { Get-Content -LiteralPa
 # The log of the session that this script starts: none until the file has a new first line.
 $log = $null
 
+# The braces of a tour (round 131): every save and every settings file of the game, taken
+# before the start and held against the same after the game has closed. Without them no
+# tour starts.
+$snapshotFile = $null
+if ($Tour) {
+    $snapshotFile = Join-Path ([System.IO.Path]::GetTempPath()) ("bannerlord-access-tour-" + [Guid]::NewGuid().ToString("N") + ".txt")
+    $snapshot = @(& (Join-Path $PSScriptRoot "game-files.ps1") -Snapshot $snapshotFile)
+    $snapshotTaken = $LASTEXITCODE -eq 0
+    $snapshot | ForEach-Object { Write-Host ("  " + $_) }
+    if (-not $snapshotTaken) { throw "No snapshot of the game's files could be taken, so no tour starts." }
+}
+
 # The started game inherits this process's variables; the variable is taken away again
 # right after the start, so nothing else started from this window gets it.
 if ($PlayersLogFolder) { Remove-Item Env:\BANNERLORDACCESS_LOGS -ErrorAction SilentlyContinue }
@@ -206,14 +247,16 @@ else { $env:BANNERLORDACCESS_LOGS = $ownLogFolder }
 if ($SoundCheck) { $env:BANNERLORDACCESS_SOUNDCHECK = "1" }
 if ($Quiz) { $env:BANNERLORDACCESS_QUIZ = "1" }
 if ($Options) { $env:BANNERLORDACCESS_OPTIONS = "1" }
+if ($Tour) { $env:BANNERLORDACCESS_TOUR = "1" }
 try {
-    & (Join-Path $PSScriptRoot "run-bannerlord.ps1") -GameDir $GameDir | Out-Null
+    & (Join-Path $PSScriptRoot "run-bannerlord.ps1") -GameDir $GameDir -ContinueGame:$Tour | Out-Null
 }
 finally {
     Remove-Item Env:\BANNERLORDACCESS_LOGS -ErrorAction SilentlyContinue
     Remove-Item Env:\BANNERLORDACCESS_SOUNDCHECK -ErrorAction SilentlyContinue
     Remove-Item Env:\BANNERLORDACCESS_QUIZ -ErrorAction SilentlyContinue
     Remove-Item Env:\BANNERLORDACCESS_OPTIONS -ErrorAction SilentlyContinue
+    Remove-Item Env:\BANNERLORDACCESS_TOUR -ErrorAction SilentlyContinue
 }
 
 $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -240,6 +283,12 @@ while ((Get-Date) -lt $deadline) {
     $state = "a new session started, the main menu was not reached"
     if ((Get-Content -LiteralPath $log -Raw) -match 'Spoke \[[A-Za-z]+\]: Main menu') {
         $state = "main menu reached"
+        $reachedMenu = $true
+        break
+    }
+    # A tour's game goes on past the main menu by itself, maybe before the menu is spoken.
+    if ($Tour -and (Get-Content -LiteralPath $log -Raw) -match 'Spoke \[[A-Za-z]+\]: Campaign map') {
+        $state = "the campaign map reached"
         $reachedMenu = $true
         break
     }
@@ -289,6 +338,23 @@ if ($Options -and $reachedMenu) {
     $Show = @($Show) + 'Options' + 'keyboard'
 }
 
+# The tour, when asked for: wait for the log's last line of it, which says that it went
+# through or why it stopped. The game is never answered nor played here.
+$tourDone = $false
+if ($Tour -and $reachedMenu) {
+    $tourDeadline = (Get-Date).AddSeconds($TourSeconds)
+    $tourState = "it did not end within $TourSeconds seconds"
+    while ((Get-Date) -lt $tourDeadline) {
+        Start-Sleep -Seconds 2
+        $text = Get-Content -LiteralPath $log -Raw
+        if ($text -match 'Tour done:') { $tourDone = $true; $tourState = "done"; break }
+        if ($text -match 'Tour stopped:') { $tourState = "stopped; see the log lines below"; break }
+        if (-not (Get-Process -Name Bannerlord -ErrorAction SilentlyContinue)) { $tourState = "the game ended by itself during it"; break }
+    }
+    Write-Host "Tour: $tourState."
+    $Show = @($Show) + 'Tour (done|stopped):' + 'Tour: .* (opened|skipped)'
+}
+
 # Close the game through its window; by force only when it does not leave.
 $closedCleanly = $true
 $game = Get-Process -Name Bannerlord -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -303,6 +369,16 @@ if ($game) {
     else {
         Write-Host "The game closed by itself when asked."
     }
+}
+
+# The braces of a tour: the game's files, held against their snapshot from before the start.
+$filesAsTheyWere = $false
+if ($Tour) {
+    $comparison = @(& (Join-Path $PSScriptRoot "game-files.ps1") -Compare $snapshotFile)
+    $filesAsTheyWere = $LASTEXITCODE -eq 0
+    Write-Host "The game's files after the tour:"
+    $comparison | ForEach-Object { Write-Host ("  " + $_) }
+    Remove-Item -LiteralPath $snapshotFile -ErrorAction SilentlyContinue
 }
 
 $warnings = 0
@@ -334,5 +410,5 @@ else {
     }
 }
 
-if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options)) { exit 0 }
+if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
 exit 1

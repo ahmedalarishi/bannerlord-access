@@ -7,7 +7,10 @@ launcher passes to Bannerlord.exe (verified from the decompiled launcher, v1.4.7
 [CmdletBinding(PositionalBinding = $false)]
 param(
     # The game's folder. Left out, Steam's own records say where the game is.
-    [string]$GameDir
+    [string]$GameDir,
+    # Continues the latest save once the main menu is reached, by the game's own word
+    # for it, the way the menu's "Continue Campaign" does (round 131, the unattended tour).
+    [switch]$ContinueGame
 )
 
 $ErrorActionPreference = "Stop"
@@ -70,5 +73,8 @@ if (-not (Test-Path (Join-Path $harmonyDest "SubModule.xml"))) {
 }
 
 $moduleArg = "_MODULES_*" + ($modules -join "*") + "*_MODULES_"
-Write-Host "Starting Bannerlord with: $moduleArg"
-Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList "/singleplayer", $moduleArg
+$arguments = @("/singleplayer")
+if ($ContinueGame) { $arguments += "/continuegame" }
+$arguments += $moduleArg
+Write-Host "Starting Bannerlord with: $($arguments -join ' ')"
+Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList $arguments
