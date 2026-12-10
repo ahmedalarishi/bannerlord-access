@@ -21,5 +21,7 @@
     <string id="BannerlordAccess.Option.On" text="attivato" />
     <string id="BannerlordAccess.Option.Off" text="disattivato" />
     <string id="BannerlordAccess.Option.Group" text="{GROUP} gruppo" />
+    <string id="BannerlordAccess.Tab.Name" text="{TAB} scheda" />
+    <string id="BannerlordAccess.Tab.NotNarrated" text="Lettura non ancora disponibile" />
   </strings>
 </base>
