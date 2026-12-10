@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base type="string">
+  <tags>
+    <tag language="Türkçe" />
+  </tags>
+  <strings>
+    <string id="BannerlordAccess.Row.Position" text="{POSITION} bölü {TOTAL}" />
+    <string id="BannerlordAccess.Row.Disabled" text="geçersiz" />
+    <string id="BannerlordAccess.Row.DisabledBecause" text="geçersiz: {REASON}" />
+    <string id="BannerlordAccess.Row.Heading" text="başlık" />
+    <string id="BannerlordAccess.Row.Submenu" text="alt menü" />
+    <string id="BannerlordAccess.Row.Selected" text="seçili" />
+    <string id="BannerlordAccess.Row.UnnamedChoice" text="Adsız seçenek" />
+    <string id="BannerlordAccess.List.Empty" text="Menü boş" />
+    <string id="BannerlordAccess.List.NothingFocused" text="Odak yok" />
+    <string id="BannerlordAccess.Option.Toggle" text="geçiş düğmesi" />
+    <string id="BannerlordAccess.Option.Slider" text="sürgü" />
+    <string id="BannerlordAccess.Option.Selector" text="seçim" />
+    <string id="BannerlordAccess.Option.Button" text="düğmesi" />
+    <string id="BannerlordAccess.Option.Number" text="sayı" />
+    <string id="BannerlordAccess.Option.On" text="açık" />
+    <string id="BannerlordAccess.Option.Off" text="kapalı" />
+    <string id="BannerlordAccess.Option.Group" text="{GROUP} grubu" />
+  </strings>
+</base>
