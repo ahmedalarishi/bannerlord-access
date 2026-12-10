@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base type="string">
+  <tags>
+    <tag language="Polski" />
+  </tags>
+  <strings>
+    <string id="BannerlordAccess.Row.Position" text="{POSITION} z {TOTAL}" />
+    <string id="BannerlordAccess.Row.Disabled" text="niedostępne" />
+    <string id="BannerlordAccess.Row.DisabledBecause" text="niedostępne: {REASON}" />
+    <string id="BannerlordAccess.Row.Heading" text="nagłówek" />
+    <string id="BannerlordAccess.Row.Submenu" text="rozwijane" />
+    <string id="BannerlordAccess.Row.Selected" text="zaznaczony" />
+    <string id="BannerlordAccess.Row.UnnamedChoice" text="Opcja bez nazwy" />
+    <string id="BannerlordAccess.List.Empty" text="Menu jest puste" />
+    <string id="BannerlordAccess.List.NothingFocused" text="Brak fokusu" />
+    <string id="BannerlordAccess.Option.Toggle" text="przełącznik" />
+    <string id="BannerlordAccess.Option.Slider" text="suwak" />
+    <string id="BannerlordAccess.Option.Selector" text="wybór" />
+    <string id="BannerlordAccess.Option.Button" text="przycisk" />
+    <string id="BannerlordAccess.Option.Number" text="liczba" />
+    <string id="BannerlordAccess.Option.On" text="włączone" />
+    <string id="BannerlordAccess.Option.Off" text="wyłączone" />
+    <string id="BannerlordAccess.Option.Group" text="{GROUP} grupa" />
+  </strings>
+</base>
