@@ -8,9 +8,12 @@ Given in the assistant's words, as always.
 
 1. They gave the word to begin the tour, and asked first whether any task independent of it could go to a subagent meanwhile.
 2. Two were offered, and they chose both: the tests of the remaining screens held to the game, and the kinds of an option in German.
+3. Asked before the tour was built, they chose: a tour speaks nothing, and its lines go into its log only; the first tour walks each screen's rows as they stand when it opens, and tabs come later.
 
 ## Progress
 
 - The record opens.
-- Two subagents work in scratch copies of the repository, each on a branch of its own. One moves the tests of nine screens onto the base that fails on any warning, and marks their fakes with the game types. The other makes the kinds of an option German, such as "selector". Neither deploys, starts the game or pushes. Their commits come into `main` after review and the three checks.
-- The tour: research first, then the questions, then the building. Every run that loads a save waits for the owner's word at that time.
+- Two subagents worked in scratch copies of the repository, each on a branch of its own. Neither deployed, started the game or pushed.
+- Both branches were reviewed and taken onto `main`: 11 commits of screen tests, then 3 of German. One test file was changed by both, and both changes were kept. The whole suite passes, 3796 tests, verified on the development machine.
+- Nothing of the game's files was read in this part of the round, and nothing was deployed or started.
+- The tour: researched, asked, and now being built.
