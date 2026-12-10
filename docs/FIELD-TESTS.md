@@ -17,6 +17,7 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
 - **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
 - **A10.** To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs`, typed after Windows plus R, open the log's folder. [126]
+- **A12.** A new campaign, at the last stage of character creation, the campaign options. Expect the rows and keys of P28. Ironman Mode can be switched there, and Period on it ends "This option cannot be changed later". Enter goes on; Escape goes back to the stage before. [133]
 
 ## The campaign map
 
@@ -120,6 +121,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **P23.** Clan screen, Right on a town or castle. Expect: its stats, its profit, the notables, the members and Send members, the villages, then "Governor:" with a name or "No Governor", and the governor button last. [117]
 - **P24.** Clan screen, Right on a workshop. Expect "Manage Workshop" right after its name. After the warehouse rows: "Inputs: Grain, warehouse 12", and the outputs the same way. [117]
 - **P25.** Clan screen, Right on a supporter group. Expect its title first, as in "Influential Supporters (2)". [117]
+- **P28.** On the map, Escape, then Campaign Options. Expect each row with its kind and value, as in "Difficulty Presets, selector, Bannerlord, 3 of 4". Right on a difficulty row: its new value, then "Difficulty Presets: Custom" where the rows no longer fit a preset. Right on Difficulty Presets: the preset, then a count, as in "8 other options changed". Space switches Auto Allocate Clan Member Perks. Ironman Mode says "disabled" with the game's reason. Period reads a row's description. Space on Reset Tutorial: the game's question, with Yes and No. Close and open again: the changes stay. [133]
 
 ## What needs something special first
 

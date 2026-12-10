@@ -59,6 +59,8 @@ Each fact names the game version it was read on, from the decompiled code. After
 - The deployment screen: its confirm and auto-deploy hotkeys work with a gamepad only. [1.4.8]
 - The smithy: Enter presses the tab's big button whatever the player reads, on the key's release. It forges, smelts or refines at once; in a popup it confirms. The mod's patch keeps that Enter from the game. Q and E switch the tab, also under an open popup. Escape closes the popup in front, then leaves; in the finished weapon's window it means Done. Ctrl plus C and Ctrl plus V copy a design and paste one. F1 is free there. [1.5.7]
 - A board game: Escape forfeits. [1.4.8]
+- The campaign options, from the map's pause menu: Escape closes, through its Done. The screen reads no other key. [1.5.7]
+- The last stage of character creation, the campaign options: Enter goes on to the next stage while the game allows it, Escape goes back to the one before. Its one other key is the mouse button held to turn the figure. [1.5.7]
 - The game's Reset, which drops pending changes on the character sheet, barter and army management, is a gamepad button only. R is bound to the game's Randomize, which those screens do not read. [1.5.7]
 - Free of the game on panels, read from its code: Home, End, Slash, Period, U (outside missions), H. [1.5.7]
 

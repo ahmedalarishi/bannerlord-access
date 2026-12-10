@@ -108,6 +108,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The arena practice fight's own panel: one short line at each change of its counts, in the game's words. What was earned is not said at its changes nor at the round's end: at the end the arena master tells how it went and any prize, in the game's words, and during a round Ctrl plus O reads the whole panel. The panel does not go on Tab, the game's give-up key there, and the give-up question does not read it. [129]
 - The map camera's height has one decimal below 1 percent and above 99, and between the ends it never reads as an end: the least is 0.1, the most 99.9. One step out of the closest view had said "0 percent". [130]
 - On the campaign start screen, Left and Right also stop on a choice that cannot be chosen and say "disabled" with the game's reason. The game's own arrows step over such a choice; the mod's do not. Period does not list those choices: that was built first, and the owner chose this in its place. [129]
+- The campaign options: after a change, the other options it moved are said after the new value, though the screen shows them without a word. One is named with its new value, as in "Difficulty Presets: Custom"; more are counted, as in "8 other options changed". [133]
 
 ## Design
 
@@ -124,6 +125,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The smithy's pieces: Left and Right on a piece's row put the next one on at once. [122]
 - The smithy's Smelt tab: Space only chooses a weapon. The Smelt row smelts it. [122]
 - The smithy's numbers: F1 reads them all in one line, and they are rows of the list as well. [122]
+- The last stage of character creation reads and changes the campaign options as the pause menu's screen does, with the same keys. Enter and Escape stay the game's there: the next stage and the one before. [133]
 - The beacon leads to the tracked target and to nothing else. [109]
 - The beacon calls a path "on course" within ten degrees of where the player heads. [108, 121]
 - The sweep keeps its pace of five sounds a second. [121]

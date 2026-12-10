@@ -164,6 +164,17 @@ Starting a Sandbox campaign: since game version 1.5.7, Sandbox on the main menu 
 
 Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gameplay and so on). Left and Right adjust the focused setting and speak the new value. Space toggles or presses the focused item. Enter saves and closes, Escape discards and closes.
 
+Campaign options: on the map, Escape opens the pause menu, and its Campaign Options entry opens the game's difficulty and campaign settings. Each row reads its name, its kind and its value: "Difficulty Presets, selector, Bannerlord, 3 of 4", "Auto Allocate Clan Member Perks, toggle, on", "Reset Tutorial, button".
+
+- Left and Right: change the focused option. The change takes effect at once, as on the game's screen.
+- A change can move other options, and you hear it after the new value. One option that moved is named with its new value: a difficulty row that no longer fits the preset says "Difficulty Presets: Custom". More are counted: a new preset says, for example, "8 other options changed".
+- Space: switch a toggle, or press a button. On a selector or a slider it says "Left and Right change it."
+- Period: the option's description, with the game's reason or warning after it.
+- An option the game has closed, such as Ironman Mode, says "disabled" with the game's reason. Left and Right leave it as it is.
+- Escape closes.
+
+The last stage of character creation shows the same options, with the same keys. There Ironman Mode can still be switched, and Period adds the game's warning that it cannot be changed later. Enter goes on, and Escape goes back to the stage before.
+
 Dialogs and popups read themselves out loud, including their buttons. A hint tells you which keys work, for example "Press Enter for Ok."
 
 Conversations: "Conversation" is said once, when the conversation opens. Every line after that is read automatically as the dialog advances, starting with the speaker's name, for example "Game Host. Greetings, traveler." The first line also ends with the keys that apply to it. Browse answers with Up and Down, then press the answer's number (1 through 9) to choose it. Enter or Space is the game's own "continue" when there is nothing to choose; Up and Down on such a line read it again. Escape opens the game's pause menu over the conversation, which speaks and takes the keys like anywhere else; closing it returns you to the conversation where you left it.
