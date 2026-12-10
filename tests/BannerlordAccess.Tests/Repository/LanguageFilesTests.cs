@@ -130,27 +130,32 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         /// <summary>
-        /// A family that German has taken on is German whole: the words a row is built from
-        /// (round 129), the words of an option (round 131). A word left out of the file would
-        /// stay English in a German row, and the log would not say so: the engine gives the
-        /// English, which is a whole line.
+        /// A family that a language takes on is that language's whole: the words a row is built
+        /// from (round 129), the words of an option (round 131). A word left out of a file would
+        /// stay English in that language's row, and the log would not say so: the engine gives
+        /// the English, which is a whole line. Every language of the mod's has taken on both
+        /// (round 131); a family is listed here once every language has it.
         /// </summary>
         [Theory]
         [InlineData("RowWords")]
         [InlineData("OptionWords")]
-        public void EveryWordOfAFamilyThatGermanTookOn_IsInTheGermanFile(string home)
+        public void EveryLanguage_HasEveryWordOfAFamily(string home)
         {
             List<string> family = ModTextCatalog.All()
                 .Where(entry => entry.Where.StartsWith(home + ".", StringComparison.Ordinal))
                 .Select(entry => entry.Text.Id)
                 .ToList();
-            var german = new HashSet<string>(StringsFiles()
-                .Where(file => file.Language == "Deutsch")
-                .SelectMany(file => Entries(file.Strings))
-                .Select(entry => entry.Id));
+            List<string> missing = StringsFiles()
+                .GroupBy(file => file.Language)
+                .SelectMany(language =>
+                {
+                    var ids = new HashSet<string>(language.SelectMany(file => Entries(file.Strings)).Select(entry => entry.Id));
+                    return family.Where(id => !ids.Contains(id)).Select(id => $"{language.Key}: {id}");
+                })
+                .ToList();
 
             Assert.NotEmpty(family);
-            Assert.DoesNotContain(family, id => !german.Contains(id));
+            Assert.Empty(missing);
         }
 
         [Fact]
