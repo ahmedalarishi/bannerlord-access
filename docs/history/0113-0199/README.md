@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 132: the next tasks, weighed for subagents](round-0132-the-next-tasks-weighed.md)
 - [Round 131: the tour, with two tasks beside it](round-0131-the-tour.md)
 - [Round 130: the trial's build in the game](round-0130-the-trial-build-in-the-game.md)
 - [Round 129: the first log under Documents, and the plan's fifth step](round-0129-the-first-log-under-documents.md)
