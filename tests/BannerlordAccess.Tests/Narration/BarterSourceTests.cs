@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using BannerlordAccess.Narration;
-using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -11,8 +10,9 @@ namespace BannerlordAccess.Tests.Narration
     /// Space moves a thing in or out of the offer via the game's own ExecuteAction,
     /// and Left/Right drive the pending-amount spinner on stacks and gold.
     /// </summary>
-    public class BarterSourceTests
+    public class BarterSourceTests : ScreenBuilderTests
     {
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterItemVM")]
         private sealed class FakeBarterItem
         {
             public FakeBarterItem(string label)
@@ -36,10 +36,13 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsItemTransferrable { get; set; } = true;
 
+            [OnlyInTheFake]
             public int Transfers { get; private set; }
 
+            [OnlyInTheFake]
             public int Added { get; private set; }
 
+            [OnlyInTheFake]
             public int Removed { get; private set; }
 
             public void ExecuteAction() => Transfers++;
@@ -49,6 +52,7 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteRemoveOffered() => Removed++;
         }
 
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Barter.BarterVM")]
         private sealed class FakeBarter
         {
             public string LeftNameLbl { get; set; } = "Minarvina";
@@ -85,8 +89,6 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<FakeBarterItem> RightOfferList { get; } = new List<FakeBarterItem>();
         }
-
-        private readonly LogService _log = new LogService(new FakeLogSink());
 
         private static FakeBarter SimpleDeal()
         {
@@ -128,7 +130,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void SidesFlattenByOwnerAndCategory_EmptyPoolsSkipped()
         {
-            var source = KnownScreens.CreateBarterSource(SimpleDeal(), _log)!;
+            var source = KnownScreens.CreateBarterSource(SimpleDeal(), Log)!;
 
             Assert.Equal(5, source.Count());
             Assert.Equal("Offer appeal: 40 percent, higher pleases them", source.TextAt(0));
@@ -143,7 +145,7 @@ namespace BannerlordAccess.Tests.Narration
         public void SpaceTransfers_AndLeftRightDriveThePendingAmount()
         {
             var barter = SimpleDeal();
-            var source = KnownScreens.CreateBarterSource(barter, _log)!;
+            var source = KnownScreens.CreateBarterSource(barter, Log)!;
 
             source.ActivateAt(4); // Space on the horse: into the offer
             Assert.Equal(1, barter.RightItemList[0].Transfers);
@@ -160,7 +162,7 @@ namespace BannerlordAccess.Tests.Narration
             // slider at one per press). The signed step arrives whole; the game's
             // one-step spinner stays in charge of bare presses.
             var barter = SimpleDeal();
-            var source = KnownScreens.CreateBarterSource(barter, _log)!;
+            var source = KnownScreens.CreateBarterSource(barter, Log)!;
 
             Assert.NotNull(source.AdjustAt!(2, +100));
             Assert.Equal(101, barter.LeftGoldList[0].CurrentOfferedAmount);
@@ -182,7 +184,7 @@ namespace BannerlordAccess.Tests.Narration
             var barter = SimpleDeal();
             barter.RightItemList[0].IsOffered = true;
             barter.RightItemList[0].IsItemTransferrable = false;
-            var source = KnownScreens.CreateBarterSource(barter, _log)!;
+            var source = KnownScreens.CreateBarterSource(barter, Log)!;
 
             Assert.Equal("Sumpter Horse, offered", source.TextAt(4));
             Assert.True(source.IsDisabledAt(4));
