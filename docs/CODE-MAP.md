@@ -90,7 +90,7 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 - A sound system that stays silent, or that waits for good: how it waits for the sound output is `Audio/OutputWait.cs`. Which cues are its own, their making away from the game's thread, and whether they are there, is `Audio/CueSupply.cs`. The beacon and the sweep have both; the hearing quiz has the wait. The options screen's sound preview asks for the output itself, in `Narration/ModOptionsScreen.cs`.
 - Two of the mod's sounds at once, or one silenced for too long: `Audio/SoundDirector.cs`. Its rules are written at its top.
 - Which rendering the sounds get: the option `SoundRendering`, through `Audio/SoundRendering.cs`, read once where `SubModule.cs` makes the sound device.
-- The hearing quiz says something wrong about a round: the counting is `Audio/QuizScore.cs`, the session `Audio/HearingQuiz.cs`.
+- The hearing quiz says something wrong about a round: the counting is `Audio/QuizScore.cs`, the session `Narration/HearingQuiz.cs`.
 - "Entry point not found" from the sound library: only a function that the library file offers by name may be bound by name (`NativeLibraryTests` checks it); newer ones are fetched through `alGetProcAddress`.
 
 ### Options and settings

@@ -1,5 +1,5 @@
 using System;
-using BannerlordAccess.Audio;
+using BannerlordAccess.Narration;
 
 namespace BannerlordAccess.Input
 {

@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BannerlordAccess.Audio;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
-namespace BannerlordAccess.Tests.Audio
+namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
     /// The hearing quiz (round 106, step 1c of the sound engine; the user's go-ahead, with

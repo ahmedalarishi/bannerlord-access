@@ -52,7 +52,7 @@ namespace BannerlordAccess
         private readonly MapLookupHotkeys _mapLookupHotkeys;
         private readonly Audio.SoundCheck _soundCheck;
         private readonly SoundCheckHotkeys _soundCheckHotkeys;
-        private readonly Audio.HearingQuiz _hearingQuiz;
+        private readonly HearingQuiz _hearingQuiz;
         private readonly HearingQuizHotkeys _hearingQuizHotkeys;
         private readonly ModOptionsScreen _modOptions;
         private readonly ModOptionsHotkeys _modOptionsHotkeys;
@@ -136,7 +136,7 @@ namespace BannerlordAccess
             KnownScreens.RegisterAll(registry, settings, game.DescribeOrderPanel);
             // The mod's own screens: no game view model behind them, so they are no part
             // of the catalog that is checked against the game's assemblies.
-            registry.Register(typeof(Audio.HearingQuiz).FullName!, Audio.HearingQuiz.CreateDescriptor());
+            registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());
             registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
 
             _speechController = new SpeechController(speech, _log, outputCost);
@@ -206,7 +206,7 @@ namespace BannerlordAccess
             // The hearing quiz (round 106, step 1c): a screen of the mod at the main menu,
             // on the same sound device. It is put on the screen stack like a screen of
             // the game, and taken off when it closes.
-            _hearingQuiz = new Audio.HearingQuiz(
+            _hearingQuiz = new HearingQuiz(
                 soundDevice,
                 _screenReader,
                 _log,

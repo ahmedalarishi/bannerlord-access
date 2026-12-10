@@ -135,7 +135,7 @@ the front page, the build guide.
 - The folders suggest layers; the references do not follow them. Five files cause all
   the cycles: Services/ModOptions (uses Audio), `Services/ScreenReaderService` (uses
   Narration for the scheduler), `Abstractions/IScreenReaderService` and
-  `NearbyInteractable` (use Services for one enum), `Audio/HearingQuiz` (uses
+  `NearbyInteractable` (use Services for one enum), Audio/HearingQuiz (uses
   Narration), `Audio/SoundRendering` (uses the Adapters namespace for one enum).
 - The pure and game-facing split is nearly clean already: outside Hooks and Adapters
   only three files touch a game type (`SubModule.cs`, `GameInputSource.cs`, `Key.cs`).

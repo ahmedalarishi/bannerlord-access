@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.Narration;
+using BannerlordAccess.Audio;
 using BannerlordAccess.Services;
 
-namespace BannerlordAccess.Audio
+namespace BannerlordAccess.Narration
 {
     /// <summary>
     /// The hearing quiz (round 106, step 1c of the sound engine): a screen of the mod at

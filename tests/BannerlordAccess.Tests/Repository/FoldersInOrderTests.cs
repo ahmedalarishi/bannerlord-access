@@ -41,8 +41,6 @@ namespace BannerlordAccess.Tests.Repository
             ["Start"] = 6,
         };
 
-        private const string Moves = "a type stands in the wrong folder; it moves in round 132, as step 7 of the plan asks";
-
         private const string GameReads = "the screen calls one of the game's reads directly, past any seam; the read goes behind "
             + "a seam when step 8 of the plan cuts this screen's family, or sooner on the owner's word";
 
@@ -52,7 +50,6 @@ namespace BannerlordAccess.Tests.Repository
         /// </summary>
         private static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
         {
-            ["src/BannerlordAccess/Audio/HearingQuiz.cs uses Narration"] = Moves,
             ["src/BannerlordAccess/Narration/BoardGameNarration.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Narration/KnownScreens.Trade.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Narration/SmithyResult.cs uses Adapters"] = GameReads,
