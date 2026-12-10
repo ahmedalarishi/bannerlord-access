@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using BannerlordAccess.Narration;
-using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -11,10 +10,12 @@ namespace BannerlordAccess.Tests.Narration
     /// items. Space transfers one in the row's own direction; Right always moves one
     /// TOWARD you, Left always gives one back — the game's own SellItem/BuyItem
     /// redirect across sides by item element (decompile-verified), and rows the other
-    /// side has none of refuse honestly instead of issuing a doomed transfer.
+    /// side has none of refuse honestly instead of issuing a doomed transfer. The fakes stand
+    /// for the game's own types, so every name the builder reads is one the game has (round 130).
     /// </summary>
-    public class TradeSourceTests
+    public class TradeSourceTests : ScreenBuilderTests
     {
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPItemVM")]
         private sealed class FakeTradeItem
         {
             public FakeTradeItem(string description, int cost, int count)
@@ -32,6 +33,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsTransferable { get; set; } = true;
 
+            /// <summary>Set by the game's filters: the row is not shown (ItemVM.IsFiltered).</summary>
+            public bool IsFiltered { get; set; }
+
             public bool IsCivilianItem { get; set; }
 
             public bool IsStealthItem { get; set; }
@@ -39,8 +43,10 @@ namespace BannerlordAccess.Tests.Narration
             /// <summary>The game's price colour (SPItemVM.ProfitType); zero without the Trade perks.</summary>
             public int ProfitType { get; set; }
 
+            [OnlyInTheFake]
             public int Bought { get; private set; }
 
+            [OnlyInTheFake]
             public int Sold { get; private set; }
 
             public void ExecuteBuySingle() => Bought++;
@@ -48,12 +54,15 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteSellSingle() => Sold++;
         }
 
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
         private sealed class FakeCharacterSelector
         {
             public List<object> ItemList { get; } = new List<object>();
 
+            [OnlyInTheFake]
             public int NextCalls { get; private set; }
 
+            [OnlyInTheFake]
             public int PreviousCalls { get; private set; }
 
             public void ExecuteSelectNextItem() => NextCalls++;
@@ -61,6 +70,7 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteSelectPreviousItem() => PreviousCalls++;
         }
 
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM")]
         private sealed class FakeTrade
         {
             public string LeftInventoryOwnerName { get; set; } = "Parasemnos";
@@ -77,11 +87,40 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsStealthMode { get; set; }
 
+            // The twelve slots of the Equipped section: the game makes each one an empty
+            // item row at its start, and fills it with what the character wears.
+            public FakeTradeItem CharacterHelmSlot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterCloakSlot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterTorsoSlot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterGloveSlot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterBootSlot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterWeapon1Slot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterWeapon2Slot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterWeapon3Slot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterWeapon4Slot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterBannerSlot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterMountSlot { get; } = NothingWorn();
+
+            public FakeTradeItem CharacterMountArmorSlot { get; } = NothingWorn();
+
+            [OnlyInTheFake]
             public int FilterNoneCalls { get; private set; }
 
+            [OnlyInTheFake]
             public int FilterWeaponsCalls { get; private set; }
 
             /// <summary>The filter method called last, by its name.</summary>
+            [OnlyInTheFake]
             public string LastFilter { get; private set; } = string.Empty;
 
             // The game's ProcessFilter records the active filter as its own number, the
@@ -114,9 +153,9 @@ namespace BannerlordAccess.Tests.Narration
                 ActiveFilterIndex = index;
                 LastFilter = method;
             }
-        }
 
-        private readonly LogService _log = new LogService(new FakeLogSink());
+            private static FakeTradeItem NothingWorn() => new FakeTradeItem(string.Empty, 0, 0);
+        }
 
         private static FakeTrade TradeWithGrainBothSides()
         {
@@ -135,7 +174,7 @@ namespace BannerlordAccess.Tests.Narration
             var trade = TradeWithGrainBothSides();
             trade.LeftItemListVM[0].ProfitType = 2;
             trade.RightItemListVM[1].ProfitType = -2;
-            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             Assert.Equal("Grain, cost 12, stock 40, very cheap here", source.TextAt(4));
             Assert.Equal("Grain, price 12, you have 3", source.TextAt(6));
@@ -148,7 +187,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void BothSidesBrowse_WithControlRowsHeadersAndTheirOwnWording()
         {
-            var source = KnownScreens.CreateTradeSource(TradeWithGrainBothSides(), _log)!;
+            var source = KnownScreens.CreateTradeSource(TradeWithGrainBothSides(), Log)!;
 
             Assert.Equal(21, source.Count());
             Assert.Equal("Filter: Everything, 1 of 6", source.TextAt(0));
@@ -175,7 +214,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var trade = TradeWithGrainBothSides();
             trade.CharacterList.ItemList.Add(new object()); // a companion
-            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             // Null return: the CurrentCharacterName change event announces the switch
             // (one voice line shared with the game's own Q and E character hotkeys).
@@ -189,7 +228,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TheEquippingRow_RefusesWhenThereIsNoOneElse()
         {
             var trade = TradeWithGrainBothSides();
-            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             Assert.Equal("No one else to equip.", source.AdjustAt!(2, +1));
             Assert.Equal(0, trade.CharacterList.NextCalls);
@@ -199,7 +238,7 @@ namespace BannerlordAccess.Tests.Narration
         public void RightOnTheirRow_BuysOne_AndLeftGivesOneBack()
         {
             var trade = TradeWithGrainBothSides();
-            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             Assert.NotNull(source.AdjustAt!(4, +1));
             Assert.Equal(1, trade.LeftItemListVM[0].Bought);
@@ -213,7 +252,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var trade = TradeWithGrainBothSides();
             trade.RightItemListVM.Clear();
-            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             Assert.Equal("You have none to give back.", source.AdjustAt!(4, -1));
             Assert.Equal(0, trade.LeftItemListVM[0].Sold);
@@ -223,7 +262,7 @@ namespace BannerlordAccess.Tests.Narration
         public void YourRow_SellsOnSpaceAndLeft_AndBuysBackOnRightOnlyWhenTheyStockIt()
         {
             var trade = TradeWithGrainBothSides();
-            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             source.ActivateAt(6); // Space on your grain: sell one
             Assert.Equal(1, trade.RightItemListVM[0].Sold);
@@ -244,7 +283,7 @@ namespace BannerlordAccess.Tests.Narration
             // mismatches — round 66: "Equipped Hunting Bow." spoke over a refusal.
             var trade = TradeWithGrainBothSides();
             trade.IsCivilianMode = true;
-            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             string? refusal = source.AlternateAt!(7); // your Hunting Bow
             Assert.NotNull(refusal);
@@ -258,7 +297,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TheFilterRow_CyclesTheGameFilters()
         {
             var trade = TradeWithGrainBothSides();
-            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             Assert.Equal("Filter: Weapons", source.AdjustAt!(0, +1));
             Assert.Equal(1, trade.FilterWeaponsCalls);
@@ -273,7 +312,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TheFilterRow_NamesTheFilterTheGameShows()
         {
             var trade = TradeWithGrainBothSides();
-            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             trade.ExecuteFilterShieldsAndRanged();
             Assert.Equal("Filter: Shields and ranged, 3 of 6", source.TextAt(0));
@@ -285,7 +324,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TheFilterRow_StepsInTheOrderOfTheGameButtons()
         {
             var trade = TradeWithGrainBothSides();
-            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             Assert.Equal("Filter: Weapons", source.AdjustAt!(0, +1));
             Assert.Equal("Filter: Shields and ranged", source.AdjustAt!(0, +1));
