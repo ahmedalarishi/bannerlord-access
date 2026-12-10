@@ -12,20 +12,15 @@ namespace BannerlordAccess.Tests.Narration
     /// </summary>
     public class TournamentSourceTests : ScreenBuilderTests
     {
+        /// <summary>A place in a team: as the game's, empty and not valid until a fighter is seated.</summary>
         [StandsFor("SandBox.ViewModelCollection.Tournament.TournamentParticipantVM")]
         private sealed class FakeFighter
         {
-            public FakeFighter(string name, bool isMainHero = false)
-            {
-                Name = name;
-                IsMainHero = isMainHero;
-            }
+            public bool IsValid { get; set; }
 
-            public bool IsValid { get; set; } = true;
+            public string Name { get; set; } = string.Empty;
 
-            public string Name { get; }
-
-            public bool IsMainHero { get; }
+            public bool IsMainHero { get; set; }
 
             // The game's own start: a fighter's score is "-" until the match is refreshed, which
             // the lobby's next match never is before its fight (TournamentParticipantVM and
@@ -36,9 +31,30 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor("SandBox.ViewModelCollection.Tournament.TournamentTeamVM")]
         private sealed class FakeTeam
         {
+            // As the game's: every team holds eight places, and the places no fighter fills stay
+            // not valid (TournamentTeamVM and TournamentParticipantVM, read from the game's code,
+            // v1.5.7).
+            public FakeTeam()
+            {
+                for (int place = 0; place < 8; place++)
+                {
+                    Participants.Add(new FakeFighter());
+                }
+            }
+
             public bool IsValid { get; set; } = true;
 
             public List<FakeFighter> Participants { get; } = new List<FakeFighter>();
+
+            /// <summary>Seats a fighter in the first empty place, as the game's Initialize does.</summary>
+            [OnlyInTheFake]
+            public void Seat(string name, bool isMainHero = false)
+            {
+                FakeFighter place = Participants.Find(fighter => !fighter.IsValid)!;
+                place.Name = name;
+                place.IsMainHero = isMainHero;
+                place.IsValid = true;
+            }
         }
 
         [StandsFor("SandBox.ViewModelCollection.Tournament.TournamentMatchVM")]
@@ -116,9 +132,9 @@ namespace BannerlordAccess.Tests.Narration
         private static FakeTournament ArenaWithTwoTeams()
         {
             var tournament = new FakeTournament();
-            tournament.CurrentMatch.Team1.Participants.Add(new FakeFighter("Polmarc", isMainHero: true));
-            tournament.CurrentMatch.Team1.Participants.Add(new FakeFighter("Gudra the Shieldmaiden"));
-            tournament.CurrentMatch.Team2.Participants.Add(new FakeFighter("Vorios"));
+            tournament.CurrentMatch.Team1.Seat("Polmarc", isMainHero: true);
+            tournament.CurrentMatch.Team1.Seat("Gudra the Shieldmaiden");
+            tournament.CurrentMatch.Team2.Seat("Vorios");
             return tournament;
         }
 
