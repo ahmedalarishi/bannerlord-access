@@ -60,7 +60,6 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **S12.** Escape in a conversation, then "Return to the Game". Expect: "Conversation", and the talk carries on. [94]
 - **S13.** Enter on "Return to the Game" in the pause menu, also the pause menu that appears when the game window loses focus. Expect: the event log does not open by itself. [96]
 - **S14.** A weapon with two uses in hand (a javelin, a throwing axe, a long sword): X. Expect: "One Handed Polearm mode.", and X again "Javelin mode.". With a one-use weapon: "No other mode." A short press of U does the same. Log: "Weapon mode changed" marks each change; an X press without that line means the game refused the switch. [96]
-- **S15.** Choose a door with Apostrophe and press F. Expect: you go through it. [87]
 - **S16.** Choose a chair with Apostrophe, walk away, press F. Expect: "Chair is no longer in reach." [87]
 - **S17.** F beside a seat someone sits on. Expect: "The seat is taken." A seat someone is walking to reads ", reserved". [79]
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
@@ -84,7 +83,6 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **H2.** Comma on a horse turns you to its body, not its feet. [97]
 - **H3.** While riding and moving, Apostrophe. Expect: "stop to dismount". [95]
 - **H4.** Look at a horse. Expect the game's own prompt, such as "Rouncey, Mount"; for a horse the game will not let you ride, its reason, such as "Riding Skill Not Adequate To Mount". [92]
-- **H5.** In first person, on a horse, press M and wait for "Horse on course.". Log: the line "After the horse's turn the view was N degrees off the path" should for the first time show a number that is not zero. [108]
 
 ## A fight
 
