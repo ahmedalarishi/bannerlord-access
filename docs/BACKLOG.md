@@ -136,6 +136,7 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 
 ## Things to check when their time comes
 
+- When the check start is next touched: its report of a tour prints the stop line twice, once among the errors and once among the tour's lines. [131]
 - When the fleet panel is narrated: what U does in naval scenes, and whether the muted fleet message still tells the truth. [98]
 - After a game update: the method in `docs/BUILDING.md`.
 - When the mod's start is next touched: it names the sound library's folder by the word `Logs` itself, and the mod's log names its second place by a constant that holds the same word. The two are one folder today, and the manual and the check start rely on that. One name in the code would keep them one. Read in round 128, and left: that round changed no code of the mod. [128]

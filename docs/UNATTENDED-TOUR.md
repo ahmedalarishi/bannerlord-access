@@ -1,6 +1,6 @@
 # An unattended tour in the game
 
-Built in round 131, after the research of round 129. A switch of the check start continues the latest save. The mod then opens the screens reached from the map, walks their rows into its log, and closes them again. No tour has run yet.
+Built in round 131, after the research of round 129. A switch of the check start continues the latest save. The mod then opens the screens reached from the map, walks their rows into its log, and closes them again. It ran once, in round 131, and stopped at the main menu on the game's question about a module's version, as its rules say.
 
 How to read it:
 
@@ -158,6 +158,15 @@ The owner allowed it in round 129: once, on their latest save. Every save and th
 - A plain check start right after the trial met no safe mode question, and ended clean.
 - One measure of the wait, taken in steps of two seconds: 59 seconds from the start to the main menu, and 20 seconds more to the map.
 
+### The first tour
+
+Round 131, with the build from d658073, on the owner's word at that time. Every save and the game's settings were copied aside first, and each copy was held against its original.
+
+- The game showed the main menu, went on toward the latest save, and asked "Module Mismatch": the version of Bannerlord.Harmony differed. The saves name v2.4.2.227. The Workshop had updated Harmony after the last save, and the check start had copied v2.4.3.249 from there into the game's Modules folder, as it keeps the game's copy current.
+- The tour answered nothing. It wrote its error line and stopped, and the check start closed the game through its window; the game closed by itself.
+- No save changed, and no settings file in its content. The log has 37 lines: the stop is its one error, and nothing private.
+- The check start's report prints the stop line twice: once among the errors, once among the tour's lines.
+
 ### Steam
 
 - Around one check start, Steam wrote its local list for the game anew: the list's time changed, and its content stayed the same to the byte.
@@ -168,12 +177,13 @@ The owner allowed it in round 129: once, on their latest save. Every save and th
 - Decided in round 129, and in `docs/DECISIONS.md`: the first trial was allowed, once, on the latest save, with a copy of every save made first. Nothing was to be built into the mod by that word.
 - Decided at the end of round 129: the tour is to be built, as a switch of the check start. Every run that loads a save waits for the owner's word at that time.
 - Decided in round 131: a tour speaks nothing, and every line goes into its log. The first tour walks each screen's rows as they stand when it opens; tabs come in a later round.
+- Decided in round 131, after the first tour stopped: the tour answers no question, the game's question about a module's version included. It waits for a save that names the versions the game loads.
 
 ## What is open
 
-- No tour has run yet.
+- No tour has walked a screen yet: the first stopped before the map.
 - One run on one save is one run. The braces stay in every tour, however often it went well.
-- A save made with other modules than the running ones was not tried. The game asks a question then, and the tour stops there.
+- A save made with another version of a module than the running one: tried in round 131. The game asks "Module Mismatch", and the tour stops there. Each update of Harmony in the Workshop does this, until a save names the new version.
 - An ironman campaign was not tried, and a tour does not start on one.
 - Whether time stands by itself after every load. The tour does not rely on it: it reads the time.
 - The tabs of a screen, and the places a tour does not reach yet.
