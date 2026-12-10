@@ -47,7 +47,7 @@ namespace BannerlordAccess.Narration
                 label = KingdomTabs[active].Fallback;
             }
 
-            return $"{label} tab, {active + 1} of {KingdomTabs.Length}";
+            return TabWords.Tab(label!, active + 1, KingdomTabs.Length);
         }
 
         /// <summary>

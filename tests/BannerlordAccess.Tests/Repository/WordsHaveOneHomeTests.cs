@@ -9,11 +9,12 @@ namespace BannerlordAccess.Tests.Repository
 {
     /// <summary>
     /// Each family of the mod's own words has one home: the words a row is built from in
-    /// RowWords (round 129), the words of an option in OptionWords (round 131). A screen
-    /// that glued one of them itself would stay English when the game's texts are in
-    /// another language. A line of code outside a word's home that writes the word is
-    /// named. A search of a pattern, not a proof: the place of a row is written in too many
-    /// ways to search for, and the tests in German stand for it.
+    /// RowWords (round 129), the words of an option in OptionWords (round 131), the words of
+    /// a tab in TabWords (round 132). A screen that glued one of them itself would stay
+    /// English when the game's texts are in another language. A line of code outside a
+    /// word's home that writes the word is named. A search of a pattern, not a proof: the
+    /// place of a row, or of a tab, is written in too many ways to search for, and the tests
+    /// in German stand for it.
     /// </summary>
     public class WordsHaveOneHomeTests
     {
@@ -23,7 +24,9 @@ namespace BannerlordAccess.Tests.Repository
         /// "selector" and "number" too. "on" and "off" are searched as a choice between the
         /// two: the settings file is read with the words on and off as well, and the mod's
         /// own options screen words its switches apart, in its own table, beside names of
-        /// its own in English.
+        /// its own in English. A tab is searched where it follows a value put into a string,
+        /// or is glued on as a string of its own: the code names its variables "tab" too, and
+        /// the log writes "Tab" before a name.
         /// </summary>
         private static readonly (string Home, string[] Glued)[] Homes =
         {
@@ -41,6 +44,7 @@ namespace BannerlordAccess.Tests.Repository
                 .SelectMany(KindInAString)
                 .Concat(new[] { "\"on\" : \"off\"", "\"off\" : \"on\"", "} group" })
                 .ToArray()),
+            ("src/BannerlordAccess/Narration/TabWords.cs", new[] { "} tab\"", "} tab,", "\" tab\"", "\"Not narrated yet\"" }),
         };
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
@@ -116,6 +120,14 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("string.Format(CultureInfo.InvariantCulture, \"{0} {1}\", kind, \"scene\", number)", false)]
         [InlineData("text += \", button\";", true)]
         [InlineData("// a toggle reads \"on\" : \"off\" here", false)]
+        [InlineData("context.TabParts.Add($\"{tabName} tab\");", true)]
+        [InlineData("return $\"{label} tab, {active + 1} of {KingdomTabs.Length}\";", true)]
+        [InlineData("return name + \" tab\";", true)]
+        [InlineData("context.TabParts.Add(\"Not narrated yet\");", true)]
+        [InlineData("context.TabParts.Add(TabWords.Tab(tabName));", false)]
+        [InlineData("_log.Info($\"Tab '{tabName}' has no narratable option shape.\");", false)]
+        [InlineData("int tab = ShownTab;", false)]
+        [InlineData("AttachHint = \"Not narrated yet; defaults are used. Enter continues, Escape goes back.\",", false)]
         public void A_word_written_outside_its_home_is_named(string line, bool named)
         {
             Assert.Equal(named, GluedElsewhere(new[] { ("src/BannerlordAccess/Narration/Sample.cs", line) }).Any());
@@ -128,6 +140,7 @@ namespace BannerlordAccess.Tests.Repository
             {
                 ("src/BannerlordAccess/Narration/RowWords.cs", "new ModText(\"BannerlordAccess.Row.Heading\", \", heading\")"),
                 ("src/BannerlordAccess/Narration/OptionWords.cs", "new ModText(\"BannerlordAccess.Option.Toggle\", \"toggle\")"),
+                ("src/BannerlordAccess/Narration/TabWords.cs", "new ModText(\"BannerlordAccess.Tab.NotNarrated\", \"Not narrated yet\")"),
             }));
         }
 

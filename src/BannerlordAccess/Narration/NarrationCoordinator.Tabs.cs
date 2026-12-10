@@ -147,10 +147,10 @@ namespace BannerlordAccess.Narration
                 : OptionCategorySourceFactory.TryCreate(activeCategory, _log);
 
             context.TabParts.Clear();
-            context.TabParts.Add($"{tabName} tab");
+            context.TabParts.Add(TabWords.Tab(tabName));
             if (source == null)
             {
-                context.TabParts.Add("Not narrated yet");
+                context.TabParts.Add(TabWords.NotNarrated());
                 context.Navigator = null;
                 context.Source = null;
                 context.AdjustAt = null;

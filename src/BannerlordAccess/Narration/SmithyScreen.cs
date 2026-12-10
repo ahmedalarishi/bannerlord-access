@@ -82,7 +82,7 @@ namespace BannerlordAccess.Narration
         private string TabText()
         {
             int tab = ShownTab;
-            return $"{Text(_smithy, Tabs[tab].Word)} tab, {tab + 1} of {Tabs.Length}";
+            return TabWords.Tab(Text(_smithy, Tabs[tab].Word), tab + 1, Tabs.Length);
         }
 
         private List<PanelRow> BuildRows()
