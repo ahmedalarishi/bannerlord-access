@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Audio;
 
 namespace BannerlordAccess.Tests.Audio

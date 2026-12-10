@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
-using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Audio;
 using Xunit;
 

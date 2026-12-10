@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Abstractions.Adapters;
+using BannerlordAccess.Audio;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 

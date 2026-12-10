@@ -53,7 +53,6 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
         {
             ["src/BannerlordAccess/Audio/HearingQuiz.cs uses Narration"] = Moves,
-            ["src/BannerlordAccess/Audio/SoundRendering.cs uses Adapters"] = Moves,
             ["src/BannerlordAccess/Narration/BoardGameNarration.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Narration/KnownScreens.Trade.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Narration/SmithyResult.cs uses Adapters"] = GameReads,
