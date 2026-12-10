@@ -58,7 +58,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 ItemObject item = element.Item;
                 int buyPriceHere = market.GetPrice(item, party, isSelling: true, logic.OtherParty);
                 int sellPriceHere = market.GetPrice(item, party, isSelling: false, logic.OtherParty);
-                var lines = new List<string>();
+                var texts = new List<string>();
                 IEnumerable<TradeRumor> ordered = rumors.TradeRumors
                     .Where(rumor => rumor != null && rumor.ItemCategory == item)
                     .OrderByDescending(rumor => rumor.SellPrice)
@@ -80,14 +80,10 @@ namespace BannerlordAccess.Abstractions.Adapters
                     MBTextManager.SetTextVariable("SETTLEMENT_NAME", rumor.Settlement.Name);
                     MBTextManager.SetTextVariable("SELL_PRICE", rumor.SellPrice);
                     MBTextManager.SetTextVariable("BUY_PRICE", rumor.BuyPrice);
-                    string text = GameTexts.FindText(cheaperToBuy ? BuyTextId : SellTextId).ToString();
-                    if (!string.IsNullOrWhiteSpace(text))
-                    {
-                        lines.Add(text.TrimEnd('.', ' '));
-                    }
+                    texts.Add(GameTexts.FindText(cheaperToBuy ? BuyTextId : SellTextId).ToString());
                 }
 
-                return lines.Count == 0 ? null : "Trade rumors: " + string.Join(". ", lines);
+                return TradeWords.Rumors(texts);
             });
         }
     }

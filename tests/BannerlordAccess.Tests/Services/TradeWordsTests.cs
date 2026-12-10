@@ -41,5 +41,22 @@ namespace BannerlordAccess.Tests.Services
             Assert.True(TradeWords.SellsHigherThere(111, 100));
             Assert.False(TradeWords.SellsHigherThere(110, 100));
         }
+
+        /// <summary>
+        /// The item popup's "Trade Rumors" section in one line: each of the game's rumor texts
+        /// ("Can sell at {SETTLEMENT_NAME} for: {SELL_PRICE}", v1.5.7) a sentence of its own, in
+        /// the order given, without a period at its end; a blank one left out; none, nothing.
+        /// </summary>
+        [Fact]
+        public void TheRumorsReadAsOneLine_EachASentenceWithoutItsPeriod()
+        {
+            Assert.Equal(
+                "Trade rumors: Can sell at Sargot for: 120. Can buy at Sargot for: 80",
+                TradeWords.Rumors(new[] { "Can sell at Sargot for: 120", "Can buy at Sargot for: 80" }));
+            Assert.Equal(
+                "Trade rumors: Can sell at Sargot for: 120",
+                TradeWords.Rumors(new[] { "Can sell at Sargot for: 120. ", " ", null }));
+            Assert.Null(TradeWords.Rumors(new string?[0]));
+        }
     }
 }

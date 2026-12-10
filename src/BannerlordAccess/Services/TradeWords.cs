@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace BannerlordAccess.Services
 {
     /// <summary>
@@ -44,6 +46,25 @@ namespace BannerlordAccess.Services
         public static bool SellsHigherThere(int rumorSellPrice, int sellPriceHere)
         {
             return rumorSellPrice > 1.1f * sellPriceHere;
+        }
+
+        /// <summary>
+        /// The item popup's "Trade Rumors" in one line: each of the game's rumor texts a
+        /// sentence of its own, without a period at its end, in the order given. A blank one
+        /// is left out; null when none is left.
+        /// </summary>
+        public static string? Rumors(IEnumerable<string?> texts)
+        {
+            var lines = new List<string>();
+            foreach (string? text in texts)
+            {
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    lines.Add(text!.TrimEnd('.', ' '));
+                }
+            }
+
+            return lines.Count == 0 ? null : "Trade rumors: " + string.Join(". ", lines);
         }
     }
 }

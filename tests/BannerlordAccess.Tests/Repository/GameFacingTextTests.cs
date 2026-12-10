@@ -21,9 +21,10 @@ namespace BannerlordAccess.Tests.Repository
         /// 47 when round 115 began counting; 45 since round 129, when the two sentences of
         /// the player's fall moved into a builder; 42 since round 131, when the count learned
         /// that a log call which checks the log for null first is a log call: three of the 45
-        /// were log lines. When a sentence moves out, lower it here.
+        /// were log lines; 41 since round 132, when the trade rumors' line moved into a
+        /// builder. When a sentence moves out, lower it here.
         /// </summary>
-        private const int SentencesLeft = 42;
+        private const int SentencesLeft = 41;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
