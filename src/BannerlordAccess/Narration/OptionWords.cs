@@ -27,7 +27,7 @@ namespace BannerlordAccess.Narration
 
         internal static readonly ModText OffText = new ModText("BannerlordAccess.Option.Off", "off");
 
-        internal static readonly ModText GroupText = new ModText("BannerlordAccess.Option.Group", "{GROUP} group");
+        internal static readonly ModText FirstRowOfGroupText = new ModText("BannerlordAccess.Option.GroupFirstRow", "{GROUP} group. {ROW}");
 
         /// <summary>An option that is on or off: the game shows a checkbox.</summary>
         public static string Toggle() => Words.Say(ToggleText);
@@ -47,7 +47,13 @@ namespace BannerlordAccess.Narration
         /// <summary>Whether a switch, or a checkbox of the game's, is on.</summary>
         public static string OnOrOff(bool on) => Words.Say(on ? OnText : OffText);
 
-        /// <summary>The group of options that a group's first row opens, by the game's name for it.</summary>
-        public static string Group(string name) => Words.Say(GroupText, TextValue.Of("GROUP", name));
+        /// <summary>
+        /// A group's first row, after the group it opens, by the game's name for it: "Volumes
+        /// group. Master Volume, slider, 80". The sign between the two comes from the language
+        /// file with the word (round 132): a screen reader may speak the mod's period in
+        /// another language.
+        /// </summary>
+        public static string FirstRowOfGroup(string group, string row) =>
+            Words.Say(FirstRowOfGroupText, TextValue.Of("GROUP", group), TextValue.Of("ROW", row));
     }
 }

@@ -64,6 +64,25 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        /// <summary>
+        /// The sign between a group's name and its first row is the language's own (round 132):
+        /// it comes from the language file with the word, as a screen reader may speak the
+        /// mod's period in another language. A German line with another sign is heard whole.
+        /// </summary>
+        [Fact]
+        public void TheSignAfterAGroupsName_ComesFromTheLanguageFile()
+        {
+            OptionListSource source = OptionCategorySourceFactory.TryCreate(GermanTab(), Log)!;
+
+            using (SpokenLanguage spoken = SpokenLanguage.German())
+            {
+                spoken.Language.Translations["Deutsch"][OptionWords.FirstRowOfGroupText.Id] = "Gruppe {GROUP}: {ROW}";
+
+                Assert.Equal("Gruppe Lautstärke: Gesamtlautstärke, Schieberegler, 80", source.List.TextAt(3));
+                Assert.Empty(Warnings(spoken));
+            }
+        }
+
         [Fact]
         public void ASwitch_SaysItsStateInGerman_AndItsNewStateWhenItChanges()
         {

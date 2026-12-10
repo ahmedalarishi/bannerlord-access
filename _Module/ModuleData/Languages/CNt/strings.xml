@@ -20,7 +20,7 @@
     <string id="BannerlordAccess.Option.Number" text="數字" />
     <string id="BannerlordAccess.Option.On" text="開" />
     <string id="BannerlordAccess.Option.Off" text="關閉" />
-    <string id="BannerlordAccess.Option.Group" text="{GROUP}群組" />
+    <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP}群組. {ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB}標籤" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="暫不支援朗讀" />
   </strings>

@@ -20,7 +20,7 @@
     <string id="BannerlordAccess.Option.Number" text="число" />
     <string id="BannerlordAccess.Option.On" text="включено" />
     <string id="BannerlordAccess.Option.Off" text="выключено" />
-    <string id="BannerlordAccess.Option.Group" text="{GROUP} группа" />
+    <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP} группа. {ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB} вкладка" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="Пока не озвучивается" />
   </strings>

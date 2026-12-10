@@ -20,7 +20,7 @@
     <string id="BannerlordAccess.Option.Number" text="nombre" />
     <string id="BannerlordAccess.Option.On" text="activé" />
     <string id="BannerlordAccess.Option.Off" text="désactivé" />
-    <string id="BannerlordAccess.Option.Group" text="{GROUP} groupe" />
+    <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP} groupe. {ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB} onglet" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="Lecture pas encore disponible" />
   </strings>
