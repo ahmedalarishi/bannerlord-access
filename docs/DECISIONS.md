@@ -26,6 +26,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - A check start writes the mod's log into a folder of its own, which it names to the mod for that one start, and reads it there. A player's two logs stay as they are. [126]
 - A changed behavior is revertible where the owner asked for that, and listed as a candidate for the options screen. [94]
 - Privacy findings are reported before anything is fixed. Scrubs and history rewrites happen in a scratch copy with a backup. [97, 98]
+- The name "Polmarc", in the manual's example and in old records, is a character's name and one of the game's own. It is no private value, by the owner's word. [131]
 - No release, public repository or forced push without the owner's word. [98]
 - Computer use, a look at the game's screen through the desktop app, is an accepted way where it is needed, not by habit. The owner's example: screenshots of a fight while the combat design is improved, to see what goes on and find ideas. The skill `game-research` says how. [129]
 
