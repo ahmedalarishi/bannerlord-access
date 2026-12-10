@@ -1,4 +1,4 @@
-namespace BannerlordAccess.Services
+namespace BannerlordAccess.Abstractions
 {
     /// <summary>How urgent a spoken line is: whether it cuts off speech, waits its turn, or may be dropped.</summary>
     public enum AnnouncementPriority

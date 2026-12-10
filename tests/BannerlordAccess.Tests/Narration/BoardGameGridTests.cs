@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Narration;
-using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 

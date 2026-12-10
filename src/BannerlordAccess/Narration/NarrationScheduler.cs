@@ -1,6 +1,5 @@
 using System;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
 {
