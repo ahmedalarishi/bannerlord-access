@@ -52,8 +52,11 @@ namespace BannerlordAccess.Narration
             string Text(object? target, string property) =>
                 (ReflectionAccess.ReadProperty<string>(target, property, log) ?? string.Empty).Trim();
 
-            // Left and Right through a selector's choices, the closed ones too (round 129).
-            var walk = new SelectorWalk(log);
+            // The toggles, sliders and selectors, a selector's new choice with the summary the
+            // panel shows for it; the world seed is a number, of this screen alone.
+            var typed = new TypedOptionRow(
+                "ValueAsFloat", "Selector", log, option => ComposedStartingOptionDescription(option, log));
+            const int NumberKind = 3;
 
             // Stage two: each category's header row, then its visible options.
             List<(object Category, object? Option)> Rows()
@@ -106,31 +109,16 @@ namespace BannerlordAccess.Narration
                 return description.Count == 0 ? text : $"{text}. {string.Join(" ", description)}";
             }
 
-            string SelectorValue(object option)
-            {
-                object? selector = ReflectionAccess.ReadProperty<object>(option, "Selector", log);
-                string chosen = Text(ReflectionAccess.ReadProperty<object>(selector, "SelectedItem", log), "StringItem");
-                int index = ReflectionAccess.ReadProperty<int>(selector, "SelectedIndex", log);
-                int count = ReflectionAccess.ReadList(selector, "ItemList", log).Count;
-                return count > 0 ? $"{chosen}, {RowWords.Position(index + 1, count)}" : chosen;
-            }
-
             string OptionText(object option)
             {
                 string name = Text(option, "Name");
-                switch (ReflectionAccess.ReadProperty<int>(option, "OptionType", log))
+                if (typed.KindOf(option) == NumberKind)
                 {
-                    case 0:
-                        return $"{name}, {OptionWords.Toggle()}, {OptionWords.OnOrOff(ReflectionAccess.ReadProperty<bool>(option, "ValueAsBoolean", log))}";
-                    case 1:
-                        return $"{name}, {OptionWords.Slider()}, {Text(option, "ValueAsString")}";
-                    case 2:
-                        return $"{name}, {OptionWords.Selector()}, {SelectorValue(option)}";
-                    case 3:
-                        return $"{name}, {OptionWords.Number()}, {ReflectionAccess.ReadProperty<int>(option, "ValueAsInt", log)}";
-                    default:
-                        return name;
+                    return $"{name}, {OptionWords.Number()}, {ReflectionAccess.ReadProperty<int>(option, "ValueAsInt", log)}";
                 }
+
+                string? kindAndValue = typed.KindAndValue(option);
+                return kindAndValue == null ? name : $"{name}, {kindAndValue}";
             }
 
             string TextAt(int index)
@@ -153,8 +141,7 @@ namespace BannerlordAccess.Narration
             }
 
             // Left and Right through the option's own setters (each commits to the staged
-            // options and refreshes every option's state, as the widgets do); the slider
-            // steps a tenth of its range, like the Options screen, or one when discrete.
+            // options and refreshes every option's state, as the widgets do).
             string? Adjust(int index, int direction)
             {
                 object? option = OptionAt(index);
@@ -168,58 +155,16 @@ namespace BannerlordAccess.Narration
                     return "Not available right now.";
                 }
 
-                switch (ReflectionAccess.ReadProperty<int>(option, "OptionType", log))
+                if (typed.KindOf(option) == NumberKind)
                 {
-                    case 0:
-                    {
-                        bool value = !ReflectionAccess.ReadProperty<bool>(option, "ValueAsBoolean", log);
-                        ReflectionAccess.WriteProperty(option, "ValueAsBoolean", value, log);
-                        return OptionWords.OnOrOff(value);
-                    }
-
-                    case 1:
-                    {
-                        float value = ReflectionAccess.ReadProperty<float>(option, "ValueAsFloat", log);
-                        float min = ReflectionAccess.ReadProperty<float>(option, "MinRange", log);
-                        float max = ReflectionAccess.ReadProperty<float>(option, "MaxRange", log);
-                        bool discrete = ReflectionAccess.ReadProperty<bool>(option, "IsDiscrete", log);
-                        float target = value + direction * (discrete ? 1f : (max - min) / 10f);
-                        if (discrete)
-                        {
-                            target = (float)Math.Round(target);
-                        }
-
-                        target = Math.Max(min, Math.Min(max, target));
-                        ReflectionAccess.WriteProperty(option, "ValueAsFloat", target, log);
-                        return Text(option, "ValueAsString");
-                    }
-
-                    case 2:
-                    {
-                        // One choice a press. A choice that cannot be chosen is stopped on
-                        // and said with the game's reason, and the game keeps its choice
-                        // (the owner's ruling, round 129: the game's own arrows step over it).
-                        string? closedChoice = walk.Step(ReflectionAccess.ReadProperty<object>(option, "Selector", log), direction);
-                        if (closedChoice != null)
-                        {
-                            return closedChoice;
-                        }
-
-                        string value = SelectorValue(option);
-                        string? description = ComposedStartingOptionDescription(option, log);
-                        return string.IsNullOrWhiteSpace(description) ? value : $"{value}. {description}";
-                    }
-
-                    case 3:
-                        // The game sets randomization only on the world seed; typing a
-                        // number into the field is not narrated yet.
-                        return ReflectionAccess.ReadProperty<bool>(option, "AllowRandomization", log)
-                            ? "Space picks a random seed."
-                            : null;
-
-                    default:
-                        return null;
+                    // The game sets randomization only on the world seed; typing a
+                    // number into the field is not narrated yet.
+                    return ReflectionAccess.ReadProperty<bool>(option, "AllowRandomization", log)
+                        ? "Space picks a random seed."
+                        : null;
                 }
+
+                return typed.Step(option, direction);
             }
 
             void Activate(int index)
@@ -237,13 +182,12 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                int type = ReflectionAccess.ReadProperty<int>(option, "OptionType", log);
-                if (type == 0)
+                int kind = typed.KindOf(option);
+                if (kind == TypedOptionRow.Toggle)
                 {
-                    bool value = !ReflectionAccess.ReadProperty<bool>(option, "ValueAsBoolean", log);
-                    ReflectionAccess.WriteProperty(option, "ValueAsBoolean", value, log);
+                    typed.Step(option, 1);
                 }
-                else if (type == 3 && ReflectionAccess.ReadProperty<bool>(option, "AllowRandomization", log))
+                else if (kind == NumberKind && ReflectionAccess.ReadProperty<bool>(option, "AllowRandomization", log))
                 {
                     ReflectionAccess.InvokeParameterlessMethod(option, "ExecuteRandomize", log);
                 }
@@ -281,7 +225,7 @@ namespace BannerlordAccess.Narration
                 adjustAt: Adjust,
                 // A row reads the game's choice, so a walk through a selector's choices
                 // starts from it wherever the cursor lands.
-                focusAt: _ => walk.StartOver());
+                focusAt: _ => typed.StartOver());
         }
 
         /// <summary>The selected choice's description of a selector option (the panel's summary text), or null.</summary>
