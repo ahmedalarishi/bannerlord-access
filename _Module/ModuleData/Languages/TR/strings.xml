@@ -21,5 +21,7 @@
     <string id="BannerlordAccess.Option.On" text="açık" />
     <string id="BannerlordAccess.Option.Off" text="kapalı" />
     <string id="BannerlordAccess.Option.Group" text="{GROUP} grubu" />
+    <string id="BannerlordAccess.Tab.Name" text="{TAB} sekmesi" />
+    <string id="BannerlordAccess.Tab.NotNarrated" text="Henüz seslendirilmiyor" />
   </strings>
 </base>
