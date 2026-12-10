@@ -1,7 +1,5 @@
 using System.Collections.Generic;
-using System.Linq;
 using BannerlordAccess.Narration;
-using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -15,8 +13,9 @@ namespace BannerlordAccess.Tests.Narration
     /// the mouse alone. The fake below has the member names of the game's view models
     /// (MissionOrderTroopControllerVM, OrderTroopItemVM, OrderTroopItemFormationClassVM).
     /// </summary>
-    public class OrderTransferSourceTests
+    public class OrderTransferSourceTests : ScreenBuilderTests
     {
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.Order.OrderTroopItemFormationClassVM")]
         public sealed class FakeKind
         {
             public int FormationClassValue { get; set; }
@@ -24,6 +23,7 @@ namespace BannerlordAccess.Tests.Narration
             public int TroopCount { get; set; }
         }
 
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.Order.OrderTroopItemVM")]
         public sealed class FakeTarget
         {
             public string FormationName { get; set; } = "1";
@@ -37,6 +37,7 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeKind> ActiveFormationClasses { get; } = new List<FakeKind>();
         }
 
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderTroopControllerVM")]
         public sealed class FakeController
         {
             public bool IsTransferActive { get; set; } = true;
@@ -55,8 +56,10 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<FakeTarget> TransferTargetList { get; } = new List<FakeTarget>();
 
+            [OnlyInTheFake]
             public int Confirmed { get; private set; }
 
+            [OnlyInTheFake]
             public int Canceled { get; private set; }
 
             public void ExecuteSelectTransferTroop(FakeTarget target)
@@ -84,13 +87,13 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderVM")]
         public sealed class FakePanel
         {
             public FakeController TroopController { get; } = new FakeController();
         }
 
         private readonly FakePanel _panel = new FakePanel();
-        private readonly LogService _log = new LogService(new FakeLogSink());
 
         public OrderTransferSourceTests()
         {
@@ -104,13 +107,7 @@ namespace BannerlordAccess.Tests.Narration
             controller.IsTransferValid = true;
         }
 
-        private ListSource Source() => KnownScreens.CreateOrderTransferSource(_panel, _log)!;
-
-        private List<string> Rows()
-        {
-            ListSource source = Source();
-            return Enumerable.Range(0, source.Count()).Select(index => source.TextAt(index)).ToList();
-        }
+        private ListSource Source() => KnownScreens.CreateOrderTransferSource(_panel, Log)!;
 
         [Fact]
         public void TheRowsAreTheAmount_TheFormations_AndTheTwoButtons()
@@ -125,7 +122,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Accept",
                     "Cancel",
                 },
-                Rows());
+                Rows(Source()));
         }
 
         [Fact]
@@ -210,7 +207,7 @@ namespace BannerlordAccess.Tests.Narration
             _panel.TroopController.AcceptText = "Onayla";
             _panel.TroopController.CancelText = "Vazgec";
 
-            List<string> rows = Rows();
+            string[] rows = Rows(Source());
 
             Assert.Equal("Onayla", rows[4]);
             Assert.Equal("Vazgec", rows[5]);
