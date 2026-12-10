@@ -81,36 +81,38 @@ namespace BannerlordAccess.Tests.Narration
 
             public int FilterWeaponsCalls { get; private set; }
 
-            // The real ProcessFilter records the active filter (decompile-verified);
-            // our row reads it back live.
+            /// <summary>The filter method called last, by its name.</summary>
+            public string LastFilter { get; private set; } = string.Empty;
+
+            // The game's ProcessFilter records the active filter as its own number, the
+            // Filters enum: All 0, Weapons 1, ShieldsAndRanged 2, Armors 3, Mounts 4,
+            // Miscellaneous 5 (read from the game's code, v1.5.7). Our row reads it back live.
             public int ActiveFilterIndex { get; private set; }
 
             public void ExecuteFilterNone()
             {
                 FilterNoneCalls++;
-                ActiveFilterIndex = 0;
+                Filter(0, nameof(ExecuteFilterNone));
             }
 
             public void ExecuteFilterWeapons()
             {
                 FilterWeaponsCalls++;
-                ActiveFilterIndex = 1;
+                Filter(1, nameof(ExecuteFilterWeapons));
             }
 
-            public void ExecuteFilterArmors()
-            {
-            }
+            public void ExecuteFilterShieldsAndRanged() => Filter(2, nameof(ExecuteFilterShieldsAndRanged));
 
-            public void ExecuteFilterShieldsAndRanged()
-            {
-            }
+            public void ExecuteFilterArmors() => Filter(3, nameof(ExecuteFilterArmors));
 
-            public void ExecuteFilterMounts()
-            {
-            }
+            public void ExecuteFilterMounts() => Filter(4, nameof(ExecuteFilterMounts));
 
-            public void ExecuteFilterMisc()
+            public void ExecuteFilterMisc() => Filter(5, nameof(ExecuteFilterMisc));
+
+            private void Filter(int index, string method)
             {
+                ActiveFilterIndex = index;
+                LastFilter = method;
             }
         }
 
@@ -262,6 +264,38 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, trade.FilterWeaponsCalls);
             Assert.Equal("Filter: Everything", source.AdjustAt!(0, -1));
             Assert.Equal(1, trade.FilterNoneCalls);
+        }
+
+        // Round 130: the row named Armors where the game showed Shields and ranged, and
+        // the other way round. The game numbers its filters in the order of its buttons
+        // (Inventory.xml, read from the game, v1.5.7).
+        [Fact]
+        public void TheFilterRow_NamesTheFilterTheGameShows()
+        {
+            var trade = TradeWithGrainBothSides();
+            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+
+            trade.ExecuteFilterShieldsAndRanged();
+            Assert.Equal("Filter: Shields and ranged, 3 of 6", source.TextAt(0));
+            trade.ExecuteFilterArmors();
+            Assert.Equal("Filter: Armors, 4 of 6", source.TextAt(0));
+        }
+
+        [Fact]
+        public void TheFilterRow_StepsInTheOrderOfTheGameButtons()
+        {
+            var trade = TradeWithGrainBothSides();
+            var source = KnownScreens.CreateTradeSource(trade, _log)!;
+
+            Assert.Equal("Filter: Weapons", source.AdjustAt!(0, +1));
+            Assert.Equal("Filter: Shields and ranged", source.AdjustAt!(0, +1));
+            Assert.Equal("ExecuteFilterShieldsAndRanged", trade.LastFilter);
+            Assert.Equal("Filter: Armors", source.AdjustAt!(0, +1));
+            Assert.Equal("ExecuteFilterArmors", trade.LastFilter);
+            Assert.Equal("Filter: Mounts", source.AdjustAt!(0, +1));
+            Assert.Equal("Filter: Miscellaneous", source.AdjustAt!(0, +1));
+            Assert.Equal("Filter: Everything", source.AdjustAt!(0, +1));
+            Assert.Equal("ExecuteFilterNone", trade.LastFilter);
         }
     }
 }

@@ -111,12 +111,16 @@ namespace BannerlordAccess.Narration
             // has NO keyboard filter keys — Q/E are the game's CHARACTER switch here
             // (GauntletInventoryScreen tick, decompile-verified) — so this row is the
             // only keyboard path to the filters.
+            // The game's own order and numbers (round 130): ProcessFilter writes the
+            // Filters enum into ActiveFilterIndex, and Inventory.xml lays the buttons
+            // out in that order (read from the game, v1.5.7). An entry's place here is
+            // that number.
             (string Label, string Method)[] filters =
             {
                 ("Everything", "ExecuteFilterNone"),
                 ("Weapons", "ExecuteFilterWeapons"),
-                ("Armors", "ExecuteFilterArmors"),
                 ("Shields and ranged", "ExecuteFilterShieldsAndRanged"),
+                ("Armors", "ExecuteFilterArmors"),
                 ("Mounts", "ExecuteFilterMounts"),
                 ("Miscellaneous", "ExecuteFilterMisc"),
             };

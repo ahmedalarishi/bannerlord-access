@@ -546,9 +546,10 @@ confirms.
 
 Three control rows sit at the very top of the list:
 
-- "Filter": Left and Right cycle the game's item categories, everything, weapons,
-  armors, shields and ranged, mounts, and miscellaneous, narrowing both lists. This
-  row is the only keyboard path to the filters; the game binds no keys for them.
+- "Filter": Left and Right cycle the game's item categories in the order of its
+  buttons, everything, weapons, shields and ranged, armors, mounts, and miscellaneous,
+  narrowing both lists. This row is the only keyboard path to the filters; the game
+  binds no keys for them.
 - "Equipment set": Left and Right switch the selected character between the battle,
   civilian, and stealth outfits. Each set only accepts fitting gear: pressing U on
   a war bow while the civilian set is active says "cannot go in the civilian set"
