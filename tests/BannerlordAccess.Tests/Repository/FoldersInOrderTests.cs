@@ -71,6 +71,8 @@ namespace BannerlordAccess.Tests.Repository
             List<string> files = RepositoryTree.Files(Root, ".cs")
                 .Where(name => name.StartsWith(Source, StringComparison.Ordinal))
                 .ToList();
+            // 234 were counted when round 132 had moved the types; a floor well under that
+            // still fails a reading that finds next to nothing.
             Assert.True(files.Count >= 200, $"Only {files.Count} source files of the mod were found.");
 
             Dictionary<string, string> code = files.ToDictionary(
@@ -127,6 +129,7 @@ namespace BannerlordAccess.Tests.Repository
                 }
             }
 
+            // 192 were counted when round 132 had moved the types, 189 before.
             Assert.True(uses >= 150, $"Only {uses} uses of one folder by a file of another were found.");
             problems.AddRange(NotYet.Keys.Where(entry => !stillThere.Contains(entry))
                 .Select(entry => $"{entry}: listed as not yet in order, and it is in order now. Take it off the list."));
