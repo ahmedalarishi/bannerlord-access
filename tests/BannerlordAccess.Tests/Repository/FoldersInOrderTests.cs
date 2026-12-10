@@ -60,7 +60,6 @@ namespace BannerlordAccess.Tests.Repository
             ["src/BannerlordAccess/Narration/SmithyScreen.Forge.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Narration/SmithyScreen.SmeltAndRefine.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Services/ModOptions.cs uses Audio"] = Moves,
-            ["src/BannerlordAccess/Services/ScreenReaderService.cs uses Narration"] = Moves,
             ["src/BannerlordAccess/Services/TourStops.cs uses Adapters"] = Moves,
         };
 

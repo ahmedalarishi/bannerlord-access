@@ -1,7 +1,7 @@
 using System;
 using BannerlordAccess.Abstractions;
 
-namespace BannerlordAccess.Narration
+namespace BannerlordAccess.Services
 {
     /// <summary>
     /// Suppresses repeat announcements of the same text inside a short window — the defense

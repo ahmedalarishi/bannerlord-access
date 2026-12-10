@@ -46,7 +46,7 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 
 ### What a screen says
 
-- Something spoken twice or cut off: `Narration/NarrationScheduler.cs` and the priority at the call site. A hint that repeats on every screen change: `ScreenDescriptor.OverlayQuietOnRepeat`. A title repeated on every change of content: `ScreenDescriptor.ScreenNameSpeech`. A hint spoken for a screen the game has not filled yet: `ScreenDescriptor.IntroductionWaitsForContent`.
+- Something spoken twice or cut off: `Services/NarrationScheduler.cs` and the priority at the call site. A hint that repeats on every screen change: `ScreenDescriptor.OverlayQuietOnRepeat`. A title repeated on every change of content: `ScreenDescriptor.ScreenNameSpeech`. A hint spoken for a screen the game has not filled yet: `ScreenDescriptor.IntroductionWaitsForContent`.
 - A screen that stays silent after it opens: the stack rules in `NarrationCoordinator.OnMovieLoaded`, then the family file's registration. Silent while another screen keeps the keys: `ScreenDescriptor.YieldsToHigherPriority`, which only the game menu sets.
 - A screen with no spoken name of its own: `ScreenNameSpeech.Never`. A screen that comes back into charge without any event is announced by `NarrationCoordinator.Tick` (`AnnounceScreenBackInCharge`).
 - An embedded popup that closes without saying what happened: `PopupConfirmedAnnouncement` and `PopupCanceledAnnouncement` on its descriptor, and `popupOutcome` on the `PanelRow` that opens it. The clan's role rows are the example.

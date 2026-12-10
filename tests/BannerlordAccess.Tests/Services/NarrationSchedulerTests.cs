@@ -1,10 +1,10 @@
 using System;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
-namespace BannerlordAccess.Tests.Narration
+namespace BannerlordAccess.Tests.Services
 {
     public class NarrationSchedulerTests
     {
