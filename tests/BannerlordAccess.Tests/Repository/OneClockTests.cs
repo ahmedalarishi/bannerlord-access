@@ -41,19 +41,10 @@ namespace BannerlordAccess.Tests.Repository
             .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal))
             .Select(line => line.Trim());
 
-        private static List<string> SourceFiles()
-        {
-            List<string> files = RepositoryTree.Files(Root, ".cs")
-                .Where(name => name.StartsWith("src/BannerlordAccess/", StringComparison.Ordinal))
-                .ToList();
-            Assert.True(files.Count >= 200, $"Only {files.Count} source files of the mod were found.");
-            return files;
-        }
-
         [Fact]
         public void Only_the_clock_reads_the_time_of_day_and_the_places_listed_with_a_reason()
         {
-            List<string> files = SourceFiles();
+            List<string> files = RepositoryTree.ModSourceFiles(Root);
             var reads = files.ToDictionary(name => name, name => TimeReadsIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).ToList());
 
             Problems.AssertNone(reads.Where(file => file.Value.Count > 0 && !Readers.ContainsKey(file.Key))
@@ -65,7 +56,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void The_mod_makes_one_system_clock()
         {
-            List<string> makers = SourceFiles()
+            List<string> makers = RepositoryTree.ModSourceFiles(Root)
                 .SelectMany(name => Enumerable.Repeat(name, ClocksMadeIn(File.ReadAllText(RepositoryTree.FullPath(Root, name)))))
                 .ToList();
 

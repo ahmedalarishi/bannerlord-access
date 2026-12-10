@@ -76,6 +76,14 @@ namespace BannerlordAccess.Tests
             _sink.Entries.Where(entry => entry.Level == level).Select(entry => entry.Message).ToList();
 
         /// <summary>One frame, a second after the last: past the time in which a repeated line is left unsaid.</summary>
+        /// <summary>Ctrl plus F11, the options screen's key, and the frame it is read in.</summary>
+        private void PressTheOptionsKey()
+        {
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.F11);
+            NextFrame();
+        }
+
         private void NextFrame()
         {
             _clock.Advance(TimeSpan.FromSeconds(1));
@@ -310,9 +318,7 @@ namespace BannerlordAccess.Tests
             Assert.Single(Spoken, line => line == AwayFromTheMenu);
 
             _input.ReleaseAll();
-            _input.Hold(Key.LeftControl);
-            _input.Press(Key.F11);
-            NextFrame();
+            PressTheOptionsKey();
 
             Assert.True(_modalHost.IsHeld);
 
@@ -331,9 +337,7 @@ namespace BannerlordAccess.Tests
         {
             _variables[ModRoot.SoundCheckAtStartVariable] = "1";
             Root.BeforeInitialScreen();
-            _input.Hold(Key.LeftControl);
-            _input.Press(Key.F11);
-            NextFrame();
+            PressTheOptionsKey();
 
             Assert.True(_modalHost.IsHeld);
             Assert.Equal(1, _device.OpenCalls);

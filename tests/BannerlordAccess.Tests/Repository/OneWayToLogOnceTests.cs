@@ -33,10 +33,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void No_class_keeps_a_memory_of_its_own_of_the_lines_it_wrote()
         {
-            List<string> files = RepositoryTree.Files(Root, ".cs")
-                .Where(name => name.StartsWith("src/BannerlordAccess/", StringComparison.Ordinal))
-                .ToList();
-            Assert.True(files.Count >= 200, $"Only {files.Count} source files of the mod were found.");
+            List<string> files = RepositoryTree.ModSourceFiles(Root);
 
             Problems.AssertNone(files.SelectMany(name => OwnMemoriesIn(File.ReadAllText(RepositoryTree.FullPath(Root, name)))
                 .Select(field => $"{name}: {field} keeps a memory of its own. Write the line through LogOnce: the log's DebugOnce, WarnOnce or ErrorOnce for the session, or a LogOnce of the class's own for a shorter time.")));

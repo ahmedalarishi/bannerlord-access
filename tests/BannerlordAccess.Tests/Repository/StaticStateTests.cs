@@ -67,10 +67,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void Static_state_that_can_be_set_is_kept_only_where_its_reason_is_written()
         {
-            List<string> files = RepositoryTree.Files(Root, ".cs")
-                .Where(name => name.StartsWith("src/BannerlordAccess/", StringComparison.Ordinal))
-                .ToList();
-            Assert.True(files.Count >= 200, $"Only {files.Count} source files of the mod were found.");
+            List<string> files = RepositoryTree.ModSourceFiles(Root);
 
             List<string> found = files
                 .SelectMany(name => SettableIn(File.ReadAllText(RepositoryTree.FullPath(Root, name))).Select(member => $"{name}: {member}"))

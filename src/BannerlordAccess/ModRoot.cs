@@ -230,10 +230,7 @@ namespace BannerlordAccess
                 store.IsOn(ModOptions.PathBeacon),
                 on => store.Set(ModOptions.PathBeacon, on ? "true" : "false"),
                 director: soundDirector);
-            PathBeacon.UseSounds(
-                store.Get(ModOptions.BeaconOnCourseSound),
-                store.Get(ModOptions.BeaconOffCourseSound),
-                store.Get(ModOptions.BeaconBehindSound));
+            UseBeaconSounds();
 
             // The sweep (round 111, step 3): Slash in a scene plays what is around the
             // player, each kind of thing with its own sound (round 121). Nothing is
@@ -506,6 +503,12 @@ namespace BannerlordAccess
             }
         }
 
+        /// <summary>The path beacon's three sounds, as the settings have them now: at the start, and at a change of one.</summary>
+        private void UseBeaconSounds() => PathBeacon.UseSounds(
+            Settings.Get(ModOptions.BeaconOnCourseSound),
+            Settings.Get(ModOptions.BeaconOffCourseSound),
+            Settings.Get(ModOptions.BeaconBehindSound));
+
         /// <summary>
         /// A setting changed while the game runs (the options screen, the beacon's own
         /// key, or the settings file read again): whoever holds its value takes the new
@@ -522,10 +525,7 @@ namespace BannerlordAccess
             else if (option == ModOptions.BeaconOnCourseSound || option == ModOptions.BeaconOffCourseSound
                 || option == ModOptions.BeaconBehindSound)
             {
-                PathBeacon.UseSounds(
-                    store.Get(ModOptions.BeaconOnCourseSound),
-                    store.Get(ModOptions.BeaconOffCourseSound),
-                    store.Get(ModOptions.BeaconBehindSound));
+                UseBeaconSounds();
             }
             else if (option == ModOptions.BeaconDuringSweep)
             {

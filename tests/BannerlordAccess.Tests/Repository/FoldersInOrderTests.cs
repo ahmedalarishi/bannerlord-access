@@ -23,7 +23,7 @@ namespace BannerlordAccess.Tests.Repository
     public class FoldersInOrderTests
     {
         private const string Mod = "BannerlordAccess";
-        private const string Source = "src/BannerlordAccess/";
+        private const string Source = RepositoryTree.ModSource;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
@@ -68,12 +68,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void Every_folder_uses_only_the_folders_before_it()
         {
-            List<string> files = RepositoryTree.Files(Root, ".cs")
-                .Where(name => name.StartsWith(Source, StringComparison.Ordinal))
-                .ToList();
-            // 234 were counted when round 132 had moved the types; a floor well under that
-            // still fails a reading that finds next to nothing.
-            Assert.True(files.Count >= 200, $"Only {files.Count} source files of the mod were found.");
+            List<string> files = RepositoryTree.ModSourceFiles(Root);
 
             Dictionary<string, string> code = files.ToDictionary(
                 name => name, name => CodeOf(File.ReadAllText(RepositoryTree.FullPath(Root, name))));

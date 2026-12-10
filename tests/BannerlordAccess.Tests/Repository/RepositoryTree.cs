@@ -35,6 +35,23 @@ namespace BannerlordAccess.Tests.Repository
             return Files(root).Where(name => name.EndsWith(ending, StringComparison.OrdinalIgnoreCase)).ToList();
         }
 
+        /// <summary>The folder of the mod's own source, named from the root.</summary>
+        public const string ModSource = "src/BannerlordAccess/";
+
+        /// <summary>
+        /// The mod's own source files, which the guards over its code read (round 132). A reading
+        /// that finds next to nothing fails here, so that no guard passes on an empty list.
+        /// </summary>
+        public static List<string> ModSourceFiles(string root)
+        {
+            List<string> files = Files(root, ".cs").Where(name => name.StartsWith(ModSource, StringComparison.Ordinal)).ToList();
+
+            // 234 were counted when round 132 had moved the types; a floor well under that
+            // still fails a reading that finds next to nothing.
+            Xunit.Assert.True(files.Count >= 200, $"Only {files.Count} source files of the mod were found.");
+            return files;
+        }
+
         /// <summary>The path on this system of a file or folder that is named from the root with forward slashes.</summary>
         public static string FullPath(string root, string name)
         {

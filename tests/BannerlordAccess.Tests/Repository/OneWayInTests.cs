@@ -56,10 +56,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void Only_the_patches_have_a_static_way_in_and_only_the_start_opens_it()
         {
-            List<string> files = RepositoryTree.Files(Root, ".cs")
-                .Where(name => name.StartsWith("src/BannerlordAccess/", StringComparison.Ordinal))
-                .ToList();
-            Assert.True(files.Count >= 200, $"Only {files.Count} source files of the mod were found.");
+            List<string> files = RepositoryTree.ModSourceFiles(Root);
             Assert.Contains(Start, files);
 
             Problems.AssertNone(files.SelectMany(name => ProblemsIn(name, File.ReadAllText(RepositoryTree.FullPath(Root, name)))));
