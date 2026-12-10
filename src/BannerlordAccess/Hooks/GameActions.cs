@@ -37,9 +37,11 @@ namespace BannerlordAccess.Hooks
             {
                 TaleWorlds.MountAndBlade.View.UISoundsHelper.PlayUISound(eventPath);
             }
-            catch
+            catch (Exception exception)
             {
                 // Sound is garnish; a missing audio backend must never break activation.
+                // Each sound that fails is written once, so a missing backend fills no log.
+                _log.ErrorOnce($"The game's interface sound {eventPath} could not be played.", exception);
             }
         }
 

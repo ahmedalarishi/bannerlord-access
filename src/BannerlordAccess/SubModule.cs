@@ -322,9 +322,11 @@ namespace BannerlordAccess
                 _log.Info("Bannerlord Access unloaded.");
                 _fileSink?.Dispose();
             }
-            catch
+            catch (Exception exception)
             {
-                // Shutting down; nothing useful left to do.
+                // Shutting down: what failed is written while the log is still open, and nothing
+                // more is done. The log never throws, so the game's own unload still follows.
+                _log.Error("Unloading the mod failed.", exception);
             }
 
             base.OnSubModuleUnloaded();
