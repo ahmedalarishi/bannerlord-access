@@ -143,6 +143,7 @@ These need no test of their own. They are looked for whenever a log is read.
 - "Horse turn ended" always as "not finished": the engine would not be taking the held turn. [107]
 - "Sound device paused" more than rarely while the game runs smoothly: the watchdog's limit would be too tight. [107]
 - A spoken "Warning:" in the sound check's ready line, or "The sound library says" in the log: the sound output did not read back as asked. [102]
+- "damaged line" in the sound output's line: the sound library wrote its own log from two threads at once. How often in the game, and whether its rendering was then left unconfirmed. [131]
 - A companion read under "Neutral", or a townsman under "Friendly". [106]
 - "Reached" for a person followed by "too far to talk to", or for a horse followed by "Nothing to interact." [97, 98]
 - A screen announced twice in a row when it comes back ("Screen back in charge" right after a restore). [94]

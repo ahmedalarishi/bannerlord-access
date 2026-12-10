@@ -463,6 +463,104 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal("2 warnings from the sound library while opening", LibraryLog.Judge(start, opening, fullBinauralAsked: true).Notes.Single());
         }
 
+        // ---- a log that two of the library's threads wrote at once ------------------------------------
+        //
+        // The library writes its log from more than one thread and does not hold the file while it
+        // writes. Measured in round 131, at a device's first opening: when its thread that watches
+        // for devices wrote at the same moment, a line lost its start, a piece of a line stood alone,
+        // or a line was written twice, and once a line was lost whole.
+
+        [Theory]
+        [InlineData("SOFT] (II) Got device \"Speakers (Planted Audio)\", \"{1}\", \"{2}\"\n")]
+        [InlineData("501\n")]
+        [InlineData("[ALSOFT] (II) ALC_FORMAT_TYPE_SOFT = 0x1406[ALSOFT] (II) ALC_FREQUENCY = 48000\n")]
+        [InlineData("\n")]
+        public void A_line_the_library_cannot_have_written_as_it_stands_is_damage(string damaged)
+        {
+            Assert.Equal(1, LibraryLog.Parse(FullBinaural + damaged + FullBinaural).DamagedLines);
+        }
+
+        /// <summary>A message over several lines goes on indented, or after "-> ", and one of them ends with an empty line: read from the texts in the library's own file, v1.25.2.</summary>
+        [Theory]
+        [InlineData("[ALSOFT] (II) Device mix format:\n    FormatTag      = 0xfffe\n    Channels       = 8\n")]
+        [InlineData("[ALSOFT] (WW) Queueing buffer with mismatched format\n  Expected: 44100hz, Mono, Float32 ; Got: 48000hz, Stereo, Float32\n\n")]
+        [InlineData("[ALSOFT] (WW) Debug message too long (5000 >= 4096):\n-> what was said\n")]
+        public void A_message_over_several_lines_is_no_damage(string message)
+        {
+            Assert.Equal(0, LibraryLog.Parse(Start + message + Start).DamagedLines);
+            Assert.Equal(0, LibraryLog.Parse((Start + message + Start).Replace("\n", "\r\n")).DamagedLines);
+        }
+
+        [Fact]
+        public void A_line_the_library_is_still_writing_is_no_damage_and_neither_is_its_rest()
+        {
+            Assert.Equal(0, LibraryLog.Parse(FullBinaural + "[ALSOF").DamagedLines);
+
+            LibraryLog.ReadAtOpening(
+                Start + "[ALSOFT] (II) Post-reset: Stereo, Float32, 480",
+                "00hz, 512 / 1536 buffer\n" + FullBinaural,
+                out _,
+                out LibraryLog opening);
+
+            Assert.Equal(0, opening.DamagedLines);
+            Assert.True(opening.RendersFullBinaural);
+        }
+
+        /// <summary>A device named in a line that another line ran into is still known, and taken out of what the library says.</summary>
+        [Fact]
+        public void Two_lines_run_into_one_are_both_read()
+        {
+            LibraryLog log = LibraryLog.Parse(
+                "[ALSOFT] (II) ALC_FORMAT_TYPE_SOFT = 0x1406"
+                + "[ALSOFT] (II) Got device \"Planted Headset (Somebody's Buds)\", \"{11111111-2222-3333-4444-555555555555}\", \"{0.0.0.00000000}.{11111111-2222-3333-4444-555555555555}\"\n"
+                + "[ALSOFT] (WW) Failed to reopen Planted Headset (Somebody's Buds)\n");
+
+            Assert.Equal("Failed to reopen " + LibraryLog.SoundDevice, log.Problems.Single());
+            Assert.Equal(1, log.DamagedLines);
+        }
+
+        [Fact]
+        public void A_damaged_opening_without_its_rendering_is_not_confirmed_rather_than_warned_of()
+        {
+            LibraryLog start = LibraryLog.Parse(StartWith(TheModsFile()));
+            LibraryLog opening = LibraryLog.Parse("[ALSOFT] (II) Post-reset: Stereo, Float32, 48000hz, 0 / 0 buffer\n501\n");
+
+            LibraryVerdict verdict = LibraryLog.Judge(start, opening, fullBinauralAsked: true);
+
+            Assert.Empty(verdict.Warnings);
+            Assert.Equal(
+                new[]
+                {
+                    "the binaural rendering is not confirmed as the precise kind: the sound library's log was damaged while opening",
+                    "one damaged line in the sound library's log while opening",
+                },
+                verdict.Notes);
+        }
+
+        /// <summary>The library said which rendering it gives: damage elsewhere in the stretch changes nothing of that.</summary>
+        [Fact]
+        public void A_damaged_opening_that_names_another_rendering_still_warns()
+        {
+            LibraryLog start = LibraryLog.Parse(StartWith(TheModsFile()));
+            LibraryLog opening = LibraryLog.Parse("501\n[ALSOFT] (II) 2nd order HRTF rendering enabled, using \"Built-In HRTF\"\n");
+
+            LibraryVerdict verdict = LibraryLog.Judge(start, opening, fullBinauralAsked: true);
+
+            Assert.Contains(verdict.Warnings, warning => warning.StartsWith("the binaural rendering is not the precise kind"));
+        }
+
+        [Fact]
+        public void Damage_beside_the_rendering_is_counted_and_nothing_more()
+        {
+            LibraryLog start = LibraryLog.Parse(StartWith(TheModsFile()));
+            LibraryLog opening = LibraryLog.Parse("501\nSOFT] (II) Got device \"Speakers (Planted Audio)\", \"{1}\", \"{2}\"\n" + FullBinaural);
+
+            LibraryVerdict verdict = LibraryLog.Judge(start, opening, fullBinauralAsked: true);
+
+            Assert.Empty(verdict.Warnings);
+            Assert.Equal("2 damaged lines in the sound library's log while opening", verdict.Notes.Single());
+        }
+
         [Fact]
         public void Windows_line_ends_are_read_too()
         {

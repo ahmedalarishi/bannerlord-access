@@ -55,6 +55,11 @@ namespace BannerlordAccess.Tests.Audio
                 string all = string.Join(Environment.NewLine, result);
 
                 Assert.True(result.Contains("opened=True"), "The device did not open. " + all);
+
+                // The head model in use, as the library names it through its interface. Its file lies
+                // only in the folder that the settings file names, so the library found it only if that
+                // name arrived whole. The library's log is no witness for this: when two of its threads
+                // write at once, a line there can be lost, and once it was this one (round 131).
                 Assert.Contains("rendering=binaural with the mod's own head model", result);
                 Assert.DoesNotContain(result, line => line.StartsWith("warning=", StringComparison.Ordinal)
                     || line.StartsWith("logged=", StringComparison.Ordinal)
@@ -68,10 +73,6 @@ namespace BannerlordAccess.Tests.Audio
                 LibrarySettingsFile last = LibraryLog.Parse(log).SettingsFiles.Last();
                 Assert.EndsWith(LibrarySettings.FileName, last.Path, StringComparison.OrdinalIgnoreCase);
                 Assert.Contains(ManyScriptsFolder.Letters, last.Path);
-
-                // The ear data lies in a folder that the settings file names: found only if that name arrived whole.
-                Assert.Contains("Loaded HRTF " + EarDataFile.Name, log);
-                Assert.Contains("Full HRTF rendering enabled, using \"" + EarDataFile.Name + "\"", log);
             }
         }
 

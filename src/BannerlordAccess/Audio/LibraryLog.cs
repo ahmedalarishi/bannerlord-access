@@ -52,6 +52,9 @@ namespace BannerlordAccess.Audio
         /// <summary>What stands in the library's words where it named a sound device.</summary>
         public const string SoundDevice = "<sound device>";
 
+        /// <summary>How each line of the library's own begins, before its level: read from the library's file, v1.25.2.</summary>
+        private const string Prefix = "[ALSOFT] (";
+
         private const string LoadingFile = "Loading config ";
         private const string Setting = " setting '";
 
@@ -92,13 +95,26 @@ namespace BannerlordAccess.Audio
         public List<string> Problems { get; } = new List<string>();
 
         /// <summary>
+        /// The lines of this stretch that the library cannot have written as they stand
+        /// (round 131). It writes its log from more than one thread and does not hold the
+        /// file while it writes, so when two of its threads write at once, a line loses its
+        /// start, a piece of a line stands alone, two lines run into one, or a line is lost.
+        /// Its own lines begin with its prefix; a message over several lines goes on
+        /// indented or after "-> ", and one of them ends with an empty line. A line still
+        /// being written when the log is read is no damage, and neither is the rest of one
+        /// that an earlier read cut. A line written twice cannot be told from one the
+        /// library wrote twice, and is not counted.
+        /// </summary>
+        public int DamagedLines { get; private set; }
+
+        /// <summary>
         /// Reads a stretch of the library's log. Each line looks like
         /// <c>[ALSOFT] (II) text</c>, with (WW) for a warning and (EE) for an error.
         /// Lines of any other shape are passed over.
         /// </summary>
         public static LibraryLog Parse(string text)
         {
-            return Parse(text, null);
+            return Parse(text, null, startsALine: true);
         }
 
         /// <summary>
@@ -117,10 +133,11 @@ namespace BannerlordAccess.Audio
         /// <param name="opening">The latest part.</param>
         public static void ReadAtOpening(string earlier, string latest, out LibraryLog? start, out LibraryLog opening)
         {
+            string before = earlier ?? string.Empty;
             var deviceNames = new HashSet<string>(StringComparer.Ordinal);
-            LibraryLog whole = Parse((earlier ?? string.Empty) + latest, deviceNames);
+            LibraryLog whole = Parse(before + latest, deviceNames, startsALine: true);
             start = whole.SettingsFiles.Count > 0 ? whole : null;
-            opening = Parse(latest, deviceNames);
+            opening = Parse(latest, deviceNames, startsALine: before.Length == 0 || before.EndsWith("\n", StringComparison.Ordinal));
         }
 
         /// <summary>
@@ -147,17 +164,47 @@ namespace BannerlordAccess.Audio
         /// Reads a stretch of the log. <paramref name="deviceNames"/> holds the sound
         /// devices that are known already, and takes those that this stretch names.
         /// </summary>
-        private static LibraryLog Parse(string text, ICollection<string>? deviceNames)
+        /// <param name="startsALine">False when the stretch begins inside a line, where an earlier read stopped.</param>
+        private static LibraryLog Parse(string text, ICollection<string>? deviceNames, bool startsALine)
         {
             var lines = new List<KeyValuePair<string, string>>();
-            foreach (string raw in (text ?? string.Empty).Split('\n'))
+            int damaged = 0;
+            bool afterIndented = false;
+            string[] raws = (text ?? string.Empty).Split('\n');
+            for (int index = 0; index < raws.Length; index++)
             {
-                string line = raw.TrimEnd('\r');
-                int marker = line.IndexOf("] (", StringComparison.Ordinal);
-                if (marker >= 0 && line.Length >= marker + 7 && line[marker + 5] == ')')
+                string line = raws[index].TrimEnd('\r');
+
+                // Two lines run into one are read as two: a device that the second names is still known.
+                foreach (string piece in AtEachPrefix(line))
                 {
-                    lines.Add(new KeyValuePair<string, string>(line.Substring(marker + 3, 2), line.Substring(marker + 7)));
+                    int marker = piece.IndexOf("] (", StringComparison.Ordinal);
+                    if (marker >= 0 && piece.Length >= marker + 7 && piece[marker + 5] == ')')
+                    {
+                        lines.Add(new KeyValuePair<string, string>(piece.Substring(marker + 3, 2), piece.Substring(marker + 7)));
+                    }
                 }
+
+                // The last piece has no line end after it yet, and the first may be the rest of a cut one.
+                bool whole = index < raws.Length - 1 && (index > 0 || startsALine);
+                if (!whole)
+                {
+                    continue;
+                }
+
+                bool indented = line.StartsWith(" ", StringComparison.Ordinal)
+                    || line.StartsWith("\t", StringComparison.Ordinal)
+                    || line.StartsWith("-> ", StringComparison.Ordinal);
+                bool own = line.StartsWith(Prefix, StringComparison.Ordinal)
+                    && line.Length >= Prefix.Length + 4
+                    && line[Prefix.Length + 2] == ')'
+                    && line.IndexOf(Prefix, Prefix.Length, StringComparison.Ordinal) < 0;
+                if (!own && !indented && !(line.Length == 0 && afterIndented))
+                {
+                    damaged++;
+                }
+
+                afterIndented = indented;
             }
 
             // The names first, from the whole stretch: a warning can stand before the
@@ -184,7 +231,7 @@ namespace BannerlordAccess.Audio
                 return words;
             }
 
-            var log = new LibraryLog();
+            var log = new LibraryLog { DamagedLines = damaged };
             LibrarySettingsFile? file = null;
             foreach (KeyValuePair<string, string> line in lines)
             {
@@ -230,6 +277,20 @@ namespace BannerlordAccess.Audio
             }
 
             return log;
+        }
+
+        /// <summary>A line cut where the library's prefix begins again; a line that holds it once is one piece.</summary>
+        private static IEnumerable<string> AtEachPrefix(string line)
+        {
+            int begin = 0;
+            int next;
+            while (begin + 1 < line.Length && (next = line.IndexOf(Prefix, begin + 1, StringComparison.Ordinal)) > 0)
+            {
+                yield return line.Substring(begin, next - begin);
+                begin = next;
+            }
+
+            yield return line.Substring(begin);
         }
 
         /// <summary>
@@ -345,9 +406,24 @@ namespace BannerlordAccess.Audio
 
             if (fullBinauralAsked && !opening.RendersFullBinaural)
             {
-                verdict.Warnings.Add(
-                    "the binaural rendering is not the precise kind"
-                    + (opening.Rendering == null ? string.Empty : ": the library says \"" + opening.Rendering + "\""));
+                if (opening.Rendering == null && opening.DamagedLines > 0)
+                {
+                    // The line that says which rendering it is may be the one the damage took (round 131).
+                    verdict.Notes.Add("the binaural rendering is not confirmed as the precise kind: the sound library's log was damaged while opening");
+                }
+                else
+                {
+                    verdict.Warnings.Add(
+                        "the binaural rendering is not the precise kind"
+                        + (opening.Rendering == null ? string.Empty : ": the library says \"" + opening.Rendering + "\""));
+                }
+            }
+
+            if (opening.DamagedLines > 0)
+            {
+                verdict.Notes.Add(opening.DamagedLines == 1
+                    ? "one damaged line in the sound library's log while opening"
+                    : opening.DamagedLines + " damaged lines in the sound library's log while opening");
             }
 
             if (opening.Problems.Count > 0)

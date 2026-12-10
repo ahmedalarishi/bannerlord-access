@@ -71,6 +71,18 @@ device the mod reads that log back. Its settings file not read last, a pinned se
 missing, or a binaural rendering other than the full one becomes a warning that is
 logged and spoken; a settings file elsewhere is named in the log with what it sets.
 
+The library writes that log from more than one of its threads and does not hold the
+file while one of them writes. When two write at once, a line loses its start, a piece
+of a line stands alone, two lines run into one, or a line is lost. On the development
+machine, at a device's first opening while the machine was busy, 9 of 150 logs were
+damaged so (round 131), and in one test run the lost line was the one that names the
+loaded ear data. In the ten of those logs that were kept, the settings files were named
+before the library's thread that watches for devices started. So the mod counts the lines
+the library cannot have written as they stand, and reads two lines run into one as two.
+Where an opening with damage does not say which rendering it gives, the mod's log notes
+that the rendering is not confirmed: no warning is spoken for a line the damage may have
+taken (`LibraryLog`).
+
 In that detail the library also lists every sound device of the machine by name in its
 own log, and several of its warnings name one. A headset's name can hold a person's.
 So the mod takes those names out of every word that it carries from the library's log
