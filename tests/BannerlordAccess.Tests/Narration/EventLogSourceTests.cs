@@ -9,8 +9,10 @@ namespace BannerlordAccess.Tests.Narration
     /// Round 96: what the game's event log shows once T, Y or Enter opens it in full
     /// (MPChatVM over the single-player prefab SPChatLog): the "Combat Log" checkbox above
     /// the messages, then the message history (MPChatLineVM.ChatLine), which a sighted
-    /// player reads from the bottom up, so the newest message comes first here.
+    /// player reads from the bottom up, so the newest message comes first here. One test
+    /// hears the checkbox in German, so the class runs with the tests that set the language.
     /// </summary>
+    [Collection(SpokenLanguageCollection.Name)]
     public class EventLogSourceTests : ScreenBuilderTests
     {
         [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.Multiplayer.MPChatLineVM")]
@@ -66,6 +68,23 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Combat Log: off", source.ActivateForResultAt!(0));
             Assert.False(_eventLog.IncludeCombatLog);
+        }
+
+        /// <summary>
+        /// The translation's second family (round 131): in German the checkbox's state is
+        /// German, as on the options screen. Its name is the game's.
+        /// </summary>
+        [Fact]
+        public void InGerman_TheCheckboxSaysItsStateInGerman()
+        {
+            _eventLog.ToggleCombatLogText = "Kampfprotokoll";
+            ListSource source = Source();
+
+            using (SpokenLanguage.German())
+            {
+                Assert.Equal("Kampfprotokoll: aus", source.TextAt(0));
+                Assert.Equal("Kampfprotokoll: ein", source.ActivateForResultAt!(0));
+            }
         }
 
         [Fact]

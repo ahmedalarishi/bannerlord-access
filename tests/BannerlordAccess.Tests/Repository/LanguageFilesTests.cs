@@ -129,6 +129,30 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Empty(strangers);
         }
 
+        /// <summary>
+        /// A family that German has taken on is German whole: the words a row is built from
+        /// (round 129), the words of an option (round 131). A word left out of the file would
+        /// stay English in a German row, and the log would not say so: the engine gives the
+        /// English, which is a whole line.
+        /// </summary>
+        [Theory]
+        [InlineData("RowWords")]
+        [InlineData("OptionWords")]
+        public void EveryWordOfAFamilyThatGermanTookOn_IsInTheGermanFile(string home)
+        {
+            List<string> family = ModTextCatalog.All()
+                .Where(entry => entry.Where.StartsWith(home + ".", StringComparison.Ordinal))
+                .Select(entry => entry.Text.Id)
+                .ToList();
+            var german = new HashSet<string>(StringsFiles()
+                .Where(file => file.Language == "Deutsch")
+                .SelectMany(file => Entries(file.Strings))
+                .Select(entry => entry.Id));
+
+            Assert.NotEmpty(family);
+            Assert.DoesNotContain(family, id => !german.Contains(id));
+        }
+
         [Fact]
         public void NoLanguage_TranslatesATextTwice()
         {

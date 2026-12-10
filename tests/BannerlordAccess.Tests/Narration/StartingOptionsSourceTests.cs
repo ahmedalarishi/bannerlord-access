@@ -252,8 +252,8 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// The translation's trial (round 129): in German the walk's words and the places of
-        /// the choices are German. What kind of option it is, "selector", is no part of the
-        /// trial, and stays as it is.
+        /// the choices are German. What kind of option it is came with the next family
+        /// (round 131).
         /// </summary>
         [Fact]
         public void InGerman_TheWalkAndTheChoicesSayTheirPlaceInGerman()
@@ -267,8 +267,30 @@ namespace BannerlordAccess.Tests.Narration
 
             using (SpokenLanguage.German())
             {
-                Assert.Equal("Scenario, selector, None, 1 von 3", source.TextAt(4));
+                Assert.Equal("Scenario, Auswahl, None, 1 von 3", source.TextAt(4));
                 Assert.Equal("Unbenannte Auswahl, deaktiviert: Gewinnt zuerst eine Kampagne, 2 von 3", source.AdjustAt!(4, 1));
+            }
+        }
+
+        /// <summary>
+        /// The translation's second family (round 131): in German each option says what kind
+        /// it is in German, and a switch its state, when it is read and when it changes. The
+        /// options' own names and values are the game's.
+        /// </summary>
+        [Fact]
+        public void InGerman_EachOptionSaysItsKind_AndASwitchItsState()
+        {
+            var (host, fastMode, _, _, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
+
+            using (SpokenLanguage.German())
+            {
+                Assert.Equal("Fast Mode, Umschalter, aus", source.TextAt(1));
+                Assert.Equal("Seed, Zahl, 1234", source.TextAt(2));
+                Assert.Equal("Scenario, Auswahl, None, 1 von 3", source.TextAt(4));
+                Assert.Equal("Movement Speed, Schieberegler, 1", source.TextAt(6));
+                Assert.Equal("ein", source.AdjustAt!(1, 1));
+                Assert.True(fastMode.ValueAsBoolean);
             }
         }
 

@@ -13,5 +13,13 @@
     <string id="BannerlordAccess.Row.UnnamedChoice" text="Unbenannte Auswahl" />
     <string id="BannerlordAccess.List.Empty" text="Menü ist leer" />
     <string id="BannerlordAccess.List.NothingFocused" text="Nichts im Fokus" />
+    <string id="BannerlordAccess.Option.Toggle" text="Umschalter" />
+    <string id="BannerlordAccess.Option.Slider" text="Schieberegler" />
+    <string id="BannerlordAccess.Option.Selector" text="Auswahl" />
+    <string id="BannerlordAccess.Option.Button" text="Schaltfläche" />
+    <string id="BannerlordAccess.Option.Number" text="Zahl" />
+    <string id="BannerlordAccess.Option.On" text="ein" />
+    <string id="BannerlordAccess.Option.Off" text="aus" />
+    <string id="BannerlordAccess.Option.Group" text="{GROUP} Gruppe" />
   </strings>
 </base>
