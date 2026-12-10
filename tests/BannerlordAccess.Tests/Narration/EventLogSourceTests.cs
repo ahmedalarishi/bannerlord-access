@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using BannerlordAccess.Narration;
-using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -12,8 +11,9 @@ namespace BannerlordAccess.Tests.Narration
     /// the messages, then the message history (MPChatLineVM.ChatLine), which a sighted
     /// player reads from the bottom up, so the newest message comes first here.
     /// </summary>
-    public class EventLogSourceTests
+    public class EventLogSourceTests : ScreenBuilderTests
     {
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.Multiplayer.MPChatLineVM")]
         private sealed class FakeLine
         {
             public FakeLine(string chatLine)
@@ -24,6 +24,7 @@ namespace BannerlordAccess.Tests.Narration
             public string ChatLine { get; }
         }
 
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.Multiplayer.MPChatVM")]
         private sealed class FakeEventLog
         {
             public bool IsTypingText { get; set; } = true;
@@ -37,10 +38,9 @@ namespace BannerlordAccess.Tests.Narration
             public void ToggleIncludeCombatLog() => IncludeCombatLog = !IncludeCombatLog;
         }
 
-        private readonly LogService _log = new LogService(new FakeLogSink());
         private readonly FakeEventLog _eventLog = new FakeEventLog();
 
-        private ListSource Source() => KnownScreens.CreateEventLogSource(_eventLog, _log)!;
+        private ListSource Source() => KnownScreens.CreateEventLogSource(_eventLog, Log)!;
 
         [Fact]
         public void TheCheckboxComesFirst_ThenTheMessagesNewestFirst()
