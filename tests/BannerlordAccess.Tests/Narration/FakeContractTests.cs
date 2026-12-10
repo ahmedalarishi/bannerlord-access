@@ -35,7 +35,7 @@ namespace BannerlordAccess.Tests.Narration
                 .ToList();
 
             // A moved attribute must not pass as "every fake is fine".
-            Assert.True(fakes.Count >= 142, $"Only {fakes.Count} fakes that stand for a game type were found.");
+            Assert.True(fakes.Count >= 176, $"Only {fakes.Count} fakes that stand for a game type were found.");
 
             Problems.AssertNone(fakes.SelectMany(fake => FakeContract.ProblemsOf(fake, FindGameType)));
         }
