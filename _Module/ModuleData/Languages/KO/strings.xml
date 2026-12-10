@@ -21,5 +21,7 @@
     <string id="BannerlordAccess.Option.On" text="켬" />
     <string id="BannerlordAccess.Option.Off" text="끔" />
     <string id="BannerlordAccess.Option.Group" text="{GROUP} 그룹" />
+    <string id="BannerlordAccess.Tab.Name" text="{TAB} 탭" />
+    <string id="BannerlordAccess.Tab.NotNarrated" text="아직 읽기 미지원" />
   </strings>
 </base>
