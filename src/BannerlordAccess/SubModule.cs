@@ -28,7 +28,7 @@ namespace BannerlordAccess
         internal static OutputCost OutputCost { get; } = new OutputCost();
 
         private FileLogSink? _fileSink;
-        private TolkSpeechProvider? _speechProvider;
+        private ISpeechProvider? _speechProvider;
         private SpeechController? _speechController;
         private ScreenReaderService? _screenReader;
         private NavigationHotkeys? _hotkeys;
@@ -77,6 +77,17 @@ namespace BannerlordAccess
         /// No setting is changed. Read once at load.
         /// </summary>
         internal const string OptionsAtStartVariable = "BANNERLORDACCESS_OPTIONS";
+
+        /// <summary>
+        /// Set to 1 by <c>tools\smoke-start.ps1 -Tour</c> for the game it starts, which then
+        /// continues the latest save (round 131): nothing is spoken, the belt refuses every
+        /// save, and the tour's course opens the screens reached from the map and walks their
+        /// rows into the log. Read once at load; never set by the mod.
+        /// </summary>
+        internal const string TourAtStartVariable = TourCourse.StartVariable;
+
+        /// <summary>The unattended tour's course, while one runs; null in every other start.</summary>
+        private TourCourse? _tour;
 
         private bool _speechInitialized;
         private bool _tickFailureLogged;
@@ -164,7 +175,14 @@ namespace BannerlordAccess
                 registry.Register(typeof(Audio.HearingQuiz).FullName!, Audio.HearingQuiz.CreateDescriptor());
                 registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
 
-                _speechProvider = new TolkSpeechProvider(moduleBinDirectory, Log);
+                // An unattended tour speaks nothing, by the owner's word: its lines go into the log only.
+                bool tourAtStart = Environment.GetEnvironmentVariable(TourAtStartVariable) == "1";
+                if (tourAtStart)
+                {
+                    Log.Info("Unattended tour asked for at start (" + TourAtStartVariable + "): nothing is spoken, and every line goes into the log.");
+                }
+
+                _speechProvider = tourAtStart ? new SilentSpeechProvider() : new TolkSpeechProvider(moduleBinDirectory, Log);
                 _speechController = new SpeechController(_speechProvider, Log, OutputCost);
                 var scheduler = new NarrationScheduler(new SystemClock(), TimeSpan.FromMilliseconds(500));
                 _screenReader = new ScreenReaderService(_speechController, scheduler, Log);
@@ -327,6 +345,21 @@ namespace BannerlordAccess
                 else
                 {
                     Log.Debug("Achievement patches not requested (settings.txt EnableAchievements is off).");
+                }
+
+                // The tour: only with its belt on, which refuses every save while it runs.
+                if (tourAtStart && Hooks.HarmonyPatches.TourSaveBelt.TryApply(harmony, Log))
+                {
+                    _tour = new TourCourse(
+                        TourStops.All,
+                        new Abstractions.Adapters.TourGameAdapter(Log, () => Hooks.HarmonyPatches.TourSaveBelt.Refusals),
+                        Coordinator,
+                        new SystemClock(),
+                        Log);
+                }
+                else if (tourAtStart)
+                {
+                    Log.Error(TourCourse.StoppedLine + " without its belt there is no tour. Nothing is opened.");
                 }
                 // Screens that close without ReleaseMovie (Options) leave a dead context;
                 // the pop event triggers a purge + restore announcement one tick later,
@@ -615,6 +648,7 @@ namespace BannerlordAccess
                 _modOptions?.Tick();
                 FinishOptionsCheck();
                 Hooks.KeyPressTiming.Finish(keysStarted, "on " + (ScreenManager.TopScreen?.GetType().Name ?? "no screen"), Log);
+                TickTour();
             }
             catch (Exception exception)
             {
@@ -623,6 +657,28 @@ namespace BannerlordAccess
                     _tickFailureLogged = true; // Log once; a per-frame failure would flood the file.
                     Log.Error("Navigation tick failed (further identical failures suppressed).", exception);
                 }
+            }
+        }
+
+        /// <summary>
+        /// One frame of the unattended tour, when the check start asked for one (round 131).
+        /// A failure of its course ends the tour at once: it is named, and nothing more is done.
+        /// </summary>
+        private void TickTour()
+        {
+            if (_tour == null || _tour.IsOver)
+            {
+                return;
+            }
+
+            try
+            {
+                _tour.Tick();
+            }
+            catch (Exception exception)
+            {
+                _tour = null;
+                Log.Error(TourCourse.StoppedLine + " its course failed. Nothing more is done; the check start closes the game through its window.", exception);
             }
         }
 
