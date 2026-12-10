@@ -7,7 +7,11 @@ Started 2026-12-10. State: open.
 Given in the assistant's words, as always.
 
 1. Offered three next tasks after round 131, they asked which of them can run on their own and so go to subagents, and which one the assistant should take on directly as the main task.
+2. Asked how to split them, they chose: the wiring for the assistant, on its own branch; the game's full stop in Japanese and Chinese for one subagent, and the words of a tab with the signs for another.
 
 ## Progress
 
 - The record opens.
+- Two subagents work in scratch clones with no remote, each on a branch of its own. One takes the game's full stop, "。", wherever the mod takes a period off a game's text. The other takes the words of a tab in all 12 languages, with the period after a group's name and the colon before a reason from the language file. Neither deploys, starts the game or pushes.
+- Each was told which files the others change, so that no two workers change one file. The documents are left to the assistant.
+- The wiring, step 7 of the plan, is the assistant's, on the branch refactor/wiring: one clock, one way to log once, one place that builds everything, one way in for the Harmony patches, the misplaced types moved. Its commits say where it stands.
