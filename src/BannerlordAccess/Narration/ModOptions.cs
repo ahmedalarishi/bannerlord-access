@@ -1,92 +1,10 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Audio;
+using BannerlordAccess.Services;
 
-namespace BannerlordAccess.Services
+namespace BannerlordAccess.Narration
 {
-    /// <summary>One thing an option can be set to: what the settings file holds, and the words spoken for it.</summary>
-    internal sealed class ModOptionChoice
-    {
-        public ModOptionChoice(string value, string words)
-        {
-            Value = value;
-            Words = words;
-        }
-
-        public string Value { get; }
-
-        public string Words { get; }
-    }
-
-    /// <summary>
-    /// One option of the mod: a thing a player can switch or choose. Everything that
-    /// handles options goes by this: the options screen builds its rows from it, the
-    /// settings store reads and checks stored values by it.
-    /// </summary>
-    internal sealed class ModOption
-    {
-        public ModOption(
-            string key, string section, string label, string explanation,
-            IReadOnlyList<ModOptionChoice> choices, string defaultValue,
-            bool isSwitch = false, string? takesEffect = null, bool previewsSound = false)
-        {
-            Key = key;
-            Section = section;
-            Label = label;
-            Explanation = explanation;
-            Choices = choices;
-            DefaultValue = defaultValue;
-            IsSwitch = isSwitch;
-            TakesEffect = takesEffect;
-            PreviewsSound = previewsSound;
-        }
-
-        /// <summary>The key in the settings file.</summary>
-        public string Key { get; }
-
-        /// <summary>The heading it stands under on the options screen.</summary>
-        public string Section { get; }
-
-        public string Label { get; }
-
-        /// <summary>What it does, in a sentence or two: read on demand.</summary>
-        public string Explanation { get; }
-
-        public IReadOnlyList<ModOptionChoice> Choices { get; }
-
-        public string DefaultValue { get; }
-
-        /// <summary>On or off: the settings file's "true" and "false".</summary>
-        public bool IsSwitch { get; }
-
-        /// <summary>When a change takes hold, for an option that is read at a start: "in the next scene". Null: at once.</summary>
-        public string? TakesEffect { get; }
-
-        /// <summary>The choices are cue sounds: a change is answered with the sound itself.</summary>
-        public bool PreviewsSound { get; }
-
-        /// <summary>Which choice a stored text is, whatever its case; -1 when it is none of them.</summary>
-        public int IndexOf(string? value)
-        {
-            for (int i = 0; i < Choices.Count; i++)
-            {
-                if (string.Equals(Choices[i].Value, value, StringComparison.OrdinalIgnoreCase))
-                {
-                    return i;
-                }
-            }
-
-            return -1;
-        }
-
-        public string WordsFor(string value)
-        {
-            int index = IndexOf(value);
-            return index < 0 ? value : Choices[index].Words;
-        }
-    }
-
     /// <summary>
     /// The mod's options (round 110, the user's go for an options screen of the mod's
     /// own). The list a player meets on that screen, in its order. A switch is off until
@@ -95,6 +13,10 @@ namespace BannerlordAccess.Services
     ///
     /// Not here on purpose: the Steam achievements switch. It is a decision with a
     /// warning attached, and the setup program asks about it before it is made.
+    ///
+    /// It stands beside the options screen that shows it (round 132): its choices are the
+    /// sound system's own cues and renderings, so it comes after Audio in the folders' order.
+    /// The settings store is handed it, and so stays before Audio.
     /// </summary>
     internal static class ModOptions
     {

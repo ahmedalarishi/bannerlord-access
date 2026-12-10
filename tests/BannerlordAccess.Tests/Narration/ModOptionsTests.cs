@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Audio;
+using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using Xunit;
 
-namespace BannerlordAccess.Tests.Services
+namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
     /// The table of the mod's options (round 110): one entry for each thing a player can

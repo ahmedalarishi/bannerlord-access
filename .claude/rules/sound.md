@@ -15,7 +15,7 @@ Read `docs/SOUND-ENGINE.md` before changing anything here: the decision, the one
 
 - A sound is placed from a read of the game made at the moment it plays. Nothing remembered goes into a sound. What a system keeps between two sounds is an identity or an order, never a place.
 - A system asks the director before it sounds, with its rank: a warning, before what the player asked for, before standing guidance. A hold on the stage ends by itself. The rules are written at the top of `Audio/SoundDirector.cs`.
-- A number the player's ear may change is a named constant at the top of its class, and a candidate for the options screen (`Services/ModOptions.cs`).
+- A number the player's ear may change is a named constant at the top of its class, and a candidate for the options screen (`Narration/ModOptions.cs`).
 - Volume alone never means anything. One code for each thing a sound says; the numbers are in `Audio/CueCoding.cs`.
 - Nothing is loaded and nothing sounds until the player switches a cue on. Speech stays complete without sound.
 

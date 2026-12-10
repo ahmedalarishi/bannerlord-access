@@ -1,6 +1,7 @@
 using System.Linq;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Audio;
+using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;

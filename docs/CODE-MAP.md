@@ -95,7 +95,7 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 
 ### Options and settings
 
-- A behavior the player can switch: one entry in the table `Services/ModOptions.cs`. The options screen shows it, `Services/SettingsStore.cs` hands it out and tells of a change, and `SubModule.OnSettingChanged` is where a piece of the mod takes a new value while the game runs. The achievements switch is not in the table: it belongs to the setup program and lives in `Services/ModSettings.cs` alone.
+- A behavior the player can switch: one entry in the table `Narration/ModOptions.cs`. The options screen shows it, `Services/SettingsStore.cs` hands it out and tells of a change, and `SubModule.OnSettingChanged` is where a piece of the mod takes a new value while the game runs. The achievements switch is not in the table: it belongs to the setup program and lives in `Services/ModSettings.cs` alone.
 - The options screen on Ctrl plus F11 says or does something wrong: its rows and lines are `Narration/ModOptionsScreen.cs`, its keys `Input/ModOptionsHotkeys.cs`. The keyboard and the pause are the modal host seam: `Hooks/GameModalHost.cs` in the game, `FakeModalHost` in the tests.
 
 ### Tools, releases, updates

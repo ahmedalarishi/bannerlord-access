@@ -8,7 +8,9 @@ refactor rounds 71 to 76; this one looks at what has grown since.
 What became of it: round 113 measured what this review had left unverified, and corrected
 it in places. The corrections, and the plan that followed, are in `docs/PLAN-2026-12.md`.
 Since that round `CLAUDE.md` holds the instructions only, and the record this review
-describes is kept whole under `docs/history/0001-0112`. The text below is as it was written.
+describes is kept whole under `docs/history/0001-0112`. The text below is as it was written,
+but for one thing: a file that has moved since stands by its old name, without backticks.
+Round 132 moved the types that stood in the wrong folders, as step 7 of the plan asked.
 
 ## The short version
 
@@ -131,7 +133,7 @@ the front page, the build guide.
 ### Layers
 
 - The folders suggest layers; the references do not follow them. Five files cause all
-  the cycles: `Services/ModOptions` (uses Audio), `Services/ScreenReaderService` (uses
+  the cycles: Services/ModOptions (uses Audio), `Services/ScreenReaderService` (uses
   Narration for the scheduler), `Abstractions/IScreenReaderService` and
   `NearbyInteractable` (use Services for one enum), `Audio/HearingQuiz` (uses
   Narration), `Audio/SoundRendering` (uses the Adapters namespace for one enum).

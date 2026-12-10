@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
+using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using HarmonyLib;
 using TaleWorlds.MountAndBlade;

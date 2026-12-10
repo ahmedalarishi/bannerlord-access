@@ -37,7 +37,7 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 
 ## Options screen candidates
 
-Each is one entry in `Services/ModOptions.cs` and one consumer.
+Each is one entry in `Narration/ModOptions.cs` and one consumer.
 
 - The path beacon's own volume; how wide "on course" is.
 - The sweep's pace, its pause before what is behind, how many things it plays.
