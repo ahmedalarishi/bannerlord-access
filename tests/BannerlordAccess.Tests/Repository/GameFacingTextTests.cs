@@ -19,9 +19,11 @@ namespace BannerlordAccess.Tests.Repository
     {
         /// <summary>
         /// 47 when round 115 began counting; 45 since round 129, when the two sentences of
-        /// the player's fall moved into a builder. When a sentence moves out, lower it here.
+        /// the player's fall moved into a builder; 42 since round 131, when the count learned
+        /// that a log call which checks the log for null first is a log call: three of the 45
+        /// were log lines. When a sentence moves out, lower it here.
         /// </summary>
-        private const int SentencesLeft = 45;
+        private const int SentencesLeft = 42;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
@@ -68,6 +70,8 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("                Log.Info(\"Services wired and Harmony patches applied.\");")]
         [InlineData("                _log.Warn($\"Type {name} has no property or field\");")]
         [InlineData("            log.WarnOnce(\"Timing a key press failed: \" + text);")]
+        [InlineData("            _log?.Error($\"Tour: the game asked to {what}; the belt refused it.\");")]
+        [InlineData("                    Log?.Info(\"Clearing a stuck portrait time lock.\");")]
         [InlineData("            // \"A sentence in a comment\" is no text of the program.")]
         [InlineData("            /// <summary>Says \"Orders open\" when the panel opens.</summary>")]
         [InlineData("            throw new InvalidOperationException(\"The library could not open a device\");")]

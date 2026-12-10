@@ -8,7 +8,8 @@ namespace BannerlordAccess.Tests.Repository
     /// <summary>
     /// The texts in a piece of code that read like a sentence (round 115): a string, plain or
     /// with holes for values, that begins with a capital letter and has two words
-    /// at least, with a space between them: a dotted name of a type is none. Log calls,
+    /// at least, with a space between them: a dotted name of a type is none. Log calls, also
+    /// those that check the log for null first,
     /// exceptions and comments are left out: they are not what a player hears. A count of a
     /// pattern, not a proof: the rest of a log call that goes on to the next line is counted too.
     /// </summary>
@@ -20,7 +21,7 @@ namespace BannerlordAccess.Tests.Repository
 
         private static readonly string[] NotSpoken =
         {
-            "Log.", "_log.", "log.", "LogOnce(", "WarnOnce(", "throw new", "nameof(", "Exception(",
+            "Log.", "_log.", "log.", "Log?.", "log?.", "LogOnce(", "WarnOnce(", "throw new", "nameof(", "Exception(",
         };
 
         public static IReadOnlyList<string> SentencesIn(string code)
