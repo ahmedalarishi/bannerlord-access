@@ -50,8 +50,8 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// The item popup's "Trade Rumors" in one line: each of the game's rumor texts a
-        /// sentence of its own, without a period at its end, in the order given. A blank one
-        /// is left out; null when none is left.
+        /// sentence of its own, without a full stop at its end, the game's own in Japanese too
+        /// (round 132), in the order given. A blank one is left out; null when none is left.
         /// </summary>
         public static string? Rumors(IEnumerable<string?> texts)
         {
@@ -60,7 +60,7 @@ namespace BannerlordAccess.Services
             {
                 if (!string.IsNullOrWhiteSpace(text))
                 {
-                    lines.Add(text!.TrimEnd('.', ' '));
+                    lines.Add(SentenceMarks.TrimFullStops(text!, ' '));
                 }
             }
 

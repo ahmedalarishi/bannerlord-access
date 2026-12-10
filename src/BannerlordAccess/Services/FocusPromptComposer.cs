@@ -160,7 +160,10 @@ namespace BannerlordAccess.Services
                     RegexOptions.IgnoreCase);
         }
 
-        /// <summary>Game text as speech: markup and keys spoken by the sanitizer, counts as "N of M", no trailing period.</summary>
+        /// <summary>
+        /// Game text as speech: markup and keys spoken by the sanitizer, counts as "N of M", no
+        /// full stop at the end, the game's own in Japanese and Chinese too (round 132).
+        /// </summary>
         private static string? Clean(string? text)
         {
             if (string.IsNullOrWhiteSpace(text))
@@ -168,7 +171,7 @@ namespace BannerlordAccess.Services
                 return null;
             }
 
-            string spoken = SpokenCount.Speak(TextSanitizer.Sanitize(text)).Trim().TrimEnd('.', ',', ' ');
+            string spoken = SentenceMarks.TrimFullStops(SpokenCount.Speak(TextSanitizer.Sanitize(text)).Trim(), ',', ' ');
             return spoken.Length == 0 ? null : spoken;
         }
     }

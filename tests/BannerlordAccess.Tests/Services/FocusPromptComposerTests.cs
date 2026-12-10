@@ -1,5 +1,6 @@
 using BannerlordAccess.Services;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Services
 {
@@ -73,6 +74,17 @@ namespace BannerlordAccess.Tests.Services
                 FocusPromptComposer.Compose("Horse", null, "Riding Skill Not Adequate To Mount", InteractKey, null));
             Assert.Equal("Bodkin Arrows, Quiver is empty",
                 FocusPromptComposer.Compose("Bodkin Arrows", null, "Quiver is empty.", InteractKey, null));
+        }
+
+        /// <summary>
+        /// Round 132: the game's Japanese ends the reason in its own full stop, which goes as a
+        /// period does.
+        /// </summary>
+        [Fact]
+        public void AReasonInJapanese_LosesTheGamesOwnFullStop()
+        {
+            Assert.Equal(BodkinArrows + ", " + QuiverIsEmpty,
+                FocusPromptComposer.Compose(BodkinArrows, null, QuiverIsEmpty + FullStop, InteractKey, null));
         }
 
         [Fact]

@@ -47,7 +47,7 @@ namespace BannerlordAccess.Services
             var parts = new List<string>();
             foreach (IncidentHintLine child in line.Children)
             {
-                string text = Line(child, depth + 1).TrimEnd('.', ' ');
+                string text = SentenceMarks.TrimFullStops(Line(child, depth + 1), ' ');
                 if (text.Length > 0)
                 {
                     parts.Add(text);

@@ -60,7 +60,7 @@ namespace BannerlordAccess.Services
             var parts = new List<string> { Glance(terrain.Value.Name.Trim(), x, y, partyX, partyY, speedPerHour) };
             if (onParty && !string.IsNullOrWhiteSpace(partySpeed))
             {
-                parts.Add(partySpeed!.Trim().TrimEnd('.'));
+                parts.Add(SentenceMarks.TrimFullStops(partySpeed!.Trim()));
             }
             else if (terrain.Value.SlowsTravelByPercent is int percent && percent > 0)
             {

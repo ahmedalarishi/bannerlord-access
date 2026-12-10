@@ -1,5 +1,6 @@
 using BannerlordAccess.Services;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Services
 {
@@ -30,6 +31,20 @@ namespace BannerlordAccess.Tests.Services
                 Line("• Gain 1 Mercy"));
 
             Assert.Equal("Lose 100 denars. Gain 1 Mercy", IncidentHintWords.Describe(root));
+        }
+
+        /// <summary>
+        /// Round 132: the game's Chinese ends an outcome in its own full stop, which goes as a
+        /// period does before the next outcome.
+        /// </summary>
+        [Fact]
+        public void AnOutcomeInChinese_LosesTheGamesOwnFullStop()
+        {
+            IncidentHintLine root = Line(null, null,
+                Line("• " + WorkshopGainsRevenue + FullStop),
+                Line("• " + LoseHitPoints));
+
+            Assert.Equal(WorkshopGainsRevenue + ". " + LoseHitPoints, IncidentHintWords.Describe(root));
         }
 
         [Fact]

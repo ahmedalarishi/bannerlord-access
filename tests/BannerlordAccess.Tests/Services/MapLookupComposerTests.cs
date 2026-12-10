@@ -1,6 +1,7 @@
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Services
 {
@@ -66,6 +67,21 @@ namespace BannerlordAccess.Tests.Services
                 MapLookupComposer.ComposeDetails(
                     new MapTerrain("Forest", 30), 0.5f, 0f, 0f, 0f, 10f, Poros,
                     partySpeed: "Party Speed. Base: 4.6. Forest: -1.38. Total: 3.2"));
+        }
+
+        /// <summary>
+        /// Round 132: the party's speed loses a full stop at its end, the game's own in Japanese
+        /// and Chinese too, before the nearest settlement follows. The game's tooltip ends in its
+        /// total, with no mark (read from the game's code, v1.5.7); one is put after it here to
+        /// hold the rule.
+        /// </summary>
+        [Fact]
+        public void OnThePartyItsSpeedInChinese_LosesTheGamesOwnFullStop()
+        {
+            Assert.Equal(
+                "Forest, your party is here. " + Speed + ": 3.2. Nearest settlement: Poros, northeast, about 2 hours away.",
+                MapLookupComposer.ComposeDetails(
+                    new MapTerrain("Forest", 30), 0.5f, 0f, 0f, 0f, 10f, Poros, partySpeed: Speed + ": 3.2" + FullStop));
         }
 
         [Fact]

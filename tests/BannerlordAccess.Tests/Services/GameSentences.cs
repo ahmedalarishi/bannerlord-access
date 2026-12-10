@@ -126,5 +126,23 @@ namespace BannerlordAccess.Tests.Services
             + "\u914D\u65B9\u96BE\u5EA6\u4F4E\u4E8E\u953B\u9020\u6280\u80FD\u65F6\uFF0C\u81F3\u5C11\u80FD\u4EA7\u51FA\u5408\u683C\u7684\u7269\u54C1\uFF1B"
             + "\u914D\u65B9\u96BE\u5EA6\u9AD8\u4E8E\u953B\u9020\u6280\u80FD\u65F6\uFF0C\u5219\u4F1A\u6D88\u8017\u66F4\u591A\u4F53\u529B\uFF0C"
             + "\u5E76\u53EF\u80FD\u4EA7\u51FA\u8D28\u91CF\u4E0D\u4F73\u7684\u7269\u54C1";
+
+        /// <summary>"Bodkin Arrows", in Japanese.</summary>
+        public const string BodkinArrows = "\u30DC\u30C9\u30AD\u30F3\u306E\u77E2";
+
+        /// <summary>"Quiver is empty", the game's reason why F does nothing, in Japanese; the game ends it in a full stop.</summary>
+        public const string QuiverIsEmpty = "\u77E2\u7B52\u304C\u7A7A\u3067\u3059";
+
+        /// <summary>"Workshop gains 10% of its revenue", an outcome of a map incident, in simplified Chinese; the game ends it in a full stop.</summary>
+        public const string WorkshopGainsRevenue = "\u5DE5\u574A\u83B7\u5F97" + "10%" + "\u7684\u7A0E\u6536";
+
+        /// <summary>"Lose 5 hit points", an outcome of a map incident, in simplified Chinese; the game writes no mark after it.</summary>
+        public const string LoseHitPoints = "\u635F\u5931" + "5" + "\u751F\u547D\u503C";
+
+        /// <summary>"Can sell at Sargot for: 120", a trade rumor, in Japanese; the game ends it in a full stop.</summary>
+        public const string CanSellAtSargot = "\u30B5\u30FC\u30B4\u30C3\u30C8\u306B\u3066" + "120" + "\u3067\u58F2\u5374\u53EF\u80FD";
+
+        /// <summary>"Can buy at Sargot for: 80", a trade rumor, in Japanese; the game writes no mark after it.</summary>
+        public const string CanBuyAtSargot = "\u30B5\u30FC\u30B4\u30C3\u30C8\u306B\u3066" + "80" + "\u3067\u8CFC\u5165\u53EF\u80FD";
     }
 }

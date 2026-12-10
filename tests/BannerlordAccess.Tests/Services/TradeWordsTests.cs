@@ -1,5 +1,6 @@
 using BannerlordAccess.Services;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Services
 {
@@ -57,6 +58,18 @@ namespace BannerlordAccess.Tests.Services
                 "Trade rumors: Can sell at Sargot for: 120",
                 TradeWords.Rumors(new[] { "Can sell at Sargot for: 120. ", " ", null }));
             Assert.Null(TradeWords.Rumors(new string?[0]));
+        }
+
+        /// <summary>
+        /// Round 132: the game's Japanese ends a rumor to sell in its own full stop, which goes as
+        /// a period does before the next rumor; a rumor to buy has none.
+        /// </summary>
+        [Fact]
+        public void ARumorInJapanese_LosesTheGamesOwnFullStop()
+        {
+            Assert.Equal(
+                "Trade rumors: " + CanSellAtSargot + ". " + CanBuyAtSargot,
+                TradeWords.Rumors(new[] { CanSellAtSargot + FullStop, CanBuyAtSargot }));
         }
     }
 }
