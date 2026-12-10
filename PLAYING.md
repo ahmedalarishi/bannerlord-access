@@ -510,7 +510,7 @@ Some missions take only part of your party. Attacking a hideout, for instance, l
 
 - Right or Space adds one of the focused troop, Left removes one, and every change re-reads the row and the crew total. Hold Shift for five at a time, or Ctrl for the whole stack, the game's own modifiers.
 - Wounded troops cannot come, and a stack that cannot be changed (you yourself, for one) reads as locked.
-- The first row, "Clear Selection", empties the crew so you can build it from scratch.
+- The first row, "Clear Selection", takes out every troop that can be changed, so you can build the crew from scratch. A locked stack, such as you yourself, stays.
 - Ctrl plus Period opens the focused troop's encyclopedia page.
 - Enter confirms; the game only accepts it while the crew is within the limits, and the opening announcement carries its reason when it is not ("You must select at least 5 troops"). If room is left, a yes-or-no dialog asks whether to proceed anyway. Escape cancels.
 
@@ -911,6 +911,9 @@ In a town with a tournament running, the arena menu's "Join the tournament" open
 the tournament lobby. It announces the tournament and reads as a list: the prize,
 the current round, the fighters of each team ("Team 1: Polmarc, you"), the bet row,
 and the action buttons (join, watch, skip, leave).
+
+A fighter's score follows the name, as the screen shows it. Before a match the screen
+shows a dash there, so the row ends in ", score -" until the match starts.
 
 On the bet row, Left and Right set your wager in steps of ten, and Space places it;
 the row reads the odds and your possible winnings. Betting on yourself pays out if

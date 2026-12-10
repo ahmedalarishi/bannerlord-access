@@ -113,7 +113,7 @@ Built in round 131, the same way as the trial: through the same seam, with the s
 
 - The home: eight texts in `src/BannerlordAccess/Narration/OptionWords.cs`. What kind of option a row is, whether a switch is on, and the group that a group's first row opens.
 - Who takes them from there: the game's options screen, the campaign start screen, and the checkboxes of the event log, of the clan screen's panels and of the smithy. Before, 15 lines in 5 files wrote them by hand. The guard of one home now holds both families, each declared with the forms its words take.
-- The German, and where each word came from. The game's own German was not read for these words. Each word is plain German, by the rules above. Where a German screen reader names the same control, its word was read from the German catalog of NVDA 2026.3.
+- The German, and where each word came from. Each word is plain German, by the rules above. Where a German screen reader names the same control, its word was read from the German catalog of NVDA 2026.3.
   - "toggle": "Umschalter", NVDA's word for a toggle button. NVDA says "Schalter" for a button, so a switch gets the word that tells the two apart.
   - "slider": "Schieberegler", the common word. NVDA shortens it to "Schieber".
   - "selector": "Auswahl", plain German. The trial gives the same word to "Unnamed choice", "Unbenannte Auswahl".
@@ -121,6 +121,10 @@ Built in round 131, the same way as the trial: through the same seam, with the s
   - "number": "Zahl", plain German.
   - "on" and "off": "ein" and "aus", as a switch is marked. NVDA's own are longer: "eingeschaltet" and "ausgeschaltet".
   - "{GROUP} group": "{GROUP} Gruppe". The group's name first, as in the mod's English and as NVDA says a grouping.
+- The game's own German, read afterwards in round 131 from its files, v1.5.7. Of the eight English words, the game has its own German for two, and none for "On", "Slider", "Selector", "Button", "Number" or "Group".
+  - "Off" is "Aus", on a multiplayer option. It agrees with the mod's "aus".
+  - "Toggle" is "Umschalten", a verb on a key's hint. The mod's word names a kind of control, so it stays the noun "Umschalter".
+  - Beside them, the game's "Enabled" is "Eingeschaltet", and its "Disabled" is "Deaktiviert".
 - Tests that hear options in German: every kind on the options screen and its group, a switch read and changed, the whole way to the speech, the campaign start screen, the event log's checkbox, and English again after it. A broken German line gives the English word, with one line in the log. A missing one gives the English word too, without a log line: the game's engine gives the English then, which is a whole line. So a guard holds that the German file has every word of each family it took on.
 - Not in this family. The mod's own options screen words its switches "on" and "off" in its own table, beside names of its own in English. The options screen's tab line: "tab", "Not narrated yet". The campaign start screen's other words: "Unnamed option", "Not available right now.", "Space picks a random seed.".
 

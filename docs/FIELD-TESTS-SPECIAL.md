@@ -13,7 +13,7 @@ The second part of `docs/FIELD-TESTS.md`: the items that wait for something a si
 - **X14.** A kingdom: army management, never heard yet. Expect the first row "Strength: ..., Total Cost: ... / ...", with your influence after the slash; a party in the army read by its leader's name, such as "Aldric, 64 men"; a party that cannot join to say why. While you lead an army: "Cohesion: N, +10, costs N influence", and Space raises it by 10. With only your party in a new army, the keys end "You need more than 1 party to create an army". Your own party reads unavailable, with no reason. In a siege, the army's parties read without a cost or "in the army". [116, 117, 118]
 - **X3.** A second party, or a free party slot: the "Change leader" and "Create New Party" popups saying "Done." or "Canceled." Log: "closed after Confirmed" or "closed after Canceled" says which key closed the popup. [91]
 - **X4.** A companion who leads a party: Space on that party changes that party's leader. [88]
-- **X5.** A hideout assault: the Manage Troops popup. The crew count, Right, Left and Space on a stack, the locked row, Clear Selection, and Enter, with the reason when it is refused. [86]
+- **X5.** A hideout assault: the Manage Troops popup. The crew count, Right, Left and Space on a stack, the locked row, Clear Selection, which keeps the locked row, and Enter, with the reason when it is refused. [86, 131]
 - **X6.** A Trade perk that colours prices: the words "cheap here", "sells at a profit" and their like on trade rows. [86]
 - **X7.** A barter: Shift with Left and Right moves gold by a hundred. [66]
 - **X15.** A village being raided or looted: its settlement panel's first row says the state beside the name, as in "Ulbas (Looted)". [117]

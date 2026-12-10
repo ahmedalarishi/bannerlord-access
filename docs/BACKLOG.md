@@ -96,6 +96,7 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 - Lists that change while they are open, spoken as they change. [2026-07-15]
 - Selectors for a captain and for a party's behavior on screens that show them, as an old note has it. Check first what game version 1.5.7 still shows. [39]
 - A hand-written table of names for hair and beard styles, which the game does not name. [38]
+- The contract test holds the members a screen reads to the game, but not the private methods it calls by name. A renamed private method, such as the order of battle's ExecuteSelection, is caught only by the tests that use it. Holding those too changes the contract for every fake. [131]
 
 ## Screen readers and languages
 
