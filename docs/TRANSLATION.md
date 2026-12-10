@@ -148,7 +148,7 @@ Built in round 131, at the owner's request: both families in every other languag
   - Words that sound close: Spanish "deshabilitado" and "desactivado"; Korean "선택기" and "선택지".
   - A group's name comes first, as NVDA says a grouping and as the German does, where French, Italian, Spanish, Portuguese, Polish and Russian put the noun first.
 - What NVDA does with the mod's own signs, read from its files, 2026.3, never heard. In Japanese, at NVDA's default level, "some", a period that ends a sentence is spoken "ピリオド", a colon "コロン" and "。" "マル": so the period after a group's name and the colon before a reason would be spoken, and the comma between a row's parts would not. In Chinese and Korean none of these is spoken at that level. Round 132 took both out of the Japanese file: below, under the signs.
-- The game's Japanese and Chinese end a sentence in "。". Counted in the game's files, v1.5.7: of 21297 Japanese texts, 8015 end in "。" and 3 in "."; the two Chinese are alike. A search found 16 places where the mod takes a period off the end of a text before it goes on, as off a reason before a row's place. None takes off a "。".
+- The game's Japanese and Chinese end a sentence in "。". Counted in the game's files, v1.5.7: of the 21290 Japanese texts in the game's own six modules, 8015 end in "。" and 3 in "."; the two Chinese are alike. In round 131 a search found 16 places where the mod took a period off the end of a text before it went on, as off a reason before a row's place, and none took off a "。". Round 132 mended them: below, under the game's own marks.
 
 ## The third family: the words of a tab
 
@@ -168,6 +168,15 @@ Built in round 132, in all 12 languages at once, the same way as the two before 
 - A guard holds every Japanese text of the mod's to the signs NVDA's Japanese says aloud at that level. Its list was read from NVDA's symbol file, merged with the English one as NVDA merges them.
 - Every other language keeps the period and its colon: NVDA says neither there at its default level.
 - Still spoken in Japanese: the period the mod's code puts between two sentences, as between a tab's name and "Not narrated yet". It is no text of a language file. `docs/BACKLOG.md` has it.
+
+## The game's own marks
+
+- Built in round 132. The game's Japanese and Chinese end a sentence in "。", and write the exclamation mark, the question mark and the colon wide: "！", "？" and "：". The rule that knows them has one home, `src/BannerlordAccess/Services/SentenceMarks.cs`: "。" is a full stop like the period, and each wide mark is what its plain one is.
+- Counted in the game's files, v1.5.7, in its own six modules: of 21290 Japanese texts, 8015 end in "。", 328 in "！", 564 in "？" and 78 in "："; the two Chinese are alike. No text ends in a wide period or a wide semicolon, so those are no marks here. Korean writes the plain marks.
+- Every place that takes a period off a game's text before it goes on, or asks whether a text ends a sentence, asks that rule now: a row's reason before its place, sentences joined, the screens and the sentence builders, the journal and the smithy. An incident's choice of outcomes keeps the game's wide colon and adds no second one. What English players hear is unchanged.
+- Left as they are, on purpose: the place that takes off a period the mod itself put after its own English, and the join of a label and its value, which turns the wide colon into the plain one.
+- A subagent did the work in a scratch copy, tests first: 71 new tests, each seen failing first, and 35 breaks on purpose, all caught again once the work was on `main`. Its counts were made again from the game's files and agree.
+- Not heard yet: how NVDA says the mod's plain period and colon after Japanese or Chinese text. What the work found on the way is in `docs/BACKLOG.md`.
 
 ## The check against the game's engine
 
