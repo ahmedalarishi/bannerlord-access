@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base type="string">
+  <tags>
+    <tag language="Русский" />
+  </tags>
+  <strings>
+    <string id="BannerlordAccess.Row.Position" text="{POSITION} из {TOTAL}" />
+    <string id="BannerlordAccess.Row.Disabled" text="недоступно" />
+    <string id="BannerlordAccess.Row.DisabledBecause" text="недоступно: {REASON}" />
+    <string id="BannerlordAccess.Row.Heading" text="заголовок" />
+    <string id="BannerlordAccess.Row.Submenu" text="подменю" />
+    <string id="BannerlordAccess.Row.Selected" text="выделено" />
+    <string id="BannerlordAccess.Row.UnnamedChoice" text="Безымянный вариант" />
+    <string id="BannerlordAccess.List.Empty" text="Меню пусто" />
+    <string id="BannerlordAccess.List.NothingFocused" text="Нет фокуса" />
+    <string id="BannerlordAccess.Option.Toggle" text="переключатель" />
+    <string id="BannerlordAccess.Option.Slider" text="ползунок" />
+    <string id="BannerlordAccess.Option.Selector" text="выбор" />
+    <string id="BannerlordAccess.Option.Button" text="кнопка" />
+    <string id="BannerlordAccess.Option.Number" text="число" />
+    <string id="BannerlordAccess.Option.On" text="включено" />
+    <string id="BannerlordAccess.Option.Off" text="выключено" />
+    <string id="BannerlordAccess.Option.Group" text="{GROUP} группа" />
+  </strings>
+</base>
