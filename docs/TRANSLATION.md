@@ -127,7 +127,7 @@ Built in round 131, the same way as the trial: through the same seam, with the s
   - "Toggle" is "Umschalten", a verb. In English it names a set of battle orders, `str_order_set_name.Toggle`. The mod's word names a kind of control, so it stays the noun "Umschalter".
   - Beside them, the game's "Enabled" is "Eingeschaltet", and its "Disabled" is "Deaktiviert".
 - Tests that hear options in German: every kind on the options screen and its group, a switch read and changed, the whole way to the speech, the campaign start screen, the event log's checkbox, and English again after it. A broken German line gives the English word, with one line in the log. A missing one gives the English word too, without a log line: the game's engine gives the English then, which is a whole line. So a guard holds that the German file has every word of each family it took on.
-- Not in this family. The mod's own options screen words its switches "on" and "off" in its own table, beside names of its own in English. The options screen's tab line: "tab", "Not narrated yet". The campaign start screen's other words: "Unnamed option", "Not available right now.", "Space picks a random seed.".
+- Not in this family. The mod's own options screen words its switches "on" and "off" in its own table, beside names of its own in English. The campaign start screen's other words: "Unnamed option", "Not available right now.", "Space picks a random seed.".
 
 ## The other languages
 
@@ -147,8 +147,27 @@ Built in round 131, at the owner's request: both families in every other languag
   - Long words: Italian "cursore d'avanzamento", French "potentiomètre", Spanish "control deslizante", Japanese "トグルボタン", Korean "초점이 맞춰진 객체 없음".
   - Words that sound close: Spanish "deshabilitado" and "desactivado"; Korean "선택기" and "선택지".
   - A group's name comes first, as NVDA says a grouping and as the German does, where French, Italian, Spanish, Portuguese, Polish and Russian put the noun first.
-- What NVDA does with the mod's own signs, read from its files, 2026.3, never heard. In Japanese, at NVDA's default level, "some", a period that ends a sentence is spoken "ピリオド", a colon "コロン" and "。" "マル": so the period after a group's name and the colon before a reason would be spoken, and the comma between a row's parts would not. In Chinese and Korean none of these is spoken at that level.
+- What NVDA does with the mod's own signs, read from its files, 2026.3, never heard. In Japanese, at NVDA's default level, "some", a period that ends a sentence is spoken "ピリオド", a colon "コロン" and "。" "マル": so the period after a group's name and the colon before a reason would be spoken, and the comma between a row's parts would not. In Chinese and Korean none of these is spoken at that level. Round 132 took both out of the Japanese file: below, under the signs.
 - The game's Japanese and Chinese end a sentence in "。". Counted in the game's files, v1.5.7: of 21297 Japanese texts, 8015 end in "。" and 3 in "."; the two Chinese are alike. A search found 16 places where the mod takes a period off the end of a text before it goes on, as off a reason before a row's place. None takes off a "。".
+
+## The third family: the words of a tab
+
+Built in round 132, in all 12 languages at once, the same way as the two before it. Not heard in the game yet.
+
+- The home: two texts in `src/BannerlordAccess/Narration/TabWords.cs`. That a tab is one, "{TAB} tab", and that the mod does not read its rows yet, "Not narrated yet".
+- Who takes them from there: the options screen's tab line, the kingdom screen and the smithy. A tab's place, such as "2 of 5", is a row's place from `RowWords`, after the mod's own comma, so the game's name for the tab comes first in every language. The appearance screen takes its tabs' places from there too.
+- The word for a tab is the game's own in all 12 languages: the question the appearance screen asks before it resets a tab names one. Read from the game's files, v1.5.7.
+- "Not narrated yet" is a plain phrase in each language; several take NVDA's word for unavailable, or for reading aloud. Each language's commit says where its words came from.
+- What a native speaker should look at first: where the game's word for a tab is not NVDA's, in Italian, Portuguese and both Chinese; the name before the word "tab", as with a group, which is unusual in the Romance languages, Polish and Russian; and every "Not narrated yet".
+- A subagent did the work in a scratch copy, tests first: 35 new tests, each seen failing first, and 37 breaks on purpose, all caught. The check against the game's engine below takes every text in every language.
+
+## The signs
+
+- The sign between a group's name and its first row now stands in the language file, with the words: "{GROUP} group. {ROW}". The code added the period before. In English nothing changed.
+- In Japanese, the period after a group's name and the colon before a reason are now "、". NVDA's Japanese keeps "、" silent where a word follows, and says the period "ピリオド" and the colon "コロン" at its default level. Read from NVDA's files, version 2026.3: never heard.
+- A guard holds every Japanese text of the mod's to the signs NVDA's Japanese says aloud at that level. Its list was read from NVDA's symbol file, merged with the English one as NVDA merges them.
+- Every other language keeps the period and its colon: NVDA says neither there at its default level.
+- Still spoken in Japanese: the period the mod's code puts between two sentences, as between a tab's name and "Not narrated yet". It is no text of a language file. `docs/BACKLOG.md` has it.
 
 ## The check against the game's engine
 
