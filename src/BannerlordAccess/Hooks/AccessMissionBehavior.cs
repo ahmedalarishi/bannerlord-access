@@ -94,7 +94,6 @@ namespace BannerlordAccess.Hooks
         private readonly SeatedMoveNotice _seatedMoveNotice = new SeatedMoveNotice();
         private readonly WeaponModeNotice _weaponMode = new WeaponModeNotice();
         private NearbyInteractableRing? _ring;
-        private Func<bool, NearbyInteractable?>? _choiceProvider;
         private IFocusable? _handoffFocusable;
         private string? _interactExplanation;
 
@@ -138,6 +137,7 @@ namespace BannerlordAccess.Hooks
             _screenReader = screenReader;
             _log = log;
             _once = new LogOnce(log);
+            Steering = new RiderSteering(log);
             _narrationContextActive = narrationContextActive;
             _attackTiming = logAttackTiming ? new AttackTimingTracker() : null;
             _describeAttacker = DescribeAttacker;
@@ -148,6 +148,19 @@ namespace BannerlordAccess.Hooks
         }
 
         private readonly ArrowTurn _arrowTurn;
+
+        /// <summary>The path key's turn of a ridden horse in this scene; the combat patch holds it on every frame.</summary>
+        internal RiderSteering Steering { get; }
+
+        /// <summary>Set as the scene ends: from then on this behavior hands nothing to the game's patches.</summary>
+        private bool _removed;
+
+        /// <summary>
+        /// The order panel described live, for the catalog's order overlay (Ctrl plus O):
+        /// none before this scene's order events are subscribed, and none after its end
+        /// (round 111). The catalog asks the game's scene for this behavior (round 132).
+        /// </summary>
+        internal string? DescribeOrderPanel() => _orderEventsSubscribed ? _orderPanel.Describe(Mission) : null;
 
         /// <summary>The battle order panel in words (round 111): the cards, the sets, open and closed, an order's own line.</summary>
         private readonly OrderPanelNarrator _orderPanel;
@@ -647,7 +660,7 @@ namespace BannerlordAccess.Hooks
                 _log,
                 ApplyFacing,
                 paths,
-                steerMount: RiderSteering.Begin,
+                steerMount: Steering.Begin,
                 measureWay: new PathWidthNote(paths, WalkingBodyRadius, _log).Write);
             if (Mission != null && !_itemEventsSubscribed)
             {
@@ -663,7 +676,6 @@ namespace BannerlordAccess.Hooks
                 // leaked static handler would outlive the mission.
                 _orderEventsSubscribed = true;
                 OrderItemVM.OnExecuteOrder += HandleOrderExecuted;
-                KnownScreens.DescribeOrderPanel = () => _orderPanel.Describe(Mission);
             }
 
             if (lateInitialization)
@@ -821,6 +833,7 @@ namespace BannerlordAccess.Hooks
 
         public override void OnRemoveBehavior()
         {
+            _removed = true;
             if (_itemEventsSubscribed && Mission != null)
             {
                 _itemEventsSubscribed = false;
@@ -832,7 +845,6 @@ namespace BannerlordAccess.Hooks
             {
                 _orderEventsSubscribed = false;
                 OrderItemVM.OnExecuteOrder -= HandleOrderExecuted;
-                KnownScreens.DescribeOrderPanel = null;
             }
 
             if (_subscribedOrderController != null)
@@ -841,13 +853,7 @@ namespace BannerlordAccess.Hooks
                 _subscribedOrderController = null;
             }
 
-            if (_choiceProvider != null
-                && ReferenceEquals(HarmonyPatches.InteractionFocusPatches.ChoiceProvider, _choiceProvider))
-            {
-                HarmonyPatches.InteractionFocusPatches.ChoiceProvider = null;
-            }
-
-            RiderSteering.Reset();
+            Steering.Reset();
             _beacon?.Silence();
             _sweep?.Stop();
             LogCourseCost();
@@ -1861,8 +1867,6 @@ namespace BannerlordAccess.Hooks
             }
 
             _ring = new NearbyInteractableRing(GatherNearbyInteractables, ReadPlayerState);
-            _choiceProvider = TakeChoiceForInteractKey;
-            HarmonyPatches.InteractionFocusPatches.ChoiceProvider = _choiceProvider;
         }
 
         private IReadOnlyList<NearbyInteractable> GatherNearbyInteractables()
@@ -1904,11 +1908,12 @@ namespace BannerlordAccess.Hooks
         /// its explanation for this press. Seated, only a person or the seat itself is
         /// handed over (the game talks from a chair, or stands the player up); any other
         /// choice stays standing and the press is the game's own stand-up (rounds 89
-        /// and 95).
+        /// and 95). The prefix finds this behavior through the game's scene (round 132);
+        /// once the scene is over, there is no choice.
         /// </summary>
-        private NearbyInteractable? TakeChoiceForInteractKey(bool seated)
+        internal NearbyInteractable? TakeChoiceForInteractKey(bool seated)
         {
-            if (_ring == null)
+            if (_ring == null || _removed)
             {
                 return null;
             }
@@ -2150,7 +2155,7 @@ namespace BannerlordAccess.Hooks
             // The horse faces where the path leads: the view is put there too (round 108).
             // In first person the game carries the view along with a turning horse, so the
             // view the path key had put on the path has left it by now.
-            if (RiderSteering.TakeViewDirection(out float towardX, out float towardY))
+            if (Steering.TakeViewDirection(out float towardX, out float towardY))
             {
                 Agent? rider = Agent.Main;
                 if (rider != null)
@@ -2163,7 +2168,7 @@ namespace BannerlordAccess.Hooks
                 ApplyFacing(towardX, towardY, 0f);
             }
 
-            string? say = RiderSteering.TakeSpeech();
+            string? say = Steering.TakeSpeech();
             if (say != null)
             {
                 _screenReader.Announce(say, AnnouncementPriority.Normal);

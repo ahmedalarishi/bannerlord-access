@@ -34,14 +34,6 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     [HarmonyPatch(typeof(MissionMainAgentInteractionComponent), nameof(MissionMainAgentInteractionComponent.FocusStateCheckTick))]
     internal static class InteractionFocusPatches
     {
-        /// <summary>
-        /// Set by the mission behavior: the live ring choice for this F press, or null.
-        /// The argument says the player is seated where talking works: only a person or
-        /// the seat itself is handed over then.
-        /// </summary>
-        internal static Func<bool, NearbyInteractable?>? ChoiceProvider;
-
-
         /// <summary>The game's own rule: F from this seat talks to a focused person instead of standing up.</summary>
         internal static bool SeatAllowsTalking(Agent player)
         {
@@ -52,8 +44,15 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         {
             try
             {
-                Func<bool, NearbyInteractable?>? provider = ChoiceProvider;
-                if (provider == null || !TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F))
+                if (!TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F))
+                {
+                    return;
+                }
+
+                // The mod's behavior in this scene has the choice: the ring, chosen with the
+                // brackets. Asked of the game's scene, so a scene that is over has none.
+                AccessMissionBehavior? scene = Mission.Current?.GetMissionBehavior<AccessMissionBehavior>();
+                if (scene == null)
                 {
                     return;
                 }
@@ -70,7 +69,9 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                     return; // F is the game's own stand-up from this point
                 }
 
-                NearbyInteractable? choice = provider(seated);
+                // The argument says the player is seated where talking works: only a
+                // person or the seat itself is handed over then.
+                NearbyInteractable? choice = scene.TakeChoiceForInteractKey(seated);
                 if (choice?.Focusable is IFocusable focusable)
                 {
                     __instance.SetCurrentFocusedObject(focusable, choice.Machine as IFocusable, -1, isInteractable: true);

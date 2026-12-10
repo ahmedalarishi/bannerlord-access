@@ -19,9 +19,11 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Registers every screen family, each from its own partial file. The settings
         /// file decides the few behaviors a player can switch (round 94: the board game's
-        /// move wording).
+        /// move wording). In a scene, the order overlay reads the order panel through
+        /// <paramref name="describeOrderPanel"/>, which asks the game's scene for the mod's
+        /// behavior in it; without one it reads the panel's sets alone.
         /// </summary>
-        internal static void RegisterAll(ScreenDescriptorRegistry registry, ModSettings settings)
+        internal static void RegisterAll(ScreenDescriptorRegistry registry, ModSettings settings, System.Func<string?>? describeOrderPanel = null)
         {
             RegisterMenus(registry);
             RegisterCharacterCreation(registry);
@@ -34,7 +36,7 @@ namespace BannerlordAccess.Narration
             RegisterEncyclopedia(registry);
             RegisterCharacterSheet(registry);
             RegisterParty(registry);
-            RegisterMissions(registry, settings);
+            RegisterMissions(registry, settings, describeOrderPanel);
             RegisterCampaign(registry);
             RegisterKingdom(registry);
             RegisterSmithy(registry);

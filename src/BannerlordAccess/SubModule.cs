@@ -167,7 +167,7 @@ namespace BannerlordAccess
                 }
 
                 var registry = new ScreenDescriptorRegistry();
-                KnownScreens.RegisterAll(registry, settings);
+                KnownScreens.RegisterAll(registry, settings, DescribeOrderPanel);
                 // The mod's own screens: no game view model behind them, so they are no part
                 // of the catalog that is checked against the game's assemblies.
                 registry.Register(typeof(Audio.HearingQuiz).FullName!, Audio.HearingQuiz.CreateDescriptor());
@@ -411,6 +411,13 @@ namespace BannerlordAccess
                 Log.Error("Speech initialization failed.", exception);
             }
         }
+
+        /// <summary>
+        /// The order panel as the mod's behavior in the running scene reads it, for the
+        /// order overlay; null outside a scene (round 132: asked of the game's scene).
+        /// </summary>
+        private static string? DescribeOrderPanel()
+            => Mission.Current?.GetMissionBehavior<Hooks.AccessMissionBehavior>()?.DescribeOrderPanel();
 
         /// <summary>
         /// Which build this is (round 115): a report from the game is held against the build

@@ -39,15 +39,16 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
 
                 // Menus, dialogs, and conversations own the keyboard while a narration
                 // context is up; combat keys stay quiet there, and a horse's turn ends.
+                RiderSteering? steering = Mission.Current?.GetMissionBehavior<AccessMissionBehavior>()?.Steering;
                 if (SubModule.Coordinator?.HasFocusedNavigation == true)
                 {
-                    RiderSteering.Reset();
+                    steering?.Reset();
                     return;
                 }
 
                 // The path key's turn of a ridden horse (round 107): held here, after the
                 // game has built the rider's input for this frame.
-                RiderSteering.Apply(agent);
+                steering?.Apply(agent);
 
                 Agent.MovementControlFlag flags = Agent.MovementControlFlag.None;
                 if (TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.J)

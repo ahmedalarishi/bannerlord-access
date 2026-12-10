@@ -125,12 +125,13 @@ namespace BannerlordAccess.Narration
         /// announce through the order system's own static events (see the mission
         /// behavior), not through this composer.
         /// </summary>
-        private static string? ComposeOrderSets(object viewModel, Services.LogService log)
+        private static string? ComposeOrderSets(object viewModel, Services.LogService log, System.Func<string?>? describeOrderPanel)
         {
             // In a mission the order panel's own reader answers: the formation cards read
             // live, then the sets with their real keys (round 111). Without it (no
             // mission behavior of the mod's, or a failed read) the sets alone are read.
-            string? live = ReflectionAccess.Guard<string?>(log, "order panel overview", null, () => DescribeOrderPanel?.Invoke());
+            // The reader is handed over at registration (round 132).
+            string? live = ReflectionAccess.Guard<string?>(log, "order panel overview", null, () => describeOrderPanel?.Invoke());
             if (!string.IsNullOrWhiteSpace(live))
             {
                 return live;
@@ -274,13 +275,6 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The screen name of the battle order panel's overlay.</summary>
         public const string OrdersOverlayName = "Orders";
-
-        /// <summary>
-        /// The order panel described live: its formation cards and its sets. Set by the
-        /// mod's mission behavior while a mission runs, null otherwise. The overlay's
-        /// composer asks it, so that Ctrl plus O reads what the game-facing reader sees.
-        /// </summary>
-        public static System.Func<string?>? DescribeOrderPanel { get; set; }
 
         /// <summary>Companion name of the mission name-marker host (quest markers in scenes).</summary>
         public const string NameMarkerCompanion = "NameMarker";
@@ -770,7 +764,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Mission surfaces: battle deployment, the tournament lobby, board games, the scoreboard, battle orders, and name markers.</summary>
-        private static void RegisterMissions(ScreenDescriptorRegistry registry, ModSettings settings)
+        private static void RegisterMissions(ScreenDescriptorRegistry registry, ModSettings settings, System.Func<string?>? describeOrderPanel)
         {
             // The mission name markers (movie 'NameMarker': the Alt-hold labels over
             // people, doors, workshops and alleys, quest icons included — decompile-
@@ -911,7 +905,7 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor(OrdersOverlayName)
                 {
                     IsOverlay = true,
-                    OverlayComposer = ComposeOrderSets,
+                    OverlayComposer = (viewModel, log) => ComposeOrderSets(viewModel, log, describeOrderPanel),
                     // The order "Transfer" opens a popup inside this same movie: a slider for
                     // how many troops go, and the formations to send them to. Its flag is on
                     // the troop controller, a child view model, whose changes are routed here.
