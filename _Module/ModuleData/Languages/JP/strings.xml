@@ -21,5 +21,7 @@
     <string id="BannerlordAccess.Option.On" text="オン" />
     <string id="BannerlordAccess.Option.Off" text="オフ" />
     <string id="BannerlordAccess.Option.Group" text="{GROUP} グループ" />
+    <string id="BannerlordAccess.Tab.Name" text="{TAB} タブ" />
+    <string id="BannerlordAccess.Tab.NotNarrated" text="読み上げ未対応" />
   </strings>
 </base>
