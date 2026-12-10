@@ -4,27 +4,27 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 132 is done. Its record is `docs/history/0113-0199/round-0132-the-next-tasks-weighed.md`.
-- Two subagents took two tasks, and both are on `main` and pushed. The words of a tab are in all 12 languages, with the period after a group's name. The game's own full stop, "。", is taken off a game's text wherever the mod takes off a period.
-- The wiring, step 7 of the plan, is built on its own branch, refactor/wiring, pushed as a backup. One place builds the mod's parts; one clock; one way to write a line once; one way in for the patches; the folders in one order. A guard holds each.
-- The branch is merged into `main` only after the owner's check in the game. Until then this page, the round's record and the wiring's documents stand on the branch only.
-- The tests came first: 4136 pass on the branch, 3992 on `main`. Each new rule was broken on purpose in a scratch clone, and every break was caught: 24 for the wiring, 35 for the full stop, and 37 for the words of a tab, run by its subagent.
+- Round 133 is done. Its record is `docs/history/0113-0199/round-0133-the-campaign-options-screen.md`.
+- The owner went through every point of the wiring's check in the game, and the wiring is on `main` and pushed: one place builds the mod's parts; one clock; one way to write a line once; one way in for the patches; the folders in one order.
+- The campaign options can be changed now, from the map's pause menu and at the last stage of character creation. Each row says its kind and value. Left and Right change it through the game's own setters, and the options a change moves are named or counted after it. Space switches a toggle or presses a button; Period reads the description.
+- The tests came first: 4147 pass. Each new rule was broken on purpose in a scratch clone: 26 breaks, all caught.
+- The owner's log showed two field tests: a door chosen from the list (S15), and the view put on the path after the horse's turn (H5). Both left the list.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
-- In the game's folder that the owner tests with: the branch's build, made from e199322, which holds all of `main` as well. The commits after it change documents only. It passed two check starts. Its log's second line names it.
+- In the game's folder that the owner tests with: the build of round 133, made from cbb0e02. The commits after it change documents only. It passed a check start. Its log's second line names it.
 - The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
 - The tour of round 131 waits for a save that names the new Harmony. Its first full run, on the owner's word at that time.
-- Not verified in the game yet: anything built in rounds 131 and 132.
+- Not verified in the game yet: the campaign options of round 133, the words of a tab and the game's full stop of round 132, and the tour of round 131.
 
 ## What can be tested now
 
 The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, with its second part, `docs/FIELD-TESTS-SPECIAL.md`. First in line:
 
-1. The branch's build, wherever you play: the short check in the round's record, under "What awaits the owner". It decides the merge.
-2. With the game in another of its languages: the row words and the words of an option (X21 to X23), the words of a tab (X24), and in Japanese or Chinese the game's full stop (X25). All in the second part.
-3. In a trade: the filter row (T8), and the last one of an item (T9).
-4. On the map: one tap of PageDown from the closest view (M13).
-5. From Sandbox, the campaign start screen: Period on a group's name, and Escape back to the starts (A4).
-6. In a battle, not at an arena: the order panel on Backspace (F2 to F6), and the first bracket press on a mounted and on a fleeing enemy (F1).
+1. On the map, the campaign options from the pause menu (P28). In a new campaign, the last stage of character creation (A12).
+2. In a battle, not at an arena: the order panel on Backspace (F2 to F6), and the first bracket press on a mounted and on a fleeing enemy (F1).
+3. With the game in another of its languages: the row words and the words of an option (X21 to X23), the words of a tab (X24), and in Japanese or Chinese the game's full stop (X25). All in the second part.
+4. In a trade: the filter row (T8), and the last one of an item (T9).
+5. On the map: one tap of PageDown from the closest view (M13).
+6. From Sandbox, the campaign start screen: Period on a group's name, and Escape back to the starts (A4).
 7. Wherever a walk stops: M once on that spot (S24). The manual's way to the logs through the Run dialog (A10).
 8. In a town's smithy, with nothing in hand: W1, W3, W4. With hardwood: W7, then W2, then W5, W6, W8, W10.
 9. At the main menu: A8, A9 and A7. On the options screen: A2, then a walk with the path beacon (S4).
@@ -33,7 +33,7 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, w
 
 ## Next
 
-1. The owner's check of the branch in the game, then the merge into `main` on their word.
+1. The owner's check of the campaign options in the game: P28 and A12.
 2. The tour's first full run, once a save names the Harmony the game loads. Then its findings.
 3. The translation's next family: the short pieces glued to a row, such as ", locked", with the fallbacks "Category", "Unknown" and "Unnamed". `docs/BACKLOG.md` has it.
 4. Step 6 waits for a battle with the order panel (F2 to F6). Step 8 takes the five screens that still call the game's reads directly, family by family.
