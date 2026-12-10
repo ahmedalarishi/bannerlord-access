@@ -29,6 +29,9 @@ namespace BannerlordAccess
         /// <summary>What the log and the speech cost (round 121): both report to it, and the key press timing asks it.</summary>
         private readonly OutputCost _outputCost = new OutputCost();
 
+        /// <summary>The one clock (round 132): everything that waits or counts time is handed it.</summary>
+        private readonly IClock _clock = new SystemClock();
+
         /// <summary>The timing of the mod's work in a frame a key went down (round 115): one for the whole game, handed to each scene.</summary>
         private Hooks.KeyPressTiming? _keyPressTiming;
 
@@ -188,7 +191,7 @@ namespace BannerlordAccess
 
                 _speechProvider = tourAtStart ? new SilentSpeechProvider() : new TolkSpeechProvider(moduleBinDirectory, _log);
                 _speechController = new SpeechController(_speechProvider, _log, _outputCost);
-                var scheduler = new NarrationScheduler(new SystemClock(), TimeSpan.FromMilliseconds(500));
+                var scheduler = new NarrationScheduler(_clock, TimeSpan.FromMilliseconds(500));
                 _screenReader = new ScreenReaderService(_speechController, scheduler, _log);
                 // The encyclopedia's search box: the movie patch shows the helper where it
                 // lies, and a search session gives it the keyboard.
@@ -248,12 +251,12 @@ namespace BannerlordAccess
                 // more than one of the mod's sound systems has something to say. What the
                 // player asks for (a sweep, the sound check's two ticks) goes before
                 // standing guidance (the path beacon).
-                var soundDirector = new Audio.SoundDirector(new SystemClock());
+                var soundDirector = new Audio.SoundDirector(_clock);
                 _soundCheck = new Audio.SoundCheck(
                     soundDevice,
                     _screenReader,
                     _log,
-                    new SystemClock(),
+                    _clock,
                     director: soundDirector);
                 _soundCheckHotkeys = new SoundCheckHotkeys(input, _soundCheck.OnKey);
 
@@ -269,7 +272,7 @@ namespace BannerlordAccess
                     soundDevice,
                     _screenReader,
                     _log,
-                    new SystemClock(),
+                    _clock,
                     () => location.IsAtMainMenu,
                     soundCheck.EnsureOpen,
                     quiz => _coordinator?.OnMovieLoaded("HearingQuiz", quiz, () => true, () => quiz.IsOpen),
@@ -284,7 +287,7 @@ namespace BannerlordAccess
                     cueSounds,
                     _screenReader,
                     _log,
-                    new SystemClock(),
+                    _clock,
                     soundCheck.EnsureOpen,
                     store.IsOn(ModOptions.PathBeacon),
                     on => store.Set(ModOptions.PathBeacon, on ? "true" : "false"),
@@ -301,7 +304,7 @@ namespace BannerlordAccess
                     cueSounds,
                     _screenReader,
                     _log,
-                    new SystemClock(),
+                    _clock,
                     soundCheck.EnsureOpen,
                     soundDirector);
                 foreach (KeyValuePair<ModOption, Audio.SweepKind> sound in ModOptions.SweepSounds)
@@ -365,7 +368,7 @@ namespace BannerlordAccess
                         TourStops.All,
                         new Abstractions.Adapters.TourGameAdapter(_log, () => belt.Refusals),
                         _coordinator,
-                        new SystemClock(),
+                        _clock,
                         _log);
                 }
                 else if (tourAtStart)
@@ -495,7 +498,7 @@ namespace BannerlordAccess
                 SettingsStore? settings = _settings;
                 _firstPersonStart.BeginScene();
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
-                    _screenReader, _log, _coordinator, _keyPressTiming,
+                    _screenReader, _log, _coordinator, _keyPressTiming, _clock,
                     settings != null && settings.IsOn(ModOptions.AttackTimingLog),
                     _pathBeacon,
                     _firstPersonStart,
@@ -764,12 +767,12 @@ namespace BannerlordAccess
                 + (ScreenManager.FocusedLayer?.Name ?? "nothing") + "'; the mod's screen "
                 + (_modOptions?.HasKeyboard == true ? "has the keys" : "does NOT have the keys") + "; the engine is "
                 + (MBCommon.IsPaused ? "paused" : "not paused") + ".");
-            _optionsCheckCloseAt = open ? DateTime.UtcNow.AddSeconds(2) : DateTime.MinValue;
+            _optionsCheckCloseAt = open ? _clock.UtcNow.AddSeconds(2) : DateTime.MinValue;
         }
 
         private void FinishOptionsCheck()
         {
-            if (_optionsCheckCloseAt == DateTime.MinValue || DateTime.UtcNow < _optionsCheckCloseAt)
+            if (_optionsCheckCloseAt == DateTime.MinValue || _clock.UtcNow < _optionsCheckCloseAt)
             {
                 return;
             }

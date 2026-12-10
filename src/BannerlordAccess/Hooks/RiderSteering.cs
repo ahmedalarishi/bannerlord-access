@@ -1,4 +1,5 @@
 using System;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -29,11 +30,13 @@ namespace BannerlordAccess.Hooks
 
         private readonly MountSteering _session = new MountSteering();
         private readonly LogService _log;
+        private readonly IClock _clock;
         private string? _say;
 
-        public RiderSteering(LogService log)
+        public RiderSteering(LogService log, IClock clock)
         {
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         }
 
         /// <summary>Asks for the ridden horse to be turned toward a direction on the ground. False when the player is on foot.</summary>
@@ -46,7 +49,7 @@ namespace BannerlordAccess.Hooks
                 return false;
             }
 
-            _session.Begin(towardX, towardY, DateTime.UtcNow);
+            _session.Begin(towardX, towardY, _clock.UtcNow);
             _log.Debug($"Turning the horse toward ({towardX:F2}, {towardY:F2}).");
             return _session.Active;
         }
@@ -62,7 +65,7 @@ namespace BannerlordAccess.Hooks
             Agent? mount = rider.MountAgent;
             Vec2 heading = mount != null ? mount.GetMovementDirection() : Vec2.Zero;
             bool riderSteers = (rider.MovementFlags & TurnFlags) != Agent.MovementControlFlag.None;
-            MountSteering.Steer steer = _session.Tick(mount != null, riderSteers, heading.x, heading.y, DateTime.UtcNow, out string? say);
+            MountSteering.Steer steer = _session.Tick(mount != null, riderSteers, heading.x, heading.y, _clock.UtcNow, out string? say);
             if (say != null)
             {
                 _say = say;

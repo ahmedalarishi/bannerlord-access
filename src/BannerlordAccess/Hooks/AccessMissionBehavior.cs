@@ -66,6 +66,7 @@ namespace BannerlordAccess.Hooks
         private readonly Func<bool> _narrationContextActive;
         private readonly NarrationCoordinator? _coordinator;
         private readonly KeyPressTiming _keyPressTiming;
+        private readonly IClock _clock;
 
         private MissionNavigator? _navigator;
         private float _arrivalTimer;
@@ -109,7 +110,7 @@ namespace BannerlordAccess.Hooks
         private readonly PathBeacon? _beacon;
         private readonly Func<BeaconPoint?> _readBeaconCourse;
         private readonly CostMeter _courseCost = new CostMeter();
-        private DateTime _courseCostLoggedAt = DateTime.UtcNow;
+        private DateTime _courseCostLoggedAt;
         private static readonly TimeSpan CourseCostLogEvery = TimeSpan.FromMinutes(1);
 
         // The sweep (round 111): one for the whole game, handed to each mission.
@@ -120,6 +121,7 @@ namespace BannerlordAccess.Hooks
 
         /// <param name="coordinator">The narration of the game's screens: while one of them has the keys, the scene's keys rest.</param>
         /// <param name="keyPressTiming">The timing of the mod's work in a frame a key went down; one for the whole game.</param>
+        /// <param name="clock">The mod's one clock.</param>
         /// <param name="logAttackTiming">True writes a line into the log for each attack of an enemy near the player (settings.txt, LogAttackTiming).</param>
         /// <param name="beacon">The path beacon, or none.</param>
         /// <param name="firstPersonStart">The session's rule for starting in first person; it was told that this scene begins.</param>
@@ -127,13 +129,15 @@ namespace BannerlordAccess.Hooks
         /// <param name="arrowTurn">How far and how fast Left and Right turn the player: the options' two rows, read at every press.</param>
         /// <param name="sweep">The sweep of what is around the player, or none.</param>
         internal AccessMissionBehavior(
-            IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming,
+            IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming, IClock clock,
             bool logAttackTiming = false,
             PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
             ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null)
         {
             _coordinator = coordinator;
             _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            _courseCostLoggedAt = clock.UtcNow;
             _sweep = sweep;
             _readEverythingAround = () => ReadSweepScene(null);
             _readEnemiesAround = () => ReadSweepScene(NavTargetCategories.Hostile);
@@ -144,7 +148,7 @@ namespace BannerlordAccess.Hooks
             _screenReader = screenReader;
             _log = log;
             _once = new LogOnce(log);
-            Steering = new RiderSteering(log);
+            Steering = new RiderSteering(log, clock);
             _narrationContextActive = () => _coordinator?.HasFocusedNavigation == true;
             _attackTiming = logAttackTiming ? new AttackTimingTracker() : null;
             _describeAttacker = DescribeAttacker;
@@ -314,7 +318,7 @@ namespace BannerlordAccess.Hooks
             NavPlayerState player = pose.Value;
             beacon.Tick(target!, player.X, player.Y, player.Z, player.HeadingX, player.HeadingY, _readBeaconCourse);
 
-            if (DateTime.UtcNow - _courseCostLoggedAt >= CourseCostLogEvery)
+            if (_clock.UtcNow - _courseCostLoggedAt >= CourseCostLogEvery)
             {
                 LogCourseCost();
             }
@@ -416,7 +420,7 @@ namespace BannerlordAccess.Hooks
         /// <summary>What the beacon's reads of the course cost since the last line: the numbers the plan asks for.</summary>
         private void LogCourseCost()
         {
-            _courseCostLoggedAt = DateTime.UtcNow;
+            _courseCostLoggedAt = _clock.UtcNow;
             string? summary = _courseCost.TakeSummary("Path beacon course reads in the last minute or less");
             if (summary != null)
             {
@@ -2112,7 +2116,7 @@ namespace BannerlordAccess.Hooks
 
         private bool WasAnnouncedRecently(IFocusable focusable)
         {
-            DateTime now = DateTime.UtcNow;
+            DateTime now = _clock.UtcNow;
             return (ReferenceEquals(_recentFocusA, focusable) && (now - _recentFocusAAt) < FocusRepeatWindow)
                 || (ReferenceEquals(_recentFocusB, focusable) && (now - _recentFocusBAt) < FocusRepeatWindow);
         }
@@ -2123,7 +2127,7 @@ namespace BannerlordAccess.Hooks
             _recentFocusB = _recentFocusA;
             _recentFocusBAt = _recentFocusAAt;
             _recentFocusA = focusable;
-            _recentFocusAAt = DateTime.UtcNow;
+            _recentFocusAAt = _clock.UtcNow;
         }
 
         private static NavPlayerState? ReadPlayerState()

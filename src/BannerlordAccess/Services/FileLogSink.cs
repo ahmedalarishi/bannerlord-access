@@ -141,6 +141,8 @@ namespace BannerlordAccess.Services
         /// <summary>A line as the file holds it. Every line is made here, so none goes into the file with a folder of the user's own in it.</summary>
         private string Line(LogLevel level, string message)
         {
+            // The local time of day, not the mod's clock: a stamp for a person who reads the
+            // log beside their own clock.
             return $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} [{level,-7}] {_privateFolders.Shorten(message)}";
         }
 
