@@ -12,17 +12,15 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 
 - **A2.** On the options screen, under Sound, set "Sound rendering" to the mod's own head model. Restart the game and press F11. Expect: "binaural with the mod's own head model". Log: a "Sound rendering:" line at startup names it. [111]
 - **A3.** The hearing quiz again, with the tick or the knock chosen in its Sound row. Optional. [106]
-- **A4.** On the campaign start screen's advanced options, Right on the Type row. Expect "King, disabled: Become the ruler of a kingdom in another playthrough to unlock this start, 2 of 7", the same for Vassal and Mercenary, then "Trader, 5 of 7". Up and Down again: the row reads the game's own choice. Also Period on an option and on a group's name, and Escape back a stage. [88, 129]
+- **A4.** On the campaign start screen's advanced options, Period on a group's name, such as Modifiers. Expect the game's summary of what that group changes now. Then Escape: back to choosing a start. [88, 129]
 - **A7.** A new campaign, at the appearance stage of character creation. Expect Body to start with "Gender". Change it to female: Hair then has no "Beard style". [117]
 - **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
 - **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
 - **A10.** To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs`, typed after Windows plus R, open the log's folder. [126]
-- **A11.** Sandbox, the advanced start, change one option, Enter. On the culture stage press Escape. Expect "Campaign start" with its keys again, and the arrows on the two starts. Escape once more: "Main menu". Log: "slotted beneath a higher-priority surface: 'Main menu'". [129]
 
 ## The campaign map
 
-- **M6.** Shift plus G on open sea. Expect: "Cannot travel there." [85]
-- **M7.** Hold PageUp until the camera stops: "Closest view." as the key comes up. Then hold PageDown the same way: "Farthest view." Zoomed out, W A S D pans faster. [85]
+- **M13.** At the closest view, one tap of PageDown. Expect the height with one decimal, such as "Camera height 0.2 percent.", and never "0 percent". [130]
 - **M10.** An encounter on the map. Expect its menu to start straight with its description, without the word "Menu". [94]
 
 ## A town or village menu
@@ -30,8 +28,8 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **T3.** A town's settlement panel, Slash from the menu. A person with a quest names it, as in "quest available: Army of Poachers". Space on a number: "No action here." [117]
 - **T4.** A village's settlement panel. Expect its name, then "Militia", then "Hearth" with its number. [117]
 - **T5.** On the panel, Space on a lord's party. Expect its name and lines, then its first action, as in "Derthert's Party. Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". Up reads the lines again; a greyed-out Talk to Party Leader says the game's reason. Leave the popup once by an action, once by Slash and once by Escape. Log: each ends in "Portrait popup closed, open balance 0.", never in "Clearing a stuck portrait time lock". [118]
-- **T6.** Trade, Period on an item with a quality word in its name. Expect the line to begin with the full name, as in "Legendary Leather Scale Armor. Type: Body Armor". [124]
-- **T7.** A town's arena menu, the leaderboard. Expect its name once: "Leaderboard. Up and down browse champions." [129]
+- **T8.** A trade: Left and Right on the Filter row. Expect the game's order, "Everything, Weapons, Shields and ranged, Armors, Mounts, Miscellaneous", and under Armors the helmets, capes and body armor, as the screen shows them. [130]
+- **T9.** A trade: take the last one of an item with Right, or give your last one with Left. Expect its line with "stock 0" or "you have 0". Then Left and Right do nothing, Space says "Nothing focused", and Down reads the row that took its place. The item now stands on the other side. [130]
 
 ## In the smithy
 
@@ -39,15 +37,13 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 
 - **W1.** Switch tabs with the game's own Q and E, also while a window is open. Expect each tab once, as in "Smelt tab, 1 of 3. Select an item to smelt"; under a window, once the window is closed. [122]
 - **W2.** With the materials for the weapon, so that the Forge row is not disabled: Enter on a blade and on a number. Expect "Left and Right change the piece." and "No action here.", and that nothing is forged. [122]
-- **W3.** Left and Right on a size row, such as "Blade size: 100 percent", also held down, and with Shift. Expect the size, then each number that changed with its difference. To tell me: does a held key lag. [122]
-- **W4.** On the Blade row, F1 and then Period. Expect all the weapon's numbers in one line with the materials it takes, then the blade's own. [122]
+- **W3.** Hold Left or Right on a size row, such as "Blade size: 100 percent". To tell me: does a held key lag. [122]
+- **W4.** On the Blade row, Period. Expect the blade's own numbers, as the mouse would show them. [122]
 - **W5.** Forge once with Space on the last row and once with Shift plus Enter. Expect the hammer, then "Weapon Crafted!" with the weapon and what its quality changed. Enter: "Now: One Handed Sword, stamina 78%". Where it was forged from the last row, a second Enter opens the weapon types and forges nothing. [122]
 - **W10.** In the window with the finished weapon: H, Space on the "Name:" row, two letters, then the rest of a name, Enter. Expect an empty field, the game's reason after the first letter, then "Name: " and the new name, with the window still open. Log: "The key that opened the text field typed into it; that is taken out." [122]
 - **W6.** Smelt tab, with charcoal: Space on a weapon, End, Space. Expect "Smelt: Rusty Falchion, you have 2", then "Rusty Falchion smelted, 1 left. Charcoal 8, stamina 60%". After the last one of a kind the row says "No item selected". U locks a weapon, and the game then asks before it smelts it. [122]
-- **W11.** Smelt tab: Period on a weapon with a quality word. Expect the line to begin with the full name, such as "Cracked Fish Harpoon", as its row does. [124]
 - **W7.** Refine tab: Space on "1 Charcoal from 2 Hardwood", then Shift plus Enter. Expect "Refined." with what you have now. [122]
 - **W8.** With an order taken, Space on the order's own row lists them all. Forge the order and hand it over. Expect the client's verdict and the price, then "Now:" with the next work. [122]
-- **W9.** Space on the Smith row, then Space on a companion. Expect "Smith:" with their name, stamina and skill. [122]
 
 ## Walking in a scene
 
@@ -92,8 +88,6 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 ## A fight
 
 - **F1.** A bracket press on an enemy on a horse, and on one that runs away. Expect "mounted" in the first line and "fleeing" in the second. [105]
-- **F14.** At an arena, a practice fight, and a second round after the first. Expect no "You are struck down" when a round starts. Log: "Player agent removed: state Routed, no fall, nothing said." [129]
-- **F15.** At an arena, a practice fight. Expect no line of the panel when a round starts; "Remaining opponent: 29" when another beats one; "Beaten opponent: 1. Remaining opponent: 28" when you do. Ctrl plus O: both counts and "Earned". Tab in a round: the game asks "Practice Fight. Give up the fight?", and Cancel goes back. [129]
 - **F2.** In a battle, Backspace. Expect: "Orders open", a card for each formation (its number, troops by kind, morale, ammunition, captain), then the order groups with their keys. [111]
 - **F3.** Open an order group. Expect marks for what the selected formations are doing, such as "Charge, active". [111]
 - **F4.** Give an order. Expect it in the game's own line, such as "Infantry, Archers: Charge". [111]
@@ -116,7 +110,6 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **P9.** Party screen, Ctrl plus Space on a troop. Expect: the whole stack moves. Log: a "Space pressed: ctrl=" line says whether the game saw the Control key. [86]
 - **P10.** Party screen, Ctrl plus Period on a prisoner. Expect the troop's page, or a spoken reason why not. Log: an "Encyclopedia link" line names the cause when no page opens. [87]
 - **P11.** A troop's encyclopedia page. Expect rows "Upgrades to" and "Upgrades from"; Enter opens them. [87]
-- **P12.** Encyclopedia facts. Expect one colon, as in "Culture: Khuzait". [89]
 - **P13.** An encyclopedia page's bookmark row; a list entry that reads ", bookmarked". [68]
 - **P15.** Character sheet: spend a point, then press R. Expect: the point stays spent, as R is not the game's reset. [116]
 - **P16.** The quest journal, J on the map. Expect no time on a quest whose screen row shows none. [117]
@@ -140,9 +133,8 @@ These need no test of their own. They are looked for whenever a log is read.
 - A folder of the user's own or a sound device named in a line: run `tools/log-privacy.ps1` over each log. [127]
 - A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of ... without sounds: ..." once. [111]
 - "Order executed" spoken twice in a row for one order: the mod's line and the game's would then differ by a letter. [111]
-- A spoken row with a comma right after a full stop, an exclamation mark or a question mark, as in "goods., 1 of 3": the comma should be gone. [129]
 - A "Path beacon:" line right after a bracket press with no tracking line before it. [109]
-- The sound output taking seconds to open ("opened in N ms" in the thousands). It did four times: eleven seconds, three, four and four. The line names what each step took. The fourth time 3689 of 4071 ms were the step that opens the device; that device has also opened in under a second. [110, 119, 124, 126, 129]
+- The sound output taking seconds to open ("opened in N ms" in the thousands). It did five times: eleven seconds, three, four, four and two. The line names what each step took. The fourth time 3689 of 4071 ms were the step that opens the device, which has also opened in under a second; the fifth time 2181 of 2365 ms went into loading the library. [110, 119, 124, 126, 129, 130]
 - A minute of beacon course reads above a millisecond each on a short route, or a single read far above 18 ms. [109]
 - On a horse, a spoken direction and a "Path beacon:" line that disagree by more than a few degrees. [109]
 - A "Way to" line that ends in "none": it names which of the game's answers left no way. Seen three times one to two meters from a fighter at an arena's edge, before the line could say. [129]
