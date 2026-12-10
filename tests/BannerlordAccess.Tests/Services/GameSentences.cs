@@ -159,5 +159,11 @@ namespace BannerlordAccess.Tests.Services
 
         /// <summary>"You don't have all required materials", why the smithy cannot forge, in simplified Chinese; the game ends it in an exclamation mark.</summary>
         public const string MaterialsMissing = "\u4F60\u7F3A\u4E4F\u6240\u9700\u6750\u6599";
+
+        /// <summary>"One of the following happens", over the branches of a map incident's outcome, in simplified Chinese; the game ends it in a colon.</summary>
+        public const string OneOfTheFollowingHappens = "\u53D1\u751F\u4EE5\u4E0B\u60C5\u51B5\u4E4B\u4E00";
+
+        /// <summary>"Nothing happens", an outcome of a map incident, in simplified Chinese.</summary>
+        public const string NothingHappens = "\u65E0\u4E8B\u53D1\u751F";
     }
 }

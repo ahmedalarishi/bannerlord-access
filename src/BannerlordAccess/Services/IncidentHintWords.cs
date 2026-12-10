@@ -65,7 +65,8 @@ namespace BannerlordAccess.Services
                 return joined;
             }
 
-            return head.EndsWith(":", StringComparison.Ordinal) ? $"{head} {joined}" : $"{head}: {joined}";
+            // A head that brings its own colon, the game's wide one too (round 132), gets no other.
+            return SentenceMarks.IsColon(head[head.Length - 1]) ? $"{head} {joined}" : $"{head}: {joined}";
         }
 
         /// <summary>The panel prefixes every text with a bullet ("• "); speech drops it.</summary>

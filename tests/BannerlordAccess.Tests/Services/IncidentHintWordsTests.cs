@@ -74,6 +74,23 @@ namespace BannerlordAccess.Tests.Services
                 IncidentHintWords.Describe(root));
         }
 
+        /// <summary>
+        /// Round 132: a line that ends in the game's wide colon leads its branches as one that ends
+        /// in a colon does, with no second colon after it. The game's Chinese writes the colon wide.
+        /// </summary>
+        [Fact]
+        public void ASelectLineInChinese_KeepsItsOwnColonAndGetsNoOther()
+        {
+            IncidentHintLine root = Line(null, null,
+                Line("• " + OneOfTheFollowingHappens + Colon, null,
+                    Line(null, "70%", Line("• " + NothingHappens)),
+                    Line(null, "30%", Line("• " + LoseHitPoints))));
+
+            Assert.Equal(
+                OneOfTheFollowingHappens + Colon + " 70%: " + NothingHappens + ", 30%: " + LoseHitPoints,
+                IncidentHintWords.Describe(root));
+        }
+
         [Fact]
         public void ALeafWithoutTextAddsNothing()
         {
