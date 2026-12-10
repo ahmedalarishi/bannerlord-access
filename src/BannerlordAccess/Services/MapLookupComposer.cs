@@ -102,8 +102,11 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// The camera's zoom as a height above the map, from the closest view (0) to the
-        /// farthest (100); the ends are named. Without a usable range only the direction
-        /// of the change is spoken.
+        /// farthest (100); the ends are named. Near an end the height has one decimal, and
+        /// between the ends it never reads as an end (round 130, the owner's choice): the
+        /// game's step near the ground is well under one percent, and "0 percent" sounded
+        /// as if nothing had moved. Without a usable range only the direction of the change
+        /// is spoken.
         /// </summary>
         public static string DescribeZoom(float distance, float minDistance, float maxDistance, bool zoomingIn = true)
         {
@@ -124,8 +127,21 @@ namespace BannerlordAccess.Services
                 return "Farthest view.";
             }
 
-            int percent = (int)Math.Round((distance - minDistance) / range * 100.0, MidpointRounding.AwayFromZero);
-            return $"Camera height {percent} percent.";
+            double percent = (distance - minDistance) / range * 100.0;
+            string figure;
+            if (percent < 1.0 || percent > 99.0)
+            {
+                double near = Math.Round(percent, 1, MidpointRounding.AwayFromZero);
+                figure = Math.Min(99.9, Math.Max(0.1, near))
+                    .ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+            }
+            else
+            {
+                figure = ((int)Math.Round(percent, MidpointRounding.AwayFromZero))
+                    .ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            return $"Camera height {figure} percent.";
         }
 
         public static bool IsHere(float x, float y, float partyX, float partyY)

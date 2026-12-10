@@ -108,6 +108,27 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Camera height 5 percent.", MapLookupComposer.DescribeZoom(7.5f, 2.5f, 100f));
         }
 
+        // Round 130, the owner's choice: one step out of the closest view said "Camera height 0
+        // percent", as if nothing had moved. Near an end the height has one decimal, and between
+        // the ends it never reads as an end itself.
+        [Fact]
+        public void NearAnEnd_TheHeightHasOneDecimal()
+        {
+            // A range of 1000 above the closest view, 2.5: one percent is 10.
+            Assert.Equal("Camera height 0.2 percent.", MapLookupComposer.DescribeZoom(4.75f, 2.5f, 1002.5f));
+            Assert.Equal("Camera height 0.5 percent.", MapLookupComposer.DescribeZoom(7.5f, 2.5f, 1002.5f));
+            Assert.Equal("Camera height 99.6 percent.", MapLookupComposer.DescribeZoom(998.5f, 2.5f, 1002.5f));
+            Assert.Equal("Camera height 1 percent.", MapLookupComposer.DescribeZoom(12.5f, 2.5f, 1002.5f));
+            Assert.Equal("Camera height 99 percent.", MapLookupComposer.DescribeZoom(992.5f, 2.5f, 1002.5f));
+        }
+
+        [Fact]
+        public void BetweenTheEnds_TheHeightNeverReadsAsAnEnd()
+        {
+            Assert.Equal("Camera height 0.1 percent.", MapLookupComposer.DescribeZoom(2.8f, 2.5f, 1002.5f));
+            Assert.Equal("Camera height 99.9 percent.", MapLookupComposer.DescribeZoom(1002.2f, 2.5f, 1002.5f));
+        }
+
         [Fact]
         public void ZoomWithoutARangeSaysOnlyTheDirectionOfChange()
         {
