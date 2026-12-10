@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using TaleWorlds.InputSystem;
 
@@ -16,7 +17,7 @@ namespace BannerlordAccess.Hooks
     /// each scene (round 132; static before), so a slow key is compared with the slowest
     /// before it in the same way as ever.
     /// </summary>
-    internal sealed class KeyPressTiming
+    internal sealed class KeyPressTiming : IKeyPressTiming
     {
         private static readonly InputKey[] Keys = Enum.GetValues(typeof(InputKey)).Cast<InputKey>().Distinct().ToArray();
         private readonly KeyPressCost _cost = new KeyPressCost();

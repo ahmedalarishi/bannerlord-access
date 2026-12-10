@@ -1,0 +1,588 @@
+using System;
+using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Input;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+
+namespace BannerlordAccess
+{
+    /// <summary>
+    /// The one place that builds the mod's parts (round 132, step 7 of docs/PLAN-2026-12.md),
+    /// and runs them frame by frame. It needs no game: the start, <see cref="SubModule"/>, makes
+    /// the game's side, each part of it behind a seam, and hands it in; the tests hand in
+    /// fakes. Before, one method of the start, 216 lines long, built everything.
+    /// </summary>
+    internal sealed class ModRoot : IDisposable
+    {
+        /// <summary>
+        /// Set to 1 by <c>tools\smoke-start.ps1 -SoundCheck</c> for the game it starts: the
+        /// sound check then runs by itself once the main menu is near, so a deployed build
+        /// can be checked for "the library loads, the device opens and closes cleanly"
+        /// without a key press. Read once at load; never set by the mod.
+        /// </summary>
+        internal const string SoundCheckAtStartVariable = "BANNERLORDACCESS_SOUNDCHECK";
+
+        /// <summary>
+        /// Set to 1 by <c>tools\smoke-start.ps1 -Quiz</c> for the game it starts: the hearing
+        /// quiz then opens by itself once the main menu is there, plays a sound on the
+        /// right and one on the left, and closes (round 106).
+        /// </summary>
+        internal const string QuizAtStartVariable = "BANNERLORDACCESS_QUIZ";
+
+        /// <summary>
+        /// Set to 1 by <c>tools\smoke-start.ps1 -Options</c> for the game it starts: the
+        /// options screen then opens by itself at the main menu, the log gets who has the
+        /// keyboard before, while it is open and after it has closed two seconds later.
+        /// No setting is changed. Read once at load.
+        /// </summary>
+        internal const string OptionsAtStartVariable = "BANNERLORDACCESS_OPTIONS";
+
+        private readonly LogService _log;
+        private readonly IClock _clock;
+        private readonly IModalHost _modalHost;
+        private readonly IGameScreens _screens;
+        private readonly IKeyPressTiming _keyPressTiming;
+        private readonly IGameActions _game;
+        private readonly SpeechController _speechController;
+        private readonly ScreenReaderService _screenReader;
+        private readonly NavigationHotkeys _hotkeys;
+        private readonly MapStatusHotkeys _mapStatusHotkeys;
+        private readonly MapTravelHotkeys _mapTravelHotkeys;
+        private readonly MapLookupHotkeys _mapLookupHotkeys;
+        private readonly Audio.SoundCheck _soundCheck;
+        private readonly SoundCheckHotkeys _soundCheckHotkeys;
+        private readonly Audio.HearingQuiz _hearingQuiz;
+        private readonly HearingQuizHotkeys _hearingQuizHotkeys;
+        private readonly ModOptionsScreen _modOptions;
+        private readonly ModOptionsHotkeys _modOptionsHotkeys;
+        private readonly bool _soundCheckAtStart;
+        private bool _quizAtStart;
+        private bool _optionsAtStart;
+        private DateTime _optionsCheckCloseAt;
+        private string? _optionsCheckKeyboardBefore;
+
+        /// <summary>The unattended tour's course, while one runs; null in every other start.</summary>
+        private TourCourse? _tour;
+
+        /// <summary>The setting for the fleet key's refusal in scenes: read at load, and kept up by the store.</summary>
+        private bool _speakFleetRefusalInScenes;
+
+        private bool _speechInitialized;
+        private bool _screenPopPending;
+        private bool _mapArrivalPending;
+
+        /// <param name="speech">The machine's speech: the screen reader's library, or silence.</param>
+        /// <param name="loadSettings">Reads the settings file as it is now. It may throw.</param>
+        /// <param name="saveSettings">Writes the settings file. It may throw.</param>
+        /// <param name="makeSoundDevice">Makes the sound device, which opens nothing yet, for the rendering the settings name.</param>
+        /// <param name="readVariable">Reads a variable of the process's environment: the checks a start asks for.</param>
+        /// <param name="runElsewhere">Where the sound device is opened. Left out, on a thread of its own; the tests pass their own.</param>
+        internal ModRoot(
+            LogService log,
+            IClock clock,
+            OutputCost outputCost,
+            ISpeechProvider speech,
+            Func<ModSettings> loadSettings,
+            Action<ModSettings> saveSettings,
+            IInputSource input,
+            IGameLocation location,
+            ICampaignStatusProvider campaignStatus,
+            IMapTravelProvider mapTravel,
+            IMapLookupProvider mapLookup,
+            IStuckLockSentry stuckLockSentry,
+            Func<string, IAudioDevice> makeSoundDevice,
+            IModalHost modalHost,
+            IGameScreens screens,
+            IKeyPressTiming keyPressTiming,
+            IGameActions game,
+            Func<string, string?> readVariable,
+            Action<Action>? runElsewhere = null)
+        {
+            _log = log ?? throw new ArgumentNullException(nameof(log));
+            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
+            _modalHost = modalHost ?? throw new ArgumentNullException(nameof(modalHost));
+            _screens = screens ?? throw new ArgumentNullException(nameof(screens));
+            _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
+            _game = game ?? throw new ArgumentNullException(nameof(game));
+
+            // The settings file first: it decides the behaviors a player can switch.
+            // Two things are read once here and hold until the game closes: the board
+            // game's wording (at registration) and the achievements switch (at
+            // patching). Everything else is read through the store, which the options
+            // screen changes while the game runs (round 110).
+            ModSettings settings;
+            try
+            {
+                settings = loadSettings();
+            }
+            catch (Exception exception)
+            {
+                _log.Error("settings.txt could not be read; the mod starts with its defaults, and the file is left as it is.", exception);
+                settings = new ModSettings();
+            }
+
+            SettingsAtStart = settings;
+            var store = new SettingsStore(loadSettings, saveSettings, _log);
+            Settings = store;
+            _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
+            ArrowTurn.Use(store.Get(ModOptions.ArrowTurnStep), store.Get(ModOptions.ArrowTurnRate));
+            if (store.IsOn(ModOptions.AttackTimingLog))
+            {
+                _log.Info("Attack timing is being logged (LogAttackTiming in settings.txt).");
+            }
+
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry, settings, game.DescribeOrderPanel);
+            // The mod's own screens: no game view model behind them, so they are no part
+            // of the catalog that is checked against the game's assemblies.
+            registry.Register(typeof(Audio.HearingQuiz).FullName!, Audio.HearingQuiz.CreateDescriptor());
+            registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
+
+            _speechController = new SpeechController(speech, _log, outputCost);
+            var scheduler = new NarrationScheduler(_clock, TimeSpan.FromMilliseconds(500));
+            _screenReader = new ScreenReaderService(_speechController, scheduler, _log);
+            var coordinator = new NarrationCoordinator(
+                _screenReader, registry, _log, game.PlayClick,
+                // The encyclopedia's search box: the movie patch shows the game's side where
+                // it lies, and a search session gives it the keyboard.
+                tryFocusSearchField: game.FocusSearchField,
+                releaseSearchField: game.ReleaseSearchField,
+                // Ctrl+Period's link route: the game's own encyclopedia jump
+                // (the very call the menu overlay's Encyclopedia action makes).
+                openEncyclopediaLink: game.OpenEncyclopediaLink,
+                playGameSound: game.PlaySound);
+            Coordinator = coordinator;
+            // The seams the key tables read through: keys, where the player is, and
+            // the portrait-lock sentry, all faked under the offline tests.
+            _hotkeys = new NavigationHotkeys(coordinator, input, _log);
+            _mapStatusHotkeys = new MapStatusHotkeys(campaignStatus, _screenReader, input, location);
+            var travelNavigator = new MapTravelNavigator(_screenReader, mapTravel, _log);
+            _mapTravelHotkeys = new MapTravelHotkeys(
+                travelNavigator,
+                () => coordinator.HasFocusedNavigation,
+                input,
+                location,
+                stuckLockSentry);
+            // Map lookup (rounds 84-86): the panned camera reads the point under it,
+            // Shift+G clicks where it looks, PageUp/PageDown zoom. A showing story
+            // notice owns the map (it waits for Enter), so the lookup yields to it.
+            _mapLookupHotkeys = new MapLookupHotkeys(
+                _screenReader,
+                mapLookup,
+                travelNavigator,
+                () => coordinator.HasFocusedNavigation || coordinator.IsModalOverlayShowing,
+                input,
+                location,
+                _log);
+
+            // The sound check (round 100, step 1a of the sound engine). Nothing is
+            // loaded or opened here: the sound library enters the process at the first
+            // F11 press and not before. The start's timer is the watchdog's: the mixer
+            // has a thread of its own, so a game that stops ticking must have its device
+            // paused from outside the game's thread.
+            // How it renders is the option "Sound rendering", read here once: a device
+            // renders one way for as long as it is open (round 111).
+            string rendering = store.Get(ModOptions.SoundRendering);
+            if (rendering != ModOptions.SoundRendering.DefaultValue)
+            {
+                _log.Info($"Sound rendering: {rendering} (SoundRendering in settings.txt).");
+            }
+
+            IAudioDevice soundDevice = makeSoundDevice(rendering);
+
+            // The director (round 111, step 3 of the sound engine): who is heard when
+            // more than one of the mod's sound systems has something to say. What the
+            // player asks for (a sweep, the sound check's two ticks) goes before
+            // standing guidance (the path beacon).
+            var soundDirector = new Audio.SoundDirector(_clock);
+            _soundCheck = new Audio.SoundCheck(soundDevice, _screenReader, _log, _clock, runElsewhere, soundDirector);
+            _soundCheckHotkeys = new SoundCheckHotkeys(input, _soundCheck.OnKey);
+
+            // The mod's cue sounds on that device (round 108): one bank for everything
+            // that plays cues. Nothing is made here; a cue is made when it is first needed.
+            var cueSounds = new Audio.CuePlayer(soundDevice);
+
+            // The hearing quiz (round 106, step 1c): a screen of the mod at the main menu,
+            // on the same sound device. It is put on the screen stack like a screen of
+            // the game, and taken off when it closes.
+            _hearingQuiz = new Audio.HearingQuiz(
+                soundDevice,
+                _screenReader,
+                _log,
+                _clock,
+                () => location.IsAtMainMenu,
+                _soundCheck.EnsureOpen,
+                quiz => coordinator.OnMovieLoaded("HearingQuiz", quiz, () => true, () => quiz.IsOpen),
+                quiz => coordinator.OnMovieReleased(quiz),
+                cues: cueSounds);
+
+            // The path beacon (round 108, step 2): off unless the player switched it on,
+            // now or in an earlier session. Being on loads nothing here: the sound output
+            // is opened in the first scene that needs it. Its switch and its three
+            // sounds are settings; the store hands a change on to it (round 110).
+            PathBeacon = new Audio.PathBeacon(
+                cueSounds,
+                _screenReader,
+                _log,
+                _clock,
+                _soundCheck.EnsureOpen,
+                store.IsOn(ModOptions.PathBeacon),
+                on => store.Set(ModOptions.PathBeacon, on ? "true" : "false"),
+                director: soundDirector);
+            PathBeacon.UseSounds(
+                store.Get(ModOptions.BeaconOnCourseSound),
+                store.Get(ModOptions.BeaconOffCourseSound),
+                store.Get(ModOptions.BeaconBehindSound));
+
+            // The sweep (round 111, step 3): Slash in a scene plays what is around the
+            // player, each kind of thing with its own sound (round 121). Nothing is
+            // loaded or opened for it before the first press.
+            Sweep = new Audio.SurroundSweep(
+                cueSounds,
+                _screenReader,
+                _log,
+                _clock,
+                _soundCheck.EnsureOpen,
+                soundDirector);
+            foreach (KeyValuePair<ModOption, Audio.SweepKind> sound in ModOptions.SweepSounds)
+            {
+                Sweep.UseSound(sound.Value, store.Get(sound.Key));
+            }
+
+            Sweep.LeavesGuidanceOn = store.IsOn(ModOptions.BeaconDuringSweep);
+            if (store.IsOn(ModOptions.PathBeacon))
+            {
+                _log.Info("The path beacon is on (PathBeacon in settings.txt).");
+            }
+
+            store.Changed += OnSettingChanged;
+            _hearingQuizHotkeys = new HearingQuizHotkeys(input, _hearingQuiz);
+
+            // The mod's options screen (round 110): Ctrl plus F11, wherever the game
+            // is. While it is open it has the keyboard to itself and a running game
+            // is paused, the way the game's own dialogs do both (the modal host).
+            // Nothing of it exists in the game while it is closed.
+            _modOptions = new ModOptionsScreen(
+                store,
+                _screenReader,
+                _log,
+                _modalHost,
+                shown => coordinator.OnMovieLoaded("ModOptions", shown, () => true, () => shown.IsOpen),
+                hidden => coordinator.OnMovieReleased(hidden),
+                _soundCheck.EnsureOpen,
+                // A newly chosen sound, once, five meters straight ahead.
+                cue => cueSounds.Play(cue, Audio.Placement.Place(0f, 0f, 5f, cueSounds.Coding)),
+                () => _hearingQuiz.IsOpen ? "Close the hearing quiz first." : null,
+                () => _modOptions == null || coordinator.IsOnTop(_modOptions));
+            _modOptionsHotkeys = new ModOptionsHotkeys(input, _modOptions);
+            _optionsAtStart = readVariable(OptionsAtStartVariable) == "1";
+            _soundCheckAtStart = readVariable(SoundCheckAtStartVariable) == "1";
+            _quizAtStart = readVariable(QuizAtStartVariable) == "1";
+        }
+
+        /// <summary>
+        /// The settings file as it was read at the start. Two things hold from it until the
+        /// game closes: the board game's wording and the achievements switch.
+        /// </summary>
+        internal ModSettings SettingsAtStart { get; }
+
+        /// <summary>The settings as they are now: the options screen changes them while the game runs.</summary>
+        internal SettingsStore Settings { get; }
+
+        /// <summary>The one speech pipeline.</summary>
+        internal IScreenReaderService ScreenReader => _screenReader;
+
+        /// <summary>The narration of the game's screens.</summary>
+        internal NarrationCoordinator Coordinator { get; }
+
+        /// <summary>The path beacon, for the scenes.</summary>
+        internal Audio.PathBeacon PathBeacon { get; }
+
+        /// <summary>The sweep of what is around the player, for the scenes.</summary>
+        internal Audio.SurroundSweep Sweep { get; }
+
+        /// <summary>The turn of the arrow keys in a scene, kept up by its two settings.</summary>
+        internal ArrowTurn ArrowTurn { get; } = new ArrowTurn();
+
+        /// <summary>The switch to first person at the start of the session's first scene.</summary>
+        internal FirstPersonStart FirstPersonStart { get; } = new FirstPersonStart();
+
+        /// <summary>
+        /// The game is about to show its first screen, and again at every return to the main
+        /// menu: speech is made ready the first time, and the readiness said.
+        /// </summary>
+        internal void BeforeInitialScreen()
+        {
+            if (_speechInitialized)
+            {
+                return; // Called again whenever the game returns to the initial menu.
+            }
+
+            _speechInitialized = true;
+            try
+            {
+                _speechController.Initialize();
+                _screenReader.Announce("Bannerlord Access ready.", AnnouncementPriority.High);
+                _log.Info("Speech initialized; readiness announced.");
+                if (_soundCheckAtStart)
+                {
+                    _log.Info("Sound check asked for at start (" + SoundCheckAtStartVariable + ").");
+                    _soundCheck.RunUnattended();
+                }
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Speech initialization failed.", exception);
+            }
+        }
+
+        /// <summary>
+        /// A screen of the game was taken off. Screens that close without releasing their
+        /// movie (Options) leave a dead context: it is cleared, and the screen below
+        /// announced, in the next frame, after the screen's layers are gone.
+        /// </summary>
+        internal void ScreenPopped() => _screenPopPending = true;
+
+        /// <summary>The campaign map came: it is announced in the next frame, once the screen settles.</summary>
+        internal void MapScreenPushed() => _mapArrivalPending = true;
+
+        /// <summary>The unattended tour (round 131), over the game the start hands in with the tour's belt on.</summary>
+        internal void StartTour(ITourGame game) => _tour = new TourCourse(TourStops.All, game, Coordinator, _clock, _log);
+
+        /// <summary>One frame of the game: the keys of the mod's parts, timed, then the tour.</summary>
+        internal void Tick(float dt)
+        {
+            try
+            {
+                if (_screenPopPending)
+                {
+                    _screenPopPending = false;
+                    Coordinator.OnScreenPopped();
+                }
+
+                if (_mapArrivalPending)
+                {
+                    _mapArrivalPending = false;
+                    _screenReader.Announce(
+                        "Campaign map. F1 date, F2 gold and party, F3 location, F4 character. "
+                        + "Brackets choose destinations, G travels.",
+                        AnnouncementPriority.High);
+                }
+
+                long keysStarted = _keyPressTiming.Start();
+                _hotkeys.Tick();
+                _mapStatusHotkeys.Tick();
+                _mapTravelHotkeys.Tick();
+                _mapLookupHotkeys.Tick(dt);
+                _soundCheckHotkeys.Tick();
+                _soundCheck.Tick();
+                if (_quizAtStart && _speechInitialized && Coordinator.HasFocusedNavigation)
+                {
+                    // The main menu is up and narrated: the unattended quiz may open over it.
+                    _quizAtStart = false;
+                    _log.Info("Hearing quiz asked for at start (" + QuizAtStartVariable + ").");
+                    _hearingQuiz.RunUnattended();
+                }
+
+                // After the screen keys: an Escape or a numpad digit is the quiz's own.
+                // The quiz does not open over the options screen, as the options screen
+                // does not open over the quiz.
+                if (!_modOptions.IsOpen)
+                {
+                    _hearingQuizHotkeys.Tick();
+                }
+
+                _hearingQuiz.Tick();
+
+                // The options screen: its own keys, and the keyboard kept while it is open.
+                if (_optionsAtStart && _speechInitialized && Coordinator.HasFocusedNavigation && !_screens.IsLoading)
+                {
+                    // The main menu is up and narrated, and the loading screen that was
+                    // still over it for a moment is gone (the options do not open during
+                    // a load): the unattended check may open over it.
+                    _optionsAtStart = false;
+                    RunOptionsCheck();
+                }
+
+                _modOptionsHotkeys.Tick();
+                _modOptions.Tick();
+                FinishOptionsCheck();
+                _keyPressTiming.Finish(keysStarted, "on " + _screens.TopScreenName);
+                TickTour();
+            }
+            catch (Exception exception)
+            {
+                // A failure on every frame would flood the file.
+                _log.ErrorOnce("Navigation tick failed (further identical failures suppressed).", exception);
+            }
+        }
+
+        /// <summary>
+        /// A line of the game's message log. Normal priority: news joins the queue and never
+        /// interrupts navigation speech; identical rapid repeats collapse in the dedup window
+        /// (mashing a refused panel key speaks the refusal once).
+        /// </summary>
+        /// <param name="inScene">A scene of the game is running.</param>
+        internal void OnMessage(string? text, bool inScene)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(text))
+                {
+                    return;
+                }
+
+                // A screen that is up may already say this line in its own words (the
+                // board game's moves, round 94): the game's line would only repeat it.
+                if (Coordinator.IsMessageMuted(text, _game.FindText))
+                {
+                    _log.Debug($"Message log line left unspoken (the screen says it itself): {text}");
+                    return;
+                }
+
+                // In a scene U is the weapon mode key the mod answers itself, and also the
+                // game's fleet panel key; its refusal after every press is left unspoken
+                // there (round 98; SpeakFleetRefusalInScenes in settings.txt brings it back).
+                if (SceneMessageMutes.IsMuted(text, inScene, _speakFleetRefusalInScenes, _game.FindText))
+                {
+                    _log.Debug($"Message log line left unspoken (the fleet key's refusal in a scene): {text}");
+                    return;
+                }
+
+                _screenReader.Announce(text!, AnnouncementPriority.Normal);
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Message log narration failed.", exception);
+            }
+        }
+
+        /// <summary>The sound watchdog, from the start's timer on a thread of its own. A failure is logged once and never thrown into the timer.</summary>
+        internal void CheckSoundWatchdog()
+        {
+            try
+            {
+                _soundCheck.CheckWatchdog();
+            }
+            catch (Exception exception)
+            {
+                _log.ErrorOnce("The sound watchdog failed (further identical failures suppressed).", exception);
+            }
+        }
+
+        /// <summary>A screen of the mod that is still open gives the keyboard back: the first thing at the end.</summary>
+        internal void CloseScreens()
+        {
+            _modOptions.Close();
+            _modalHost.Release();
+        }
+
+        /// <summary>
+        /// The sound device is closed before the process goes: an open device at exit is a
+        /// way to hang, and a hang brings the game's safe mode question at the next start.
+        /// </summary>
+        public void Dispose() => _soundCheck.Dispose();
+
+        /// <summary>
+        /// One frame of the unattended tour, when the check start asked for one (round 131).
+        /// A failure of its course ends the tour at once: it is named, and nothing more is done.
+        /// </summary>
+        private void TickTour()
+        {
+            if (_tour == null || _tour.IsOver)
+            {
+                return;
+            }
+
+            try
+            {
+                _tour.Tick();
+            }
+            catch (Exception exception)
+            {
+                _tour = null;
+                _log.Error(TourCourse.StoppedLine + " its course failed. Nothing more is done; the check start closes the game through its window.", exception);
+            }
+        }
+
+        /// <summary>
+        /// A setting changed while the game runs (the options screen, the beacon's own
+        /// key, or the settings file read again): whoever holds its value takes the new
+        /// one. Options that are read at a start are not here; the options screen says
+        /// when they take hold.
+        /// </summary>
+        private void OnSettingChanged(ModOption option)
+        {
+            SettingsStore store = Settings;
+            if (option == ModOptions.PathBeacon)
+            {
+                PathBeacon.SetOn(store.IsOn(ModOptions.PathBeacon));
+            }
+            else if (option == ModOptions.BeaconOnCourseSound || option == ModOptions.BeaconOffCourseSound
+                || option == ModOptions.BeaconBehindSound)
+            {
+                PathBeacon.UseSounds(
+                    store.Get(ModOptions.BeaconOnCourseSound),
+                    store.Get(ModOptions.BeaconOffCourseSound),
+                    store.Get(ModOptions.BeaconBehindSound));
+            }
+            else if (option == ModOptions.BeaconDuringSweep)
+            {
+                Sweep.LeavesGuidanceOn = store.IsOn(ModOptions.BeaconDuringSweep);
+            }
+            else if (option == ModOptions.FleetRefusalInScenes)
+            {
+                _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
+            }
+            else if (option == ModOptions.ArrowTurnStep || option == ModOptions.ArrowTurnRate)
+            {
+                ArrowTurn.Use(store.Get(ModOptions.ArrowTurnStep), store.Get(ModOptions.ArrowTurnRate));
+            }
+
+            foreach (KeyValuePair<ModOption, Audio.SweepKind> sound in ModOptions.SweepSounds)
+            {
+                if (option == sound.Key)
+                {
+                    Sweep.UseSound(sound.Value, store.Get(option));
+                }
+            }
+        }
+
+        /// <summary>
+        /// The unattended check of the options screen (tools\smoke-start.ps1 -Options): it
+        /// opens over the main menu, and the log gets who has the keyboard before, while
+        /// it is open, and after it has closed. No setting is touched.
+        /// </summary>
+        private void RunOptionsCheck()
+        {
+            _optionsCheckKeyboardBefore = _screens.KeyboardOwner;
+            _log.Info("Options screen asked for at start (" + OptionsAtStartVariable + "). The keyboard is with '"
+                + _optionsCheckKeyboardBefore + "'.");
+            _modOptions.Toggle();
+            bool open = _modOptions.IsOpen;
+            _log.Info("Options check: " + (open ? "open" : "NOT open") + "; the keyboard is with '"
+                + _screens.KeyboardOwner + "'; the mod's screen "
+                + (_modOptions.HasKeyboard ? "has the keys" : "does NOT have the keys") + "; the engine is "
+                + (_screens.IsPaused ? "paused" : "not paused") + ".");
+            _optionsCheckCloseAt = open ? _clock.UtcNow.AddSeconds(2) : DateTime.MinValue;
+        }
+
+        private void FinishOptionsCheck()
+        {
+            if (_optionsCheckCloseAt == DateTime.MinValue || _clock.UtcNow < _optionsCheckCloseAt)
+            {
+                return;
+            }
+
+            _optionsCheckCloseAt = DateTime.MinValue;
+            bool stillOpen = _modOptions.IsOpen;
+            _modOptions.Close();
+            string after = _screens.KeyboardOwner;
+            _log.Info("Options check: " + (stillOpen ? "closed" : "it had closed by itself, NOT as expected")
+                + "; the keyboard is with '" + after + "'"
+                + (after == _optionsCheckKeyboardBefore ? ", as before" : ", and it was with '" + _optionsCheckKeyboardBefore + "' before: NOT the same")
+                + "; the engine is " + (_screens.IsPaused ? "paused" : "not paused") + ".");
+        }
+    }
+}

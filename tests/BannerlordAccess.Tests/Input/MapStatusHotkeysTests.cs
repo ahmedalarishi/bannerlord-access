@@ -1,5 +1,4 @@
 using System.Linq;
-using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -14,21 +13,6 @@ namespace BannerlordAccess.Tests.Input
     /// </summary>
     public class MapStatusHotkeysTests
     {
-        private sealed class FakeCampaignStatus : ICampaignStatusProvider
-        {
-            public string? Resources { get; set; } = "Gold 1200. Influence 15. Party 34 of 40. Morale 67";
-
-            public bool IsCampaignActive => true;
-
-            public string? ReadDateAndTime() => "Day 12 of Summer, year 1084. Paused.";
-
-            public string? ReadResources() => Resources;
-
-            public string? ReadLocation() => "At Pravend.";
-
-            public string? ReadCharacterStats() => "Aldric, level 5.";
-        }
-
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly FakeInputSource _input = new FakeInputSource();
         private readonly FakeGameLocation _location = new FakeGameLocation();

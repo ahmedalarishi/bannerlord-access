@@ -1,0 +1,45 @@
+using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
+
+namespace BannerlordAccess.Tests.Fakes
+{
+    /// <summary>What the mod asks of the game besides its screens and keys, recorded; the game's texts are set by the tests.</summary>
+    public sealed class FakeGameActions : IGameActions
+    {
+        /// <summary>The game's texts by their ids.</summary>
+        public readonly Dictionary<string, string> Texts = new Dictionary<string, string>();
+
+        /// <summary>Every interface sound asked for, the click as "click".</summary>
+        public readonly List<string> Sounds = new List<string>();
+
+        /// <summary>Every encyclopedia link asked to open.</summary>
+        public readonly List<string> Links = new List<string>();
+
+        /// <summary>What the order panel says; null outside a scene.</summary>
+        public string? OrderPanel { get; set; }
+
+        public bool SearchFieldFocused { get; private set; }
+
+        public void PlayClick() => Sounds.Add("click");
+
+        public void PlaySound(string eventPath) => Sounds.Add(eventPath);
+
+        public bool FocusSearchField()
+        {
+            SearchFieldFocused = true;
+            return true;
+        }
+
+        public void ReleaseSearchField() => SearchFieldFocused = false;
+
+        public string? OpenEncyclopediaLink(string link)
+        {
+            Links.Add(link);
+            return null;
+        }
+
+        public string? DescribeOrderPanel() => OrderPanel;
+
+        public string? FindText(string id) => Texts.TryGetValue(id, out string? text) ? text : null;
+    }
+}

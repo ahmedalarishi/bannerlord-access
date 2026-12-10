@@ -1,0 +1,390 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Audio;
+using BannerlordAccess.Input;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests
+{
+    /// <summary>
+    /// The root (round 132, step 7 of docs/PLAN-2026-12.md): the one place that builds the mod's
+    /// parts from the seams the start hands it, and runs them frame by frame. Here it is built
+    /// from fakes, as the start builds it from the game's side.
+    /// </summary>
+    public class ModRootTests : IDisposable
+    {
+        private const string FleetRefusal = "The fleet cannot be shown here.";
+        private const float Frame = 0.016f;
+
+        private readonly FakeLogSink _sink = new FakeLogSink();
+        private readonly FakeClock _clock = new FakeClock();
+        private readonly FakeSpeechProvider _speech = new FakeSpeechProvider();
+        private readonly FakeInputSource _input = new FakeInputSource();
+        private readonly FakeGameLocation _location = new FakeGameLocation();
+        private readonly FakeAudioDevice _device = new FakeAudioDevice();
+        private readonly FakeModalHost _modalHost = new FakeModalHost();
+        private readonly FakeGameScreens _screens = new FakeGameScreens();
+        private readonly FakeKeyPressTiming _timing = new FakeKeyPressTiming();
+        private readonly FakeGameActions _game = new FakeGameActions();
+        private readonly Dictionary<string, string> _variables = new Dictionary<string, string>();
+        private readonly List<string> _renderings = new List<string>();
+        private ModSettings _file = new ModSettings();
+        private Exception? _unreadable;
+        private ModRoot? _root;
+
+        public ModRootTests()
+        {
+            _game.Texts[SceneMessageMutes.FleetRefusalTextId] = FleetRefusal;
+        }
+
+        public void Dispose() => _root?.Dispose();
+
+        private ModRoot Root => _root ??= new ModRoot(
+            new LogService(_sink),
+            _clock,
+            new OutputCost(),
+            _speech,
+            () => _unreadable == null ? _file : throw _unreadable,
+            saved => _file = saved,
+            _input,
+            _location,
+            new FakeCampaignStatus(),
+            new FakeMapTravelProvider(),
+            new FakeMapLookupProvider(),
+            new FakeStuckLockSentry(),
+            rendering =>
+            {
+                _renderings.Add(rendering);
+                return _device;
+            },
+            _modalHost,
+            _screens,
+            _timing,
+            _game,
+            name => _variables.TryGetValue(name, out string? value) ? value : null,
+            runElsewhere: work => work());
+
+        private List<string> Spoken => _speech.Spoken.Select(line => line.Text).ToList();
+
+        private List<string> Logged(LogLevel level) =>
+            _sink.Entries.Where(entry => entry.Level == level).Select(entry => entry.Message).ToList();
+
+        /// <summary>One frame, a second after the last: past the time in which a repeated line is left unsaid.</summary>
+        private void NextFrame()
+        {
+            _clock.Advance(TimeSpan.FromSeconds(1));
+            Root.Tick(Frame);
+        }
+
+        // ---- the settings ----
+
+        [Fact]
+        public void Settings_that_cannot_be_read_start_the_mod_with_its_defaults_and_say_so()
+        {
+            _file.Set(ModSettings.EnableAchievementsKey, "true");
+            _unreadable = new IOException("planted");
+
+            Assert.False(Root.SettingsAtStart.EnableAchievements);
+            Assert.Contains(Logged(LogLevel.Error), line => line.StartsWith(
+                "settings.txt could not be read; the mod starts with its defaults, and the file is left as it is.", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void The_settings_at_the_start_are_what_the_file_says()
+        {
+            _file.Set(ModSettings.EnableAchievementsKey, "true");
+
+            Assert.True(Root.SettingsAtStart.EnableAchievements);
+        }
+
+        [Fact]
+        public void A_sound_rendering_that_is_not_the_default_is_named_and_handed_to_the_device()
+        {
+            _file.Set(ModSettings.SoundRenderingKey, SoundRendering.Stereo);
+
+            _ = Root;
+
+            Assert.Equal(new[] { SoundRendering.Stereo }, _renderings);
+            Assert.Contains("Sound rendering: Stereo (SoundRendering in settings.txt).", Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void The_default_rendering_goes_to_the_device_unnamed()
+        {
+            _ = Root;
+
+            Assert.Equal(new[] { SoundRendering.Library }, _renderings);
+            Assert.DoesNotContain(Logged(LogLevel.Info), line => line.StartsWith("Sound rendering:", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void The_beacons_switch_reaches_the_beacon()
+        {
+            Assert.False(Root.PathBeacon.IsOn);
+
+            Root.Settings.Set(ModOptions.PathBeacon, "true");
+
+            Assert.True(Root.PathBeacon.IsOn);
+        }
+
+        [Fact]
+        public void The_beacons_sounds_reach_the_beacon()
+        {
+            _ = Root;
+
+            Root.Settings.Set(ModOptions.BeaconBehindSound, CueSounds.ChimeName);
+
+            Assert.Contains("Path beacon sounds: Tick on course, Tick off course, Chime behind.", Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void A_sweep_sound_reaches_the_sweep()
+        {
+            KeyValuePair<ModOption, SweepKind> hostile = ModOptions.SweepSounds.First(sound => sound.Value == SweepKind.Hostile);
+            string cue = new[] { CueSounds.ChimeName, CueSounds.CooName }.First(name => name != hostile.Key.DefaultValue);
+            _ = Root;
+
+            Root.Settings.Set(hostile.Key, cue);
+
+            Assert.Contains(Logged(LogLevel.Info), line =>
+                line.StartsWith("Sweep sound for ", StringComparison.Ordinal) && line.EndsWith(": " + cue + ".", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Whether_a_sweep_leaves_the_beacon_on_follows_its_setting()
+        {
+            bool before = Root.Sweep.LeavesGuidanceOn;
+
+            Root.Settings.Set(ModOptions.BeaconDuringSweep, before ? "false" : "true");
+
+            Assert.Equal(!before, Root.Sweep.LeavesGuidanceOn);
+        }
+
+        [Fact]
+        public void The_arrow_turn_is_set_from_the_file_and_follows_a_change()
+        {
+            _file.Set(ModSettings.ArrowTurnStepKey, "30");
+
+            Assert.Equal(30.0, Root.ArrowTurn.StepRadians * 180.0 / Math.PI, 3);
+
+            Root.Settings.Set(ModOptions.ArrowTurnStep, "45");
+
+            Assert.Equal(45.0, Root.ArrowTurn.StepRadians * 180.0 / Math.PI, 3);
+        }
+
+        // ---- the game's message log ----
+
+        [Fact]
+        public void A_message_is_spoken_in_its_turn_and_interrupts_nothing()
+        {
+            Root.BeforeInitialScreen();
+
+            Root.OnMessage("Your relation with the town rose.", inScene: false);
+
+            Assert.Contains(_speech.Spoken, line => line.Text == "Your relation with the town rose." && !line.Interrupt);
+        }
+
+        [Fact]
+        public void The_fleet_keys_refusal_is_left_unspoken_in_a_scene_and_spoken_on_the_map()
+        {
+            Root.BeforeInitialScreen();
+
+            Root.OnMessage(FleetRefusal, inScene: true);
+
+            Assert.DoesNotContain(FleetRefusal, Spoken);
+
+            Root.OnMessage(FleetRefusal, inScene: false);
+
+            Assert.Contains(FleetRefusal, Spoken);
+        }
+
+        [Fact]
+        public void The_setting_brings_the_fleet_keys_refusal_back_from_the_start()
+        {
+            _file.Set(ModSettings.SpeakFleetRefusalInScenesKey, "true");
+            Root.BeforeInitialScreen();
+
+            Root.OnMessage(FleetRefusal, inScene: true);
+
+            Assert.Contains(FleetRefusal, Spoken);
+        }
+
+        [Fact]
+        public void The_setting_brings_the_fleet_keys_refusal_back_when_it_changes()
+        {
+            Root.BeforeInitialScreen();
+
+            Root.Settings.Set(ModOptions.FleetRefusalInScenes, "true");
+            Root.OnMessage(FleetRefusal, inScene: true);
+
+            Assert.Contains(FleetRefusal, Spoken);
+        }
+
+        // ---- the start and the frame ----
+
+        [Fact]
+        public void Speech_is_made_ready_once_and_says_so()
+        {
+            Root.BeforeInitialScreen();
+            Root.BeforeInitialScreen();
+
+            Assert.True(_speech.IsInitialized);
+            Assert.Contains("Bannerlord Access ready.", Spoken);
+            Assert.Single(Logged(LogLevel.Info), line => line == "Speech initialized; readiness announced.");
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void The_sound_check_runs_by_itself_when_the_start_asks_for_it(bool asked)
+        {
+            if (asked)
+            {
+                _variables[ModRoot.SoundCheckAtStartVariable] = "1";
+            }
+
+            Root.BeforeInitialScreen();
+
+            Assert.Equal(asked ? 1 : 0, _device.OpenCalls);
+            Assert.Equal(asked, Logged(LogLevel.Info).Contains("Sound check asked for at start (BANNERLORDACCESS_SOUNDCHECK)."));
+        }
+
+        [Fact]
+        public void The_map_is_announced_in_the_frame_after_it_came()
+        {
+            Root.BeforeInitialScreen();
+
+            Root.MapScreenPushed();
+
+            Assert.DoesNotContain(Spoken, line => line.StartsWith("Campaign map.", StringComparison.Ordinal));
+
+            NextFrame();
+
+            Assert.Contains("Campaign map. F1 date, F2 gold and party, F3 location, F4 character. Brackets choose destinations, G travels.", Spoken);
+        }
+
+        [Fact]
+        public void The_frames_key_work_is_timed_and_named_by_the_screen_on_top_and_the_tour_comes_after()
+        {
+            _screens.TopScreenName = "GauntletInventoryScreen";
+            var tour = new FailingTourGame(() => _timing.Calls.Add("tour"));
+            Root.StartTour(tour);
+
+            Root.Tick(Frame);
+
+            Assert.Equal(new[] { "start", "on GauntletInventoryScreen", "tour" }, _timing.Calls);
+        }
+
+        [Fact]
+        public void A_tour_whose_course_fails_is_named_and_left_alone()
+        {
+            var tour = new FailingTourGame(() => { });
+            Root.StartTour(tour);
+
+            Root.Tick(Frame);
+
+            Assert.Equal(1, tour.Reads);
+            Assert.Contains(Logged(LogLevel.Error), line => line.StartsWith(TourCourse.StoppedLine + " its course failed.", StringComparison.Ordinal));
+
+            NextFrame();
+
+            Assert.Equal(1, tour.Reads);
+        }
+
+        [Fact]
+        public void The_quizs_keys_rest_while_the_options_screen_is_open()
+        {
+            const string AwayFromTheMenu = "The hearing quiz opens at the main menu.";
+            Root.BeforeInitialScreen();
+
+            _input.Hold(Key.LeftControl, Key.LeftShift);
+            _input.Press(Key.F11);
+            NextFrame();
+
+            Assert.Single(Spoken, line => line == AwayFromTheMenu);
+
+            _input.ReleaseAll();
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.F11);
+            NextFrame();
+
+            Assert.True(_modalHost.IsHeld);
+
+            _input.Hold(Key.LeftShift);
+            _input.Press(Key.F11);
+            NextFrame();
+
+            Assert.Single(Spoken, line => line == AwayFromTheMenu);
+            Assert.True(_modalHost.IsHeld);
+        }
+
+        // ---- the end ----
+
+        [Fact]
+        public void At_the_end_the_keyboard_is_given_back_and_the_sound_device_closed()
+        {
+            _variables[ModRoot.SoundCheckAtStartVariable] = "1";
+            Root.BeforeInitialScreen();
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.F11);
+            NextFrame();
+
+            Assert.True(_modalHost.IsHeld);
+            Assert.Equal(1, _device.OpenCalls);
+
+            Root.CloseScreens();
+
+            Assert.False(_modalHost.IsHeld);
+
+            Root.Dispose();
+
+            Assert.Equal(1, _device.CloseCalls);
+        }
+
+        /// <summary>A tour's game whose every read fails, as a course that fails does.</summary>
+        private sealed class FailingTourGame : ITourGame
+        {
+            private readonly Action _onRead;
+
+            internal FailingTourGame(Action onRead) => _onRead = onRead;
+
+            internal int Reads { get; private set; }
+
+            public bool IsMapUp => Fail<bool>();
+
+            public bool IsIronman => Fail<bool>();
+
+            public string TimeControl => Fail<string>();
+
+            public bool IsQuestionUp => Fail<bool>();
+
+            public int SavesRefused => Fail<int>();
+
+            public string? Fault => Fail<string?>();
+
+            public string? MapPopup => Fail<string?>();
+
+            public IReadOnlyList<string> BarElements => Fail<IReadOnlyList<string>>();
+
+            public string? Refusal(TourStop stop) => Fail<string?>();
+
+            public void Open(TourStop stop) => Fail<bool>();
+
+            public bool IsOpen(TourStop stop) => Fail<bool>();
+
+            public bool Close(TourStop stop) => Fail<bool>();
+
+            private T Fail<T>()
+            {
+                Reads++;
+                _onRead();
+                throw new InvalidOperationException("A planted failure of the tour's game.");
+            }
+        }
+    }
+}
