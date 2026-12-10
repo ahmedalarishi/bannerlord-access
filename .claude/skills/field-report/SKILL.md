@@ -11,7 +11,7 @@ Copy the two logs into the session's scratch folder, never into the repository: 
 
 A log from rounds 124 and 125 lies in the user's local app data folder under `BannerlordAccess\Logs`. A session's tools may see a private copy of that folder first: `.claude/rules/tools.md` has it. A log from before round 124 lies in the game's folder under `Modules\BannerlordAccess\Logs`, and so does the log of a session that could not use the first place; it warns of that.
 
-The sound library's own log, `OpenALSoft.log`, is always in the game's folder. The game's folder is named in PowerShell by `. tools\Find-Bannerlord.ps1; Find-BannerlordFolder`. Started by itself, `tools/Find-Bannerlord.ps1` prints nothing.
+The sound library's own log, `OpenALSoft.log`, is always in the game's folder, under `Modules\BannerlordAccess\Logs`, beside the settings the mod gives the library. Give that path to `tools/log-privacy.ps1` as `-LibraryLog`. The game's folder is named in PowerShell by `. tools\Find-Bannerlord.ps1; Find-BannerlordFolder`. Started by itself, `tools/Find-Bannerlord.ps1` prints nothing.
 
 ## Then
 
