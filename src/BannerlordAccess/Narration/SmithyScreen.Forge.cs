@@ -111,7 +111,7 @@ namespace BannerlordAccess.Narration
         private void AddFilters(List<PanelRow> rows)
         {
             string OnlyUnlocked() =>
-                $"{Text(Design, "ShowOnlyUnlockedPiecesHint.HintText")}: {(Is(Design, "ShowOnlyUnlockedPieces") ? "on" : "off")}";
+                $"{Text(Design, "ShowOnlyUnlockedPiecesHint.HintText")}: {OptionWords.OnOrOff(Is(Design, "ShowOnlyUnlockedPieces"))}";
             rows.Add(new PanelRow(
                 OnlyUnlocked,
                 activateForResult: () =>

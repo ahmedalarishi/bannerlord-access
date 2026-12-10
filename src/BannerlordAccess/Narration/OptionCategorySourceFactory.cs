@@ -144,7 +144,7 @@ namespace BannerlordAccess.Narration
             }
 
             string text = string.Join(", ", segments);
-            return groupHeader == null ? text : $"{groupHeader} group. {text}";
+            return groupHeader == null ? text : $"{OptionWords.Group(groupHeader)}. {text}";
         }
     }
 }

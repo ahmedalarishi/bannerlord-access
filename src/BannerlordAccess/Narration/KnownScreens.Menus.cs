@@ -121,13 +121,13 @@ namespace BannerlordAccess.Narration
                 switch (ReflectionAccess.ReadProperty<int>(option, "OptionType", log))
                 {
                     case 0:
-                        return $"{name}, toggle, {(ReflectionAccess.ReadProperty<bool>(option, "ValueAsBoolean", log) ? "on" : "off")}";
+                        return $"{name}, {OptionWords.Toggle()}, {OptionWords.OnOrOff(ReflectionAccess.ReadProperty<bool>(option, "ValueAsBoolean", log))}";
                     case 1:
-                        return $"{name}, slider, {Text(option, "ValueAsString")}";
+                        return $"{name}, {OptionWords.Slider()}, {Text(option, "ValueAsString")}";
                     case 2:
-                        return $"{name}, selector, {SelectorValue(option)}";
+                        return $"{name}, {OptionWords.Selector()}, {SelectorValue(option)}";
                     case 3:
-                        return $"{name}, number, {ReflectionAccess.ReadProperty<int>(option, "ValueAsInt", log)}";
+                        return $"{name}, {OptionWords.Number()}, {ReflectionAccess.ReadProperty<int>(option, "ValueAsInt", log)}";
                     default:
                         return name;
                 }
@@ -174,7 +174,7 @@ namespace BannerlordAccess.Narration
                     {
                         bool value = !ReflectionAccess.ReadProperty<bool>(option, "ValueAsBoolean", log);
                         ReflectionAccess.WriteProperty(option, "ValueAsBoolean", value, log);
-                        return value ? "on" : "off";
+                        return OptionWords.OnOrOff(value);
                     }
 
                     case 1:
@@ -353,7 +353,7 @@ namespace BannerlordAccess.Narration
         {
             string CombatLogLine() => Services.LabelValue.Join(
                 ReflectionAccess.ReadProperty<string>(viewModel, "ToggleCombatLogText", log),
-                ReflectionAccess.ReadProperty<bool>(viewModel, "IncludeCombatLog", log) ? "on" : "off");
+                OptionWords.OnOrOff(ReflectionAccess.ReadProperty<bool>(viewModel, "IncludeCombatLog", log)));
 
             List<PanelRow> Rows()
             {

@@ -65,7 +65,7 @@ namespace BannerlordAccess.Narration
             Func<string> label, Func<bool> isOn, Action flip, Func<bool>? enabled, Func<string?>? reason,
             Func<string> back)
         {
-            string Text() => $"{label()}: {(isOn() ? "on" : "off")}";
+            string Text() => $"{label()}: {OptionWords.OnOrOff(isOn())}";
             return new PanelRow(
                 Text,
                 adjust: direction => direction < 0 ? back() : null,

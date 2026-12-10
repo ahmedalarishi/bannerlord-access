@@ -22,10 +22,10 @@ namespace BannerlordAccess.Narration
         {
             switch (item.GetType().Name)
             {
-                case BooleanTypeName: return "toggle";
-                case NumericTypeName: return "slider";
-                case SelectorTypeName: return "selector";
-                case ActionTypeName: return "button";
+                case BooleanTypeName: return OptionWords.Toggle();
+                case NumericTypeName: return OptionWords.Slider();
+                case SelectorTypeName: return OptionWords.Selector();
+                case ActionTypeName: return OptionWords.Button();
                 default: return string.Empty;
             }
         }
@@ -35,7 +35,7 @@ namespace BannerlordAccess.Narration
             switch (item.GetType().Name)
             {
                 case BooleanTypeName:
-                    return ReflectionAccess.ReadProperty<bool>(item, "OptionValueAsBoolean", log) ? "on" : "off";
+                    return OptionWords.OnOrOff(ReflectionAccess.ReadProperty<bool>(item, "OptionValueAsBoolean", log));
                 case NumericTypeName:
                     return ReflectionAccess.ReadProperty<string>(item, "OptionValueAsString", log) ?? string.Empty;
                 case SelectorTypeName:
@@ -56,7 +56,7 @@ namespace BannerlordAccess.Narration
                 {
                     bool newValue = !ReflectionAccess.ReadProperty<bool>(item, "OptionValueAsBoolean", log);
                     ReflectionAccess.WriteProperty(item, "OptionValueAsBoolean", newValue, log);
-                    return newValue ? "on" : "off";
+                    return OptionWords.OnOrOff(newValue);
                 }
 
                 case NumericTypeName:

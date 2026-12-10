@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using BannerlordAccess.PrivacyScan.Git;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Repository
+{
+    /// <summary>
+    /// Each family of the mod's own words has one home: the words a row is built from in
+    /// RowWords (round 129), the words of an option in OptionWords (round 131). A screen
+    /// that glued one of them itself would stay English when the game's texts are in
+    /// another language. A line of code outside a word's home that writes the word is
+    /// named. A search of a pattern, not a proof: the place of a row is written in too many
+    /// ways to search for, and the tests in German stand for it.
+    /// </summary>
+    public class WordsHaveOneHomeTests
+    {
+        /// <summary>
+        /// Each home, and the forms its words take in a line that glues them itself. A kind
+        /// of option is searched only inside a string, since the code names its variables
+        /// "selector" and "number" too. "on" and "off" are searched as a choice between the
+        /// two: the settings file is read with the words on and off as well, and the mod's
+        /// own options screen words its switches apart, in its own table, beside names of
+        /// its own in English.
+        /// </summary>
+        private static readonly (string Home, string[] Glued)[] Homes =
+        {
+            ("src/BannerlordAccess/Narration/RowWords.cs", new[]
+            {
+                "\", disabled",
+                "\", heading\"",
+                "\", submenu\"",
+                "\", selected\"",
+                "\"Unnamed choice\"",
+                "\"Menu is empty\"",
+                "\"Nothing focused\"",
+            }),
+            ("src/BannerlordAccess/Narration/OptionWords.cs", new[] { "toggle", "slider", "selector", "button", "number" }
+                .SelectMany(KindInAString)
+                .Concat(new[] { "\"on\" : \"off\"", "\"off\" : \"on\"", "} group" })
+                .ToArray()),
+        };
+
+        private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
+            ?? throw new InvalidOperationException("The tests are not running inside the repository.");
+
+        /// <summary>A kind of option as a string of its own, alone or after a comma, or after a value put into a string.</summary>
+        private static string[] KindInAString(string word) => new[] { $"\"{word}\"", $"\", {word}\"", $"}}, {word}" };
+
+        /// <summary>The lines of code, outside a word's home and outside comments, that write the word themselves.</summary>
+        internal static IEnumerable<string> GluedElsewhere(IEnumerable<(string Name, string Text)> files)
+        {
+            foreach ((string name, string text) in files)
+            {
+                string[] lines = text.Split('\n');
+                for (int i = 0; i < lines.Length; i++)
+                {
+                    string line = lines[i].Trim();
+                    if (line.StartsWith("//", StringComparison.Ordinal) || line.StartsWith("*", StringComparison.Ordinal))
+                    {
+                        continue;
+                    }
+
+                    foreach ((string home, string[] glued) in Homes.Where(home => home.Home != name))
+                    {
+                        string? word = glued.FirstOrDefault(form => line.Contains(form));
+                        if (word != null)
+                        {
+                            yield return $"{name}, line {i + 1}: {word}, whose home is {home}";
+                        }
+                    }
+                }
+            }
+        }
+
+        [Fact]
+        public void No_screen_glues_a_word_of_the_mods_own_itself()
+        {
+            List<(string Name, string Text)> sources = RepositoryTree.Files(Root, ".cs")
+                .Where(name => name.StartsWith("src/BannerlordAccess/", StringComparison.Ordinal))
+                .Select(name => (name, File.ReadAllText(RepositoryTree.FullPath(Root, name))))
+                .ToList();
+
+            // Every home itself has to be among the files looked at.
+            Assert.All(Homes, home => Assert.Contains(sources, source => source.Name == home.Home));
+
+            Assert.Empty(GluedElsewhere(sources));
+        }
+
+        [Theory]
+        [InlineData("text += \", selected\";", true)]
+        [InlineData("return text + \", disabled\";", true)]
+        [InlineData("private const string DisabledSuffix = \", disabled\";", true)]
+        [InlineData("return name.Length > 0 ? name : \"Unnamed choice\";", true)]
+        [InlineData("return \"Menu is empty\";", true)]
+        [InlineData("text += \", \" + RowWords.Selected();", false)]
+        [InlineData("/// spoken as \", selected\".", false)]
+        [InlineData("// a row \", heading\" in the log", false)]
+        [InlineData("case BooleanTypeName: return \"toggle\";", true)]
+        [InlineData("return $\"{name}, slider, {value}\";", true)]
+        [InlineData("case 2: return $\"{name}, selector, {SelectorValue(option)}\";", true)]
+        [InlineData("case ActionTypeName: return \"button\";", true)]
+        [InlineData("return $\"{name}, number, {value}\";", true)]
+        [InlineData("return newValue ? \"on\" : \"off\";", true)]
+        [InlineData("string Text() => $\"{label()}: {(isOn() ? \"on\" : \"off\")}\";", true)]
+        [InlineData("return off ? \"off\" : \"on\";", true)]
+        [InlineData("return groupHeader == null ? text : $\"{groupHeader} group. {text}\";", true)]
+        [InlineData("case BooleanTypeName: return OptionWords.Toggle();", false)]
+        [InlineData("return OptionWords.OnOrOff(newValue);", false)]
+        [InlineData("case \"on\":", false)]
+        [InlineData("new ModOptionChoice(\"false\", \"off\"),", false)]
+        [InlineData("object? selector = ReflectionAccess.ReadProperty<object>(viewModel, selectorProperty, log);", false)]
+        [InlineData("text.SetTextVariable(value.Key, number);", false)]
+        [InlineData("string.Format(CultureInfo.InvariantCulture, \"{0} {1}\", kind, \"scene\", number)", false)]
+        [InlineData("text += \", button\";", true)]
+        [InlineData("// a toggle reads \"on\" : \"off\" here", false)]
+        public void A_word_written_outside_its_home_is_named(string line, bool named)
+        {
+            Assert.Equal(named, GluedElsewhere(new[] { ("src/BannerlordAccess/Narration/Sample.cs", line) }).Any());
+        }
+
+        [Fact]
+        public void A_word_in_its_own_home_is_not_named()
+        {
+            Assert.Empty(GluedElsewhere(new[]
+            {
+                ("src/BannerlordAccess/Narration/RowWords.cs", "new ModText(\"BannerlordAccess.Row.Heading\", \", heading\")"),
+                ("src/BannerlordAccess/Narration/OptionWords.cs", "new ModText(\"BannerlordAccess.Option.Toggle\", \"toggle\")"),
+            }));
+        }
+
+        [Fact]
+        public void A_word_of_one_family_in_the_home_of_another_is_named()
+        {
+            Assert.Single(GluedElsewhere(new[] { ("src/BannerlordAccess/Narration/RowWords.cs", "return \"toggle\";") }));
+        }
+    }
+}
