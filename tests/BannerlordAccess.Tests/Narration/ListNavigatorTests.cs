@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Narration;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -66,6 +67,21 @@ namespace BannerlordAccess.Tests.Narration
             var navigator = CreateNavigator(new List<Item> { new Item { Text = text } });
 
             Assert.Equal(spoken, navigator.MoveNext());
+        }
+
+        /// <summary>
+        /// Round 132: the game's Japanese and Chinese end a sentence in a full stop of their own and write "!" and
+        /// "?" wide. A row that ends in one of them is a sentence as well.
+        /// </summary>
+        [Theory]
+        [InlineData(HandOverTheMoney + FullStop)]
+        [InlineData(HandOverYourGoods + ExclamationMark)]
+        [InlineData(WhoAreYou + QuestionMark)]
+        public void AfterARowThatEndsASentenceInTheGamesOwnMarks_ThePositionFollowsWithoutAComma(string text)
+        {
+            var navigator = CreateNavigator(new List<Item> { new Item { Text = text } });
+
+            Assert.Equal(text + " 1 of 1", navigator.MoveNext());
         }
 
         [Fact]
@@ -244,6 +260,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(result.Activated);
             Assert.Equal("Attack, disabled: You are not strong enough to attack", result.Announcement);
             Assert.Equal(0, items[0].Activations);
+        }
+
+        /// <summary>
+        /// Round 132: the game's Chinese ends its reason in its own full stop, which goes as a period does,
+        /// and the place follows the reason.
+        /// </summary>
+        [Fact]
+        public void DisabledItem_WithAReasonInChinese_LosesItsFullStop()
+        {
+            var items = new List<Item>
+            {
+                new Item { Text = SavedGames, Disabled = true, DisabledReason = NoSavedGames + FullStop },
+            };
+            var navigator = CreateNavigatorWithReasons(items);
+
+            Assert.Equal(SavedGames + ", disabled: " + NoSavedGames + ", 1 of 1", navigator.MoveNext());
+            Assert.Equal(SavedGames + ", disabled: " + NoSavedGames, navigator.Activate().Announcement);
         }
 
         [Fact]

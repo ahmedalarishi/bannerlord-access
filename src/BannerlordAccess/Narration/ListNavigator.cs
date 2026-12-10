@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
 {
@@ -381,16 +382,12 @@ namespace BannerlordAccess.Narration
             return $"{row}{beforeThePosition}{RowWords.Position(position + 1, visible.Count)}";
         }
 
-        private static bool EndsASentence(string row)
-        {
-            if (row.Length == 0)
-            {
-                return false;
-            }
-
-            char last = row[row.Length - 1];
-            return last == '.' || last == '!' || last == '?';
-        }
+        /// <summary>
+        /// The game's own marks as well (round 132): its Japanese and Chinese end a sentence in
+        /// a full stop of their own, or in a wide exclamation or question mark.
+        /// </summary>
+        private static bool EndsASentence(string row) =>
+            row.Length > 0 && SentenceMarks.EndsASentence(row[row.Length - 1]);
 
         /// <summary>The row's kind in words, right after its text: ", heading", ", submenu" (round 95).</summary>
         private string DescribeMarks(int absoluteIndex)

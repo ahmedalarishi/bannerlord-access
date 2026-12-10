@@ -1,5 +1,6 @@
 using BannerlordAccess.Narration;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -16,6 +17,19 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("No save yet.", "disabled: No save yet")]
         [InlineData("No save yet. ", "disabled: No save yet")]
         public void Disabled_SaysTheGameReason_WhereItGivesOne(string? reason, string expected)
+        {
+            Assert.Equal(expected, RowWords.Disabled(reason));
+        }
+
+        /// <summary>
+        /// Round 132: the game's Japanese and Chinese end the reason in their own full stop,
+        /// which goes as a period does. One inside the reason stays.
+        /// </summary>
+        [Theory]
+        [InlineData(NoSavedGames + FullStop, "disabled: " + NoSavedGames)]
+        [InlineData(NoSavedGames + FullStop + " ", "disabled: " + NoSavedGames)]
+        [InlineData(NotStrongEnough + FullStop, "disabled: " + NotStrongEnough)]
+        public void Disabled_TakesTheGamesOwnFullStopOffItsReason(string reason, string expected)
         {
             Assert.Equal(expected, RowWords.Disabled(reason));
         }

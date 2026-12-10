@@ -35,12 +35,12 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// What follows a thing that cannot be used: "disabled", and the game's reason where it
         /// gives one (a blind player cannot rest the pointer on it for the tooltip). The reason's
-        /// last period goes, so that the place can follow.
+        /// last full stop goes, the game's own too (round 132), so that the place can follow.
         /// </summary>
         public static string Disabled(string? reason) =>
             string.IsNullOrWhiteSpace(reason)
                 ? Words.Say(DisabledText)
-                : Words.Say(DisabledBecauseText, TextValue.Of("REASON", reason!.TrimEnd('.', ' ')));
+                : Words.Say(DisabledBecauseText, TextValue.Of("REASON", SentenceMarks.TrimFullStops(reason!, ' ')));
 
         /// <summary>A heading over the rows that follow.</summary>
         public static string Heading() => Words.Say(HeadingText);
