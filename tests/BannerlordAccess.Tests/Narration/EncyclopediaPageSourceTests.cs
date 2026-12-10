@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using BannerlordAccess.Narration;
-using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -13,8 +12,9 @@ namespace BannerlordAccess.Tests.Narration
     /// "text" (a plain Text row, masked "???" spoken as "unknown"). Round 68: every
     /// page opens with the bar's bookmark toggle as its first row.
     /// </summary>
-    public class EncyclopediaPageSourceTests
+    public class EncyclopediaPageSourceTests : ScreenBuilderTests
     {
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaSkillVM")]
         private sealed class FakeSkill
         {
             public FakeSkill(string id, int value)
@@ -28,6 +28,7 @@ namespace BannerlordAccess.Tests.Narration
             public int SkillValue { get; }
         }
 
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaTraitItemVM")]
         private sealed class FakeTrait
         {
             public FakeTrait(string id, int value)
@@ -41,23 +42,15 @@ namespace BannerlordAccess.Tests.Narration
             public int Value { get; }
         }
 
-        private sealed class FakeTextRow
+        /// <summary>A hero's page: its stats, traits and skills, and the bookmark every page has.</summary>
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaHeroPageVM")]
+        private sealed class FakeHeroPage
         {
-            public FakeTextRow(string text)
-            {
-                Text = text;
-            }
-
-            public string Text { get; }
-        }
-
-        private sealed class FakePage
-        {
-            public List<FakeSkill> Skills { get; } = new List<FakeSkill>();
+            public List<FakePair> Stats { get; } = new List<FakePair>();
 
             public List<FakeTrait> Traits { get; } = new List<FakeTrait>();
 
-            public List<FakeTextRow> PropertiesList { get; } = new List<FakeTextRow>();
+            public List<FakeSkill> Skills { get; } = new List<FakeSkill>();
 
             public bool IsBookmarked { get; private set; }
 
@@ -66,8 +59,7 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteSwitchBookmarkedState() => IsBookmarked = !IsBookmarked;
         }
 
-        private readonly LogService _log = new LogService(new FakeLogSink());
-
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaUnitVM")]
         private sealed class FakeUnit
         {
             public FakeUnit(string name)
@@ -77,11 +69,13 @@ namespace BannerlordAccess.Tests.Narration
 
             public string NameText { get; }
 
+            [OnlyInTheFake]
             public int Opened { get; private set; }
 
             public void ExecuteLink() => Opened++;
         }
 
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaTroopTreeNodeVM")]
         private sealed class FakeTreeNode
         {
             public FakeTreeNode(string name, bool active, params FakeTreeNode[] branch)
@@ -102,8 +96,12 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeTreeNode> Branch { get; }
         }
 
+        /// <summary>A troop's page: its facts and its tree.</summary>
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaUnitPageVM")]
         private sealed class FakeUnitPage
         {
+            public List<FakeStringItemWithHint> PropertiesList { get; } = new List<FakeStringItemWithHint>();
+
             public FakeTreeNode? Tree { get; set; }
 
             public bool IsBookmarked { get; set; }
@@ -119,7 +117,7 @@ namespace BannerlordAccess.Tests.Narration
             var page = new FakeUnitPage { Tree = new FakeTreeNode("Sea Raider", active: false, warrior) };
 
             var source = KnownScreens.CreateEncyclopediaPageSource(
-                page, _log, new[] { ("Upgrades to", "Tree", "upgrade", false), ("Upgrades from", "Tree", "upgradefrom", false) });
+                page, Log, new[] { ("Upgrades to", "Tree", "upgrade", false), ("Upgrades from", "Tree", "upgradefrom", false) });
 
             Assert.Equal(3, source.Count());
             Assert.Equal("Upgrades to: Sea Raider Chief", source.TextAt(1));
@@ -132,12 +130,12 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void SkillRowsReadSplitNameAndValueWithSectionLabelFirst()
         {
-            var page = new FakePage();
+            var page = new FakeHeroPage();
             page.Skills.Add(new FakeSkill("OneHanded", 25));
             page.Skills.Add(new FakeSkill("Bow", 40));
 
             var source = KnownScreens.CreateEncyclopediaPageSource(
-                page, _log, new[] { ("Skills", "Skills", "skill", false) });
+                page, Log, new[] { ("Skills", "Skills", "skill", false) });
 
             Assert.Equal(3, source.Count());
             Assert.Equal("Skills: One Handed 25", source.TextAt(1));
@@ -151,14 +149,14 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void AListSectionsFirstRowIsAStopForTheHeadingKey_ASingleFactIsNot()
         {
-            var page = new FakePage();
+            var page = new FakeHeroPage();
             page.Skills.Add(new FakeSkill("OneHanded", 25));
             page.Skills.Add(new FakeSkill("Bow", 40));
             page.Traits.Add(new FakeTrait("Mercy", 1));
 
             var source = KnownScreens.CreateEncyclopediaPageSource(
                 page,
-                _log,
+                Log,
                 new[]
                 {
                     ("Bookmarks", "BookmarkHint", "text", true),
@@ -176,15 +174,16 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TraitRowsReadSplitNameAndValueIncludingNegatives()
         {
-            var page = new FakePage();
+            var page = new FakeHeroPage();
             page.Traits.Add(new FakeTrait("Mercy", -1));
 
             var source = KnownScreens.CreateEncyclopediaPageSource(
-                page, _log, new[] { ("Traits", "Traits", "trait", false) });
+                page, Log, new[] { ("Traits", "Traits", "trait", false) });
 
             Assert.Equal("Traits: Mercy -1", source.TextAt(1));
         }
 
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Generic.StringPairItemVM")]
         private sealed class FakePair
         {
             public FakePair(string definition, string value)
@@ -198,11 +197,6 @@ namespace BannerlordAccess.Tests.Narration
             public string Value { get; }
         }
 
-        private sealed class FakeStatsPage
-        {
-            public List<FakePair> Stats { get; } = new List<FakePair>();
-        }
-
         /// <summary>
         /// Round 89, from the field log (and the 1.4.8 log before it): "Culture:: Khuzait".
         /// The hero page's own definitions end in a colon already.
@@ -210,12 +204,12 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void PairRowsJoinTheGamesLabelWithOneColon_AndMaskedValuesReadUnknown()
         {
-            var page = new FakeStatsPage();
+            var page = new FakeHeroPage();
             page.Stats.Add(new FakePair("Culture:", "Khuzait"));
             page.Stats.Add(new FakePair("Age:", "???"));
 
             var source = KnownScreens.CreateEncyclopediaPageSource(
-                page, _log, new[] { ("Stats", "Stats", "pair", false) });
+                page, Log, new[] { ("Stats", "Stats", "pair", false) });
 
             Assert.Equal("Stats: Culture: Khuzait", source.TextAt(1));
             Assert.Equal("Age: unknown", source.TextAt(2));
@@ -224,12 +218,12 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TextRowsReadPlainTextAndSpeakMaskedValuesAsUnknown()
         {
-            var page = new FakePage();
-            page.PropertiesList.Add(new FakeTextRow("Tier: 3"));
-            page.PropertiesList.Add(new FakeTextRow("???"));
+            var page = new FakeUnitPage();
+            page.PropertiesList.Add(new FakeStringItemWithHint("Tier: 3"));
+            page.PropertiesList.Add(new FakeStringItemWithHint("???"));
 
             var source = KnownScreens.CreateEncyclopediaPageSource(
-                page, _log, new[] { ("Facts", "PropertiesList", "text", false) });
+                page, Log, new[] { ("Facts", "PropertiesList", "text", false) });
 
             Assert.Equal("Facts: Tier: 3", source.TextAt(1));
             Assert.Equal("unknown", source.TextAt(2));
@@ -238,8 +232,8 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void TheBookmarkRowReadsTheGamesLabelAndTogglesWithASpokenOutcome()
         {
-            var page = new FakePage();
-            var source = KnownScreens.CreateEncyclopediaPageSource(page, _log, new (string, string, string, bool)[0]);
+            var page = new FakeHeroPage();
+            var source = KnownScreens.CreateEncyclopediaPageSource(page, Log, new (string, string, string, bool)[0]);
 
             Assert.Equal(1, source.Count());
             Assert.Equal("Add To Bookmarks", source.TextAt(0));
@@ -255,10 +249,10 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void LinkRowsKeepThePlainActivationPath()
         {
-            var page = new FakePage();
+            var page = new FakeHeroPage();
             page.Skills.Add(new FakeSkill("Bow", 40));
             var source = KnownScreens.CreateEncyclopediaPageSource(
-                page, _log, new[] { ("Skills", "Skills", "skill", false) });
+                page, Log, new[] { ("Skills", "Skills", "skill", false) });
 
             Assert.Null(source.ActivateForResultAt!(1));
         }
