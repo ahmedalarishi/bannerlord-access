@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using BannerlordAccess.Narration;
-using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -19,8 +18,9 @@ namespace BannerlordAccess.Tests.Narration
     /// the game's own IsUnset flag (the 1.4.8 enum aliases the unset value as
     /// "Unset", which the old name check never matched).
     /// </summary>
-    public class OrderOfBattleSourceTests
+    public class OrderOfBattleSourceTests : ScreenBuilderTests
     {
+        [StandsFor("TaleWorlds.MountAndBlade.Agent")]
         private sealed class FakeAgent
         {
             public FakeAgent(string name)
@@ -31,6 +31,7 @@ namespace BannerlordAccess.Tests.Narration
             public string Name { get; }
         }
 
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle.OrderOfBattleHeroItemVM")]
         private sealed class FakeHero
         {
             public FakeHero(string name, bool isMainHero = false)
@@ -49,11 +50,13 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsShown { get; set; } = true;
 
+            [OnlyInTheFake]
             public int Selections { get; private set; }
 
             private void ExecuteSelection() => Selections++;
         }
 
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle.OrderOfBattleFormationClassSelectorItemVM")]
         private sealed class FakeSelectorItem
         {
             public FakeSelectorItem(string stringItem, string localized)
@@ -67,10 +70,12 @@ namespace BannerlordAccess.Tests.Narration
             public FakeHint Hint { get; }
         }
 
+        [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
         private sealed class FakeSelector
         {
             public FakeSelectorItem SelectedItem { get; set; } = new FakeSelectorItem("Infantry", "Infantry");
 
+            [OnlyInTheFake]
             public int Nexts { get; private set; }
 
             public void ExecuteSelectNextItem()
@@ -84,6 +89,7 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle.OrderOfBattleFormationClassVM")]
         private sealed class FakeClass
         {
             public FakeClass(string className, int weight)
@@ -108,6 +114,7 @@ namespace BannerlordAccess.Tests.Narration
             public FakeHint LockWeightHint { get; } = new FakeHint("Lock troop percentage from relative changes.");
         }
 
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.OrderOfBattle.OrderOfBattleFormationItemVM")]
         private sealed class FakeFormation
         {
             public FakeFormation(string title)
@@ -135,8 +142,10 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<FakeHero> HeroTroops { get; } = new List<FakeHero>();
 
+            [OnlyInTheFake]
             public int CaptainAccepts { get; private set; }
 
+            [OnlyInTheFake]
             public int HeroTroopAccepts { get; private set; }
 
             public void ExecuteAcceptCaptain() => CaptainAccepts++;
@@ -144,6 +153,7 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteAcceptHeroTroops() => HeroTroopAccepts++;
         }
 
+        [StandsFor("SandBox.ViewModelCollection.SPOrderOfBattleVM")]
         private sealed class FakeDeployment
         {
             public bool IsPlayerGeneral { get; set; } = true;
@@ -166,12 +176,16 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<FakeHero> UnassignedHeroes { get; } = new List<FakeHero>();
 
+            [OnlyInTheFake]
             public int Begins { get; private set; }
 
+            [OnlyInTheFake]
             public int AutoDeploys { get; private set; }
 
+            [OnlyInTheFake]
             public int PoolReturns { get; private set; }
 
+            [OnlyInTheFake]
             public int Clears { get; private set; }
 
             public void ExecuteBeginMission() => Begins++;
@@ -182,8 +196,6 @@ namespace BannerlordAccess.Tests.Narration
 
             public void ExecuteClearHeroSelection() => Clears++;
         }
-
-        private readonly LogService _log = new LogService(new FakeLogSink());
 
         private static FakeDeployment TwoFormationsTwoHeroes()
         {
@@ -208,7 +220,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void DeploymentReadsFormationsSharesHeroesAndActions_WithQuickHints()
         {
-            var source = KnownScreens.CreateOrderOfBattleSource(TwoFormationsTwoHeroes(), _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(TwoFormationsTwoHeroes(), Log)!;
 
             Assert.Equal(10, source.Count());
             Assert.Equal("You command this battle.", source.TextAt(0));
@@ -243,7 +255,7 @@ namespace BannerlordAccess.Tests.Narration
             var deployment = TwoFormationsTwoHeroes();
             var formation = deployment.FormationsFirstHalf[0];
             var gudra = deployment.UnassignedHeroes[1];
-            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             deployment.SelectedHeroCount = 1;
             deployment.LastSelectedHeroItem = gudra;
@@ -274,7 +286,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var deployment = TwoFormationsTwoHeroes();
             deployment.IsPlayerGeneral = false;
-            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             Assert.Equal(
                 "Formation 1: Infantry, 24 troops, captain none. Select yourself below, then Space here places you in this formation",
@@ -293,7 +305,7 @@ namespace BannerlordAccess.Tests.Narration
         public void SpaceOnAHeroSelectsIt_AndSpaceOnAFormationMakesTheSingleSelectionCaptain()
         {
             var deployment = TwoFormationsTwoHeroes();
-            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             source.ActivateAt(7); // Gudra
             Assert.Equal(1, deployment.UnassignedHeroes[1].Selections);
@@ -311,7 +323,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var deployment = TwoFormationsTwoHeroes();
             var formation = deployment.FormationsFirstHalf[0];
-            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             Assert.Equal(
                 "Select heroes below first: Ctrl plus Space adds them as hero troops, Space makes one the captain.",
@@ -334,7 +346,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var deployment = TwoFormationsTwoHeroes();
             var formation = deployment.FormationsFirstHalf[0];
-            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             Assert.Equal("Formation 1: Ranged", source.AdjustAt!(2, +1));
             Assert.Equal(1, formation.FormationClassSelector.Nexts);
@@ -350,7 +362,7 @@ namespace BannerlordAccess.Tests.Narration
             var deployment = TwoFormationsTwoHeroes();
             var share = deployment.FormationsFirstHalf[0].Classes[0];
             share.IsLocked = true;
-            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             Assert.Equal(
                 "Infantry: 60 percent, 12 of 30 troops, locked. It keeps its value while other shares move. Space unlocks it",
@@ -366,7 +378,7 @@ namespace BannerlordAccess.Tests.Narration
             var share = deployment.FormationsFirstHalf[0].Classes[0];
             share.IsAdjustable = false;
             share.IsLocked = true; // the field case: a share that was locked
-            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             Assert.Equal(
                 "Infantry: 60 percent, 12 of 30 troops, locked. All your infantry are here. "
@@ -384,7 +396,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var deployment = TwoFormationsTwoHeroes();
             var share = deployment.FormationsFirstHalf[0].Classes[0];
-            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             Assert.Equal("Locked. It keeps its value while other shares move.", source.ActivateForResultAt!(3));
             Assert.True(share.IsLocked);
@@ -397,7 +409,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TheBeginRowObeysCanStartMission_WithTheGamesReason()
         {
             var deployment = TwoFormationsTwoHeroes();
-            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             source.ActivateAt(9);
             Assert.Equal(1, deployment.Begins);
@@ -413,7 +425,7 @@ namespace BannerlordAccess.Tests.Narration
             var deployment = TwoFormationsTwoHeroes();
             deployment.IsPlayerGeneral = false;
             deployment.UnassignedHeroes[1].IsDisabled = true;
-            var source = KnownScreens.CreateOrderOfBattleSource(deployment, _log)!;
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
             Assert.StartsWith("You are not the general", source.TextAt(0));
             Assert.True(source.IsDisabledAt(7));
