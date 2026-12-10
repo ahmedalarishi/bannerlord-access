@@ -25,7 +25,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             {
                 bool enter = TaleWorlds.InputSystem.Input.IsKeyReleased(InputKey.Enter)
                     || TaleWorlds.InputSystem.Input.IsKeyReleased(InputKey.NumpadEnter);
-                if (enter && SubModule.Coordinator?.TakesEnterFrom(__instance) == true)
+                if (enter && PatchContext.Coordinator?.TakesEnterFrom(__instance) == true)
                 {
                     __result = (false, false);
                     return false;
@@ -33,7 +33,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             }
             catch (Exception exception)
             {
-                SubModule.Log.ErrorOnce("The smithy's Enter prefix failed (further failures suppressed).", exception);
+                PatchContext.Log.ErrorOnce("The smithy's Enter prefix failed (further failures suppressed).", exception);
             }
 
             return true;

@@ -40,7 +40,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 // Menus, dialogs, and conversations own the keyboard while a narration
                 // context is up; combat keys stay quiet there, and a horse's turn ends.
                 RiderSteering? steering = Mission.Current?.GetMissionBehavior<AccessMissionBehavior>()?.Steering;
-                if (SubModule.Coordinator?.HasFocusedNavigation == true)
+                if (PatchContext.Coordinator?.HasFocusedNavigation == true)
                 {
                     steering?.Reset();
                     return;
@@ -89,7 +89,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             catch (Exception exception)
             {
                 // This runs every frame.
-                SubModule.Log.ErrorOnce("Combat key injection failed (further failures suppressed).", exception);
+                PatchContext.Log.ErrorOnce("Combat key injection failed (further failures suppressed).", exception);
             }
         }
 
@@ -124,7 +124,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             catch (Exception exception)
             {
                 // This runs every frame.
-                SubModule.Log.ErrorOnce("Auto-block computation failed (further failures suppressed).", exception);
+                PatchContext.Log.ErrorOnce("Auto-block computation failed (further failures suppressed).", exception);
 
                 return Agent.MovementControlFlag.None;
             }

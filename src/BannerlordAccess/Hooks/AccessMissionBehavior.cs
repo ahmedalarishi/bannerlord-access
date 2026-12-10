@@ -64,6 +64,8 @@ namespace BannerlordAccess.Hooks
         private readonly IScreenReaderService _screenReader;
         private readonly LogService _log;
         private readonly Func<bool> _narrationContextActive;
+        private readonly NarrationCoordinator? _coordinator;
+        private readonly KeyPressTiming _keyPressTiming;
 
         private MissionNavigator? _navigator;
         private float _arrivalTimer;
@@ -116,6 +118,8 @@ namespace BannerlordAccess.Hooks
         private readonly Func<SweepScene?> _readEnemiesAround;
         private readonly Func<string, SweepSighting?> _readSweepThing;
 
+        /// <param name="coordinator">The narration of the game's screens: while one of them has the keys, the scene's keys rest.</param>
+        /// <param name="keyPressTiming">The timing of the mod's work in a frame a key went down; one for the whole game.</param>
         /// <param name="logAttackTiming">True writes a line into the log for each attack of an enemy near the player (settings.txt, LogAttackTiming).</param>
         /// <param name="beacon">The path beacon, or none.</param>
         /// <param name="firstPersonStart">The session's rule for starting in first person; it was told that this scene begins.</param>
@@ -123,22 +127,25 @@ namespace BannerlordAccess.Hooks
         /// <param name="arrowTurn">How far and how fast Left and Right turn the player: the options' two rows, read at every press.</param>
         /// <param name="sweep">The sweep of what is around the player, or none.</param>
         internal AccessMissionBehavior(
-            IScreenReaderService screenReader, LogService log, Func<bool> narrationContextActive, bool logAttackTiming = false,
+            IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming,
+            bool logAttackTiming = false,
             PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
             ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null)
         {
+            _coordinator = coordinator;
+            _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
             _sweep = sweep;
             _readEverythingAround = () => ReadSweepScene(null);
             _readEnemiesAround = () => ReadSweepScene(NavTargetCategories.Hostile);
             _readSweepThing = ReadSweepThing;
             _arrowTurn = arrowTurn ?? new ArrowTurn();
             _orderPanel = new OrderPanelNarrator(
-                screenReader, log, () => SubModule.Coordinator?.TryGetOverlayViewModel(KnownScreens.OrdersOverlayName) as MissionOrderVM);
+                screenReader, log, () => _coordinator?.TryGetOverlayViewModel(KnownScreens.OrdersOverlayName) as MissionOrderVM);
             _screenReader = screenReader;
             _log = log;
             _once = new LogOnce(log);
             Steering = new RiderSteering(log);
-            _narrationContextActive = narrationContextActive;
+            _narrationContextActive = () => _coordinator?.HasFocusedNavigation == true;
             _attackTiming = logAttackTiming ? new AttackTimingTracker() : null;
             _describeAttacker = DescribeAttacker;
             _beacon = beacon;
@@ -252,9 +259,9 @@ namespace BannerlordAccess.Hooks
                 AnnouncePendingFormations();
                 if (!_narrationContextActive())
                 {
-                    long keysStarted = KeyPressTiming.Start();
+                    long keysStarted = _keyPressTiming.Start();
                     PollNavigationKeys(navigator, dt);
-                    KeyPressTiming.Finish(keysStarted, "in a scene", _log);
+                    _keyPressTiming.Finish(keysStarted, "in a scene");
                     AnnounceSeatedMovement(Agent.Main);
                 }
 
@@ -653,7 +660,7 @@ namespace BannerlordAccess.Hooks
                     new CharacterNavTargetSource(_log),
                     new MountNavTargetSource(),
                     new QuestMarkerNavTargetSource(
-                        () => SubModule.Coordinator?.TryGetCompanionViewModel(
+                        () => _coordinator?.TryGetCompanionViewModel(
                             BannerlordAccess.Narration.KnownScreens.NameMarkerCompanion),
                         _log),
                 },
@@ -1493,7 +1500,7 @@ namespace BannerlordAccess.Hooks
                 _viewAnnouncePending = true; // the view is read a tick later: the screen switches it in its own tick
             }
             else if (AnyOrderKeyPressed()
-                && SubModule.Coordinator?.HasLiveOverlayNamed("Orders") != true)
+                && _coordinator?.HasLiveOverlayNamed("Orders") != true)
             {
                 // No order UI in this mission (training field, town walks): label the
                 // dead keys honestly. In battles the order system narrates itself.

@@ -12,17 +12,29 @@ namespace BannerlordAccess.Hooks
     /// <see cref="KeyPressCost"/>, which decides what the log says (round 115), together with
     /// what the log and the speech took of it (round 121). In the common frame this costs two
     /// clock reads and the runtime's two counts; only a frame over the limit asks the game
-    /// which keys went down in it.
+    /// which keys went down in it. One for the whole game, made by the start and handed to
+    /// each scene (round 132; static before), so a slow key is compared with the slowest
+    /// before it in the same way as ever.
     /// </summary>
-    internal static class KeyPressTiming
+    internal sealed class KeyPressTiming
     {
         private static readonly InputKey[] Keys = Enum.GetValues(typeof(InputKey)).Cast<InputKey>().Distinct().ToArray();
-        private static readonly KeyPressCost Cost = new KeyPressCost();
+        private readonly KeyPressCost _cost = new KeyPressCost();
+        private readonly OutputCost _outputCost;
+        private readonly LogService _log;
+
+        /// <param name="outputCost">What the log and the speech cost: the start's one, which both report to.</param>
+        /// <param name="log">Where a slow key press is written.</param>
+        public KeyPressTiming(OutputCost outputCost, LogService log)
+        {
+            _outputCost = outputCost ?? throw new ArgumentNullException(nameof(outputCost));
+            _log = log ?? throw new ArgumentNullException(nameof(log));
+        }
 
         /// <summary>The clock's reading at the start of the work.</summary>
-        public static long Start() => SubModule.OutputCost.BeginKeyPress();
+        public long Start() => _outputCost.BeginKeyPress();
 
-        public static void Finish(long started, string place, LogService log)
+        public void Finish(long started, string place)
         {
             double milliseconds = (Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency;
             if (milliseconds <= KeyPressCost.LimitMilliseconds)
@@ -32,17 +44,17 @@ namespace BannerlordAccess.Hooks
 
             try
             {
-                string parts = SubModule.OutputCost.DescribeKeyPress();
+                string parts = _outputCost.DescribeKeyPress();
                 List<string> pressed = Keys.Where(TaleWorlds.InputSystem.Input.IsKeyPressed).Select(key => key.ToString()).ToList();
-                string? line = Cost.Note(pressed, place, milliseconds, parts);
+                string? line = _cost.Note(pressed, place, milliseconds, parts);
                 if (line != null)
                 {
-                    log.Info(line);
+                    _log.Info(line);
                 }
             }
             catch (Exception exception)
             {
-                log.WarnOnce("Timing a key press failed: " + exception.GetType().Name + ": " + exception.Message);
+                _log.WarnOnce("Timing a key press failed: " + exception.GetType().Name + ": " + exception.Message);
             }
         }
     }

@@ -20,12 +20,17 @@ namespace BannerlordAccess
     {
         private const string HarmonyId = "dev.bannerlordaccess";
 
-        internal static NarrationCoordinator? Coordinator { get; private set; }
+        /// <summary>The narration of the game's screens; none until the start has made it.</summary>
+        private NarrationCoordinator? _coordinator;
 
-        internal static LogService Log { get; private set; } = new LogService(new NullLogSink());
+        /// <summary>The mod's log; one that writes nothing until the start has opened its file.</summary>
+        private LogService _log = new LogService(new NullLogSink());
 
         /// <summary>What the log and the speech cost (round 121): both report to it, and the key press timing asks it.</summary>
-        internal static OutputCost OutputCost { get; } = new OutputCost();
+        private readonly OutputCost _outputCost = new OutputCost();
+
+        /// <summary>The timing of the mod's work in a frame a key went down (round 115): one for the whole game, handed to each scene.</summary>
+        private Hooks.KeyPressTiming? _keyPressTiming;
 
         private FileLogSink? _fileSink;
         private ISpeechProvider? _speechProvider;
@@ -113,29 +118,30 @@ namespace BannerlordAccess
                     logFolders,
                     folder =>
                     {
-                        FileLogSink? sink = FileLogSink.TryCreate(folder, OutputCost, out string? failure);
+                        FileLogSink? sink = FileLogSink.TryCreate(folder, _outputCost, out string? failure);
                         refused ??= failure;
                         return sink;
                     },
                     out LogChoice? logFolder);
-                Log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
-                Log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
+                _log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
+                _log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
                 LogBuild();
+                _keyPressTiming = new Hooks.KeyPressTiming(_outputCost, _log);
 
                 // The mod's own words follow the language of the game's texts, asked anew for
                 // every sentence (round 129). Until the game has set its language, it is English.
-                Words.Use(new Translator(new Abstractions.Adapters.GameTextLanguage(), Log));
+                Words.Use(new Translator(new Abstractions.Adapters.GameTextLanguage(), _log));
                 LogNote? logPlace = LogFolder.NoteFor(logFolder, playersLogFolder);
                 if (logPlace != null && logPlace.IsWarning)
                 {
                     // Why a player's log has no place there: the game named none, or the
                     // folder it named took no log.
                     string? reason = playersLogFolder == null ? notNamed : refused;
-                    Log.Warn(reason == null ? logPlace.Text : logPlace.Text + " The reason: " + reason);
+                    _log.Warn(reason == null ? logPlace.Text : logPlace.Text + " The reason: " + reason);
                 }
                 else if (logPlace != null)
                 {
-                    Log.Info(logPlace.Text);
+                    _log.Info(logPlace.Text);
                 }
 
                 // The settings file first: it decides the behaviors a player can switch.
@@ -151,19 +157,19 @@ namespace BannerlordAccess
                 }
                 catch (Exception exception)
                 {
-                    Log.Error("settings.txt could not be read; the mod starts with its defaults, and the file is left as it is.", exception);
+                    _log.Error("settings.txt could not be read; the mod starts with its defaults, and the file is left as it is.", exception);
                     settings = new ModSettings();
                 }
                 var store = new SettingsStore(
                     () => ModSettings.Load(settingsPath),
                     current => current.Save(settingsPath),
-                    Log);
+                    _log);
                 _settings = store;
                 _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
                 _arrowTurn.Use(store.Get(ModOptions.ArrowTurnStep), store.Get(ModOptions.ArrowTurnRate));
                 if (store.IsOn(ModOptions.AttackTimingLog))
                 {
-                    Log.Info("Attack timing is being logged (LogAttackTiming in settings.txt).");
+                    _log.Info("Attack timing is being logged (LogAttackTiming in settings.txt).");
                 }
 
                 var registry = new ScreenDescriptorRegistry();
@@ -177,17 +183,20 @@ namespace BannerlordAccess
                 bool tourAtStart = Environment.GetEnvironmentVariable(TourAtStartVariable) == "1";
                 if (tourAtStart)
                 {
-                    Log.Info("Unattended tour asked for at start (" + TourAtStartVariable + "): nothing is spoken, and every line goes into the log.");
+                    _log.Info("Unattended tour asked for at start (" + TourAtStartVariable + "): nothing is spoken, and every line goes into the log.");
                 }
 
-                _speechProvider = tourAtStart ? new SilentSpeechProvider() : new TolkSpeechProvider(moduleBinDirectory, Log);
-                _speechController = new SpeechController(_speechProvider, Log, OutputCost);
+                _speechProvider = tourAtStart ? new SilentSpeechProvider() : new TolkSpeechProvider(moduleBinDirectory, _log);
+                _speechController = new SpeechController(_speechProvider, _log, _outputCost);
                 var scheduler = new NarrationScheduler(new SystemClock(), TimeSpan.FromMilliseconds(500));
-                _screenReader = new ScreenReaderService(_speechController, scheduler, Log);
-                Coordinator = new NarrationCoordinator(
-                    _screenReader, registry, Log, PlayActivationClick,
-                    tryFocusSearchField: Hooks.EncyclopediaSearchFieldFocus.TryFocus,
-                    releaseSearchField: Hooks.EncyclopediaSearchFieldFocus.Release,
+                _screenReader = new ScreenReaderService(_speechController, scheduler, _log);
+                // The encyclopedia's search box: the movie patch shows the helper where it
+                // lies, and a search session gives it the keyboard.
+                var searchField = new Hooks.EncyclopediaSearchFieldFocus(_log);
+                _coordinator = new NarrationCoordinator(
+                    _screenReader, registry, _log, PlayActivationClick,
+                    tryFocusSearchField: searchField.TryFocus,
+                    releaseSearchField: searchField.Release,
                     // Ctrl+Period's link route: the game's own encyclopedia jump
                     // (the very call the menu overlay's Encyclopedia action makes).
                     openEncyclopediaLink: OpenEncyclopediaLink,
@@ -196,28 +205,28 @@ namespace BannerlordAccess
                 // the portrait-lock sentry — all faked under the offline tests.
                 var input = new GameInputSource();
                 var location = new Abstractions.Adapters.GameLocation();
-                _hotkeys = new NavigationHotkeys(Coordinator, input, Log);
+                _hotkeys = new NavigationHotkeys(_coordinator, input, _log);
                 _mapStatusHotkeys = new MapStatusHotkeys(
-                    new Abstractions.Adapters.CampaignStatusAdapter(Log), _screenReader, input, location);
+                    new Abstractions.Adapters.CampaignStatusAdapter(_log), _screenReader, input, location);
                 var travelNavigator = new MapTravelNavigator(
-                    _screenReader, new Abstractions.Adapters.MapTravelAdapter(Log), Log);
+                    _screenReader, new Abstractions.Adapters.MapTravelAdapter(_log), _log);
                 _mapTravelHotkeys = new MapTravelHotkeys(
                     travelNavigator,
-                    () => Coordinator?.HasFocusedNavigation == true,
+                    () => _coordinator?.HasFocusedNavigation == true,
                     input,
                     location,
-                    new Hooks.PortraitLockSentryGate(Log));
+                    new Hooks.PortraitLockSentryGate(_log));
                 // Map lookup (rounds 84-86): the panned camera reads the point under it,
                 // Shift+G clicks where it looks, PageUp/PageDown zoom. A showing story
                 // notice owns the map (it waits for Enter), so the lookup yields to it.
                 _mapLookupHotkeys = new MapLookupHotkeys(
                     _screenReader,
-                    new Abstractions.Adapters.MapLookupAdapter(Log),
+                    new Abstractions.Adapters.MapLookupAdapter(_log),
                     travelNavigator,
-                    () => Coordinator?.HasFocusedNavigation == true || Coordinator?.IsModalOverlayShowing == true,
+                    () => _coordinator?.HasFocusedNavigation == true || _coordinator?.IsModalOverlayShowing == true,
                     input,
                     location,
-                    Log);
+                    _log);
 
                 // The sound check (round 100, step 1a of the sound engine). Nothing is
                 // loaded or opened here: the sound library enters the process at the first
@@ -229,11 +238,11 @@ namespace BannerlordAccess
                 string rendering = store.Get(ModOptions.SoundRendering);
                 if (rendering != ModOptions.SoundRendering.DefaultValue)
                 {
-                    Log.Info($"Sound rendering: {rendering} (SoundRendering in settings.txt).");
+                    _log.Info($"Sound rendering: {rendering} (SoundRendering in settings.txt).");
                 }
 
                 var soundDevice = new Abstractions.Adapters.OpenAlDevice(
-                    moduleBinDirectory, Log, Path.Combine(moduleRoot, "Logs"), Audio.SoundRendering.Layout(rendering));
+                    moduleBinDirectory, _log, Path.Combine(moduleRoot, "Logs"), Audio.SoundRendering.Layout(rendering));
 
                 // The director (round 111, step 3 of the sound engine): who is heard when
                 // more than one of the mod's sound systems has something to say. What the
@@ -243,7 +252,7 @@ namespace BannerlordAccess
                 _soundCheck = new Audio.SoundCheck(
                     soundDevice,
                     _screenReader,
-                    Log,
+                    _log,
                     new SystemClock(),
                     director: soundDirector);
                 _soundCheckHotkeys = new SoundCheckHotkeys(input, _soundCheck.OnKey);
@@ -259,12 +268,12 @@ namespace BannerlordAccess
                 _hearingQuiz = new Audio.HearingQuiz(
                     soundDevice,
                     _screenReader,
-                    Log,
+                    _log,
                     new SystemClock(),
                     () => location.IsAtMainMenu,
                     soundCheck.EnsureOpen,
-                    quiz => Coordinator?.OnMovieLoaded("HearingQuiz", quiz, () => true, () => quiz.IsOpen),
-                    quiz => Coordinator?.OnMovieReleased(quiz),
+                    quiz => _coordinator?.OnMovieLoaded("HearingQuiz", quiz, () => true, () => quiz.IsOpen),
+                    quiz => _coordinator?.OnMovieReleased(quiz),
                     cues: cueSounds);
 
                 // The path beacon (round 108, step 2): off unless the player switched it on,
@@ -274,7 +283,7 @@ namespace BannerlordAccess
                 _pathBeacon = new Audio.PathBeacon(
                     cueSounds,
                     _screenReader,
-                    Log,
+                    _log,
                     new SystemClock(),
                     soundCheck.EnsureOpen,
                     store.IsOn(ModOptions.PathBeacon),
@@ -291,7 +300,7 @@ namespace BannerlordAccess
                 _sweep = new Audio.SurroundSweep(
                     cueSounds,
                     _screenReader,
-                    Log,
+                    _log,
                     new SystemClock(),
                     soundCheck.EnsureOpen,
                     soundDirector);
@@ -303,7 +312,7 @@ namespace BannerlordAccess
                 _sweep.LeavesGuidanceOn = store.IsOn(ModOptions.BeaconDuringSweep);
                 if (store.IsOn(ModOptions.PathBeacon))
                 {
-                    Log.Info("The path beacon is on (PathBeacon in settings.txt).");
+                    _log.Info("The path beacon is on (PathBeacon in settings.txt).");
                 }
 
                 store.Changed += OnSettingChanged;
@@ -313,51 +322,55 @@ namespace BannerlordAccess
                 // is. While it is open it has the keyboard to itself and a running game
                 // is paused, the way the game's own dialogs do both (GameModalHost).
                 // Nothing of it exists in the game while it is closed.
-                _modalHost = new Hooks.GameModalHost(Log);
+                _modalHost = new Hooks.GameModalHost(_log);
                 Audio.HearingQuiz quiz = _hearingQuiz;
                 _modOptions = new ModOptionsScreen(
                     store,
                     _screenReader,
-                    Log,
+                    _log,
                     _modalHost,
-                    shown => Coordinator?.OnMovieLoaded("ModOptions", shown, () => true, () => shown.IsOpen),
-                    hidden => Coordinator?.OnMovieReleased(hidden),
+                    shown => _coordinator?.OnMovieLoaded("ModOptions", shown, () => true, () => shown.IsOpen),
+                    hidden => _coordinator?.OnMovieReleased(hidden),
                     soundCheck.EnsureOpen,
                     // A newly chosen sound, once, five meters straight ahead.
                     cue => cueSounds.Play(cue, Audio.Placement.Place(0f, 0f, 5f, cueSounds.Coding)),
                     () => quiz.IsOpen ? "Close the hearing quiz first." : null,
-                    () => _modOptions == null || Coordinator?.IsOnTop(_modOptions) != false);
+                    () => _modOptions == null || _coordinator?.IsOnTop(_modOptions) != false);
                 _modOptionsHotkeys = new ModOptionsHotkeys(input, _modOptions);
                 _optionsAtStart = Environment.GetEnvironmentVariable(OptionsAtStartVariable) == "1";
                 _soundWatchdogTimer = new System.Threading.Timer(_ => CheckSoundWatchdog(), null, 100, 100);
                 _soundCheckAtStart = Environment.GetEnvironmentVariable(SoundCheckAtStartVariable) == "1";
                 _quizAtStart = Environment.GetEnvironmentVariable(QuizAtStartVariable) == "1";
 
+                // The patches' one way in (round 132), opened before the first patch is on.
+                // The tour's belt is made for a tour only, and put on below.
+                Hooks.HarmonyPatches.TourSaveBelt? belt = tourAtStart ? new Hooks.HarmonyPatches.TourSaveBelt(_log) : null;
+                Hooks.HarmonyPatches.PatchContext.Open(_log, _coordinator, searchField, belt);
                 var harmony = new Harmony(HarmonyId);
                 harmony.PatchAll(typeof(SubModule).Assembly);
                 // Opt-in only: the achievement patches never ride PatchAll.
                 if (settings.EnableAchievements)
                 {
-                    Hooks.HarmonyPatches.AchievementPatches.TryApply(harmony, Log);
+                    Hooks.HarmonyPatches.AchievementPatches.TryApply(harmony, _log);
                 }
                 else
                 {
-                    Log.Debug("Achievement patches not requested (settings.txt EnableAchievements is off).");
+                    _log.Debug("Achievement patches not requested (settings.txt EnableAchievements is off).");
                 }
 
                 // The tour: only with its belt on, which refuses every save while it runs.
-                if (tourAtStart && Hooks.HarmonyPatches.TourSaveBelt.TryApply(harmony, Log))
+                if (belt != null && belt.TryApply(harmony))
                 {
                     _tour = new TourCourse(
                         TourStops.All,
-                        new Abstractions.Adapters.TourGameAdapter(Log, () => Hooks.HarmonyPatches.TourSaveBelt.Refusals),
-                        Coordinator,
+                        new Abstractions.Adapters.TourGameAdapter(_log, () => belt.Refusals),
+                        _coordinator,
                         new SystemClock(),
-                        Log);
+                        _log);
                 }
                 else if (tourAtStart)
                 {
-                    Log.Error(TourCourse.StoppedLine + " without its belt there is no tour. Nothing is opened.");
+                    _log.Error(TourCourse.StoppedLine + " without its belt there is no tour. Nothing is opened.");
                 }
                 // Screens that close without ReleaseMovie (Options) leave a dead context;
                 // the pop event triggers a purge + restore announcement one tick later,
@@ -368,12 +381,12 @@ namespace BannerlordAccess
                 // panel-key refusals ("You cannot open the clan screen..."), relation
                 // and quest updates, battle notices — feedback sighted players glance at.
                 TaleWorlds.Library.InformationManager.DisplayMessageInternal += OnInformationMessage;
-                Log.Info("Services wired and Harmony patches applied.");
+                _log.Info("Services wired and Harmony patches applied.");
                 // Which .NET runtime the game runs the mod on (round 98). The game's folder
                 // ships a Mono library beside the .NET Framework's loader and the process
                 // loads both, so the files do not say; the running code does. It decides
                 // what a native or COM-based library (a sound output, for one) can rely on.
-                Log.Info(RuntimeLine.Describe(
+                _log.Info(RuntimeLine.Describe(
                     System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
                     Environment.Is64BitProcess,
                     System.Runtime.GCSettings.IsServerGC,
@@ -381,7 +394,7 @@ namespace BannerlordAccess
             }
             catch (Exception exception)
             {
-                Log.Error("OnSubModuleLoad failed.", exception);
+                _log.Error("OnSubModuleLoad failed.", exception);
             }
         }
 
@@ -399,16 +412,16 @@ namespace BannerlordAccess
             {
                 _speechController?.Initialize();
                 _screenReader?.Announce("Bannerlord Access ready.", AnnouncementPriority.High);
-                Log.Info("Speech initialized; readiness announced.");
+                _log.Info("Speech initialized; readiness announced.");
                 if (_soundCheckAtStart)
                 {
-                    Log.Info("Sound check asked for at start (" + SoundCheckAtStartVariable + ").");
+                    _log.Info("Sound check asked for at start (" + SoundCheckAtStartVariable + ").");
                     _soundCheck?.RunUnattended();
                 }
             }
             catch (Exception exception)
             {
-                Log.Error("Speech initialization failed.", exception);
+                _log.Error("Speech initialization failed.", exception);
             }
         }
 
@@ -423,18 +436,18 @@ namespace BannerlordAccess
         /// Which build this is (round 115): a report from the game is held against the build
         /// it was made with. <see cref="BuildName"/> puts the name together.
         /// </summary>
-        private static void LogBuild()
+        private void LogBuild()
         {
             try
             {
                 System.Reflection.Assembly assembly = typeof(SubModule).Assembly;
                 string? version = (Attribute.GetCustomAttribute(assembly, typeof(System.Reflection.AssemblyInformationalVersionAttribute))
                     as System.Reflection.AssemblyInformationalVersionAttribute)?.InformationalVersion;
-                Log.Info("Build: " + BuildName.Of(version, File.GetLastWriteTime(assembly.Location)) + ".");
+                _log.Info("Build: " + BuildName.Of(version, File.GetLastWriteTime(assembly.Location)) + ".");
             }
             catch (Exception exception)
             {
-                Log.Error("The build could not be named.", exception);
+                _log.Error("The build could not be named.", exception);
             }
         }
 
@@ -447,7 +460,7 @@ namespace BannerlordAccess
         /// name instead (user request, round 82). Re-applied on every return to the
         /// main menu in case the window was recreated.
         /// </summary>
-        private static void SetPlainWindowTitle()
+        private void SetPlainWindowTitle()
         {
             try
             {
@@ -459,7 +472,7 @@ namespace BannerlordAccess
             }
             catch (Exception exception)
             {
-                Log.Error("Setting the window title failed.", exception);
+                _log.Error("Setting the window title failed.", exception);
             }
         }
 
@@ -472,7 +485,7 @@ namespace BannerlordAccess
             base.OnBeforeMissionBehaviorInitialize(mission);
             try
             {
-                if (_screenReader == null)
+                if (_screenReader == null || _keyPressTiming == null)
                 {
                     return;
                 }
@@ -482,18 +495,18 @@ namespace BannerlordAccess
                 SettingsStore? settings = _settings;
                 _firstPersonStart.BeginScene();
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
-                    _screenReader, Log, () => Coordinator?.HasFocusedNavigation == true,
+                    _screenReader, _log, _coordinator, _keyPressTiming,
                     settings != null && settings.IsOn(ModOptions.AttackTimingLog),
                     _pathBeacon,
                     _firstPersonStart,
                     () => settings != null && settings.IsOn(ModOptions.StartInFirstPerson),
                     _arrowTurn,
                     _sweep));
-                Log.Info("Mission behavior attached.");
+                _log.Info("Mission behavior attached.");
             }
             catch (Exception exception)
             {
-                Log.Error("OnBeforeMissionBehaviorInitialize failed.", exception);
+                _log.Error("OnBeforeMissionBehaviorInitialize failed.", exception);
             }
         }
 
@@ -506,7 +519,7 @@ namespace BannerlordAccess
         /// own right-click makes), and the manager must hold the navigator bar's link
         /// callback. Returns the refusal to speak, or null once the game's GoToLink ran.
         /// </summary>
-        private static string? OpenEncyclopediaLink(string link)
+        private string? OpenEncyclopediaLink(string link)
         {
             TaleWorlds.CampaignSystem.Encyclopedia.EncyclopediaManager? manager =
                 TaleWorlds.CampaignSystem.Campaign.Current?.EncyclopediaManager;
@@ -518,7 +531,7 @@ namespace BannerlordAccess
             int dash = link.IndexOf('-');
             if (dash <= 0 || dash == link.Length - 1)
             {
-                Log.Warn($"Encyclopedia link without a page part: '{link}'.");
+                _log.Warn($"Encyclopedia link without a page part: '{link}'.");
                 return "No encyclopedia entry here.";
             }
 
@@ -536,24 +549,24 @@ namespace BannerlordAccess
 
             if (page == null)
             {
-                Log.Warn($"Encyclopedia link names an unknown page: '{link}'.");
+                _log.Warn($"Encyclopedia link names an unknown page: '{link}'.");
                 return "No encyclopedia entry here.";
             }
 
             TaleWorlds.ObjectSystem.MBObjectBase? target = page.GetObject(pageType, stringId);
             if (target == null || !page.IsValidEncyclopediaItem(target))
             {
-                Log.Debug($"Encyclopedia link refused by its page: '{link}' ({(target == null ? "no such object" : "not a valid entry")}).");
+                _log.Debug($"Encyclopedia link refused by its page: '{link}' ({(target == null ? "no such object" : "not a valid entry")}).");
                 return "No encyclopedia page for this entry.";
             }
 
-            if (Narration.ReflectionAccess.ReadProperty<object>(manager, "_executeLink", Log) == null)
+            if (Narration.ReflectionAccess.ReadProperty<object>(manager, "_executeLink", _log) == null)
             {
-                Log.Warn($"The encyclopedia's link callback is not set; '{link}' cannot open from here.");
+                _log.Warn($"The encyclopedia's link callback is not set; '{link}' cannot open from here.");
                 return "The encyclopedia cannot open from here.";
             }
 
-            Log.Debug(
+            _log.Debug(
                 $"Encyclopedia link '{link}' from state {TaleWorlds.Core.GameStateManager.Current?.ActiveState?.GetType().Name ?? "none"}, "
                 + $"top screen {TaleWorlds.ScreenSystem.ScreenManager.TopScreen?.GetType().Name ?? "none"}.");
             manager.GoToLink(pageType, stringId);
@@ -601,7 +614,7 @@ namespace BannerlordAccess
                 if (_screenPopPending)
                 {
                     _screenPopPending = false;
-                    Coordinator?.OnScreenPopped();
+                    _coordinator?.OnScreenPopped();
                 }
 
                 if (_mapArrivalPending)
@@ -613,18 +626,18 @@ namespace BannerlordAccess
                         AnnouncementPriority.High);
                 }
 
-                long keysStarted = Hooks.KeyPressTiming.Start();
+                long keysStarted = _keyPressTiming?.Start() ?? 0;
                 _hotkeys?.Tick();
                 _mapStatusHotkeys?.Tick();
                 _mapTravelHotkeys?.Tick();
                 _mapLookupHotkeys?.Tick(dt);
                 _soundCheckHotkeys?.Tick();
                 _soundCheck?.Tick();
-                if (_quizAtStart && _speechInitialized && Coordinator?.HasFocusedNavigation == true)
+                if (_quizAtStart && _speechInitialized && _coordinator?.HasFocusedNavigation == true)
                 {
                     // The main menu is up and narrated: the unattended quiz may open over it.
                     _quizAtStart = false;
-                    Log.Info("Hearing quiz asked for at start (" + QuizAtStartVariable + ").");
+                    _log.Info("Hearing quiz asked for at start (" + QuizAtStartVariable + ").");
                     _hearingQuiz?.RunUnattended();
                 }
 
@@ -639,7 +652,7 @@ namespace BannerlordAccess
                 _hearingQuiz?.Tick();
 
                 // The options screen: its own keys, and the keyboard kept while it is open.
-                if (_optionsAtStart && _speechInitialized && Coordinator?.HasFocusedNavigation == true
+                if (_optionsAtStart && _speechInitialized && _coordinator?.HasFocusedNavigation == true
                     && !TaleWorlds.Engine.LoadingWindow.IsLoadingWindowActive)
                 {
                     // The main menu is up and narrated, and the loading screen that was
@@ -652,13 +665,13 @@ namespace BannerlordAccess
                 _modOptionsHotkeys?.Tick();
                 _modOptions?.Tick();
                 FinishOptionsCheck();
-                Hooks.KeyPressTiming.Finish(keysStarted, "on " + (ScreenManager.TopScreen?.GetType().Name ?? "no screen"), Log);
+                _keyPressTiming?.Finish(keysStarted, "on " + (ScreenManager.TopScreen?.GetType().Name ?? "no screen"));
                 TickTour();
             }
             catch (Exception exception)
             {
                 // A failure on every frame would flood the file.
-                Log.ErrorOnce("Navigation tick failed (further identical failures suppressed).", exception);
+                _log.ErrorOnce("Navigation tick failed (further identical failures suppressed).", exception);
             }
         }
 
@@ -680,7 +693,7 @@ namespace BannerlordAccess
             catch (Exception exception)
             {
                 _tour = null;
-                Log.Error(TourCourse.StoppedLine + " its course failed. Nothing more is done; the check start closes the game through its window.", exception);
+                _log.Error(TourCourse.StoppedLine + " its course failed. Nothing more is done; the check start closes the game through its window.", exception);
             }
         }
 
@@ -743,11 +756,11 @@ namespace BannerlordAccess
         private void RunOptionsCheck()
         {
             _optionsCheckKeyboardBefore = ScreenManager.FocusedLayer?.Name ?? "nothing";
-            Log.Info("Options screen asked for at start (" + OptionsAtStartVariable + "). The keyboard is with '"
+            _log.Info("Options screen asked for at start (" + OptionsAtStartVariable + "). The keyboard is with '"
                 + _optionsCheckKeyboardBefore + "'.");
             _modOptions?.Toggle();
             bool open = _modOptions?.IsOpen == true;
-            Log.Info("Options check: " + (open ? "open" : "NOT open") + "; the keyboard is with '"
+            _log.Info("Options check: " + (open ? "open" : "NOT open") + "; the keyboard is with '"
                 + (ScreenManager.FocusedLayer?.Name ?? "nothing") + "'; the mod's screen "
                 + (_modOptions?.HasKeyboard == true ? "has the keys" : "does NOT have the keys") + "; the engine is "
                 + (MBCommon.IsPaused ? "paused" : "not paused") + ".");
@@ -765,7 +778,7 @@ namespace BannerlordAccess
             bool stillOpen = _modOptions?.IsOpen == true;
             _modOptions?.Close();
             string after = ScreenManager.FocusedLayer?.Name ?? "nothing";
-            Log.Info("Options check: " + (stillOpen ? "closed" : "it had closed by itself, NOT as expected")
+            _log.Info("Options check: " + (stillOpen ? "closed" : "it had closed by itself, NOT as expected")
                 + "; the keyboard is with '" + after + "'"
                 + (after == _optionsCheckKeyboardBefore ? ", as before" : ", and it was with '" + _optionsCheckKeyboardBefore + "' before: NOT the same")
                 + "; the engine is " + (MBCommon.IsPaused ? "paused" : "not paused") + ".");
@@ -788,9 +801,9 @@ namespace BannerlordAccess
 
                 // A screen that is up may already say this line in its own words (the
                 // board game's moves, round 94): the game's line would only repeat it.
-                if (Coordinator?.IsMessageMuted(text, ResolveGameText) == true)
+                if (_coordinator?.IsMessageMuted(text, ResolveGameText) == true)
                 {
-                    Log.Debug($"Message log line left unspoken (the screen says it itself): {text}");
+                    _log.Debug($"Message log line left unspoken (the screen says it itself): {text}");
                     return;
                 }
 
@@ -800,7 +813,7 @@ namespace BannerlordAccess
                 if (SceneMessageMutes.IsMuted(
                         text, TaleWorlds.MountAndBlade.Mission.Current != null, _speakFleetRefusalInScenes, ResolveGameText))
                 {
-                    Log.Debug($"Message log line left unspoken (the fleet key's refusal in a scene): {text}");
+                    _log.Debug($"Message log line left unspoken (the fleet key's refusal in a scene): {text}");
                     return;
                 }
 
@@ -808,7 +821,7 @@ namespace BannerlordAccess
             }
             catch (Exception exception)
             {
-                Log.Error("Message log narration failed.", exception);
+                _log.Error("Message log narration failed.", exception);
             }
         }
 
@@ -827,7 +840,7 @@ namespace BannerlordAccess
             }
             catch (Exception exception)
             {
-                Log.ErrorOnce("The sound watchdog failed (further identical failures suppressed).", exception);
+                _log.ErrorOnce("The sound watchdog failed (further identical failures suppressed).", exception);
             }
         }
 
@@ -841,14 +854,16 @@ namespace BannerlordAccess
                 // A screen of the mod that is still open gives the keyboard back first.
                 _modOptions?.Close();
                 _modalHost?.Release();
-                Coordinator = null;
+                // The patches lose their parts first: one that runs from here on finds none.
+                Hooks.HarmonyPatches.PatchContext.Close();
+                _coordinator = null;
                 // The sound device is closed before the process goes: an open device at
                 // exit is a way to hang, and a hang brings the game's safe mode question
                 // at the next start.
                 _soundWatchdogTimer?.Dispose();
                 _soundCheck?.Dispose();
                 _speechProvider?.Dispose();
-                Log.Info("Bannerlord Access unloaded.");
+                _log.Info("Bannerlord Access unloaded.");
                 _fileSink?.Dispose();
             }
             catch

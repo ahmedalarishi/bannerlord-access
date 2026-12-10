@@ -13,19 +13,27 @@ namespace BannerlordAccess.Tests.Hooks
     /// <summary>
     /// The belt of an unattended tour (round 131, rule 3 of docs/UNATTENDED-TOUR.md): while a
     /// tour runs, a save and the deletion of a save are refused, each with an error in the
-    /// log. It is put on by hand, in a tour only.
+    /// log. It is put on by hand, in a tour only. Its prefixes find it through the patches'
+    /// way in (round 132), which these tests open as the start does.
     /// </summary>
     public sealed class TourSaveBeltTests : IDisposable
     {
         private readonly FakeLogSink _sink = new FakeLogSink();
         private readonly GameMetadata _game = new GameMetadata();
+        private readonly TourSaveBelt _belt;
 
         public TourSaveBeltTests()
         {
-            TourSaveBelt.Watch(new LogService(_sink));
+            var log = new LogService(_sink);
+            _belt = new TourSaveBelt(log);
+            PatchContext.Open(log, null, null, _belt);
         }
 
-        public void Dispose() => _game.Dispose();
+        public void Dispose()
+        {
+            PatchContext.Close();
+            _game.Dispose();
+        }
 
         [Fact]
         public void The_belt_carries_no_harmony_attribute_so_only_a_tour_puts_it_on()
@@ -33,7 +41,7 @@ namespace BannerlordAccess.Tests.Hooks
             Type type = typeof(TourSaveBelt);
 
             Assert.DoesNotContain(type.GetCustomAttributesData(), IsHarmonyAttribute);
-            foreach (MethodInfo method in type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            foreach (MethodInfo method in type.GetMethods(BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
             {
                 Assert.DoesNotContain(method.GetCustomAttributesData(), IsHarmonyAttribute);
             }
@@ -44,7 +52,7 @@ namespace BannerlordAccess.Tests.Hooks
         {
             Assert.False(TourSaveBelt.SavePrefix());
 
-            Assert.Equal(1, TourSaveBelt.Refusals);
+            Assert.Equal(1, _belt.Refusals);
             LogEntryAssert(LogLevel.Error, "Tour: the game asked to write a save; the belt refused it.");
         }
 
@@ -56,7 +64,7 @@ namespace BannerlordAccess.Tests.Hooks
             Assert.False(TourSaveBelt.DeletePrefix(ref deleted));
 
             Assert.False(deleted);
-            Assert.Equal(1, TourSaveBelt.Refusals);
+            Assert.Equal(1, _belt.Refusals);
             LogEntryAssert(LogLevel.Error, "Tour: the game asked to delete a save; the belt refused it.");
         }
 
@@ -68,8 +76,25 @@ namespace BannerlordAccess.Tests.Hooks
             TourSaveBelt.DeletePrefix(ref deleted);
             TourSaveBelt.SavePrefix();
 
-            Assert.Equal(3, TourSaveBelt.Refusals);
+            Assert.Equal(3, _belt.Refusals);
             Assert.Equal(3, _sink.Entries.Count(entry => entry.Level == LogLevel.Error));
+        }
+
+        /// <summary>
+        /// The mod may have closed the patches' way in, as it does when it unloads: a save is
+        /// still refused, only no longer counted or written.
+        /// </summary>
+        [Fact]
+        public void With_the_way_in_closed_a_save_and_a_deletion_are_still_refused()
+        {
+            PatchContext.Close();
+            bool deleted = true;
+
+            Assert.False(TourSaveBelt.SavePrefix());
+            Assert.False(TourSaveBelt.DeletePrefix(ref deleted));
+            Assert.False(deleted);
+            Assert.Equal(0, _belt.Refusals);
+            Assert.Empty(_sink.Entries);
         }
 
         /// <summary>The belt finds each of its targets by name alone: the game has to have exactly one method of each name.</summary>

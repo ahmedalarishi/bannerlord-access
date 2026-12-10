@@ -58,7 +58,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 }
 
                 Agent? main = Agent.Main;
-                if (main == null || !main.IsActive() || SubModule.Coordinator?.HasFocusedNavigation == true)
+                if (main == null || !main.IsActive() || PatchContext.Coordinator?.HasFocusedNavigation == true)
                 {
                     return; // a screen up: F is not ours
                 }
@@ -75,12 +75,12 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 if (choice?.Focusable is IFocusable focusable)
                 {
                     __instance.SetCurrentFocusedObject(focusable, choice.Machine as IFocusable, -1, isInteractable: true);
-                    SubModule.Log.Debug($"Interaction focus handed to the game's F{(seated ? " from the seat" : string.Empty)}: {choice.Name}.");
+                    PatchContext.Log.Debug($"Interaction focus handed to the game's F{(seated ? " from the seat" : string.Empty)}: {choice.Name}.");
                 }
             }
             catch (Exception exception)
             {
-                SubModule.Log.ErrorOnce("Interaction focus prefix failed (further failures suppressed).", exception);
+                PatchContext.Log.ErrorOnce("Interaction focus prefix failed (further failures suppressed).", exception);
             }
         }
     }

@@ -16,8 +16,11 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     ///
     /// A patch is the last resort, and this one is put on by hand, in a tour only. It carries
     /// no Harmony attribute, so the attribute-driven PatchAll never applies it.
+    ///
+    /// The start makes one for a tour (round 132). Its prefixes are static, as a patch is, and
+    /// find it through the patches' way in; with that way closed they still refuse.
     /// </summary>
-    internal static class TourSaveBelt
+    internal sealed class TourSaveBelt
     {
         /// <summary>The one method every save passes; the game has no other of the name.</summary>
         internal const string SaveMethod = nameof(Game.Save);
@@ -25,13 +28,18 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         /// <summary>The method that deletes a save; the game has no other of the name.</summary>
         internal const string DeleteMethod = nameof(MBSaveLoad.DeleteSaveGame);
 
-        private static LogService? _log;
+        private readonly LogService _log;
 
-        /// <summary>How often the game asked for a save or a deletion since the belt was put on.</summary>
-        public static int Refusals { get; private set; }
+        public TourSaveBelt(LogService log)
+        {
+            _log = log ?? throw new ArgumentNullException(nameof(log));
+        }
+
+        /// <summary>How often the game asked for a save or a deletion since this belt was made.</summary>
+        public int Refusals { get; private set; }
 
         /// <summary>Puts the belt on: both prefixes, or none. A miss is logged as an error, and then there is no tour.</summary>
-        public static bool TryApply(Harmony harmony, LogService log)
+        public bool TryApply(Harmony harmony)
         {
             try
             {
@@ -39,34 +47,26 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 MethodInfo? delete = AccessTools.Method(typeof(MBSaveLoad), DeleteMethod);
                 if (save == null || delete == null)
                 {
-                    log.Error($"Tour: the belt was not put on, the game has no {(save == null ? "Game." + SaveMethod : "MBSaveLoad." + DeleteMethod)}. There is no tour.");
+                    _log.Error($"Tour: the belt was not put on, the game has no {(save == null ? "Game." + SaveMethod : "MBSaveLoad." + DeleteMethod)}. There is no tour.");
                     return false;
                 }
 
-                Watch(log);
                 harmony.Patch(save, prefix: new HarmonyMethod(typeof(TourSaveBelt), nameof(SavePrefix)));
                 harmony.Patch(delete, prefix: new HarmonyMethod(typeof(TourSaveBelt), nameof(DeletePrefix)));
-                log.Info("Tour: the belt is on. While the tour runs, a save and the deletion of a save are refused.");
+                _log.Info("Tour: the belt is on. While the tour runs, a save and the deletion of a save are refused.");
                 return true;
             }
             catch (Exception exception)
             {
-                log.Error("Tour: the belt could not be put on. There is no tour.", exception);
+                _log.Error("Tour: the belt could not be put on. There is no tour.", exception);
                 return false;
             }
-        }
-
-        /// <summary>Where the refusals are written, and a count from naught.</summary>
-        internal static void Watch(LogService log)
-        {
-            _log = log;
-            Refusals = 0;
         }
 
         /// <summary>The save is never written: its method does not run.</summary>
         internal static bool SavePrefix()
         {
-            Refuse("write a save");
+            PatchContext.Belt?.Refuse("write a save");
             return false;
         }
 
@@ -74,14 +74,14 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         internal static bool DeletePrefix(ref bool __result)
         {
             __result = false;
-            Refuse("delete a save");
+            PatchContext.Belt?.Refuse("delete a save");
             return false;
         }
 
-        private static void Refuse(string what)
+        private void Refuse(string what)
         {
             Refusals++;
-            _log?.Error($"Tour: the game asked to {what}; the belt refused it.");
+            _log.Error($"Tour: the game asked to {what}; the belt refused it.");
         }
     }
 }

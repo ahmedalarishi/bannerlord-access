@@ -95,7 +95,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
 
         internal static void SubscribeIfWanted(ViewModel dataSource)
         {
-            if (SubModule.Coordinator?.WantsPropertyChanges(dataSource) != true)
+            if (PatchContext.Coordinator?.WantsPropertyChanges(dataSource) != true)
             {
                 return;
             }
@@ -106,7 +106,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 return; // already subscribed (movie reloaded on the same VM)
             }
 
-            var childProperties = SubModule.Coordinator?.GetChildSubscriptionProperties(dataSource);
+            var childProperties = PatchContext.Coordinator?.GetChildSubscriptionProperties(dataSource);
             subscription.Attach(dataSource, propertyName => OnHostChanged(dataSource, childProperties, propertyName));
 
             // Children mutated in place fire events only on themselves — route those to the
@@ -146,7 +146,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
 
         private static void SubscribeChild(ViewModel host, string childProperty)
         {
-            if (!(Narration.ReflectionAccess.ReadProperty<object>(host, childProperty, SubModule.Log)
+            if (!(Narration.ReflectionAccess.ReadProperty<object>(host, childProperty, PatchContext.Log)
                 is ViewModel child))
             {
                 return;
@@ -159,7 +159,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             }
 
             childSubscription.Attach(child, propertyName => Route(host, propertyName));
-            SubModule.Log.Debug($"Child change events subscribed: {host.GetType().Name}.{childProperty} ({child.GetType().Name}).");
+            PatchContext.Log.Debug($"Child change events subscribed: {host.GetType().Name}.{childProperty} ({child.GetType().Name}).");
         }
 
         internal static void Unsubscribe(ViewModel? dataSource)
@@ -177,11 +177,11 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         {
             try
             {
-                SubModule.Coordinator?.OnViewModelPropertyChanged(sender, propertyName);
+                PatchContext.Coordinator?.OnViewModelPropertyChanged(sender, propertyName);
             }
             catch (Exception exception)
             {
-                SubModule.Log.Error("Property-change routing failed.", exception);
+                PatchContext.Log.Error("Property-change routing failed.", exception);
             }
         }
     }
@@ -202,7 +202,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 // goes null when the layer is finalized (including teardown paths that never
                 // call ReleaseMovie — Options, GlobalLayers), which marks the context dead.
                 // Both are queried live at input time, never cached.
-                SubModule.Coordinator?.OnMovieLoaded(
+                PatchContext.Coordinator?.OnMovieLoaded(
                     movieName,
                     dataSource,
                     isNavigationAvailable: () => __instance.IsActive,
@@ -211,12 +211,12 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 if (string.Equals(movieName, "EncyclopediaBar", StringComparison.Ordinal))
                 {
                     // The search sessions focus the real search box under this layer.
-                    EncyclopediaSearchFieldFocus.SetBarLayer(__instance);
+                    PatchContext.SearchField?.SetBarLayer(__instance);
                 }
             }
             catch (Exception exception)
             {
-                SubModule.Log.Error("LoadMovie postfix failed.", exception);
+                PatchContext.Log.Error("LoadMovie postfix failed.", exception);
             }
         }
     }
@@ -229,11 +229,11 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             try
             {
                 ViewModelChangeRouting.Unsubscribe(identifier?.DataSource);
-                SubModule.Coordinator?.OnMovieReleased(identifier?.DataSource);
+                PatchContext.Coordinator?.OnMovieReleased(identifier?.DataSource);
             }
             catch (Exception exception)
             {
-                SubModule.Log.Error("ReleaseMovie postfix failed.", exception);
+                PatchContext.Log.Error("ReleaseMovie postfix failed.", exception);
             }
         }
     }
