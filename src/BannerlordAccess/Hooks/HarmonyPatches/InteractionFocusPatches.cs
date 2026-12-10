@@ -41,7 +41,6 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         /// </summary>
         internal static Func<bool, NearbyInteractable?>? ChoiceProvider;
 
-        private static bool _failureLogged;
 
         /// <summary>The game's own rule: F from this seat talks to a focused person instead of standing up.</summary>
         internal static bool SeatAllowsTalking(Agent player)
@@ -80,11 +79,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             }
             catch (Exception exception)
             {
-                if (!_failureLogged)
-                {
-                    _failureLogged = true;
-                    SubModule.Log.Error("Interaction focus prefix failed (further failures suppressed).", exception);
-                }
+                SubModule.Log.ErrorOnce("Interaction focus prefix failed (further failures suppressed).", exception);
             }
         }
     }

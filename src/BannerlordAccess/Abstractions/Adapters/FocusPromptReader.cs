@@ -31,13 +31,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// <summary>The camera elevation the HUD passes when it re-judges a focused agent.</summary>
         private const float HudCameraElevation = -1000f;
 
-        private const int LoggedCap = 256;
-
         private static readonly Regex KeyIconName = new Regex("InputKeys[\\\\/]([^\"\\\\/]+)\"", RegexOptions.Compiled);
-
-        private static readonly HashSet<string> LoggedPrompts = new HashSet<string>(StringComparer.Ordinal);
-
-        private static readonly HashSet<string> FailedTypes = new HashSet<string>(StringComparer.Ordinal);
 
         /// <summary>
         /// The prompt's two parts, name first; false when the game shows no prompt for it
@@ -77,16 +71,13 @@ namespace BannerlordAccess.Abstractions.Adapters
                 bool itemLayout = target is SpawnedItemEntity;
                 identity = itemLayout ? secondary : primary;
                 action = itemLayout ? primary : secondary;
-                LogOnce($"Focus prompt for {target.GetType().Name}: '{primary}' / '{secondary}'.", log);
+                log.DebugOnce($"Focus prompt for {target.GetType().Name}: '{primary}' / '{secondary}'.");
                 return true;
             }
             catch (Exception exception)
             {
                 string typeName = target.GetType().Name;
-                if (FailedTypes.Count < LoggedCap && FailedTypes.Add(typeName))
-                {
-                    log.Error($"Reading the game's interaction prompt for {typeName} failed.", exception);
-                }
+                log.ErrorOnce($"Reading the game's interaction prompt for {typeName} failed.", exception);
 
                 return false;
             }
@@ -107,10 +98,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
             catch (Exception exception)
             {
-                if (FailedTypes.Add("InteractKey"))
-                {
-                    log.Error("Reading the game's interact key failed.", exception);
-                }
+                log.ErrorOnce("Reading the game's interact key failed.", exception);
 
                 return null;
             }
@@ -155,14 +143,6 @@ namespace BannerlordAccess.Abstractions.Adapters
             }
 
             return null;
-        }
-
-        private static void LogOnce(string line, LogService log)
-        {
-            if (LoggedPrompts.Count < LoggedCap && LoggedPrompts.Add(line))
-            {
-                log.Debug(line);
-            }
         }
     }
 }

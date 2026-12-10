@@ -66,7 +66,6 @@ namespace BannerlordAccess.Hooks
         private Holder? _holder;
         private GameStateManager? _idledStateAt;
         private bool _pausedEngine;
-        private bool _lossLogged;
 
         public GameModalHost(LogService log)
         {
@@ -114,7 +113,6 @@ namespace BannerlordAccess.Hooks
                 }
 
                 _holder = holder;
-                _lossLogged = false;
                 Pause();
                 _log.Info(
                     $"The keyboard is taken from the game's layer '{before}' for a screen of the mod"
@@ -160,11 +158,7 @@ namespace BannerlordAccess.Hooks
                     ScreenManager.TrySetFocus(layer);
                     if (ScreenManager.FocusedLayer != layer)
                     {
-                        if (!_lossLogged)
-                        {
-                            _lossLogged = true;
-                            _log.Warn($"The mod's layer lost the keyboard to '{ScreenManager.FocusedLayer?.Name ?? "nothing"}' and could not take it back.");
-                        }
+                        _log.Warn($"The mod's layer lost the keyboard to '{ScreenManager.FocusedLayer?.Name ?? "nothing"}' and could not take it back.");
 
                         Release();
                         return false;

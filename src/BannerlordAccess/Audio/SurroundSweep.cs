@@ -81,7 +81,7 @@ namespace BannerlordAccess.Audio
         private DateTime _lastSound;
         private DateTime _nextDue;
         private bool _stageHeld;
-        private bool _readFailureLogged;
+        private readonly LogOnce _once;
 
         /// <param name="ensureSoundOutput">Opens the sound output if it is not open, and calls back with whether it is.</param>
         /// <param name="runElsewhere">Where the sounds are made. Left out, on a thread of the pool; the tests pass their own.</param>
@@ -97,6 +97,7 @@ namespace BannerlordAccess.Audio
             _cues = cues ?? throw new ArgumentNullException(nameof(cues));
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _once = new LogOnce(_log);
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _output = new OutputWait(ensureSoundOutput);
             _director = director ?? throw new ArgumentNullException(nameof(director));
@@ -154,7 +155,7 @@ namespace BannerlordAccess.Audio
             _readThing = readThing ?? throw new ArgumentNullException(nameof(readThing));
             _phase = Phase.Waiting;
             _askedAt = _clock.UtcNow;
-            _readFailureLogged = false;
+            _once.Forget(); // a read that fails is written once for each sweep
 
             // The sounds are made while the output opens: the first sweep waits for the
             // slower of the two, not for one after the other. An output that did not
@@ -386,11 +387,7 @@ namespace BannerlordAccess.Audio
 
         private void LogReadFailure(string message, Exception exception)
         {
-            if (!_readFailureLogged)
-            {
-                _readFailureLogged = true; // once for a sweep
-                _log.Error(message, exception);
-            }
+            _once.Error(message, exception);
         }
 
         private void End()

@@ -23,7 +23,6 @@ namespace BannerlordAccess.Abstractions.Adapters
         private readonly LogService _log;
 
         /// <summary>Quest heroes already logged as positionless (round 89: one hero filled the log every bracket press).</summary>
-        private readonly HashSet<string> _positionlessLogged = new HashSet<string>();
 
         public MapTravelAdapter(LogService log)
         {
@@ -186,10 +185,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     CampaignVec2 position = hero.GetCampaignPosition();
                     if (!position.IsValid())
                     {
-                        if (_positionlessLogged.Add(hero.StringId))
-                        {
-                            _log.Debug($"Quest target hero '{hero.Name}' has no map position; skipped (logged once).");
-                        }
+                        _log.DebugOnce($"Quest target hero '{hero.Name}' ({hero.StringId}) has no map position; skipped (logged once).");
 
                         continue;
                     }

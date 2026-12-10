@@ -53,7 +53,6 @@ namespace BannerlordAccess
         private bool _optionsAtStart;
         private DateTime _optionsCheckCloseAt;
         private string? _optionsCheckKeyboardBefore;
-        private int _soundWatchdogFailureLogged;
 
         /// <summary>
         /// Set to 1 by <c>tools\smoke-start.ps1 -SoundCheck</c> for the game it starts: the
@@ -90,7 +89,6 @@ namespace BannerlordAccess
         private TourCourse? _tour;
 
         private bool _speechInitialized;
-        private bool _tickFailureLogged;
         private bool _screenPopPending;
         private bool _mapArrivalPending;
 
@@ -652,11 +650,8 @@ namespace BannerlordAccess
             }
             catch (Exception exception)
             {
-                if (!_tickFailureLogged)
-                {
-                    _tickFailureLogged = true; // Log once; a per-frame failure would flood the file.
-                    Log.Error("Navigation tick failed (further identical failures suppressed).", exception);
-                }
+                // A failure on every frame would flood the file.
+                Log.ErrorOnce("Navigation tick failed (further identical failures suppressed).", exception);
             }
         }
 
@@ -825,10 +820,7 @@ namespace BannerlordAccess
             }
             catch (Exception exception)
             {
-                if (System.Threading.Interlocked.Exchange(ref _soundWatchdogFailureLogged, 1) == 0)
-                {
-                    Log.Error("The sound watchdog failed (further identical failures suppressed).", exception);
-                }
+                Log.ErrorOnce("The sound watchdog failed (further identical failures suppressed).", exception);
             }
         }
 

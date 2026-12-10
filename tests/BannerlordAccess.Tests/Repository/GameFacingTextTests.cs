@@ -73,6 +73,7 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("            log.WarnOnce(\"Timing a key press failed: \" + text);")]
         [InlineData("            _log?.Error($\"Tour: the game asked to {what}; the belt refused it.\");")]
         [InlineData("                    Log?.Info(\"Clearing a stuck portrait time lock.\");")]
+        [InlineData("                _once.Error(\"Mission navigation tick failed (further failures suppressed).\", exception);")]
         [InlineData("            // \"A sentence in a comment\" is no text of the program.")]
         [InlineData("            /// <summary>Says \"Orders open\" when the panel opens.</summary>")]
         [InlineData("            throw new InvalidOperationException(\"The library could not open a device\");")]

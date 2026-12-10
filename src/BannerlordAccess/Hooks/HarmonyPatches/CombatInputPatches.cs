@@ -26,7 +26,6 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     [HarmonyPatch(typeof(MissionMainAgentController), nameof(MissionMainAgentController.OnPreMissionTick))]
     internal static class CombatInputPatches
     {
-        private static bool _failureLogged;
 
         private static void Postfix()
         {
@@ -88,11 +87,8 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             }
             catch (Exception exception)
             {
-                if (!_failureLogged)
-                {
-                    _failureLogged = true; // runs every frame; log once
-                    SubModule.Log.Error("Combat key injection failed (further failures suppressed).", exception);
-                }
+                // This runs every frame.
+                SubModule.Log.ErrorOnce("Combat key injection failed (further failures suppressed).", exception);
             }
         }
 
@@ -126,11 +122,8 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             }
             catch (Exception exception)
             {
-                if (!_failureLogged)
-                {
-                    _failureLogged = true; // runs every frame; log once
-                    SubModule.Log.Error("Auto-block computation failed (further failures suppressed).", exception);
-                }
+                // This runs every frame.
+                SubModule.Log.ErrorOnce("Auto-block computation failed (further failures suppressed).", exception);
 
                 return Agent.MovementControlFlag.None;
             }

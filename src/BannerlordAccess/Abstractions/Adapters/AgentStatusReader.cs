@@ -99,7 +99,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 case "FollowAgentBehavior":
                     if (!ReflectionAccess.TryReadInheritedField(behavior, "_selectedAgent", out object? followed))
                     {
-                        LogOnce("FollowAgentBehavior has no _selectedAgent field: whom a follower follows is not named.", log);
+                        log.DebugOnce("FollowAgentBehavior has no _selectedAgent field: whom a follower follows is not named.");
                         return null;
                     }
 
@@ -187,17 +187,16 @@ namespace BannerlordAccess.Abstractions.Adapters
                     current, loop, right, left, sitting, seatSpot: used.GetType().Name == ChairUsePointTypeName);
                 if (words == null && !sitting)
                 {
-                    LogOnce(
+                    log.DebugOnce(
                         $"Character '{agent.Name}' has no words for what they do: playing '{current}' at a "
-                        + $"{used.GetType().Name} (spot animation '{loop}', right hand '{right}', left hand '{left}').",
-                        log);
+                        + $"{used.GetType().Name} (spot animation '{loop}', right hand '{right}', left hand '{left}').");
                 }
 
                 return AnimationActivityWords.WithPartners(words, Partners(used, log));
             }
             catch (Exception exception)
             {
-                LogOnce($"Reading a character's animation failed: {exception.GetType().Name}: {exception.Message}", log);
+                log.DebugOnce($"Reading a character's animation failed: {exception.GetType().Name}: {exception.Message}");
                 return null;
             }
         }
@@ -219,7 +218,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         {
             if (!ReflectionAccess.TryReadInheritedField(spot, "_pairState", out object? state))
             {
-                LogOnce("AnimationPoint has no _pairState field: partners at linked spots are not named.", log);
+                log.DebugOnce("AnimationPoint has no _pairState field: partners at linked spots are not named.");
                 return Array.Empty<string>();
             }
 
@@ -231,7 +230,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             if (!ReflectionAccess.TryInvokeInheritedFunction(spot, "GetPairEntityUsers", log, out object? users)
                 || !(users is System.Collections.IEnumerable agents))
             {
-                LogOnce("AnimationPoint.GetPairEntityUsers is not readable: partners at linked spots are not named.", log);
+                log.DebugOnce("AnimationPoint.GetPairEntityUsers is not readable: partners at linked spots are not named.");
                 return Array.Empty<string>();
             }
 
@@ -282,7 +281,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     if (name != null && name != "IdleAgentBehavior" && name != "WalkingBehavior"
                         && AgentActivityWords.Describe(name) == null)
                     {
-                        LogOnce($"Character '{agent.Name}' has an unworded behavior: {name}.", log);
+                        log.DebugOnce($"Character '{agent.Name}' has an unworded behavior: {name}.");
                     }
 
                     return behavior;
@@ -308,27 +307,6 @@ namespace BannerlordAccess.Abstractions.Adapters
             Vec2 playerLook = player.LookDirection.AsVec2;
             Vec2 otherLook = other.LookDirection.AsVec2;
             return Math.Abs(playerLook.AngleBetween(otherLook) * (180f / (float)Math.PI)) > FacingRuleDegrees;
-        }
-
-        /// <summary>
-        /// Each distinct diagnostic line once per session (round 90: re-logged on every
-        /// half-second status read, the "is using" line filled 26,323 of 27,732 lines of
-        /// one session's log and pushed the session before it out of rotation). Capped so
-        /// a long session cannot grow it without bound.
-        /// </summary>
-        private static readonly System.Collections.Generic.HashSet<string> LoggedLines =
-            new System.Collections.Generic.HashSet<string>(StringComparer.Ordinal);
-
-        private const int LoggedLinesCap = 512;
-
-        private static void LogOnce(string line, LogService log)
-        {
-            if (LoggedLines.Count >= LoggedLinesCap || !LoggedLines.Add(line))
-            {
-                return;
-            }
-
-            log.Debug(line);
         }
     }
 }

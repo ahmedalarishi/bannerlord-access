@@ -43,7 +43,6 @@ namespace BannerlordAccess.Services
         private readonly Func<ModSettings> _load;
         private readonly Action<ModSettings> _save;
         private readonly LogService _log;
-        private readonly HashSet<string> _warnedOf = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Changes the file does not have yet, because it could not be read or written when they were made.</summary>
         private readonly Dictionary<string, string> _held = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -82,10 +81,7 @@ namespace BannerlordAccess.Services
                 return option.Choices[index].Value;
             }
 
-            if (_warnedOf.Add(option.Key))
-            {
-                _log.Warn($"settings.txt has {option.Key}={stored}, which is none of its choices; {option.DefaultValue} is used.");
-            }
+            _log.WarnOnce($"settings.txt has {option.Key}={stored}, which is none of its choices; {option.DefaultValue} is used.");
 
             return option.DefaultValue;
         }
@@ -146,7 +142,6 @@ namespace BannerlordAccess.Services
                 _held[option.Key] = chosen;
             }
 
-            _warnedOf.Remove(option.Key);
             Announce(before);
             return result;
         }

@@ -18,7 +18,6 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     [HarmonyPatch(typeof(CraftingVM), nameof(CraftingVM.ExecuteConfirm))]
     internal static class SmithyEnterPatch
     {
-        private static bool _failureLogged;
 
         private static bool Prefix(CraftingVM __instance, ref (bool, bool) __result)
         {
@@ -34,11 +33,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             }
             catch (Exception exception)
             {
-                if (!_failureLogged)
-                {
-                    _failureLogged = true;
-                    SubModule.Log.Error("The smithy's Enter prefix failed (further failures suppressed).", exception);
-                }
+                SubModule.Log.ErrorOnce("The smithy's Enter prefix failed (further failures suppressed).", exception);
             }
 
             return true;

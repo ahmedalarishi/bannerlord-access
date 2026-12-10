@@ -84,7 +84,6 @@ namespace BannerlordAccess.Abstractions.Adapters
         private IntPtr _context;
         private volatile bool _open;
         private AudioDeviceReport? _report;
-        private bool _voicesBusyLogged;
 
         /// <summary>The default sound output. Binaural with the library's ear data unless another layout is asked for.</summary>
         /// <param name="nativeDirectory">Where the library file lies.</param>
@@ -373,11 +372,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     int voice = FreeVoice();
                     if (voice == 0)
                     {
-                        if (!_voicesBusyLogged)
-                        {
-                            _voicesBusyLogged = true;
-                            _log.Warn($"All {_maxVoices} sound voices are busy; a sound was not played (logged once).");
-                        }
+                        _log.WarnOnce($"All {_maxVoices} sound voices are busy; a sound was not played (logged once).");
 
                         return 0;
                     }

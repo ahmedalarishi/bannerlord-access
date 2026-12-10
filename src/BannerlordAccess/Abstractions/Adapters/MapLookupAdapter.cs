@@ -40,7 +40,6 @@ namespace BannerlordAccess.Abstractions.Adapters
         private const string DesertConstant = "MovingInDesertEffect";
 
         private readonly LogService _log;
-        private bool _missingConstantLogged;
 
         public MapLookupAdapter(LogService log)
         {
@@ -261,11 +260,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 }
             }
 
-            if (!_missingConstantLogged)
-            {
-                _missingConstantLogged = true;
-                _log.Warn($"The party speed model has no constant '{name}'; terrain penalties stay unspoken.");
-            }
+            _log.WarnOnce($"The party speed model has no constant '{name}'; terrain penalties stay unspoken.");
 
             return null;
         }

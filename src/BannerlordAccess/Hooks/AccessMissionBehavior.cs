@@ -69,12 +69,10 @@ namespace BannerlordAccess.Hooks
         private float _arrivalTimer;
         private float _hintElapsed;
         private bool _hintDone;
-        private bool _tickFailureLogged;
-        private bool _focusFailureLogged;
-        private bool _pickupFailureLogged;
-        private bool _objectUseFailureLogged;
-        private bool _cameraFailureLogged;
         private bool _itemEventsSubscribed;
+
+        /// <summary>The failures of this scene, each written once: the next scene writes its own.</summary>
+        private readonly LogOnce _once;
         private Agent? _wieldSubscribedAgent;
         private IFocusable? _focusedObject;
         private bool _focusedInteractable;
@@ -99,15 +97,12 @@ namespace BannerlordAccess.Hooks
         private Func<bool, NearbyInteractable?>? _choiceProvider;
         private IFocusable? _handoffFocusable;
         private string? _interactExplanation;
-        private bool _mountFailureLogged;
-        private bool _ringFailureLogged;
 
         // The combat study's measuring instrument (round 102). Null unless settings.txt asks for it.
         private readonly AttackTimingTracker? _attackTiming;
         private readonly MBList<Agent> _nearAgents = new MBList<Agent>();
         private readonly HashSet<int> _attackersSeen = new HashSet<int>();
         private readonly Func<int, string> _describeAttacker;
-        private bool _attackTimingFailureLogged;
 
         // The path beacon (round 108): one for the whole game, handed to each mission.
         private readonly PathBeacon? _beacon;
@@ -142,6 +137,7 @@ namespace BannerlordAccess.Hooks
                 screenReader, log, () => SubModule.Coordinator?.TryGetOverlayViewModel(KnownScreens.OrdersOverlayName) as MissionOrderVM);
             _screenReader = screenReader;
             _log = log;
+            _once = new LogOnce(log);
             _narrationContextActive = narrationContextActive;
             _attackTiming = logAttackTiming ? new AttackTimingTracker() : null;
             _describeAttacker = DescribeAttacker;
@@ -263,11 +259,8 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_tickFailureLogged)
-                {
-                    _tickFailureLogged = true; // log once; this runs every frame
-                    _log.Error("Mission navigation tick failed (further failures suppressed).", exception);
-                }
+                // This runs every frame.
+                _once.Error("Mission navigation tick failed (further failures suppressed).", exception);
             }
         }
 
@@ -556,11 +549,8 @@ namespace BannerlordAccess.Hooks
 
         private void LogAttackTimingFailure(Exception exception)
         {
-            if (!_attackTimingFailureLogged)
-            {
-                _attackTimingFailureLogged = true; // log once; this runs every frame
-                _log.Error("The attack timing log failed (further failures suppressed).", exception);
-            }
+            // This runs every frame.
+            _once.Error("The attack timing log failed (further failures suppressed).", exception);
         }
 
         public override void OnFocusGained(Agent agent, IFocusable focusableObject, bool isInteractable)
@@ -615,11 +605,8 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_focusFailureLogged)
-                {
-                    _focusFailureLogged = true; // some focusables may reject a default entity argument
-                    _log.Error("Focus narration failed (further failures suppressed).", exception);
-                }
+                // Some focusables may reject a default entity argument.
+                _once.Error("Focus narration failed (further failures suppressed).", exception);
             }
         }
 
@@ -723,11 +710,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_tickFailureLogged)
-                {
-                    _tickFailureLogged = true;
-                    _log.Error("Death narration failed (further failures suppressed).", exception);
-                }
+                _once.Error("Death narration failed (further failures suppressed).", exception);
             }
         }
 
@@ -793,11 +776,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_objectUseFailureLogged)
-                {
-                    _objectUseFailureLogged = true;
-                    _log.Error("Object-use narration failed (further failures suppressed).", exception);
-                }
+                _once.Error("Object-use narration failed (further failures suppressed).", exception);
             }
         }
 
@@ -836,11 +815,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_mountFailureLogged)
-                {
-                    _mountFailureLogged = true;
-                    _log.Error("Mount narration failed (further failures suppressed).", exception);
-                }
+                _once.Error("Mount narration failed (further failures suppressed).", exception);
             }
         }
 
@@ -1032,11 +1007,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_pickupFailureLogged)
-                {
-                    _pickupFailureLogged = true;
-                    _log.Error("Wield narration failed (further failures suppressed).", exception);
-                }
+                _once.Error("Wield narration failed (further failures suppressed).", exception);
             }
         }
 
@@ -1067,11 +1038,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_pickupFailureLogged)
-                {
-                    _pickupFailureLogged = true;
-                    _log.Error("Item event narration failed (further failures suppressed).", exception);
-                }
+                _once.Error("Item event narration failed (further failures suppressed).", exception);
             }
         }
 
@@ -1297,11 +1264,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_cameraFailureLogged)
-                {
-                    _cameraFailureLogged = true;
-                    _log.Error("Camera look control failed (further failures suppressed).", exception);
-                }
+                _once.Error("Camera look control failed (further failures suppressed).", exception);
             }
         }
 
@@ -1319,11 +1282,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_cameraFailureLogged)
-                {
-                    _cameraFailureLogged = true;
-                    _log.Error("Camera look control failed (further failures suppressed).", exception);
-                }
+                _once.Error("Camera look control failed (further failures suppressed).", exception);
             }
         }
 
@@ -1378,11 +1337,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_pickupFailureLogged)
-                {
-                    _pickupFailureLogged = true;
-                    _log.Error("Pickup key failed (further failures suppressed).", exception);
-                }
+                _once.Error("Pickup key failed (further failures suppressed).", exception);
 
                 _screenReader.Announce("Pickup failed.", AnnouncementPriority.Interrupt);
             }
@@ -1423,11 +1378,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_pickupFailureLogged)
-                {
-                    _pickupFailureLogged = true;
-                    _log.Error("Wield key failed (further failures suppressed).", exception);
-                }
+                _once.Error("Wield key failed (further failures suppressed).", exception);
             }
         }
 
@@ -1656,11 +1607,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_pickupFailureLogged)
-                {
-                    _pickupFailureLogged = true;
-                    _log.Error("Equipment readout failed (further failures suppressed).", exception);
-                }
+                _once.Error("Equipment readout failed (further failures suppressed).", exception);
             }
         }
 
@@ -1668,11 +1615,7 @@ namespace BannerlordAccess.Hooks
         {
             if (ElevationSetter == null)
             {
-                if (!_cameraFailureLogged)
-                {
-                    _cameraFailureLogged = true;
-                    _log.Error("CameraElevation setter not found; vertical look control unavailable.");
-                }
+                _once.Error("CameraElevation setter not found; vertical look control unavailable.");
 
                 return;
             }
@@ -1938,11 +1881,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                if (!_ringFailureLogged)
-                {
-                    _ringFailureLogged = true;
-                    _log.Error("Gathering nearby interactables failed (further failures suppressed).", exception);
-                }
+                _once.Error("Gathering nearby interactables failed (further failures suppressed).", exception);
 
                 return Array.Empty<NearbyInteractable>();
             }

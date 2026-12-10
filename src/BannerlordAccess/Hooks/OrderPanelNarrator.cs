@@ -55,13 +55,14 @@ namespace BannerlordAccess.Hooks
         private OrderSetVM? _openSet;
         private bool _orderedSinceLastFrame;
         private InputKey _panelKey = InputKey.Invalid;
-        private bool _failureLogged;
+        private readonly LogOnce _once;
 
         /// <param name="panel">The game's order panel while there is one in this mission, else null.</param>
         public OrderPanelNarrator(IScreenReaderService speech, LogService log, Func<MissionOrderVM?> panel)
         {
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _log = log ?? throw new ArgumentNullException(nameof(log));
+            _once = new LogOnce(_log);
             _panel = panel ?? throw new ArgumentNullException(nameof(panel));
         }
 
@@ -119,7 +120,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                LogOnce("Reading the order panel failed", exception);
+                _once.Error("Reading the order panel failed (further failures suppressed).", exception);
                 return false;
             }
         }
@@ -148,7 +149,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                LogOnce("Saying an executed order failed", exception);
+                _once.Error("Saying an executed order failed (further failures suppressed).", exception);
             }
         }
 
@@ -164,7 +165,7 @@ namespace BannerlordAccess.Hooks
             }
             catch (Exception exception)
             {
-                LogOnce("Describing the order panel failed", exception);
+                _once.Error("Describing the order panel failed (further failures suppressed).", exception);
                 return null;
             }
         }
@@ -354,15 +355,6 @@ namespace BannerlordAccess.Hooks
             }
 
             return TaleWorlds.InputSystem.Input.IsKeyPressed(_panelKey);
-        }
-
-        private void LogOnce(string what, Exception exception)
-        {
-            if (!_failureLogged)
-            {
-                _failureLogged = true;
-                _log.Error(what + " (further failures suppressed).", exception);
-            }
         }
     }
 }
