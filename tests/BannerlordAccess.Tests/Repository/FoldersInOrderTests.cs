@@ -59,7 +59,6 @@ namespace BannerlordAccess.Tests.Repository
             ["src/BannerlordAccess/Narration/SmithyResult.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Narration/SmithyScreen.Forge.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Narration/SmithyScreen.SmeltAndRefine.cs uses Adapters"] = GameReads,
-            ["src/BannerlordAccess/Services/TourStops.cs uses Adapters"] = Moves,
         };
 
         private static readonly Regex Namespace = new Regex(@"^\s*namespace\s+([\w.]+)", RegexOptions.Multiline);

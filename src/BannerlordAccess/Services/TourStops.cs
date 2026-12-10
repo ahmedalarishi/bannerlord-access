@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.Abstractions.Adapters;
 
 namespace BannerlordAccess.Services
 {
@@ -15,7 +14,7 @@ namespace BannerlordAccess.Services
     public static class TourStops
     {
         /// <summary>The campaign map's screen, which stays the top one under a view of its own.</summary>
-        public const string MapScreen = GameLocation.MapScreenTypeFullName;
+        public const string MapScreen = GameScreenTypes.Map;
 
         /// <summary>The map screen's flag that says it is ready to draw.</summary>
         public const string MapReady = "IsReady";

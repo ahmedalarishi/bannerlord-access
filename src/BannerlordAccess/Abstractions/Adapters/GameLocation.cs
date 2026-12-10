@@ -9,8 +9,6 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// </summary>
     public sealed class GameLocation : IGameLocation
     {
-        public const string MapScreenTypeFullName = "SandBox.View.Map.MapScreen";
-
         public const string CharacterCreationStateName = "CharacterCreationState";
 
         /// <summary>The game state behind the main menu (TaleWorlds.MountAndBlade.InitialState).</summary>
@@ -28,7 +26,7 @@ namespace BannerlordAccess.Abstractions.Adapters
         internal static object? TopMapScreen()
         {
             ScreenBase? top = ScreenManager.TopScreen;
-            return top != null && top.GetType().FullName == MapScreenTypeFullName ? top : null;
+            return top != null && top.GetType().FullName == GameScreenTypes.Map ? top : null;
         }
     }
 }

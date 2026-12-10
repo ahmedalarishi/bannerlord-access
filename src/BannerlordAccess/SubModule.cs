@@ -283,7 +283,7 @@ namespace BannerlordAccess
 
         private void OnScreenPushed(ScreenBase pushedScreen)
         {
-            if (pushedScreen?.GetType().FullName == Abstractions.Adapters.GameLocation.MapScreenTypeFullName)
+            if (pushedScreen?.GetType().FullName == GameScreenTypes.Map)
             {
                 _root?.MapScreenPushed(); // announced next tick, once the screen settles
             }
