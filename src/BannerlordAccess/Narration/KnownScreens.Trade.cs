@@ -16,6 +16,9 @@ namespace BannerlordAccess.Narration
         /// (decompile-verified: a sell invoked on a merchant row sells from the
         /// player's stock, clamped to what is owned) — rows the other side has none
         /// of refuse honestly instead of issuing a doomed transfer.
+        /// Every row has an identity (round 130, the owner's choice): the game takes a row
+        /// away at once when its last one moves, and the cursor then stays in the gap it
+        /// left, as in the smithy, instead of standing on the row that moved up into it.
         /// </summary>
         internal static ListSource? CreateTradeSource(object viewModel, Services.LogService log)
         {
@@ -75,6 +78,10 @@ namespace BannerlordAccess.Narration
 
                 return new PanelRow(
                     text: RowText,
+                    // The game's own id of the item and its quality (ItemVM.StringId, the key of
+                    // its lock list), with the side: the game makes every row anew after a reset,
+                    // and the same item can stand on both sides.
+                    identity: (theirSide ? "theirs:" : "yours:") + Text(item, "StringId"),
                     adjust: direction => direction > 0 ? TransferTowardYou() : TransferAway(),
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(
                         item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle", log),
@@ -170,7 +177,8 @@ namespace BannerlordAccess.Narration
                             ReflectionAccess.InvokeParameterlessMethod(
                                 viewModel, filters[target].Method, log);
                             return $"Filter: {filters[FilterIndex()].Label}";
-                        }),
+                        },
+                        identity: "filter"),
                     new PanelRow(
                         text: () => $"Equipment set: {EquipmentSetName()}",
                         adjust: direction =>
@@ -188,7 +196,8 @@ namespace BannerlordAccess.Narration
                             };
                             ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log);
                             return $"Equipment set: {EquipmentSetName()}";
-                        }),
+                        },
+                        identity: "set"),
                     // Whose equipment the Equipped section and U act on — the game's own
                     // character selector (the sighted top-center dropdown; equipping a
                     // companion means selecting them here first). The game's Q and E
@@ -211,26 +220,29 @@ namespace BannerlordAccess.Narration
                                 direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem",
                                 log);
                             return null;
-                        }),
+                        },
+                        identity: "equipping"),
                 };
 
                 var theirs = VisibleItems("LeftItemListVM");
                 string owner = Text(viewModel, "LeftInventoryOwnerName");
-                rows.Add(PanelRow.Heading(() =>
-                    $"{(owner.Length > 0 ? owner : "Their goods")}: {theirs.Count} goods"));
+                rows.Add(PanelRow.Heading(
+                    () => $"{(owner.Length > 0 ? owner : "Their goods")}: {theirs.Count} goods",
+                    identity: "theirs"));
                 foreach (object item in theirs)
                 {
                     rows.Add(ItemRow(item, theirSide: true));
                 }
 
                 var yours = VisibleItems("RightItemListVM");
-                rows.Add(PanelRow.Heading(() => $"Your items: {yours.Count}"));
+                rows.Add(PanelRow.Heading(() => $"Your items: {yours.Count}", identity: "yours"));
                 foreach (object item in yours)
                 {
                     rows.Add(ItemRow(item, theirSide: false));
                 }
 
-                rows.Add(PanelRow.Heading(() => $"Equipped: {Text(viewModel, "CurrentCharacterName")}"));
+                rows.Add(PanelRow.Heading(
+                    () => $"Equipped: {Text(viewModel, "CurrentCharacterName")}", identity: "equipped"));
                 foreach ((string slotProperty, string label) in new[]
                 {
                     ("CharacterHelmSlot", "Head"), ("CharacterCloakSlot", "Cape"),
@@ -257,7 +269,8 @@ namespace BannerlordAccess.Narration
                                 ReflectionAccess.ReadProperty<string>(slotItem, "ItemDescription", log))
                                 ? null
                                 : slotItem;
-                        }));
+                        },
+                        identity: "slot:" + slotLabel));
                 }
 
                 return rows;

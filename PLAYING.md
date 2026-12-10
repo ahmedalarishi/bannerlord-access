@@ -537,6 +537,9 @@ colour and nothing extra is spoken.
 - Left always gives one back: sell one from your row, or return one you just bought
   when you press it on their row. If the other side is out, or you have none to give,
   the row says so instead.
+- When the last one goes, its row leaves the list, as it leaves the screen, and the
+  item now stands on the other side. You stay where the row was: Left and Right do
+  nothing there, Space says "Nothing focused", and Up or Down go on from that place.
 
 The counts on the re-read are your receipt. Important: Enter completes the trade and
 keeps everything; Escape cancels and reverts it all. The opening announcement tells

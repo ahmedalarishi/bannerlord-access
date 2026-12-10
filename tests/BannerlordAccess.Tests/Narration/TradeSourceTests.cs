@@ -23,9 +23,13 @@ namespace BannerlordAccess.Tests.Narration
                 ItemDescription = description;
                 ItemCost = cost;
                 ItemCount = count;
+                StringId = description.ToLowerInvariant().Replace(' ', '_');
             }
 
             public string ItemDescription { get; }
+
+            /// <summary>The game's own id of the item and its quality, the key of its lock list (ItemVM.StringId).</summary>
+            public string StringId { get; }
 
             public int ItemCost { get; }
 
@@ -303,6 +307,90 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, trade.FilterWeaponsCalls);
             Assert.Equal("Filter: Everything", source.AdjustAt!(0, -1));
             Assert.Equal(1, trade.FilterNoneCalls);
+        }
+
+        // Round 130, by the owner's word: the cursor stays where its row was. The game
+        // takes a row away at once when its last one is taken or given (ProcessBuyItem
+        // and ProcessSellItem run ExecuteRemoveZeroCounts, read from the game's code,
+        // v1.5.7). Found by its place, the cursor then stood on the row that moved up,
+        // and Left, Right and Space acted on it unheard.
+        [Fact]
+        public void WhenTheLastOneIsTaken_TheCursorStaysWhereTheRowWas()
+        {
+            var trade = new FakeTrade();
+            trade.CharacterList.ItemList.Add(new object());
+            trade.LeftItemListVM.Add(new FakeTradeItem("Grain", 12, 40));
+            var shawl = new FakeTradeItem("Shawl", 182, 1);
+            trade.LeftItemListVM.Add(shawl);
+            trade.LeftItemListVM.Add(new FakeTradeItem("Scarf", 306, 3));
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+            var navigator = new ListNavigator(source);
+            Assert.True(navigator.TryFocusIndex(5));
+            Assert.Equal("Shawl, cost 182, stock 1, 6 of 21", navigator.ReadCurrent());
+
+            Assert.NotNull(source.AdjustAt!(navigator.CurrentIndex, +1));
+            Assert.Equal(1, shawl.Bought);
+            // What the game does with the last one: its row goes, and the item comes to your side.
+            trade.LeftItemListVM.Remove(shawl);
+            trade.RightItemListVM.Add(new FakeTradeItem("Shawl", 150, 1));
+
+            Assert.Equal(-1, navigator.CurrentIndex);
+            Assert.Equal("Scarf, cost 306, stock 3, 6 of 21", navigator.MoveNext());
+        }
+
+        [Fact]
+        public void WhenARowAboveLeaves_TheCursorStaysOnItsOwnRow()
+        {
+            var trade = TradeWithGrainBothSides();
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+            var navigator = new ListNavigator(source);
+            Assert.True(navigator.TryFocusIndex(6));
+            Assert.Equal("Grain, price 12, you have 3, 7 of 21", navigator.ReadCurrent());
+
+            trade.LeftItemListVM.Clear();
+
+            Assert.Equal("Grain, price 12, you have 3, 6 of 20", navigator.ReadCurrent());
+        }
+
+        // The game makes every row anew after a reset (AfterReset runs InitializeInventory,
+        // read from the game's code, v1.5.7). The cursor knows its row by the game's own id
+        // of the item and its quality, not by the row the game made.
+        [Fact]
+        public void WhenTheGameMakesTheRowsAnew_TheCursorKeepsItsItem()
+        {
+            var trade = TradeWithGrainBothSides();
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+            var navigator = new ListNavigator(source);
+            Assert.True(navigator.TryFocusIndex(7));
+            Assert.Equal("Hunting Bow, price 190, you have 1, 8 of 21", navigator.ReadCurrent());
+
+            trade.RightItemListVM.Clear();
+            trade.RightItemListVM.Add(new FakeTradeItem("Hunting Bow", 190, 1));
+            trade.RightItemListVM.Add(new FakeTradeItem("Grain", 12, 3));
+
+            Assert.Equal("Hunting Bow, price 190, you have 1, 7 of 21", navigator.ReadCurrent());
+        }
+
+        [Fact]
+        public void TheRowsThatAreNoItem_KeepTheirPlaceByName()
+        {
+            var trade = TradeWithGrainBothSides();
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+            var navigator = new ListNavigator(source);
+            Assert.True(navigator.TryFocusIndex(9));
+            Assert.Equal("Head: empty, 10 of 21", navigator.ReadCurrent());
+
+            trade.LeftItemListVM.Clear();
+
+            Assert.Equal("Head: empty, 9 of 20", navigator.ReadCurrent());
+            Assert.True(navigator.TryFocusIndex(4));
+            Assert.Equal("Your items: 2, heading, 5 of 20", navigator.ReadCurrent());
+            trade.LeftItemListVM.Add(new FakeTradeItem("Grain", 12, 40));
+            trade.RightItemListVM.Add(new FakeTradeItem("Shawl", 150, 1));
+            Assert.Equal("Your items: 3, heading, 6 of 22", navigator.ReadCurrent());
+            Assert.True(navigator.TryFocusIndex(2));
+            trade.CurrentCharacterName = "Someone";
+            Assert.Equal("Equipping: Someone, 3 of 22", navigator.ReadCurrent());
         }
 
         // Round 130: the row named Armors where the game showed Shields and ranged, and
