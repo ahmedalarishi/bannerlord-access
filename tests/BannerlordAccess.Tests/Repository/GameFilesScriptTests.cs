@@ -68,14 +68,17 @@ namespace BannerlordAccess.Tests.Repository
             Assert.True(exitCode == 0, "A settings file whose time alone changed failed the comparison. It said: " + output);
         }
 
+        /// <summary>The same size and the same time: only the checksum tells.</summary>
         [Fact]
         public void A_save_whose_content_changed_fails_and_is_not_named()
         {
             Snapshot();
             string save = Path.Combine(_game, "Game Saves", SaveName);
             DateTime time = File.GetLastWriteTimeUtc(save);
-            Write("Game Saves", SaveName, "the first campaign, saved again");
+            long size = new FileInfo(save).Length;
+            Write("Game Saves", SaveName, "the third campaign");
             File.SetLastWriteTimeUtc(save, time);
+            Assert.Equal(size, new FileInfo(save).Length);
 
             (int exitCode, string output) = Run("Compare");
 
@@ -97,16 +100,27 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
-        public void A_new_save_and_a_save_that_is_gone_fail()
+        public void A_new_save_fails()
         {
             Snapshot();
             Write("Game Saves", "Planted Autosave.sav", "a new campaign");
+
+            (int exitCode, string output) = Run("Compare");
+
+            Assert.Equal(1, exitCode);
+            Assert.Contains("Saves: 2 before, 3 after; changed 0, new 1, gone 0.", output);
+        }
+
+        [Fact]
+        public void A_save_that_is_gone_fails()
+        {
+            Snapshot();
             File.Delete(Path.Combine(_game, "Game Saves", SaveName));
 
             (int exitCode, string output) = Run("Compare");
 
             Assert.Equal(1, exitCode);
-            Assert.Contains("Saves: 2 before, 2 after; changed 0, new 1, gone 1.", output);
+            Assert.Contains("Saves: 2 before, 1 after; changed 0, new 0, gone 1.", output);
         }
 
         [Fact]
@@ -123,16 +137,27 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
-        public void A_settings_file_that_is_new_or_gone_fails_and_is_named()
+        public void A_new_settings_file_fails_and_is_named()
         {
             Snapshot();
             Write("Configs", "NewsFeedConfig.xml", "<news/>");
+
+            (int exitCode, string output) = Run("Compare");
+
+            Assert.Equal(1, exitCode);
+            Assert.Contains("content changed: none; new: NewsFeedConfig.xml; gone: none.", output);
+        }
+
+        [Fact]
+        public void A_settings_file_that_is_gone_fails_and_is_named()
+        {
+            Snapshot();
             File.Delete(Path.Combine(_game, "Configs", "engine_config.txt"));
 
             (int exitCode, string output) = Run("Compare");
 
             Assert.Equal(1, exitCode);
-            Assert.Contains("content changed: none; new: NewsFeedConfig.xml; gone: engine_config.txt.", output);
+            Assert.Contains("content changed: none; new: none; gone: engine_config.txt.", output);
         }
 
         [Fact]

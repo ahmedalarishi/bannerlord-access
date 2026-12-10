@@ -529,6 +529,27 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void The_map_is_given_ten_seconds_to_come_back_between_two_screens()
+        {
+            _world.Has(Inventory, "Sword");
+            _world.Has(EscapeMenu, "Save");
+            TourCourse course = Course(Inventory, EscapeMenu);
+            for (int i = 0; i < 200 && !Lines(LogLevel.Info).Contains("Tour: the inventory closed."); i++)
+            {
+                Frames(course, _clock, 1);
+            }
+
+            _world.IsMapUp = false;
+            Frames(course, _clock, 99);
+            Assert.False(course.IsOver, "The tour gave up on the map before ten seconds.");
+            Frames(course, _clock, 2);
+            Assert.True(course.IsOver, "The tour waited for the map longer than ten seconds.");
+
+            Assert.Contains("the map went away, and did not come back within 10 seconds", Errors());
+            Assert.DoesNotContain("open the escape menu", _world.Calls);
+        }
+
+        [Fact]
         public void After_the_end_nothing_more_is_read_or_done()
         {
             _world.Has(Inventory, "Sword");
