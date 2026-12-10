@@ -1,21 +1,107 @@
 # An unattended tour in the game
 
-Research for step 5 of `docs/PLAN-2026-12.md`, second half, done in round 129. Nothing here is built, and no tour has run. One trial has: the game continued a save and was closed again, by the owner's word. The page says what a tour would be, what the game does around saves, what was measured, the rules a tour would have to keep, and what is still open.
+Built in round 131, after the research of round 129. A switch of the check start continues the latest save. The mod then opens the screens reached from the map, walks their rows into its log, and closes them again. No tour has run yet.
 
 How to read it:
 
 - "Read from the game's code" means the game's own libraries, decompiled, Bannerlord v1.5.7. Not every library was read: the campaign, the sandbox with its views, the game's core and its main library were.
-- "Measured" means verified on the development machine: in one check start, and in the one trial.
+- "Measured" means verified on the development machine.
 
-## What a tour would be
+## What it is for
 
-- A switch of `tools/smoke-start.ps1`. The game starts with its own word for continuing the latest save, and the mod waits for the map.
-- The mod then opens each screen through the game's own calls, walks its rows as the arrow keys would, and closes it again.
-- The run fails on a warning or an error in the log, on a row that is empty, and on a screen that did not open or did not close.
-- It is a check for whoever changes the mod. It would take the first look at a refactor off the owner: steps 6 to 8 of the plan each end in a check by hand.
-- It is nothing a player can switch on. The check start names it through a variable of the process, as it names the log's folder today. The mod's settings know nothing of it.
+- It is a check for whoever changes the mod. It takes the first look at a refactor off the owner: steps 6 to 8 of `docs/PLAN-2026-12.md` each end in a check by hand.
+- It is nothing a player can switch on. The check start names it through a variable of the process, as it names the log's folder. The mod's settings know nothing of it.
+- It does not go against "guide, don't handhold": no player is at the keyboard, and nothing of a campaign is kept.
 
-It does not go against "guide, don't handhold": no player is at the keyboard, and nothing of a campaign is kept.
+## How to run it
+
+1. Ask the owner first. Every run that loads a save waits for their word at that time.
+2. Deploy the build, then run `tools\smoke-start.ps1 -Tour`.
+3. It prints the tour's last line, a line for each screen that opened or was skipped, and what became of the game's files.
+
+Exit code 0: the tour went through, the log holds no warning and no error, the game closed by itself, and no save and no setting changed. `-TourSeconds` sets how long it waits for the tour's end once the menu or the map is reached: 480 seconds when left out. The tour goes in a start of its own, never with another switch of the check start.
+
+## What it does, step by step
+
+1. `tools\game-files.ps1 -Snapshot` takes every save and every settings file of the game. Without that snapshot no tour starts.
+2. The game starts with its word `/continuegame` and with the variable `BANNERLORDACCESS_TOUR`.
+3. The mod speaks nothing: a silent speech provider stands in for the screen reader, and every line still goes into the log. The owner chose that. It puts on the belt.
+4. It waits for the map, then for the campaign's time to stand, then three seconds more.
+5. It visits nine screens in turn, each by the game's own call: the element of the map's bar, as a click does, or the map screen's own call where the bar has no element.
+6. On each it waits up to 10 seconds for the mod to narrate a screen it did not narrate before.
+7. It walks the rows with the Down arrow's own method, to the last row, as they stand when the screen opens. It activates no row. Tabs come in a later round, by the owner's choice.
+8. It closes the screen by the call its Escape ends in, and waits up to 10 seconds for the map.
+9. Its last line begins "Tour done:" or "Tour stopped:". The check start then closes the game through its window, and holds the game's files against the snapshot.
+
+The game opens its escape menu by itself when its window loses focus. A screen of the tour's that stands open, and that the tour did not open, is closed the way Escape closes it, and the tour goes on.
+
+## The nine screens
+
+In this order:
+
+1. The character screen, from the map's bar.
+2. The inventory, from the bar.
+3. The party screen, from the bar.
+4. The quests, from the bar.
+5. The clan screen, from the bar.
+6. The kingdom screen, from the bar. Without a kingdom the game refuses it, with its reason, and the tour skips it.
+7. The encyclopedia, by the map screen's call that its key calls.
+8. The game's options, by the map screen's call that the escape menu's "Options" calls.
+9. The escape menu, from the bar.
+
+They are named by the game's types, in `src/BannerlordAccess/Services/TourStops.cs`. `tests/BannerlordAccess.Tests/Services/TourStopsContractTests.cs` holds each name to the game's reference assemblies, by the rules the mod's reflection reads them with.
+
+Not in the first tour: the tabs of a screen; the campaign's options, a popup of the map; the mod's own options screen. Nor a settlement's menu, a conversation, a scene or a battle: they let time run, or they act.
+
+## What stops a tour
+
+A stop is an error in the log, "Tour stopped:" and the reason. Nothing more is done, and the run fails.
+
+- A question of the game, before the map or after it.
+- A save or the deletion of a save, which the belt refused.
+- A read of the game that failed. The log names which.
+- An ironman campaign.
+- The campaign's time, when it is anything but stopped. Only the mode named "Stop" counts: the game's normal play mode has "Stop" in its name too.
+- A popup of the map the tour does not know, such as the army's management or an incident.
+- A screen that does not open within 10 seconds, that does not close within 10, or a map that does not come back.
+- A screen that goes away by itself, or another one in its place, while the tour walks it.
+- A close that cannot be made.
+
+## What is a finding
+
+A finding is a warning in the log, "Tour:" and what was found. The tour goes on, and the run fails.
+
+- A screen that opened, on which the mod narrates nothing.
+- A screen without rows.
+- A row without text.
+- A cursor that does not move.
+- A screen with more than 1000 rows. The first 1000 are walked.
+- An element of the map's bar that no stop names, or a stop whose element the bar does not have.
+
+## Reading its log
+
+The log lies in the check start's own folder; `docs/BUILDING.md` says where.
+
+- "Unattended tour asked for at start": the mod saw the variable.
+- "Tour: the belt is on.": the belt.
+- "Tour: the map is up and its time stands; 9 screens to visit."
+- "Tour: <the stop> opened, '<the mod's name for the screen>', <n> rows." Every row it walked follows as a "Spoke" line, as a player would hear it.
+- "Tour: <the stop> skipped: the game does not open it now.", then the game's own reason.
+- "Tour: <the stop> closed."
+- "Tour done: <n> screens walked, <m> rows; none skipped. Findings: <f>." Where a stop was skipped, "skipped:" names it.
+
+## The rules it keeps
+
+The eight rules of the research, as built:
+
+1. It asks for no save. It presses none of the game's keys, and activates no row.
+2. Time stands. From the map on, it reads the campaign's time at every frame, and stops on anything but stopped.
+3. The belt: two Harmony prefixes, put on in a tour only, in `src/BannerlordAccess/Hooks/HarmonyPatches/TourSaveBelt.cs`. One refuses the game's only Save method, one the deletion of a save. Each refusal is an error in the log, and the tour stops on it.
+4. The braces: `tools/game-files.ps1`. A save that changed in its size, its time or its checksum fails the run, and so does a save that is new or gone, and a settings file that is new, gone, or changed in its content. A settings file whose time alone changed passes. It prints kinds and counts, and the names of the game's settings files, never the name of a save. In its snapshot a save stands under a mask.
+5. It walks rows and activates none. A screen is closed the way Escape closes it, never the way "Done" does.
+6. It stops at whatever it does not know, as listed above.
+7. It ends through the game's window, never by force.
+8. Its log goes into the check start's own folder. The owner's two logs stay as they are.
 
 ## What the game does
 
@@ -25,6 +111,7 @@ Read from the game's code, v1.5.7.
 
 - The game knows the word `/continuegame`. With it, the sandbox loads the latest save as soon as the main menu is reached, by the same way as the menu's "Continue Campaign".
 - Which save is the latest stands in the game's settings file. That name is written when a save is over, and when a save is deleted on the save screen. A load does not write it.
+- Read again in round 131: the belt refuses both of those, so a tour cannot change which save is the latest.
 - Before it loads, the game holds the save's modules against the running ones. Where one that is not the game's own differs, it asks first whether to load with different modules. A save it refuses gets an error with one button.
 
 ### Who writes a save
@@ -76,41 +163,17 @@ The owner allowed it in round 129: once, on their latest save. Every save and th
 - Around one check start, Steam wrote its local list for the game anew: the list's time changed, and its content stayed the same to the byte.
 - So Steam takes notice of a game that is started from its executable, and with no save changed it has nothing new. When in the run Steam writes was not measured.
 
-## The rules a tour would have to keep
-
-1. It asks for no save. It presses none of the game's keys, activates no row of the escape menu and none of the save screen: a save's "Delete" stands there too.
-2. Time stands. The tour never lets the campaign's time run, and it leaves the map only into screens. The autosave by time then cannot come. It reads the game's time control at every step, and ends the run when that is anything but stopped.
-3. A belt. While a tour runs, the one method every save passes refuses, and writes an error to the log: the check start fails on it. That is a patch, the last resort, and it is put on in a tour only.
-4. Braces. The check start takes the size and the checksum of every save and of the settings before the game starts and after it has closed. A save that differs, a save that is new or gone, or a settings file whose content differs fails the run. It prints kinds and counts, never a save's name.
-5. It walks rows and activates none. A screen is closed the way Escape closes it, never the way "Done" does.
-6. It stops at whatever it does not know. A question of the game before or after the load is read into the log and not answered, and the run fails. It does not start on an ironman campaign.
-7. It ends as the check start ends: through the game's window, never by force.
-8. Its log goes into the check start's own folder. The owner's two logs stay as they are.
-
-## What it could open
-
-- From the map: the character, the inventory, the party, the quests, the clan, the kingdom where there is one, the encyclopedia, the escape menu, and both options screens.
-- Not at first: a settlement's menu, a conversation, a scene, a battle. They let time run, or they act.
-- What a tour finds depends on the save: a campaign without a kingdom shows no kingdom screen.
-
-## What the trial settled, and what is still open
-
-Settled, each by that one run:
-
-- A close through the window, with a campaign loaded, ends in order, and the game's next start asks nothing about safe mode.
-- A load by itself changes no save and no setting.
-- The wait: a tour has to allow for the main menu and then for the load. One measure stands above.
-- Steam takes notice, and with no save changed it has nothing new.
-
-Still open:
-
-- One run on one save is one run. The braces of rule 4 stay in every tour, however often it went well.
-- Nothing was opened from the map: the tour itself is not built. What opening and closing a screen does to a campaign is read, and not measured.
-- A save made with other modules than the running ones was not tried. The game asks a question then, and rule 6 ends the run there.
-- An ironman campaign was not tried, and a tour does not start on one.
-- Whether time stands by itself after every load. Rule 2 does not rely on it: the tour reads the time control.
-
 ## What the owner decided
 
 - Decided in round 129, and in `docs/DECISIONS.md`: the first trial was allowed, once, on the latest save, with a copy of every save made first. Nothing was to be built into the mod by that word.
-- Decided at the end of round 129, and in `docs/DECISIONS.md`: the tour is to be built, as a switch of the check start. Every run that loads a save waits for the owner's word at that time.
+- Decided at the end of round 129: the tour is to be built, as a switch of the check start. Every run that loads a save waits for the owner's word at that time.
+- Decided in round 131: a tour speaks nothing, and every line goes into its log. The first tour walks each screen's rows as they stand when it opens; tabs come in a later round.
+
+## What is open
+
+- No tour has run yet.
+- One run on one save is one run. The braces stay in every tour, however often it went well.
+- A save made with other modules than the running ones was not tried. The game asks a question then, and the tour stops there.
+- An ironman campaign was not tried, and a tour does not start on one.
+- Whether time stands by itself after every load. The tour does not rely on it: it reads the time.
+- The tabs of a screen, and the places a tour does not reach yet.

@@ -10,6 +10,8 @@ The number in brackets is the round whose record has the details.
 
 `docs/PLAN-2026-12.md` has eight steps with their state: the documents; tooling; one shared piece for the sound systems; tests for the screens no test runs; research on translation and on an unattended tour in the game; the mission behavior; wiring; the screen builders.
 
+- The unattended tour's next parts: the tabs of a screen, by the owner's choice; then the campaign's options and the mod's own options screen. `docs/UNATTENDED-TOUR.md` has what the first tour leaves. [131]
+
 ## Sound
 
 The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:

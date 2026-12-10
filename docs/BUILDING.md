@@ -367,6 +367,13 @@ check that the log lands in the game's folder under Documents, or in the game's 
 where that place fails. Such a start is a session like a player's: copy the two logs
 that lie there aside first.
 
+`tools\smoke-start.ps1 -Tour` runs the unattended tour: the game continues the latest
+save, and the mod opens the screens reached from the map, walks their rows into the log,
+and closes them. Ask the owner first: every run that loads a save waits for their word
+at that time. `tools\game-files.ps1` takes the game's saves and settings before the start
+and holds them against the same after it. `docs/UNATTENDED-TOUR.md` says what a tour
+does, what stops it, and how to read its log.
+
 A lesson for whoever scripts these: never cut a script's output with
 `Select-Object -First`. It stops the script as soon as it has its lines, and a deploy
 stopped that way leaves the old program in the game without saying so. Collect the
