@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using BannerlordAccess.Narration;
-using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -12,8 +11,9 @@ namespace BannerlordAccess.Tests.Narration
     /// the row reads the option, its selection, then the outcome tree in the panel's
     /// order. Space selects; Enter stays the game's confirm.
     /// </summary>
-    public class IncidentSourceTests
+    public class IncidentSourceTests : ScreenBuilderTests
     {
+        [StandsFor("SandBox.ViewModelCollection.Map.Incidents.MapIncidentHintVM")]
         private sealed class FakeIncidentHint
         {
             public FakeIncidentHint(string? text, string? chance = null, params FakeIncidentHint[] children)
@@ -30,6 +30,7 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeIncidentHint> ChildHints { get; } = new List<FakeIncidentHint>();
         }
 
+        [StandsFor("SandBox.ViewModelCollection.Map.Incidents.MapIncidentOptionVM")]
         private sealed class FakeIncidentOption
         {
             public string Description { get; set; } = string.Empty;
@@ -41,12 +42,11 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteSelect() => IsSelected = true;
         }
 
+        [StandsFor("SandBox.ViewModelCollection.Map.Incidents.MapIncidentVM")]
         private sealed class FakeIncident
         {
             public List<FakeIncidentOption> Options { get; } = new List<FakeIncidentOption>();
         }
-
-        private readonly LogService _log = new LogService(new FakeLogSink());
 
         [Fact]
         public void OptionsReadTheirOutcomeTree_AndSpaceSelects()
@@ -72,7 +72,7 @@ namespace BannerlordAccess.Tests.Narration
             incident.Options.Add(refuse);
             incident.Options.Add(silent);
 
-            ListSource source = KnownScreens.CreateIncidentSource(incident, _log)!;
+            ListSource source = KnownScreens.CreateIncidentSource(incident, Log)!;
 
             Assert.Equal(3, source.Count());
             Assert.Equal("Pay them 100 denars. Lose 100 denars. Gain 1 Mercy", source.TextAt(0));
