@@ -42,6 +42,26 @@ namespace BannerlordAccess.Tests.Services
             }
         }
 
+        /// <summary>Frames until the tour comes to a point; a tour that never does fails the test.</summary>
+        private void RunUntil(TourCourse course, Func<bool> reached)
+        {
+            for (int i = 0; i < 200 && !reached(); i++)
+            {
+                Frames(course, _clock, 1);
+            }
+
+            Assert.True(reached(), "The tour never came to the point the test waits for.");
+        }
+
+        /// <summary>From where it stands, the tour gives up after ten seconds: not before, and not later.</summary>
+        private void GivesUpAfterTenSeconds(TourCourse course)
+        {
+            Frames(course, _clock, 99);
+            Assert.False(course.IsOver, "The tour gave up before ten seconds.");
+            Frames(course, _clock, 2);
+            Assert.True(course.IsOver, "The tour waited longer than ten seconds.");
+        }
+
         private void RunToTheEnd(TourCourse course)
         {
             for (int i = 0; i < 2000 && !course.IsOver; i++)
@@ -184,10 +204,7 @@ namespace BannerlordAccess.Tests.Services
         {
             _world.Has(Inventory, "Sword", "Shield", "Bread", "Arrows");
             TourCourse course = Course(Inventory);
-            for (int i = 0; i < 200 && _world.Moves == 0; i++)
-            {
-                Frames(course, _clock, 1);
-            }
+            RunUntil(course, () => _world.Moves > 0);
 
             int moves = _world.Moves;
             _world.SavesRefused = 1;
@@ -204,10 +221,7 @@ namespace BannerlordAccess.Tests.Services
         {
             _world.Has(Inventory, "Sword", "Shield", "Bread", "Arrows");
             TourCourse course = Course(Inventory);
-            for (int i = 0; i < 200 && _world.Moves == 0; i++)
-            {
-                Frames(course, _clock, 1);
-            }
+            RunUntil(course, () => _world.Moves > 0);
 
             int moves = _world.Moves;
             _world.Fault = "the map's popups";
@@ -372,35 +386,29 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void A_screen_is_given_ten_seconds_to_open_and_ten_to_close()
+        public void A_screen_is_given_ten_seconds_to_open()
         {
             _world.Has(Inventory, "Sword");
             _world.NeverOpen.Add(Inventory);
-            TourCourse opening = Course(Inventory);
-            for (int i = 0; i < 200 && !_world.Calls.Contains("open the inventory"); i++)
-            {
-                Frames(opening, _clock, 1);
-            }
+            TourCourse course = Course(Inventory);
+            RunUntil(course, () => _world.Calls.Contains("open the inventory"));
 
-            Frames(opening, _clock, 99);
-            Assert.False(opening.IsOver, "The tour gave up before ten seconds.");
-            Frames(opening, _clock, 2);
-            Assert.True(opening.IsOver, "The tour waited longer than ten seconds.");
+            GivesUpAfterTenSeconds(course);
 
-            var world = new FakeTourWorld();
-            world.Has(Inventory, "Sword");
-            world.NeverClose.Add(Inventory);
-            var clock = new FakeClock();
-            var closing = new TourCourse(new[] { Inventory }, world, world, clock, new LogService(new FakeLogSink()));
-            for (int i = 0; i < 200 && !world.Calls.Contains("close the inventory"); i++)
-            {
-                Frames(closing, clock, 1);
-            }
+            Assert.Contains("the inventory did not open within 10 seconds", Errors());
+        }
 
-            Frames(closing, clock, 99);
-            Assert.False(closing.IsOver, "The tour gave up closing before ten seconds.");
-            Frames(closing, clock, 2);
-            Assert.True(closing.IsOver, "The tour waited for the close longer than ten seconds.");
+        [Fact]
+        public void A_screen_is_given_ten_seconds_to_close()
+        {
+            _world.Has(Inventory, "Sword");
+            _world.NeverClose.Add(Inventory);
+            TourCourse course = Course(Inventory);
+            RunUntil(course, () => _world.Calls.Contains("close the inventory"));
+
+            GivesUpAfterTenSeconds(course);
+
+            Assert.Contains("the inventory did not close within 10 seconds", Errors());
         }
 
         [Fact]
@@ -436,10 +444,7 @@ namespace BannerlordAccess.Tests.Services
         {
             _world.Has(Inventory, "Sword", "Shield", "Bread", "Arrows", "Grain");
             TourCourse course = Course(Inventory);
-            for (int i = 0; i < 200 && _world.Moves == 0; i++)
-            {
-                Frames(course, _clock, 1);
-            }
+            RunUntil(course, () => _world.Moves > 0);
 
             Assert.True(_world.Moves > 0);
 
@@ -455,10 +460,7 @@ namespace BannerlordAccess.Tests.Services
             _world.MapRows = new[] { "Party", "Clan" };
             _world.Has(Inventory, "Sword", "Shield", "Bread", "Arrows", "Grain");
             TourCourse course = Course(Inventory);
-            for (int i = 0; i < 200 && _world.Moves == 0; i++)
-            {
-                Frames(course, _clock, 1);
-            }
+            RunUntil(course, () => _world.Moves > 0);
 
             _world.Close(Inventory);
             RunToTheEnd(course);
@@ -516,10 +518,7 @@ namespace BannerlordAccess.Tests.Services
             _world.Has(Inventory, "Sword");
             _world.Has(EscapeMenu, "Save");
             TourCourse course = Course(Inventory, EscapeMenu);
-            for (int i = 0; i < 200 && !_world.Calls.Contains("close the inventory"); i++)
-            {
-                Frames(course, _clock, 1);
-            }
+            RunUntil(course, () => _world.Calls.Contains("close the inventory"));
 
             _world.IsMapUp = false;
             RunToTheEnd(course);
@@ -534,16 +533,10 @@ namespace BannerlordAccess.Tests.Services
             _world.Has(Inventory, "Sword");
             _world.Has(EscapeMenu, "Save");
             TourCourse course = Course(Inventory, EscapeMenu);
-            for (int i = 0; i < 200 && !Lines(LogLevel.Info).Contains("Tour: the inventory closed."); i++)
-            {
-                Frames(course, _clock, 1);
-            }
+            RunUntil(course, () => Lines(LogLevel.Info).Contains("Tour: the inventory closed."));
 
             _world.IsMapUp = false;
-            Frames(course, _clock, 99);
-            Assert.False(course.IsOver, "The tour gave up on the map before ten seconds.");
-            Frames(course, _clock, 2);
-            Assert.True(course.IsOver, "The tour waited for the map longer than ten seconds.");
+            GivesUpAfterTenSeconds(course);
 
             Assert.Contains("the map went away, and did not come back within 10 seconds", Errors());
             Assert.DoesNotContain("open the escape menu", _world.Calls);
