@@ -187,6 +187,24 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Empty(problems);
         }
 
+        /// <summary>
+        /// NVDA's Japanese says the mod's period and colon aloud at its default level of
+        /// punctuation, as "ピリオド" and "コロン", where NVDA's other languages of the mod's
+        /// keep them for the voice and say nothing (NVDA 2026.3, round 132). So no Japanese
+        /// text holds a sign NVDA's Japanese says aloud, and "、" stands before a word or a value.
+        /// </summary>
+        [Fact]
+        public void NoJapaneseText_HoldsASignNvdasJapaneseSaysAloud()
+        {
+            List<(string Name, string Language, XDocument Strings)> japanese = StringsFiles().Where(file => file.Language == "日本語").ToList();
+
+            IEnumerable<string> spoken = japanese.SelectMany(file => Entries(file.Strings)
+                .SelectMany(entry => TextRules.SignsSpokenInJapanese(entry.Text).Select(problem => $"{file.Name}, {entry.Id}: {problem}")));
+
+            Assert.NotEmpty(japanese);
+            Assert.Empty(spoken);
+        }
+
         [Theory]
         [InlineData("deploy.ps1")]
         [InlineData("package.ps1")]

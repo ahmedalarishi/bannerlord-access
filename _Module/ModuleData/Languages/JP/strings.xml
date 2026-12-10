@@ -6,7 +6,7 @@
   <strings>
     <string id="BannerlordAccess.Row.Position" text="{POSITION}の{TOTAL}" />
     <string id="BannerlordAccess.Row.Disabled" text="無効" />
-    <string id="BannerlordAccess.Row.DisabledBecause" text="無効：{REASON}" />
+    <string id="BannerlordAccess.Row.DisabledBecause" text="無効、{REASON}" />
     <string id="BannerlordAccess.Row.Heading" text="見出し" />
     <string id="BannerlordAccess.Row.Submenu" text="サブメニュー" />
     <string id="BannerlordAccess.Row.Selected" text="選択" />
@@ -20,7 +20,7 @@
     <string id="BannerlordAccess.Option.Number" text="数値" />
     <string id="BannerlordAccess.Option.On" text="オン" />
     <string id="BannerlordAccess.Option.Off" text="オフ" />
-    <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP} グループ. {ROW}" />
+    <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP} グループ、{ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB} タブ" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="読み上げ未対応" />
   </strings>

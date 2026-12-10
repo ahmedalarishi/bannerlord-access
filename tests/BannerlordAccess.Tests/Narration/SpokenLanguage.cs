@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -8,8 +9,9 @@ namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
     /// Sets the language the mod speaks in for one test, and gives the mod's English back
-    /// at its end (round 129). German is read from the mod's own file, as the game reads
-    /// it. A test class that uses it joins SpokenLanguageCollection; a guard holds that.
+    /// at its end (round 129). A language is read from the mod's own file, as the game
+    /// reads it: German, and Japanese since round 132. A test class that uses it joins
+    /// SpokenLanguageCollection; a guard holds that.
     /// </summary>
     internal sealed class SpokenLanguage : IDisposable
     {
@@ -29,10 +31,17 @@ namespace BannerlordAccess.Tests.Narration
         public FakeLogSink Sink { get; } = new FakeLogSink();
 
         /// <summary>The game's texts in German, and the mod's German from its file.</summary>
-        public static SpokenLanguage German()
+        public static SpokenLanguage German() => FromFolder("DE");
+
+        /// <summary>The game's texts in Japanese, and the mod's Japanese from its file.</summary>
+        public static SpokenLanguage Japanese() => FromFolder("JP");
+
+        /// <summary>The language of the module's folder of that name, by the language its file is tagged with.</summary>
+        private static SpokenLanguage FromFolder(string folder)
         {
-            var language = new FakeTextLanguage { ActiveLanguage = "Deutsch" };
-            language.Load(Path.Combine(Root, "_Module", "ModuleData", "Languages", "DE", "strings.xml"));
+            var language = new FakeTextLanguage();
+            language.Load(Path.Combine(Root, "_Module", "ModuleData", "Languages", folder, "strings.xml"));
+            language.ActiveLanguage = language.Translations.Keys.Single();
             return new SpokenLanguage(language);
         }
 

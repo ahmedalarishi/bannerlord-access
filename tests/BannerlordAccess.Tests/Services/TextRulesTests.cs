@@ -52,6 +52,32 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(good, !TextRules.ProblemsOfTranslation(translation, "{POSITION} of {TOTAL}").Any());
         }
 
+        /// <summary>
+        /// A Japanese translation holds no sign that NVDA's Japanese says aloud at its default
+        /// level of punctuation (round 132): the period and the colon are spoken anywhere, and
+        /// "、" where it ends a phrase. A part in braces is the engine's, whatever it holds.
+        /// </summary>
+        [Theory]
+        [InlineData("無効、{REASON}", true)]
+        [InlineData("{GROUP} グループ、{ROW}", true)]
+        [InlineData("{POSITION}の{TOTAL}", true)]
+        [InlineData("読み上げ未対応", true)]
+        [InlineData("「{NAME}」(なし)", true)]
+        [InlineData("{COUNT}{?COUNT>1}件{?}件{\\?}", true)]
+        [InlineData("無効：{REASON}", false)]
+        [InlineData("無効: {REASON}", false)]
+        [InlineData("{GROUP} グループ. {ROW}", false)]
+        [InlineData("読み上げ未対応。", false)]
+        [InlineData("{POSITION}／{TOTAL}", false)]
+        [InlineData("無効、 {REASON}", false)]
+        [InlineData("無効、", false)]
+        [InlineData("無効、”{REASON}”", false)]
+        [InlineData("(無効、)", false)]
+        public void AJapaneseTranslation_IsJudgedForTheSignsNvdaSaysAloud(string translation, bool good)
+        {
+            Assert.Equal(good, !TextRules.SignsSpokenInJapanese(translation).Any());
+        }
+
         [Fact]
         public void TheNamesOfATextsValues_AreFoundInEveryForm()
         {

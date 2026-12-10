@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using BannerlordAccess.PrivacyScan.Git;
 using BannerlordAccess.Tests.Narration;
 using Xunit;
@@ -22,6 +23,9 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The one file that sets the language for the tests, and holds none.</summary>
         private const string Helper = "tests/BannerlordAccess.Tests/Narration/SpokenLanguage.cs";
 
+        /// <summary>A language set by the helper, whichever it is: German since round 129, Japanese since round 132.</summary>
+        private static readonly Regex SetsALanguage = new Regex(@"\bSpokenLanguage\.[A-Z]\w*\(");
+
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
 
@@ -30,7 +34,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             return files
                 .Where(file => file.Name != Helper
-                    && (file.Text.Contains("SpokenLanguage.German(") || file.Text.Contains("Words.Use("))
+                    && (SetsALanguage.IsMatch(file.Text) || file.Text.Contains("Words.Use("))
                     && !file.Text.Contains(Membership))
                 .Select(file => file.Name);
         }
@@ -53,12 +57,15 @@ namespace BannerlordAccess.Tests.Repository
 
             // A renamed call must not pass as "nothing sets the language".
             Assert.Contains(tests, test => test.Text.Contains("SpokenLanguage.German(") && test.Text.Contains(Membership));
+            Assert.Contains(tests, test => test.Text.Contains("SpokenLanguage.Japanese(") && test.Text.Contains(Membership));
 
             Assert.Empty(SetAmongTheOthers(tests));
         }
 
         [Theory]
         [InlineData("using (SpokenLanguage.German()) { }", true)]
+        [InlineData("using (SpokenLanguage.Japanese()) { }", true)]
+        [InlineData("[Collection(SpokenLanguageCollection.Name)] using (SpokenLanguage.Japanese()) { }", false)]
         [InlineData("Words.Use(new Translator(language, log));", true)]
         [InlineData("[Collection(SpokenLanguageCollection.Name)] using (SpokenLanguage.German()) { }", false)]
         [InlineData("Assert.Equal(\"3 of 7\", navigator.MoveNext());", false)]

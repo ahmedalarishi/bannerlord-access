@@ -19,6 +19,31 @@ namespace BannerlordAccess.Tests.Services
         private static readonly Regex ValueName = new Regex(@"^[A-Z][A-Z0-9_]*$");
         private static readonly Regex NameAtStart = new Regex(@"^[A-Z][A-Z0-9_]*");
 
+        /// <summary>A part in braces, which the engine reads: a value, a choice, a grammar mark.</summary>
+        private static readonly Regex EnginePart = new Regex(@"\{[^{}]*\}");
+
+        /// <summary>
+        /// The signs NVDA's Japanese says aloud at its default level of punctuation, "some", or
+        /// with punctuation off: the punctuation among them, and every such sign of ASCII. Read
+        /// from its symbols.dic merged with the English one, as NVDA merges them (NVDA 2026.3,
+        /// round 132). The period and the colon are among them, in both widths, and the
+        /// Japanese full stop; "、" is not.
+        /// </summary>
+        private const string SpokenInJapanese =
+            "!\"#$%&'*+-./:;<=>?@\\_`|~"
+            + "\u00A1\u00BF\u2010\u2015\u2016\u2023\u2025\u2026\u2034\u203B\u203C\u2043\u2049\u207D\u207E\u208D\u208E"
+            + "\u3002\u301C"
+            + "\uFF01\uFF03\uFF05\uFF06\uFF0A\uFF0C\uFF0E\uFF0F\uFF1A\uFF1B\uFF1F\uFF20\uFF3C\uFF61";
+
+        /// <summary>"、", which NVDA's Japanese keeps for the voice, and says aloud only where it ends a phrase.</summary>
+        private const char IdeographicComma = '\u3001';
+
+        /// <summary>What NVDA's Japanese rule for "、" at a phrase's end looks for after it, besides a space and the end: a quote or a closing bracket (NVDA 2026.3).</summary>
+        private const string EndsAPhraseInJapanese = "\"'\u201D\u2019)";
+
+        /// <summary>What stands for a part in braces while the signs are judged: no sign, and no space.</summary>
+        private const char ValueStandIn = '\uFFFC';
+
         /// <summary>What is wrong with an id: it begins with the mod's name and holds what the game takes in an id.</summary>
         public static IEnumerable<string> ProblemsOfId(string id)
         {
@@ -62,6 +87,31 @@ namespace BannerlordAccess.Tests.Services
             foreach (string name in parts.Select(NameIn).OfType<string>().Where(name => !named.Contains(name)).Distinct())
             {
                 yield return $"\"{name}\" is named in the translation and not in the English \"{english}\"";
+            }
+        }
+
+        /// <summary>
+        /// The signs of a Japanese translation that NVDA's Japanese would say aloud at its
+        /// default level of punctuation (round 132): a sign it says anywhere, and "、" where
+        /// it ends a phrase, before a space, a quote, a closing bracket or the line's end. A
+        /// part in braces is the engine's, whatever it holds, and stands for a value: a sign
+        /// before it stands before a word.
+        /// </summary>
+        public static IEnumerable<string> SignsSpokenInJapanese(string translation)
+        {
+            string text = EnginePart.Replace(translation, ValueStandIn.ToString());
+            foreach (char sign in text.Where(c => SpokenInJapanese.IndexOf(c) >= 0).Distinct())
+            {
+                yield return $"\"{sign}\" (U+{(int)sign:X4}) is said aloud by NVDA's Japanese at its default level of punctuation";
+            }
+
+            for (int i = 0; i < text.Length; i++)
+            {
+                if (text[i] == IdeographicComma
+                    && (i + 1 == text.Length || char.IsWhiteSpace(text[i + 1]) || EndsAPhraseInJapanese.IndexOf(text[i + 1]) >= 0))
+                {
+                    yield return "\"、\" ends a phrase, before a space, a quote, a closing bracket or the end, where NVDA's Japanese says it aloud";
+                }
             }
         }
 
