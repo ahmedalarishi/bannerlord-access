@@ -1,6 +1,6 @@
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Narration;
-using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -10,12 +10,14 @@ namespace BannerlordAccess.Tests.Narration
     /// The "Manage Troops" popup (round 86) over a fake ViewModel with the game's member
     /// names: rows read chosen-of-available, Right and Space add one, Left removes one,
     /// every change re-reads the crew against its limit, locked rows refuse, and the
-    /// clear-selection row empties the crew.
+    /// clear-selection row empties the crew but for its locked rows.
     /// </summary>
-    public class TroopSelectionSourceTests
+    public class TroopSelectionSourceTests : ScreenBuilderTests
     {
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TroopSelection.TroopSelectionItemVM")]
         private sealed class FakeTroop
         {
+            [OnlyInTheFake]
             private readonly FakeSelection _host;
 
             public FakeTroop(FakeSelection host, string name, int max, bool hero = false)
@@ -44,6 +46,7 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteRemove() => _host.Remove(this);
         }
 
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TroopSelection.GameMenuTroopSelectionVM")]
         private sealed class FakeSelection
         {
             // The real VM keeps its limits in these private fields (decompile-verified).
@@ -58,8 +61,10 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsDoneEnabled { get; set; } = true;
 
+            [OnlyInTheFake]
             public int Total => _currentTotalSelectedTroopCount;
 
+            [OnlyInTheFake]
             public void Add(FakeTroop troop)
             {
                 if (troop.CurrentAmount < troop.MaxAmount && _currentTotalSelectedTroopCount < _maxSelectableTroopCount)
@@ -69,6 +74,7 @@ namespace BannerlordAccess.Tests.Narration
                 }
             }
 
+            [OnlyInTheFake]
             public void Remove(FakeTroop troop)
             {
                 if (troop.CurrentAmount > 0)
@@ -78,9 +84,12 @@ namespace BannerlordAccess.Tests.Narration
                 }
             }
 
+            // As the game's: a stack whose status may not change stays, and those are the locked
+            // ones, such as yourself at a hideout (GameMenuTroopSelectionVM.ExecuteClearSelection
+            // and InitList, read from the game's code, v1.5.7).
             public void ExecuteClearSelection()
             {
-                foreach (FakeTroop troop in Troops)
+                foreach (FakeTroop troop in Troops.Where(troop => !troop.IsLocked))
                 {
                     while (troop.CurrentAmount > 0)
                     {
@@ -89,6 +98,7 @@ namespace BannerlordAccess.Tests.Narration
                 }
             }
 
+            [OnlyInTheFake]
             public void Preselect(FakeTroop troop, int amount)
             {
                 for (int i = 0; i < amount; i++)
@@ -97,8 +107,6 @@ namespace BannerlordAccess.Tests.Narration
                 }
             }
         }
-
-        private readonly LogService _log = new LogService(new FakeLogSink());
 
         private static FakeSelection HideoutAssault()
         {
@@ -118,7 +126,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void RowsReadChosenOfAvailable_WithTheClearRowFirst()
         {
-            var source = KnownScreens.CreateTroopSelectionSource(HideoutAssault(), _log)!;
+            var source = KnownScreens.CreateTroopSelectionSource(HideoutAssault(), Log)!;
 
             Assert.Equal(4, source.Count());
             Assert.Equal("Clear Selection", source.TextAt(0));
@@ -133,7 +141,7 @@ namespace BannerlordAccess.Tests.Narration
         public void RightAndSpaceAddOne_LeftRemovesOne_EachReadingTheCrew()
         {
             var selection = HideoutAssault();
-            var source = KnownScreens.CreateTroopSelectionSource(selection, _log)!;
+            var source = KnownScreens.CreateTroopSelectionSource(selection, Log)!;
 
             Assert.Equal("Imperial Recruit, 7 of 20. Chosen crew 14 of 15.", source.AdjustAt!(3, -1));
             Assert.Equal("Imperial Recruit, 8 of 20. Chosen crew 15 of 15.", source.AdjustAt!(3, +1));
@@ -145,7 +153,7 @@ namespace BannerlordAccess.Tests.Narration
         public void AFullStackAndAnEmptyStackSaySo()
         {
             var selection = HideoutAssault();
-            var source = KnownScreens.CreateTroopSelectionSource(selection, _log)!;
+            var source = KnownScreens.CreateTroopSelectionSource(selection, Log)!;
 
             source.AdjustAt!(3, -1); // make room in the crew
             Assert.Equal("All 6 chosen already. Chosen crew 14 of 15.", source.AdjustAt!(2, +1));
@@ -158,16 +166,21 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("None chosen. Chosen crew 7 of 15.", source.AdjustAt!(3, -1));
         }
 
+        /// <summary>
+        /// The clear row empties every stack that may change; a locked one, such as yourself at a
+        /// hideout, stays in the crew, as in the game (round 131).
+        /// </summary>
         [Fact]
-        public void LockedRowsRefuseAndTheClearRowEmptiesTheCrew()
+        public void LockedRowsRefuse_AndTheClearRowEmptiesTheOthers()
         {
             var selection = HideoutAssault();
-            var source = KnownScreens.CreateTroopSelectionSource(selection, _log)!;
+            var source = KnownScreens.CreateTroopSelectionSource(selection, Log)!;
 
             Assert.Equal("Polmarc cannot be changed.", source.AdjustAt!(1, -1));
             Assert.Equal(15, selection.Total);
 
-            Assert.Equal("Selection cleared. Chosen crew 0 of 15.", source.ActivateForResultAt!(0));
+            Assert.Equal("Selection cleared. Chosen crew 1 of 15.", source.ActivateForResultAt!(0));
+            Assert.Equal("Polmarc, 1 of 1, health 80 percent", source.TextAt(1));
             Assert.Equal("Imperial Archer, 0 of 6", source.TextAt(2));
         }
     }
