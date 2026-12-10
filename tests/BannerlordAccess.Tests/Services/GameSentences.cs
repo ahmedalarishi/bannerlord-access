@@ -144,5 +144,20 @@ namespace BannerlordAccess.Tests.Services
 
         /// <summary>"Can buy at Sargot for: 80", a trade rumor, in Japanese; the game writes no mark after it.</summary>
         public const string CanBuyAtSargot = "\u30B5\u30FC\u30B4\u30C3\u30C8\u306B\u3066" + "80" + "\u3067\u8CFC\u5165\u53EF\u80FD";
+
+        /// <summary>"You have collected enough information", an entry of a quest's log, in Japanese; the game ends it in a full stop.</summary>
+        public const string CollectedEnoughInformation = "\u5341\u5206\u306A\u60C5\u5831\u304C\u96C6\u307E\u308A\u307E\u3057\u305F";
+
+        /// <summary>"Collected Tools", the name of a task of a quest's log, in Japanese.</summary>
+        public const string CollectedTools = "\u5DE5\u5177\u3092\u53CE\u96C6\u3057\u305F";
+
+        /// <summary>"Forge", the smithy's big button, in simplified Chinese.</summary>
+        public const string Forge = "\u953B\u9020";
+
+        /// <summary>"You haven't unlocked some of the selected pieces", why the smithy cannot forge, in simplified Chinese; the game ends it in a full stop.</summary>
+        public const string PiecesLocked = "\u90E8\u5206\u5DF2\u9009\u90E8\u4EF6\u672A\u89E3\u9501";
+
+        /// <summary>"You don't have all required materials", why the smithy cannot forge, in simplified Chinese; the game ends it in an exclamation mark.</summary>
+        public const string MaterialsMissing = "\u4F60\u7F3A\u4E4F\u6240\u9700\u6750\u6599";
     }
 }

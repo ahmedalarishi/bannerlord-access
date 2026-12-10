@@ -113,7 +113,8 @@ namespace BannerlordAccess.Narration
                 return Sentences(date, text.Length == 0 ? "Log entry" : text);
             }
 
-            // Joins the parts that have words, each a sentence of its own.
+            // Joins the parts that have words, each a sentence of its own. A part that ends one
+            // already, in the game's own marks too (round 132), gets no period after it.
             string Sentences(params string?[] parts)
             {
                 var text = new System.Text.StringBuilder();
@@ -127,7 +128,7 @@ namespace BannerlordAccess.Narration
                     if (text.Length > 0)
                     {
                         char last = text[text.Length - 1];
-                        text.Append(last == '.' || last == '!' || last == '?' ? " " : ". ");
+                        text.Append(Services.SentenceMarks.EndsASentence(last) ? " " : ". ");
                     }
 
                     text.Append(part!.Trim());

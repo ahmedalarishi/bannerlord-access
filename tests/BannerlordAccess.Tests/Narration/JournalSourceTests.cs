@@ -4,6 +4,7 @@ using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -263,6 +264,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Quests. 5 total.", source.AdjustAt!(0, -1));
             Assert.Equal("Active quests: Neretzes' Folly, 18 days, main quest, tracked", source.TextAt(0));
             Assert.Null(source.AdjustAt!(0, -1));
+        }
+
+        /// <summary>
+        /// Round 132: an entry that ends in the game's own full stop is a sentence, as one that ends
+        /// in a period: its task follows after a space, with no period of the mod's between. The
+        /// game's Japanese ends the entry in its own full stop.
+        /// </summary>
+        [Fact]
+        public void An_entry_in_Japanese_ends_in_the_games_own_full_stop_and_its_task_follows()
+        {
+            var journal = new FakeJournal();
+            var folly = new FakeQuest("Neretzes' Folly", "18 days");
+            folly.Stages.Add(new FakeStage(string.Empty, CollectedEnoughInformation + FullStop)
+            {
+                HasATask = true,
+                StageTask = new FakeStageTask(CollectedTools),
+            });
+            journal.ActiveQuestsList.Add(folly);
+            ListSource source = KnownScreens.CreateQuestsSource(journal, Log)!;
+
+            source.AdjustAt!(0, 1);
+
+            Assert.Equal(new[] { CollectedEnoughInformation + FullStop + " " + CollectedTools }, Rows(source));
         }
 
         [Fact]

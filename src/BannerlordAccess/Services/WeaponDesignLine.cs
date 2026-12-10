@@ -158,10 +158,15 @@ namespace BannerlordAccess.Services
 
         private static string Listed(IEnumerable<string> parts) => string.Join(", ", parts.Where(part => part.Length > 0));
 
+        /// <summary>
+        /// The sentences as one line with a period at its end, unless its last text ends in a full
+        /// stop or an exclamation mark already, the game's own in Japanese and Chinese too (round 132).
+        /// </summary>
         private static string Close(List<string> sentences)
         {
             string line = Sentences.Join(sentences);
-            return line.EndsWith(".", StringComparison.Ordinal) || line.EndsWith("!", StringComparison.Ordinal) ? line : line + ".";
+            char last = line.Length == 0 ? ' ' : line[line.Length - 1];
+            return SentenceMarks.IsFullStop(last) || SentenceMarks.IsExclamationMark(last) ? line : line + ".";
         }
     }
 }

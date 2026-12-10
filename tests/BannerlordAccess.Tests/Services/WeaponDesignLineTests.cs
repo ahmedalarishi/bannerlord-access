@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using BannerlordAccess.Services;
 using Xunit;
+using static BannerlordAccess.Tests.Services.GameSentences;
 
 namespace BannerlordAccess.Tests.Services
 {
@@ -172,6 +173,26 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Forge, disabled: You don't have all required materials!", WeaponDesignLine.Change(off, otherwise, null));
             Assert.Equal("Nothing changed.", WeaponDesignLine.Change(off, off, null));
             Assert.Equal("Forge, enabled.", WeaponDesignLine.Change(off, Sword(), null));
+        }
+
+        /// <summary>
+        /// Round 132: a line that ends in the game's reason keeps the game's own mark at its end,
+        /// as it keeps a period or an exclamation mark, and gets no period after it. The game's
+        /// Chinese ends one reason in its own full stop and writes the exclamation mark wide.
+        /// </summary>
+        [Theory]
+        [InlineData(PiecesLocked + FullStop)]
+        [InlineData(MaterialsMissing + ExclamationMark)]
+        public void TheForgeGoingOffInChinese_EndsInTheGamesOwnMark(string reason)
+        {
+            string forgeOff = Forge + ", disabled: " + reason;
+            WeaponDesignState off = Sword(state =>
+            {
+                state.ForgeLabel = Forge;
+                state.ForgeOff = forgeOff;
+            });
+
+            Assert.Equal(forgeOff, WeaponDesignLine.Change(Sword(state => state.ForgeLabel = Forge), off, null));
         }
 
         /// <summary>Whether it can be forged at all is heard before the numbers, which a player who steps on cuts off.</summary>
