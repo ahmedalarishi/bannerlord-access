@@ -1,4 +1,4 @@
-namespace BannerlordAccess.Services
+namespace BannerlordAccess.Abstractions
 {
     /// <summary>
     /// One screen of the unattended tour (round 131), as a declaration: how the game opens it,
