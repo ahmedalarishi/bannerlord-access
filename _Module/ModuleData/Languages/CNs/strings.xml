@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base type="string">
+  <tags>
+    <tag language="简体中文" />
+  </tags>
+  <strings>
+    <string id="BannerlordAccess.Row.Position" text="{TOTAL} 之 {POSITION} 项" />
+    <string id="BannerlordAccess.Row.Disabled" text="已禁用" />
+    <string id="BannerlordAccess.Row.DisabledBecause" text="已禁用：{REASON}" />
+    <string id="BannerlordAccess.Row.Heading" text="标题" />
+    <string id="BannerlordAccess.Row.Submenu" text="子菜单" />
+    <string id="BannerlordAccess.Row.Selected" text="已选择" />
+    <string id="BannerlordAccess.Row.UnnamedChoice" text="未命名选项" />
+    <string id="BannerlordAccess.List.Empty" text="菜单为空" />
+    <string id="BannerlordAccess.List.NothingFocused" text="没有焦点" />
+    <string id="BannerlordAccess.Option.Toggle" text="开关" />
+    <string id="BannerlordAccess.Option.Slider" text="滑块" />
+    <string id="BannerlordAccess.Option.Selector" text="选择器" />
+    <string id="BannerlordAccess.Option.Button" text="按钮" />
+    <string id="BannerlordAccess.Option.Number" text="数字" />
+    <string id="BannerlordAccess.Option.On" text="开" />
+    <string id="BannerlordAccess.Option.Off" text="关" />
+    <string id="BannerlordAccess.Option.Group" text="{GROUP}分组" />
+  </strings>
+</base>
