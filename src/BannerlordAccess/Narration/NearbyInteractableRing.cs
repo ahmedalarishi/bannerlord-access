@@ -244,11 +244,11 @@ namespace BannerlordAccess.Narration
         private string Line(IReadOnlyList<NearbyInteractable> nearby, int index)
         {
             NearbyInteractable entry = nearby[index];
-            string line = entry.DisplayName;
+            string line = FocusPromptComposer.BrowsingLine(entry);
             bool hasTwin = false;
             for (int i = 0; i < nearby.Count && !hasTwin; i++)
             {
-                hasTwin = i != index && string.Equals(nearby[i].DisplayName, line, StringComparison.Ordinal);
+                hasTwin = i != index && string.Equals(FocusPromptComposer.BrowsingLine(nearby[i]), line, StringComparison.Ordinal);
             }
 
             NavPlayerState? pose = hasTwin && entry.X != null && entry.Y != null ? _pose?.Invoke() : null;

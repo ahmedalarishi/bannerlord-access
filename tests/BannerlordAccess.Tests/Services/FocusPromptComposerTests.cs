@@ -1,3 +1,4 @@
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using Xunit;
 using static BannerlordAccess.Tests.Services.GameSentences;
@@ -129,6 +130,21 @@ namespace BannerlordAccess.Tests.Services
                 FocusPromptComposer.Compose("Tavern Keeper", "busy", null, InteractKey, "busy, come around to face them"));
             Assert.Equal("Tavern Keeper, busy, come around to face them",
                 FocusPromptComposer.JoinParts(new[] { "Tavern Keeper", "busy", null, "busy, come around to face them" }));
+        }
+
+        [Fact]
+        public void A_thing_within_reach_is_browsed_by_its_name_its_state_and_what_F_does_there()
+        {
+            Assert.Equal("Game Host, sitting, Talk",
+                FocusPromptComposer.BrowsingLine(new NearbyInteractable("host", "Game Host", 1.5f, status: "sitting", action: "Talk")));
+        }
+
+        [Fact]
+        public void A_thing_within_reach_says_a_part_once_and_its_name_alone_when_nothing_else_is_known()
+        {
+            Assert.Equal("Tavern Keeper, busy, come around to face them",
+                FocusPromptComposer.BrowsingLine(new NearbyInteractable("keeper", "Tavern Keeper", 1f, status: "busy", action: "busy, come around to face them")));
+            Assert.Equal("Chair", FocusPromptComposer.BrowsingLine(new NearbyInteractable("chair", "Chair", 0.8f)));
         }
 
         [Fact]

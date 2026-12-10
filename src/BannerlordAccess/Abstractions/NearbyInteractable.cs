@@ -1,5 +1,3 @@
-using BannerlordAccess.Services;
-
 namespace BannerlordAccess.Abstractions
 {
     /// <summary>
@@ -88,7 +86,5 @@ namespace BannerlordAccess.Abstractions
         /// </summary>
         public string? Refusal { get; }
 
-        /// <summary>The browsing line: "Game Host, sitting, Talk" — each part said once.</summary>
-        public string DisplayName => FocusPromptComposer.JoinParts(new[] { Name, Status, Action }) ?? Name;
     }
 }

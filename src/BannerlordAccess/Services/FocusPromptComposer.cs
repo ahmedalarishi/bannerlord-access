@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
+using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Services
 {
@@ -78,6 +79,14 @@ namespace BannerlordAccess.Services
 
             return JoinParts(parts);
         }
+
+        /// <summary>
+        /// The browsing line of a thing within reach (round 87): "Game Host, sitting, Talk",
+        /// each part said once; its name alone when nothing else is known. Put together here
+        /// since round 132, so that the seam's data type uses nothing of the folders after it.
+        /// </summary>
+        public static string BrowsingLine(NearbyInteractable nearby) =>
+            JoinParts(new[] { nearby.Name, nearby.Status, nearby.Action }) ?? nearby.Name;
 
         /// <summary>
         /// Parts joined with commas, each said once (case-insensitive, per comma-separated
