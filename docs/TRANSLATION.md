@@ -19,8 +19,9 @@ How to read it:
 ## What a player hears today when the game is in another language
 
 - The game's own words arrive in that language: the mod reads them from the screen as the game shows them.
-- The mod's own words stay English: a row's position, "disabled", "heading", every hint, every sentence of a scene.
-- So a line is mixed: an option's name in German, then "selector", then its value in German, then "1 of 7".
+- The mod's own words stayed English: a row's position, "disabled", "heading", every hint, every sentence of a scene.
+- So a line was mixed: an option's name in German, then "selector", then its value in German, then "1 of 7".
+- Since round 131 the words a row is built from, and the words of an option, are in every language the game has, as the sections below say. Every hint and every sentence of a scene is still English.
 - A scan for places where the mod compares a text with an English word found four. All four compare names from the code, not words on the screen. A scan of a pattern, not a proof: it gives no sign that the mod breaks in another language, and none of it was tried in the game.
 - Not known: which voice a screen reader uses for such a line, and how it reads English words in another language's voice. That is asked of the owner or tested, never guessed.
 
@@ -123,10 +124,31 @@ Built in round 131, the same way as the trial: through the same seam, with the s
   - "{GROUP} group": "{GROUP} Gruppe". The group's name first, as in the mod's English and as NVDA says a grouping.
 - The game's own German, read afterwards in round 131 from its files, v1.5.7. Of the eight English words, the game has its own German for two, and none for "On", "Slider", "Selector", "Button", "Number" or "Group".
   - "Off" is "Aus", on a multiplayer option. It agrees with the mod's "aus".
-  - "Toggle" is "Umschalten", a verb on a key's hint. The mod's word names a kind of control, so it stays the noun "Umschalter".
+  - "Toggle" is "Umschalten", a verb. In English it names a set of battle orders, `str_order_set_name.Toggle`. The mod's word names a kind of control, so it stays the noun "Umschalter".
   - Beside them, the game's "Enabled" is "Eingeschaltet", and its "Disabled" is "Deaktiviert".
 - Tests that hear options in German: every kind on the options screen and its group, a switch read and changed, the whole way to the speech, the campaign start screen, the event log's checkbox, and English again after it. A broken German line gives the English word, with one line in the log. A missing one gives the English word too, without a log line: the game's engine gives the English then, which is a whole line. So a guard holds that the German file has every word of each family it took on.
 - Not in this family. The mod's own options screen words its switches "on" and "off" in its own table, beside names of its own in English. The options screen's tab line: "tab", "Not narrated yet". The campaign start screen's other words: "Unnamed option", "Not available right now.", "Space picks a random seed.".
+
+## The other languages
+
+Built in round 131, at the owner's request: both families in every other language the game has. Not heard in the game yet.
+
+- Eleven languages, each in a commit of its own: French, Italian, Spanish (Latin America), Portuguese (Brazil), Polish, Russian, Turkish, Chinese in its simplified and its traditional script, Japanese and Korean. With German, the 12 languages of the game's own, v1.5.7.
+- Each folder has the game's name for it, and each declaration names the language by the game's id alone: so a language keeps the game's grammar processor where it has one, as the trap above says.
+- Four subagents did the work, each in a scratch copy with no remote, tests first: each language failed the guard of every word before its 17 words went in.
+- Where each word came from, in this order: the game's own word for the same use; else the word in NVDA 2026.3's catalog for that language; else a plain word. Every language has the same four plain words: "Unnamed choice", "Menu is empty", "selector" and "number". Each commit's message says how many came from each source.
+- The game's own words, read from its files, v1.5.7. It has none for 12 of the 17, such as "slider" or "heading". It has "Disabled", also as the reason a campaign option cannot be changed, and "Off", the zero of a multiplayer option's number. Its "Toggle" names a set of battle orders, and its one count like "3 of 7" is a download's progress: other uses, not taken.
+- Where a language leaves that order, and why:
+  - "disabled": in French, Italian and Portuguese the game's word is also the word for "off", so a row could say one word twice. They take NVDA's word for a control that cannot be used: "non disponible", "non disponibile", "indisponível". Polish, Russian and Turkish too, where the game's word means "turned off". Spanish, the two Chinese, Japanese and Korean keep the game's.
+  - "off": Turkish, Japanese and the two Chinese take the game's word. The others take NVDA's: in Polish and Russian the game's is an abbreviation with a period, "Wył." and "Откл."; the game's Korean reads "떠남", leaving; in Italian, Spanish and Portuguese it fits only a number, "Disattiva", "No" and "Sem". In French the two are one word.
+  - "submenu" in the traditional script is NVDA's word for Hong Kong, "子選單", built on the game's word for a menu. NVDA's word for Taiwan is "子功能表".
+- A native speaker checks each language before a release carries it, as for German. What the work left in doubt for one:
+  - The place. In Chinese and Korean NVDA's own form puts the total first, such as "{TOTAL} 之 {POSITION}". Japanese has "{POSITION}の{TOTAL}", which NVDA's other Japanese counts turn around. Turkish "bölü" means "divided by".
+  - Long words: Italian "cursore d'avanzamento", French "potentiomètre", Spanish "control deslizante", Japanese "トグルボタン", Korean "초점이 맞춰진 객체 없음".
+  - Words that sound close: Spanish "deshabilitado" and "desactivado"; Korean "선택기" and "선택지".
+  - A group's name comes first, as NVDA says a grouping and as the German does, where French, Italian, Spanish, Portuguese, Polish and Russian put the noun first.
+- What NVDA does with the mod's own signs, read from its files, 2026.3, never heard. In Japanese, at NVDA's default level, "some", a period that ends a sentence is spoken "ピリオド", a colon "コロン" and "。" "マル": so the period after a group's name and the colon before a reason would be spoken, and the comma between a row's parts would not. In Chinese and Korean none of these is spoken at that level.
+- The game's Japanese and Chinese end a sentence in "。". Counted in the game's files, v1.5.7: of 21297 Japanese texts, 8015 end in "。" and 3 in "."; the two Chinese are alike. A search found 16 places where the mod takes a period off the end of a text before it goes on, as off a reason before a row's place. None takes off a "。".
 
 ## The check against the game's engine
 

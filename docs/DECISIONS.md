@@ -136,6 +136,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The game's own "Lock Target" stays the game's. A key for it may come later. [107]
 - The translation trial is in German. Its words are the assistant's, and a native speaker checks them before a release carries them. [129]
 - `main` carries the German trial, by the owner's word. The kinds of an option, such as "selector", stay English until a family of their own. [130]
+- At the owner's request, both families are in every language of the game's, each language in a commit of its own on `main`. Their words are the assistant's: the game's own word for the same use first, then NVDA's, then a plain one. A native speaker checks each language before a release carries it. [131]
 - In a trade, when the game takes a row away at its last one, the cursor stays where the row was, as in the smithy: Left, Right and Space act on nothing there, and Up or Down go on from that place. Following the item to the other side was weighed and not chosen. [130]
 - The unattended tour's first trial may run on the owner's latest save, once, with every save copied aside before it and compared after it. Nothing is built into the mod for it by that word. [129]
 - The unattended tour is to be built, as a switch of the check start. Every run that loads a save waits for the owner's word at that time. [129]

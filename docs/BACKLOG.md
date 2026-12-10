@@ -101,7 +101,9 @@ Each is one entry in `Services/ModOptions.cs` and one consumer.
 ## Screen readers and languages
 
 - Screen readers that Tolk does not know (ZDSR, BoyPCReader, PC-Talker): a speech provider of the mod's own behind `ISpeechProvider`, or a move to a library that knows them. Needs someone who runs one. [104]
-- Translation of the mod's words. `docs/TRANSLATION.md` has the research, the proposal and the size of the work. In a German game the words a row is built from are German since round 130, and the words of an option, such as "selector" and "on", since round 131. The next family: the words of a tab, "Audio tab" and a tab's place, with the other short pieces glued to a row, ", locked" and ", you". [129, 130, 131]
+- Translation of the mod's words. `docs/TRANSLATION.md` has the research, the proposal and the size of the work. The words a row is built from, and the words of an option, such as "selector" and "on", are in every language of the game's since round 131, German since round 130. The next family: the words of a tab, "Audio tab" and a tab's place, with the other short pieces glued to a row, ", locked" and ", you". [129, 130, 131]
+- The game's own full stop in Japanese and Chinese, "。": the mod takes a period off the end of a game's text before it goes on, and never this one. `docs/TRANSLATION.md` has the count, under the other languages. [131]
+- The mod's own signs in Japanese: by NVDA's Japanese symbol file, the period after a group's name and the colon before a reason would be spoken. Such a sign could come from the language file with its word. Not heard yet. [131]
 - The names of keys on a keyboard that is not an English one: a hint names the brackets, Slash and Period, and other signs stand on those keys there. [129]
 - The setup program in the language of Windows: it runs without the game and cannot use the game's translation files. [129]
 
