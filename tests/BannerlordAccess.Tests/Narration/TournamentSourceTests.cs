@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using BannerlordAccess.Narration;
-using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -11,8 +10,9 @@ namespace BannerlordAccess.Tests.Narration
     /// (Left/Right set the wager, Space places it via the game's ExecuteBet), and the
     /// game's own action buttons with their gates.
     /// </summary>
-    public class TournamentSourceTests
+    public class TournamentSourceTests : ScreenBuilderTests
     {
+        [StandsFor("SandBox.ViewModelCollection.Tournament.TournamentParticipantVM")]
         private sealed class FakeFighter
         {
             public FakeFighter(string name, bool isMainHero = false)
@@ -27,9 +27,13 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsMainHero { get; }
 
-            public string Score { get; set; } = string.Empty;
+            // The game's own start: a fighter's score is "-" until the match is refreshed, which
+            // the lobby's next match never is before its fight (TournamentParticipantVM and
+            // TournamentMatchVM, read from the game's code, v1.5.7).
+            public string Score { get; set; } = "-";
         }
 
+        [StandsFor("SandBox.ViewModelCollection.Tournament.TournamentTeamVM")]
         private sealed class FakeTeam
         {
             public bool IsValid { get; set; } = true;
@@ -37,6 +41,7 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeFighter> Participants { get; } = new List<FakeFighter>();
         }
 
+        [StandsFor("SandBox.ViewModelCollection.Tournament.TournamentMatchVM")]
         private sealed class FakeMatch
         {
             public FakeTeam Team1 { get; } = new FakeTeam();
@@ -48,6 +53,7 @@ namespace BannerlordAccess.Tests.Narration
             public FakeTeam Team4 { get; } = new FakeTeam { IsValid = false };
         }
 
+        [StandsFor("SandBox.ViewModelCollection.Tournament.TournamentVM")]
         private sealed class FakeTournament
         {
             public string TournamentTitle { get; set; } = "Tournament of Rhotae";
@@ -80,8 +86,10 @@ namespace BannerlordAccess.Tests.Narration
 
             public string LeaveText { get; set; } = "Leave";
 
+            [OnlyInTheFake]
             public int Bets { get; private set; }
 
+            [OnlyInTheFake]
             public int Joins { get; private set; }
 
             public void ExecuteBet() => Bets++;
@@ -105,8 +113,6 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
-        private readonly LogService _log = new LogService(new FakeLogSink());
-
         private static FakeTournament ArenaWithTwoTeams()
         {
             var tournament = new FakeTournament();
@@ -119,13 +125,14 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void LobbyReadsPrizeRoundFightersBetAndActions()
         {
-            var source = KnownScreens.CreateTournamentSource(ArenaWithTwoTeams(), _log)!;
+            var source = KnownScreens.CreateTournamentSource(ArenaWithTwoTeams(), Log)!;
 
             Assert.Equal("Prize: Noble Warhorse", source.TextAt(0));
             Assert.Equal("Round 1 of 4", source.TextAt(1));
-            Assert.Equal("Team 1: Polmarc, you", source.TextAt(2));
-            Assert.Equal("Gudra the Shieldmaiden", source.TextAt(3));
-            Assert.Equal("Team 2: Vorios", source.TextAt(4));
+            // The match to come is not fought yet: the game holds its "-" as the score (round 131).
+            Assert.Equal("Team 1: Polmarc, you, score -", source.TextAt(2));
+            Assert.Equal("Gudra the Shieldmaiden, score -", source.TextAt(3));
+            Assert.Equal("Team 2: Vorios, score -", source.TextAt(4));
             Assert.Equal(
                 "Bet: 0 of 150 denars, odds 3 : 1, possible winnings 0",
                 source.TextAt(5));
@@ -137,7 +144,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TheBetRow_AdjustsTheWagerAndPlacesItOnSpace()
         {
             var tournament = ArenaWithTwoTeams();
-            var source = KnownScreens.CreateTournamentSource(tournament, _log)!;
+            var source = KnownScreens.CreateTournamentSource(tournament, Log)!;
 
             Assert.Equal("10 denars.", source.AdjustAt!(5, +1));
             Assert.Equal(10, tournament.WageredDenars);
@@ -150,7 +157,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TheBetRow_NeverPlacesAZeroWager()
         {
             var tournament = ArenaWithTwoTeams();
-            var source = KnownScreens.CreateTournamentSource(tournament, _log)!;
+            var source = KnownScreens.CreateTournamentSource(tournament, Log)!;
 
             source.ActivateAt(5);
 
@@ -161,7 +168,7 @@ namespace BannerlordAccess.Tests.Narration
         public void WatchIsDisabledWhileYouCanJoin_AndJoinWhenYouCannot()
         {
             var tournament = ArenaWithTwoTeams();
-            var source = KnownScreens.CreateTournamentSource(tournament, _log)!;
+            var source = KnownScreens.CreateTournamentSource(tournament, Log)!;
 
             Assert.False(source.IsDisabledAt(6)); // Join
             Assert.True(source.IsDisabledAt(7)); // Watch
