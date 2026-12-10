@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<base type="string">
+  <tags>
+    <tag language="한국어" />
+  </tags>
+  <strings>
+    <string id="BannerlordAccess.Row.Position" text="{TOTAL}개 중 {POSITION}번째" />
+    <string id="BannerlordAccess.Row.Disabled" text="비활성화됨" />
+    <string id="BannerlordAccess.Row.DisabledBecause" text="비활성화됨: {REASON}" />
+    <string id="BannerlordAccess.Row.Heading" text="제목" />
+    <string id="BannerlordAccess.Row.Submenu" text="하위 메뉴" />
+    <string id="BannerlordAccess.Row.Selected" text="선택됨" />
+    <string id="BannerlordAccess.Row.UnnamedChoice" text="이름 없는 선택지" />
+    <string id="BannerlordAccess.List.Empty" text="메뉴가 비어 있음" />
+    <string id="BannerlordAccess.List.NothingFocused" text="초점이 맞춰진 객체 없음" />
+    <string id="BannerlordAccess.Option.Toggle" text="전환 버튼" />
+    <string id="BannerlordAccess.Option.Slider" text="슬라이더" />
+    <string id="BannerlordAccess.Option.Selector" text="선택기" />
+    <string id="BannerlordAccess.Option.Button" text="버튼" />
+    <string id="BannerlordAccess.Option.Number" text="숫자" />
+    <string id="BannerlordAccess.Option.On" text="켬" />
+    <string id="BannerlordAccess.Option.Off" text="끔" />
+    <string id="BannerlordAccess.Option.Group" text="{GROUP} 그룹" />
+  </strings>
+</base>
