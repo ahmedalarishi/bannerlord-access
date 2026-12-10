@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Services
@@ -10,14 +9,13 @@ namespace BannerlordAccess.Services
     /// </summary>
     public sealed class LogService
     {
-        private const int OnceLimit = 1000;
-
         private readonly ILogSink _sink;
-        private readonly HashSet<string> _writtenOnce = new HashSet<string>(StringComparer.Ordinal);
+        private readonly LogOnce _once;
 
         public LogService(ILogSink sink)
         {
             _sink = sink;
+            _once = new LogOnce(this);
         }
 
         public void Debug(string message) => Write(LogLevel.Debug, message);
@@ -27,28 +25,23 @@ namespace BannerlordAccess.Services
         public void Warn(string message) => Write(LogLevel.Warning, message);
 
         /// <summary>
-        /// A warning that can come again and again, written the first time its text comes
-        /// (round 115). One written on every read of a screen fills the log in minutes and
-        /// pushes the session before out of it. Past a thousand different texts, one line
-        /// says so and the rest are left out.
+        /// A diagnostic that can come again and again, written the first time its text comes
+        /// in this session (round 132). <see cref="LogOnce"/> says how.
         /// </summary>
-        public void WarnOnce(string message)
-        {
-            bool full;
-            lock (_writtenOnce)
-            {
-                if (_writtenOnce.Count > OnceLimit || !_writtenOnce.Add(message))
-                {
-                    return;
-                }
+        public void DebugOnce(string message) => _once.Debug(message);
 
-                full = _writtenOnce.Count > OnceLimit;
-            }
+        /// <summary>
+        /// A warning that can come again and again, written the first time its text comes in
+        /// this session (round 115). One written on every read of a screen fills the log in
+        /// minutes and pushes the session before out of it. <see cref="LogOnce"/> says how.
+        /// </summary>
+        public void WarnOnce(string message) => _once.Warn(message);
 
-            Write(LogLevel.Warning, full
-                ? $"More than {OnceLimit} different warnings were written once each; the rest are left out."
-                : message);
-        }
+        /// <summary>
+        /// A failure that can come again and again, on every frame, written with its exception
+        /// the first time its text comes in this session (round 132). <see cref="LogOnce"/> says how.
+        /// </summary>
+        public void ErrorOnce(string message, Exception? exception = null) => _once.Error(message, exception);
 
         public void Error(string message, Exception? exception = null)
         {
