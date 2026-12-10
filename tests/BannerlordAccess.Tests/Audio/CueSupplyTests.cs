@@ -172,7 +172,9 @@ namespace BannerlordAccess.Tests.Audio
 
             supply.Prepare();
 
-            Assert.True(sink.Written.Wait(TimeSpan.FromSeconds(30)), "The making never ran.");
+            // A bound for "never", as the suite's waits for another process have. 30 seconds ran out
+            // once, on a machine that ran four other test runs beside this one (round 131).
+            Assert.True(sink.Written.Wait(TimeSpan.FromSeconds(120)), "The making never ran.");
             Assert.NotEqual(Thread.CurrentThread.ManagedThreadId, sink.ThreadOfTheLine);
         }
 

@@ -43,9 +43,10 @@ namespace BannerlordAccess.Tests.Audio
                 threads[i].Start();
             }
 
+            // A bound for "never", as the suite's waits for another process have (round 131).
             foreach (System.Threading.Thread thread in threads)
             {
-                Assert.True(thread.Join(TimeSpan.FromSeconds(30)));
+                Assert.True(thread.Join(TimeSpan.FromSeconds(120)));
             }
 
             Assert.All(made, cue => Assert.Same(made[0], cue));
