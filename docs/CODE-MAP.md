@@ -26,6 +26,10 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 - `tools`: the scripts; `tools/PrivacyScan` is the privacy scan's program, `tools/dev` holds developer scripts.
 - `tests/BannerlordAccess.Tests`: the offline tests, in folders that mirror the source. Its `Fakes` folder holds the shared fakes.
 
+The folders stand in one order, and a folder uses only the folders before it: `Abstractions`, `Services`, `Audio`, `Narration`, then `Abstractions/Adapters` beside `Input`, then `Hooks`, and the start last. So no two folders use each other, and nothing pure reaches the code that needs the running game. `tests/BannerlordAccess.Tests/Repository/FoldersInOrderTests.cs` holds every use to it, and lists the few that wait for a seam, each with its reason. [132]
+
+The start is two files beside the folders. `ModRoot.cs` builds every part of the mod from seams and runs under the tests: the frame, the settings and what follows a change of one, the screens of the mod's own. `SubModule.cs` makes the game's side, hands it in, and opens the patches' one way in, `Hooks/HarmonyPatches/PatchContext.cs`. A patch reads its parts there and nowhere else. [132]
+
 ## How to add a screen
 
 1. Find the view model's type and its movie name in the game log: an unregistered screen logs `No descriptor for <type> (movie '<name>')`.
@@ -57,7 +61,7 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 - A popup whose flag goes up before its content is there: `PopupOpensOnChangeOf`. What to say as a popup closes: `PopupClosedText`, and the row the cursor leaves the main row for: `PopupClosedRow`. A popup's list that needs the screen under it: `PopupListSource`. What came of a question of the game's, told after it: `whatHappened` on `PanelRow.ToSource`.
 - A game label joined with a value ("Culture:: Khuzait"): `Services/LabelValue.cs`, never a join written by hand.
 - A word of the mod's own in the game's language: a text of the mod's, its id and its English, in a catalog such as `Narration/RowWords.cs`, said through `Services/Words.cs`. The rules are `Services/Translator.cs`, the game's engine is behind `Abstractions/ITextLanguage.cs`, and the files lie under `_Module/ModuleData/Languages`. `docs/TRANSLATION.md` has the design and the check against the game's engine.
-- A screen of the mod's own, with no view model of the game behind it: any object can be a screen. Register a descriptor under the object's own type name in `SubModule.cs`, right after `KnownScreens.RegisterAll`; put it on the stack with the coordinator's `OnMovieLoaded` and take it off with `OnMovieReleased`. The game's own keys keep working under such a screen. So one that opens everywhere takes the keyboard first, through `Abstractions/IModalHost.cs` (the options screen), and the hearing quiz opens at the main menu only.
+- A screen of the mod's own, with no view model of the game behind it: any object can be a screen. Register a descriptor under the object's own type name in `ModRoot.cs`, right after `KnownScreens.RegisterAll`; put it on the stack with the coordinator's `OnMovieLoaded` and take it off with `OnMovieReleased`. The game's own keys keep working under such a screen. So one that opens everywhere takes the keyboard first, through `Abstractions/IModalHost.cs` (the options screen), and the hearing quiz opens at the main menu only.
 
 ### Lists and rows
 
@@ -89,13 +93,13 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 - The sweep on Slash plays the wrong things, or nothing: what and when is `Audio/SurroundSweep.cs`; the order and the line are `Audio/SweepPlan.cs`; the kinds it tells apart, with their words and default sounds, are `Audio/SweepKind.cs`; which things is `MissionNavigator.TryReadSurroundings` and `TryReadThing`; the game-facing frame is `AccessMissionBehavior.TickSweep`.
 - A sound system that stays silent, or that waits for good: how it waits for the sound output is `Audio/OutputWait.cs`. Which cues are its own, their making away from the game's thread, and whether they are there, is `Audio/CueSupply.cs`. The beacon and the sweep have both; the hearing quiz has the wait. The options screen's sound preview asks for the output itself, in `Narration/ModOptionsScreen.cs`.
 - Two of the mod's sounds at once, or one silenced for too long: `Audio/SoundDirector.cs`. Its rules are written at its top.
-- Which rendering the sounds get: the option `SoundRendering`, through `Audio/SoundRendering.cs`, read once where `SubModule.cs` makes the sound device.
+- Which rendering the sounds get: the option `SoundRendering`, through `Audio/SoundRendering.cs`, read once where `ModRoot.cs` asks for the sound device, which the start makes.
 - The hearing quiz says something wrong about a round: the counting is `Audio/QuizScore.cs`, the session `Narration/HearingQuiz.cs`.
 - "Entry point not found" from the sound library: only a function that the library file offers by name may be bound by name (`NativeLibraryTests` checks it); newer ones are fetched through `alGetProcAddress`.
 
 ### Options and settings
 
-- A behavior the player can switch: one entry in the table `Narration/ModOptions.cs`. The options screen shows it, `Services/SettingsStore.cs` hands it out and tells of a change, and `SubModule.OnSettingChanged` is where a piece of the mod takes a new value while the game runs. The achievements switch is not in the table: it belongs to the setup program and lives in `Services/ModSettings.cs` alone.
+- A behavior the player can switch: one entry in the table `Narration/ModOptions.cs`. The options screen shows it, `Services/SettingsStore.cs` hands it out and tells of a change, and `ModRoot.OnSettingChanged` is where a piece of the mod takes a new value while the game runs. The achievements switch is not in the table: it belongs to the setup program and lives in `Services/ModSettings.cs` alone.
 - The options screen on Ctrl plus F11 says or does something wrong: its rows and lines are `Narration/ModOptionsScreen.cs`, its keys `Input/ModOptionsHotkeys.cs`. The keyboard and the pause are the modal host seam: `Hooks/GameModalHost.cs` in the game, `FakeModalHost` in the tests.
 
 ### Tools, releases, updates

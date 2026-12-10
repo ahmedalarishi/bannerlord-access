@@ -27,10 +27,17 @@ No offline test reaches this code. So it stays thin: every decision lives in a p
 
 A Harmony patch is the last resort: narrow, and logged when it fails. The achievement patches are applied by hand, only when the player's settings say so. They must never carry a Harmony attribute.
 
+## The wiring
+
+- `src/BannerlordAccess/ModRoot.cs` builds the mod's parts from seams. The start makes only the game's side and hands it in; a guard lists what it may make.
+- A patch reads its parts from `src/BannerlordAccess/Hooks/HarmonyPatches/PatchContext.cs`, which the start opens and closes. Nothing else reads it, nor the start's members.
+- Static state that can be set stays where a guard lists its reason. What belongs to one scene is found through the game's scene, with `Mission.GetMissionBehavior`.
+- The time comes from the one clock that is handed in.
+
 ## Logging
 
 - No silent failure: every catch logs with enough to find the place.
-- A diagnostic that can repeat is logged once for each distinct text. One that was logged on every status read wrote 26,000 lines in a session and pushed the session before it out of the log.
+- A diagnostic that can repeat is logged once for each distinct text, through the log's `DebugOnce`, `WarnOnce` or `ErrorOnce`. One that was logged on every status read wrote 26,000 lines in a session and pushed the session before it out of the log.
 - A log line is the field test's witness. When a change cannot be told by ear, say in its item of `docs/FIELD-TESTS.md` what the log must show.
 - The log's place is asked of the game, in `src/BannerlordAccess/Abstractions/Adapters/PlayerFiles.cs`, and never built from a folder's name.
 - A line may hold a path as it came. Every line passes `src/BannerlordAccess/Services/PrivateFolders.cs` on its way into the file, which writes a folder of the user's own by a short name.

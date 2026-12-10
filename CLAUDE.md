@@ -70,6 +70,7 @@ When a plan is put to the owner in the plan dialog, say that text typed into its
 - A sentence: a pure builder under `src/BannerlordAccess/Services`, with tests.
 - A sound: `src/BannerlordAccess/Audio`.
 - Anything that needs the running game: `src/BannerlordAccess/Hooks`. It stays thin, and its decisions live in pure classes.
+- Where the parts are made and wired together: `src/BannerlordAccess/ModRoot.cs`. A folder uses only the folders before it; `docs/CODE-MAP.md` gives the order.
 - A setting: one entry in `src/BannerlordAccess/Narration/ModOptions.cs`.
 - The setup program: `src/BannerlordAccess.Setup`. The scripts: `tools`. The tests: `tests/BannerlordAccess.Tests`, in folders that mirror the source.
 
