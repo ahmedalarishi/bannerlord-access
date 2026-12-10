@@ -215,7 +215,7 @@ namespace BannerlordAccess
                     () => _coordinator?.HasFocusedNavigation == true,
                     input,
                     location,
-                    new Hooks.PortraitLockSentryGate(_log));
+                    new Hooks.PortraitLockSentry(_log));
                 // Map lookup (rounds 84-86): the panned camera reads the point under it,
                 // Shift+G clicks where it looks, PageUp/PageDown zoom. A showing story
                 // notice owns the map (it waits for Enter), so the lookup yields to it.

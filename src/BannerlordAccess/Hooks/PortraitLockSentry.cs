@@ -1,4 +1,5 @@
 using System;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using TaleWorlds.CampaignSystem;
 
@@ -11,19 +12,25 @@ namespace BannerlordAccess.Hooks
     /// nothing visible to dismiss. The sentry counts opens against closes (logging
     /// each with its character, so the next leak names its exact source) and, when
     /// the lock is stuck with an unmatched open, fires the game's OWN Closed event —
-    /// the popup's normal unlock path, not a forced write.
+    /// the popup's normal unlock path, not a forced write. It stands behind the
+    /// IStuckLockSentry seam, so the travel keys run under the tests with a fake. The start
+    /// makes one (round 132: its count was static before, behind a gate).
     /// </summary>
-    internal static class PortraitLockSentry
+    internal sealed class PortraitLockSentry : IStuckLockSentry
     {
-        private static readonly object Owner = new object();
-        private static LogService? _log;
-        private static Campaign? _campaign;
-        private static int _openBalance;
+        private readonly object _owner = new object();
+        private readonly LogService _log;
+        private Campaign? _campaign;
+        private int _openBalance;
+
+        public PortraitLockSentry(LogService log)
+        {
+            _log = log ?? throw new ArgumentNullException(nameof(log));
+        }
 
         /// <summary>Idempotent per campaign; call from any map-side tick.</summary>
-        internal static void EnsureSubscribed(LogService log)
+        public void EnsureSubscribed()
         {
-            _log = log;
             Campaign? campaign = Campaign.Current;
             if (campaign == null || ReferenceEquals(campaign, _campaign))
             {
@@ -33,18 +40,18 @@ namespace BannerlordAccess.Hooks
             _campaign = campaign;
             _openBalance = 0;
             CampaignEvents.CharacterPortraitPopUpOpenedEvent.AddNonSerializedListener(
-                Owner, character =>
+                _owner, character =>
                 {
                     _openBalance++;
-                    _log?.Debug($"Portrait popup opened ({character?.Name?.ToString() ?? "unknown"}), open balance {_openBalance}.");
+                    _log.Debug($"Portrait popup opened ({character?.Name?.ToString() ?? "unknown"}), open balance {_openBalance}.");
                 });
             CampaignEvents.CharacterPortraitPopUpClosedEvent.AddNonSerializedListener(
-                Owner, () =>
+                _owner, () =>
                 {
                     _openBalance = Math.Max(0, _openBalance - 1);
-                    _log?.Debug($"Portrait popup closed, open balance {_openBalance}.");
+                    _log.Debug($"Portrait popup closed, open balance {_openBalance}.");
                 });
-            log.Info("Portrait lock sentry subscribed.");
+            _log.Info("Portrait lock sentry subscribed.");
         }
 
         /// <summary>
@@ -52,7 +59,7 @@ namespace BannerlordAccess.Hooks
         /// is up AND an unmatched popup-open is on record — a real modal (which sets
         /// the same lock legitimately) keeps its balance matched by its own close.
         /// </summary>
-        internal static bool TryClearStuckLock()
+        public bool TryClearStuckLock()
         {
             Campaign? campaign = Campaign.Current;
             if (campaign == null || !campaign.TimeControlModeLock || _openBalance <= 0)
@@ -60,7 +67,7 @@ namespace BannerlordAccess.Hooks
                 return false;
             }
 
-            _log?.Info($"Clearing a stuck portrait time lock (open balance {_openBalance}).");
+            _log.Info($"Clearing a stuck portrait time lock (open balance {_openBalance}).");
             CampaignEventDispatcher.Instance.OnCharacterPortraitPopUpClosed();
             return !campaign.TimeControlModeLock;
         }
