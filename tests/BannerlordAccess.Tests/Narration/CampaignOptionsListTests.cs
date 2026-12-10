@@ -29,14 +29,18 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorItemVM")]
         private sealed class FakeSelectorItem
         {
-            public FakeSelectorItem(string text)
+            public FakeSelectorItem(string text, bool canBeSelected = true)
             {
                 StringItem = text;
+                CanBeSelected = canBeSelected;
             }
 
             public string StringItem { get; }
 
-            public bool CanBeSelected { get; } = true;
+            public bool CanBeSelected { get; }
+
+            // The game shows it when the pointer rests on a choice that cannot be chosen.
+            public FakeHint? Hint { get; set; }
         }
 
         // CampaignOptionSelectorVM takes all of these from SelectorVM.
@@ -77,9 +81,24 @@ namespace BannerlordAccess.Tests.Narration
             [OnlyInTheFake]
             public Action? OnChange { get; set; }
 
-            public void ExecuteSelectNextItem() => SelectedIndex = (SelectedIndex + 1) % ItemList.Count;
+            public void ExecuteSelectNextItem() => Step(1);
 
-            public void ExecuteSelectPreviousItem() => SelectedIndex = (SelectedIndex - 1 + ItemList.Count) % ItemList.Count;
+            public void ExecuteSelectPreviousItem() => Step(-1);
+
+            // The game's arrows go round, and step over a choice that cannot be chosen.
+            private void Step(int direction)
+            {
+                for (int index = Next(SelectedIndex, direction); index != SelectedIndex; index = Next(index, direction))
+                {
+                    if (ItemList[index].CanBeSelected)
+                    {
+                        SelectedIndex = index;
+                        return;
+                    }
+                }
+            }
+
+            private int Next(int index, int direction) => (index + direction + ItemList.Count) % ItemList.Count;
         }
 
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.CampaignOptionDisableStatus")]
@@ -333,6 +352,46 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(_ironman.ValueAsBoolean);
         }
 
+        /// <summary>
+        /// The game puts a second reason on a line of its own, after an empty one (v1.5.7:
+        /// CampaignOptionData.GetIsDisabledWithReason, as at character creation's last stage
+        /// when no save slot is left). The row reads the reasons as one line.
+        /// </summary>
+        [Fact]
+        public void A_reason_on_lines_of_its_own_is_read_as_one_line()
+        {
+            _ironman.OptionData.Reason = IronmanReason + "\n\nIronman mode requires at least one available save slot.";
+            ListSource source = Source();
+
+            Assert.Equal(IronmanReason + " Ironman mode requires at least one available save slot.", source.DisabledReasonAt!(4));
+            Assert.Equal(
+                "disabled: This option can only be changed in character creation. Ironman mode requires at least one available save slot",
+                source.AdjustAt!(4, 1));
+        }
+
+        /// <summary>
+        /// A row reads the game's choice, so a walk through a selector's choices starts from it
+        /// again wherever the cursor lands, as on the campaign start screen. The game closes no
+        /// choice of these in v1.5.7, but the walk is the same for every screen.
+        /// </summary>
+        [Fact]
+        public void A_walk_through_the_choices_starts_from_the_game_choice_where_the_cursor_lands()
+        {
+            _combat.SelectionSelector!.ItemList[2] = new FakeSelectorItem("Challenging", canBeSelected: false)
+            {
+                Hint = new FakeHint("Locked for this campaign."),
+            };
+            ListSource source = Source();
+            const string OnTheClosedChoice = "Challenging, disabled: Locked for this campaign, 3 of 3";
+            Assert.Equal(OnTheClosedChoice, source.AdjustAt!(2, 1));
+
+            source.FocusAt!(0);
+            source.FocusAt!(2);
+
+            Assert.Equal(OnTheClosedChoice, source.AdjustAt!(2, 1));
+            Assert.Equal(1, _combat.SelectionSelector.SelectedIndex);
+        }
+
         [Fact]
         public void Space_switches_a_toggle_presses_a_button_and_says_how_the_rest_change()
         {
@@ -361,6 +420,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "Ironman mode limits you to a single save file and automatically saves when you quit the game. " + IronmanReason,
                 descriptor.ItemInspect!(_ironman, Log));
+
+            // Nothing to read: the screen then says "No details.", never nothing at all.
+            Assert.Null(descriptor.ItemInspect!(_preset, Log));
         }
 
         [Fact]
