@@ -49,6 +49,22 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>How many rows the list shows now, counted live (for the unattended tour, round 131).</summary>
+        public int VisibleCount => GetVisibleIndices().Count;
+
+        /// <summary>
+        /// The cursor's place among the rows the list shows now, from 0; -1 at the header, and
+        /// where the row under the cursor is gone or hidden (for the unattended tour, round 131).
+        /// </summary>
+        public int VisiblePosition
+        {
+            get
+            {
+                int current = FindCurrent();
+                return current < 0 ? -1 : GetVisibleIndices().IndexOf(current);
+            }
+        }
+
         public string MoveNext() => Move(+1);
 
         public string MovePrevious() => Move(-1);

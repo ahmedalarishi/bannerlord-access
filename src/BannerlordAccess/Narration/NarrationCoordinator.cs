@@ -13,7 +13,7 @@ namespace BannerlordAccess.Narration
     /// Tabbed options hosts rebuild their navigable list per tab switch.
     /// Works on plain objects so the whole flow is testable without the game.
     /// </summary>
-    public sealed partial class NarrationCoordinator
+    public sealed partial class NarrationCoordinator : ITourNarration
     {
         private sealed class NarrationContext
         {
@@ -325,7 +325,44 @@ namespace BannerlordAccess.Narration
             return context;
         }
 
+        /// <summary>
+        /// One look at the screen the Down arrow would address, for the unattended tour
+        /// (round 131): its rows as the list shows them now, and the cursor's place, read
+        /// live. A look is no gesture: it speaks nothing, and it introduces no screen that
+        /// attached in silence beneath another.
+        /// </summary>
+        public TopScreenProbe? ProbeTop()
+        {
+            NarrationContext? context = PeekAvailableTop();
+            if (context == null)
+            {
+                return null;
+            }
+
+            return ReflectionAccess.Guard<TopScreenProbe?>(_log, "look at the top screen", null, () =>
+            {
+                ListNavigator? navigator = context.Navigator;
+                int position = navigator?.VisiblePosition ?? -1;
+                string? text = position >= 0 && context.Source != null ? context.Source.TextAt(navigator!.CurrentIndex) : null;
+                return new TopScreenProbe(context.Descriptor.ScreenName, context.ViewModel, navigator?.VisibleCount ?? 0, position, text);
+            });
+        }
+
         private NarrationContext? FindAvailableTop()
+        {
+            NarrationContext? context = PeekAvailableTop();
+            if (context != null && !ReferenceEquals(context, Top) && !context.Announced)
+            {
+                // It attached silently beneath a surface that has since been
+                // suspended: introduce it once before the gesture acts.
+                Introduce(context);
+            }
+
+            return context;
+        }
+
+        /// <summary>The context a gesture addresses (AvailableTop), found without a word and without a change.</summary>
+        private NarrationContext? PeekAvailableTop()
         {
             NarrationContext? focused = Top;
             if (focused == null || focused.IsAvailable())
@@ -337,15 +374,7 @@ namespace BannerlordAccess.Narration
             {
                 if (_contexts[i].IsAvailable())
                 {
-                    NarrationContext context = _contexts[i];
-                    if (!context.Announced)
-                    {
-                        // It attached silently beneath a surface that has since been
-                        // suspended — introduce it once before the gesture acts.
-                        Introduce(context);
-                    }
-
-                    return context;
+                    return _contexts[i];
                 }
             }
 
