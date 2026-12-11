@@ -49,5 +49,7 @@
     <string id="BannerlordAccess.Share.Locked" text="잠김. 다른 비율이 바뀌어도 이 비율은 그대로 유지됩니다." />
     <string id="BannerlordAccess.Share.Unlocked" text="잠금 해제." />
     <string id="BannerlordAccess.Troop.Locked" text="잠김, 변경할 수 없음" />
+    <string id="BannerlordAccess.Label.Selected" text="선택됨: {SELECTION}" />
+    <string id="BannerlordAccess.Label.YouHave" text="{COUNT} 보유" />
   </strings>
 </base>
