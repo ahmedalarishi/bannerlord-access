@@ -73,6 +73,29 @@ namespace BannerlordAccess.Narration
             public BoardSnapshot Snapshot { get; }
         }
 
+        /// <summary>The square Space went down on: where it is, the game's tile there, the pawn on it, and its name.</summary>
+        private sealed class Square
+        {
+            public Square(int x, int y, object tile, BoardPawn? occupant, string name)
+            {
+                X = x;
+                Y = y;
+                Tile = tile;
+                Occupant = occupant;
+                Name = name;
+            }
+
+            public int X { get; }
+
+            public int Y { get; }
+
+            public object Tile { get; }
+
+            public BoardPawn? Occupant { get; }
+
+            public string Name { get; }
+        }
+
         private static readonly ConditionalWeakTable<object, State> States =
             new ConditionalWeakTable<object, State>();
 
@@ -179,39 +202,57 @@ namespace BannerlordAccess.Narration
                     return rows;
                 }
 
-                // The game sets the turn text when the first turn begins (BoardGameVM.Activate).
-                if (!string.IsNullOrWhiteSpace(TurnText(viewModel, log)))
-                {
-                    rows.Add(new PanelRow(() => TurnText(viewModel, log), item: () => viewModel));
-                }
-
-                if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsGameUsingDice", log))
-                {
-                    rows.Add(RollRow(viewModel, log));
-                    rows.Add(RollDiceRow(viewModel, log));
-                }
-
-                rows.Add(new PanelRow(
-                    () => ReflectionAccess.ReadProperty<string>(viewModel, "Instructions.InstructionsText", log) ?? "How to Play",
-                    activateForResult: () => RulesTitle(viewModel, log),
-                    item: () => viewModel));
-                int pages = ReflectionAccess.ReadList(viewModel, "Instructions.InstructionList", log).Count;
-                for (int page = 0; page < pages; page++)
-                {
-                    int index = page;
-                    rows.Add(new PanelRow(
-                        () => RulesPage(viewModel, index, log),
-                        activateForResult: () => RulesPage(viewModel, index, log),
-                        item: () => viewModel));
-                }
-
-                rows.Add(new PanelRow(
-                    () => ReflectionAccess.ReadProperty<string>(viewModel, "ForfeitText", log) ?? "Forfeit",
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteForfeit", log),
-                    item: () => viewModel));
+                AddTurnRow(rows, viewModel, log);
+                AddDiceRows(rows, viewModel, log);
+                AddRulesRows(rows, viewModel, log);
+                rows.Add(ForfeitRow(viewModel, log));
                 return rows;
             });
         }
+
+        /// <summary>Whose turn it is, once the game has set its text: it does so when the first turn begins (BoardGameVM.Activate).</summary>
+        private static void AddTurnRow(List<PanelRow> rows, object viewModel, LogService log)
+        {
+            if (!string.IsNullOrWhiteSpace(TurnText(viewModel, log)))
+            {
+                rows.Add(new PanelRow(() => TurnText(viewModel, log), item: () => viewModel));
+            }
+        }
+
+        /// <summary>In a dice game, the roll and then Roll Dice.</summary>
+        private static void AddDiceRows(List<PanelRow> rows, object viewModel, LogService log)
+        {
+            if (ReflectionAccess.ReadProperty<bool>(viewModel, "IsGameUsingDice", log))
+            {
+                rows.Add(RollRow(viewModel, log));
+                rows.Add(RollDiceRow(viewModel, log));
+            }
+        }
+
+        /// <summary>How to Play, then each page of the rules as a row of its own.</summary>
+        private static void AddRulesRows(List<PanelRow> rows, object viewModel, LogService log)
+        {
+            rows.Add(new PanelRow(
+                () => ReflectionAccess.ReadProperty<string>(viewModel, "Instructions.InstructionsText", log) ?? "How to Play",
+                activateForResult: () => RulesTitle(viewModel, log),
+                item: () => viewModel));
+            int pages = ReflectionAccess.ReadList(viewModel, "Instructions.InstructionList", log).Count;
+            for (int page = 0; page < pages; page++)
+            {
+                int index = page;
+                rows.Add(new PanelRow(
+                    () => RulesPage(viewModel, index, log),
+                    activateForResult: () => RulesPage(viewModel, index, log),
+                    item: () => viewModel));
+            }
+        }
+
+        /// <summary>Forfeit: the game's own, which asks to confirm.</summary>
+        private static PanelRow ForfeitRow(object viewModel, LogService log) =>
+            new PanelRow(
+                () => ReflectionAccess.ReadProperty<string>(viewModel, "ForfeitText", log) ?? "Forfeit",
+                activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteForfeit", log),
+                item: () => viewModel);
 
         private static string DescribeCell(IBoardGame game, Live live, State state, int x, int y)
         {
@@ -236,7 +277,44 @@ namespace BannerlordAccess.Narration
                 x, y, snapshot.OneDimensional, occupant, moveCount, isSelected, moveTarget, placementTarget, removable, center);
         }
 
+        /// <summary>
+        /// Space on a square, asked in this order: the board and the turn, the square, Konane's
+        /// opening, a selected pawn's move, an empty square, and last a pawn.
+        /// </summary>
         private static string ActivateCell(IBoardGame game, Live live, State state, int x, int y, LogService log)
+        {
+            if (Refusal(game, live) is string refusal)
+            {
+                return refusal;
+            }
+
+            BoardSnapshot snapshot = live.Snapshot;
+            object? tile = TileAt(snapshot, x, y);
+            if (tile == null)
+            {
+                return "No such square.";
+            }
+
+            var square = new Square(x, y, tile, PawnAt(snapshot, x, y), BoardGameComposer.TileName(x, y, snapshot.OneDimensional));
+            bool placement = game.InPlacementStage(live.Board);
+            if (placement && RemoveInOpening(game, live, square) is string removal)
+            {
+                return removal;
+            }
+
+            object? selected = ResolveSelection(state, snapshot);
+            if (selected != null)
+            {
+                return MoveSelected(game, live, state, selected, square, log);
+            }
+
+            return square.Occupant == null
+                ? PlaceOnEmpty(game, live, state, square, placement, log)
+                : SpaceOnPawn(game, live, state, square.Occupant, square.Name);
+        }
+
+        /// <summary>Why Space does nothing on the board now: it is not ready, or the turn is not yours. Null when it acts.</summary>
+        private static string? Refusal(IBoardGame game, Live live)
         {
             if (!game.IsReady(live.Board))
             {
@@ -248,85 +326,87 @@ namespace BannerlordAccess.Narration
                 return "Not your turn.";
             }
 
-            BoardSnapshot snapshot = live.Snapshot;
-            object? tile = TileAt(snapshot, x, y);
-            if (tile == null)
+            return null;
+        }
+
+        /// <summary>Konane's opening: a pawn comes off the board before any moves. Null on a board that has no pawn to take off.</summary>
+        private static string? RemoveInOpening(IBoardGame game, Live live, Square square)
+        {
+            List<object> removable = game.RemovablePawns(live.Board);
+            if (removable.Count > 0)
             {
-                return "No such square.";
+                if (square.Occupant?.Handle != null && removable.Contains(square.Occupant.Handle))
+                {
+                    return game.RemovePawn(live.Board, square.Occupant.Handle)
+                        ? $"Removed the pawn at {square.Name}."
+                        : "The pawn could not be removed.";
+                }
+
+                return "Choose one of the removable pawns.";
             }
 
-            BoardPawn? occupant = PawnAt(snapshot, x, y);
-            string tileName = BoardGameComposer.TileName(x, y, snapshot.OneDimensional);
-            bool placement = game.InPlacementStage(live.Board);
+            return null;
+        }
+
+        /// <summary>
+        /// Space while a pawn is selected: on the pawn itself the selection is let go, on one of
+        /// its squares it moves there, and on another of your pawns that one is selected.
+        /// </summary>
+        private static string MoveSelected(IBoardGame game, Live live, State state, object selected, Square square, LogService log)
+        {
+            if (square.Occupant?.Handle != null && ReferenceEquals(square.Occupant.Handle, selected))
+            {
+                state.SelectedPawn = null;
+                return "Selection cleared.";
+            }
+
+            // Re-validate against the live board: the marker was read a keypress ago.
+            if (game.ValidMoveTiles(live.Board, selected).Contains(square.Tile))
+            {
+                if (!game.CommitMove(live.Board, selected, square.Tile))
+                {
+                    return "The move could not be made.";
+                }
+
+                state.SelectedPawn = null;
+                state.SpokenMove = (square.X, square.Y);
+                log.Debug($"Board game move committed to {square.Name}.");
+                return $"Moved to {square.Name}.";
+            }
+
+            if (square.Occupant != null && square.Occupant.Mine && square.Occupant.Handle != null)
+            {
+                return Select(game, live, state, square.Occupant, square.Name);
+            }
+
+            return "Not a move for the selected pawn.";
+        }
+
+        /// <summary>Space on an empty square: in a placing stage, a pawn of yours off the board goes there where the game allows it.</summary>
+        private static string PlaceOnEmpty(IBoardGame game, Live live, State state, Square square, bool placement, LogService log)
+        {
             if (placement)
             {
-                // Konane's opening: a pawn comes off the board before any moves.
-                List<object> removable = game.RemovablePawns(live.Board);
-                if (removable.Count > 0)
+                object? placer = FindPlacer(game, live, square.Tile);
+                if (placer != null)
                 {
-                    if (occupant?.Handle != null && removable.Contains(occupant.Handle))
+                    if (!game.CommitMove(live.Board, placer, square.Tile))
                     {
-                        return game.RemovePawn(live.Board, occupant.Handle)
-                            ? $"Removed the pawn at {tileName}."
-                            : "The pawn could not be removed.";
+                        return "The pawn could not be placed.";
                     }
 
-                    return "Choose one of the removable pawns.";
+                    state.SpokenMove = (square.X, square.Y);
+                    log.Debug($"Board game pawn placed at {square.Name}.");
+                    return $"Placed a pawn at {square.Name}.";
                 }
             }
 
-            object? selected = ResolveSelection(state, snapshot);
-            if (selected != null)
-            {
-                if (occupant?.Handle != null && ReferenceEquals(occupant.Handle, selected))
-                {
-                    state.SelectedPawn = null;
-                    return "Selection cleared.";
-                }
+            return "Empty square.";
+        }
 
-                // Re-validate against the live board: the marker was read a keypress ago.
-                if (game.ValidMoveTiles(live.Board, selected).Contains(tile))
-                {
-                    if (!game.CommitMove(live.Board, selected, tile))
-                    {
-                        return "The move could not be made.";
-                    }
-
-                    state.SelectedPawn = null;
-                    state.SpokenMove = (x, y);
-                    log.Debug($"Board game move committed to {tileName}.");
-                    return $"Moved to {tileName}.";
-                }
-
-                if (occupant != null && occupant.Mine && occupant.Handle != null)
-                {
-                    return Select(game, live, state, occupant, tileName);
-                }
-
-                return "Not a move for the selected pawn.";
-            }
-
-            if (occupant == null)
-            {
-                if (placement)
-                {
-                    object? placer = FindPlacer(game, live, tile);
-                    if (placer != null)
-                    {
-                        if (!game.CommitMove(live.Board, placer, tile))
-                        {
-                            return "The pawn could not be placed.";
-                        }
-
-                        state.SpokenMove = (x, y);
-                        log.Debug($"Board game pawn placed at {tileName}.");
-                        return $"Placed a pawn at {tileName}.";
-                    }
-                }
-
-                return "Empty square.";
-            }
-
+        /// <summary>Space on a pawn while none is selected: the opponent's refuses, and your own is selected.</summary>
+        private static string SpaceOnPawn(IBoardGame game, Live live, State state, BoardPawn occupant, string tileName)
+        {
             if (!occupant.Mine)
             {
                 return "Opponent's pawn.";
