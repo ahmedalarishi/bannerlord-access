@@ -17,7 +17,7 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
 - **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
 - **A10.** To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs`, typed after Windows plus R, open the log's folder. [126]
-- **A12.** A new campaign, at the last stage of character creation, the campaign options. Expect the rows and keys of P28. Ironman Mode can be switched there, and Period on it ends "This option cannot be changed later". Enter goes on; Escape goes back to the stage before. [133]
+- **A12.** A new campaign, at the last stage of character creation, the campaign options. Period on Ironman Mode: its description ends "This option cannot be changed later". Escape goes back to the stage before. [133]
 
 ## The campaign map
 
@@ -65,6 +65,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
 - **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. [121]
+- **S25.** The tutorial's training field, the Friendly and the Hostile lists. Expect each trainer by its training: "Melee trainer", "Ranged trainer", "Mounted trainer", "Rookie trainer" and "Veteran trainer". The Melee trainer is under Hostile, the Ranged and the Mounted trainer under Friendly; the Rookie and the Veteran trainer move between the two as their training goes. "Reached" and M name them the same way. [134]
 
 ## In a tavern, at the board
 
@@ -87,11 +88,11 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 ## A fight
 
 - **F1.** A bracket press on an enemy on a horse, and on one that runs away. Expect "mounted" in the first line and "fleeing" in the second. [105]
-- **F2.** In a battle, Backspace. Expect: "Orders open", a card for each formation (its number, troops by kind, morale, ammunition, captain), then the order groups with their keys. [111]
-- **F3.** Open an order group. Expect marks for what the selected formations are doing, such as "Charge, active". [111]
-- **F4.** Give an order. Expect it in the game's own line, such as "Infantry, Archers: Charge". [111]
-- **F5.** Backspace again without an order. Expect: "Orders closed." Ctrl plus O reads the cards at any time. [111]
-- **F6.** The troop transfer from the Toggle group. Expect a screen "Transfer troops": the amount on Left and Right, each formation on Space, the two buttons. [111]
+- **F2.** In a battle with archers and a captain, Backspace. Expect a card for each formation, with "ammunition" on the archers' card and "captain" with a name. [111]
+- **F5.** In a battle, Ctrl plus O without opening the panel. Expect "Battle orders.", the cards and the order groups. [111]
+- **F6.** The troop transfer from the Toggle group: Left and Right on the amount, Space on a formation, then the two buttons. [111]
+- **F11.** In a battle where you stand in a formation of your troops, select it with its digit. Expect "Commanding:" with the same number as its card, which leaves you out. A formation that holds only you is not named. [134]
+- **F12.** Give Charge, then Follow Me. To tell me: is the line of Charge heard once, as the one of Follow Me is? Log: for Charge the game's line is spoken a few milliseconds before the mod's. [134]
 - **F7.** With the "Combat Log" row of the event log on: expect every hit you deal or take spoken with its damage. [96]
 - **F8.** Enter on Ready on the deployment screen. Expect: the event log does not open by itself. [96]
 - **F9.** On the deployment screen: the hint at the end of each row; Ctrl plus Space adds hero troops or removes a captain; Period on a row; Ctrl plus Period on a hero opens their page. [70]
@@ -119,7 +120,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **P23.** Clan screen, Right on a town or castle. Expect: its stats, its profit, the notables, the members and Send members, the villages, then "Governor:" with a name or "No Governor", and the governor button last. [117]
 - **P24.** Clan screen, Right on a workshop. Expect "Manage Workshop" right after its name. After the warehouse rows: "Inputs: Grain, warehouse 12", and the outputs the same way. [117]
 - **P25.** Clan screen, Right on a supporter group. Expect its title first, as in "Influential Supporters (2)". [117]
-- **P28.** On the map, Escape, then Campaign Options. Expect each row with its kind and value, as in "Difficulty Presets, selector, Bannerlord, 3 of 4". Right on a difficulty row: its new value, then "Difficulty Presets: Custom" where the rows no longer fit a preset. Right on Difficulty Presets: the preset, then a count, as in "8 other options changed". Space switches Auto Allocate Clan Member Perks. Ironman Mode says "disabled" with the game's reason. Period reads a row's description. Space on Reset Tutorial: the game's question, with Yes and No. Close and open again: the changes stay. [133]
+- **P28.** On the map, Escape, then Campaign Options. Right on a difficulty row: its new value, then "Difficulty Presets: Custom" where the rows no longer fit a preset. Space switches Auto Allocate Clan Member Perks. Period reads a row's description. Space on Reset Tutorial: the game's question, with Yes and No. Close and open again: the changes stay. [133]
 
 ## What needs something special first
 
@@ -132,7 +133,7 @@ These need no test of their own. They are looked for whenever a log is read.
 - Any warning or error line. A clean session has none, and each one names what failed.
 - A folder of the user's own or a sound device named in a line: run `tools/log-privacy.ps1` over each log. [127]
 - A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of ... without sounds: ..." once. [111]
-- "Order executed" spoken twice in a row for one order: the mod's line and the game's would then differ by a letter. [111]
+- An order's line spoken twice. For Move, Charge and Engage the game's line comes first, a few milliseconds before the mod's (F12). For any other order the two would differ by a letter. [111, 134]
 - A "Path beacon:" line right after a bracket press with no tracking line before it. [109]
 - The sound output taking seconds to open ("opened in N ms" in the thousands). It did five times: eleven seconds, three, four, four and two. The line names what each step took. The fourth time 3689 of 4071 ms were the step that opens the device, which has also opened in under a second; the fifth time 2181 of 2365 ms went into loading the library. [110, 119, 124, 126, 129, 130]
 - A minute of beacon course reads above a millisecond each on a short route, or a single read far above 18 ms. [109]
@@ -147,8 +148,8 @@ These need no test of their own. They are looked for whenever a log is read.
 - A companion read under "Neutral", or a townsman under "Friendly". [106]
 - "Reached" for a person followed by "too far to talk to", or for a horse followed by "Nothing to interact." [97, 98]
 - A screen announced twice in a row when it comes back ("Screen back in charge" right after a restore). [94]
-- In the attack timing log: a rider, a battle with formations, a ranged attack. The attacker's target has only been seen in arena fights. [105]
+- In the attack timing log: an attack by a rider. Field battles, a hideout and a thrown stone have been seen. [105, 134]
 - "has no property or field": a name the game no longer has. [88]
 - "Cleared a stuck game popup." more than rarely: a new writer of the time lock. [59]
 
-Expected, and no fault: in every scene two of the game's screens are logged as unregistered, the weapon wheel and the walk-mode control. [96]
+Expected, and no fault: the game's layers that hold no rows are logged as unregistered, "No descriptor for". In a scene, the parts of the battle display, such as the crosshair, the kill feed and the walk-mode control; on the map its bar, nameplates and trackers; anywhere the tooltips and hints; at the start the game's version and its video. One session of round 134 had 27 such kinds in 164 lines. [96, 134]
