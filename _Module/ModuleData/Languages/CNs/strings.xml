@@ -49,5 +49,7 @@
     <string id="BannerlordAccess.Share.Locked" text="已锁定。其他百分比变动时，此百分比保持不变。" />
     <string id="BannerlordAccess.Share.Unlocked" text="未锁定。" />
     <string id="BannerlordAccess.Troop.Locked" text="已锁定，无法更改" />
+    <string id="BannerlordAccess.Label.Selected" text="已选择：{SELECTION}" />
+    <string id="BannerlordAccess.Label.YouHave" text="你现有 {COUNT}" />
   </strings>
 </base>
