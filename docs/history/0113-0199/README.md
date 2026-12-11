@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 135: the mission behavior](round-0135-the-mission-behavior.md)
 - [Round 134: the campaign options in the game, and the trainers of the tutorial](round-0134-the-trainers-of-the-tutorial.md)
 - [Round 133: the wiring's check, and the campaign options screen](round-0133-the-campaign-options-screen.md)
 - [Round 132: the next tasks, weighed for subagents](round-0132-the-next-tasks-weighed.md)
