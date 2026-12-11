@@ -251,11 +251,8 @@ namespace BannerlordAccess.Hooks
             // player up in the game's own tick, ahead of this one — the explanation still
             // belongs to this press, not the next. A choice F cannot act on right now
             // ("Stop to dismount.") is explained the same way.
-            if (_interactExplanation != null)
+            if (SayPendingExplanation())
             {
-                string explanation = _interactExplanation;
-                _interactExplanation = null;
-                _screenReader.Announce(explanation, AnnouncementPriority.Normal);
                 return;
             }
 
@@ -279,12 +276,7 @@ namespace BannerlordAccess.Hooks
                     return;
                 }
 
-                string? refusal = ExplainTalkRefusal(focusedAgent);
-                if (refusal != null)
-                {
-                    _screenReader.Announce(refusal, AnnouncementPriority.Normal);
-                }
-
+                SayTalkRefusal(focusedAgent);
                 return;
             }
 
@@ -317,11 +309,8 @@ namespace BannerlordAccess.Hooks
         /// </summary>
         private void AnnounceSeatedInteractKey(Agent player)
         {
-            if (_interactExplanation != null)
+            if (SayPendingExplanation())
             {
-                string explanation = _interactExplanation;
-                _interactExplanation = null;
-                _screenReader.Announce(explanation, AnnouncementPriority.Normal);
                 return;
             }
 
@@ -332,7 +321,30 @@ namespace BannerlordAccess.Hooks
                 return;
             }
 
-            string? refusal = ExplainTalkRefusal(focusedAgent);
+            SayTalkRefusal(focusedAgent);
+        }
+
+        /// <summary>
+        /// Says, once, the explanation the focus prefix left for this F press, and whether there
+        /// was one: a ring choice that has left reach, or one F cannot act on right now.
+        /// </summary>
+        private bool SayPendingExplanation()
+        {
+            if (_interactExplanation == null)
+            {
+                return false;
+            }
+
+            string explanation = _interactExplanation;
+            _interactExplanation = null;
+            _screenReader.Announce(explanation, AnnouncementPriority.Normal);
+            return true;
+        }
+
+        /// <summary>Says why the game will not talk to this person right now, where it will not.</summary>
+        private void SayTalkRefusal(Agent person)
+        {
+            string? refusal = ExplainTalkRefusal(person);
             if (refusal != null)
             {
                 _screenReader.Announce(refusal, AnnouncementPriority.Normal);
