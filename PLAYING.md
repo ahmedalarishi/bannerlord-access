@@ -141,7 +141,8 @@ Good to know:
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - In a game set to another of its languages, the words the mod adds to a row are in that language: its place, "disabled" with the game's reason, "heading", "submenu" and "selected". So are the words of an option: what kind it is, such as "toggle" or "selector", and a switch's "on" or "off". In German, for one: "3 von 7", "deaktiviert", "Überschrift", "Untermenü", "ausgewählt", "Umschalter", "Auswahl", "ein" and "aus".
-- So are the word "tab" after a tab's name; "locked", "unlocked" and "you" after a row's own words; a name the mod gives where the game gives none, such as "Unknown"; and the names of the tutorial's trainers. In German, for one: "Tab", "gesperrt", "freigegeben", "Ihr", "Unbekannt" and "Nahkampfausbilder".
+- So are the word "tab" after a tab's name; "locked", "unlocked" and "you" after a row's own words; a name the mod gives where the game gives none, such as "Unknown" or "Unnamed item"; the names of the tutorial's trainers; a perk's state on the character sheet; what Space did on a share of the order of battle; and why a locked row of Manage Troops cannot be changed. In German, for one: "Tab", "gesperrt", "freigegeben", "Ihr", "Unbekannt", "Unbenannter Eintrag", "Nahkampfausbilder", "verfügbar", "aktiv" and "Freigegeben.".
+- In a scene, "you" is that language's word too, inside a line that is otherwise still English: in German, "Stuhl, occupied by Ihr" and "following Ihr".
 - The words above are there in every language the game offers: French, German, Italian, Spanish, Portuguese, Polish, Russian, Turkish, Chinese in both scripts, Japanese and Korean. No native speaker has checked these words yet. Everything else the mod says is still English, the mod's own options screen too.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes).
 - Escape: the game's own back or cancel.
@@ -1118,8 +1119,8 @@ browses as one list:
   focus". Space spends a focus point on the focused skill. Right opens the skill's
   details: its description, governing attribute, learning rate, how the skill is
   actually learned (the same hover text sighted players get), its effect lines, and
-  every perk with its unlock level, state (locked, ready to choose, active, or not
-  chosen), and description. Left goes back to the main list.
+  every perk with its unlock level, state (locked, ready to choose, active, not chosen,
+  or choose the earlier perk first), and description. Left goes back to the main list.
 - The Character section (age and other facts) and your Traits, each trait read with
   the hover text sighted players get: its level name, its explanation, and its effects.
 
