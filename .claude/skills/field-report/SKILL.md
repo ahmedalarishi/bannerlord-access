@@ -77,7 +77,7 @@ In a scene:
 
 How fast:
 
-- `Slow key press: <keys> <place> took <milliseconds> ms. Of that: ...`: the mod's work in the frame a key went down took more than 8 milliseconds. Written the first time for a key and a place, and again only when it is slower than ever there. What follows says how much went into waiting for the log, making its lines, writing them and speech calls, and how many garbage collections fell into it. The rest is the key's own work.
+- `Slow key press: <keys> <place> took <milliseconds> ms. Of that: ...`: the mod's work in the frame a key went down took more than 8 milliseconds. Written the first time for a key and a place, and again only when it is slower than ever there. The place is the screen on top when the key's work ends, so a key that opens a screen is named on the new one. What follows says how much went into waiting for the log, making its lines, writing them and speech calls, and how many garbage collections fell into it. The rest is the key's own work.
 - `Slow log line: <n> ms waiting for the log, <n> ms making the line, <n> ms writing it, on <thread>. ...`: one part of one line took more than 8 milliseconds, also outside key presses, by the same rule. Only a line "on the game's thread" kept the game waiting. Time that passed before the write began is not the drive's.
 - `Slow speech call: ...`: one call to the screen reader over 8 milliseconds, by the same rule.
 - `Log lines this session: <n>. On the game's thread, lines over 1 ms: ..., of them over 8 ms: ..., over 50 ms: ..., over 200 ms: .... The slowest took <n> ms.`: the log's last line, after "Bannerlord Access unloaded." It decides whether the log needs a thread of its own. A log that ends without it was cut off.
