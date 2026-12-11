@@ -38,7 +38,7 @@ namespace BannerlordAccess.Narration
             return 0;
         }
 
-        private static string? ComposeKingdomTab(object viewModel, Services.LogService log)
+        private static string ComposeKingdomTab(object viewModel, Services.LogService log)
         {
             int active = ActiveKingdomTab(viewModel, log);
             string? label = ReflectionAccess.ReadProperty<string>(viewModel, KingdomTabs[active].LabelProperty, log);
@@ -685,7 +685,7 @@ namespace BannerlordAccess.Narration
                 // The category row (facegen pattern): Left/Right here switch the game's
                 // own categories; the rows below re-read the active tab live.
                 rows.Add(new PanelRow(
-                    text: () => ComposeKingdomTab(viewModel, log) ?? "Category",
+                    text: () => ComposeKingdomTab(viewModel, log),
                     adjust: direction =>
                     {
                         ReflectionAccess.InvokeParameterlessMethod(
