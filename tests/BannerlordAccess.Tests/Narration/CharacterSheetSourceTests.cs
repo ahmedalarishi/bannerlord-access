@@ -426,16 +426,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void Each_state_of_a_perk_reads_in_words_of_its_own()
         {
-            (FakeSheet sheet, _, FakeSkill oneHanded, _) = Polmarc();
-            oneHanded.Perks.Clear();
-            oneHanded.Perks.Add(new FakePerk("Wrapped Handles", 25, 0));
-            oneHanded.Perks.Add(new FakePerk("Deadly Purpose", 25, 1));
-            oneHanded.Perks.Add(new FakePerk("Trained Hands", 50, 2));
-            oneHanded.Perks.Add(new FakePerk("Shield Bash", 50, 3));
-            oneHanded.Perks.Add(new FakePerk("Counter Weight", 75, 4));
-            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
-            source.AdjustAt!(7, 1);
-            string[] rows = Rows(source);
+            string[] rows = Rows(OneHandedWithAPerkInEachState());
 
             Assert.Equal(
                 new[]
@@ -457,15 +448,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void In_German_each_state_of_a_perk_reads_in_German()
         {
-            (FakeSheet sheet, _, FakeSkill oneHanded, _) = Polmarc();
-            oneHanded.Perks.Clear();
-            oneHanded.Perks.Add(new FakePerk("Wrapped Handles", 25, 0));
-            oneHanded.Perks.Add(new FakePerk("Deadly Purpose", 25, 1));
-            oneHanded.Perks.Add(new FakePerk("Trained Hands", 50, 2));
-            oneHanded.Perks.Add(new FakePerk("Shield Bash", 50, 3));
-            oneHanded.Perks.Add(new FakePerk("Counter Weight", 75, 4));
-            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
-            source.AdjustAt!(7, 1);
+            ListSource source = OneHandedWithAPerkInEachState();
 
             using (SpokenLanguage.German())
             {
@@ -482,6 +465,21 @@ namespace BannerlordAccess.Tests.Narration
                     },
                     rows.Skip(rows.Length - 5));
             }
+        }
+
+        /// <summary>The one-handed skill's details, opened, with one perk in each of the five states, in the game's order.</summary>
+        private ListSource OneHandedWithAPerkInEachState()
+        {
+            (FakeSheet sheet, _, FakeSkill oneHanded, _) = Polmarc();
+            oneHanded.Perks.Clear();
+            oneHanded.Perks.Add(new FakePerk("Wrapped Handles", 25, 0));
+            oneHanded.Perks.Add(new FakePerk("Deadly Purpose", 25, 1));
+            oneHanded.Perks.Add(new FakePerk("Trained Hands", 50, 2));
+            oneHanded.Perks.Add(new FakePerk("Shield Bash", 50, 3));
+            oneHanded.Perks.Add(new FakePerk("Counter Weight", 75, 4));
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
+            source.AdjustAt!(7, 1);
+            return source;
         }
 
         [Fact]
