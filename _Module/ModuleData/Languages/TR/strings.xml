@@ -34,5 +34,20 @@
     <string id="BannerlordAccess.Person.MountedTrainer" text="Atlı talim eğitmeni" />
     <string id="BannerlordAccess.Person.RookieTrainer" text="Çaylak eğitmen" />
     <string id="BannerlordAccess.Person.VeteranTrainer" text="Deneyimli eğitmen" />
+    <string id="BannerlordAccess.Name.UnnamedItem" text="Adsız öge" />
+    <string id="BannerlordAccess.Name.UnnamedOption" text="Adsız seçenek" />
+    <string id="BannerlordAccess.Person.Unnamed" text="Karakter" />
+    <string id="BannerlordAccess.KingdomTab.Clans" text="Klanlar" />
+    <string id="BannerlordAccess.KingdomTab.Fiefs" text="Tımarlar" />
+    <string id="BannerlordAccess.KingdomTab.Policies" text="Politikalar" />
+    <string id="BannerlordAccess.KingdomTab.Armies" text="Ordular" />
+    <string id="BannerlordAccess.KingdomTab.Diplomacy" text="Diplomasi" />
+    <string id="BannerlordAccess.Perk.ReadyToChoose" text="açılabilir" />
+    <string id="BannerlordAccess.Perk.Active" text="aktif" />
+    <string id="BannerlordAccess.Perk.NotChosen" text="seçili değil" />
+    <string id="BannerlordAccess.Perk.EarlierPerkFirst" text="önce bir önceki getiriyi seç" />
+    <string id="BannerlordAccess.Share.Locked" text="Kilitli. Diğer yüzdeler değişirken bu yüzde değerini korur." />
+    <string id="BannerlordAccess.Share.Unlocked" text="Kilitli değil." />
+    <string id="BannerlordAccess.Troop.Locked" text="kilitli, değiştirilemez" />
   </strings>
 </base>
