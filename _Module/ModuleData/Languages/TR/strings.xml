@@ -49,5 +49,7 @@
     <string id="BannerlordAccess.Share.Locked" text="Kilitli. Diğer yüzdeler değişirken bu yüzde değerini korur." />
     <string id="BannerlordAccess.Share.Unlocked" text="Kilitli değil." />
     <string id="BannerlordAccess.Troop.Locked" text="kilitli, değiştirilemez" />
+    <string id="BannerlordAccess.Label.Selected" text="Seçili: {SELECTION}" />
+    <string id="BannerlordAccess.Label.YouHave" text="sende {COUNT} var" />
   </strings>
 </base>
