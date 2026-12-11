@@ -64,7 +64,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **S17.** F beside a seat someone sits on. Expect: "The seat is taken." A seat someone is walking to reads ", reserved". [79]
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
-- **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. [121]
+- **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. The first stop, at a town's gate, is in the log of round 136; more decide it. [121, 136]
 - **S25.** The tutorial's training field, the Friendly and the Hostile lists. Expect each trainer by its training: "Melee trainer", "Ranged trainer", "Mounted trainer", "Rookie trainer" and "Veteran trainer". The Melee trainer is under Hostile, the Ranged and the Mounted trainer under Friendly; the Rookie and the Veteran trainer move between the two as their training goes. "Reached" and M name them the same way. [134]
 
 ## In a tavern, at the board
@@ -135,7 +135,7 @@ These need no test of their own. They are looked for whenever a log is read.
 - A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of ... without sounds: ..." once. [111]
 - An order's line spoken twice. For Move, Charge and Engage the game's line comes first, a few milliseconds before the mod's (F12). For any other order the two would differ by a letter. [111, 134]
 - A "Path beacon:" line right after a bracket press with no tracking line before it. [109]
-- The sound output taking seconds to open ("opened in N ms" in the thousands). It did five times: eleven seconds, three, four, four and two. The line names what each step took. The fourth time 3689 of 4071 ms were the step that opens the device, which has also opened in under a second; the fifth time 2181 of 2365 ms went into loading the library. [110, 119, 124, 126, 129, 130]
+- The sound output taking seconds to open ("opened in N ms" in the thousands). It did six times: eleven seconds, three, four, four, two, and three and a half. The line names what each step took. The fourth time 3689 of 4071 ms were the step that opens the device, which has also opened in under a second; the fifth time 2181 of 2365 ms went into loading the library; the sixth time 2602 of 3523 ms went into making and writing the library's settings and ear data in the game's folder. [110, 119, 124, 126, 129, 130, 136]
 - A minute of beacon course reads above a millisecond each on a short route, or a single read far above 18 ms. [109]
 - On a horse, a spoken direction and a "Path beacon:" line that disagree by more than a few degrees. [109]
 - A "Way to" line that ends in "none": it names which of the game's answers left no way. Seen three times one to two meters from a fighter at an arena's edge, before the line could say. [129]
