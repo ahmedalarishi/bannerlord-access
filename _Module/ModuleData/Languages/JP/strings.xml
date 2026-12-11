@@ -23,5 +23,16 @@
     <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP} グループ、{ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB} タブ" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="読み上げ未対応" />
+    <string id="BannerlordAccess.Row.Locked" text="ロック" />
+    <string id="BannerlordAccess.Row.Unlocked" text="ロック解除" />
+    <string id="BannerlordAccess.Row.You" text="あなた" />
+    <string id="BannerlordAccess.Name.Category" text="カテゴリー" />
+    <string id="BannerlordAccess.Name.Unknown" text="不明" />
+    <string id="BannerlordAccess.Name.Unnamed" text="ラベルなし" />
+    <string id="BannerlordAccess.Person.MeleeTrainer" text="近接攻撃トレーナー" />
+    <string id="BannerlordAccess.Person.RangedTrainer" text="遠隔攻撃トレーナー" />
+    <string id="BannerlordAccess.Person.MountedTrainer" text="騎乗トレーナー" />
+    <string id="BannerlordAccess.Person.RookieTrainer" text="ルーキートレーナー" />
+    <string id="BannerlordAccess.Person.VeteranTrainer" text="熟練トレーナー" />
   </strings>
 </base>
