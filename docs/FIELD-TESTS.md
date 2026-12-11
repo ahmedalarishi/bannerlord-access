@@ -115,32 +115,4 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 
 ## What needs something special first
 
-Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a new campaign, a kingdom, a fief or a workshop of your clan's, a tournament, a siege, a release and the like.
-
-## Still being watched for in the logs
-
-These need no test of their own. They are looked for whenever a log is read.
-
-- Any warning or error line. A clean session has none, and each one names what failed.
-- A folder of the user's own or a sound device named in a line: run `tools/log-privacy.ps1` over each log. [127]
-- A sweep that was answered in words alone, or dropped ("Sweep dropped: the game stood still in the middle of it."). For the first, search for "without sounds": it stands in three lines, "Sweep without sounds: ..." twice and "Sweep of ... without sounds: ..." once. [111]
-- An order's line spoken twice. For Move, Charge and Engage the game's line comes first, a few milliseconds before the mod's (F12). For any other order the two would differ by a letter. [111, 134]
-- A "Path beacon:" line right after a bracket press with no tracking line before it. [109]
-- The sound output taking seconds to open ("opened in N ms" in the thousands). It did six times: eleven seconds, three, four, four, two, and three and a half. The line names what each step took. The fourth time 3689 of 4071 ms were the step that opens the device, which has also opened in under a second; the fifth time 2181 of 2365 ms went into loading the library; the sixth time 2602 of 3523 ms went into making and writing the library's settings and ear data in the game's folder. [110, 119, 124, 126, 129, 130, 136]
-- A minute of beacon course reads above a millisecond each on a short route, or a single read far above 18 ms. [109]
-- On a horse, a spoken direction and a "Path beacon:" line that disagree by more than a few degrees. [109]
-- A "Way to" line that ends in "none": it names which of the game's answers left no way. Seen three times one to two meters from a fighter at an arena's edge, before the line could say. [129]
-- A "Slow key press:" line: the mod's work in the frame that key went down took more than 8 milliseconds, there. Each such line is a fact for the open question of a cache of the game's members. [115]
-- A gap of a quarter second on the game's thread. The log's last line, "Log lines this session:", counts the lines that kept the game's thread over 1, 8, 50 and 200 ms: any over 50 speaks for a thread of the log's own. The first two sessions with a scene had none over 1 ms. "Slow log line:" names the part and the thread. [108, 121, 124, 126]
-- "Horse turn ended" always as "not finished": the engine would not be taking the held turn. [107]
-- "Sound device paused" more than rarely while the game runs smoothly: the watchdog's limit would be too tight. [107]
-- A spoken "Warning:" in the sound check's ready line, or "The sound library says" in the log: the sound output did not read back as asked. [102]
-- "damaged line" in the sound output's line: the sound library wrote its own log from two threads at once. How often in the game, and whether its rendering was then left unconfirmed. [131]
-- A companion read under "Neutral", or a townsman under "Friendly". [106]
-- "Reached" for a person followed by "too far to talk to", or for a horse followed by "Nothing to interact." [97, 98]
-- A screen announced twice in a row when it comes back ("Screen back in charge" right after a restore). [94]
-- In the attack timing log: an attack by a rider. Field battles, a hideout and a thrown stone have been seen. [105, 134]
-- "has no property or field": a name the game no longer has. [88]
-- "Cleared a stuck game popup." more than rarely: a new writer of the time lock. [59]
-
-Expected, and no fault: the game's layers that hold no rows are logged as unregistered, "No descriptor for". In a scene, the parts of the battle display, such as the crosshair, the kill feed and the walk-mode control; on the map its bar, nameplates and trackers; anywhere the tooltips and hints; at the start the game's version and its video. One session of round 134 had 27 such kinds in 164 lines. [96, 134]
+Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a new campaign, a kingdom, a fief or a workshop of your clan's, a tournament, a siege, a release and the like. Its last heading is what every log is read for.

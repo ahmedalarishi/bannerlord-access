@@ -22,7 +22,7 @@ The project's documents are written for a screen reader as well as for the eye. 
 
 - `docs/STATUS.md`: where things stand. Replaced at the end of a round, never added to.
 - `docs/FIELD-TESTS.md`: what awaits a test in the game, by where the player is.
-- `docs/FIELD-TESTS-SPECIAL.md`: its second part, what waits for something special first, such as a kingdom or a tournament.
+- `docs/FIELD-TESTS-SPECIAL.md`: its second part, what waits for something special first, such as a kingdom or a tournament, and last what every log is read for.
 - `docs/OPEN-QUESTIONS.md`: what awaits the owner's word.
 - `docs/DECISIONS.md`: what the owner has ruled, and what was measured and decided against.
 - `docs/BACKLOG.md`: what could be built.

@@ -20,7 +20,7 @@ The sound library's own log, `OpenALSoft.log`, is always in the game's folder, u
 3. For each note, find its moment in the log. A report from the game is usually right: when a note and the code disagree, look for the fault in the code first.
 4. Find the cause before changing anything. A cause that lies in the game is read from the game's own code: the skill `game-research`.
 5. Nothing is verified by silence. What the notes do not mention has not been tested and stays on `docs/FIELD-TESTS.md`. An item leaves that list when the owner confirms it or the log shows it; say in the round's record which of the two it was.
-6. Go through the last heading of `docs/FIELD-TESTS.md`: the things that are watched for in every log.
+6. Go through the last heading of `docs/FIELD-TESTS-SPECIAL.md`: the things that are watched for in every log.
 7. A choice that needs the owner's opinion is asked in this same round, with the question dialog, one proposal first.
 8. The notes go into the round's record in your own words: one or two lines an item, never pasted.
 
