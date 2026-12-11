@@ -23,5 +23,16 @@
     <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP}群組. {ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB}標籤" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="暫不支援朗讀" />
+    <string id="BannerlordAccess.Row.Locked" text="已鎖定" />
+    <string id="BannerlordAccess.Row.Unlocked" text="未鎖定" />
+    <string id="BannerlordAccess.Row.You" text="您" />
+    <string id="BannerlordAccess.Name.Category" text="類別" />
+    <string id="BannerlordAccess.Name.Unknown" text="未知" />
+    <string id="BannerlordAccess.Name.Unnamed" text="未標記的" />
+    <string id="BannerlordAccess.Person.MeleeTrainer" text="近戰武器教練" />
+    <string id="BannerlordAccess.Person.RangedTrainer" text="遠程武器教練" />
+    <string id="BannerlordAccess.Person.MountedTrainer" text="騎乘教練" />
+    <string id="BannerlordAccess.Person.RookieTrainer" text="初階教練" />
+    <string id="BannerlordAccess.Person.VeteranTrainer" text="高階教練" />
   </strings>
 </base>
