@@ -1,4 +1,5 @@
 using System;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -8,7 +9,8 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
-        private static void RegisterSmithy(ScreenDescriptorRegistry registry)
+        /// <param name="game">The smithy's side of the game: Period's hints, and the dialog for a weapon's name (round 139).</param>
+        private static void RegisterSmithy(ScreenDescriptorRegistry registry, ISmithyGame game)
         {
             // The smithy (movie 'Crafting'), from the town menu or the town's blacksmith. Its
             // own Enter would forge, smelt or refine from any row, at once; a patch leaves
@@ -20,17 +22,17 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting.CraftingVM",
                 new ScreenDescriptor("Smithy")
                 {
-                    AnnounceBody = (smithy, log) => new SmithyScreen(smithy, log).TabLine(),
+                    AnnounceBody = (smithy, log) => new SmithyScreen(smithy, log, game).TabLine(),
                     AttachHint = "Tab switches tabs, H jumps between parts. Space or Enter acts on the row. "
                         + "Shift plus Enter forges, smelts or refines at once. F1 reads the numbers. Escape leaves.",
-                    CustomListSource = (smithy, log) => new SmithyScreen(smithy, log).CreateList(),
+                    CustomListSource = (smithy, log) => new SmithyScreen(smithy, log, game).CreateList(),
                     ItemInspect = ReadSmithyDetails,
                     AdjustMagnitudes = true,
-                    ScreenSummary = (smithy, log) => new SmithyScreen(smithy, log).Summary(),
-                    TabSwitch = (smithy, log, direction) => new SmithyScreen(smithy, log).SwitchTab(direction),
-                    TabSound = (smithy, log) => new SmithyScreen(smithy, log).TabSound,
-                    TabShown = (smithy, log) => new SmithyScreen(smithy, log).TabShown(),
-                    TabAnnounce = (smithy, log) => new SmithyScreen(smithy, log).TabLine(),
+                    ScreenSummary = (smithy, log) => new SmithyScreen(smithy, log, game).Summary(),
+                    TabSwitch = (smithy, log, direction) => new SmithyScreen(smithy, log, game).SwitchTab(direction),
+                    TabSound = (smithy, log) => new SmithyScreen(smithy, log, game).TabSound,
+                    TabShown = (smithy, log) => new SmithyScreen(smithy, log, game).TabShown(),
+                    TabAnnounce = (smithy, log) => new SmithyScreen(smithy, log, game).TabLine(),
                     TabChangeProperty = "MainActionText",
                     ChildViewModelProperties = new[]
                     {
@@ -43,14 +45,14 @@ namespace BannerlordAccess.Narration
                     AutoPopups = new[]
                     {
                         ("CraftingHeroPopup", "IsVisible",
-                            SmithyChoice("Smiths", "SelectHeroText", screen => screen.CreateSmithList())),
+                            SmithyChoice("Smiths", "SelectHeroText", game, screen => screen.CreateSmithList())),
                         ("WeaponDesign.CraftingOrderPopup", "IsVisible",
-                            SmithyChoice("Crafting orders", "OrderCountText", screen => screen.CreateOrderList())),
+                            SmithyChoice("Crafting orders", "OrderCountText", game, screen => screen.CreateOrderList())),
                         ("WeaponDesign.WeaponClassSelectionPopup", "IsVisible",
-                            SmithyChoice("Weapon types", "PopupHeader", screen => screen.CreateTypeList())),
+                            SmithyChoice("Weapon types", "PopupHeader", game, screen => screen.CreateTypeList())),
                         ("WeaponDesign.CraftingHistory", "IsVisible",
-                            SmithyChoice("Crafting history", "TitleText", screen => screen.CreateHistoryList())),
-                        ("WeaponDesign", "IsInFinalCraftingStage", SmithyFinishedWeapon()),
+                            SmithyChoice("Crafting history", "TitleText", game, screen => screen.CreateHistoryList())),
+                        ("WeaponDesign", "IsInFinalCraftingStage", SmithyFinishedWeapon(game)),
                     },
                 });
         }
@@ -59,17 +61,17 @@ namespace BannerlordAccess.Narration
         /// The window with the finished weapon. At the second forging of a visit its flag is
         /// up while it still holds the weapon before: it opens with the weapon.
         /// </summary>
-        private static ScreenDescriptor SmithyFinishedWeapon() => new ScreenDescriptor("Finished weapon")
+        private static ScreenDescriptor SmithyFinishedWeapon(ISmithyGame game) => new ScreenDescriptor("Finished weapon")
         {
             ScreenNameSpeech = ScreenNameSpeech.Never,
             AnnounceProperties = new[] { "CraftingResultPopup.WeaponCraftedText" },
-            AnnounceBody = (design, log) => new SmithyResult(design, log).Story(),
-            DynamicAttachHint = (design, log) => new SmithyResult(design, log).Hint(),
-            CustomListSource = (design, log) => new SmithyResult(design, log).CreateList(),
+            AnnounceBody = (design, log) => new SmithyResult(design, log, game).Story(),
+            DynamicAttachHint = (design, log) => new SmithyResult(design, log, game).Hint(),
+            CustomListSource = (design, log) => new SmithyResult(design, log, game).CreateList(),
             EnterPressesMainRow = true,
-            ScreenSummary = (design, log) => new SmithyResult(design, log).Summary(),
+            ScreenSummary = (design, log) => new SmithyResult(design, log, game).Summary(),
             PopupOpensOnChangeOf = "CraftingResultPopup",
-            PopupClosedText = (smithy, log) => new SmithyScreen(smithy, log).AfterResult(),
+            PopupClosedText = (smithy, log) => new SmithyScreen(smithy, log, game).AfterResult(),
             PopupClosedRow = SmithyScreen.WorkRow,
         };
 
@@ -77,13 +79,13 @@ namespace BannerlordAccess.Narration
         /// One of the smithy's windows in which something is chosen. On the screen the history
         /// wants a click and then Done; here one press does both, as in the other three.
         /// </summary>
-        private static ScreenDescriptor SmithyChoice(string name, string title, Func<SmithyScreen, ListSource> createList) =>
+        private static ScreenDescriptor SmithyChoice(string name, string title, ISmithyGame game, Func<SmithyScreen, ListSource> createList) =>
             new ScreenDescriptor(name)
             {
                 ScreenNameSpeech = ScreenNameSpeech.Never,
                 AnnounceProperties = new[] { title },
                 AttachHint = "Up and down browse. Space or Enter chooses. Escape closes.",
-                PopupListSource = (_, smithy, log) => createList(new SmithyScreen(smithy, log)),
+                PopupListSource = (_, smithy, log) => createList(new SmithyScreen(smithy, log, game)),
                 ItemInspect = ReadSmithyDetails,
                 PopupCanceledAnnouncement = "Canceled.",
             };

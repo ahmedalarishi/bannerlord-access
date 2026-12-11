@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -154,7 +153,7 @@ namespace BannerlordAccess.Narration
                 () => Listed($"{kind}: {PieceText(list, card)}", When(Is(list, "HasNewlyUnlockedPieces"), "new pieces")),
                 adjust: direction => StepPiece(list, kind, direction),
                 refusal: () => "Left and Right change the piece.",
-                item: Details(() => ItemStatsAdapter.ReadPieceStats(card, Log)),
+                item: Details(() => _game.PieceStats(card)),
                 identity: kind));
             if (!Is(card, "IsEmpty"))
             {

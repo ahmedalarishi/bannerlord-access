@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -30,10 +31,14 @@ namespace BannerlordAccess.Narration
 
         private readonly object _smithy;
 
-        public SmithyScreen(object smithy, LogService log)
+        /// <summary>What the screen asks of the game beyond its view models: Period's hints.</summary>
+        private readonly ISmithyGame _game;
+
+        public SmithyScreen(object smithy, LogService log, ISmithyGame game)
             : base(log)
         {
             _smithy = smithy;
+            _game = game;
         }
 
         public ListSource CreateList() => PanelRow.ToSource(BuildRows, whatHappened: WhatHappened);

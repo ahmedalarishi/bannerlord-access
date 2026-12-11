@@ -12,7 +12,7 @@ namespace BannerlordAccess.Tests.Narration
     public class SmithyResultTests : SmithyTests
     {
         private readonly FakeCraftingResult _result = new FakeCraftingResult();
-        private Action<string>? _named;
+        private readonly FakeSmithyGame _game = new FakeSmithyGame();
 
         public SmithyResultTests()
         {
@@ -31,9 +31,8 @@ namespace BannerlordAccess.Tests.Narration
 
         private ListSource List() => Window.CustomListSource!(Smithy.WeaponDesign, Log)!;
 
-        /// <summary>The same list with the game's text dialog replaced: the test answers it.</summary>
-        private ListSource ListWithDialog() =>
-            new SmithyResult(Smithy.WeaponDesign, Log, askName: named => _named = named).CreateList();
+        /// <summary>The same list with the smithy's side of the game behind it: the test answers its dialog.</summary>
+        private ListSource ListWithDialog() => PopupScreenWith(_game, "WeaponDesign").CustomListSource!(Smithy.WeaponDesign, Log)!;
 
         private void MakeOrder()
         {
@@ -172,8 +171,9 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = ListWithDialog();
 
             Assert.Null(Press(source, "Name"));
+            Assert.Equal("{=2lFwF07j}Change Name", _game.AskedTitle);
             Assert.Null(source.WhatHappened!());
-            _named!("Oath");
+            _game.Answer!("Oath");
 
             Assert.Equal("Oath", _result.ItemName);
             Assert.Equal("Name: Oath", source.WhatHappened!());

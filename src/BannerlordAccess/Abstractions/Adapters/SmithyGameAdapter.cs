@@ -9,17 +9,32 @@ using TaleWorlds.Localization;
 namespace BannerlordAccess.Abstractions.Adapters
 {
     /// <summary>
-    /// Asks for a crafted weapon's name in the game's usual text dialog, with the game's own
+    /// The smithy's side of the game as the game's own calls give it (round 139, step 8 of
+    /// docs/PLAN-2026-12.md). A piece's hint and a weapon's stats come from the game's tooltip
+    /// generator, through <see cref="ItemStatsAdapter"/>, which the trade's popup shares.
+    ///
+    /// A crafted weapon's name is asked in the game's usual text dialog, with the game's own
     /// rule for such names (round 122). The smithy has a text field for it, but over that
     /// field the mod's keys and the game's would act on the letters as well. The dialog begins
     /// with an empty field, as the game's own dialogs for a name do.
     /// </summary>
-    internal static class SmithyGameAdapter
+    internal sealed class SmithyGameAdapter : ISmithyGame
     {
-        /// <param name="title">A text of the game's, with its id.</param>
-        internal static void Ask(string title, Action<string> named, LogService log)
+        private readonly LogService _log;
+
+        internal SmithyGameAdapter(LogService log)
         {
-            ReflectionAccess.Guard(log, "item name dialog", false, () =>
+            _log = log ?? throw new ArgumentNullException(nameof(log));
+        }
+
+        public string? PieceStats(object? pieceCard) => ItemStatsAdapter.ReadPieceStats(pieceCard, _log);
+
+        public string? WeaponStats(object weaponRow) => ItemStatsAdapter.ReadSmeltingItemStats(weaponRow, _log);
+
+        /// <param name="title">A text of the game's, with its id.</param>
+        public void AskName(string title, Action<string> named)
+        {
+            ReflectionAccess.Guard(_log, "item name dialog", false, () =>
             {
                 InformationManager.ShowTextInquiry(new TextInquiryData(
                     new TextObject(title).ToString(),

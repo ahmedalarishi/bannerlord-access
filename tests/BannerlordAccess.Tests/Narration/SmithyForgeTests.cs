@@ -380,6 +380,21 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Null(Screen.ScreenSummary!(Smithy, Log));
         }
 
+        /// <summary>The hint a sighted player hovers on a piece: the game's own tooltip, through the smithy's seam (round 139).</summary>
+        [Fact]
+        public void Period_OnAPiece_ReadsTheHintOfTheCardThatIsOn()
+        {
+            var game = new FakeSmithyGame();
+            game.PieceStatsOf[_blades.Pieces[0]] = "Simple Warsword Blade. Blade Length: 85";
+            game.PieceStatsOf[_blades.Pieces[1]] = "Tournament Flat Blade. Blade Length: 70";
+
+            Assert.Equal("Simple Warsword Blade. Blade Length: 85", Inspect(game, "Blade:"));
+            Assert.Null(Inspect(game, "Guard:"));
+
+            Adjust(Source(), "Blade:", 1);
+            Assert.Equal("Tournament Flat Blade. Blade Length: 70", Inspect(game, "Blade:"));
+        }
+
         [Fact]
         public void Period_ReadsTheGamesWordsOnTheDifficulty()
         {

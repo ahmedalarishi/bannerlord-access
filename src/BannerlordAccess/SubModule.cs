@@ -136,6 +136,7 @@ namespace BannerlordAccess
                     keyPressTiming,
                     new Hooks.GameActions(_log, searchField),
                     new Abstractions.Adapters.ItemPopupAdapter(_log),
+                    new Abstractions.Adapters.SmithyGameAdapter(_log),
                     Environment.GetEnvironmentVariable);
                 _root = root;
                 _soundWatchdogTimer = new System.Threading.Timer(_ => root.CheckSoundWatchdog(), null, 100, 100);

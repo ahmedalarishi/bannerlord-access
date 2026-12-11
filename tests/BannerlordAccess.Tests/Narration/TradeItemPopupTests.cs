@@ -21,7 +21,7 @@ namespace BannerlordAccess.Tests.Narration
         private string? Period(object row)
         {
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry, new ModSettings(), _popup);
+            KnownScreens.RegisterAll(registry, new ModSettings(), _popup, new FakeSmithyGame());
             return registry.Find(InventoryScreen)!.ItemInspect!(row, Log);
         }
 

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BannerlordAccess.Abstractions.Adapters;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -18,18 +18,20 @@ namespace BannerlordAccess.Narration
         private const string DialogTitle = "{=2lFwF07j}Change Name";
 
         private readonly object _design;
-        private readonly Action<Action<string>> _askName;
+
+        /// <summary>What the window asks of the game beyond its view model: the dialog for a name.</summary>
+        private readonly ISmithyGame _game;
 
         /// <summary>The weapon got another name, and that was not said yet.</summary>
         private bool _isRenamed;
 
         /// <param name="design">The Forge tab's view model, which holds the window's.</param>
-        /// <param name="askName">Asks for a name and hands it on; the game's text dialog when left out.</param>
-        public SmithyResult(object design, LogService log, Action<Action<string>>? askName = null)
+        /// <param name="game">The smithy's side of the game, which asks for the name.</param>
+        public SmithyResult(object design, LogService log, ISmithyGame game)
             : base(log)
         {
             _design = design;
-            _askName = askName ?? (named => SmithyGameAdapter.Ask(DialogTitle, named, log));
+            _game = game;
         }
 
         /// <summary>The game makes a new one for each weapon.</summary>
@@ -140,7 +142,7 @@ namespace BannerlordAccess.Narration
         private void AskName()
         {
             object? window = Window;
-            _askName(name =>
+            _game.AskName(DialogTitle, name =>
             {
                 Write(window, "ItemName", name);
                 _isRenamed = true;

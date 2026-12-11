@@ -41,6 +41,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Smelt, disabled: No item selected", PressMain(Source()));
         }
 
+        /// <summary>The stats a sighted player hovers on a weapon: the game's own tooltip, through the smithy's seam (round 139).</summary>
+        [Fact]
+        public void Period_OnAWeapon_ReadsItsStats()
+        {
+            FakeSmeltingItem falchion = Smithy.Smelting.Add("Falchion", count: 2, quality: "Rusty");
+            FakeSmeltingItem hatchet = Smithy.Smelting.Add("Hatchet");
+            var game = new FakeSmithyGame();
+            game.WeaponStatsOf[falchion] = "Rusty Falchion. Swing Damage: 71";
+            game.WeaponStatsOf[hatchet] = "Hatchet. Swing Damage: 40";
+
+            Assert.Equal("Hatchet. Swing Damage: 40", Inspect(game, "Hatchet"));
+            Assert.Equal("Rusty Falchion. Swing Damage: 71", Inspect(game, "Rusty Falchion"));
+        }
+
         [Fact]
         public void AnEmptyBagSaysSo()
         {

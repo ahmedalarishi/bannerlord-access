@@ -97,6 +97,7 @@ namespace BannerlordAccess
             IKeyPressTiming keyPressTiming,
             IGameActions game,
             IItemPopup itemPopup,
+            ISmithyGame smithy,
             Func<string, string?> readVariable,
             Action<Action>? runElsewhere = null)
         {
@@ -135,7 +136,7 @@ namespace BannerlordAccess
             }
 
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry, settings, itemPopup, game.DescribeOrderPanel);
+            KnownScreens.RegisterAll(registry, settings, itemPopup, smithy, game.DescribeOrderPanel);
             // The mod's own screens: no game view model behind them, so they are no part
             // of the catalog that is checked against the game's assemblies.
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());

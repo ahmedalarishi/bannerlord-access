@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using BannerlordAccess.Abstractions.Adapters;
 
 namespace BannerlordAccess.Narration
 {
@@ -85,7 +84,7 @@ namespace BannerlordAccess.Narration
                 Write(weapon, "IsLocked", !Is(weapon, "IsLocked"));
                 return $"{WeaponName(weapon)}, {Services.ShortWords.LockedOrUnlocked(Is(weapon, "IsLocked"))}";
             },
-            item: Details(() => ItemStatsAdapter.ReadSmeltingItemStats(weapon, Log)),
+            item: Details(() => _game.WeaponStats(weapon)),
             identity: WeaponId(weapon));
 
         /// <summary>The weapon with its quality word, the owner's choice: the list on the screen leaves it out.</summary>

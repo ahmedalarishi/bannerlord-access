@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -33,8 +34,29 @@ namespace BannerlordAccess.Tests.Narration
         private protected ListSource Popup(string property) =>
             PopupScreen(property).PopupListSource!(ReflectionAccess.ReadProperty<object>(Smithy, property, Log)!, Smithy, Log)!;
 
-        private protected static ScreenDescriptor PopupScreen(string property) =>
-            Screen.AutoPopups!.Single(popup => popup.PopupProperty == property).Descriptor;
+        private protected static ScreenDescriptor PopupScreen(string property) => PopupOf(Screen, property);
+
+        private static ScreenDescriptor PopupOf(ScreenDescriptor screen, string property) =>
+            screen.AutoPopups!.Single(popup => popup.PopupProperty == property).Descriptor;
+
+        /// <summary>The smithy as the registration builds it with this side of the game behind it (round 139).</summary>
+        private protected static ScreenDescriptor ScreenWith(ISmithyGame game)
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry, new ModSettings(), new FakeItemPopup(), game);
+            return registry.Find(SmithyTypes.Root + "CraftingVM")!;
+        }
+
+        /// <summary>One of the screen's popups, with this side of the game behind it.</summary>
+        private protected static ScreenDescriptor PopupScreenWith(ISmithyGame game, string property) => PopupOf(ScreenWith(game), property);
+
+        /// <summary>Period on a row, with this side of the game behind the screen.</summary>
+        private protected string? Inspect(ISmithyGame game, string start)
+        {
+            ScreenDescriptor screen = ScreenWith(game);
+            ListSource source = screen.CustomListSource!(Smithy, Log)!;
+            return screen.ItemInspect!(source.ItemAt!(Find(source, start))!, Log);
+        }
 
         /// <summary>The tab as the screen says it when it comes up.</summary>
         private protected string? TabLine() => Screen.TabAnnounce!(Smithy, Log);
