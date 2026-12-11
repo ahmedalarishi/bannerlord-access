@@ -499,7 +499,7 @@ One of the following happens: 70%: Nothing happens, 30%: Lose 5 health." The cho
 you have selected says "selected" right after its name. Press Space to choose, then
 Enter to confirm. The outcome lines ("You paid 100")
 read automatically afterwards. An event keeps the keyboard even when it fires just
-as you arrive somewhere and the settlement menu opens underneath — answer the
+as you arrive somewhere and the settlement menu opens underneath. Answer the
 event first, and the menu takes over when it closes.
 
 ## The quest journal
@@ -573,7 +573,7 @@ Three control rows sit at the very top of the list:
 - "Equipment set": Left and Right switch the selected character between the battle,
   civilian, and stealth outfits. Each set only accepts fitting gear: pressing U on
   a war bow while the civilian set is active says "cannot go in the civilian set"
-  instead of pretending to equip it — switch the set to battle first.
+  instead of pretending to equip it. Switch the set to battle first.
 - "Equipping": whose equipment you are managing. Left and Right move through your
   party's heroes, you and your companions, and the switch announces the new name
   ("Inventory. Gudra the Shieldmaiden"). The game's own Q and E keys switch the
@@ -675,13 +675,13 @@ barter table: a deal built from what each side can offer, gold, items, prisoners
 and sometimes fiefs or promises. The screen announces itself as "Barter" with the
 other person's name.
 
-The list starts with the offer appeal — how favorably the other side values what
+The list starts with the offer appeal: how favorably the other side values what
 they would get against what they would give, recalculated on every change; higher
 means they are more likely to accept. Then come both sides' offerable things
 grouped by owner and category, and finally what each side has already put on the
 table ("Offered by..."). Press Space on anything to move it in or out of the offer.
-For gold and stacks, press Left and Right first to choose how much or how many —
-bare arrows step by one, Shift steps by hundreds, and Ctrl by thousands — then
+For gold and stacks, press Left and Right first to choose how much or how many:
+bare arrows step by one, Shift steps by hundreds, and Ctrl by thousands. Then press
 Space to offer that amount. To change an amount already offered, Space it back
 out, adjust, and Space again. Some things become unavailable while an incompatible
 thing is offered; those read as disabled.
@@ -1137,14 +1137,14 @@ browses as one list that mirrors the sighted layout's grouping, so you always kn
 which part of the screen you are in:
 
 - First the identity rows: your leader, the clan tier, and your renown progress
-  toward the next tier ("Renown: 85 of 150 for the next tier") — the same progress
+  toward the next tier ("Renown: 85 of 150 for the next tier"), the same progress
   sighted players see as a bar under the clan banner.
 - Then the "Finances" header with the money rows under it: gold, income, expenses,
   daily change, and expected gold.
 - Then the four main headers, using the game's own labels: Members, Parties, Fiefs,
   and Income. Under each main header come its sections, each announcing its own
   sub-header with the game's live counts and limits, for example "Companions 0 / 3"
-  or "Parties (1/2)" — empty sections included, so you always know what exists and
+  or "Parties (1/2)". Empty sections are included, so you always know what exists and
   your capacity. Members holds Family and Companions; Parties holds Parties,
   Caravans, and Garrisons; Fiefs holds Fiefs and Castles; Income holds Workshops,
   Alleys, and Supporters.
@@ -1393,8 +1393,8 @@ works like pages:
   page's top line: press Home, or Up from the first entry, to hear it again.
 - Slash opens search from any encyclopedia page. Your typing goes into the game's own
   search box (it takes keyboard focus, exactly as it does for sighted players), so
-  every character works — including q and e, which are otherwise the encyclopedia's
-  page keys — and typing is echoed, with Backspace deleting. Results appear from
+  every character works, even q and e, which are otherwise the encyclopedia's
+  page keys. Typing is echoed, with Backspace deleting. Results appear from
   three letters; Up and Down browse the matches, each read with what it is
   ("Caladog, Hero"), and Enter or Right opens the match's page. Escape cancels the
   search and returns to the page you were on; pressing Escape again closes the

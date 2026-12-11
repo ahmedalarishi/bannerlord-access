@@ -92,7 +92,7 @@ namespace BannerlordAccess.Tests.Repository
             return RepositoryTree.Files(root, ".md").Where(name => !name.StartsWith(FrozenRecord + "/", StringComparison.Ordinal)).ToList();
         }
 
-        /// <summary>Tables and lines that are too long, outside fenced blocks of code.</summary>
+        /// <summary>Tables, long dashes and lines that are too long, outside fenced blocks of code.</summary>
         public static IReadOnlyList<string> ProblemsOfForm(string name, string text, bool limitLines = true)
         {
             var problems = new List<string>();
@@ -115,6 +115,12 @@ namespace BannerlordAccess.Tests.Repository
                 if (line.TrimStart().StartsWith("|", StringComparison.Ordinal))
                 {
                     problems.Add($"{name}, line {index + 1}: a table. A screen reader reads a table cell by cell, and one line of it means little alone: write a list.");
+                }
+
+                if (line.IndexOf('—') >= 0)
+                {
+                    problems.Add($"{name}, line {index + 1}: a long dash. The documents are written for the ear as well as for the eye, and their rule has none: "
+                        + "write a comma, a colon or a full stop.");
                 }
 
                 if (limitLines && line.Length > LineLimit)

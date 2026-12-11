@@ -12,7 +12,8 @@ namespace BannerlordAccess.Tests.Repository
     /// to edit, no document grown past what its use allows, and no file named that is not
     /// there. The old project record failed all four: 740,000 characters, loaded whole into
     /// every session, with single lines of 16,000 and a list of files that had gone wrong.
-    /// Each check is also run over a sample with the fault planted in it.
+    /// No long dash either, since round 137. Each check is also run over a sample with the
+    /// fault planted in it.
     /// </summary>
     public sealed class DocumentsTests : IDisposable
     {
@@ -58,7 +59,7 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
-        public void No_document_has_a_table_or_a_line_too_long()
+        public void No_document_has_a_table_a_long_dash_or_a_line_too_long()
         {
             Problems.AssertNone(Documents().SelectMany(name => DocumentRules.ProblemsOfForm(name, Text(name), limitLines: name != Manual)));
         }
@@ -94,6 +95,19 @@ namespace BannerlordAccess.Tests.Repository
 
             Assert.Equal(3, problems.Count);
             Assert.StartsWith("docs/A.md, line 3: a table.", problems[0]);
+        }
+
+        /// <summary>
+        /// The rule for documents has no long dash (round 137): the manual held nine, and no
+        /// check looked for one. A hyphen and a range of numbers are no long dash.
+        /// </summary>
+        [Fact]
+        public void A_long_dash_is_found_with_its_line()
+        {
+            string text = "# A title\n\nOne thing — and another.\n\nA range of 2-3, and a well-known word.\n";
+
+            string problem = Assert.Single(DocumentRules.ProblemsOfForm("docs/A.md", text));
+            Assert.StartsWith("docs/A.md, line 3: a long dash.", problem);
         }
 
         [Fact]
