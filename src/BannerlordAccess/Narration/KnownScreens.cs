@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -13,23 +14,28 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
-        /// <summary>Registers every screen family with the default settings.</summary>
-        public static void RegisterAll(ScreenDescriptorRegistry registry) => RegisterAll(registry, new ModSettings());
+        /// <summary>
+        /// Registers every screen family with the default settings and no game behind them, as
+        /// the tests and the catalog's checks do: what a screen reads through the game's side
+        /// reads nothing.
+        /// </summary>
+        public static void RegisterAll(ScreenDescriptorRegistry registry) => RegisterAll(registry, new ModSettings(), new NoGamePopup());
 
         /// <summary>
         /// Registers every screen family, each from its own partial file. The settings
         /// file decides the few behaviors a player can switch (round 94: the board game's
-        /// move wording). In a scene, the order overlay reads the order panel through
-        /// <paramref name="describeOrderPanel"/>, which asks the game's scene for the mod's
-        /// behavior in it; without one it reads the panel's sets alone.
+        /// move wording). The trade screen's Period reads the item popup through
+        /// <paramref name="itemPopup"/> (round 137). In a scene, the order overlay reads the
+        /// order panel through <paramref name="describeOrderPanel"/>, which asks the game's
+        /// scene for the mod's behavior in it; without one it reads the panel's sets alone.
         /// </summary>
-        internal static void RegisterAll(ScreenDescriptorRegistry registry, ModSettings settings, System.Func<string?>? describeOrderPanel = null)
+        internal static void RegisterAll(ScreenDescriptorRegistry registry, ModSettings settings, IItemPopup itemPopup, System.Func<string?>? describeOrderPanel = null)
         {
             RegisterMenus(registry);
             RegisterCharacterCreation(registry);
             RegisterAppearance(registry);
             RegisterConversations(registry);
-            RegisterTrade(registry);
+            RegisterTrade(registry, itemPopup);
             RegisterSettlement(registry);
             RegisterJournal(registry);
             RegisterClan(registry);
@@ -40,6 +46,14 @@ namespace BannerlordAccess.Narration
             RegisterCampaign(registry);
             RegisterKingdom(registry);
             RegisterSmithy(registry);
+        }
+
+        /// <summary>The item popup where no game stands behind the screens: it reads nothing.</summary>
+        private sealed class NoGamePopup : IItemPopup
+        {
+            public string? Stats(object itemRow) => null;
+
+            public string? TradeRumors(object itemRow) => null;
         }
     }
 }

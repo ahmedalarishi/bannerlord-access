@@ -51,7 +51,6 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
         {
             ["src/BannerlordAccess/Narration/BoardGameNarration.cs uses Adapters"] = GameReads,
-            ["src/BannerlordAccess/Narration/KnownScreens.Trade.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Narration/SmithyResult.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Narration/SmithyScreen.Forge.cs uses Adapters"] = GameReads,
             ["src/BannerlordAccess/Narration/SmithyScreen.SmeltAndRefine.cs uses Adapters"] = GameReads,

@@ -406,7 +406,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>The inventory in trade, loot, and stash modes (filters, equipment sets, equipping, item stats) and the barter table.</summary>
-        private static void RegisterTrade(ScreenDescriptorRegistry registry)
+        private static void RegisterTrade(ScreenDescriptorRegistry registry, Abstractions.IItemPopup itemPopup)
         {
             // Barter (movie 'BarterScreen', scene and map conversations alike): the
             // deal table behind "I have a proposal that will benefit us both" — the
@@ -490,14 +490,14 @@ namespace BannerlordAccess.Narration
                             + "Enter completes the trade, Escape cancels it.";
                     },
                     CustomListSource = CreateTradeSource,
-                    // Period: the sighted hover popup — the game's own stat generator
-                    // (armor, damage, speed, reach, requirements) via the boxed
-                    // EquipmentElement, then the popup's trade rumors (round 86): the
-                    // better prices seen in other markets.
+                    // Period: the sighted hover popup, read through its seam (round 137):
+                    // the game's own stat generator (armor, damage, speed, reach,
+                    // requirements) via the boxed EquipmentElement, then the popup's trade
+                    // rumors (round 86): the better prices seen in other markets.
                     ItemInspect = (item, log) =>
                     {
-                        string? stats = Abstractions.Adapters.ItemStatsAdapter.ReadItemStats(item, log);
-                        string? rumors = Abstractions.Adapters.TradeRumorAdapter.DescribeRumors(item, log);
+                        string? stats = itemPopup.Stats(item);
+                        string? rumors = itemPopup.TradeRumors(item);
                         return Services.TradeWords.ItemPopup(stats, rumors);
                     },
                     // U: equip from your items, unequip from the equipped slots —

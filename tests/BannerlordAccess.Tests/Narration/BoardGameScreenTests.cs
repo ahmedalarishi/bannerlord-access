@@ -275,7 +275,7 @@ namespace BannerlordAccess.Tests.Narration
         public void WithTheRepeatSetting_TheScreenMutesNothing_AndRepeatsTheMove()
         {
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry, ModSettings.Parse("BoardGameRepeatsMoves=true\n"));
+            KnownScreens.RegisterAll(registry, ModSettings.Parse("BoardGameRepeatsMoves=true\n"), new FakeItemPopup());
             ScreenDescriptor screen = registry.Find(BoardGameScreen)!;
 
             Assert.Empty(screen.MutedMessageTextIds);
