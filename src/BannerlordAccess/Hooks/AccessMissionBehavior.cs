@@ -32,9 +32,6 @@ namespace BannerlordAccess.Hooks
     /// </summary>
     public sealed class AccessMissionBehavior : MissionBehavior, ISceneKeyActions
     {
-        private const float ArrivalCheckIntervalSeconds = 0.5f;
-        private const float HintWindowSeconds = 5f;
-
         private const float PickupReachMeters = 3f;
 
         // The SandBox chair's standing point (ChairUsePoint : AnimationPoint), matched by
@@ -48,11 +45,6 @@ namespace BannerlordAccess.Hooks
         private readonly NarrationCoordinator? _coordinator;
         private readonly KeyPressTiming _keyPressTiming;
         private readonly IClock _clock;
-
-        private MissionNavigator? _navigator;
-        private float _arrivalTimer;
-        private float _hintElapsed;
-        private bool _hintDone;
         private bool _itemEventsSubscribed;
 
         /// <summary>The failures of this scene, each written once: the next scene writes its own.</summary>
@@ -82,6 +74,9 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>The order bar: the order panel in words, the formations commanded, and F1 to F9 without orders.</summary>
         private readonly SceneOrders _orders;
+
+        /// <summary>The navigation: the navigator, the arrival, the hint of its keys and the horse's turn.</summary>
+        private readonly SceneNavigation _navigation;
         // The path beacon (round 108): one for the whole game, handed to each mission.
         private readonly PathBeacon? _beacon;
         private readonly Func<BeaconPoint?> _readBeaconCourse;
@@ -126,15 +121,15 @@ namespace BannerlordAccess.Hooks
             _once = new LogOnce(log);
             _attackTimingLog = new SceneAttackTiming(() => Mission, log, _once, logAttackTiming);
             _camera = new SceneCamera(() => Mission, screenReader, log, _once, firstPersonStart, startInFirstPerson);
-            Steering = new RiderSteering(log, clock);
             _narrationContextActive = () => _coordinator?.HasFocusedNavigation == true;
             _orders = new SceneOrders(() => Mission, screenReader, log, _coordinator, _narrationContextActive);
+            _navigation = new SceneNavigation(() => Mission, screenReader, log, clock, _coordinator, _camera, _narrationContextActive);
             _beacon = beacon;
             _readBeaconCourse = ReadBeaconCourse;
         }
 
         /// <summary>The path key's turn of a ridden horse in this scene; the combat patch holds it on every frame.</summary>
-        internal RiderSteering Steering { get; }
+        internal RiderSteering Steering => _navigation.Steering;
 
         /// <summary>Set as the scene ends: from then on this behavior hands nothing to the game's patches.</summary>
         private bool _removed;
@@ -149,7 +144,20 @@ namespace BannerlordAccess.Hooks
         public override void OnBehaviorInitialize()
         {
             base.OnBehaviorInitialize();
-            EnsureNavigator(lateInitialization: false);
+            Begin(lateInitialization: false);
+        }
+
+        /// <summary>
+        /// The scene begins, in OnBehaviorInitialize, or in the first frame where the game
+        /// skipped that: the navigator is made, and the game's item and order events are
+        /// subscribed, once.
+        /// </summary>
+        private MissionNavigator Begin(bool lateInitialization)
+        {
+            MissionNavigator navigator = _navigation.EnsureNavigator(lateInitialization);
+            SubscribeItemEvents();
+            _orders.SubscribeOrderEvents();
+            return navigator;
         }
 
         public override void OnMissionTick(float dt)
@@ -159,7 +167,7 @@ namespace BannerlordAccess.Hooks
             {
                 // OnBehaviorInitialize is skipped for behaviors added outside the
                 // expected phase; recover visibly rather than staying silent.
-                MissionNavigator navigator = _navigator ?? EnsureNavigator(lateInitialization: true);
+                MissionNavigator navigator = _navigation.Navigator ?? Begin(lateInitialization: true);
                 EnsureRing();
                 if (Agent.Main == null || !Agent.Main.IsActive())
                 {
@@ -172,11 +180,11 @@ namespace BannerlordAccess.Hooks
 
                 _camera.StartInFirstPersonIfAsked();
                 _attackTimingLog.ObserveAttacksNearby(Agent.Main);
-                AnnounceKeyHintOnce(dt, navigator);
+                _navigation.AnnounceKeyHintOnce(dt, navigator);
                 AnnouncePendingStance();
                 _camera.AnnouncePendingView();
                 AnnounceWeaponModeChange(Agent.Main);
-                AnnounceHorseTurn();
+                _navigation.AnnounceHorseTurn();
                 _orders.Tick();
                 if (!_narrationContextActive())
                 {
@@ -186,12 +194,7 @@ namespace BannerlordAccess.Hooks
                     AnnounceSeatedMovement(Agent.Main);
                 }
 
-                _arrivalTimer += dt;
-                if (_arrivalTimer >= ArrivalCheckIntervalSeconds)
-                {
-                    _arrivalTimer = 0f;
-                    navigator.Tick();
-                }
+                _navigation.CheckArrival(dt, navigator);
 
                 // The sweep before the beacon: on the frame a sweep begins, it has the
                 // stage already when the beacon asks whether it may sound.
@@ -225,7 +228,7 @@ namespace BannerlordAccess.Hooks
 
             // It leads to the tracked target and to nothing else (round 109).
             string? target = navigator.TrackedId;
-            NavPlayerState? pose = target == null ? null : ReadPlayerState();
+            NavPlayerState? pose = target == null ? null : SceneNavigation.ReadPlayerState();
             if (pose == null || _narrationContextActive() || Mission?.Mode == MissionMode.Conversation)
             {
                 beacon.Silence();
@@ -271,7 +274,7 @@ namespace BannerlordAccess.Hooks
         /// </summary>
         private SweepScene? ReadSweepScene(string? category)
         {
-            MissionNavigator? navigator = _navigator;
+            MissionNavigator? navigator = _navigation.Navigator;
             if (navigator == null || !navigator.TryReadSurroundings(category, out NavSurroundings around))
             {
                 return null;
@@ -295,7 +298,7 @@ namespace BannerlordAccess.Hooks
         /// <summary>One thing of a sweep as it stands at the moment its sound is due, or null when it has left.</summary>
         private SweepSighting? ReadSweepThing(string id)
         {
-            MissionNavigator? navigator = _navigator;
+            MissionNavigator? navigator = _navigation.Navigator;
             if (navigator == null || !navigator.TryReadThing(id, out NavPlayerState player, out NavTarget thing))
             {
                 return null;
@@ -320,7 +323,7 @@ namespace BannerlordAccess.Hooks
             long started = System.Diagnostics.Stopwatch.GetTimestamp();
             try
             {
-                MissionNavigator? navigator = _navigator;
+                MissionNavigator? navigator = _navigation.Navigator;
                 if (navigator == null || !navigator.TryReadCourse(out NavCourse course) || course.Arrived)
                 {
                     return null;
@@ -406,67 +409,6 @@ namespace BannerlordAccess.Hooks
                 // Some focusables may reject a default entity argument.
                 _once.Error("Focus narration failed (further failures suppressed).", exception);
             }
-        }
-
-        /// <summary>
-        /// Half the width of the body that walks, the horse's for a rider, as the game
-        /// passes it when it asks for a person's path (StandingPoint, UsableMachine; v1.5.7).
-        /// </summary>
-        private static float WalkingBodyRadius()
-        {
-            Agent? player = Agent.Main;
-            return (player?.MountAgent ?? player)?.Monster.BodyCapsuleRadius ?? 0f;
-        }
-
-        private MissionNavigator EnsureNavigator(bool lateInitialization)
-        {
-            if (_navigator != null)
-            {
-                return _navigator;
-            }
-
-            var paths = new ScenePathSource(() => Mission?.Scene);
-            _navigator = new MissionNavigator(
-                _screenReader,
-                ReadPlayerState,
-                new IMissionNavTargetSource[]
-                {
-                    new TrainingFieldNavTargetSource(_log),
-                    new PassageNavTargetSource(_log),
-                    new ChairNavTargetSource(_log),
-                    new ItemNavTargetSource(_log),
-                    new CharacterNavTargetSource(_log),
-                    new MountNavTargetSource(),
-                    new QuestMarkerNavTargetSource(
-                        () => _coordinator?.TryGetCompanionViewModel(
-                            BannerlordAccess.Narration.KnownScreens.NameMarkerCompanion),
-                        _log),
-                },
-                _log,
-                _camera.ApplyFacing,
-                paths,
-                steerMount: Steering.Begin,
-                measureWay: new PathWidthNote(paths, WalkingBodyRadius, _log).Write);
-            if (Mission != null && !_itemEventsSubscribed)
-            {
-                _itemEventsSubscribed = true;
-                Mission.OnItemPickUp += HandleItemPickUp;
-                Mission.OnItemDrop += HandleItemDrop;
-            }
-
-            _orders.SubscribeOrderEvents();
-
-            if (lateInitialization)
-            {
-                _log.Warn("Mission navigator initialized late: OnBehaviorInitialize was skipped "
-                    + "(behavior added outside the init phase).");
-            }
-            else
-            {
-                _log.Info("Mission navigator ready.");
-            }
-
-            return _navigator;
         }
 
         public override void OnAgentRemoved(
@@ -695,6 +637,17 @@ namespace BannerlordAccess.Hooks
             }
         }
 
+        /// <summary>Once, as the scene's navigator is made: the game's item events, which this scene then answers.</summary>
+        private void SubscribeItemEvents()
+        {
+            if (Mission != null && !_itemEventsSubscribed)
+            {
+                _itemEventsSubscribed = true;
+                Mission.OnItemPickUp += HandleItemPickUp;
+                Mission.OnItemDrop += HandleItemDrop;
+            }
+        }
+
         private void HandleItemPickUp(Agent agent, SpawnedItemEntity item)
         {
             AnnounceItemEvent(agent, item, "Picked up");
@@ -730,59 +683,59 @@ namespace BannerlordAccess.Hooks
 
         void ISceneKeyActions.NextTarget()
         {
-            _navigator?.CycleNext();
+            _navigation.Navigator?.CycleNext();
         }
 
         void ISceneKeyActions.PreviousTarget()
         {
-            _navigator?.CyclePrevious();
+            _navigation.Navigator?.CyclePrevious();
         }
 
         void ISceneKeyActions.NextCategory()
         {
-            _navigator?.CycleCategoryNext();
+            _navigation.Navigator?.CycleCategoryNext();
         }
 
         void ISceneKeyActions.PreviousCategory()
         {
-            _navigator?.CycleCategoryPrevious();
+            _navigation.Navigator?.CycleCategoryPrevious();
         }
 
         void ISceneKeyActions.TurnToPath()
         {
-            _navigator?.TurnToPath();
+            _navigation.Navigator?.TurnToPath();
         }
 
         void ISceneKeyActions.ToggleBeacon()
         {
-            _beacon?.Toggle(tracking: _navigator?.TrackedId != null);
+            _beacon?.Toggle(tracking: _navigation.Navigator?.TrackedId != null);
         }
 
         void ISceneKeyActions.TurnToTarget()
         {
-            _navigator?.TurnToTarget();
+            _navigation.Navigator?.TurnToTarget();
         }
 
         void ISceneKeyActions.RepeatTarget()
         {
-            _navigator?.AnnounceCurrent();
+            _navigation.Navigator?.AnnounceCurrent();
         }
 
         void ISceneKeyActions.ToggleTracking()
         {
-            _navigator?.ToggleTracking(beaconOn: _beacon?.IsOn == true);
+            _navigation.Navigator?.ToggleTracking(beaconOn: _beacon?.IsOn == true);
         }
 
         void ISceneKeyActions.SelectTracked()
         {
-            _navigator?.SelectTracked();
+            _navigation.Navigator?.SelectTracked();
         }
 
         void ISceneKeyActions.BracketListUsed()
         {
-            if (_navigator != null)
+            if (_navigation.Navigator != null)
             {
-                NoteBracketListUsed(_navigator);
+                NoteBracketListUsed(_navigation.Navigator);
             }
         }
 
@@ -1115,36 +1068,6 @@ namespace BannerlordAccess.Hooks
             }
         }
 
-        private void AnnounceKeyHintOnce(float dt, MissionNavigator navigator)
-        {
-            if (_hintDone)
-            {
-                return;
-            }
-
-            // Scene objects can finish initializing slightly after the player spawns;
-            // probe for a short window, then stay silent in missions without targets.
-            _hintElapsed += dt;
-            if (_hintElapsed > HintWindowSeconds)
-            {
-                _hintDone = true;
-                _log.Debug("Nav probe: no targets found within the hint window "
-                    + $"(context gate {(_narrationContextActive() ? "closed" : "open")}).");
-                return;
-            }
-
-            if (navigator.HasTargets)
-            {
-                _hintDone = true;
-                _screenReader.Announce(
-                    "Navigation available. Brackets cycle targets. Shift brackets, categories. "
-                    + "M snaps you onto the walking path. Comma faces the target directly. "
-                    + "Period repeats the directions. Slash plays what is around you, Shift Slash only enemies. Arrows turn the view. "
-                    + "P picks up. B wields next weapon. Q reads equipment.",
-                    AnnouncementPriority.High);
-            }
-        }
-
         /// <summary>
         /// The focus line (round 92): the game's own prompt for the focusable, name first,
         /// with the mod's seat and door names where they say more (SceneObjectIdentity),
@@ -1335,7 +1258,7 @@ namespace BannerlordAccess.Hooks
                 return;
             }
 
-            _ring = new NearbyInteractableRing(GatherNearbyInteractables, ReadPlayerState);
+            _ring = new NearbyInteractableRing(GatherNearbyInteractables, SceneNavigation.ReadPlayerState);
         }
 
         private IReadOnlyList<NearbyInteractable> GatherNearbyInteractables()
@@ -1392,7 +1315,7 @@ namespace BannerlordAccess.Hooks
             // read when that list spoke last.
             bool fromBrackets = !_ring.HasChoice && _ring.TargetClaims;
             NearbyInteractable? choice = _ring.TakeForInteractKey(
-                seated, fromBrackets ? _navigator?.SelectedTarget : null, out string? explanation);
+                seated, fromBrackets ? _navigation.Navigator?.SelectedTarget : null, out string? explanation);
             if (explanation != null)
             {
                 _interactExplanation = explanation;
@@ -1500,7 +1423,7 @@ namespace BannerlordAccess.Hooks
             string? bestName = null;
             bool seatNear = false;
             bool seatTaken = false;
-            NavTarget? selected = _navigator?.SelectedTarget;
+            NavTarget? selected = _navigation.Navigator?.SelectedTarget;
             foreach (GameEntity entity in entities)
             {
                 UsableMachine? machine = entity.GetFirstScriptOfType<UsableMachine>();
@@ -1586,62 +1509,6 @@ namespace BannerlordAccess.Hooks
             _recentFocusBAt = _recentFocusAAt;
             _recentFocusA = focusable;
             _recentFocusAAt = _clock.UtcNow;
-        }
-
-        private static NavPlayerState? ReadPlayerState()
-        {
-            Agent? agent = Agent.Main;
-            if (agent == null || !agent.IsActive())
-            {
-                return null;
-            }
-
-            Vec3 position = agent.Position;
-            Vec3 look = agent.LookDirection;
-            Vec3 eye = agent.GetEyeGlobalPosition();
-            // LookDirection is unit-length; its z is the sine of the aim pitch.
-            float clampedZ = SceneCamera.MathClamp(look.z, -1f, 1f);
-            float aimPitch = (float)Math.Asin(clampedZ);
-
-            // Where the movement goes (round 108): on a horse, where the horse heads. The
-            // view does not have to follow a horse; on foot the look is the heading.
-            float headingX = float.NaN;
-            float headingY = float.NaN;
-            Agent? mount = agent.MountAgent;
-            if (mount != null)
-            {
-                Vec2 heading = mount.GetMovementDirection();
-                headingX = heading.x;
-                headingY = heading.y;
-            }
-
-            return new NavPlayerState(position.x, position.y, position.z, look.x, look.y, eye.z, aimPitch, headingX, headingY);
-        }
-
-        /// <summary>What the path key's turn of the ridden horse has to say when it ends ("Horse on course."): round 107.</summary>
-        private void AnnounceHorseTurn()
-        {
-            // The horse faces where the path leads: the view is put there too (round 108).
-            // In first person the game carries the view along with a turning horse, so the
-            // view the path key had put on the path has left it by now.
-            if (Steering.TakeViewDirection(out float towardX, out float towardY))
-            {
-                Agent? rider = Agent.Main;
-                if (rider != null)
-                {
-                    Vec3 look = rider.LookDirection;
-                    double off = NavBearingComposer.SignedAngleDegrees(look.x, look.y, towardX, towardY);
-                    _log.Debug($"After the horse's turn the view was {off:F0} degrees off the path; it is put on it.");
-                }
-
-                _camera.ApplyFacing(towardX, towardY, 0f);
-            }
-
-            string? say = Steering.TakeSpeech();
-            if (say != null)
-            {
-                _screenReader.Announce(say, AnnouncementPriority.Normal);
-            }
         }
     }
 }
