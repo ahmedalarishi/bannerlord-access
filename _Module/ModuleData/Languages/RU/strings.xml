@@ -49,5 +49,7 @@
     <string id="BannerlordAccess.Share.Locked" text="Заблокировано. Эта доля сохраняет значение, пока меняются остальные." />
     <string id="BannerlordAccess.Share.Unlocked" text="Разблокировано." />
     <string id="BannerlordAccess.Troop.Locked" text="заблокировано, нельзя изменить" />
+    <string id="BannerlordAccess.Label.Selected" text="Выбрано: {SELECTION}" />
+    <string id="BannerlordAccess.Label.YouHave" text="у вас {COUNT}" />
   </strings>
 </base>
