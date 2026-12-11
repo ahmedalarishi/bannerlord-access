@@ -1,3 +1,5 @@
+using System;
+
 namespace BannerlordAccess.Services
 {
     /// <summary>
@@ -23,5 +25,26 @@ namespace BannerlordAccess.Services
         public const string ThirdPerson = "Third person view.";
 
         public static string Describe(bool firstPerson) => firstPerson ? FirstPerson : ThirdPerson;
+
+        /// <summary>Ctrl plus an arrow: the view put level again.</summary>
+        public const string Leveled = "View leveled.";
+
+        /// <summary>
+        /// The view's tilt after Up or Down, in whole degrees: "Up 10 degrees.", "Down 1
+        /// degree.", and "Level." where it rounds to none. The number is how a player aims a
+        /// shot at a distance. Round 135 moved it here from the scene's code, as it was.
+        /// </summary>
+        /// <param name="elevationRadians">The camera's elevation, as the game holds it: above zero looks up.</param>
+        public static string Pitch(float elevationRadians)
+        {
+            int degrees = (int)Math.Round(Math.Abs(elevationRadians) * 180.0 / Math.PI);
+            if (degrees == 0)
+            {
+                return "Level.";
+            }
+
+            string unit = degrees == 1 ? "degree" : "degrees";
+            return elevationRadians > 0f ? $"Up {degrees} {unit}." : $"Down {degrees} {unit}.";
+        }
     }
 }

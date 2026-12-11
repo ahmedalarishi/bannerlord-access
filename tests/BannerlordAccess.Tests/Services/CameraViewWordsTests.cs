@@ -23,5 +23,24 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal("Third person view.", CameraViewWords.Describe(firstPerson: false));
         }
+
+        [Fact]
+        public void LevelingTheViewIsSaid()
+        {
+            Assert.Equal("View leveled.", CameraViewWords.Leveled);
+        }
+
+        [Theory]
+        [InlineData(0f, "Level.")]
+        [InlineData(0.004f, "Level.")]
+        [InlineData(-0.004f, "Level.")]
+        [InlineData(0.0174533f, "Up 1 degree.")]
+        [InlineData(-0.0174533f, "Down 1 degree.")]
+        [InlineData(0.1745329f, "Up 10 degrees.")]
+        [InlineData(-0.7853982f, "Down 45 degrees.")]
+        public void ThePitchIsSaidInWholeDegrees_UpOrDown(float radians, string expected)
+        {
+            Assert.Equal(expected, CameraViewWords.Pitch(radians));
+        }
     }
 }

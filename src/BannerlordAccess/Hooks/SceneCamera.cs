@@ -128,7 +128,7 @@ namespace BannerlordAccess.Hooks
                 if (announcePitch)
                 {
                     _screenReader.Announce(
-                        DescribePitch(missionScreen.CameraElevation), AnnouncementPriority.Interrupt);
+                        CameraViewWords.Pitch(missionScreen.CameraElevation), AnnouncementPriority.Interrupt);
                 }
             }
             catch (Exception exception)
@@ -147,7 +147,7 @@ namespace BannerlordAccess.Hooks
                 }
 
                 SetElevation(missionScreen, 0f);
-                _screenReader.Announce("View leveled.", AnnouncementPriority.Interrupt);
+                _screenReader.Announce(CameraViewWords.Leveled, AnnouncementPriority.Interrupt);
             }
             catch (Exception exception)
             {
@@ -187,18 +187,6 @@ namespace BannerlordAccess.Hooks
             }
 
             ElevationSetter.Invoke(missionScreen, new object[] { value });
-        }
-
-        private static string DescribePitch(float elevationRadians)
-        {
-            int degrees = (int)Math.Round(Math.Abs(elevationRadians) * 180.0 / Math.PI);
-            if (degrees == 0)
-            {
-                return "Level.";
-            }
-
-            string unit = degrees == 1 ? "degree" : "degrees";
-            return elevationRadians > 0f ? $"Up {degrees} {unit}." : $"Down {degrees} {unit}.";
         }
 
         internal static float MathClamp(float value, float min, float max)

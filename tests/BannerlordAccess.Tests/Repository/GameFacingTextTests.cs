@@ -25,10 +25,10 @@ namespace BannerlordAccess.Tests.Repository
         /// builder, and 37 when the frame and the start's spoken lines moved from the start
         /// into the root; 36 since round 134, when "Commanding:" moved into the order panel's
         /// words; 27 in round 135, when the scene's words for the player's own body moved into
-        /// a builder, and 22 when those of what the player can interact with followed. When a
-        /// sentence moves out, lower it here.
+        /// a builder, 22 when those of what the player can interact with followed, and 21 with
+        /// the camera's. When a sentence moves out, lower it here.
         /// </summary>
-        private const int SentencesLeft = 22;
+        private const int SentencesLeft = 21;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
