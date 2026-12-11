@@ -99,6 +99,25 @@ namespace BannerlordAccess.Tests.Narration
                 BoardGameNarration.AnnounceLead(_viewModel, Log, adapter, repeatSpokenMoves: true));
         }
 
+        /// <summary>
+        /// A pawn placed with Space is not told again by the turn line, as a move is not. The
+        /// square stands off the diagonal, so that its column and its row cannot stand for each other.
+        /// </summary>
+        [Fact]
+        public void TheTurnLineLeavesOutThePlacementSpaceAnnounced()
+        {
+            _board.InPreMovementStage = true;
+            var offBoard = new FakePawn("unplaced");
+            _board.PlayerOneUnits.Add(offBoard);
+            _board.Moves[offBoard] = new List<IFakeTile> { _board.TileAt(2, 0) };
+            var adapter = new BoardGameAdapter(Log, () => new FakeBoardLogic(_board));
+            GridSource grid = BoardGameNarration.CreateGrid(_viewModel, Log, adapter);
+            Assert.Null(BoardGameNarration.AnnounceLead(_viewModel, Log, adapter, repeatSpokenMoves: false));
+
+            Assert.Equal("Placed a pawn at C1.", grid.ActivateCell(2, 0));
+            Assert.Null(BoardGameNarration.AnnounceLead(_viewModel, Log, adapter, repeatSpokenMoves: false));
+        }
+
         [Fact]
         public void CellsReadTheLiveBoard()
         {
@@ -142,6 +161,18 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("A1, your pawn, 1 move, selected", grid.CellText(0, 0));
             Assert.Equal("Selection cleared.", grid.ActivateCell(0, 0));
             Assert.Equal("A1, your pawn, 1 move", grid.CellText(0, 0));
+        }
+
+        /// <summary>After a move the pawn is no longer selected: its new square reads as any pawn of yours.</summary>
+        [Fact]
+        public void AMoveLetsGoOfTheSelection()
+        {
+            MyPawnAtA1WithAMoveToA2();
+            GridSource grid = Grid();
+            grid.ActivateCell(0, 0);
+            grid.ActivateCell(0, 1);
+
+            Assert.Equal("A2, your pawn, 1 move", grid.CellText(0, 1));
         }
 
         [Fact]
@@ -192,6 +223,38 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Removed the pawn at C3.", grid.ActivateCell(2, 2));
             Assert.True(theirs.Captured);
             Assert.Equal(1, board.EndedTurns);
+        }
+
+        /// <summary>In Konane's opening only a removable pawn comes off: Space on another pawn asks for one and takes nothing.</summary>
+        [Fact]
+        public void KonanesOpening_APawnThatIsNotRemovableStays()
+        {
+            var board = new FakeKonaneBoard(3, 3) { InPreMovementStage = true };
+            FakePawn theirs = board.Place(new FakePawn("theirs"), mine: false, 2, 2);
+            FakePawn mine = board.Place(new FakePawn("mine"), mine: true, 0, 0);
+            board.RemovablePawns.Add(theirs);
+            GridSource grid = Grid(board);
+
+            Assert.Equal("Choose one of the removable pawns.", grid.ActivateCell(0, 0));
+            Assert.False(mine.Captured);
+            Assert.Equal(0, board.EndedTurns);
+        }
+
+        /// <summary>
+        /// Outside the placing stage Konane's list of removable pawns is not asked, whatever it
+        /// still holds: Space on your pawn selects it, as in any game.
+        /// </summary>
+        [Fact]
+        public void AfterKonanesOpening_SpaceSelectsAsInAnyGame()
+        {
+            var board = new FakeKonaneBoard(3, 3);
+            FakePawn mine = board.Place(new FakePawn("mine"), mine: true, 0, 0);
+            board.Moves[mine] = new List<IFakeTile> { board.TileAt(0, 1) };
+            board.RemovablePawns.Add(mine);
+            GridSource grid = Grid(board);
+
+            Assert.Equal("Selected A1, 1 move: A2.", grid.ActivateCell(0, 0));
+            Assert.False(mine.Captured);
         }
 
         [Fact]
