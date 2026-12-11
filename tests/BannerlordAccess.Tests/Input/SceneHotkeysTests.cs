@@ -89,15 +89,35 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(expected, Done);
         }
 
-        [Fact]
-        public void AKeyActsOnceAsItGoesDown_NotWhileItIsHeld()
+        [Theory]
+        [InlineData(Key.CloseBraces, "NextTarget, BracketListUsed")]
+        [InlineData(Key.OpenBraces, "PreviousTarget, BracketListUsed")]
+        [InlineData(Key.M, "TurnToPath, BracketListUsed")]
+        [InlineData(Key.Comma, "TurnToTarget, BracketListUsed")]
+        [InlineData(Key.Period, "RepeatTarget, BracketListUsed")]
+        [InlineData(Key.EqualsSign, "ToggleTracking, BracketListUsed")]
+        [InlineData(Key.Slash, "Sweep everything")]
+        [InlineData(Key.P, "PickUp")]
+        [InlineData(Key.Q, "ReadEquipment")]
+        [InlineData(Key.B, "WieldNextWeapon")]
+        [InlineData(Key.Apostrophe, "NextInteractable")]
+        [InlineData(Key.SemiColon, "PreviousInteractable")]
+        [InlineData(Key.F, "InteractKey")]
+        [InlineData(Key.X, "WeaponModeKey")]
+        [InlineData(Key.U, "WeaponModeKey")]
+        [InlineData(Key.G, "DropKey")]
+        [InlineData(Key.Z, "StanceKey")]
+        [InlineData(Key.CapsLock, "StanceKey")]
+        [InlineData(Key.R, "ViewKey")]
+        [InlineData(Key.F1, "OrderKey")]
+        public void AKeyActsOnceAsItGoesDown_NotWhileItIsHeld(Key key, string expected)
         {
-            Tick(Key.Period);
-            _input.Hold(Key.Period);
+            Tick(key);
+            _input.Hold(key);
             TickHeld(Frame);
             TickHeld(Frame);
 
-            Assert.Equal("RepeatTarget, BracketListUsed", Done);
+            Assert.Equal(expected, Done);
         }
 
         // ---- the game's keys, given a voice ----
@@ -143,6 +163,17 @@ namespace BannerlordAccess.Tests.Input
             _input.Press(key);
 
             Assert.Equal(expected, SceneHotkeys.InteractKeyPressed(_input));
+        }
+
+        [Fact]
+        public void TheFocusPatch_HearsFOnlyInTheFrameItWentDown()
+        {
+            _input.Press(Key.F);
+            Assert.True(SceneHotkeys.InteractKeyPressed(_input));
+
+            _input.Hold(Key.F);
+            _input.Press();
+            Assert.False(SceneHotkeys.InteractKeyPressed(_input));
         }
 
         [Fact]
@@ -208,6 +239,19 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
+        public void AnArrowHeldWithShift_KeepsTurningAtTheFineRate()
+        {
+            // A third of the step and of the rate: 5 degrees, then 20 degrees a second.
+            _input.Hold(Key.LeftShift, Key.Right);
+            for (int frame = 0; frame < 6; frame++)
+            {
+                TickHeld(0.1f);
+            }
+
+            Assert.Equal("Look(-0.0873, 0.0000, False), Look(-0.0175, 0.0000, False), Look(-0.0349, 0.0000, False)", Done);
+        }
+
+        [Fact]
         public void AnArrowLetGo_AfterATurnHeld_SaysNothing()
         {
             _input.Hold(Key.Left);
@@ -236,6 +280,22 @@ namespace BannerlordAccess.Tests.Input
             TickHeld(0.1f);
 
             Assert.Equal("Look(0.0000, 0.0873, True), Look(0.0000, 0.0175, False), Look(0.0000, 0.0000, True)", Done);
+        }
+
+        [Fact]
+        public void UpHeldWithShift_TiltsAtTheFineRate()
+        {
+            // One degree, then five degrees a second.
+            _input.Hold(Key.LeftShift, Key.Up);
+            for (int frame = 0; frame < 5; frame++)
+            {
+                TickHeld(0.1f);
+            }
+
+            _input.ReleaseAll();
+            TickHeld(0.1f);
+
+            Assert.Equal("Look(0.0000, 0.0175, True), Look(0.0000, 0.0044, False), Look(0.0000, 0.0000, True)", Done);
         }
 
         [Fact]
@@ -313,6 +373,19 @@ namespace BannerlordAccess.Tests.Input
         public void TwoKeysWhileDown_AreAnsweredOnce()
         {
             _input.Press(Key.P, Key.F);
+            _keys.TickWhileDown();
+
+            Assert.Equal("SayYouAreDown", Done);
+        }
+
+        [Fact]
+        public void AKeyWhileDown_IsAnsweredAsItGoesDown_NotWhileItIsHeld()
+        {
+            _input.Press(Key.P);
+            _keys.TickWhileDown();
+            _input.Hold(Key.P);
+            _input.Press();
+            _keys.TickWhileDown();
             _keys.TickWhileDown();
 
             Assert.Equal("SayYouAreDown", Done);
