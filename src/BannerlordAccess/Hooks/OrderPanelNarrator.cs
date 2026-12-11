@@ -34,8 +34,12 @@ namespace BannerlordAccess.Hooks
     ///  - The back key inside a set was silent. Now it reads the sets again.
     ///  - An executed order is said in the game's own words, which name the formations
     ///    ("Infantry, Archers: Charge"). The game writes that very line into its
-    ///    message log, where the mod would speak it a second time; said here first and
-    ///    letter for letter the same, the repeat falls away by itself.
+    ///    message log as well. For most orders it is said here first, letter for letter
+    ///    the same, and the repeat falls away by itself. Not for Move, Charge and Engage:
+    ///    for those the game's troop controller writes its line inside the order, before
+    ///    the event this class listens to (MissionOrderTroopControllerVM, v1.5.7), so the
+    ///    game's line is spoken first and this one interrupts it a few milliseconds
+    ///    later (round 134, the owner's log). Whether that is heard twice is a field test.
     ///  - Ctrl plus O reads the cards and sets at any time, without opening the panel.
     /// </summary>
     internal sealed class OrderPanelNarrator
