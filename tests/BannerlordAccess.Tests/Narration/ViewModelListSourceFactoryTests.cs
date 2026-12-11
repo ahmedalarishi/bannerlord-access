@@ -156,6 +156,27 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void TextAt_ARowThatCannotBeRead_IsSaidUnnamed_AndTheFaultIsLogged()
+        {
+            // A value of the row that cannot be put into words: the guard logs the fault,
+            // and the row is named as one without a name, never said empty (round 137).
+            var vm = new RowsWithAFaultyValue();
+            vm.Rows.Add(new RowWithAFaultyValue());
+            var descriptor = new ScreenDescriptor("Rows")
+            {
+                ListPropertyName = "Rows",
+                ItemTextProperty = "Name",
+                ItemTextExtraParts = new[] { (string.Empty, "Value", false) },
+            };
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
+
+            Assert.Equal("Unnamed", source.TextAt(0));
+            Assert.Contains(_log.Entries, e => e.Level == BannerlordAccess.Abstractions.LogLevel.Error
+                && e.Message.Contains("Live text read failed"));
+        }
+
+        [Fact]
         public void SecondaryTextProperty_ComposesTitleColonValue()
         {
             var descriptor = new ScreenDescriptor("Review")
@@ -336,6 +357,24 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.False(source.IsDisabledAt(0));
             Assert.Contains(_log.Entries, e => e.Level == BannerlordAccess.Abstractions.LogLevel.Warning);
+        }
+
+        private sealed class RowsWithAFaultyValue
+        {
+            public System.Collections.Generic.List<RowWithAFaultyValue> Rows { get; } =
+                new System.Collections.Generic.List<RowWithAFaultyValue>();
+        }
+
+        private sealed class RowWithAFaultyValue
+        {
+            public string Name => "Grain";
+
+            public object Value => new ValueThatCannotBeSaid();
+        }
+
+        private sealed class ValueThatCannotBeSaid
+        {
+            public override string ToString() => throw new System.InvalidOperationException("A value planted by the test.");
         }
     }
 }
