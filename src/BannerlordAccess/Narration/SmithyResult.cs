@@ -61,14 +61,28 @@ namespace BannerlordAccess.Narration
         {
             object? window = Window;
             List<PanelRow> rows = List(window, "SecondaryUsageSelector.ItemList").ConvertAll(UsageRow);
+            AddNumbers(rows, window);
+            int behindTheNumbers = rows.Count;
+            AddVerdictAndName(rows, window);
+            StartSection(rows, behindTheNumbers);
+            rows.Add(DoneRow(window));
+            return rows;
+        }
+
+        /// <summary>The words of the small pictures in one row, then each of the finished weapon's numbers in a row of its own.</summary>
+        private void AddNumbers(List<PanelRow> rows, object? window)
+        {
             AddLine(rows, "flags", () => Listed(HintTexts(window, "WeaponFlagIconsList")));
             foreach (object property in List(window, "DesignResultPropertyList"))
             {
                 string label = LabelValue.Join(Text(property, "PropertyLbl"), null);
                 rows.Add(Line("number:" + label, () => $"{label}: {NumberText(property)}"));
             }
+        }
 
-            int behindTheNumbers = rows.Count;
+        /// <summary>Behind the numbers: with an order, the client's verdict, their remark and the price; then the name, which only a weapon of the player's own can change.</summary>
+        private void AddVerdictAndName(List<PanelRow> rows, object? window)
+        {
             string NameText() => $"Name: {Text(window, "ItemName")}";
             if (HasOrder)
             {
@@ -81,17 +95,16 @@ namespace BannerlordAccess.Narration
             {
                 rows.Add(new PanelRow(NameText, activate: AskName, identity: "name"));
             }
-
-            StartSection(rows, behindTheNumbers);
-            rows.Add(new PanelRow(
-                () => Text(window, "DoneLbl"),
-                activate: () => Run(window, "ExecuteFinalizeCrafting"),
-                disabled: () => !Is(window, "CanConfirm"),
-                disabledReason: () => Text(window, "ConfirmDisabledReasonHint.HintText"),
-                marks: RowMarks.MainAction,
-                identity: "done"));
-            return rows;
         }
+
+        /// <summary>Done, the row that Enter presses: it finishes the weapon, and says the game's reason while it cannot.</summary>
+        private PanelRow DoneRow(object? window) => new PanelRow(
+            () => Text(window, "DoneLbl"),
+            activate: () => Run(window, "ExecuteFinalizeCrafting"),
+            disabled: () => !Is(window, "CanConfirm"),
+            disabledReason: () => Text(window, "ConfirmDisabledReasonHint.HintText"),
+            marks: RowMarks.MainAction,
+            identity: "done");
 
         private static void AddLine(List<PanelRow> rows, string identity, Func<string> text)
         {

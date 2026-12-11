@@ -93,19 +93,7 @@ namespace BannerlordAccess.Narration
         private List<PanelRow> BuildRows()
         {
             int tab = ShownTab;
-            var rows = new List<PanelRow>
-            {
-                // What the new tab says comes once the game has switched (TabChangeProperty).
-                new PanelRow(
-                    TabText,
-                    adjust: direction =>
-                    {
-                        SwitchTab(direction);
-                        return null;
-                    },
-                    refusal: () => NoActionHere,
-                    identity: "tab"),
-            };
+            var rows = new List<PanelRow> { TabRow() };
             switch (tab)
             {
                 case SmeltTab:
@@ -120,18 +108,32 @@ namespace BannerlordAccess.Narration
             }
 
             AddSmithAndMaterials(rows);
-            rows.Add(new PanelRow(
-                () => LabelValue.Join(
-                    MainLabel,
-                    tab == SmeltTab ? WeaponWithCount(ChosenWeaponRow) : tab == RefineTab ? RecipeText(ChosenRecipeRow) : null),
-                activateForResult: () => tab == SmeltTab ? Smelt() : tab == RefineTab ? Refine() : Forge(),
-                disabled: () => !Is(_smithy, "IsMainActionEnabled"),
-                disabledReason: MainReason,
-                marks: RowMarks.MainAction,
-                identity: "main:" + Tabs[tab].Sound,
-                sound: $"event:/ui/crafting/{Tabs[tab].Sound}_success"));
+            rows.Add(MainRow(tab));
             return rows;
         }
+
+        /// <summary>The tab row. What the new tab says comes once the game has switched (TabChangeProperty).</summary>
+        private PanelRow TabRow() => new PanelRow(
+            TabText,
+            adjust: direction =>
+            {
+                SwitchTab(direction);
+                return null;
+            },
+            refusal: () => NoActionHere,
+            identity: "tab");
+
+        /// <summary>The tab's main button, with what it acts on: the one row that forges, smelts or refines.</summary>
+        private PanelRow MainRow(int tab) => new PanelRow(
+            () => LabelValue.Join(
+                MainLabel,
+                tab == SmeltTab ? WeaponWithCount(ChosenWeaponRow) : tab == RefineTab ? RecipeText(ChosenRecipeRow) : null),
+            activateForResult: () => tab == SmeltTab ? Smelt() : tab == RefineTab ? Refine() : Forge(),
+            disabled: () => !Is(_smithy, "IsMainActionEnabled"),
+            disabledReason: MainReason,
+            marks: RowMarks.MainAction,
+            identity: "main:" + Tabs[tab].Sound,
+            sound: $"event:/ui/crafting/{Tabs[tab].Sound}_success");
 
         private void AddSmithAndMaterials(List<PanelRow> rows)
         {
