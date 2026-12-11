@@ -16,9 +16,10 @@ namespace BannerlordAccess.Narration
     /// away at once when its last one moves, and the cursor then stays in the gap it
     /// left, as in the smithy, instead of standing on the row that moved up into it.
     /// One small function a section since round 137 (step 8 of docs/PLAN-2026-12.md), each
-    /// moved whole out of the one method that built the list before.
+    /// moved whole out of the one method that built the list before; it reads the game
+    /// through the short names of <see cref="ScreenRows"/>, as the smithy does.
     /// </summary>
-    internal sealed class TradeList
+    internal sealed class TradeList : ScreenRows
     {
         // The game's filter state is READABLE (ActiveFilterIndex) and filtering
         // marks items with IsFiltered rather than removing them from the lists
@@ -53,12 +54,11 @@ namespace BannerlordAccess.Narration
         };
 
         private readonly object _viewModel;
-        private readonly LogService _log;
 
         internal TradeList(object viewModel, LogService log)
+            : base(log)
         {
             _viewModel = viewModel;
-            _log = log;
         }
 
         /// <summary>The rows, made anew from the screen at each read: the three control rows, their goods, your items, what is equipped.</summary>
@@ -79,8 +79,7 @@ namespace BannerlordAccess.Narration
                 {
                     int target = ((FilterIndex() + direction) % Filters.Length + Filters.Length)
                         % Filters.Length;
-                    ReflectionAccess.InvokeParameterlessMethod(
-                        _viewModel, Filters[target].Method, _log);
+                    Run(_viewModel, Filters[target].Method);
                     return $"Filter: {Filters[FilterIndex()].Label}";
                 },
                 identity: "filter");
@@ -103,7 +102,7 @@ namespace BannerlordAccess.Narration
                         2 => "ExecuteSelectStealthOutfit",
                         _ => "ExecuteSelectBattleOutfit",
                     };
-                    ReflectionAccess.InvokeParameterlessMethod(_viewModel, method, _log);
+                    Run(_viewModel, method);
                     return $"Equipment set: {EquipmentSetName()}";
                 },
                 identity: "set");
@@ -121,17 +120,13 @@ namespace BannerlordAccess.Narration
                 text: () => $"Equipping: {Text(_viewModel, "CurrentCharacterName")}",
                 adjust: direction =>
                 {
-                    if (ReflectionAccess.ReadList(_viewModel, "CharacterList.ItemList", _log).Count <= 1)
+                    if (List(_viewModel, "CharacterList.ItemList").Count <= 1)
                     {
                         return "No one else to equip.";
                     }
 
-                    object? selector = ReflectionAccess.ReadProperty<object>(
-                        _viewModel, "CharacterList", _log);
-                    ReflectionAccess.InvokeParameterlessMethod(
-                        selector,
-                        direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem",
-                        _log);
+                    object? selector = Read(_viewModel, "CharacterList");
+                    Run(selector, direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem");
                     return null;
                 },
                 identity: "equipping");
@@ -181,11 +176,8 @@ namespace BannerlordAccess.Narration
                 // U unequips and Period reads stats through the slot's own item VM.
                 item: () =>
                 {
-                    object? slotItem = ReflectionAccess.ReadProperty<object>(_viewModel, slot, _log);
-                    return string.IsNullOrEmpty(
-                        ReflectionAccess.ReadProperty<string>(slotItem, "ItemDescription", _log))
-                        ? null
-                        : slotItem;
+                    object? slotItem = Read(_viewModel, slot);
+                    return Text(slotItem, "ItemDescription").Length == 0 ? null : slotItem;
                 },
                 identity: "slot:" + slotLabel);
         }
@@ -199,9 +191,8 @@ namespace BannerlordAccess.Narration
                 // and the same item can stand on both sides.
                 identity: (theirSide ? "theirs:" : "yours:") + Text(item, "StringId"),
                 adjust: direction => direction > 0 ? TransferTowardYou(item, theirSide) : TransferAway(item, theirSide),
-                activate: () => ReflectionAccess.InvokeParameterlessMethod(
-                    item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle", _log),
-                disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsTransferable", _log),
+                activate: () => Run(item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle"),
+                disabled: () => !Is(item, "IsTransferable"),
                 item: () => item,
                 // U pre-check with HOST context (round 66): the game's own equip
                 // gate refuses non-set items silently (IsItemEquipmentPossible
@@ -214,8 +205,7 @@ namespace BannerlordAccess.Narration
         {
             // The price colour, in words (round 86): the game's ProfitType,
             // non-zero only with the Trade perks that colour prices.
-            string? cue = Services.TradeWords.DescribeProfit(
-                ReflectionAccess.ReadProperty<int>(item, "ProfitType", _log), theirSide);
+            string? cue = Services.TradeWords.DescribeProfit(Number(item, "ProfitType"), theirSide);
             string cuePart = cue == null ? string.Empty : $", {cue}";
             return theirSide
                 ? $"{Text(item, "ItemDescription")}, cost {Text(item, "ItemCost")}, "
@@ -231,7 +221,7 @@ namespace BannerlordAccess.Narration
                 return "They have none to sell.";
             }
 
-            ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteBuySingle", _log);
+            Run(item, "ExecuteBuySingle");
             return ItemText(item, theirSide);
         }
 
@@ -242,21 +232,19 @@ namespace BannerlordAccess.Narration
                 return "You have none to give back.";
             }
 
-            ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteSellSingle", _log);
+            Run(item, "ExecuteSellSingle");
             return ItemText(item, theirSide);
         }
 
         private string? RefuseTheWrongSet(object item)
         {
-            if (ReflectionAccess.ReadProperty<bool>(_viewModel, "IsCivilianMode", _log)
-                && !ReflectionAccess.ReadProperty<bool>(item, "IsCivilianItem", _log))
+            if (Is(_viewModel, "IsCivilianMode") && !Is(item, "IsCivilianItem"))
             {
                 return $"{Text(item, "ItemDescription")} cannot go in the civilian set. "
                     + "Switch the Equipment set row to battle first.";
             }
 
-            if (ReflectionAccess.ReadProperty<bool>(_viewModel, "IsStealthMode", _log)
-                && !ReflectionAccess.ReadProperty<bool>(item, "IsStealthItem", _log))
+            if (Is(_viewModel, "IsStealthMode") && !Is(item, "IsStealthItem"))
             {
                 return $"{Text(item, "ItemDescription")} cannot go in the stealth set. "
                     + "Switch the Equipment set row first.";
@@ -265,12 +253,9 @@ namespace BannerlordAccess.Narration
             return null;
         }
 
-        private string Text(object? target, string property) =>
-            ReflectionAccess.ReadPropertyAsText(target, property, _log) ?? string.Empty;
-
         private bool SideHas(string listProperty, string description)
         {
-            foreach (object candidate in ReflectionAccess.ReadList(_viewModel, listProperty, _log))
+            foreach (object candidate in List(_viewModel, listProperty))
             {
                 if (string.Equals(Text(candidate, "ItemDescription"), description, StringComparison.Ordinal))
                 {
@@ -283,16 +268,16 @@ namespace BannerlordAccess.Narration
 
         private int FilterIndex()
         {
-            int index = ReflectionAccess.ReadProperty<int>(_viewModel, "ActiveFilterIndex", _log);
+            int index = Number(_viewModel, "ActiveFilterIndex");
             return index >= 0 && index < Filters.Length ? index : 0;
         }
 
         private List<object> VisibleItems(string listProperty)
         {
             var visible = new List<object>();
-            foreach (object item in ReflectionAccess.ReadList(_viewModel, listProperty, _log))
+            foreach (object item in List(_viewModel, listProperty))
             {
-                if (!ReflectionAccess.ReadProperty<bool>(item, "IsFiltered", _log))
+                if (!Is(item, "IsFiltered"))
                 {
                     visible.Add(item);
                 }
@@ -303,12 +288,12 @@ namespace BannerlordAccess.Narration
 
         private string EquipmentSetName()
         {
-            if (ReflectionAccess.ReadProperty<bool>(_viewModel, "IsCivilianMode", _log))
+            if (Is(_viewModel, "IsCivilianMode"))
             {
                 return "civilian";
             }
 
-            return ReflectionAccess.ReadProperty<bool>(_viewModel, "IsStealthMode", _log)
+            return Is(_viewModel, "IsStealthMode")
                 ? "stealth"
                 : "battle";
         }

@@ -13,9 +13,10 @@ namespace BannerlordAccess.Narration
     /// pending-amount spinner, clamped by the game). Enter proposes and Escape
     /// cancels, both native (both barter views, read from the game's code, v1.5.7).
     /// One small function a section since round 137 (step 8 of docs/PLAN-2026-12.md), each
-    /// moved whole out of the one method that built the list before.
+    /// moved whole out of the one method that built the list before; it reads the game
+    /// through the short names of <see cref="ScreenRows"/>, as the smithy does.
     /// </summary>
-    internal sealed class BarterList
+    internal sealed class BarterList : ScreenRows
     {
         /// <summary>The pools of offerable things, each with its spoken category and the game's list on either side.</summary>
         private static readonly (string Category, string LeftList, string RightList)[] Pools =
@@ -29,12 +30,11 @@ namespace BannerlordAccess.Narration
         };
 
         private readonly object _viewModel;
-        private readonly LogService _log;
 
         internal BarterList(object viewModel, LogService log)
+            : base(log)
         {
             _viewModel = viewModel;
-            _log = log;
         }
 
         /// <summary>The rows, made anew from the screen at each read: the offer's appeal, each side's pools, then the two offers.</summary>
@@ -65,13 +65,13 @@ namespace BannerlordAccess.Narration
         private PanelRow AppealRow()
         {
             return new PanelRow(text: () => "Offer appeal: "
-                + $"{ReflectionAccess.ReadProperty<int>(_viewModel, "ResultBarOtherPercentage", _log)} "
+                + $"{Number(_viewModel, "ResultBarOtherPercentage")} "
                 + "percent, higher pleases them");
         }
 
         private void AddPool(List<PanelRow> rows, string label, string listProperty)
         {
-            var items = ReflectionAccess.ReadList(_viewModel, listProperty, _log);
+            var items = List(_viewModel, listProperty);
             if (items.Count == 0)
             {
                 return;
@@ -89,23 +89,23 @@ namespace BannerlordAccess.Narration
             return new PanelRow(
                 text: () => RowText(item),
                 adjust: direction => Adjust(item, direction),
-                activate: () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAction", _log),
+                activate: () => Run(item, "ExecuteAction"),
                 // Offering some things forbids others (IsCompatible — e.g. opposed
                 // diplomatic promises); the game marks them untransferable.
-                disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsItemTransferrable", _log),
+                disabled: () => !Is(item, "IsItemTransferrable"),
                 item: () => item);
         }
 
         private string RowText(object item)
         {
             string text = Text(item, "ItemLbl");
-            if (ReflectionAccess.ReadProperty<bool>(item, "IsMultiple", _log))
+            if (Is(item, "IsMultiple"))
             {
                 text += $", {Text(item, "CurrentOfferedAmountText")} of "
                     + $"{Text(item, "TotalItemCountText")} to offer";
             }
 
-            if (ReflectionAccess.ReadProperty<bool>(item, "IsOffered", _log))
+            if (Is(item, "IsOffered"))
             {
                 text += ", offered";
             }
@@ -115,7 +115,7 @@ namespace BannerlordAccess.Narration
 
         private string? Adjust(object item, int direction)
         {
-            if (!ReflectionAccess.ReadProperty<bool>(item, "IsMultiple", _log))
+            if (!Is(item, "IsMultiple"))
             {
                 return null;
             }
@@ -125,22 +125,18 @@ namespace BannerlordAccess.Narration
             // 10,000-gold slider) write the clamped amount directly.
             if (direction is 1 or -1)
             {
-                ReflectionAccess.InvokeParameterlessMethod(
-                    item, direction > 0 ? "ExecuteAddOffered" : "ExecuteRemoveOffered", _log);
+                Run(item, direction > 0 ? "ExecuteAddOffered" : "ExecuteRemoveOffered");
             }
             else
             {
-                int total = ReflectionAccess.ReadProperty<int>(item, "TotalItemCount", _log);
-                int current = ReflectionAccess.ReadProperty<int>(item, "CurrentOfferedAmount", _log);
+                int total = Number(item, "TotalItemCount");
+                int current = Number(item, "CurrentOfferedAmount");
                 int target = Math.Max(1, Math.Min(total, current + direction));
-                ReflectionAccess.WriteProperty(item, "CurrentOfferedAmount", target, _log);
+                Write(item, "CurrentOfferedAmount", target);
             }
 
             return $"{Text(item, "CurrentOfferedAmountText")} of "
                 + $"{Text(item, "TotalItemCountText")} to offer";
         }
-
-        private string Text(object? target, string property) =>
-            ReflectionAccess.ReadPropertyAsText(target, property, _log) ?? string.Empty;
     }
 }
