@@ -12,7 +12,8 @@ namespace BannerlordAccess.Tests.Repository
     /// RowWords (round 129), the words of an option in OptionWords (round 131), the words of
     /// a tab in TabWords (round 132), the short words beside the game's and the names in
     /// place of its own in ShortWords, the tutorial's trainers in PersonNames (round 137),
-    /// the names that stand where the game gives none in FallbackNames (round 139).
+    /// the names that stand where the game gives none in FallbackNames, and the words for a
+    /// state that a screen shows by its look alone in StateWords (round 139).
     /// A screen that glued one of them itself would stay
     /// English when the game's texts are in another language. A line of code outside a
     /// word's home that writes the word is named. A search of a pattern, not a proof: the
@@ -81,6 +82,16 @@ namespace BannerlordAccess.Tests.Repository
             }
                 .Concat(new[] { "Clans", "Fiefs", "Policies", "Armies", "Diplomacy" }.SelectMany(KingdomTabName))
                 .ToArray()),
+            ("src/BannerlordAccess/Services/StateWords.cs", new[]
+            {
+                "\"ready to choose\"",
+                "\"active\"",
+                "\"not chosen\"",
+                "\"choose the earlier perk first\"",
+                "\"Locked. It keeps its value while other shares move.\"",
+                "\"Unlocked.\"",
+                "\"locked, cannot be changed\"",
+            }),
         };
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
@@ -186,8 +197,17 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("private const string UnnamedItemText = \"Unnamed\";", true)]
         [InlineData("text += \", \" + ShortWords.Locked();", false)]
         [InlineData("bool Locked() => ReflectionAccess.ReadProperty<bool>(classVm, \"IsLocked\", log);", false)]
-        [InlineData("disabledReason: () => \"locked, cannot be changed\",", false)]
-        [InlineData("return locked ? \"Locked. It keeps its value while other shares move.\" : \"Unlocked.\";", false)]
+        [InlineData("disabledReason: () => \"locked, cannot be changed\",", true)]
+        [InlineData("return locked ? \"Locked. It keeps its value while other shares move.\" : \"Unlocked.\";", true)]
+        [InlineData("return \"Unlocked.\";", true)]
+        [InlineData("case 1: return \"ready to choose\";", true)]
+        [InlineData("case 2: return \"active\";", true)]
+        [InlineData("case 3: return \"not chosen\";", true)]
+        [InlineData("case 4: return \"choose the earlier perk first\";", true)]
+        [InlineData("case 2: return Services.StateWords.PerkActive();", false)]
+        [InlineData("disabledReason: Services.StateWords.TroopLocked,", false)]
+        [InlineData("? \"It keeps its value while other shares move. Space unlocks it\"", false)]
+        [InlineData("bool active = ReflectionAccess.ReadProperty<bool>(perk, \"IsActive\", log);", false)]
         [InlineData("identity: \"only unlocked\"));", false)]
         [InlineData("public const string You = \"you\";", false)]
         [InlineData("When(Number(weapon, \"NumOfItems\") > 1, $\"you have {Number(weapon, \"NumOfItems\")}\");", false)]
@@ -226,6 +246,8 @@ namespace BannerlordAccess.Tests.Repository
                 ("src/BannerlordAccess/Services/FallbackNames.cs", "new ModText(\"BannerlordAccess.Name.UnnamedItem\", \"Unnamed item\");"),
                 ("src/BannerlordAccess/Services/FallbackNames.cs", "new ModText(\"BannerlordAccess.Person.Unnamed\", \"Character\");"),
                 ("src/BannerlordAccess/Services/FallbackNames.cs", "new ModText(\"BannerlordAccess.KingdomTab.Fiefs\", \"Fiefs\");"),
+                ("src/BannerlordAccess/Services/StateWords.cs", "new ModText(\"BannerlordAccess.Perk.Active\", \"active\");"),
+                ("src/BannerlordAccess/Services/StateWords.cs", "new ModText(\"BannerlordAccess.Share.Unlocked\", \"Unlocked.\");"),
             }));
         }
 

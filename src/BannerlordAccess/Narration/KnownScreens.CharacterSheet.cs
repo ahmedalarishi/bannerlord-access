@@ -8,16 +8,20 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
-        /// <summary>Perk state words, from the game's PerkStates enum (verified v1.4.8).</summary>
+        /// <summary>
+        /// A perk's state in words, by the game's PerkVM.PerkStates (read from the game's
+        /// code, v1.5.7): not earned, earned and ready, chosen, its other choice taken, and
+        /// earned behind an earlier choice not made yet.
+        /// </summary>
         private static string DescribePerkState(int state)
         {
             switch (state)
             {
                 case 0: return Services.ShortWords.Locked();
-                case 1: return "ready to choose";
-                case 2: return "active";
-                case 3: return "not chosen";
-                case 4: return "choose the earlier perk first";
+                case 1: return Services.StateWords.PerkReadyToChoose();
+                case 2: return Services.StateWords.PerkActive();
+                case 3: return Services.StateWords.PerkNotChosen();
+                case 4: return Services.StateWords.PerkEarlierPerkFirst();
                 default: return string.Empty;
             }
         }

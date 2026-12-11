@@ -416,6 +416,38 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Riding 10, focus 0", "Governed by END", "Perks, none" }, Rows(source));
         }
 
+        /// <summary>
+        /// Each state a perk can be in has words of its own (PerkVM.PerkStates, read from the
+        /// game's code, v1.5.7): not earned, earned and ready, chosen, its other choice taken,
+        /// and earned behind an earlier choice not made yet. The game shows them by the perk's
+        /// look alone.
+        /// </summary>
+        [Fact]
+        public void Each_state_of_a_perk_reads_in_words_of_its_own()
+        {
+            (FakeSheet sheet, _, FakeSkill oneHanded, _) = Polmarc();
+            oneHanded.Perks.Clear();
+            oneHanded.Perks.Add(new FakePerk("Wrapped Handles", 25, 0));
+            oneHanded.Perks.Add(new FakePerk("Deadly Purpose", 25, 1));
+            oneHanded.Perks.Add(new FakePerk("Trained Hands", 50, 2));
+            oneHanded.Perks.Add(new FakePerk("Shield Bash", 50, 3));
+            oneHanded.Perks.Add(new FakePerk("Counter Weight", 75, 4));
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
+            source.AdjustAt!(7, 1);
+            string[] rows = Rows(source);
+
+            Assert.Equal(
+                new[]
+                {
+                    "Wrapped Handles, at 25, locked",
+                    "Deadly Purpose, at 25, ready to choose",
+                    "Trained Hands, at 50, active",
+                    "Shield Bash, at 50, not chosen",
+                    "Counter Weight, at 75, choose the earlier perk first",
+                },
+                rows.Skip(rows.Length - 5));
+        }
+
         [Fact]
         public void A_perk_without_its_name_reads_its_id_without_the_path()
         {

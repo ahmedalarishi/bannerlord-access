@@ -648,7 +648,7 @@ namespace BannerlordAccess.Narration
                     {
                         bool locked = !Locked();
                         ReflectionAccess.WriteProperty(classVm, "IsLocked", locked, log);
-                        return locked ? "Locked. It keeps its value while other shares move." : "Unlocked.";
+                        return StateWords.ShareLockedOrUnlocked(locked);
                     },
                     item: () => classVm);
             }

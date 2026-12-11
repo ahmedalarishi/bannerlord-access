@@ -184,7 +184,7 @@ namespace BannerlordAccess.Narration
                     adjust: Change,
                     activateForResult: () => Change(+1),
                     disabled: Locked,
-                    disabledReason: () => "locked, cannot be changed",
+                    disabledReason: Services.StateWords.TroopLocked,
                     item: () => troop);
             }
 
