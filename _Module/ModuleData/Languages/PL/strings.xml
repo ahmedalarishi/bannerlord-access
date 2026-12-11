@@ -34,5 +34,20 @@
     <string id="BannerlordAccess.Person.MountedTrainer" text="Trener jazdy konnej" />
     <string id="BannerlordAccess.Person.RookieTrainer" text="Trener początkujących" />
     <string id="BannerlordAccess.Person.VeteranTrainer" text="Trener zaawansowanych" />
+    <string id="BannerlordAccess.Name.UnnamedItem" text="Element bez nazwy" />
+    <string id="BannerlordAccess.Name.UnnamedOption" text="Opcja bez nazwy" />
+    <string id="BannerlordAccess.Person.Unnamed" text="Postać" />
+    <string id="BannerlordAccess.KingdomTab.Clans" text="Klany" />
+    <string id="BannerlordAccess.KingdomTab.Fiefs" text="Lenna" />
+    <string id="BannerlordAccess.KingdomTab.Policies" text="Dekrety" />
+    <string id="BannerlordAccess.KingdomTab.Armies" text="Armie" />
+    <string id="BannerlordAccess.KingdomTab.Diplomacy" text="Dyplomacja" />
+    <string id="BannerlordAccess.Perk.ReadyToChoose" text="dostępny" />
+    <string id="BannerlordAccess.Perk.Active" text="aktywny" />
+    <string id="BannerlordAccess.Perk.NotChosen" text="niezaznaczony" />
+    <string id="BannerlordAccess.Perk.EarlierPerkFirst" text="najpierw wybierz poprzedni talent" />
+    <string id="BannerlordAccess.Share.Locked" text="Zablokowany. Ten udział zachowuje swoją wartość, gdy zmieniają się pozostałe." />
+    <string id="BannerlordAccess.Share.Unlocked" text="Odblokowany." />
+    <string id="BannerlordAccess.Troop.Locked" text="zablokowany, nie można zmienić" />
   </strings>
 </base>
