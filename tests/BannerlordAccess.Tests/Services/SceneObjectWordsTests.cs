@@ -67,5 +67,19 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal(expected, SceneObjectWords.DescribeDoor(destination, kind));
         }
+
+        [Fact]
+        public void SittingDownAndStandingUpAreSaid()
+        {
+            Assert.Equal("Sitting.", SceneObjectWords.Sitting);
+            Assert.Equal("Standing up.", SceneObjectWords.StandingUp);
+        }
+
+        [Fact]
+        public void ASeatFCannotTake_SaysWhy()
+        {
+            Assert.Equal("The seat is taken.", SceneObjectWords.SeatTaken);
+            Assert.Equal("The seat is out of reach. Step closer.", SceneObjectWords.SeatOutOfReach);
+        }
     }
 }

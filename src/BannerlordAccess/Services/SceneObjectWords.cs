@@ -23,6 +23,18 @@ namespace BannerlordAccess.Services
         /// <summary>The occupant word for the player's own seat.</summary>
         public const string You = "you";
 
+        /// <summary>The player sat down: a sighted player sees it happen, and the game says nothing.</summary>
+        public const string Sitting = "Sitting.";
+
+        /// <summary>The player stood up from a seat.</summary>
+        public const string StandingUp = "Standing up.";
+
+        /// <summary>F beside a seat that someone sits on.</summary>
+        public const string SeatTaken = "The seat is taken.";
+
+        /// <summary>F beside a free seat the game would not let the player use from where they stand.</summary>
+        public const string SeatOutOfReach = "The seat is out of reach. Step closer.";
+
         /// <param name="occupiedBy">
         /// Null for a vacant seat; otherwise who sits there (the game's name for them, or
         /// <see cref="You"/>); a blank name still reads "occupied".

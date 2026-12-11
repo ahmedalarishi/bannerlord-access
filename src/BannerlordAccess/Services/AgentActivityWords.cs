@@ -247,5 +247,8 @@ namespace BannerlordAccess.Services
 
         /// <summary>Every other refusal (a dancer, a mission that forbids talk).</summary>
         public static string Unavailable(string name) => $"{name} cannot be talked to right now.";
+
+        /// <summary>The person a talk refusal is about: by the game's name, else "This person".</summary>
+        public static string Who(string? name) => string.IsNullOrWhiteSpace(name) ? "This person" : name!;
     }
 }

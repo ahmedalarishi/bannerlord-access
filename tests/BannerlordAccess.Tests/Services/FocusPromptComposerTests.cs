@@ -187,5 +187,17 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Horse, not available", FocusPromptComposer.Refusal("Horse", F + " Mount", InteractKey));
             Assert.Equal("Center, door, not available", FocusPromptComposer.Refusal("Center, door", null, InteractKey));
         }
+
+        [Fact]
+        public void FWithNothingToActOn_SaysSo()
+        {
+            Assert.Equal("Nothing to interact.", FocusPromptComposer.NothingToInteract);
+        }
+
+        [Fact]
+        public void AThingNobodyNames_IsThat()
+        {
+            Assert.Equal("That, not available", FocusPromptComposer.Refusal(FocusPromptComposer.UnnamedThing, null, InteractKey));
+        }
     }
 }

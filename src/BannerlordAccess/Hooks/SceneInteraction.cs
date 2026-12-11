@@ -155,7 +155,7 @@ namespace BannerlordAccess.Hooks
 
                 if (kind == ChairUsePointTypeName)
                 {
-                    _screenReader.Announce(starting ? "Sitting." : "Standing up.", AnnouncementPriority.Normal);
+                    _screenReader.Announce(starting ? SceneObjectWords.Sitting : SceneObjectWords.StandingUp, AnnouncementPriority.Normal);
                 }
             }
             catch (Exception exception)
@@ -208,7 +208,7 @@ namespace BannerlordAccess.Hooks
 
             FocusPromptReader.TryRead(player, focusable, isInteractable: false, _log, out string? identity, out string? action);
             string? line = FocusPromptComposer.Refusal(
-                FocusIdentity(focusable, player, identity) ?? "That", action, FocusPromptReader.InteractKeyIcon(_log));
+                FocusIdentity(focusable, player, identity) ?? FocusPromptComposer.UnnamedThing, action, FocusPromptReader.InteractKeyIcon(_log));
             _screenReader.Announce(line ?? FocusPromptComposer.NotAvailable, AnnouncementPriority.Normal);
         }
 
@@ -292,7 +292,7 @@ namespace BannerlordAccess.Hooks
             {
                 if (!TrySitOnNearbySeat(out string? outcome))
                 {
-                    _screenReader.Announce("Nothing to interact.", AnnouncementPriority.Normal);
+                    _screenReader.Announce(FocusPromptComposer.NothingToInteract, AnnouncementPriority.Normal);
                 }
                 else if (outcome != null)
                 {
@@ -460,7 +460,7 @@ namespace BannerlordAccess.Hooks
             try
             {
                 TalkVerdict verdict = JudgeTalk(other, out float meters);
-                string name = string.IsNullOrWhiteSpace(other.Name) ? "This person" : other.Name;
+                string name = AgentActivityWords.Who(other.Name);
                 switch (verdict)
                 {
                     case TalkVerdict.Possible:
@@ -568,7 +568,7 @@ namespace BannerlordAccess.Hooks
                     return false;
                 }
 
-                outcome = seatTaken ? "The seat is taken." : "The seat is out of reach. Step closer.";
+                outcome = seatTaken ? SceneObjectWords.SeatTaken : SceneObjectWords.SeatOutOfReach;
                 return true;
             }
 

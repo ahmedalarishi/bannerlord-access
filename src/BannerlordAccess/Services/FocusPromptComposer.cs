@@ -25,6 +25,12 @@ namespace BannerlordAccess.Services
         /// <summary>The note for a thing the game offers no action on right now.</summary>
         public const string NotAvailable = "not available";
 
+        /// <summary>F with nothing in focus and no seat within reach (round 79).</summary>
+        public const string NothingToInteract = "Nothing to interact.";
+
+        /// <summary>What a thing is called after F did nothing on it, where neither the mod nor the game names it.</summary>
+        public const string UnnamedThing = "That";
+
         private const string PartSeparator = ", ";
 
         private static readonly Regex LineBreak = new Regex(@"\r?\n|\{newline\}", RegexOptions.Compiled);

@@ -251,5 +251,15 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal(expected, AgentActivityWords.StatusBesideAction(status, talkable));
         }
+
+        [Theory]
+        [InlineData("Tavern Keeper", "Tavern Keeper")]
+        [InlineData(null, "This person")]
+        [InlineData("", "This person")]
+        [InlineData("   ", "This person")]
+        public void ARefusalNamesThePerson_OrSaysThisPerson(string? name, string expected)
+        {
+            Assert.Equal(expected, AgentActivityWords.Who(name));
+        }
     }
 }
