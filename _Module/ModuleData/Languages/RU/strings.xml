@@ -34,5 +34,20 @@
     <string id="BannerlordAccess.Person.MountedTrainer" text="Инструктор верхового боя" />
     <string id="BannerlordAccess.Person.RookieTrainer" text="Инструктор-новичок" />
     <string id="BannerlordAccess.Person.VeteranTrainer" text="Инструктор-ветеран" />
+    <string id="BannerlordAccess.Name.UnnamedItem" text="Безымянный элемент" />
+    <string id="BannerlordAccess.Name.UnnamedOption" text="Безымянный параметр" />
+    <string id="BannerlordAccess.Person.Unnamed" text="Персонаж" />
+    <string id="BannerlordAccess.KingdomTab.Clans" text="Кланы" />
+    <string id="BannerlordAccess.KingdomTab.Fiefs" text="Владения" />
+    <string id="BannerlordAccess.KingdomTab.Policies" text="Законы" />
+    <string id="BannerlordAccess.KingdomTab.Armies" text="Армии" />
+    <string id="BannerlordAccess.KingdomTab.Diplomacy" text="Дипломатия" />
+    <string id="BannerlordAccess.Perk.ReadyToChoose" text="доступно" />
+    <string id="BannerlordAccess.Perk.Active" text="активно" />
+    <string id="BannerlordAccess.Perk.NotChosen" text="не выделено" />
+    <string id="BannerlordAccess.Perk.EarlierPerkFirst" text="сначала выбрать предыдущее умение" />
+    <string id="BannerlordAccess.Share.Locked" text="Заблокировано. Эта доля сохраняет значение, пока меняются остальные." />
+    <string id="BannerlordAccess.Share.Unlocked" text="Разблокировано." />
+    <string id="BannerlordAccess.Troop.Locked" text="заблокировано, нельзя изменить" />
   </strings>
 </base>
