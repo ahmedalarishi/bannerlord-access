@@ -24,9 +24,10 @@ namespace BannerlordAccess.Tests.Repository
         /// were log lines; 41 since round 132, when the trade rumors' line moved into a
         /// builder, and 37 when the frame and the start's spoken lines moved from the start
         /// into the root; 36 since round 134, when "Commanding:" moved into the order panel's
-        /// words. When a sentence moves out, lower it here.
+        /// words; 27 in round 135, when the scene's words for the player's own body moved into
+        /// a builder. When a sentence moves out, lower it here.
         /// </summary>
-        private const int SentencesLeft = 36;
+        private const int SentencesLeft = 27;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");

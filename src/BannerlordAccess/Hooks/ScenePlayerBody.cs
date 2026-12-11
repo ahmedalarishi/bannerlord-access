@@ -98,8 +98,7 @@ namespace BannerlordAccess.Hooks
                 }
 
                 string? mount = mounted ? agent.MountAgent?.Name : null;
-                string line = !mounted ? "Dismounted."
-                    : string.IsNullOrWhiteSpace(mount) ? "Mounted." : $"Mounted {mount}.";
+                string line = mounted ? PlayerBodyWords.Mounted(mount) : PlayerBodyWords.Dismounted;
                 _log.Debug($"Player {(mounted ? "mounted" : "dismounted")}: {mount ?? "no name"}.");
                 _screenReader.Announce(line, AnnouncementPriority.Normal);
             }
@@ -148,9 +147,7 @@ namespace BannerlordAccess.Hooks
 
                 string? name = agent.WieldedWeapon.Item?.Name?.ToString();
                 _log.Debug($"Wield change: {(string.IsNullOrWhiteSpace(name) ? "hands empty" : name)}.");
-                _screenReader.Announce(
-                    string.IsNullOrWhiteSpace(name) ? "Hands empty." : $"Wielding {name}.",
-                    AnnouncementPriority.Normal);
+                _screenReader.Announce(PlayerBodyWords.Wielding(name), AnnouncementPriority.Normal);
             }
             catch (Exception exception)
             {
@@ -182,12 +179,12 @@ namespace BannerlordAccess.Hooks
 
         private void HandleItemPickUp(Agent agent, SpawnedItemEntity item)
         {
-            AnnounceItemEvent(agent, item, "Picked up");
+            AnnounceItemEvent(agent, item, PlayerBodyWords.PickedUp);
         }
 
         private void HandleItemDrop(Agent agent, SpawnedItemEntity item)
         {
-            AnnounceItemEvent(agent, item, "Dropped");
+            AnnounceItemEvent(agent, item, PlayerBodyWords.Dropped);
         }
 
         private void AnnounceItemEvent(Agent agent, SpawnedItemEntity? item, string verb)
@@ -201,9 +198,7 @@ namespace BannerlordAccess.Hooks
 
                 string? name = item?.WeaponCopy.Item?.Name?.ToString();
                 _log.Debug($"Item event: {verb} {(string.IsNullOrWhiteSpace(name) ? "unnamed item" : name)}.");
-                _screenReader.Announce(
-                    $"{verb} {(string.IsNullOrWhiteSpace(name) ? "item" : name)}.",
-                    AnnouncementPriority.Normal);
+                _screenReader.Announce(PlayerBodyWords.ItemEvent(verb, name), AnnouncementPriority.Normal);
             }
             catch (Exception exception)
             {
@@ -241,9 +236,7 @@ namespace BannerlordAccess.Hooks
                 return;
             }
 
-            string stance = agent.CrouchMode ? "Crouching" : "Standing";
-            string pace = agent.WalkMode ? "walking" : "running";
-            _screenReader.Announce($"{stance}, {pace}.", AnnouncementPriority.Normal);
+            _screenReader.Announce(PlayerBodyWords.Stance(agent.CrouchMode, agent.WalkMode), AnnouncementPriority.Normal);
         }
 
         /// <summary>
@@ -324,7 +317,7 @@ namespace BannerlordAccess.Hooks
         {
             if (Agent.Main != null && Agent.Main.WieldedWeapon.IsEmpty)
             {
-                _screenReader.Announce("Nothing to drop.", AnnouncementPriority.Normal);
+                _screenReader.Announce(PlayerBodyWords.NothingToDrop, AnnouncementPriority.Normal);
             }
         }
 
@@ -336,7 +329,7 @@ namespace BannerlordAccess.Hooks
 
         internal void SayYouAreDown()
         {
-            _screenReader.Announce("You are down. The battle continues.", AnnouncementPriority.Normal);
+            _screenReader.Announce(PlayerBodyWords.YouAreDown, AnnouncementPriority.Normal);
         }
 
         /// <summary>
@@ -381,7 +374,7 @@ namespace BannerlordAccess.Hooks
 
                 if (nearest == null)
                 {
-                    _screenReader.Announce("Nothing in reach.", AnnouncementPriority.Interrupt);
+                    _screenReader.Announce(PlayerBodyWords.NothingInReach, AnnouncementPriority.Interrupt);
                     return;
                 }
 
@@ -392,7 +385,7 @@ namespace BannerlordAccess.Hooks
             {
                 _once.Error("Pickup key failed (further failures suppressed).", exception);
 
-                _screenReader.Announce("Pickup failed.", AnnouncementPriority.Interrupt);
+                _screenReader.Announce(PlayerBodyWords.PickupFailed, AnnouncementPriority.Interrupt);
             }
         }
 
@@ -423,7 +416,7 @@ namespace BannerlordAccess.Hooks
 
                 if (!anyWeaponCarried)
                 {
-                    _screenReader.Announce("No weapons carried.", AnnouncementPriority.Interrupt);
+                    _screenReader.Announce(PlayerBodyWords.NoWeaponsCarried, AnnouncementPriority.Interrupt);
                     return;
                 }
 
@@ -435,11 +428,7 @@ namespace BannerlordAccess.Hooks
             }
         }
 
-        /// <summary>
-        /// On-demand readout of hands AND carried slots (Q). Sheathed weapons are invisible
-        /// to a blind player otherwise — and the training field actively confiscates
-        /// weapons outside rack trainings, so "Carrying nothing" is real information.
-        /// </summary>
+        /// <summary>Q: the hands and the four weapon slots, read now; PlayerBodyWords.Equipment says them.</summary>
         internal void AnnounceEquipment()
         {
             try
@@ -452,44 +441,17 @@ namespace BannerlordAccess.Hooks
 
                 MissionWeapon main = agent.WieldedWeapon;
                 MissionWeapon offhand = agent.WieldedOffhandWeapon;
-                var carried = new List<string>();
+                var slots = new List<string?>();
                 for (EquipmentIndex slot = EquipmentIndex.WeaponItemBeginSlot; slot <= EquipmentIndex.Weapon3; slot++)
                 {
-                    string? slotName = agent.Equipment[slot].IsEmpty
-                        ? null
-                        : agent.Equipment[slot].Item?.Name?.ToString();
-                    if (!string.IsNullOrWhiteSpace(slotName))
-                    {
-                        carried.Add(slotName!);
-                    }
+                    slots.Add(agent.Equipment[slot].IsEmpty ? null : agent.Equipment[slot].Item?.Name?.ToString());
                 }
 
-                // Wielded items also occupy slots; list them once, under "wielding".
-                if (!main.IsEmpty)
-                {
-                    carried.Remove(main.Item?.Name?.ToString() ?? string.Empty);
-                }
-
-                if (!offhand.IsEmpty)
-                {
-                    carried.Remove(offhand.Item?.Name?.ToString() ?? string.Empty);
-                }
-
-                string mainText = main.IsEmpty
-                    ? "Hands empty"
-                    : $"Wielding {main.Item?.Name?.ToString() ?? "weapon"}";
-                if (!main.IsEmpty && main.Amount > 1)
-                {
-                    mainText += $", {main.Amount} remaining";
-                }
-
-                string offhandText = offhand.IsEmpty
-                    ? string.Empty
-                    : $" Offhand: {offhand.Item?.Name?.ToString() ?? "item"}.";
-                string carriedText = carried.Count > 0
-                    ? $" Carrying: {string.Join(", ", carried)}."
-                    : (main.IsEmpty && offhand.IsEmpty ? " Carrying nothing." : string.Empty);
-                _screenReader.Announce($"{mainText}.{offhandText}{carriedText}", AnnouncementPriority.Interrupt);
+                string line = PlayerBodyWords.Equipment(
+                    !main.IsEmpty, main.IsEmpty ? null : main.Item?.Name?.ToString(), main.IsEmpty ? 0 : main.Amount,
+                    !offhand.IsEmpty, offhand.IsEmpty ? null : offhand.Item?.Name?.ToString(),
+                    slots);
+                _screenReader.Announce(line, AnnouncementPriority.Interrupt);
             }
             catch (Exception exception)
             {
