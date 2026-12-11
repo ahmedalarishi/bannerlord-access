@@ -23,5 +23,16 @@
     <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP} группа. {ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB} вкладка" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="Пока не озвучивается" />
+    <string id="BannerlordAccess.Row.Locked" text="заблокировано" />
+    <string id="BannerlordAccess.Row.Unlocked" text="разблокировано" />
+    <string id="BannerlordAccess.Row.You" text="вы" />
+    <string id="BannerlordAccess.Name.Category" text="Категория" />
+    <string id="BannerlordAccess.Name.Unknown" text="Неизвестно" />
+    <string id="BannerlordAccess.Name.Unnamed" text="Без метки" />
+    <string id="BannerlordAccess.Person.MeleeTrainer" text="Инструктор ближнего боя" />
+    <string id="BannerlordAccess.Person.RangedTrainer" text="Инструктор дальнего боя" />
+    <string id="BannerlordAccess.Person.MountedTrainer" text="Инструктор верхового боя" />
+    <string id="BannerlordAccess.Person.RookieTrainer" text="Инструктор-новичок" />
+    <string id="BannerlordAccess.Person.VeteranTrainer" text="Инструктор-ветеран" />
   </strings>
 </base>
