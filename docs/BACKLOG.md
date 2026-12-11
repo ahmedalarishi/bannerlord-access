@@ -77,6 +77,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - The screens that pass unspoken: the countdown for leaving the battlefield, the health and ammunition readout, the kill feed, the leave prompt, the spectator controls after falling. [69]
 - One overlay speaks once a frame, the practice fight's panel. Every other overlay still speaks at each change event, and leaves a burst of changes to the scheduler's window for repeats. Whether all of them should wait for the frame is not looked into. [129]
 - Formation filters on the deployment screen; formations as navigation targets. [67]
+- If F12 shows the line of Charge heard twice: leave the game's own line of an order unspoken where the mod says it, for Move, Charge and Engage. [134]
 
 ## Screens
 
@@ -105,6 +106,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 
 - Screen readers that Tolk does not know (ZDSR, BoyPCReader, PC-Talker): a speech provider of the mod's own behind `ISpeechProvider`, or a move to a library that knows them. Needs someone who runs one. [104]
 - Translation of the mod's words. `docs/TRANSLATION.md` has the research, the proposal and the size of the work. The words a row is built from, and the words of an option, such as "selector" and "on", are in every language of the game's since round 131, German since round 130; the words of a tab, such as "Audio tab", since round 132. The next family: the other short pieces glued to a row, ", locked", ", you", and a bare "selected" that 16 lines in 7 files add; with them the fallbacks "Category", "Unknown" and "Unnamed". [129, 130, 131, 132]
+- The tutorial's trainers' words, such as "Melee trainer", are English only. They belong to a family of the translation as well. [134]
 - Three joins put ". " between the game's raw texts, so a text that ends in its own period is followed by a second one, in English too: a tutorial's hint and the training field, in `src/BannerlordAccess/Narration/KnownScreens.Campaign.cs`, and the upgrade paths' tooltips on the party screen, in `src/BannerlordAccess/Narration/KnownScreens.Party.cs`. [132]
 - The smithy's line adds a period after a question mark, in `src/BannerlordAccess/Services/WeaponDesignLine.cs`. [132]
 - The join of a label and its value turns the game's wide colon into a plain one with no space after it: "食物：12" becomes "食物:12". [132]
@@ -150,4 +152,5 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 - When the mod's start is next touched: it names the sound library's folder by the word `Logs` itself, and the mod's log names its second place by a constant that holds the same word. The two are one folder today, and the manual and the check start rely on that. One name in the code would keep them one. Read in round 128, and left: that round changed no code of the mod. [128]
 - A thread of its own for the log: when a session's last line counts lines over 50 ms on the game's thread although the log has left the game's folder. The first session with a scene counted none over 1 ms, with the log in the local app data folder; from round 126 on it lies under Documents. The design that was weighed is in round 124's record. [124, 126]
 - A count of long frames in a scene, in the log. Without it nobody can say how often the game itself stands still for a quarter second, and so what a held line of the log adds to that. [124]
+- The settings file is read and written on the game's thread at each change: Ctrl plus M took 223 ms once as the beacon went off, and 23 ms in the session before. It lies in the game's folder. When such a line comes again, a write off the game's thread, one at a time and the newest last, would take it away. [134]
 - A test that failed once. One commit of round 113 failed one test when it was built and tested by itself. It passed in 17 more runs of that commit and in 9 of the next. The tool had kept no output, so the test is not known. `tools/dev/check-each-commit.py` now names the tests that fail and keeps each run's output: when it happens again, read the name there before anything else. [113]

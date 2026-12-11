@@ -109,6 +109,8 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The map camera's height has one decimal below 1 percent and above 99, and between the ends it never reads as an end: the least is 0.1, the most 99.9. One step out of the closest view had said "0 percent". [130]
 - On the campaign start screen, Left and Right also stop on a choice that cannot be chosen and say "disabled" with the game's reason. The game's own arrows step over such a choice; the mod's do not. Period does not list those choices: that was built first, and the owner chose this in its place. [129]
 - The campaign options: after a change, the other options it moved are said after the new value, though the screen shows them without a word. One is named with its new value, as in "Difficulty Presets: Custom"; more are counted, as in "8 other options changed". [133]
+- The tutorial's five trainers, all Training Master in the game, are read in the lists by a word of the mod's own: Melee trainer, Ranged trainer, Mounted trainer, and in advanced melee the game's words from its objectives, Rookie trainer and Veteran trainer. Naming the training area a person stands in was offered and not chosen. [134]
+- "Commanding:" counts as the game's cards count: without the player, and without a formation that holds only the player. [134]
 
 ## Design
 
@@ -172,4 +174,5 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - No hand-mirrored "threat" measure as the gate for warning sounds. The attacker's own target, asked of the game, sorts the blows. [105]
 - No dip of cue volume while the screen reader speaks: the mod cannot know when it speaks. [100]
 - Giving each thing a slightly different pitch, and pressing a crowd's volume together: both were tried and dropped by the two mods studied. [99]
+- The campaign options do not name a row that a change disabled or enabled. The row says it, with the game's reason, when it is reached. [134]
 - No short code for a sound device in place of its name, the assistant's choice. A code made from the name is the same in every log of that player, and a name can be guessed back from it. What tells two outputs apart for the mod is how each renders, and the log says that. [127]
