@@ -21,7 +21,7 @@ How to read it:
 - The game's own words arrive in that language: the mod reads them from the screen as the game shows them.
 - The mod's own words stayed English: a row's position, "disabled", "heading", every hint, every sentence of a scene.
 - So a line was mixed: an option's name in German, then "selector", then its value in German, then "1 of 7".
-- Since round 131 the words a row is built from, and the words of an option, are in every language the game has, as the sections below say. Every hint and every sentence of a scene is still English.
+- Since round 131 the words a row is built from, and the words of an option, are in every language the game has, as the sections below say. So are the words of a tab since round 132, and since round 137 the short words beside a row's own, the names in place of a name the game does not give, and the tutorial's trainers. Every hint and every sentence of a scene is still English.
 - A scan for places where the mod compares a text with an English word found four. All four compare names from the code, not words on the screen. A scan of a pattern, not a proof: it gives no sign that the mod breaks in another language, and none of it was tried in the game.
 - Not known: which voice a screen reader uses for such a line, and how it reads English words in another language's voice. That is asked of the owner or tested, never guessed.
 
@@ -93,7 +93,13 @@ Counted by the pattern of `tests/BannerlordAccess.Tests/Repository/GameFacingTex
 - 59 short pieces that are glued to a line, 50 of them different: ", disabled", ", heading", ", selected", " of ".
 - The setup program: 95 texts in 9 files.
 
-Step 6 of the plan moves the scene's sentences into testable code as plain English. The form of the seam should be settled before that step, so that those sentences move once.
+Step 6 of the plan is done: round 135 moved the scene's sentences into pure builders under `src/BannerlordAccess/Services`, each with its tests, and round 136 merged them into `main`. Where they stand, and how a family takes them on:
+
+- They are plain English, constants and lines put together, such as `src/BannerlordAccess/Services/PlayerBodyWords.cs` and `src/BannerlordAccess/Services/CameraViewWords.cs`. None is a text of the mod's own yet, so every language hears them in English.
+- A family takes them on in their builder, as round 137 took on the trainers' names in theirs: each line becomes a text of the mod's own, its English word for word beside its id, said through `src/BannerlordAccess/Services/Words.cs`.
+- A constant that a caller or a test names becomes a method then: a text is said anew each time, in the language of that moment.
+- The builders stand in Services, beside the words a row is built from and the short words of round 137, so they can take those words instead of writing their own. The scene names the player "you" in a seat, as the short words do in a row.
+- Then, as for every family: the guard of one home learns the builder's forms, each language comes in a commit of its own, and the guard of every word of a family lists the builder once every language has it.
 
 ## A trial
 
@@ -104,7 +110,7 @@ Built in round 129 on a branch of its own. It was tried in the game in round 130
 - One language file, German: `_Module/ModuleData/Languages/DE/strings.xml`, with its declaration beside it. The deploy and the package carry the folder. Its words are the assistant's; a native speaker checks them before a release carries them.
 - The guards of point 9, each seen failing first, but one: an id that a release carried is still there. No release has carried an id yet. Another guard holds that no screen glues one of these words itself; it found two places that a search had missed.
 - Tests that hear rows in German: a list, the options screen, a chosen row, the campaign start screen, and English again after it. They set the one language of the whole mod, so they run alone, after the others, and a guard holds that.
-- Not in the trial: the file for translators of point 4; ", locked", ", you", and the kinds of an option, such as "toggle" and "on"; the places of tabs; every sentence of a scene. In the game "selector" stayed English beside the German, as this says. The kinds of an option came next, below.
+- Not in the trial: the file for translators of point 4; ", locked", ", you", and the kinds of an option, such as "toggle" and "on"; the places of tabs; every sentence of a scene. In the game "selector" stayed English beside the German, as this says. The kinds of an option came next, below. ", locked" and ", you" came with the fourth family, in round 137.
 
 To hear it, the game's language is set to Deutsch. Every row then ends in German words, and everything else the mod says is as before. In English every line is as it was: the tests hold that.
 
@@ -177,6 +183,54 @@ Built in round 132, in all 12 languages at once, the same way as the two before 
 - Left as they are, on purpose: the place that takes off a period the mod itself put after its own English, and the join of a label and its value, which turns the wide colon into the plain one.
 - A subagent did the work in a scratch copy, tests first: 71 new tests, each seen failing first, and 35 breaks on purpose, all caught again once the work was on `main`. Its counts were made again from the game's files and agree.
 - Not heard yet: how NVDA says the mod's plain period and colon after Japanese or Chinese text. What the work found on the way is in `docs/BACKLOG.md`.
+
+## The fourth family: short words, and names in place of the game's
+
+Built in round 137, in all 12 languages at once, the same way as the families before it. Not heard in the game yet.
+
+- Two homes, each held by the guard of one home:
+  - `src/BannerlordAccess/Services/ShortWords.cs`, six texts. After a row's own words: "locked" and "unlocked", where a screen shows a lock, and "you", where it marks the player's own row. In place of a name the game does not give: "Category", "Unknown" and "Unnamed".
+  - `src/BannerlordAccess/Services/PersonNames.cs`, five texts: the tutorial's trainers, from "Melee trainer" to "Veteran trainer".
+- Why the trainers have a home of their own. They are names of people, read wherever the mod names a person of a scene: in the bracket lists, and in "Reached". They are no word of a row. Their home since round 134 holds each beside the game's character id it names, so another person the game names alike stays one declaration.
+- Who takes the short words: the order of battle, a locked share and the player's hero; the tournament, the player's fighter; the smithy, a piece not yet unlocked and a weapon locked against smelting; the character sheet, a perk not yet earned; the appearance screen and the options screen, a tab they cannot name; and a list of the game's read by a declaration, a row without a name. Before, 12 lines in 8 files wrote them by hand.
+- "selected" was a word of the row already. 20 lines in 9 files glued it by hand: 16 as a string of its own, as the backlog counted, and 4 after a value, a form the guard did not search. They take it from `RowWords` now, and the guard searches both forms.
+- `RowWords` moved from Narration to Services: two sentence builders there glue "selected" too, a square of a board game and the line of a design's changed use, and a folder uses only the folders before it.
+- The kingdom screen's category row had "Category" for a line that is never missing. That word is gone, not translated.
+
+### Where the words came from
+
+- The game's own, v1.5.7:
+  - "locked": as the smelt tab's question says a weapon is locked in the inventory, and as a multiplayer class is locked for balance.
+  - "you": the game's word for the player where it names a party's most skilled member, and the player is that member. Read from the game's code.
+  - "Category" and "Unknown".
+  - The five trainers are built from the game's word for a trainer in the tutorial's objectives, as in "Go to trainer", and from its names of the trainings. The rookie and the veteran are the objectives' own words.
+- NVDA 2026.3's, where the game has none for the use: "unlocked", and "Unnamed", NVDA's word for unlabeled.
+- None is plain. Ten languages take 9 words from the game and 2 from NVDA; Polish and Japanese take 8 and 3. Each language's commit says which word came from where.
+- Where a language leaves that order, and why:
+  - Japanese "locked" is NVDA's "ロック": the game's is a whole predicate, "ロックされています", long for the end of a row.
+  - Polish "Unknown" is NVDA's "Nieznane": the game's is an abbreviation with a period, "Niezn.", as "Wył." was in round 131.
+  - In Italian the smelt tab says a locked weapon is "protetto", protected, which would not fit a perk not yet earned. The word is the game's "bloccato" of a class locked for balance.
+- "unlocked" in Italian, Polish and Turkish is NVDA's word for a mouse button unlocked, the pair of the word for locked. NVDA's word for unlocked alone is feminine in Italian, neuter in Polish, and "opened" in Turkish.
+- A word with a gender takes the form the file's "selected" has: the masculine, and in Russian the neuter.
+
+### What a native speaker should look at first
+
+- "you" after a name: the game's own pronoun, the one the game addresses the player with, such as "Ihr" in German and "당신" in Korean.
+- "locked" is one word for two uses, as in English: a thing not yet in reach, and a lock the player set.
+- The trainers that were built rather than read: melee, ranged and mounted. And where a name puts the word for a trainer first, as in French, Italian, Spanish, Portuguese, Polish and Russian.
+- "Unnamed" is NVDA's word for unlabeled, where "Unnamed choice" took a plain one in round 131. In German that gives "Unbeschriftet" beside "Unbenannte Auswahl".
+
+### How it was proven
+
+- 11 tests in German hear the words through the smithy's Smelt tab, the options screen, a list of the game's and the trainers' names, and English again after. Each failed first, with the English word where the German one belongs.
+- 2 new tests hold the English of the options screen's "Unknown" and "Unnamed" tabs, which no test heard before.
+- The guard of every word of a family holds both homes. It named all eleven words in each of the twelve languages before the first language went in.
+- 37 breaks on purpose, in a second scratch copy. 34 were caught by a test at once. One, the trainers' table made before their words, was refused by the compiler. One, a list's row that cannot be read said as an empty line, passed every test: a test was added, and it catches it now. One broke no rule: a grammar mark in a Polish word, which the game's engine reads; the check below gave the word without it.
+- A subagent did the work in a scratch copy, tests first.
+
+### Not in this family
+
+Found on the way, for a later family: "Unnamed item", a row past a list's end, in 9 places; "Unnamed option"; "Character", a person without a name; a perk's four other states; the two sentences of a share's lock, "Locked." and "Unlocked."; a campaign option's reason "locked, cannot be changed"; the counts "you have"; "Selected:" before the smithy's chosen weapon; and the kingdom screen's English names for a tab the game does not name.
 
 ## The check against the game's engine
 
