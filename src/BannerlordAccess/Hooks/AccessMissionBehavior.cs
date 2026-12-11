@@ -1,30 +1,26 @@
 using System;
-using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Audio;
 using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using TaleWorlds.Core;
-using TaleWorlds.Engine;
-using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
-using TaleWorlds.MountAndBlade.View.Screens;
-using TaleWorlds.MountAndBlade.ViewModelCollection.Order;
-using TaleWorlds.ScreenSystem;
 
 namespace BannerlordAccess.Hooks
 {
     /// <summary>
     /// The mod's presence inside every mission, attached from SubModule.OnMissionBehaviorInitialize
-    /// (no Harmony needed). Its key table reads the keys of a scene, and it hands each to the
-    /// piece that acts on it: the mission navigator (the bracket keys step through the targets,
-    /// M turns onto the path, Comma turns to the target, Period says it again), the path beacon,
-    /// the sweep, the camera and the order panel. It also watches for arrival, and speaks what
-    /// the player's view comes to rest on, from the game's own OnFocusGained event and in the
-    /// game's own interaction prompt (round 92). Keys and focus speech idle while a narration
-    /// context (escape menu, dialogs) is up.
+    /// (no Harmony needed). It does little of its own: it takes the game's events, the frame and
+    /// the keys, and hands each to the part of the scene whose job it is, in the order the scene
+    /// needs (round 135). The parts: SceneNavigation, the navigator and the arrival; SceneSounds,
+    /// the path beacon and the sweep; SceneCamera; SceneOrders, the order bar; SceneInteraction,
+    /// what the view comes to rest on, F, the ring of things within reach and the seats;
+    /// ScenePlayerBody, the fall, the horse, the weapons and items and the stance; and
+    /// SceneAttackTiming, the attack timing log. What else needs the scene, the combat and
+    /// focus patches and the order overlay, asks the game for this behavior and gets the parts'
+    /// answers through it. Keys and focus speech idle while a narration context (escape menu,
+    /// dialogs) is up.
     ///
     /// The keys of a scene are read by their table, Input/SceneHotkeys, which says which key
     /// means what and asks for it here through ISceneKeyActions (round 135). A new key or a
