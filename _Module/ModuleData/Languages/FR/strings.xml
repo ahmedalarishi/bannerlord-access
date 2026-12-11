@@ -49,5 +49,7 @@
     <string id="BannerlordAccess.Share.Locked" text="Verrouillé. Ce pourcentage garde sa valeur pendant que les autres changent." />
     <string id="BannerlordAccess.Share.Unlocked" text="Déverrouillé." />
     <string id="BannerlordAccess.Troop.Locked" text="verrouillé, ne peut pas être changé" />
+    <string id="BannerlordAccess.Label.Selected" text="Sélectionné : {SELECTION}" />
+    <string id="BannerlordAccess.Label.YouHave" text="vous avez {COUNT}" />
   </strings>
 </base>
