@@ -211,7 +211,7 @@ namespace BannerlordAccess.Narration
                 ? $"{Text(item, "ItemDescription")}, cost {Text(item, "ItemCost")}, "
                     + $"stock {Text(item, "ItemCount")}{cuePart}"
                 : $"{Text(item, "ItemDescription")}, price {Text(item, "ItemCost")}, "
-                    + $"you have {Text(item, "ItemCount")}{cuePart}";
+                    + Services.LabelWords.YouHave(Number(item, "ItemCount")) + cuePart;
         }
 
         private string? TransferTowardYou(object item, bool theirSide)

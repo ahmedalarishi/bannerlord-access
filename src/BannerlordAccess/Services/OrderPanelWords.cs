@@ -150,7 +150,7 @@ namespace BannerlordAccess.Services
                 return cards.Count == 1 ? null : "All selected.";
             }
 
-            return "Selected: " + JoinWithAnd(chosen) + ".";
+            return LabelWords.Selected(JoinWithAnd(chosen)) + ".";
         }
 
         /// <summary>

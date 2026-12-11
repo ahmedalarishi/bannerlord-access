@@ -29,10 +29,10 @@ namespace BannerlordAccess.Narration
         private object? ChosenRecipeRow => Read(_smithy, "Refinement.CurrentSelectedAction");
 
         private string ChosenWeapon() =>
-            ChosenWeaponRow == null ? Text(_smithy, "SelectItemToSmeltText") : $"Selected: {WeaponName(ChosenWeaponRow)}";
+            ChosenWeaponRow == null ? Text(_smithy, "SelectItemToSmeltText") : Services.LabelWords.Selected(WeaponName(ChosenWeaponRow));
 
         private string ChosenRecipe() =>
-            ChosenRecipeRow == null ? Text(_smithy, "SelectItemToRefineText") : $"Selected: {RecipeText(ChosenRecipeRow)}";
+            ChosenRecipeRow == null ? Text(_smithy, "SelectItemToRefineText") : Services.LabelWords.Selected(RecipeText(ChosenRecipeRow)!);
 
         /// <summary>The outcome of a choice, with the game's reason when the big button is off all the same.</summary>
         private string Chosen(string what) => Said($"{what}, {Services.RowWords.Selected()}", MainReason());
@@ -96,7 +96,7 @@ namespace BannerlordAccess.Narration
             $"weapon:{Text(weapon, WeaponItem)}|{Text(weapon, "EquipmentElement.ItemModifier.StringId")}";
 
         private string? CountText(object? weapon) =>
-            When(Number(weapon, "NumOfItems") > 1, $"you have {Number(weapon, "NumOfItems")}");
+            When(Number(weapon, "NumOfItems") > 1, Services.LabelWords.YouHave(Number(weapon, "NumOfItems")));
 
         private string? WeaponWithCount(object? weapon) => weapon == null ? null : Listed(WeaponName(weapon), CountText(weapon));
 
@@ -220,7 +220,7 @@ namespace BannerlordAccess.Narration
             },
             disabled: () => !Is(recipe, "IsEnabled"),
             disabledReason: () => Listed(
-                Missing(recipe).Select(name => $"not enough {name}, you have {Amount(name)}").ToArray()),
+                Missing(recipe).Select(name => $"not enough {name}, {Services.LabelWords.YouHave(Amount(name))}").ToArray()),
             identity: "recipe:" + Text(recipe, "RefineFormula.Output"));
 
         private string? RecipeText(object? recipe) =>
@@ -247,7 +247,8 @@ namespace BannerlordAccess.Narration
         private string Materials(object? row, string materials) => Listed(
             List(row, materials).Select(material => $"{Text(material, "ResourceAmount")} {Text(material, "ResourceName")}").ToArray());
 
-        private string Amount(string material) => Text(
+        /// <summary>How many of a material the player has. The game lists all nine materials, 0 where the player has none (CraftingVM, v1.5.7).</summary>
+        private int Amount(string material) => Number(
             List(_smithy, "PlayerCurrentMaterials").Find(candidate => Text(candidate, "ResourceName") == material), "ResourceAmount");
 
         /// <summary>What the player has now of these materials, and the smith's stamina.</summary>

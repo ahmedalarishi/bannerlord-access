@@ -12,8 +12,9 @@ namespace BannerlordAccess.Tests.Repository
     /// RowWords (round 129), the words of an option in OptionWords (round 131), the words of
     /// a tab in TabWords (round 132), the short words beside the game's and the names in
     /// place of its own in ShortWords, the tutorial's trainers in PersonNames (round 137),
-    /// the names that stand where the game gives none in FallbackNames, and the words for a
-    /// state that a screen shows by its look alone in StateWords (round 139).
+    /// the names that stand where the game gives none in FallbackNames, the words for a
+    /// state that a screen shows by its look alone in StateWords (round 139), and the words
+    /// that say what a value of the game's is in LabelWords (round 142).
     /// A screen that glued one of them itself would stay
     /// English when the game's texts are in another language. A line of code outside a
     /// word's home that writes the word is named. A search of a pattern, not a proof: the
@@ -40,6 +41,10 @@ namespace BannerlordAccess.Tests.Repository
         /// choice: the character sheet's heading has the same word for another use. A kingdom
         /// tab's name is searched at the end of a declaration and as a choice: the code reads
         /// the game's lists and members by the same names (round 139).
+        /// "Selected:" is searched where a string begins with it, and "you have" before a value
+        /// put into a string or where a string begins with it (round 142): the trade's "You
+        /// have none to give back.", the order of battle's "Selected heroes:" and the board
+        /// game's "Selected" before a square are other sentences of the mod's.
         /// </summary>
         private static readonly (string Home, string[] Glued)[] Homes =
         {
@@ -95,6 +100,7 @@ namespace BannerlordAccess.Tests.Repository
                 "\"Unlocked.\"",
                 "\"locked, cannot be changed\"",
             }),
+            ("src/BannerlordAccess/Services/LabelWords.cs", new[] { "\"Selected:", "you have {", "\"you have " }),
         };
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
@@ -187,7 +193,6 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("? $\"{Text(tab, hint)}, selected\" : Text(tab, hint),", true)]
         [InlineData("When(Is(row, \"IsSelected\"), RowWords.Selected()),", false)]
         [InlineData("bool selected = ReflectionAccess.ReadProperty<bool>(hero, \"IsSelected\", log);", false)]
-        [InlineData("ChosenWeaponRow == null ? Text(_smithy, \"SelectItemToSmeltText\") : $\"Selected: {WeaponName(ChosenWeaponRow)}\";", false)]
         [InlineData("text += \", locked\";", true)]
         [InlineData("When(!Is(card, \"PlayerHasPiece\"), \"locked\"));", true)]
         [InlineData("case 0: return \"locked\";", true)]
@@ -217,7 +222,6 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("return agent.IsMainAgent ? \"you\" : agent.Name;", true)]
         [InlineData("return agent.IsMainAgent ? SceneObjectWords.You() : agent.Name;", false)]
         [InlineData("return \"you\";", false)]
-        [InlineData("When(Number(weapon, \"NumOfItems\") > 1, $\"you have {Number(weapon, \"NumOfItems\")}\");", false)]
         [InlineData("private const string UnnamedOptionText = \"Unnamed option\";", true)]
         [InlineData("return index >= 0 && index < flat.Count ? TextFor(flat[index]) : \"Unnamed item\";", true)]
         [InlineData("return index >= 0 && index < flat.Count ? TextFor(flat[index]) : FallbackNames.UnnamedItem();", false)]
@@ -236,6 +240,16 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("return \"Veteran trainer\";", true)]
         [InlineData("/// all Training Master in the game, read \"Melee trainer\", \"Rookie trainer\" and so on.", false)]
         [InlineData("string name = PersonNames.Of(agent.Character?.StringId, agent.Name);", false)]
+        [InlineData("ChosenWeaponRow == null ? Text(_smithy, \"SelectItemToSmeltText\") : $\"Selected: {WeaponName(ChosenWeaponRow)}\";", true)]
+        [InlineData("return \"Selected: \" + JoinWithAnd(chosen) + \".\";", true)]
+        [InlineData("When(Number(weapon, \"NumOfItems\") > 1, $\"you have {Number(weapon, \"NumOfItems\")}\");", true)]
+        [InlineData("Missing(recipe).Select(name => $\"not enough {name}, you have {Amount(name)}\").ToArray()),", true)]
+        [InlineData("return \"you have \" + count;", true)]
+        [InlineData("ChosenWeaponRow == null ? Text(_smithy, \"SelectItemToSmeltText\") : Services.LabelWords.Selected(WeaponName(ChosenWeaponRow));", false)]
+        [InlineData("When(Number(weapon, \"NumOfItems\") > 1, Services.LabelWords.YouHave(Number(weapon, \"NumOfItems\")));", false)]
+        [InlineData("return \"You have none to give back.\";", false)]
+        [InlineData("return \"Selected heroes: none\";", false)]
+        [InlineData("return $\"Selected {tileName}, {count}: {string.Join(\", \", names)}.\";", false)]
         public void A_word_written_outside_its_home_is_named(string line, bool named)
         {
             Assert.Equal(named, GluedElsewhere(new[] { ("src/BannerlordAccess/Narration/Sample.cs", line) }).Any());
@@ -256,6 +270,8 @@ namespace BannerlordAccess.Tests.Repository
                 ("src/BannerlordAccess/Services/FallbackNames.cs", "new ModText(\"BannerlordAccess.KingdomTab.Fiefs\", \"Fiefs\");"),
                 ("src/BannerlordAccess/Services/StateWords.cs", "new ModText(\"BannerlordAccess.Perk.Active\", \"active\");"),
                 ("src/BannerlordAccess/Services/StateWords.cs", "new ModText(\"BannerlordAccess.Share.Unlocked\", \"Unlocked.\");"),
+                ("src/BannerlordAccess/Services/LabelWords.cs", "new ModText(\"BannerlordAccess.Label.Selected\", \"Selected: {SELECTION}\");"),
+                ("src/BannerlordAccess/Services/LabelWords.cs", "new ModText(\"BannerlordAccess.Label.YouHave\", \"you have {COUNT}\");"),
             }));
         }
 
