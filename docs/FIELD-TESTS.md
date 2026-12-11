@@ -99,9 +99,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 ## Screens you reach from the map
 
 - **P1.** Clan screen, Right on a family member. Expect a panel with Talk, Recall, Show on map, Change name, traits and skills. [90]
-- **P2.** Clan screen, Right on a fief, a workshop, an alley, a supporter group. Expect each one's panel. [90]
 - **P3.** Clan screen, a party's panel: Space on a switch, such as "Allow raiding villages: on"; Left, Right and Space on the wage limit. [90]
-- **P4.** Clan screen, a fief's governor button. Expect its candidates. [90]
 - **P6.** Clan screen, Space on a family member who is not selected. Expect: the talk goes to that person. [88]
 - **P7.** Character sheet. Expect a skill's details to say "Governed by Vigor". [89]
 - **P8.** H on the character sheet steps between its headings. On the party screen H lands on the first entry of each roster. [95]
@@ -111,18 +109,13 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **P13.** An encyclopedia page's bookmark row; a list entry that reads ", bookmarked". [68]
 - **P15.** Character sheet: spend a point, then press R. Expect: the point stays spent, as R is not the game's reset. [116]
 - **P16.** The quest journal, J on the map. Expect no time on a quest whose screen row shows none. [117]
-- **P17.** Clan screen, a town's or a castle's panel. Expect each stat's change in brackets, as in "Loyalty: 54 (-1)". [117]
 - **P18.** The appearance screen, V on the map: Space on Reset. Expect it to ask first, with Yes and No. [117]
 - **P19.** The appearance screen, V on the map, the Hair category. Expect its color first, then the styles, and no "Flip Hair". [117]
-- **P20.** Clan screen, L on the map. A town or castle with a governor names the governor on its row, as in "Galend, Governor: Ira, +310". [117]
-- **P23.** Clan screen, Right on a town or castle. Expect: its stats, its profit, the notables, the members and Send members, the villages, then "Governor:" with a name or "No Governor", and the governor button last. [117]
-- **P24.** Clan screen, Right on a workshop. Expect "Manage Workshop" right after its name. After the warehouse rows: "Inputs: Grain, warehouse 12", and the outputs the same way. [117]
-- **P25.** Clan screen, Right on a supporter group. Expect its title first, as in "Influential Supporters (2)". [117]
 - **P28.** On the map, Escape, then Campaign Options. Right on a difficulty row: its new value, then "Difficulty Presets: Custom" where the rows no longer fit a preset. Space switches Auto Allocate Clan Member Perks. Period reads a row's description. Space on Reset Tutorial: the game's question, with Yes and No. Close and open again: the changes stay. [133]
 
 ## What needs something special first
 
-Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a new campaign, a kingdom, a tournament, a siege, a release and the like.
+Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a new campaign, a kingdom, a fief or a workshop of your clan's, a tournament, a siege, a release and the like.
 
 ## Still being watched for in the logs
 
