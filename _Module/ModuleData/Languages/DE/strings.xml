@@ -49,5 +49,7 @@
     <string id="BannerlordAccess.Share.Locked" text="Gesperrt. Diese Quote behält ihren Wert, während sich die anderen ändern." />
     <string id="BannerlordAccess.Share.Unlocked" text="Freigegeben." />
     <string id="BannerlordAccess.Troop.Locked" text="gesperrt, kann nicht geändert werden" />
+    <string id="BannerlordAccess.Label.Selected" text="Ausgewählt: {SELECTION}" />
+    <string id="BannerlordAccess.Label.YouHave" text="Ihr habt {COUNT}" />
   </strings>
 </base>

@@ -13,6 +13,7 @@ namespace BannerlordAccess.Tests.Narration
     /// side has none of refuse honestly instead of issuing a doomed transfer. The fakes stand
     /// for the game's own types, so every name the builder reads is one the game has (round 130).
     /// </summary>
+    [Collection(SpokenLanguageCollection.Name)]
     public class TradeSourceTests : ScreenBuilderTests
     {
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPItemVM")]
@@ -198,6 +199,24 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Grain, cost 12, stock 40, very cheap here", source.TextAt(4));
             Assert.Equal("Grain, price 12, you have 3", source.TextAt(6));
             Assert.Equal("Hunting Bow, price 190, you have 1, sells at a big loss", source.TextAt(7));
+        }
+
+        /// <summary>
+        /// The translation's sixth family (round 142): with the game's texts in German, the
+        /// count on your side is German, from the mod's own file. The trader's side and the
+        /// price keep their English words, which no family has taken on yet.
+        /// </summary>
+        [Fact]
+        public void InGerman_YourItemsSayHowManyYouHave_InGerman()
+        {
+            var source = KnownScreens.CreateTradeSource(TradeWithGrainBothSides(), Log)!;
+
+            using (SpokenLanguage.German())
+            {
+                Assert.Equal("Grain, cost 12, stock 40", source.TextAt(4));
+                Assert.Equal("Grain, price 12, Ihr habt 3", source.TextAt(6));
+                Assert.Equal("Hunting Bow, price 190, Ihr habt 1", source.TextAt(7));
+            }
         }
 
         // The list layout: [0] filter row, [1] equipment set row, [2] equipping row,
