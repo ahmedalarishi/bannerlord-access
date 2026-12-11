@@ -132,11 +132,12 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>
         /// A family that a language takes on is that language's whole: the words a row is built
         /// from (round 129), the words of an option (round 131), the words of a tab (round 132),
-        /// and the fourth family's two homes, the short words and the trainers (round 137).
-        /// A word left out of a file would stay English in that language's row, and the log
-        /// would not say so: the engine gives the English, which is a whole line. Every language
-        /// of the mod's has taken on all of them (round 137); a family is listed here once every
-        /// language has it.
+        /// the fourth family's two homes, the short words and the trainers (round 137), and the
+        /// fifth family's two homes, the names in place of the game's and the words of a state
+        /// (round 139). A word left out of a file would stay English in that language's row, and
+        /// the log would not say so: the engine gives the English, which is a whole line. Every
+        /// language of the mod's has taken on all of them (round 139); a family is listed here
+        /// once every language has it.
         /// </summary>
         [Theory]
         [InlineData("RowWords")]
@@ -144,6 +145,8 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("TabWords")]
         [InlineData("ShortWords")]
         [InlineData("PersonNames")]
+        [InlineData("FallbackNames")]
+        [InlineData("StateWords")]
         public void EveryLanguage_HasEveryWordOfAFamily(string home)
         {
             List<string> family = ModTextCatalog.All()
