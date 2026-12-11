@@ -65,7 +65,7 @@ When a plan is put to the owner in the plan dialog, say that text typed into its
 ## Where things live
 
 - A screen: its family's file, `src/BannerlordAccess/Narration/KnownScreens.<Family>.cs`.
-- A key: a key table under `src/BannerlordAccess/Input`. The keys of a scene are still in `src/BannerlordAccess/Hooks/AccessMissionBehavior.cs`.
+- A key: a key table under `src/BannerlordAccess/Input`.
 - A read of the game: an adapter under `src/BannerlordAccess/Abstractions/Adapters`, behind a seam.
 - A sentence: a pure builder under `src/BannerlordAccess/Services`, with tests.
 - A sound: `src/BannerlordAccess/Audio`.

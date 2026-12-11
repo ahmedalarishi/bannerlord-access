@@ -137,7 +137,7 @@ their attacks. Nothing is spoken and nothing in the game changes.
 The times are the game's own clock for the scene, read once a frame, so each is exact
 to about one frame. The direction and the distance are the ones at the start of the
 swing. The code is `Services/AttackTimingTracker` (pure, tested) and its wiring in
-`Hooks/AccessMissionBehavior`.
+`Hooks/SceneAttackTiming.cs`.
 
 Where to fight for it. An arena practice gives attacks as fighters really make them. In
 the training field, the first melee trainer (the one who calls out "block left") holds

@@ -2,7 +2,7 @@
 
 What the game itself binds, by where the player is, and what it leaves free. Open this before giving the mod a new key: a key the game also reads acts twice, and that has cost more than one round.
 
-This list is the game's side only. "Free" here means free of the game. Whether the mod already uses a key is answered by the mod's own key tables under `src/BannerlordAccess/Input` and in `Hooks/AccessMissionBehavior.cs`, and for players by the manual.
+This list is the game's side only. "Free" here means free of the game. Whether the mod already uses a key is answered by the mod's own key tables under `src/BannerlordAccess/Input`, and for players by the manual.
 
 Each fact names the game version it was read on, from the decompiled code. After a game update, search every hotkey category again for the mod's keys before trusting this list.
 

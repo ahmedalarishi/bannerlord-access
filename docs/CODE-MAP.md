@@ -4,7 +4,7 @@ Where to look first, for a developer or an AI agent opening this repository cold
 
 It holds no list of files. Every source file says what it is, in the comment above the type it is named after, and `python tools/dev/list-files.py <folder>` prints a folder's files with those comments. That list is always true, because it is made from the files. The screen families are found the same way: each `KnownScreens.<Family>.cs` names its screens in that comment.
 
-Types that are named below without a folder: `ScreenDescriptor`, `NarrationCoordinator`, `ListNavigator`, `ListSource`, `PanelRow` and `MissionNavigator` are in `Narration`, each in the file of its name. `NavTarget` and `NavPlayerState` are in `Abstractions/IMissionNavTargetSource.cs`. `AccessMissionBehavior` is in `Hooks`.
+Types that are named below without a folder: `ScreenDescriptor`, `NarrationCoordinator`, `ListNavigator`, `ListSource`, `PanelRow` and `MissionNavigator` are in `Narration`, each in the file of its name. `NavTarget` and `NavPlayerState` are in `Abstractions/IMissionNavTargetSource.cs`.
 
 The player manual is `PLAYING.md`. How the sound engine is put together is `docs/SOUND-ENGINE.md`. What the game itself does with each key is `docs/KEYS.md`. Building, testing, deploying and releasing are in `docs/BUILDING.md`. The project's history is under `docs/history`.
 
@@ -21,7 +21,7 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 - `Input`: the key tables. All of them run under the tests.
 - `Audio`: the sound engine.
 - `Abstractions`, with `Abstractions/Adapters`: the seams over the game. A seam is an interface, its adapter over the game, and a fake in the tests.
-- `Hooks`: what needs the running game: the Harmony patches and the mission behavior.
+- `Hooks`: what needs the running game: the Harmony patches and the mission behavior, `Hooks/AccessMissionBehavior.cs`. The behavior hands each job of a scene to a part of its own beside it, each in a file whose name begins with "Scene"; the words those parts speak come from builders under `Services`. [135]
 - `src/BannerlordAccess.Setup`: the player's setup program. Its pure core is tested.
 - `tools`: the scripts; `tools/PrivacyScan` is the privacy scan's program, `tools/dev` holds developer scripts.
 - `tests/BannerlordAccess.Tests`: the offline tests, in folders that mirror the source. Its `Fakes` folder holds the shared fakes.
@@ -43,7 +43,7 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 ### Keys
 
 - What G says on the map: `Narration/MapTravelNavigator.cs`. Whether the game meets the target at once, also while time is paused, is `Services/EncounterRule.cs`, asked by `Abstractions/Adapters/MapTravelAdapter.cs`.
-- A key that does nothing or the wrong thing: `Input/NavigationHotkeys.cs` for screens (write the failing gesture in `NavigationHotkeysTests` first); `Hooks/AccessMissionBehavior.cs` for scenes; `Input/MapTravelHotkeys.cs`, `Input/MapStatusHotkeys.cs` and `Input/MapLookupHotkeys.cs` for the map.
+- A key that does nothing or the wrong thing: `Input/NavigationHotkeys.cs` for screens (write the failing gesture in `NavigationHotkeysTests` first); `Input/SceneHotkeys.cs` for scenes (the failing gesture first in `SceneHotkeysTests`) and `Input/CombatHotkeys.cs` for the fight's keys; `Input/MapTravelHotkeys.cs`, `Input/MapStatusHotkeys.cs` and `Input/MapLookupHotkeys.cs` for the map.
 - A key of the mod's that also does something in the game a moment later: the game reads some keys when they come up. The mod's Enter therefore acts at key-up, on what it went down on (`NarrationCoordinator.NoteEnterPressed` and `NoteEnterReleased`). Do the same for any new key whose action closes a screen.
 - A button that is pressed from any row, with Shift plus Enter: mark its row with `RowMarks.MainAction`. Where plain Enter presses it too: `ScreenDescriptor.EnterPressesMainRow`. The numbers F1 reads on a screen: `ScreenDescriptor.ScreenSummary`.
 - A key press that does nothing on a row, silently: give the source an `activationRefusalAt` that says why: "No action here." where the sighted screen has no button, the game's own reason where it disables one.
@@ -89,8 +89,8 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 
 - No sound, or a sound in the wrong place: the log line "Sound output:" says how the device renders and what its opening took, and `OpenALSoft.log` is the library's own account. That file lies in the game's folder, under `Modules\BannerlordAccess\Logs`, and not beside the mod's log. Places go to the device as meters to the right, up and ahead of the listener, in `Abstractions/Adapters/OpenAlDevice.cs`; `OpenAlRenderingTests` and `OpenAlDirectionTests` measure where a sound lands.
 - A cue that says the wrong thing about a place: the rules are `Audio/Placement.cs`, the numbers `Audio/CueCoding.cs`. How a cue sounds is its recipe in `Audio/CueSounds.cs`. To hear a change, run `tools/render-auditions.ps1`.
-- The path beacon on Ctrl plus M is silent or wrong: what it sounds and when is `Audio/PathBeacon.cs`; where the path leads is `MissionNavigator.TryReadCourse`; which target it leads to is the tracked one (`ToggleTracking`); the game-facing frame is `AccessMissionBehavior.TickBeacon`.
-- The sweep on Slash plays the wrong things, or nothing: what and when is `Audio/SurroundSweep.cs`; the order and the line are `Audio/SweepPlan.cs`; the kinds it tells apart, with their words and default sounds, are `Audio/SweepKind.cs`; which things is `MissionNavigator.TryReadSurroundings` and `TryReadThing`; the game-facing frame is `AccessMissionBehavior.TickSweep`.
+- The path beacon on Ctrl plus M is silent or wrong: what it sounds and when is `Audio/PathBeacon.cs`; where the path leads is `MissionNavigator.TryReadCourse`; which target it leads to is the tracked one (`ToggleTracking`); the game-facing frame is `TickBeacon` in `Hooks/SceneSounds.cs`.
+- The sweep on Slash plays the wrong things, or nothing: what and when is `Audio/SurroundSweep.cs`; the order and the line are `Audio/SweepPlan.cs`; the kinds it tells apart, with their words and default sounds, are `Audio/SweepKind.cs`; which things is `MissionNavigator.TryReadSurroundings` and `TryReadThing`; the game-facing frame is `TickSweep` in `Hooks/SceneSounds.cs`.
 - A sound system that stays silent, or that waits for good: how it waits for the sound output is `Audio/OutputWait.cs`. Which cues are its own, their making away from the game's thread, and whether they are there, is `Audio/CueSupply.cs`. The beacon and the sweep have both; the hearing quiz has the wait. The options screen's sound preview asks for the output itself, in `Narration/ModOptionsScreen.cs`.
 - Two of the mod's sounds at once, or one silenced for too long: `Audio/SoundDirector.cs`. Its rules are written at its top.
 - Which rendering the sounds get: the option `SoundRendering`, through `Audio/SoundRendering.cs`, read once where `ModRoot.cs` asks for the sound device, which the start makes.
