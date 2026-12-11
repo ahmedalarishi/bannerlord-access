@@ -14,6 +14,9 @@ namespace BannerlordAccess.Tests.Services
     {
         private static readonly string?[] NoSlots = { null, null, null, null };
 
+        /// <summary>A name the game can give that names nothing: none at all, an empty text, or blanks.</summary>
+        public static TheoryData<string?> NoName => new TheoryData<string?> { null, "", "   " };
+
         // ---- the horse ----
 
         [Fact]
@@ -23,9 +26,7 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("   ")]
+        [MemberData(nameof(NoName))]
         public void A_horse_without_a_name_is_mounted_without_one(string? name)
         {
             Assert.Equal("Mounted.", PlayerBodyWords.Mounted(name));
@@ -46,9 +47,7 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("   ")]
+        [MemberData(nameof(NoName))]
         public void Nothing_drawn_is_empty_hands(string? name)
         {
             Assert.Equal("Hands empty.", PlayerBodyWords.Wielding(name));
@@ -69,9 +68,7 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Theory]
-        [InlineData(null)]
-        [InlineData("")]
-        [InlineData("   ")]
+        [MemberData(nameof(NoName))]
         public void An_item_without_a_name_is_an_item(string? name)
         {
             Assert.Equal("Picked up item.", PlayerBodyWords.ItemEvent(PlayerBodyWords.PickedUp, name));
