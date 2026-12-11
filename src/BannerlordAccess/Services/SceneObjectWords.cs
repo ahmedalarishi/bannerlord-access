@@ -20,8 +20,13 @@ namespace BannerlordAccess.Services
 
         public const string Reserved = "reserved";
 
-        /// <summary>The occupant word for the player's own seat.</summary>
-        public const string You = "you";
+        /// <summary>
+        /// The player, where the scene names who sits on a seat, whom someone follows or
+        /// leads, or who takes part with someone: the short word "you" of a row (round 139,
+        /// the translation's fifth family), said in the language of the game's texts where a
+        /// translation has it. The sentence around it is still the mod's English.
+        /// </summary>
+        public static string You() => ShortWords.You();
 
         /// <summary>The player sat down: a sighted player sees it happen, and the game says nothing.</summary>
         public const string Sitting = "Sitting.";

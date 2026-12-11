@@ -33,8 +33,9 @@ namespace BannerlordAccess.Tests.Repository
         /// the log writes "Tab" before a name. "selected" is searched alone in a string as
         /// well, as a list of a row's parts takes it, and after a value put into a string
         /// (round 137): the game's own members that say so begin with a capital, "IsSelected".
-        /// "you" is searched only after a comma: the scene's words name the player "you" in a
-        /// home of their own, a later family's, and the log of an attack's timing does too.
+        /// "you" is searched after a comma, and where a line sets it or chooses it: the scene
+        /// takes it from ShortWords too (round 139). The log of an attack's timing returns its
+        /// own "you", a word of the log that is never spoken.
         /// "Character" is searched where it stands alone as a name, at the end of a line or a
         /// choice: the character sheet's heading has the same word for another use. A kingdom
         /// tab's name is searched at the end of a declaration and as a choice: the code reads
@@ -67,6 +68,8 @@ namespace BannerlordAccess.Tests.Repository
                 "\"unlocked\"",
                 "\", you\"",
                 "}, you\"",
+                "= \"you\"",
+                "? \"you\"",
                 "\"Category\"",
                 "\"Unknown\"",
                 "\"Unnamed\"",
@@ -209,7 +212,10 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("? \"It keeps its value while other shares move. Space unlocks it\"", false)]
         [InlineData("bool active = ReflectionAccess.ReadProperty<bool>(perk, \"IsActive\", log);", false)]
         [InlineData("identity: \"only unlocked\"));", false)]
-        [InlineData("public const string You = \"you\";", false)]
+        [InlineData("public const string You = \"you\";", true)]
+        [InlineData("return agent.IsMainAgent ? \"you\" : agent.Name;", true)]
+        [InlineData("return agent.IsMainAgent ? SceneObjectWords.You() : agent.Name;", false)]
+        [InlineData("return \"you\";", false)]
         [InlineData("When(Number(weapon, \"NumOfItems\") > 1, $\"you have {Number(weapon, \"NumOfItems\")}\");", false)]
         [InlineData("private const string UnnamedOptionText = \"Unnamed option\";", true)]
         [InlineData("return index >= 0 && index < flat.Count ? TextFor(flat[index]) : \"Unnamed item\";", true)]

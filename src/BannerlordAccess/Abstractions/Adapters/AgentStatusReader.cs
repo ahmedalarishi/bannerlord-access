@@ -121,7 +121,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return null;
             }
 
-            return agent.IsMainAgent ? SceneObjectWords.You : (string.IsNullOrWhiteSpace(agent.Name) ? null : agent.Name);
+            return agent.IsMainAgent ? SceneObjectWords.You() : (string.IsNullOrWhiteSpace(agent.Name) ? null : agent.Name);
         }
 
         /// <summary>
@@ -239,7 +239,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             {
                 if (entry is Agent partner)
                 {
-                    names.Add(partner.IsMainAgent ? SceneObjectWords.You
+                    names.Add(partner.IsMainAgent ? SceneObjectWords.You()
                         : string.IsNullOrWhiteSpace(partner.Name) ? "someone" : partner.Name);
                 }
             }

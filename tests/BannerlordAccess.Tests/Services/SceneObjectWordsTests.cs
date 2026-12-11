@@ -35,7 +35,7 @@ namespace BannerlordAccess.Tests.Services
         public void AnOccupiedSeatNamesWhoSitsThere_AndYourOwnSeatSaysYou()
         {
             Assert.Equal("Chair, occupied by Townsman", SceneObjectWords.DescribeChair("Chair", boardGameSeat: false, occupiedBy: "Townsman", reserved: false));
-            Assert.Equal("Board game seat, occupied by you", SceneObjectWords.DescribeChair("Chair", boardGameSeat: true, occupiedBy: SceneObjectWords.You, reserved: false));
+            Assert.Equal("Board game seat, occupied by you", SceneObjectWords.DescribeChair("Chair", boardGameSeat: true, occupiedBy: SceneObjectWords.You(), reserved: false));
         }
 
         [Fact]

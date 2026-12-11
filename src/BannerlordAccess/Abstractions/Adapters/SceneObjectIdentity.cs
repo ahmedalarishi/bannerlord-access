@@ -96,7 +96,7 @@ namespace BannerlordAccess.Abstractions.Adapters
 
                 Agent? user = point.UserAgent;
                 return user == null ? string.Empty
-                    : user.IsMainAgent ? SceneObjectWords.You
+                    : user.IsMainAgent ? SceneObjectWords.You()
                     : user.Name ?? string.Empty;
             }
 
