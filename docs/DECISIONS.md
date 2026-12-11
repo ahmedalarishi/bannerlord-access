@@ -112,6 +112,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The campaign options: after a change, the other options it moved are said after the new value, though the screen shows them without a word. One is named with its new value, as in "Difficulty Presets: Custom"; more are counted, as in "8 other options changed". [133]
 - The tutorial's five trainers, all Training Master in the game, are read in the lists by a word of the mod's own: Melee trainer, Ranged trainer, Mounted trainer, and in advanced melee the game's words from its objectives, Rookie trainer and Veteran trainer. Naming the training area a person stands in was offered and not chosen. [134]
 - "Commanding:" counts as the game's cards count: without the player, and without a formation that holds only the player. [134]
+- A perk's two effects stay as the game's text has them, also where the first ends without a stop and the two run together, as in 8 of the game's perks. Offered and not chosen: a period where the game's text has a blank line, and each effect's role as the tooltip shows it. [141, 142]
 
 ## Design
 

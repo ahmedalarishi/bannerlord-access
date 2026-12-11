@@ -42,7 +42,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q20.** Names in a text: Ctrl plus Period would open a short list of the links in that text. Proposed details: the list is called "Links"; each row reads the name and its kind; Enter opens the page; a text with one link opens it at once. [98]
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
-- **Q72.** A perk's two effects run together where the first ends without a stop, as in "for sneaking into towns No morale loss from converting bandit prisoners.": 8 of the game's 347 perks with two effects, read from the game's code, v1.5.7. The game puts a blank line between the two; its tooltip shows each effect on its own line under its role, as "(Personal)" and "(Party Leader)". Proposed: a period where the game's text has a blank line and no stop of its own, in every text of the game, while a single line break stays a space. The other way also reads each effect's role. [141]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
 
 ## The unattended tour
