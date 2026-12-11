@@ -34,5 +34,20 @@
     <string id="BannerlordAccess.Person.MountedTrainer" text="기마 교관" />
     <string id="BannerlordAccess.Person.RookieTrainer" text="신참 교관" />
     <string id="BannerlordAccess.Person.VeteranTrainer" text="고참 교관" />
+    <string id="BannerlordAccess.Name.UnnamedItem" text="이름 없는 항목" />
+    <string id="BannerlordAccess.Name.UnnamedOption" text="이름 없는 옵션" />
+    <string id="BannerlordAccess.Person.Unnamed" text="캐릭터" />
+    <string id="BannerlordAccess.KingdomTab.Clans" text="클랜" />
+    <string id="BannerlordAccess.KingdomTab.Fiefs" text="봉지" />
+    <string id="BannerlordAccess.KingdomTab.Policies" text="정책" />
+    <string id="BannerlordAccess.KingdomTab.Armies" text="군대" />
+    <string id="BannerlordAccess.KingdomTab.Diplomacy" text="외교" />
+    <string id="BannerlordAccess.Perk.ReadyToChoose" text="사용 가능" />
+    <string id="BannerlordAccess.Perk.Active" text="활성" />
+    <string id="BannerlordAccess.Perk.NotChosen" text="선택 안 됨" />
+    <string id="BannerlordAccess.Perk.EarlierPerkFirst" text="이전 특성을 먼저 선택" />
+    <string id="BannerlordAccess.Share.Locked" text="잠김. 다른 비율이 바뀌어도 이 비율은 그대로 유지됩니다." />
+    <string id="BannerlordAccess.Share.Unlocked" text="잠금 해제." />
+    <string id="BannerlordAccess.Troop.Locked" text="잠김, 변경할 수 없음" />
   </strings>
 </base>
