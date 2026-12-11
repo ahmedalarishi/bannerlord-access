@@ -198,7 +198,7 @@ Round 131, with the build from d658073, on the owner's word at that time. Every 
 - No tour has walked a screen yet: the first stopped before the map.
 - One run on one save is one run. The braces stay in every tour, however often it went well.
 - A save made with another version of a module than the running one: tried in round 131. The game asks "Module Mismatch", and the tour stops there. Each update of Harmony in the Workshop does this, until a save names the new version.
-- An ironman campaign was read in round 139, not tried, and a tour stops on one at the map. Whether a tour may walk one waits for the owner's word: there a write past the belt would replace the campaign's only save.
+- An ironman campaign was read in round 139, not tried, and a tour stops on one at the map. Whether a tour may walk one waits for the owner's word, Q71 in `docs/OPEN-QUESTIONS.md`: there a write past the belt would replace the campaign's only save.
 - Not read in round 139: the order of the native engine's calls on a close, of which only its texts were searched; whether the owner's save stands in the encounter menu, or would set a mark of the settings file, which only reading the save or the file would tell; and the Workshop's folder of modules.
 - Not checked in the running game: that nothing passes the belt's patch on a save. A method with a try and a finally, as that one is, is not inlined by the .NET Framework's compiler.
 - Whether time stands by itself after every load. The tour does not rely on it: it reads the time.
