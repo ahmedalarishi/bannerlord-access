@@ -191,5 +191,54 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Null(OrderPanelWords.KindWord(9));
         }
+
+        // ---- which formations have a card, and the selection readout (round 134) --------------------
+        // The game's panel (MissionOrderTroopControllerVM.UpdateTroops and OrderTroopItemVM,
+        // v1.5.7) gives no card to a formation that holds only the player while the player
+        // steers their own body, and its number leaves the player out. The owner chose that
+        // "Commanding:" counts as the cards do: the log had read "Cavalry 12" beside the
+        // card's "3: Cavalry 11", and named "Ranged 1", the player alone.
+
+        [Theory]
+        [InlineData(12, true, true, true)]
+        [InlineData(5, false, true, true)]
+        [InlineData(1, true, true, false)]
+        [InlineData(0, false, true, false)]
+        [InlineData(1, true, false, true)]
+        public void AFormationHasACardAsOnTheGamesPanel(int units, bool playerInIt, bool playerSteers, bool expected)
+        {
+            Assert.Equal(expected, OrderPanelWords.HasCard(units, playerInIt, playerSteers));
+        }
+
+        [Theory]
+        [InlineData(12, true, 11)]
+        [InlineData(12, false, 12)]
+        public void TheCardsNumberLeavesThePlayerOut(int units, bool playerInIt, int expected)
+        {
+            Assert.Equal(expected, OrderPanelWords.CardTroops(units, playerInIt));
+        }
+
+        [Fact]
+        public void CommandingCountsAsTheCardDoes_WithoutThePlayer()
+        {
+            Assert.Equal(
+                "Commanding: Infantry 14, Cavalry 11.",
+                OrderPanelWords.Commanding(new[] { ("Infantry", 14, false), ("Cavalry", 12, true) }, playerSteers: true));
+        }
+
+        [Fact]
+        public void CommandingLeavesOutAFormationThatHoldsOnlyThePlayer()
+        {
+            Assert.Equal(
+                "Commanding: Infantry 14.",
+                OrderPanelWords.Commanding(new[] { ("Infantry", 14, false), ("Ranged", 1, true) }, playerSteers: true));
+        }
+
+        [Fact]
+        public void CommandingWithNothingThatHasACard_SaysNoFormationIsSelected()
+        {
+            Assert.Equal("No formation selected.", OrderPanelWords.Commanding(new[] { ("Ranged", 1, true) }, playerSteers: true));
+            Assert.Equal("No formation selected.", OrderPanelWords.Commanding(new (string, int, bool)[0], playerSteers: true));
+        }
     }
 }

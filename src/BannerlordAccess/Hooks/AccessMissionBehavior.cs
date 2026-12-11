@@ -962,7 +962,8 @@ namespace BannerlordAccess.Hooks
                 return;
             }
 
-            var parts = new List<string>();
+            // Counted as the panel's cards count (round 134): OrderPanelWords holds the rule.
+            var selected = new List<(string Name, int Units, bool PlayerInIt)>();
             foreach (Formation? formation in controller.SelectedFormations)
             {
                 if (formation == null)
@@ -970,11 +971,11 @@ namespace BannerlordAccess.Hooks
                     continue;
                 }
 
-                parts.Add($"{CamelCase.Split(formation.FormationIndex.ToString())} {formation.CountOfUnits}");
+                selected.Add((CamelCase.Split(formation.FormationIndex.ToString()), formation.CountOfUnits, formation.IsPlayerTroopInFormation));
             }
 
             _screenReader.Announce(
-                parts.Count == 0 ? "No formation selected." : $"Commanding: {string.Join(", ", parts)}.",
+                OrderPanelWords.Commanding(selected, OrderPanelNarrator.PlayerSteers(Mission)),
                 AnnouncementPriority.Interrupt);
         }
 

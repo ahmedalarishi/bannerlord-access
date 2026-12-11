@@ -214,6 +214,39 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
+        /// Whether a formation gets a card on the panel, by the game's own rule
+        /// (MissionOrderTroopControllerVM.UpdateTroops, v1.5.7): it has troops, and while the
+        /// player steers their own body, troops besides the player.
+        /// </summary>
+        /// <param name="units">The formation's units, the player among them when they stand in it.</param>
+        /// <param name="playerInIt">Whether the player stands in the formation.</param>
+        /// <param name="playerSteers">The game's test: the player has no body, or steers their own.</param>
+        public static bool HasCard(int units, bool playerInIt, bool playerSteers)
+        {
+            return units > 0 && (!playerSteers || !playerInIt || units > 1);
+        }
+
+        /// <summary>The card's number (OrderTroopItemVM.CurrentMemberCount, v1.5.7): the player is not counted.</summary>
+        public static int CardTroops(int units, bool playerInIt)
+        {
+            return playerInIt ? units - 1 : units;
+        }
+
+        /// <summary>
+        /// The selection readout after a change: "Commanding: Infantry 14, Cavalry 11." It
+        /// counts as the cards count, and leaves out a formation that has no card (round 134,
+        /// the owner's choice: it had counted the player, and named the player's own formation).
+        /// </summary>
+        public static string Commanding(IEnumerable<(string Name, int Units, bool PlayerInIt)> selected, bool playerSteers)
+        {
+            List<string> parts = (selected ?? Array.Empty<(string, int, bool)>())
+                .Where(formation => HasCard(formation.Units, formation.PlayerInIt, playerSteers))
+                .Select(formation => $"{formation.Name} {Number(CardTroops(formation.Units, formation.PlayerInIt))}")
+                .ToList();
+            return parts.Count == 0 ? "No formation selected." : $"Commanding: {string.Join(", ", parts)}.";
+        }
+
+        /// <summary>
         /// An executed order. The game's own message names the formations and the order;
         /// when it has none (no formation was listening), the order alone is said.
         /// </summary>

@@ -226,10 +226,11 @@ namespace BannerlordAccess.Hooks
                 return cards;
             }
 
+            bool playerSteers = PlayerSteers(mission);
             foreach (Formation formation in team.FormationsIncludingEmpty)
             {
-                if (formation == null || formation.CountOfUnits <= 0
-                    || (formation.IsPlayerTroopInFormation && formation.CountOfUnits <= 1))
+                if (formation == null
+                    || !OrderPanelWords.HasCard(formation.CountOfUnits, formation.IsPlayerTroopInFormation, playerSteers))
                 {
                     continue;
                 }
@@ -245,7 +246,7 @@ namespace BannerlordAccess.Hooks
                     }
                 }
 
-                int troops = formation.IsPlayerTroopInFormation ? formation.CountOfUnits - 1 : formation.CountOfUnits;
+                int troops = OrderPanelWords.CardTroops(formation.CountOfUnits, formation.IsPlayerTroopInFormation);
                 cards.Add(new FormationCard(
                     (formation.Index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
                     kinds,
@@ -257,6 +258,16 @@ namespace BannerlordAccess.Hooks
             }
 
             return cards;
+        }
+
+        /// <summary>
+        /// The game's test for the player's own formation on the panel
+        /// (MissionOrderTroopControllerVM.UpdateTroops, v1.5.7): the player has no body, or steers their own.
+        /// </summary>
+        internal static bool PlayerSteers(Mission mission)
+        {
+            Agent? main = mission?.MainAgent;
+            return main == null || main.Controller == AgentControllerType.Player;
         }
 
         private static int? ReadMorale(Formation formation)
