@@ -14,7 +14,7 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// field the mod's keys and the game's would act on the letters as well. The dialog begins
     /// with an empty field, as the game's own dialogs for a name do.
     /// </summary>
-    internal static class ItemNameDialogAdapter
+    internal static class SmithyGameAdapter
     {
         /// <param name="title">A text of the game's, with its id.</param>
         internal static void Ask(string title, Action<string> named, LogService log)

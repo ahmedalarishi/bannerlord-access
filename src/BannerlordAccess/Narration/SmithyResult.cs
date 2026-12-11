@@ -29,7 +29,7 @@ namespace BannerlordAccess.Narration
             : base(log)
         {
             _design = design;
-            _askName = askName ?? (named => ItemNameDialogAdapter.Ask(DialogTitle, named, log));
+            _askName = askName ?? (named => SmithyGameAdapter.Ask(DialogTitle, named, log));
         }
 
         /// <summary>The game makes a new one for each weapon.</summary>
