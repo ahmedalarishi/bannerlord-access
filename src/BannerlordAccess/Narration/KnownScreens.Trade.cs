@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace BannerlordAccess.Narration
 {
@@ -12,131 +11,9 @@ namespace BannerlordAccess.Narration
         internal static ListSource? CreateTradeSource(object viewModel, Services.LogService log) =>
             PanelRow.ToSource(new TradeList(viewModel, log).BuildRows);
 
-        /// <summary>
-        /// Barter (movie 'BarterScreen', scene and map conversations alike — the deal
-        /// table behind "I have a proposal..."): both sides' offerable things flatten
-        /// into one list by owner and category, the current offer tables last. Space
-        /// moves the focused thing in or out of the offer (the game's own transfer);
-        /// Left/Right set how many of a stack or how much gold BEFORE offering (the
-        /// pending-amount spinner, clamped by the game). Enter proposes and Escape
-        /// cancels, both native (both barter views, read from the game's code, v1.5.7).
-        /// </summary>
-        internal static ListSource? CreateBarterSource(object viewModel, Services.LogService log)
-        {
-            string Text(object? target, string property) =>
-                ReflectionAccess.ReadPropertyAsText(target, property, log) ?? string.Empty;
-
-            PanelRow BarterRow(object item)
-            {
-                string RowText()
-                {
-                    string text = Text(item, "ItemLbl");
-                    if (ReflectionAccess.ReadProperty<bool>(item, "IsMultiple", log))
-                    {
-                        text += $", {Text(item, "CurrentOfferedAmountText")} of "
-                            + $"{Text(item, "TotalItemCountText")} to offer";
-                    }
-
-                    if (ReflectionAccess.ReadProperty<bool>(item, "IsOffered", log))
-                    {
-                        text += ", offered";
-                    }
-
-                    return text;
-                }
-
-                return new PanelRow(
-                    text: RowText,
-                    adjust: direction =>
-                    {
-                        if (!ReflectionAccess.ReadProperty<bool>(item, "IsMultiple", log))
-                        {
-                            return null;
-                        }
-
-                        // Bare arrows use the game's own one-step spinner; magnified
-                        // steps (Shift hundreds, Ctrl thousands — round 66, the
-                        // 10,000-gold slider) write the clamped amount directly.
-                        if (direction is 1 or -1)
-                        {
-                            ReflectionAccess.InvokeParameterlessMethod(
-                                item, direction > 0 ? "ExecuteAddOffered" : "ExecuteRemoveOffered", log);
-                        }
-                        else
-                        {
-                            int total = ReflectionAccess.ReadProperty<int>(item, "TotalItemCount", log);
-                            int current = ReflectionAccess.ReadProperty<int>(item, "CurrentOfferedAmount", log);
-                            int target = Math.Max(1, Math.Min(total, current + direction));
-                            ReflectionAccess.WriteProperty(item, "CurrentOfferedAmount", target, log);
-                        }
-
-                        return $"{Text(item, "CurrentOfferedAmountText")} of "
-                            + $"{Text(item, "TotalItemCountText")} to offer";
-                    },
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAction", log),
-                    // Offering some things forbids others (IsCompatible — e.g. opposed
-                    // diplomatic promises); the game marks them untransferable.
-                    disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsItemTransferrable", log),
-                    item: () => item);
-            }
-
-            List<PanelRow> BuildRows()
-            {
-                var rows = new List<PanelRow>
-                {
-                    // ResultBarOtherPercentage is the LIVE meter (recomputed on every
-                    // transfer via SendOffer/RefreshResultBar; the Offerer twin is
-                    // never written — field round 66's frozen number): how the OTHER
-                    // side values what they get against what they give.
-                    new PanelRow(text: () => "Offer appeal: "
-                        + $"{ReflectionAccess.ReadProperty<int>(viewModel, "ResultBarOtherPercentage", log)} "
-                        + "percent, higher pleases them"),
-                };
-
-                void AddPool(string label, string listProperty)
-                {
-                    var items = ReflectionAccess.ReadList(viewModel, listProperty, log);
-                    if (items.Count == 0)
-                    {
-                        return;
-                    }
-
-                    rows.Add(PanelRow.Heading(() => label));
-                    foreach (object item in items)
-                    {
-                        rows.Add(BarterRow(item));
-                    }
-                }
-
-                (string Category, string LeftList, string RightList)[] pools =
-                {
-                    ("gold", "LeftGoldList", "RightGoldList"),
-                    ("items", "LeftItemList", "RightItemList"),
-                    ("prisoners", "LeftPrisonerList", "RightPrisonerList"),
-                    ("fiefs", "LeftFiefList", "RightFiefList"),
-                    ("other", "LeftOtherList", "RightOtherList"),
-                    ("diplomacy", "LeftDiplomaticList", "RightDiplomaticList"),
-                };
-
-                string leftName = Text(viewModel, "LeftNameLbl");
-                string rightName = Text(viewModel, "RightNameLbl");
-                foreach ((string category, string leftList, _) in pools)
-                {
-                    AddPool($"{leftName}, {category}", leftList);
-                }
-
-                foreach ((string category, _, string rightList) in pools)
-                {
-                    AddPool($"{rightName}, {category}", rightList);
-                }
-
-                AddPool($"Offered by {leftName}", "LeftOfferList");
-                AddPool($"Offered by {rightName}", "RightOfferList");
-                return rows;
-            }
-
-            return PanelRow.ToSource(BuildRows);
-        }
+        /// <summary>The list of the barter table: <see cref="BarterList"/>, made anew at each read of the screen.</summary>
+        internal static ListSource? CreateBarterSource(object viewModel, Services.LogService log) =>
+            PanelRow.ToSource(new BarterList(viewModel, log).BuildRows);
 
         /// <summary>The inventory in trade, loot, and stash modes (filters, equipment sets, equipping, item stats) and the barter table.</summary>
         private static void RegisterTrade(ScreenDescriptorRegistry registry, Abstractions.IItemPopup itemPopup)
