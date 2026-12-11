@@ -28,6 +28,18 @@ namespace BannerlordAccess.Tests.Services
             }
         }
 
+        /// <summary>The translation's fifth family (round 139): someone the game gives no name is a character, in German.</summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        public void SomeoneTheGameGivesNoName_IsACharacterInGerman(string? gamesName)
+        {
+            using (SpokenLanguage.German())
+            {
+                Assert.Equal("Charakter", PersonNames.Of("someone", gamesName));
+            }
+        }
+
         /// <summary>The language is asked at every name: back in English, every trainer is as before.</summary>
         [Fact]
         public void AnyoneElseKeepsTheGamesName_AndBackInEnglish_TheTrainersAreAsTheyWere()

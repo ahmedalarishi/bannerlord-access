@@ -317,6 +317,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
         }
 
+        /// <summary>The translation's fifth family (round 139): in German, an option past the end has a German name.</summary>
+        [Fact]
+        public void InGerman_ARowPastTheEnd_IsAnUnnamedOptionInGerman()
+        {
+            var (host, _, _, _, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
+
+            using (SpokenLanguage.German())
+            {
+                Assert.Equal("Unbenannte Option", source.TextAt(source.Count()));
+            }
+        }
+
         /// <summary>A row asked for past the end of the options, or before their start, has a name of the mod's own.</summary>
         [Fact]
         public void StageTwo_ARowPastTheEnd_ReadsAsAnUnnamedOption()

@@ -12,6 +12,7 @@ namespace BannerlordAccess.Tests.Narration
     /// every change re-reads the crew against its limit, locked rows refuse, and the
     /// clear-selection row empties the crew but for its locked rows.
     /// </summary>
+    [Collection(SpokenLanguageCollection.Name)]
     public class TroopSelectionSourceTests : ScreenBuilderTests
     {
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TroopSelection.TroopSelectionItemVM")]
@@ -135,6 +136,25 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("locked, cannot be changed", source.DisabledReasonAt!(1));
             Assert.Equal("Imperial Archer, 6 of 6", source.TextAt(2));
             Assert.Equal("Imperial Recruit, 8 of 20", source.TextAt(3));
+        }
+
+        /// <summary>
+        /// The translation's fifth family (round 139): in German the locked row says why in German,
+        /// after the row's own German word for a row that cannot be used. The row's count and
+        /// health stay the mod's English until a family takes them on.
+        /// </summary>
+        [Fact]
+        public void In_German_a_locked_row_says_why_in_German()
+        {
+            var source = KnownScreens.CreateTroopSelectionSource(HideoutAssault(), Log)!;
+
+            using (SpokenLanguage.German())
+            {
+                Assert.Equal("gesperrt, kann nicht geändert werden", source.DisabledReasonAt!(1));
+                Assert.Equal(
+                    "Polmarc, 1 of 1, health 80 percent, deaktiviert: gesperrt, kann nicht geändert werden, 2 von 4",
+                    new ListNavigator(source).Read(1));
+            }
         }
 
         [Fact]

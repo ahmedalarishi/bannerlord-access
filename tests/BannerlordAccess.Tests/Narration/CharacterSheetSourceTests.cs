@@ -14,6 +14,7 @@ namespace BannerlordAccess.Tests.Narration
     /// to the game. The sheet has been in the field since round 43; two of its lines still wait
     /// for an ear (P7 of docs/FIELD-TESTS.md) and say so where they are pinned.
     /// </summary>
+    [Collection(SpokenLanguageCollection.Name)]
     public class CharacterSheetSourceTests : ScreenBuilderTests
     {
         private const string Developer = "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.";
@@ -446,6 +447,41 @@ namespace BannerlordAccess.Tests.Narration
                     "Counter Weight, at 75, choose the earlier perk first",
                 },
                 rows.Skip(rows.Length - 5));
+        }
+
+        /// <summary>
+        /// The translation's fifth family (round 139): in German each state of a perk is said in
+        /// German, after the game's name for the perk. "at" before its level stays the mod's
+        /// English until a family takes it on.
+        /// </summary>
+        [Fact]
+        public void In_German_each_state_of_a_perk_reads_in_German()
+        {
+            (FakeSheet sheet, _, FakeSkill oneHanded, _) = Polmarc();
+            oneHanded.Perks.Clear();
+            oneHanded.Perks.Add(new FakePerk("Wrapped Handles", 25, 0));
+            oneHanded.Perks.Add(new FakePerk("Deadly Purpose", 25, 1));
+            oneHanded.Perks.Add(new FakePerk("Trained Hands", 50, 2));
+            oneHanded.Perks.Add(new FakePerk("Shield Bash", 50, 3));
+            oneHanded.Perks.Add(new FakePerk("Counter Weight", 75, 4));
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
+            source.AdjustAt!(7, 1);
+
+            using (SpokenLanguage.German())
+            {
+                string[] rows = Rows(source);
+
+                Assert.Equal(
+                    new[]
+                    {
+                        "Wrapped Handles, at 25, gesperrt",
+                        "Deadly Purpose, at 25, verfügbar",
+                        "Trained Hands, at 50, aktiv",
+                        "Shield Bash, at 50, nicht ausgewählt",
+                        "Counter Weight, at 75, zuerst den vorherigen Vorteil auswählen",
+                    },
+                    rows.Skip(rows.Length - 5));
+            }
         }
 
         [Fact]

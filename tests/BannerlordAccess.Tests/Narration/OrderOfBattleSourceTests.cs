@@ -18,6 +18,7 @@ namespace BannerlordAccess.Tests.Narration
     /// the game's own IsUnset flag (the 1.4.8 enum aliases the unset value as
     /// "Unset", which the old name check never matched).
     /// </summary>
+    [Collection(SpokenLanguageCollection.Name)]
     public class OrderOfBattleSourceTests : ScreenBuilderTests
     {
         [StandsFor("TaleWorlds.MountAndBlade.Agent")]
@@ -403,6 +404,24 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Unlocked.", source.ActivateForResultAt!(3));
             Assert.False(share.IsLocked);
+        }
+
+        /// <summary>The translation's fifth family (round 139): in German, Space on a share says in German what it did.</summary>
+        [Fact]
+        public void In_German_Space_on_a_share_says_what_it_did_in_German()
+        {
+            var deployment = TwoFormationsTwoHeroes();
+            var share = deployment.FormationsFirstHalf[0].Classes[0];
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
+
+            using (SpokenLanguage.German())
+            {
+                Assert.Equal("Gesperrt. Diese Quote behält ihren Wert, während sich die anderen ändern.", source.ActivateForResultAt!(3));
+                Assert.True(share.IsLocked);
+
+                Assert.Equal("Freigegeben.", source.ActivateForResultAt!(3));
+                Assert.False(share.IsLocked);
+            }
         }
 
         [Fact]
