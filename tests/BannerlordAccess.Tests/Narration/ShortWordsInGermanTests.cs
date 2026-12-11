@@ -11,7 +11,7 @@ using Xunit;
 namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
-    /// The translation's fourth family (round 137, docs/TRANSLATION.md): with the game's texts
+    /// The translation's fourth family (round 137, docs/TRANSLATION-FAMILIES.md): with the game's texts
     /// in German, the short words a screen says beside the game's, and the names it says in
     /// place of a name the game does not give, are German, from the mod's own file. A row
     /// keeps the mod's order, the row's own words first, and the game's words stay as the

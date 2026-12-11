@@ -7,7 +7,7 @@ using Xunit;
 namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
-    /// The translation's fifth family (round 139, docs/TRANSLATION.md): with the game's texts
+    /// The translation's fifth family (round 139, docs/TRANSLATION-FAMILIES.md): with the game's texts
     /// in German, the names the mod says where the game gives none are German, from the mod's
     /// own file. A row past the end of a list, and a kingdom tab whose label is not read. The
     /// campaign start screen's option and a person without a name are heard in their own

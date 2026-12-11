@@ -10,7 +10,7 @@ using Xunit;
 namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
-    /// The translation's second family (round 131, docs/TRANSLATION.md): with the game's
+    /// The translation's second family (round 131, docs/TRANSLATION-FAMILIES.md): with the game's
     /// texts in German, the words an option's row adds to what the game shows are German,
     /// from the mod's own file: what kind of option it is, whether a switch is on, and the
     /// group a group's first row opens. The row keeps the mod's order, and the game's own

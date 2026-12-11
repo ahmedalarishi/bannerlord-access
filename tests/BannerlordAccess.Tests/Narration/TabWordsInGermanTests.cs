@@ -9,7 +9,7 @@ using Xunit;
 namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
-    /// The translation's third family (round 132, docs/TRANSLATION.md): with the game's texts
+    /// The translation's third family (round 132, docs/TRANSLATION-FAMILIES.md): with the game's texts
     /// in German, the words a screen's tab adds to the game's name for it are German, from the
     /// mod's own file: that it is a tab, and that the mod does not read its rows yet. A tab's
     /// place among the screen's tabs is a row's place, and German too. The line keeps the
