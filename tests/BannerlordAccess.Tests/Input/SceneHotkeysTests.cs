@@ -39,6 +39,15 @@ namespace BannerlordAccess.Tests.Input
             _keys.Tick(dt);
         }
 
+        /// <summary>The keys held stay down for so many tenths of a second, a frame for each tenth.</summary>
+        private void TickHeldForTenths(int tenths)
+        {
+            for (int tenth = 0; tenth < tenths; tenth++)
+            {
+                TickHeld(0.1f);
+            }
+        }
+
         /// <summary>A key goes down, then stays down for two more frames: it acts once, as it goes down.</summary>
         private void PressAndHold(Key key)
         {
@@ -221,10 +230,7 @@ namespace BannerlordAccess.Tests.Input
         {
             // A third of the step and of the rate: 5 degrees, then 20 degrees a second.
             _input.Hold(Key.LeftShift, Key.Right);
-            for (int frame = 0; frame < 6; frame++)
-            {
-                TickHeld(0.1f);
-            }
+            TickHeldForTenths(6);
 
             Assert.Equal("Look(-0.0873, 0.0000, False), Look(-0.0175, 0.0000, False), Look(-0.0349, 0.0000, False)", Done);
         }
@@ -233,10 +239,7 @@ namespace BannerlordAccess.Tests.Input
         public void AnArrowLetGo_AfterATurnHeld_SaysNothing()
         {
             _input.Hold(Key.Left);
-            for (int frame = 0; frame < 6; frame++)
-            {
-                TickHeld(0.1f);
-            }
+            TickHeldForTenths(6);
 
             int before = _actions.Done.Count;
             _input.ReleaseAll();
@@ -249,10 +252,7 @@ namespace BannerlordAccess.Tests.Input
         public void UpHeld_TiltsAtTheRate_AndTheTiltIsSaidOnceMoreWhenLetGo()
         {
             _input.Hold(Key.Up);
-            for (int frame = 0; frame < 5; frame++)
-            {
-                TickHeld(0.1f);
-            }
+            TickHeldForTenths(5);
 
             _input.ReleaseAll();
             TickHeld(0.1f);
@@ -265,10 +265,7 @@ namespace BannerlordAccess.Tests.Input
         {
             // One degree, then five degrees a second.
             _input.Hold(Key.LeftShift, Key.Up);
-            for (int frame = 0; frame < 5; frame++)
-            {
-                TickHeld(0.1f);
-            }
+            TickHeldForTenths(5);
 
             _input.ReleaseAll();
             TickHeld(0.1f);
@@ -289,10 +286,7 @@ namespace BannerlordAccess.Tests.Input
         public void WithCtrlHeld_AnArrowHeldDoesNothingMore()
         {
             _input.Hold(Key.LeftControl, Key.Left);
-            for (int frame = 0; frame < 6; frame++)
-            {
-                TickHeld(0.1f);
-            }
+            TickHeldForTenths(6);
 
             Assert.Equal("LevelView", Done);
         }
