@@ -34,5 +34,20 @@
     <string id="BannerlordAccess.Person.MountedTrainer" text="Formateur d'équitation" />
     <string id="BannerlordAccess.Person.RookieTrainer" text="Formateur novice" />
     <string id="BannerlordAccess.Person.VeteranTrainer" text="Formateur vétéran" />
+    <string id="BannerlordAccess.Name.UnnamedItem" text="Élément sans nom" />
+    <string id="BannerlordAccess.Name.UnnamedOption" text="Option sans nom" />
+    <string id="BannerlordAccess.Person.Unnamed" text="Personnage" />
+    <string id="BannerlordAccess.KingdomTab.Clans" text="Clans" />
+    <string id="BannerlordAccess.KingdomTab.Fiefs" text="Fiefs" />
+    <string id="BannerlordAccess.KingdomTab.Policies" text="Politiques" />
+    <string id="BannerlordAccess.KingdomTab.Armies" text="Armées" />
+    <string id="BannerlordAccess.KingdomTab.Diplomacy" text="Diplomatie" />
+    <string id="BannerlordAccess.Perk.ReadyToChoose" text="disponible" />
+    <string id="BannerlordAccess.Perk.Active" text="actif" />
+    <string id="BannerlordAccess.Perk.NotChosen" text="non sélectionné" />
+    <string id="BannerlordAccess.Perk.EarlierPerkFirst" text="sélectionner d'abord l'atout précédent" />
+    <string id="BannerlordAccess.Share.Locked" text="Verrouillé. Ce pourcentage garde sa valeur pendant que les autres changent." />
+    <string id="BannerlordAccess.Share.Unlocked" text="Déverrouillé." />
+    <string id="BannerlordAccess.Troop.Locked" text="verrouillé, ne peut pas être changé" />
   </strings>
 </base>
