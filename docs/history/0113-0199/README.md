@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 137: the trade family](round-0137-the-trade-family.md)
 - [Round 136: the check of the mission behavior's branch](round-0136-the-check-of-the-branch.md)
 - [Round 135: the mission behavior](round-0135-the-mission-behavior.md)
 - [Round 134: the campaign options in the game, and the trainers of the tutorial](round-0134-the-trainers-of-the-tutorial.md)
