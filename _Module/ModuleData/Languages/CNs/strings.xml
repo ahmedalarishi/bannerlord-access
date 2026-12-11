@@ -23,5 +23,16 @@
     <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP}分组. {ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB}页面" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="暂不支持朗读" />
+    <string id="BannerlordAccess.Row.Locked" text="已锁定" />
+    <string id="BannerlordAccess.Row.Unlocked" text="未锁定" />
+    <string id="BannerlordAccess.Row.You" text="你" />
+    <string id="BannerlordAccess.Name.Category" text="分类" />
+    <string id="BannerlordAccess.Name.Unknown" text="未知" />
+    <string id="BannerlordAccess.Name.Unnamed" text="未标注" />
+    <string id="BannerlordAccess.Person.MeleeTrainer" text="近战教练" />
+    <string id="BannerlordAccess.Person.RangedTrainer" text="远程武器教练" />
+    <string id="BannerlordAccess.Person.MountedTrainer" text="骑乘教练" />
+    <string id="BannerlordAccess.Person.RookieTrainer" text="初级教练" />
+    <string id="BannerlordAccess.Person.VeteranTrainer" text="资深教练" />
   </strings>
 </base>
