@@ -54,6 +54,7 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly Regex AllDigits = new Regex(@"\b[Tt]he digits\b");
         private static readonly Regex Digit = new Regex(@"(?<![\d.])\d(?!\d|\.\d)");
         private static readonly Regex Letter = new Regex(@"\b[A-Z]\b");
+        private static readonly Regex SummaryGiven = new Regex(@"\bScreenSummary\s*=(?!=)");
 
         // A key's own name, such as Escape or PageUp: the word of every member of Key that is a word of two letters or more.
         private static readonly Regex Named = new Regex(
@@ -95,6 +96,19 @@ namespace BannerlordAccess.Tests.Repository
             return named.Distinct()
                 .Where(member => named.Count(name => name == member) > typed.Count(name => name == member))
                 .OrderBy(member => member, StringComparer.Ordinal)
+                .ToList();
+        }
+
+        /// <summary>
+        /// The files that give a screen a summary, the numbers F1 reads: those whose code sets
+        /// ScreenSummary, outside comments and strings, in the order of their paths.
+        /// </summary>
+        /// <param name="sources">The text of each source file, by its path from the root.</param>
+        public static IReadOnlyList<string> FilesWithASummary(IReadOnlyDictionary<string, string> sources)
+        {
+            return sources.Where(source => SummaryGiven.IsMatch(FoldersInOrderTests.CodeOf(source.Value)))
+                .Select(source => source.Key)
+                .OrderBy(file => file, StringComparer.Ordinal)
                 .ToList();
         }
 

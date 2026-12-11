@@ -57,6 +57,7 @@ namespace BannerlordAccess.Tests.Repository
         private const string Navigation = Input + "NavigationHotkeys.cs";
         private const string ModOptions = Input + "ModOptionsHotkeys.cs";
         private const string SceneKeys = Input + "SceneHotkeys.cs";
+        private const string SmithyScreens = "src/BannerlordAccess/Narration/KnownScreens.Smithy.cs";
 
         private const string Walking = "the game's keys to walk. The scene reads them beside the game's own movement input only to say "
             + "\"You are sitting. F stands you up.\" when one is pressed in a seat, which the manual tells under \"Missions: items and equipment\". "
@@ -91,7 +92,8 @@ namespace BannerlordAccess.Tests.Repository
             Moved =
             {
                 [(Navigation, "O")] = (Anywhere, "Ctrl plus O is read before the keys of a screen, so it answers in a scene and on the map as well"),
-                [(Navigation, "F1")] = (Smithy, "F1 reads a screen's summary, and only the smithy's screens have one, in KnownScreens.Smithy.cs"),
+                [(Navigation, "F1")] = (Smithy, "F1 reads a screen's summary, and only the smithy's screens have one, in KnownScreens.Smithy.cs. "
+                    + "A test below holds that"),
                 [(ModOptions, "F11")] = (Anywhere, "Ctrl plus F11 opens the options from anywhere in the game"),
             },
             LeftOut =
@@ -129,6 +131,29 @@ namespace BannerlordAccess.Tests.Repository
             Problems.AssertNone(Enum.GetNames(typeof(Key))
                 .Where(member => !KeyReference.KeysNamedIn(KeyReference.WordOf(member) + ": a key of the mod's.").Mods.Contains(KeyReference.WordOf(member)))
                 .Select(member => $"Key.{member} is named \"{KeyReference.WordOf(member)}\" for the key reference, and a sentence that begins with that word is not read as naming it."));
+        }
+
+        /// <summary>
+        /// F1 reads a screen's summary, and the layout names it under the smithy because the
+        /// smithy's screens alone have one. A summary on a screen of another family makes F1 a
+        /// key of that screen too, and a smithy without one leaves F1 nothing to read there.
+        /// Either fails here, so that the reference and the layout's entry for F1 are mended
+        /// together.
+        /// </summary>
+        [Fact]
+        public void F1_is_named_under_the_smithy_while_the_smithy_alone_gives_a_summary()
+        {
+            IReadOnlyList<string> files = KeyReference.FilesWithASummary(ModSources());
+
+            Problems.AssertNone(files
+                .Where(file => file != SmithyScreens)
+                .Select(file => $"{file} gives a screen a summary, which F1 reads, and the key reference names F1 under \"{Smithy}\" alone. "
+                    + "Name F1 where that screen is, and mend the entry for F1 in KeyReferenceTests.")
+                .Concat(files.Contains(SmithyScreens) ? Array.Empty<string>() : new[]
+                {
+                    $"{SmithyScreens} gives no screen a summary any more, and the key reference names F1 under \"{Smithy}\" for one. "
+                        + "Mend the reference and the entry for F1 in KeyReferenceTests.",
+                }));
         }
 
         private static Dictionary<string, string> ModSources()
@@ -206,6 +231,24 @@ namespace BannerlordAccess.Tests.Repository
                 + "            {\n            }\n        }\n    }\n}\n";
 
             Assert.Equal(new[] { "H", "M", "T" }, KeyReference.KeysReadIn(code));
+        }
+
+        [Fact]
+        public void A_file_gives_a_summary_where_its_code_sets_ScreenSummary()
+        {
+            var sources = new Dictionary<string, string>
+            {
+                ["src/Sample/Given.cs"] = "namespace Sample\n{\n    internal static class Given\n    {\n"
+                    + "        internal static readonly ScreenDescriptor Screen = new ScreenDescriptor { ScreenSummary = (screen, log) => null };\n    }\n}\n",
+                ["src/Sample/Compared.cs"] = "namespace Sample\n{\n    internal static class Compared\n    {\n"
+                    + "        internal static bool Has(ScreenDescriptor screen) => screen.ScreenSummary != null && !(screen.ScreenSummary == null);\n    }\n}\n",
+                ["src/Sample/Named.cs"] = "namespace Sample\n{\n    // ScreenSummary = in a comment.\n    internal static class Named\n    {\n"
+                    + "        private const string Text = \"ScreenSummary = in a string\";\n    }\n}\n",
+                ["src/Sample/Declared.cs"] = "namespace Sample\n{\n    internal sealed class ScreenDescriptor\n    {\n"
+                    + "        public System.Func<object, object, string?>? ScreenSummary { get; set; }\n    }\n}\n",
+            };
+
+            Assert.Equal(new[] { "src/Sample/Given.cs" }, KeyReference.FilesWithASummary(sources));
         }
 
         [Theory]
