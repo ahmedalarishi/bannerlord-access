@@ -540,7 +540,7 @@ namespace BannerlordAccess.Narration
 
                 if (ReflectionAccess.ReadProperty<bool>(card, "IsSelected", log))
                 {
-                    head.Add("selected");
+                    head.Add(Services.RowWords.Selected());
                 }
 
                 var properties = new List<string>();

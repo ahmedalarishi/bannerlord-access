@@ -26,7 +26,9 @@ namespace BannerlordAccess.Tests.Repository
         /// own options screen words its switches apart, in its own table, beside names of
         /// its own in English. A tab is searched where it follows a value put into a string,
         /// or is glued on as a string of its own: the code names its variables "tab" too, and
-        /// the log writes "Tab" before a name.
+        /// the log writes "Tab" before a name. "selected" is searched alone in a string as
+        /// well, as a list of a row's parts takes it, and after a value put into a string
+        /// (round 137): the game's own members that say so begin with a capital, "IsSelected".
         /// </summary>
         private static readonly (string Home, string[] Glued)[] Homes =
         {
@@ -36,6 +38,8 @@ namespace BannerlordAccess.Tests.Repository
                 "\", heading\"",
                 "\", submenu\"",
                 "\", selected\"",
+                "\"selected\"",
+                "}, selected\"",
                 "\"Unnamed choice\"",
                 "\"Menu is empty\"",
                 "\"Nothing focused\"",
@@ -128,6 +132,13 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("_log.Info($\"Tab '{tabName}' has no narratable option shape.\");", false)]
         [InlineData("int tab = ShownTab;", false)]
         [InlineData("AttachHint = \"Not narrated yet; defaults are used. Enter continues, Escape goes back.\",", false)]
+        [InlineData("parts.Add(\"selected\");", true)]
+        [InlineData("When(Is(row, \"IsSelected\"), \"selected\"),", true)]
+        [InlineData("said.Add($\"{after.Usage}, selected\");", true)]
+        [InlineData("? $\"{Text(tab, hint)}, selected\" : Text(tab, hint),", true)]
+        [InlineData("When(Is(row, \"IsSelected\"), RowWords.Selected()),", false)]
+        [InlineData("bool selected = ReflectionAccess.ReadProperty<bool>(hero, \"IsSelected\", log);", false)]
+        [InlineData("ChosenWeaponRow == null ? Text(_smithy, \"SelectItemToSmeltText\") : $\"Selected: {WeaponName(ChosenWeaponRow)}\";", false)]
         public void A_word_written_outside_its_home_is_named(string line, bool named)
         {
             Assert.Equal(named, GluedElsewhere(new[] { ("src/BannerlordAccess/Narration/Sample.cs", line) }).Any());

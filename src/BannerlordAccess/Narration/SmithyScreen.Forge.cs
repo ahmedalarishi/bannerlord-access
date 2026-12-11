@@ -71,9 +71,9 @@ namespace BannerlordAccess.Narration
             bool hasOrder = HasOrder;
             string OrdersText() => Listed(
                 Text(Design, "ChooseOrderText"),
-                When(HasOrder, "selected"),
+                When(HasOrder, RowWords.Selected()),
                 When(Number(Design, "CraftingOrderPopup.QuestType") != 0, QuestMarkerWords.PartOfQuest));
-            string FreeBuildText() => Listed(Text(Design, "ChooseWeaponTypeText"), When(!HasOrder, "selected"));
+            string FreeBuildText() => Listed(Text(Design, "ChooseWeaponTypeText"), When(!HasOrder, RowWords.Selected()));
 
             // A press on the one that is lit does nothing on the screen either.
             rows.Add(new PanelRow(
@@ -225,7 +225,7 @@ namespace BannerlordAccess.Narration
 
             foreach (object usage in Usages)
             {
-                string UsageText() => Listed(Text(usage, "StringItem"), When(usage == ChosenUsage, "selected"));
+                string UsageText() => Listed(Text(usage, "StringItem"), When(usage == ChosenUsage, RowWords.Selected()));
                 rows.Add(new PanelRow(
                     UsageText,
                     activateForResult: () => usage == ChosenUsage ? UsageText() : Change(() => ChooseUsage(usage)),

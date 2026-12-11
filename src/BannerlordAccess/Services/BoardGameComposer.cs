@@ -133,7 +133,7 @@ namespace BannerlordAccess.Services
 
             if (selected)
             {
-                parts.Add("selected");
+                parts.Add(RowWords.Selected());
             }
 
             if (moveTarget)

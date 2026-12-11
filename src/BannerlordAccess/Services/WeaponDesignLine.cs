@@ -38,7 +38,7 @@ namespace BannerlordAccess.Services
 
             if (after.Usage != before.Usage && after.Usage.Length > 0)
             {
-                said.Add($"{after.Usage}, selected");
+                said.Add($"{after.Usage}, {RowWords.Selected()}");
             }
 
             AddNumbers(said, before.Numbers, after.Numbers);

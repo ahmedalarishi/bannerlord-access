@@ -173,7 +173,7 @@ namespace BannerlordAccess.Narration
                             parts.Add($"fiefs {Int(item, "NumOfFiefs")}");
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
                             {
-                                parts.Add("selected");
+                                parts.Add(Services.RowWords.Selected());
                             }
 
                             return Join(parts);
@@ -241,7 +241,7 @@ namespace BannerlordAccess.Narration
                             parts.Add($"defenders {Int(item, "Defenders")}");
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
                             {
-                                parts.Add("selected");
+                                parts.Add(Services.RowWords.Selected());
                             }
 
                             return Join(parts);
@@ -307,7 +307,7 @@ namespace BannerlordAccess.Narration
                                 var parts = new List<string> { Text(item, "Name") };
                                 if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
                                 {
-                                    parts.Add("selected");
+                                    parts.Add(Services.RowWords.Selected());
                                 }
 
                                 return Join(parts);
@@ -376,7 +376,7 @@ namespace BannerlordAccess.Narration
 
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
                             {
-                                parts.Add("selected");
+                                parts.Add(Services.RowWords.Selected());
                             }
 
                             return Join(parts);
@@ -502,7 +502,7 @@ namespace BannerlordAccess.Narration
                 parts.AddRange(icons);
                 if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
                 {
-                    parts.Add("selected");
+                    parts.Add(Services.RowWords.Selected());
                 }
 
                 return Join(parts);
@@ -675,7 +675,7 @@ namespace BannerlordAccess.Narration
 
             // A toggle beside the bars: Space chooses it, and the row says whether it is chosen.
             PanelRow DiplomacyToggle(object tab, string hint, string flag, string method) => new PanelRow(
-                text: () => ReflectionAccess.ReadProperty<bool>(tab, flag, log) ? $"{Text(tab, hint)}, selected" : Text(tab, hint),
+                text: () => ReflectionAccess.ReadProperty<bool>(tab, flag, log) ? $"{Text(tab, hint)}, {Services.RowWords.Selected()}" : Text(tab, hint),
                 activate: () => ReflectionAccess.InvokeParameterlessMethod(tab, method, log));
 
             List<PanelRow> BuildRows()
@@ -878,7 +878,7 @@ namespace BannerlordAccess.Narration
 
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsSelected", log))
                             {
-                                parts.Add("selected");
+                                parts.Add(Services.RowWords.Selected());
                             }
 
                             return string.Join(", ", parts);

@@ -55,7 +55,7 @@ namespace BannerlordAccess.Narration
         protected static string? When(bool condition, string words) => condition ? words : null;
 
         /// <summary>One of several to choose from: its name, and "selected" while it is the chosen one.</summary>
-        protected string Choice(object? row, string namePath) => Listed(Text(row, namePath), When(Is(row, "IsSelected"), "selected"));
+        protected string Choice(object? row, string namePath) => Listed(Text(row, namePath), When(Is(row, "IsSelected"), RowWords.Selected()));
 
         /// <summary>The words of a row of small pictures, which the mouse shows over each of them.</summary>
         protected string[] HintTexts(object? target, string listPath) =>

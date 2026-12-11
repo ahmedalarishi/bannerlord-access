@@ -36,7 +36,7 @@ namespace BannerlordAccess.Narration
             ChosenRecipeRow == null ? Text(_smithy, "SelectItemToRefineText") : $"Selected: {RecipeText(ChosenRecipeRow)}";
 
         /// <summary>The outcome of a choice, with the game's reason when the big button is off all the same.</summary>
-        private string Chosen(string what) => Said($"{what}, selected", MainReason());
+        private string Chosen(string what) => Said($"{what}, {Services.RowWords.Selected()}", MainReason());
 
         private void AddSmeltRows(List<PanelRow> rows)
         {
@@ -71,7 +71,7 @@ namespace BannerlordAccess.Narration
         private PanelRow WeaponRow(object weapon) => new PanelRow(
             () => Listed(
                 WeaponName(weapon),
-                When(Is(weapon, "IsSelected"), "selected"),
+                When(Is(weapon, "IsSelected"), Services.RowWords.Selected()),
                 When(Is(weapon, "IsLocked"), "locked"),
                 CountText(weapon),
                 $"{Text(_smithy, "Smelting.SortController.SortYieldText")}: {Materials(weapon, "Yield")}"),
@@ -213,7 +213,7 @@ namespace BannerlordAccess.Narration
         }
 
         private PanelRow RecipeRow(object recipe) => new PanelRow(
-            () => Listed(RecipeText(recipe), When(Is(recipe, "IsSelected"), "selected")),
+            () => Listed(RecipeText(recipe), When(Is(recipe, "IsSelected"), Services.RowWords.Selected())),
             activateForResult: () =>
             {
                 Run(recipe, "ExecuteSelectAction");

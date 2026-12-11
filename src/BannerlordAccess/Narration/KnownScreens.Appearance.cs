@@ -270,7 +270,7 @@ namespace BannerlordAccess.Narration
             {
                 return new FaceGenRow(
                     text: () => onProperty != null && ReflectionAccess.ReadProperty<bool>(viewModel, onProperty, log)
-                        ? $"{FaceGenHintWord(viewModel, hint, english, log)}, selected"
+                        ? $"{FaceGenHintWord(viewModel, hint, english, log)}, {Services.RowWords.Selected()}"
                         : FaceGenHintWord(viewModel, hint, english, log),
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log),
                     disabled: enabledProperty == null

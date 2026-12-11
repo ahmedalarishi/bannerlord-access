@@ -67,7 +67,7 @@ namespace BannerlordAccess.Narration
         {
             bool IsInHand() => Read(order, "CraftingOrder") == Read(Design, "ActiveCraftingOrder.CraftingOrder");
             return new PanelRow(
-                () => Listed(OrderText(order), When(IsInHand(), "selected")),
+                () => Listed(OrderText(order), When(IsInHand(), RowWords.Selected())),
                 activateForResult: () =>
                 {
                     if (!IsInHand())
@@ -77,7 +77,7 @@ namespace BannerlordAccess.Narration
 
                     // The game would put the pieces back to where this order began.
                     Run(Read(Design, "CraftingOrderPopup"), "ExecuteCloseWithoutSelection");
-                    return Listed(OrderText(order), "selected");
+                    return Listed(OrderText(order), RowWords.Selected());
                 },
                 disabled: () => !Is(order, "IsEnabled"),
                 disabledReason: () => Tooltip(order, "DisabledReasonHint"),
