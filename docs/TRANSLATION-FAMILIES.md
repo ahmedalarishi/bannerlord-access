@@ -169,3 +169,46 @@ Built in round 139, in all 12 languages at once, the same way as the families be
   - Three words for a row the mod cannot name: "Unnamed choice", "Unnamed item" and "Unnamed option". One word would change English: the owner's word first.
   - English names where the game gives none: "Skill", "Perk", "Entry", "Troop", "Volunteer", "Clear Selection", and "someone" in a scene.
   - The character sheet's heading "Character", and "at" before a perk's level. Manage Troops' count, health and "{NAME} cannot be changed.". "This role cannot be changed." and "This formation's type cannot be changed.". The share's hint and its other sentences. The kingdom's "Clans" before its clans. The battle's order panel's "active".
+
+## The sixth family: "Selected:" and "you have"
+
+Built in round 142, in all 12 languages at once, the same way as the families before it. Not heard in the game yet.
+
+- The home: `src/BannerlordAccess/Services/LabelWords.cs`, two texts of the mod's own that say what a value of the game's is. "Selected: {SELECTION}" before what the game holds as chosen, and "you have {COUNT}" before the player's own count of a thing. Each text holds its value, so a language puts the value where it wants it: Korean puts the count first.
+- Why a new home: the guard of every word of a family names a home whole, once every language has it, and each language comes in a commit of its own. A later round can move the two into another home in one commit: the ids stay.
+- Who takes them: 6 lines in 3 files that wrote them by hand. "Selected:" on the smithy's Smelt tab and Refine tab, whose line the smith's choice on the Refine tab says too, and in the battle's order panel, after its cards. "you have" on a weapon of the Smelt tab, which the big button's row says too, after a material a recipe is short of, and on an item of the player's side of the trade.
+- The count goes in as the number the game gives, so that a translation can decide by it. The trade's count and a material's were read as text before. The game's own are numbers, and it lists all nine materials, with 0 where the player has none. Read from the game's code, v1.5.7. English is the same.
+
+### Where the words came from
+
+- The game's own, v1.5.7:
+  - "Selected:", where its texts for these screens have the word: the smithy's "No item selected." on the Smelt and Refine tabs, and the order panel's "All formations are selected!".
+  - "you have": the party screen's hint of what an upgrade needs, "(You have {CURRENT_EXP_AMOUNT})", without its brackets. Russian takes "у вас" from the troop that asks for more relation, "У вас: {REL1}.": the hint's Russian says "в наличии", in stock, which the trader's side of the trade says already.
+- NVDA 2026.3's: "Selected:" in Spanish and Korean, where the game has the word only as a verb inside a sentence. It is the file's row word in both.
+- Plain, built from the game's words: "you have" in Turkish, "sende {COUNT} var", from the game's "(Sende Hiç Yok)", you have none; and in Japanese, "所持数 {COUNT}", from the game's word for what one holds, as in "所持デナール". In both the upgrade hint speaks of experience alone, and NVDA has no word for it.
+- Eight languages take both words from the game. Spanish and Korean take one from the game and one from NVDA, Turkish and Japanese one from the game and one plain. Each language's commit says which came from where.
+- Where "Selected:" is not the file's row word: Polish "Wybrano:" and Russian "Выбрано:" are the game's, where the row word is NVDA's, "zaznaczony" and "выделено". Japanese "選択済み、" is the game's, from the order panel's "全ての編隊を選択済みです！": the row word, NVDA's "選択", would sound before a value as the game's button "選択", Select.
+- A word with a gender takes the masculine, as the file's "selected" does; Russian the neuter. The Polish has no gender. Japanese has no colon, "、" as in "無効、{REASON}". French writes a space before its colon and the two Chinese their wide colon, as the file's reason does.
+
+### What a native speaker should look at first
+
+- "Selected:" as a label before a value that can be a weapon, a recipe or formations, in the masculine: French, Italian, Spanish and Portuguese.
+- Polish, Russian and Japanese, where the label is not the row word.
+- The two plain words: Turkish "sende {COUNT} var" and Japanese "所持数 {COUNT}". And Russian "у вас" rather than the upgrade hint's "в наличии".
+- The English words beside them on the same line, as in "Ausgewählt: 1 and 3." and "not enough Wrought Iron, Ihr habt 1".
+
+### How it was proven
+
+- The guard of one home learned the home's three forms, with 8 more cases: "Selected:" where a string begins with it, and "you have" before a value or where a string begins with it. Two of its cases held the old smithy lines as not named; they are named now. Before the forms, the 5 cases to be named failed; before the screens took the words from the home, it named the 6 lines in 3 files.
+- Every place was held in English by a test already. They pass before and after.
+- 7 tests in German hear each word where a player hears it, and an eighth hears English again after, with nothing in the log. All 8 failed first, with the English word where the German one belongs.
+- The guard of every word of a family holds the home. Before any language had the family, it named both words in each of the 12 languages, 24 in all; with eleven in, the 2 of Korean.
+- 28 breaks on purpose, in a second scratch copy, all caught at once. Each place in English written so that the guard of one home cannot see it, which a German test catches; each place written by hand, which the guard catches; each of the guard's three forms taken out alone; a word kept from its first call; a count misread; a word left out of a file or left in English; a Japanese colon; a value renamed; and a test class taken out of the collection that keeps a language alone.
+- `tools/check-translations.ps1`: every text in every language, 47 of 47, no finding, and each new line as its file has it.
+- A subagent did the work in a scratch copy, tests first.
+
+### Not in this family
+
+- The other English words of the same lines stay English: "not enough" before a short material; "from" in a recipe; the order panel's "and", "None selected." and "All selected."; the trade's "price", "cost" and "stock". The period after the order panel's selection stays the code's. By NVDA's files, its Japanese says such a period aloud, never heard: `docs/BACKLOG.md` has the code's periods.
+- Other sentences that begin alike: the order of battle's "Selected heroes:", and the board game's "Selected" before a square, a verb there. The trade's "You have none to give back." and "They have none to sell.".
+- Found on the way, for a later family: the smithy's outcomes, "Refined", "Not enough" with its "and", and "smelted, 2 left" with its "none"; "Smith:", "stamina", "skill" and "Sort:".
