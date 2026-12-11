@@ -11,8 +11,8 @@ namespace BannerlordAccess.Tests.Narration
     /// The character sheet (round 116, step 4 of the plan): every row it speaks, in order, the
     /// skill details behind Right, and what Space and Left and Right do. The fakes stand for
     /// the game's own view models of v1.5.7 and carry their names; the contract test holds them
-    /// to the game. The sheet has been in the field since round 43; two of its lines still wait
-    /// for an ear (P7 of docs/FIELD-TESTS.md) and say so where they are pinned.
+    /// to the game. The sheet has been in the field since round 43; the two of its lines that
+    /// waited longest for a check are confirmed by round 141's log and say so where they are pinned.
     /// </summary>
     [Collection(SpokenLanguageCollection.Name)]
     public class CharacterSheetSourceTests : ScreenBuilderTests
@@ -324,7 +324,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Riding 10, focus 0",
                     "Character",
 
-                    // P7: a whole text in the definition, and no colon after it. Not yet confirmed by ear.
+                    // A whole text in the definition, and no colon after it, confirmed by round 141's log: "Engineer".
                     "Surgeon",
                     "Clan: Polmarc's clan",
                     "Traits",
@@ -418,7 +418,7 @@ namespace BannerlordAccess.Tests.Narration
                     "One Handed 45, focus 2, 1 perk to choose, can add focus",
                     "Mastery of fighting with one-handed weapons.",
 
-                    // P7: the attribute by its full name. Not yet confirmed by ear.
+                    // The attribute by its full name, confirmed by round 141's log: "Governed by Endurance".
                     "Governed by Vigor",
                     "Learning rate: x1.20",
                     "How to learn: Hit enemies with one-handed weapons.",

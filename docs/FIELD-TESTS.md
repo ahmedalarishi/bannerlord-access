@@ -34,10 +34,10 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 
 The first visit heard what reading alone can show: the three tabs, the pieces, an order, the smiths. What is left needs materials. Charcoal comes first: it is refined from hardwood, two for one, and smelting and forging both take it. The manual's section "The smithy" describes it all.
 
-- **W1.** Switch tabs with the game's own Q and E, also while a window is open. Expect each tab once, as in "Smelt tab, 1 of 3. Select an item to smelt"; under a window, once the window is closed. [122]
+- **W1.** While a window is open, such as the finished weapon's, switch tabs with the game's own Q and E. Expect the new tab once, after the window is closed, as in "Smelt tab, 1 of 3. Select an item to smelt". Outside a window, every switch in round 141's log said one tab once. [122, 141]
 - **W2.** With the materials for the weapon, so that the Forge row is not disabled: Enter on a blade and on a number. Expect "Left and Right change the piece." and "No action here.", and that nothing is forged. [122]
 - **W3.** Hold Left or Right on a size row, such as "Blade size: 100 percent". To tell me: does a held key lag. [122]
-- **W4.** On the Blade row, Period. Expect the blade's own numbers, as the mouse would show them. [122]
+- **W4.** Period on the Blade row, and on a weapon of the Smelt tab. Expect the blade's own numbers, and the weapon's, as the mouse would show them. Since round 139 both come through a seam that has not run in the game yet. [122, 139]
 - **W5.** Forge once with Space on the last row and once with Shift plus Enter. Expect the hammer, then "Weapon Crafted!" with the weapon and what its quality changed. Enter: "Now: One Handed Sword, stamina 78%". Where it was forged from the last row, a second Enter opens the weapon types and forges nothing. [122]
 - **W10.** In the window with the finished weapon: H, Space on the "Name:" row, two letters, then the rest of a name, Enter. Expect an empty field, the game's reason after the first letter, then "Name: " and the new name, with the window still open. Log: "The key that opened the text field typed into it; that is taken out." [122]
 - **W6.** Smelt tab, with charcoal: Space on a weapon, End, Space. Expect "Smelt: Rusty Falchion, you have 2", then "Rusty Falchion smelted, 1 left. Charcoal 8, stamina 60%". After the last one of a kind the row says "No item selected". U locks a weapon, and the game then asks before it smelts it. [122]
@@ -101,13 +101,13 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **P1.** Clan screen, Right on a family member. Expect a panel with Talk, Recall, Show on map, Change name, traits and skills. [90]
 - **P3.** Clan screen, a party's panel: Space on a switch, such as "Allow raiding villages: on"; Left, Right and Space on the wage limit. [90]
 - **P6.** Clan screen, Space on a family member who is not selected. Expect: the talk goes to that person. [88]
-- **P7.** Character sheet. Expect a skill's details to say "Governed by Vigor". [89]
-- **P8.** H on the character sheet steps between its headings. On the party screen H lands on the first entry of each roster. [95]
+- **P8.** On the party screen, H lands on the first entry of each roster. On the character sheet, H between its headings is in round 141's log. [95, 141]
 - **P9.** Party screen, Ctrl plus Space on a troop. Expect: the whole stack moves. Log: a "Space pressed: ctrl=" line says whether the game saw the Control key. [86]
 - **P10.** Party screen, Ctrl plus Period on a prisoner. Expect the troop's page, or a spoken reason why not. Log: an "Encyclopedia link" line names the cause when no page opens. [87]
 - **P11.** A troop's encyclopedia page. Expect rows "Upgrades to" and "Upgrades from"; Enter opens them. [87]
 - **P13.** An encyclopedia page's bookmark row; a list entry that reads ", bookmarked". [68]
 - **P15.** Character sheet: spend a point, then press R. Expect: the point stays spent, as R is not the game's reset. [116]
+- **P29.** Character sheet, the row below the hero. Expect the level beside the hero's name, the one F4 and the saved game name, then the bar's numbers, as in "Level: 5, XP 18592/19650". Before round 141 it said the next level. [141]
 - **P16.** The quest journal, J on the map. Expect no time on a quest whose screen row shows none. [117]
 - **P18.** The appearance screen, V on the map: Space on Reset. Expect it to ask first, with Yes and No. [117]
 - **P19.** The appearance screen, V on the map, the Hair category. Expect its color first, then the styles, and no "Flip Hair". [117]
