@@ -33,39 +33,21 @@ namespace BannerlordAccess.Hooks
     public sealed class AccessMissionBehavior : MissionBehavior, ISceneKeyActions
     {
         private const float PickupReachMeters = 3f;
-
-        // The SandBox chair's standing point (ChairUsePoint : AnimationPoint), matched by
-        // name so the mod keeps zero SandBox references.
-        private const string ChairUsePointTypeName = "ChairUsePoint";
-        private const float SeatReachMeters = 2.5f;
-        private static readonly TimeSpan FocusRepeatWindow = TimeSpan.FromSeconds(1.5);
         private readonly IScreenReaderService _screenReader;
         private readonly LogService _log;
         private readonly Func<bool> _narrationContextActive;
         private readonly NarrationCoordinator? _coordinator;
         private readonly KeyPressTiming _keyPressTiming;
-        private readonly IClock _clock;
         private bool _itemEventsSubscribed;
 
         /// <summary>The failures of this scene, each written once: the next scene writes its own.</summary>
         private readonly LogOnce _once;
         private Agent? _wieldSubscribedAgent;
-        private IFocusable? _focusedObject;
-        private bool _focusedInteractable;
-        private IFocusable? _recentFocusA;
-        private DateTime _recentFocusAAt;
-        private IFocusable? _recentFocusB;
-        private DateTime _recentFocusBAt;
         private bool _stanceAnnouncePending;
         /// <summary>The keys of this scene: which key asks for what (round 135).</summary>
         private readonly SceneHotkeys _keys;
-        private readonly StandUpGrace _standUpGrace = new StandUpGrace();
         private readonly SeatedMoveNotice _seatedMoveNotice = new SeatedMoveNotice();
         private readonly WeaponModeNotice _weaponMode = new WeaponModeNotice();
-        private NearbyInteractableRing? _ring;
-        private IFocusable? _handoffFocusable;
-        private string? _interactExplanation;
-
         /// <summary>The attack timing log, idle unless settings.txt asks for it (round 102).</summary>
         private readonly SceneAttackTiming _attackTimingLog;
 
@@ -80,6 +62,9 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>The path beacon and the sweep, fed from the game each frame.</summary>
         private readonly SceneSounds _sounds;
+
+        /// <summary>What the player can interact with: the focus, F, the ring of things within reach, the seats.</summary>
+        private readonly SceneInteraction _interaction;
         /// <param name="coordinator">The narration of the game's screens: while one of them has the keys, the scene's keys rest.</param>
         /// <param name="keyPressTiming">The timing of the mod's work in a frame a key went down; one for the whole game.</param>
         /// <param name="clock">The mod's one clock.</param>
@@ -99,7 +84,6 @@ namespace BannerlordAccess.Hooks
         {
             _coordinator = coordinator;
             _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
-            _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _keys = new SceneHotkeys(input, this, arrowTurn ?? new ArrowTurn());
             _screenReader = screenReader;
             _log = log;
@@ -110,6 +94,7 @@ namespace BannerlordAccess.Hooks
             _orders = new SceneOrders(() => Mission, screenReader, log, _coordinator, _narrationContextActive);
             _navigation = new SceneNavigation(() => Mission, screenReader, log, clock, _coordinator, _camera, _narrationContextActive);
             _sounds = new SceneSounds(() => Mission, log, clock, _narrationContextActive, _navigation, beacon, sweep);
+            _interaction = new SceneInteraction(screenReader, log, _once, clock, _narrationContextActive, _navigation);
         }
 
         /// <summary>The path key's turn of a ridden horse in this scene; the combat patch holds it on every frame.</summary>
@@ -123,6 +108,16 @@ namespace BannerlordAccess.Hooks
         /// the order bar's answer. The catalog asks the game's scene for this behavior (round 132).
         /// </summary>
         internal string? DescribeOrderPanel() => _orders.DescribeOrderPanel();
+
+        /// <summary>
+        /// The focus prefix's read on the F press: the interaction's live choice, consumed, or
+        /// null. The prefix finds this behavior through the game's scene (round 132); once the
+        /// scene is over, there is no choice.
+        /// </summary>
+        internal NearbyInteractable? TakeChoiceForInteractKey(bool seated)
+        {
+            return _removed ? null : _interaction.TakeChoiceForInteractKey(seated);
+        }
 
         public override MissionBehaviorType BehaviorType => MissionBehaviorType.Other;
 
@@ -153,7 +148,7 @@ namespace BannerlordAccess.Hooks
                 // OnBehaviorInitialize is skipped for behaviors added outside the
                 // expected phase; recover visibly rather than staying silent.
                 MissionNavigator navigator = _navigation.Navigator ?? Begin(lateInitialization: true);
-                EnsureRing();
+                _interaction.EnsureRing();
                 if (Agent.Main == null || !Agent.Main.IsActive())
                 {
                     _sounds.Silence();
@@ -197,58 +192,7 @@ namespace BannerlordAccess.Hooks
         public override void OnFocusGained(Agent agent, IFocusable focusableObject, bool isInteractable)
         {
             base.OnFocusGained(agent, focusableObject, isInteractable);
-            try
-            {
-                if (agent != Agent.Main || focusableObject == null)
-                {
-                    return;
-                }
-
-                _focusedObject = focusableObject;
-                _focusedInteractable = isInteractable;
-
-                if (_handoffFocusable != null && ReferenceEquals(focusableObject, _handoffFocusable))
-                {
-                    // The ring's choice handed to the game's own F: spoken when chosen.
-                    _handoffFocusable = null;
-                    RememberAnnouncedFocus(focusableObject);
-                    return;
-                }
-
-                // A screen owns the keys (the pause menu; a conversation opening on this
-                // very person, which the field log read as "Game Host" right after the
-                // conversation's first line): the scene's focus is not spoken. The focus
-                // itself is still tracked for F.
-                if (_narrationContextActive() || Mission.Current?.Mode == MissionMode.Conversation)
-                {
-                    return;
-                }
-
-                // A focus that flaps between two things every frame (a door and a person
-                // behind it, a chair and its occupant — the field log showed twenty
-                // alternations in one second) would flood speech: a thing announced
-                // within the last moment stays quiet.
-                if (WasAnnouncedRecently(focusableObject))
-                {
-                    return;
-                }
-
-                // The game's own prompt (round 92): what it is and what F does — "Game
-                // Host, Talk", "Chair, Sit", "Bodkin Arrows, 23 of 30, Fill" — with the
-                // mod's ", busy" for a person the talk rule refuses right now and ", not
-                // available" for a thing the game offers nothing on.
-                string? text = ComposeFocusLine(focusableObject, isInteractable);
-                if (!string.IsNullOrWhiteSpace(text))
-                {
-                    RememberAnnouncedFocus(focusableObject);
-                    _screenReader.Announce(text!, AnnouncementPriority.Normal);
-                }
-            }
-            catch (Exception exception)
-            {
-                // Some focusables may reject a default entity argument.
-                _once.Error("Focus narration failed (further failures suppressed).", exception);
-            }
+            _interaction.OnFocusGained(agent, focusableObject, isInteractable);
         }
 
         public override void OnAgentRemoved(
@@ -289,11 +233,7 @@ namespace BannerlordAccess.Hooks
         public override void OnFocusLost(Agent agent, IFocusable focusableObject)
         {
             base.OnFocusLost(agent, focusableObject);
-            if (agent == Agent.Main && ReferenceEquals(_focusedObject, focusableObject))
-            {
-                _focusedObject = null;
-                _focusedInteractable = false;
-            }
+            _interaction.OnFocusLost(agent, focusableObject);
         }
 
         /// <summary>
@@ -310,46 +250,13 @@ namespace BannerlordAccess.Hooks
         public override void OnObjectUsed(Agent userAgent, UsableMissionObject usedObject)
         {
             base.OnObjectUsed(userAgent, usedObject);
-            AnnounceObjectUse(userAgent, usedObject, starting: true);
+            _interaction.AnnounceObjectUse(userAgent, usedObject, starting: true);
         }
 
         public override void OnObjectStoppedBeingUsed(Agent userAgent, UsableMissionObject usedObject)
         {
             base.OnObjectStoppedBeingUsed(userAgent, usedObject);
-            AnnounceObjectUse(userAgent, usedObject, starting: false);
-        }
-
-        private void AnnounceObjectUse(Agent? userAgent, UsableMissionObject? usedObject, bool starting)
-        {
-            try
-            {
-                if (userAgent == null || usedObject == null || userAgent != Agent.Main)
-                {
-                    return;
-                }
-
-                string kind = usedObject.GetType().Name;
-                _log.Debug($"Object {(starting ? "used" : "released")}: {kind}.");
-                if (!starting)
-                {
-                    // The press that released it is still this frame's F: the mod's own
-                    // F paths yield for a moment (round 87, the re-sit).
-                    _standUpGrace.Note(Mission.Current?.CurrentTime ?? 0f);
-
-                    // The nearby list's "Get Up" entry was this very object: a choice left
-                    // on it must not answer a later F with "no longer in reach".
-                    _ring?.Forget(NearbyInteractable.CurrentUseId);
-                }
-
-                if (kind == ChairUsePointTypeName)
-                {
-                    _screenReader.Announce(starting ? "Sitting." : "Standing up.", AnnouncementPriority.Normal);
-                }
-            }
-            catch (Exception exception)
-            {
-                _once.Error("Object-use narration failed (further failures suppressed).", exception);
-            }
+            _interaction.AnnounceObjectUse(userAgent, usedObject, starting: false);
         }
 
         /// <summary>
@@ -573,7 +480,7 @@ namespace BannerlordAccess.Hooks
         {
             if (_navigation.Navigator != null)
             {
-                NoteBracketListUsed(_navigation.Navigator);
+                _interaction.NoteBracketListUsed(_navigation.Navigator);
             }
         }
 
@@ -599,12 +506,12 @@ namespace BannerlordAccess.Hooks
 
         void ISceneKeyActions.NextInteractable()
         {
-            AnnounceRingStep(next: true);
+            _interaction.AnnounceRingStep(next: true);
         }
 
         void ISceneKeyActions.PreviousInteractable()
         {
-            AnnounceRingStep(next: false);
+            _interaction.AnnounceRingStep(next: false);
         }
 
         /// <summary>
@@ -613,7 +520,7 @@ namespace BannerlordAccess.Hooks
         /// </summary>
         void ISceneKeyActions.InteractKey()
         {
-            AnnounceInteractKey();
+            _interaction.AnnounceInteractKey();
         }
 
         /// <summary>X or U with empty hands, or with a weapon that has one mode only.</summary>
@@ -780,7 +687,7 @@ namespace BannerlordAccess.Hooks
         {
             // A rider is not seated in this sense: the horse moves on those keys.
             bool seated = player.MountAgent == null
-                && (player.IsSitting() || player.CurrentlyUsedGameObject?.GetType().Name == ChairUsePointTypeName);
+                && (player.IsSitting() || player.CurrentlyUsedGameObject?.GetType().Name == SceneInteraction.ChairUsePointTypeName);
             bool movementInput = player.MovementInputVector.IsNonZero() || _keys.MovementKeysHeld();
             if (_seatedMoveNotice.ShouldSpeak(seated, movementInput))
             {
@@ -904,449 +811,6 @@ namespace BannerlordAccess.Hooks
             {
                 _once.Error("Equipment readout failed (further failures suppressed).", exception);
             }
-        }
-
-        /// <summary>
-        /// The focus line (round 92): the game's own prompt for the focusable, name first,
-        /// with the mod's seat and door names where they say more (SceneObjectIdentity),
-        /// and the mod's note — ", busy" for a person the talk rule refuses right now
-        /// (TalkRule.ReadsBusy; a mount's prompt carries its own reason), ", not
-        /// available" for a thing the game offers no action on. Where the game shows no
-        /// prompt at all, the thing's own name.
-        /// </summary>
-        private string? ComposeFocusLine(IFocusable focusable, bool isInteractable)
-        {
-            Agent? player = Agent.Main;
-            if (player == null)
-            {
-                return null;
-            }
-
-            FocusPromptReader.TryRead(player, focusable, isInteractable, _log, out string? identity, out string? action);
-            string? interactKey = FocusPromptReader.InteractKeyIcon(_log);
-            string? note;
-            if (focusable is Agent agent)
-            {
-                note = !agent.IsMount && TalkRule.ReadsBusy(JudgeTalk(agent, out _)) ? AgentActivityWords.Busy : null;
-            }
-            else
-            {
-                note = !isInteractable && !FocusPromptComposer.OffersAction(action, interactKey)
-                    ? FocusPromptComposer.NotAvailable
-                    : null;
-            }
-
-            return FocusPromptComposer.Compose(FocusIdentity(focusable, player, identity), null, action, interactKey, note);
-        }
-
-        /// <summary>The line after F did nothing on a thing: what it is and the game's reason, else "not available".</summary>
-        private void AnnounceRefusal(IFocusable focusable)
-        {
-            Agent? player = Agent.Main;
-            if (player == null)
-            {
-                return;
-            }
-
-            FocusPromptReader.TryRead(player, focusable, isInteractable: false, _log, out string? identity, out string? action);
-            string? line = FocusPromptComposer.Refusal(
-                FocusIdentity(focusable, player, identity) ?? "That", action, FocusPromptReader.InteractKeyIcon(_log));
-            _screenReader.Announce(line ?? FocusPromptComposer.NotAvailable, AnnouncementPriority.Normal);
-        }
-
-        /// <summary>What a focusable is called: the mod's seat or door name, else the game's prompt, else its own name.</summary>
-        private string? FocusIdentity(IFocusable focusable, Agent player, string? promptIdentity)
-        {
-            UsableMachine? machine = SceneObjectIdentity.MachineOf(focusable);
-            return (machine == null ? null : SceneObjectIdentity.Describe(machine, player, _log))
-                ?? promptIdentity
-                ?? FocusPromptReader.OwnName(focusable, player);
-        }
-
-        /// <summary>
-        /// F, the game's interact key, made audible where the game stays silent (round
-        /// 79, from the field log: silent presses at the game host, the
-        /// tavern keeper and the board game seat). A focused person: the game's own
-        /// talk verdict, explained when it refuses — too far, busy from behind, or
-        /// unavailable — and nothing when the conversation is about to start. No focus,
-        /// or a seat focused as a whole (the game does nothing with that focus): sit on
-        /// the nearest usable seat within reach through the game's own use path, the
-        /// way the P key picks up without aiming. A mount or a thing the game refuses
-        /// reads its name with the game's own reason from the prompt ("Quiver is empty",
-        /// "Riding Skill Not Adequate To Mount"), else "not available" (round 92);
-        /// nothing at all reads "Nothing to interact."
-        /// </summary>
-        private void AnnounceInteractKey()
-        {
-            Agent? player = Agent.Main;
-            if (player != null && player.IsUsingGameObject)
-            {
-                // The game's own F: standing up — or, from a chair with a person in
-                // focus (the crosshair's, or the ring's choice handed over by the focus
-                // prefix), talking from the seat (round 89). A lapsed choice and a talk
-                // the game refuses are explained; the stand-up speaks for itself.
-                AnnounceSeatedInteractKey(player);
-                return;
-            }
-
-            // Before the stand-up grace: a seated F whose ring choice had lapsed stands the
-            // player up in the game's own tick, ahead of this one — the explanation still
-            // belongs to this press, not the next. A choice F cannot act on right now
-            // ("Stop to dismount.") is explained the same way.
-            if (_interactExplanation != null)
-            {
-                string explanation = _interactExplanation;
-                _interactExplanation = null;
-                _screenReader.Announce(explanation, AnnouncementPriority.Normal);
-                return;
-            }
-
-            if (_standUpGrace.Blocks(Mission.Current?.CurrentTime ?? 0f))
-            {
-                return; // this very press stood the player up (round 87, the re-sit)
-            }
-
-            if (_focusedObject is Agent focusedAgent)
-            {
-                if (focusedAgent.IsMount || !focusedAgent.IsActive())
-                {
-                    // A mount or a body: the game mounts, searches or drags when it can;
-                    // otherwise the prompt's own reason ("Riding Skill Not Adequate To
-                    // Mount"), else "not available". The talk rule is not theirs.
-                    if (!_focusedInteractable)
-                    {
-                        AnnounceRefusal(focusedAgent);
-                    }
-
-                    return;
-                }
-
-                string? refusal = ExplainTalkRefusal(focusedAgent);
-                if (refusal != null)
-                {
-                    _screenReader.Announce(refusal, AnnouncementPriority.Normal);
-                }
-
-                return;
-            }
-
-            if (_focusedObject == null || _focusedObject is UsableMachine)
-            {
-                if (!TrySitOnNearbySeat(out string? outcome))
-                {
-                    _screenReader.Announce("Nothing to interact.", AnnouncementPriority.Normal);
-                }
-                else if (outcome != null)
-                {
-                    _screenReader.Announce(outcome, AnnouncementPriority.Normal);
-                }
-
-                return;
-            }
-
-            if (!_focusedInteractable)
-            {
-                AnnounceRefusal(_focusedObject);
-            }
-        }
-
-        /// <summary>
-        /// F while seated (round 89). The game stands the player up unless the seat lets
-        /// them talk and a person is in focus; then F talks from the seat — the tavern
-        /// board game's host offers a game only to a seated player. A ring choice that left
-        /// reach is explained; a person the game will not talk to right now gets the same
-        /// explanation as standing (a conversation already starting is left alone).
-        /// </summary>
-        private void AnnounceSeatedInteractKey(Agent player)
-        {
-            if (_interactExplanation != null)
-            {
-                string explanation = _interactExplanation;
-                _interactExplanation = null;
-                _screenReader.Announce(explanation, AnnouncementPriority.Normal);
-                return;
-            }
-
-            if (Mission.Current?.Mode == MissionMode.Conversation
-                || !HarmonyPatches.InteractionFocusPatches.SeatAllowsTalking(player)
-                || !(_focusedObject is Agent focusedAgent))
-            {
-                return;
-            }
-
-            string? refusal = ExplainTalkRefusal(focusedAgent);
-            if (refusal != null)
-            {
-                _screenReader.Announce(refusal, AnnouncementPriority.Normal);
-            }
-        }
-
-        /// <summary>
-        /// The nearby-interactables ring (round 87, user design): Apostrophe steps to
-        /// the next thing F could act on, SemiColon to the previous — people within
-        /// talking distance, seats and doors within reach, nearest first, re-gathered
-        /// live. The choice is handed to the game's own F handler by the focus prefix
-        /// (InteractionFocusPatches), so the game sits, talks or uses through its own
-        /// code; a choice that has left reach lapses and F says so instead.
-        /// </summary>
-        private void EnsureRing()
-        {
-            if (_ring != null)
-            {
-                return;
-            }
-
-            _ring = new NearbyInteractableRing(GatherNearbyInteractables, SceneNavigation.ReadPlayerState);
-        }
-
-        private IReadOnlyList<NearbyInteractable> GatherNearbyInteractables()
-        {
-            try
-            {
-                Agent? player = Agent.Main;
-                Mission? mission = Mission.Current;
-                if (player == null || !player.IsActive() || mission?.Scene == null)
-                {
-                    return Array.Empty<NearbyInteractable>();
-                }
-
-                float elevation = ScreenManager.TopScreen is MissionScreen screen ? screen.CameraElevation : 0f;
-                return NearbyInteractableSource.Gather(player, mission, elevation, _log);
-            }
-            catch (Exception exception)
-            {
-                _once.Error("Gathering nearby interactables failed (further failures suppressed).", exception);
-
-                return Array.Empty<NearbyInteractable>();
-            }
-        }
-
-        private void AnnounceRingStep(bool next)
-        {
-            if (_ring == null)
-            {
-                return;
-            }
-
-            string line = next ? _ring.Next() : _ring.Previous();
-            _screenReader.Announce(line, AnnouncementPriority.Interrupt);
-        }
-
-        /// <summary>
-        /// The focus prefix's read on the F press: the live choice, consumed, or null —
-        /// a choice that has since left reach, or one F cannot act on right now, leaves
-        /// its explanation for this press. Seated, only a person or the seat itself is
-        /// handed over (the game talks from a chair, or stands the player up); any other
-        /// choice stays standing and the press is the game's own stand-up (rounds 89
-        /// and 95). The prefix finds this behavior through the game's scene (round 132);
-        /// once the scene is over, there is no choice.
-        /// </summary>
-        internal NearbyInteractable? TakeChoiceForInteractKey(bool seated)
-        {
-            if (_ring == null || _removed)
-            {
-                return null;
-            }
-
-            // Round 94 (the user's design): F acts on the latest choice from either list.
-            // The ring decides (TakeForInteractKey, tested); the bracket target is only
-            // read when that list spoke last.
-            bool fromBrackets = !_ring.HasChoice && _ring.TargetClaims;
-            NearbyInteractable? choice = _ring.TakeForInteractKey(
-                seated, fromBrackets ? _navigation.Navigator?.SelectedTarget : null, out string? explanation);
-            if (explanation != null)
-            {
-                _interactExplanation = explanation;
-            }
-
-            if (choice == null)
-            {
-                return null;
-            }
-
-            _handoffFocusable = choice.Focusable as IFocusable;
-            _log.Debug($"F acts on the {(fromBrackets ? "bracket target" : "chosen interactable")}: "
-                + $"{choice.Name} ({choice.Meters:F1} m).");
-            return choice;
-        }
-
-        /// <summary>
-        /// The bracket list was just used (a target chosen, read, or turned to): it speaks
-        /// last, so its target is what F acts on once within reach, and an older Apostrophe
-        /// choice is dropped (round 94; the field log had F answer "Ransom Broker is no
-        /// longer in reach" after a bracket walk to the Game Host).
-        /// </summary>
-        private void NoteBracketListUsed(MissionNavigator navigator)
-        {
-            if (navigator.HasSelection)
-            {
-                _ring?.YieldToTarget();
-            }
-        }
-
-        private TalkVerdict JudgeTalk(Agent other, out float meters)
-        {
-            meters = 0f;
-            Agent? player = Agent.Main;
-            if (player == null)
-            {
-                return TalkVerdict.Unavailable;
-            }
-
-            float elevation = ScreenManager.TopScreen is MissionScreen screen ? screen.CameraElevation : 0f;
-            return AgentStatusReader.Judge(player, other, elevation, out meters);
-        }
-
-        /// <summary>Null when the game will talk; otherwise the reason, in the game's own terms.</summary>
-        private string? ExplainTalkRefusal(Agent other)
-        {
-            try
-            {
-                TalkVerdict verdict = JudgeTalk(other, out float meters);
-                string name = string.IsNullOrWhiteSpace(other.Name) ? "This person" : other.Name;
-                switch (verdict)
-                {
-                    case TalkVerdict.Possible:
-                        return null;
-                    case TalkVerdict.TooFar:
-                        return AgentActivityWords.TooFar(name, meters);
-                    case TalkVerdict.BusyFromBehind:
-                        return AgentActivityWords.BusyFromBehind(name, AgentStatusReader.DescribeStatus(other, _log));
-                    default:
-                        return AgentActivityWords.Unavailable(name);
-                }
-            }
-            catch (Exception exception)
-            {
-                _log.Error("Judging a talk refusal failed.", exception);
-                return null;
-            }
-        }
-
-        /// <summary>
-        /// Sit without aiming: the nearest seat within reach whose standing point the
-        /// game itself would let the player use right now (the vacancy, reach and height
-        /// checks of UsableMachine.GetValidVacantReachableStandingPointForAgent, then
-        /// the interaction component's own gates), started through the same
-        /// HandleStartUsingAction the F key runs. Selected navigation targets come
-        /// first, so F after "Reached Board game seat" takes that seat. "Sitting."
-        /// follows from the object-use event once the player is down. Returns false
-        /// when no seat is near at all; an outcome text explains a near seat that
-        /// cannot be taken.
-        /// </summary>
-        private bool TrySitOnNearbySeat(out string? outcome)
-        {
-            outcome = null;
-            Agent? player = Agent.Main;
-            Mission? mission = Mission.Current;
-            if (player == null || mission?.Scene == null)
-            {
-                return false;
-            }
-
-            if (player.IsUsingGameObject)
-            {
-                return false; // the game's own F handles standing up
-            }
-
-            if (!mission.IsMainAgentObjectInteractionEnabled || !player.IsAbleToUseMachine())
-            {
-                return false;
-            }
-
-            var entities = new List<GameEntity>();
-            mission.Scene.GetEntities(ref entities);
-            UsableMissionObject? bestPoint = null;
-            float bestScore = float.MaxValue;
-            string? bestName = null;
-            bool seatNear = false;
-            bool seatTaken = false;
-            NavTarget? selected = _navigation.Navigator?.SelectedTarget;
-            foreach (GameEntity entity in entities)
-            {
-                UsableMachine? machine = entity.GetFirstScriptOfType<UsableMachine>();
-                if (machine == null || !SceneObjectIdentity.IsChair(machine))
-                {
-                    continue;
-                }
-
-                Vec3 origin = entity.GetGlobalFrame().origin;
-                float distance = origin.Distance(player.Position);
-                if (distance > SeatReachMeters)
-                {
-                    continue;
-                }
-
-                seatNear = true;
-                WeakGameEntity pointEntity = machine.GetValidVacantReachableStandingPointForAgent(player);
-                if (!pointEntity.IsValid)
-                {
-                    seatTaken |= HasSeatedUser(machine);
-                    continue;
-                }
-
-                UsableMissionObject? point = pointEntity.GetFirstScriptOfType<UsableMissionObject>();
-                if (point == null || !player.ObjectHasVacantPosition(point) || !player.CanUseObject(point))
-                {
-                    continue;
-                }
-
-                // The selected navigation target's seat wins over a merely nearer one.
-                bool isSelected = selected != null
-                    && selected.Category == NavTargetCategories.Objects
-                    && Math.Abs(selected.X - origin.x) < 0.5f && Math.Abs(selected.Y - origin.y) < 0.5f;
-                float score = isSelected ? -1f : distance;
-                if (score < bestScore)
-                {
-                    bestScore = score;
-                    bestPoint = point;
-                    bestName = machine.GetDescriptionText(default, player)?.ToString() ?? SceneObjectWords.DefaultSeat;
-                }
-            }
-
-            if (bestPoint == null)
-            {
-                if (!seatNear)
-                {
-                    return false;
-                }
-
-                outcome = seatTaken ? "The seat is taken." : "The seat is out of reach. Step closer.";
-                return true;
-            }
-
-            player.HandleStartUsingAction(bestPoint, -1);
-            _log.Debug($"Sitting via F on {bestName} at {Math.Sqrt(Math.Max(0f, bestScore)):F1} m.");
-            return true;
-        }
-
-        private static bool HasSeatedUser(UsableMachine machine)
-        {
-            foreach (StandingPoint point in machine.StandingPoints)
-            {
-                if (point.HasUser)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        private bool WasAnnouncedRecently(IFocusable focusable)
-        {
-            DateTime now = _clock.UtcNow;
-            return (ReferenceEquals(_recentFocusA, focusable) && (now - _recentFocusAAt) < FocusRepeatWindow)
-                || (ReferenceEquals(_recentFocusB, focusable) && (now - _recentFocusBAt) < FocusRepeatWindow);
-        }
-
-        private void RememberAnnouncedFocus(IFocusable focusable)
-        {
-            // Two slots: a flapping focus alternates between exactly two things.
-            _recentFocusB = _recentFocusA;
-            _recentFocusBAt = _recentFocusAAt;
-            _recentFocusA = focusable;
-            _recentFocusAAt = _clock.UtcNow;
         }
     }
 }
