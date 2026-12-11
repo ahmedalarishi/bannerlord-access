@@ -75,6 +75,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **B6.** Seega or Bagh Chal, while you place your pawns. Expect squares that read "place here", as before. Log: no warning that a board has no "RemovablePawns". [116]
 - **B7.** Puluc, the game with dice, then Slash. Expect after the turn "Dice, not rolled", then "Roll Dice". Space on it rolls; the rows then read the number, as in "Dice 4", and "Roll Dice, disabled". [117]
 - **B8.** Slash, then Down from "How to Play". Expect each page of the rules as a row of its own, its title and number first, as in "Movement, 1 of 2", then its text; then "Forfeit". Space on How to Play: the game's name. [119]
+- **B9.** With the build of the branch refactor/board-game: one whole game at a board. Expect all as before: the squares, Space to select and to move, as in "Moved to B2.", the opponent's move before the turn, Period, and Slash's rows. Since round 142 the board and its moves come through a seam that has not run in the game yet. Log: "Board game move committed to" with your square after each move, and no warning. [142]
 
 ## On a horse
 
