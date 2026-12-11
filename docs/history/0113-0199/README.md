@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 139: the smithy family](round-0139-the-smithy-family.md)
 - [Round 138: the check of the trade family's branch](round-0138-the-check-of-the-trade.md)
 - [Round 137: the trade family](round-0137-the-trade-family.md)
 - [Round 136: the check of the mission behavior's branch](round-0136-the-check-of-the-branch.md)
