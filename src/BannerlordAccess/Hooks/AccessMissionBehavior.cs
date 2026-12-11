@@ -65,10 +65,6 @@ namespace BannerlordAccess.Hooks
         private IFocusable? _recentFocusB;
         private DateTime _recentFocusBAt;
         private bool _stanceAnnouncePending;
-        private bool _orderEventsSubscribed;
-        private OrderController? _subscribedOrderController;
-        private bool _formationAnnouncePending;
-
         /// <summary>The keys of this scene: which key asks for what (round 135).</summary>
         private readonly SceneHotkeys _keys;
         private readonly StandUpGrace _standUpGrace = new StandUpGrace();
@@ -83,6 +79,9 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>The camera: the arrows, the level view, the facing, the view key's answer and the start in first person.</summary>
         private readonly SceneCamera _camera;
+
+        /// <summary>The order bar: the order panel in words, the formations commanded, and F1 to F9 without orders.</summary>
+        private readonly SceneOrders _orders;
         // The path beacon (round 108): one for the whole game, handed to each mission.
         private readonly PathBeacon? _beacon;
         private readonly Func<BeaconPoint?> _readBeaconCourse;
@@ -122,8 +121,6 @@ namespace BannerlordAccess.Hooks
             _readEnemiesAround = () => ReadSweepScene(NavTargetCategories.Hostile);
             _readSweepThing = ReadSweepThing;
             _keys = new SceneHotkeys(input, this, arrowTurn ?? new ArrowTurn());
-            _orderPanel = new OrderPanelNarrator(
-                screenReader, log, () => _coordinator?.TryGetOverlayViewModel(KnownScreens.OrdersOverlayName) as MissionOrderVM);
             _screenReader = screenReader;
             _log = log;
             _once = new LogOnce(log);
@@ -131,6 +128,7 @@ namespace BannerlordAccess.Hooks
             _camera = new SceneCamera(() => Mission, screenReader, log, _once, firstPersonStart, startInFirstPerson);
             Steering = new RiderSteering(log, clock);
             _narrationContextActive = () => _coordinator?.HasFocusedNavigation == true;
+            _orders = new SceneOrders(() => Mission, screenReader, log, _coordinator, _narrationContextActive);
             _beacon = beacon;
             _readBeaconCourse = ReadBeaconCourse;
         }
@@ -143,13 +141,9 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>
         /// The order panel described live, for the catalog's order overlay (Ctrl plus O):
-        /// none before this scene's order events are subscribed, and none after its end
-        /// (round 111). The catalog asks the game's scene for this behavior (round 132).
+        /// the order bar's answer. The catalog asks the game's scene for this behavior (round 132).
         /// </summary>
-        internal string? DescribeOrderPanel() => _orderEventsSubscribed ? _orderPanel.Describe(Mission) : null;
-
-        /// <summary>The battle order panel in words (round 111): the cards, the sets, open and closed, an order's own line.</summary>
-        private readonly OrderPanelNarrator _orderPanel;
+        internal string? DescribeOrderPanel() => _orders.DescribeOrderPanel();
         public override MissionBehaviorType BehaviorType => MissionBehaviorType.Other;
 
         public override void OnBehaviorInitialize()
@@ -171,7 +165,7 @@ namespace BannerlordAccess.Hooks
                 {
                     _beacon?.Silence();
                     _sweep?.Stop();
-                    _orderPanel.Forget();
+                    _orders.Forget();
                     AnnounceDeadKeyPresses();
                     return;
                 }
@@ -183,13 +177,7 @@ namespace BannerlordAccess.Hooks
                 _camera.AnnouncePendingView();
                 AnnounceWeaponModeChange(Agent.Main);
                 AnnounceHorseTurn();
-                EnsureOrderControllerSubscription();
-                if (_orderPanel.Tick(Mission))
-                {
-                    _formationAnnouncePending = false; // "Orders open" has just said who is selected
-                }
-
-                AnnouncePendingFormations();
+                _orders.Tick();
                 if (!_narrationContextActive())
                 {
                     long keysStarted = _keyPressTiming.Start();
@@ -466,14 +454,7 @@ namespace BannerlordAccess.Hooks
                 Mission.OnItemDrop += HandleItemDrop;
             }
 
-            if (!_orderEventsSubscribed)
-            {
-                // Static events on the order VMs: every order execution and every order-set
-                // opening in this mission narrates itself. Unsubscribed on removal — a
-                // leaked static handler would outlive the mission.
-                _orderEventsSubscribed = true;
-                OrderItemVM.OnExecuteOrder += HandleOrderExecuted;
-            }
+            _orders.SubscribeOrderEvents();
 
             if (lateInitialization)
             {
@@ -638,17 +619,7 @@ namespace BannerlordAccess.Hooks
                 Mission.OnItemDrop -= HandleItemDrop;
             }
 
-            if (_orderEventsSubscribed)
-            {
-                _orderEventsSubscribed = false;
-                OrderItemVM.OnExecuteOrder -= HandleOrderExecuted;
-            }
-
-            if (_subscribedOrderController != null)
-            {
-                _subscribedOrderController.OnSelectedFormationsChanged -= HandleFormationsChanged;
-                _subscribedOrderController = null;
-            }
+            _orders.Unsubscribe();
 
             Steering.Reset();
             _beacon?.Silence();
@@ -672,80 +643,6 @@ namespace BannerlordAccess.Hooks
             }
 
             _keys.TickWhileDown();
-        }
-
-        /// <summary>
-        /// An order was executed. Said by the order panel's narrator in the game's own
-        /// words, which name the formations (round 111; "Ordered: X." until then).
-        /// </summary>
-        private void HandleOrderExecuted(OrderItemVM order)
-        {
-            _orderPanel.OnOrderExecuted(order);
-        }
-
-        private void HandleFormationsChanged()
-        {
-            _formationAnnouncePending = true; // read the selection next tick, after it settles
-        }
-
-        private void EnsureOrderControllerSubscription()
-        {
-            if (_subscribedOrderController != null)
-            {
-                return;
-            }
-
-            OrderController? controller = Mission?.PlayerTeam?.PlayerOrderController;
-            if (controller != null)
-            {
-                _subscribedOrderController = controller;
-                controller.OnSelectedFormationsChanged += HandleFormationsChanged;
-                _log.Debug("Player order controller subscribed for formation narration.");
-            }
-        }
-
-        private void AnnouncePendingFormations()
-        {
-            if (!_formationAnnouncePending)
-            {
-                return;
-            }
-
-            _formationAnnouncePending = false;
-            if (_narrationContextActive())
-            {
-                // A screen owns the keyboard, so the order bar is not what the player is
-                // looking at. The Order of Battle rewrites the order controller's selection
-                // as a side effect of its OWN hero selection (decompile v1.4.8:
-                // OrderOfBattleVM.SelectHeroItem -> DeselectAllFormations -> the deployment
-                // handler's clearFormationSelection delegate), which fired this readout
-                // 6 ms after our "Gudra, selected" and cut it off (field round 69). The
-                // screen's rows narrate that state; readouts resume once it closes.
-                _log.Debug("Formation readout suppressed: a screen owns the keyboard.");
-                return;
-            }
-
-            OrderController? controller = _subscribedOrderController;
-            if (controller == null)
-            {
-                return;
-            }
-
-            // Counted as the panel's cards count (round 134): OrderPanelWords holds the rule.
-            var selected = new List<(string Name, int Units, bool PlayerInIt)>();
-            foreach (Formation? formation in controller.SelectedFormations)
-            {
-                if (formation == null)
-                {
-                    continue;
-                }
-
-                selected.Add((CamelCase.Split(formation.FormationIndex.ToString()), formation.CountOfUnits, formation.IsPlayerTroopInFormation));
-            }
-
-            _screenReader.Announce(
-                OrderPanelWords.Commanding(selected, OrderPanelNarrator.PlayerSteers(Mission)),
-                AnnouncementPriority.Interrupt);
         }
 
         public override void OnAgentControllerSetToPlayer(Agent agent)
@@ -965,15 +862,9 @@ namespace BannerlordAccess.Hooks
             _camera.ViewKey();
         }
 
-        /// <summary>F1 to F9 in a scene without battle orders.</summary>
         void ISceneKeyActions.OrderKey()
         {
-            if (_coordinator?.HasLiveOverlayNamed("Orders") != true)
-            {
-                // No order UI in this mission (training field, town walks): label the
-                // dead keys honestly. In battles the order system narrates itself.
-                _screenReader.Announce("No battle orders here.", AnnouncementPriority.Normal);
-            }
+            _orders.OrderKey();
         }
 
         void ISceneKeyActions.Look(float bearingDelta, float tiltDelta, bool sayPitch)
