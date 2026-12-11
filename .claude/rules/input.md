@@ -10,7 +10,7 @@ paths:
 
 - Read `docs/KEYS.md`: what the game itself does with the key, where the player is. Read `docs/DECISIONS.md`, under "Keys": what the owner has ruled.
 - A new key and a moved key are the owner's to decide. Ask with the question dialog, with one proposal first.
-- Every key change goes into the manual, `PLAYING.md`, with the feature.
+- Every key change goes into the manual, `PLAYING.md`, with the feature. Its key reference, "Every key, by where you are", is held to the key tables both ways by `tests/BannerlordAccess.Tests/Repository/KeyReferenceTests.cs`, which lists the few keys it treats apart, each with its reason.
 
 ## How keys behave here
 
