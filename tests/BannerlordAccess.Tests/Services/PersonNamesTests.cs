@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 using Xunit;
 
@@ -52,6 +55,23 @@ namespace BannerlordAccess.Tests.Services
         public void ATrainerKeepsTheirWord_EvenWithoutTheGamesName()
         {
             Assert.Equal("Melee trainer", PersonNames.Of("tutorial_npc_basic_melee", null));
+        }
+
+        /// <summary>
+        /// Each trainer's word is a text of the mod's own (round 137, the translation's fourth
+        /// family), so a language file can give it, and the guard of every word of a family
+        /// holds every language to all five. The English stays word for word.
+        /// </summary>
+        [Fact]
+        public void EachTrainersWord_IsATextOfTheModsOwn()
+        {
+            List<string> english = ModTextCatalog.All()
+                .Where(entry => entry.Where.StartsWith("PersonNames.", StringComparison.Ordinal))
+                .Select(entry => entry.Text.English)
+                .OrderBy(word => word, StringComparer.Ordinal)
+                .ToList();
+
+            Assert.Equal(new[] { "Melee trainer", "Mounted trainer", "Ranged trainer", "Rookie trainer", "Veteran trainer" }, english);
         }
     }
 }

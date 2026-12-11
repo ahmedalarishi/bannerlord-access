@@ -12,28 +12,43 @@ namespace BannerlordAccess.Services
     /// the game's character id (StoryMode's TrainingFieldMissionController, v1.5.7); the
     /// two trainers of advanced melee carry the game's own words from its objectives,
     /// rookie and veteran. A declaration: another person the game names alike is one more
-    /// line. The words are English only, until their family of the translation.
+    /// text and one more line. Each word is a text of the mod's own (round 137, the
+    /// translation's fourth family), said in the language of the game's texts where a
+    /// translation has it, and in English everywhere else. They have a home of their own,
+    /// beside the character each one names, since they are names of people, read wherever
+    /// a person is: no word a row is built from.
     /// </summary>
     internal static class PersonNames
     {
         /// <summary>For someone the game gives no name.</summary>
         public const string Fallback = "Character";
 
-        private static readonly IReadOnlyDictionary<string, string> Words = new Dictionary<string, string>(StringComparer.Ordinal)
+        internal static readonly ModText MeleeTrainerText = new ModText("BannerlordAccess.Person.MeleeTrainer", "Melee trainer");
+
+        internal static readonly ModText RangedTrainerText = new ModText("BannerlordAccess.Person.RangedTrainer", "Ranged trainer");
+
+        internal static readonly ModText MountedTrainerText = new ModText("BannerlordAccess.Person.MountedTrainer", "Mounted trainer");
+
+        internal static readonly ModText RookieTrainerText = new ModText("BannerlordAccess.Person.RookieTrainer", "Rookie trainer");
+
+        internal static readonly ModText VeteranTrainerText = new ModText("BannerlordAccess.Person.VeteranTrainer", "Veteran trainer");
+
+        /// <summary>The mod's word for each character the game names alike, by the game's character id.</summary>
+        private static readonly IReadOnlyDictionary<string, ModText> ByCharacter = new Dictionary<string, ModText>(StringComparer.Ordinal)
         {
-            ["tutorial_npc_basic_melee"] = "Melee trainer",
-            ["tutorial_npc_ranged"] = "Ranged trainer",
-            ["tutorial_npc_mounted_ai"] = "Mounted trainer",
-            ["tutorial_npc_advanced_melee_easy"] = "Rookie trainer",
-            ["tutorial_npc_advanced_melee_normal"] = "Veteran trainer",
+            ["tutorial_npc_basic_melee"] = MeleeTrainerText,
+            ["tutorial_npc_ranged"] = RangedTrainerText,
+            ["tutorial_npc_mounted_ai"] = MountedTrainerText,
+            ["tutorial_npc_advanced_melee_easy"] = RookieTrainerText,
+            ["tutorial_npc_advanced_melee_normal"] = VeteranTrainerText,
         };
 
         /// <summary>The mod's word for the character where it has one, else the game's name, else "Character".</summary>
         public static string Of(string? characterId, string? gamesName)
         {
-            if (characterId != null && Words.TryGetValue(characterId, out string word))
+            if (characterId != null && ByCharacter.TryGetValue(characterId, out ModText word))
             {
-                return word;
+                return Words.Say(word);
             }
 
             return string.IsNullOrWhiteSpace(gamesName) ? Fallback : gamesName!;

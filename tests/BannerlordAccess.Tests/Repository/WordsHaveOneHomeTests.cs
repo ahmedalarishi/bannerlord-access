@@ -11,7 +11,8 @@ namespace BannerlordAccess.Tests.Repository
     /// Each family of the mod's own words has one home: the words a row is built from in
     /// RowWords (round 129), the words of an option in OptionWords (round 131), the words of
     /// a tab in TabWords (round 132), the short words beside the game's and the names in
-    /// place of its own in ShortWords (round 137). A screen that glued one of them itself would stay
+    /// place of its own in ShortWords, the tutorial's trainers in PersonNames (round 137).
+    /// A screen that glued one of them itself would stay
     /// English when the game's texts are in another language. A line of code outside a
     /// word's home that writes the word is named. A search of a pattern, not a proof: the
     /// place of a row, or of a tab, is written in too many ways to search for, and the tests
@@ -64,6 +65,7 @@ namespace BannerlordAccess.Tests.Repository
                 "\"Unknown\"",
                 "\"Unnamed\"",
             }),
+            ("src/BannerlordAccess/Services/PersonNames.cs", new[] { " trainer\"" }),
         };
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
@@ -172,6 +174,10 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("public const string You = \"you\";", false)]
         [InlineData("When(Number(weapon, \"NumOfItems\") > 1, $\"you have {Number(weapon, \"NumOfItems\")}\");", false)]
         [InlineData("private const string UnnamedOptionText = \"Unnamed option\";", false)]
+        [InlineData("[\"tutorial_npc_basic_melee\"] = \"Melee trainer\",", true)]
+        [InlineData("return \"Veteran trainer\";", true)]
+        [InlineData("/// all Training Master in the game, read \"Melee trainer\", \"Rookie trainer\" and so on.", false)]
+        [InlineData("string name = PersonNames.Of(agent.Character?.StringId, agent.Name);", false)]
         public void A_word_written_outside_its_home_is_named(string line, bool named)
         {
             Assert.Equal(named, GluedElsewhere(new[] { ("src/BannerlordAccess/Narration/Sample.cs", line) }).Any());
@@ -186,6 +192,7 @@ namespace BannerlordAccess.Tests.Repository
                 ("src/BannerlordAccess/Narration/OptionWords.cs", "new ModText(\"BannerlordAccess.Option.Toggle\", \"toggle\")"),
                 ("src/BannerlordAccess/Narration/TabWords.cs", "new ModText(\"BannerlordAccess.Tab.NotNarrated\", \"Not narrated yet\")"),
                 ("src/BannerlordAccess/Services/ShortWords.cs", "new ModText(\"BannerlordAccess.Row.Locked\", \"locked\")"),
+                ("src/BannerlordAccess/Services/PersonNames.cs", "new ModText(\"BannerlordAccess.Person.MeleeTrainer\", \"Melee trainer\")"),
             }));
         }
 
