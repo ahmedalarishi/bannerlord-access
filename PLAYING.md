@@ -1109,8 +1109,9 @@ browses as one list:
 - The hero row first: "Hero: your name, 1 of N". Left and Right on it switch between
   your heroes (you, your companions, your family); the game's own Q and E keys switch
   too, and the screen re-announces either way.
-- Your level with its experience progress, then your unspent focus points and
-  attribute points.
+- Your level, the one the screen shows beside your name, with the experience its
+  level bar shows, as in "Level: 5, XP 18592/19650". Then your unspent focus points
+  and attribute points.
 - The Attributes section: each attribute with its value, "can increase" when a point
   can go into it, the skills it governs, and its description. Attributes are spoken
   by their full names ("Vigor"), while the screen itself shows abbreviations like
