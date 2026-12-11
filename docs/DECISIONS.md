@@ -73,6 +73,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - In a scene, Slash sweeps everything around the player and Shift plus Slash only the enemies. The owner's choice for now; it may change later. [121]
 - The mod is stable enough now to take over one of the game's own keys where that fits. Each case is still put to the owner. [122]
 - In the smithy, Enter does what Space does, on the focused row only, and the game's own Enter no longer forges. Shift plus Enter is the instant forge, the owner's own addition. In the window with the finished weapon Enter stays Done. [122]
+- The manual's key reference names W, A, S and D in a scene: the game's keys to walk, and what a press says while you sit. [140]
 
 ## Wording and what is spoken
 

@@ -150,7 +150,7 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 - Grouping the descriptor's options.
 - Interfaces and fakes for the adapters that have none.
 - A pass through the history for explanations a player would want and that only the record holds.
-- A standing test that holds the manual's key reference to the key tables. Round 113 checked it once, with a script in that round's material. What it waited for is there since round 135: the keys of a scene have a table of their own. [113]
+- The key reference's test, built in round 140, reads a key apart from its modifier: a reference that dropped "Ctrl plus" before a key would still pass. Holding the pair needs the test to read which modifier each key table checks with each key. [113, 140]
 
 ## Things to check when their time comes
 

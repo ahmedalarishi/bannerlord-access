@@ -18,7 +18,7 @@ All under `src/BannerlordAccess` unless the line says otherwise.
 
 - `Narration`: the engine (descriptors, the registry, the navigators, the coordinator, reflection) and the screen catalog, one `KnownScreens.<Family>.cs` for each family of screens. Start here.
 - `Services`: the speech pipeline, the settings, and the pure builders that turn game facts into sentences.
-- `Input`: the key tables. All of them run under the tests.
+- `Input`: the key tables. All of them run under the tests. The manual's key reference is held to them by `tests/BannerlordAccess.Tests/Repository/KeyReferenceTests.cs`.
 - `Audio`: the sound engine.
 - `Abstractions`, with `Abstractions/Adapters`: the seams over the game. A seam is an interface, its adapter over the game, and a fake in the tests.
 - `Hooks`: what needs the running game: the Harmony patches and the mission behavior, `Hooks/AccessMissionBehavior.cs`. The behavior hands each job of a scene to a part of its own beside it, each in a file whose name begins with "Scene"; the words those parts speak come from builders under `Services`. [135]
