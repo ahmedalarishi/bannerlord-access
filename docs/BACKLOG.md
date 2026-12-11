@@ -62,6 +62,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - At a town's own gate the bracket line still gives a direction and "less than an hour away". It could say that you are there. [121]
 - Each bracket press on the map reads the quest notes of every settlement again. The first press of one session took 474 milliseconds; what share of it those reads have is not measured. [121]
 - What a village produces. The game's tooltip over a village on the map has a line for its primary production, beside the town it is bound to (read from the game's code, v1.5.7). The mod reads none of that tooltip, so the map cannot tell a player where hardwood or iron ore is sold. A key for it is the owner's to decide. [124]
+- Space beside a destination while time is paused: where the party arrives within the tick after the key, the mod reads the time once the game's time mode is Stop again, says "Paused.", and the town's menu follows. True when read, it sounds like a refusal. Seen at one town in the logs of rounds 136 and 138; older logs, with the arrival a few ticks later, said "Time flowing.". Which call of the game stops the time on the way into a town is not read yet. One cure is to say nothing once a menu has begun. [138]
 
 ## Scenes
 
@@ -94,6 +95,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - The encyclopedia key on an item whose game method opens no page, such as a caravan in the settlement panel, only clicks: the game's method finds no page and does nothing. The key could check that a page opened, as it already does where it follows a link, and say "No encyclopedia entry here." otherwise. [117]
 - Space on a person in the settlement panel whose conversation the game refuses: the popup shows the button disabled, with the game's reason on it, and the mod closes the popup again and says nothing. It could say that reason. [117]
 - The inventory: an item that cannot be traded, such as a quest's banner piece, reads "disabled" with no reason. A disabled row says the game's own reason; find what the game shows for it. [119]
+- The inventory's other side is spoken in the trade's words where nothing is traded: on the map its discard pile, and the loot after a fight. A row there reads "Hog, cost 50, stock 2", the heading "Discard: 1 goods", and Right on your own row, with none on the other side, says "They have none to sell.". "1 goods" can also come in a market, under a filter with one kind of goods. Old: the words stood the same before round 137's cut, and no decision covers them. [138]
 - The quest marker beside a town menu's option, such as "Enter smithy" while an order of a quest waits there. The screen shows it, and the mod says none. [122]
 - The smithy: Ctrl plus V puts a copied design on, and the mod says nothing about it. [122]
 - A game menu that loads while a dialog of the game is up would take the keys from that dialog: on the mod's stack a dialog has no place of its own above a menu. Read in the code, not seen in the game. [122]
