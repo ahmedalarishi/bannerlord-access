@@ -27,7 +27,12 @@ namespace BannerlordAccess.Input
         Period = (int)TaleWorlds.InputSystem.InputKey.Period,
         Comma = (int)TaleWorlds.InputSystem.InputKey.Comma,
         Apostrophe = (int)TaleWorlds.InputSystem.InputKey.Apostrophe,
+        SemiColon = (int)TaleWorlds.InputSystem.InputKey.SemiColon,
         Minus = (int)TaleWorlds.InputSystem.InputKey.Minus,
+
+        // The game calls it Equals; here that name would hide the method every value has.
+        EqualsSign = (int)TaleWorlds.InputSystem.InputKey.Equals,
+        CapsLock = (int)TaleWorlds.InputSystem.InputKey.CapsLock,
         OpenBraces = (int)TaleWorlds.InputSystem.InputKey.OpenBraces,
         CloseBraces = (int)TaleWorlds.InputSystem.InputKey.CloseBraces,
         LeftControl = (int)TaleWorlds.InputSystem.InputKey.LeftControl,

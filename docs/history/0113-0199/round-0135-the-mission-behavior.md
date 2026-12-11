@@ -19,6 +19,6 @@ Given in the assistant's words, as always.
 
 ### The design
 
-1. The key table. A table under `src/BannerlordAccess/Input` reads the keys of a scene through the seam, in the order the class read them, and hands each to an interface beside it, which the scene carries out. The arrows' turn and hold move with it. A second table reads the fight's keys for the combat patch, which reads the keyboard through the patches' way in. Then a guard: only the seam's adapter reads the game's keyboard, with the few kept places listed and their reasons.
+1. The key table. `src/BannerlordAccess/Input/SceneHotkeys.cs` reads the keys of a scene through the seam, in the order the class read them, and hands each to `src/BannerlordAccess/Input/ISceneKeyActions.cs`, which the scene carries out. The arrows' turn and hold move with it. A second table reads the fight's keys for the combat patch, which reads the keyboard through the patches' way in. Then a guard: only the seam's adapter reads the game's keyboard, with the few kept places listed and their reasons.
 2. The cut. Each job moves whole into a class of its own under `src/BannerlordAccess/Hooks`, one commit each: the attack timing log; the beacon and the sweep; the camera; the player's own body; what the player can interact with; the order bar's selection; the navigation. A script compares every moved method with the old one.
 3. The sentences. Each family goes into a builder under `src/BannerlordAccess/Services`, tests first, word for word as they are. The sentence guard is lowered with each.

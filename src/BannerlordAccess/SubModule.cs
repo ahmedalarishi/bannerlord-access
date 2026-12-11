@@ -262,6 +262,7 @@ namespace BannerlordAccess
                 root.FirstPersonStart.BeginScene();
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
                     root.ScreenReader, _log, root.Coordinator, _keyPressTiming, _clock,
+                    root.Input,
                     settings.IsOn(ModOptions.AttackTimingLog),
                     root.PathBeacon,
                     root.FirstPersonStart,

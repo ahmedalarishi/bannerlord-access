@@ -105,6 +105,7 @@ namespace BannerlordAccess
             _screens = screens ?? throw new ArgumentNullException(nameof(screens));
             _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
             _game = game ?? throw new ArgumentNullException(nameof(game));
+            Input = input ?? throw new ArgumentNullException(nameof(input));
 
             // The settings file first: it decides the behaviors a player can switch.
             // Two things are read once here and hold until the game closes: the board
@@ -301,6 +302,9 @@ namespace BannerlordAccess
 
         /// <summary>The turn of the arrow keys in a scene, kept up by its two settings.</summary>
         internal ArrowTurn ArrowTurn { get; } = new ArrowTurn();
+
+        /// <summary>The keyboard, through the seam: the key tables' one way to it, also in the scenes.</summary>
+        internal IInputSource Input { get; }
 
         /// <summary>The switch to first person at the start of the session's first scene.</summary>
         internal FirstPersonStart FirstPersonStart { get; } = new FirstPersonStart();

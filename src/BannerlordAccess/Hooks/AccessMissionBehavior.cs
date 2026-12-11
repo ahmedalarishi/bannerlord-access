@@ -3,11 +3,11 @@ using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Audio;
+using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
-using TaleWorlds.InputSystem;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.MountAndBlade.View.Screens;
@@ -18,31 +18,22 @@ namespace BannerlordAccess.Hooks
 {
     /// <summary>
     /// The mod's presence inside every mission, attached from SubModule.OnMissionBehaviorInitialize
-    /// (no Harmony needed). It reads the keys of a scene and hands each to the piece that acts
-    /// on it: the mission navigator (the bracket keys step through the targets, M turns onto
-    /// the path, Comma turns to the target, Period says it again), the path beacon, the sweep,
-    /// the arrow turn and the order panel. It also watches for arrival, and speaks what the
-    /// player's view comes to rest on, from the game's own OnFocusGained event and in the
+    /// (no Harmony needed). Its key table reads the keys of a scene, and it hands each to the
+    /// piece that acts on it: the mission navigator (the bracket keys step through the targets,
+    /// M turns onto the path, Comma turns to the target, Period says it again), the path beacon,
+    /// the sweep, the camera and the order panel. It also watches for arrival, and speaks what
+    /// the player's view comes to rest on, from the game's own OnFocusGained event and in the
     /// game's own interaction prompt (round 92). Keys and focus speech idle while a narration
     /// context (escape menu, dialogs) is up.
     ///
-    /// The keys of a scene have no table of their own yet. Players find them at the end of
-    /// PLAYING.md, and docs/KEYS.md says what the game itself does with each key. A new key
-    /// or a moved one is the owner's to decide: .claude/rules/input.md.
+    /// The keys of a scene are read by their table, Input/SceneHotkeys, which says which key
+    /// means what and asks for it here through ISceneKeyActions (round 135). A new key or a
+    /// moved one is the owner's to decide: .claude/rules/input.md.
     /// </summary>
-    public sealed class AccessMissionBehavior : MissionBehavior
+    public sealed class AccessMissionBehavior : MissionBehavior, ISceneKeyActions
     {
         private const float ArrivalCheckIntervalSeconds = 0.5f;
         private const float HintWindowSeconds = 5f;
-        // Left and Right: how far and how fast is the player's choice since round 111
-        // (Services/ArrowTurn; fifteen degrees a press and sixty a second until then).
-        private const float TiltStepRadians = 0.0872665f;      // 5 degrees per press
-        private const float FineTiltStepRadians = 0.0174533f;  // Shift: 1 degree
-
-        // Holding an arrow keeps turning after the initial step (user request round 6).
-        private const float HoldDelaySeconds = 0.35f;
-        private const float TiltRatePerSecond = 0.3490659f;      // 20 deg/s held
-        private const float FineTiltRatePerSecond = 0.0872665f;  // Shift held: 5 deg/s
 
         private const float PickupReachMeters = 3f;
 
@@ -88,11 +79,9 @@ namespace BannerlordAccess.Hooks
         private bool _orderEventsSubscribed;
         private OrderController? _subscribedOrderController;
         private bool _formationAnnouncePending;
-        private readonly BannerlordAccess.Input.HoldRepeatTracker _leftArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
-        private readonly BannerlordAccess.Input.HoldRepeatTracker _rightArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
-        private readonly BannerlordAccess.Input.HoldRepeatTracker _upArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
-        private readonly BannerlordAccess.Input.HoldRepeatTracker _downArrow = new BannerlordAccess.Input.HoldRepeatTracker(HoldDelaySeconds);
-        private bool _verticalHoldActive;
+
+        /// <summary>The keys of this scene: which key asks for what (round 135).</summary>
+        private readonly SceneHotkeys _keys;
         private readonly StandUpGrace _standUpGrace = new StandUpGrace();
         private readonly SeatedMoveNotice _seatedMoveNotice = new SeatedMoveNotice();
         private readonly WeaponModeNotice _weaponMode = new WeaponModeNotice();
@@ -122,6 +111,7 @@ namespace BannerlordAccess.Hooks
         /// <param name="coordinator">The narration of the game's screens: while one of them has the keys, the scene's keys rest.</param>
         /// <param name="keyPressTiming">The timing of the mod's work in a frame a key went down; one for the whole game.</param>
         /// <param name="clock">The mod's one clock.</param>
+        /// <param name="input">The keyboard, through the seam: the scene's key table reads it.</param>
         /// <param name="logAttackTiming">True writes a line into the log for each attack of an enemy near the player (settings.txt, LogAttackTiming).</param>
         /// <param name="beacon">The path beacon, or none.</param>
         /// <param name="firstPersonStart">The session's rule for starting in first person; it was told that this scene begins.</param>
@@ -130,6 +120,7 @@ namespace BannerlordAccess.Hooks
         /// <param name="sweep">The sweep of what is around the player, or none.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming, IClock clock,
+            IInputSource input,
             bool logAttackTiming = false,
             PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
             ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null)
@@ -142,7 +133,7 @@ namespace BannerlordAccess.Hooks
             _readEverythingAround = () => ReadSweepScene(null);
             _readEnemiesAround = () => ReadSweepScene(NavTargetCategories.Hostile);
             _readSweepThing = ReadSweepThing;
-            _arrowTurn = arrowTurn ?? new ArrowTurn();
+            _keys = new SceneHotkeys(input, this, arrowTurn ?? new ArrowTurn());
             _orderPanel = new OrderPanelNarrator(
                 screenReader, log, () => _coordinator?.TryGetOverlayViewModel(KnownScreens.OrdersOverlayName) as MissionOrderVM);
             _screenReader = screenReader;
@@ -157,8 +148,6 @@ namespace BannerlordAccess.Hooks
             _firstPersonStart = firstPersonStart;
             _startInFirstPerson = startInFirstPerson;
         }
-
-        private readonly ArrowTurn _arrowTurn;
 
         /// <summary>The path key's turn of a ridden horse in this scene; the combat patch holds it on every frame.</summary>
         internal RiderSteering Steering { get; }
@@ -264,7 +253,7 @@ namespace BannerlordAccess.Hooks
                 if (!_narrationContextActive())
                 {
                     long keysStarted = _keyPressTiming.Start();
-                    PollNavigationKeys(navigator, dt);
+                    _keys.Tick(dt);
                     _keyPressTiming.Finish(keysStarted, "in a scene");
                     AnnounceSeatedMovement(Agent.Main);
                 }
@@ -885,24 +874,7 @@ namespace BannerlordAccess.Hooks
                 return;
             }
 
-            bool actionKeyPressed = TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.CloseBraces)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.OpenBraces)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Comma)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Equals)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.B)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Q)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.G)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.U);
-            if (actionKeyPressed)
-            {
-                _screenReader.Announce("You are down. The battle continues.", AnnouncementPriority.Normal);
-            }
+            _keys.TickWhileDown();
         }
 
         /// <summary>
@@ -1060,198 +1032,169 @@ namespace BannerlordAccess.Hooks
             }
         }
 
-        private void PollNavigationKeys(MissionNavigator navigator, float dt)
+        // ---- what the keys of this scene ask for: the table, SceneHotkeys, says which key means what ----
+
+        void ISceneKeyActions.NextTarget()
         {
-            bool shiftHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftShift)
-                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightShift);
-            bool controlHeld = TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.LeftControl)
-                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.RightControl);
+            _navigator?.CycleNext();
+        }
 
-            if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.CloseBraces))
-            {
-                if (shiftHeld)
-                {
-                    navigator.CycleCategoryNext();
-                }
-                else
-                {
-                    navigator.CycleNext();
-                }
+        void ISceneKeyActions.PreviousTarget()
+        {
+            _navigator?.CyclePrevious();
+        }
 
-                NoteBracketListUsed(navigator);
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.OpenBraces))
-            {
-                if (shiftHeld)
-                {
-                    navigator.CycleCategoryPrevious();
-                }
-                else
-                {
-                    navigator.CyclePrevious();
-                }
+        void ISceneKeyActions.NextCategory()
+        {
+            _navigator?.CycleCategoryNext();
+        }
 
-                NoteBracketListUsed(navigator);
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.M))
-            {
-                if (controlHeld)
-                {
-                    // Ctrl plus M: the path beacon's switch (round 108). M is no key of
-                    // the game's in a mission, with or without Ctrl.
-                    _beacon?.Toggle(tracking: navigator.TrackedId != null);
-                }
-                else
-                {
-                    // User design (dynamic navigation): M snaps onto the walkable PATH —
-                    // the next navmesh corner, the direction to actually walk. The straight
-                    // line to the target lives on Comma (M's former role), so the player
-                    // can follow the route or diverge at will — guide, don't handhold.
-                    navigator.TurnToPath();
-                    NoteBracketListUsed(navigator);
-                }
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Comma))
-            {
-                navigator.TurnToTarget();
-                NoteBracketListUsed(navigator);
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Period))
-            {
-                navigator.AnnounceCurrent();
-                NoteBracketListUsed(navigator);
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Equals))
-            {
-                // The tracking key (round 109). The user asked for Backspace, which is the
-                // game's own "view orders" key in every mission with battle orders
-                // (MissionOrderHotkeyCategory, game key 68, read by GauntletOrderUIHandler):
-                // it would have opened the order menu at every press in a battle. Equals is
-                // the key beside it and is bound by nothing in the game (v1.5.7: every
-                // hotkey category and every raw key read in the decompiled assemblies).
-                if (shiftHeld)
-                {
-                    navigator.SelectTracked();
-                }
-                else
-                {
-                    navigator.ToggleTracking(beaconOn: _beacon?.IsOn == true);
-                }
+        void ISceneKeyActions.PreviousCategory()
+        {
+            _navigator?.CycleCategoryPrevious();
+        }
 
-                NoteBracketListUsed(navigator);
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Slash))
-            {
-                // The sweep (round 111, step 3 of the sound engine): what is around the
-                // player, as sound. Everything, or with Shift the enemies only (round 121,
-                // the owner's word, for now). Slash is bound by nothing in the game
-                // (v1.5.7: every hotkey category and every raw key read in the decompiled
-                // assemblies); the mod's own use of it, panel focus, needs a screen that
-                // has the keys, and this is polled only while none has.
-                _sweep?.Start(shiftHeld ? _readEnemiesAround : _readEverythingAround, _readSweepThing);
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.P))
-            {
-                PickUpNearestItem();
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Q))
-            {
-                AnnounceEquipment();
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.B))
-            {
-                WieldNextWeapon();
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Apostrophe))
-            {
-                AnnounceRingStep(next: true);
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.SemiColon))
-            {
-                AnnounceRingStep(next: false);
-            }
+        void ISceneKeyActions.TurnToPath()
+        {
+            _navigator?.TurnToPath();
+        }
 
-            AnnounceSilentGameKeys();
-            HandleLookKeys(dt, shiftHeld, controlHeld);
+        void ISceneKeyActions.ToggleBeacon()
+        {
+            _beacon?.Toggle(tracking: _navigator?.TrackedId != null);
+        }
+
+        void ISceneKeyActions.TurnToTarget()
+        {
+            _navigator?.TurnToTarget();
+        }
+
+        void ISceneKeyActions.RepeatTarget()
+        {
+            _navigator?.AnnounceCurrent();
+        }
+
+        void ISceneKeyActions.ToggleTracking()
+        {
+            _navigator?.ToggleTracking(beaconOn: _beacon?.IsOn == true);
+        }
+
+        void ISceneKeyActions.SelectTracked()
+        {
+            _navigator?.SelectTracked();
+        }
+
+        void ISceneKeyActions.BracketListUsed()
+        {
+            if (_navigator != null)
+            {
+                NoteBracketListUsed(_navigator);
+            }
+        }
+
+        void ISceneKeyActions.Sweep(bool enemiesOnly)
+        {
+            _sweep?.Start(enemiesOnly ? _readEnemiesAround : _readEverythingAround, _readSweepThing);
+        }
+
+        void ISceneKeyActions.PickUp()
+        {
+            PickUpNearestItem();
+        }
+
+        void ISceneKeyActions.ReadEquipment()
+        {
+            AnnounceEquipment();
+        }
+
+        void ISceneKeyActions.WieldNextWeapon()
+        {
+            WieldNextWeapon();
+        }
+
+        void ISceneKeyActions.NextInteractable()
+        {
+            AnnounceRingStep(next: true);
+        }
+
+        void ISceneKeyActions.PreviousInteractable()
+        {
+            AnnounceRingStep(next: false);
         }
 
         /// <summary>
-        /// Keyboard look: an arrow press turns one fixed step; holding it keeps turning at
-        /// a steady rate (Shift = fine steps and rate); Ctrl+arrow levels the view. Pitch
-        /// is announced on vertical presses and once more when a vertical hold ends.
+        /// F, the game's interact key: feedback where it otherwise fails silently, with
+        /// nothing focused or a thing the game refuses.
         /// </summary>
-        private void HandleLookKeys(float dt, bool shiftHeld, bool controlHeld)
+        void ISceneKeyActions.InteractKey()
         {
-            var left = _leftArrow.Update(TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Left), dt);
-            var right = _rightArrow.Update(TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Right), dt);
-            var up = _upArrow.Update(TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Up), dt);
-            var down = _downArrow.Update(TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Down), dt);
+            AnnounceInteractKey();
+        }
 
-            if (controlHeld)
+        /// <summary>X or U with empty hands, or with a weapon that has one mode only.</summary>
+        void ISceneKeyActions.WeaponModeKey()
+        {
+            // With another mode to go to, the change itself speaks (AnnounceWeaponModeChange).
+            Agent? player = Agent.Main;
+            if (player != null)
             {
-                if (left.PressedEdge || right.PressedEdge || up.PressedEdge || down.PressedEdge)
+                MissionWeapon weapon = player.WieldedWeapon;
+                bool hasWeapon = !weapon.IsEmpty;
+                string? line = WeaponModeNotice.OnKeyPressed(hasWeapon, hasWeapon ? weapon.WeaponsCount : 0);
+                if (line != null)
                 {
-                    LevelView();
+                    _screenReader.Announce(line, AnnouncementPriority.Normal);
                 }
-
-                return;
-            }
-
-            float turnStep = shiftHeld ? _arrowTurn.FineStepRadians : _arrowTurn.StepRadians;
-            float tiltStep = shiftHeld ? FineTiltStepRadians : TiltStepRadians;
-            float turnRate = shiftHeld ? _arrowTurn.FineRateRadiansPerSecond : _arrowTurn.RateRadiansPerSecond;
-            float tiltRate = shiftHeld ? FineTiltRatePerSecond : TiltRatePerSecond;
-
-            // The game's bearing DECREASES turning right: MissionScreen applies mouse-right
-            // as a negative bearing delta (num10 = (0f - mouseX) * sensitivity) and
-            // RotationZ = atan2(-x, y) puts east at -90 (both decompile-verified v1.4.8).
-            // The original signs here were mirrored — right arrow physically turned LEFT —
-            // and it stayed hidden because the spoken left/right words agreed with the
-            // arrows, keeping every follow-the-degrees loop self-consistent. In the
-            // game, steering by path degrees exposed it against the real world.
-            float bearingDelta = 0f;
-            if (right.PressedEdge)
-            {
-                bearingDelta -= turnStep;
-            }
-
-            if (left.PressedEdge)
-            {
-                bearingDelta += turnStep;
-            }
-
-            bearingDelta += (left.ContinuousSeconds - right.ContinuousSeconds) * turnRate;
-
-            float tiltDelta = 0f;
-            if (up.PressedEdge)
-            {
-                tiltDelta += tiltStep;
-            }
-
-            if (down.PressedEdge)
-            {
-                tiltDelta -= tiltStep;
-            }
-
-            tiltDelta += (up.ContinuousSeconds - down.ContinuousSeconds) * tiltRate;
-
-            if (up.ContinuousSeconds > 0f || down.ContinuousSeconds > 0f)
-            {
-                _verticalHoldActive = true;
-            }
-
-            bool announcePitch = up.PressedEdge || down.PressedEdge;
-            if ((up.Released || down.Released) && _verticalHoldActive)
-            {
-                _verticalHoldActive = false;
-                announcePitch = true; // final pitch after a continuous hold
-            }
-
-            if (bearingDelta != 0f || tiltDelta != 0f || announcePitch)
-            {
-                ApplyLook(bearingDelta, tiltDelta, announcePitch);
             }
         }
+
+        /// <summary>G with empty hands.</summary>
+        void ISceneKeyActions.DropKey()
+        {
+            if (Agent.Main != null && Agent.Main.WieldedWeapon.IsEmpty)
+            {
+                _screenReader.Announce("Nothing to drop.", AnnouncementPriority.Normal);
+            }
+        }
+
+        /// <summary>Z or CapsLock: the stance is read next tick, after the game's controller has applied the change.</summary>
+        void ISceneKeyActions.StanceKey()
+        {
+            _stanceAnnouncePending = true; // state settles after the controller's tick
+        }
+
+        /// <summary>R: the view is read next tick.</summary>
+        void ISceneKeyActions.ViewKey()
+        {
+            _viewAnnouncePending = true; // the view is read a tick later: the screen switches it in its own tick
+        }
+
+        /// <summary>F1 to F9 in a scene without battle orders.</summary>
+        void ISceneKeyActions.OrderKey()
+        {
+            if (_coordinator?.HasLiveOverlayNamed("Orders") != true)
+            {
+                // No order UI in this mission (training field, town walks): label the
+                // dead keys honestly. In battles the order system narrates itself.
+                _screenReader.Announce("No battle orders here.", AnnouncementPriority.Normal);
+            }
+        }
+
+        void ISceneKeyActions.Look(float bearingDelta, float tiltDelta, bool sayPitch)
+        {
+            ApplyLook(bearingDelta, tiltDelta, sayPitch);
+        }
+
+        void ISceneKeyActions.LevelView()
+        {
+            LevelView();
+        }
+
+        void ISceneKeyActions.SayYouAreDown()
+        {
+            _screenReader.Announce("You are down. The battle continues.", AnnouncementPriority.Normal);
+        }
+
 
         private void ApplyLook(float bearingDelta, float tiltDelta, bool announcePitch)
         {
@@ -1412,11 +1355,7 @@ namespace BannerlordAccess.Hooks
             // A rider is not seated in this sense: the horse moves on those keys.
             bool seated = player.MountAgent == null
                 && (player.IsSitting() || player.CurrentlyUsedGameObject?.GetType().Name == ChairUsePointTypeName);
-            bool movementInput = player.MovementInputVector.IsNonZero()
-                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.W)
-                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.A)
-                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.S)
-                || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.D);
+            bool movementInput = player.MovementInputVector.IsNonZero() || _keys.MovementKeysHeld();
             if (_seatedMoveNotice.ShouldSpeak(seated, movementInput))
             {
                 _screenReader.Announce(SeatedMoveNotice.Line, AnnouncementPriority.Normal);
@@ -1458,72 +1397,6 @@ namespace BannerlordAccess.Hooks
             return usage == null
                 ? null
                 : GameTexts.FindText("str_inventory_weapon", usage.WeaponClass.ToString())?.ToString();
-        }
-
-        /// <summary>
-        /// Feedback for native keys that otherwise fail silently: F with nothing focused,
-        /// the mode keys X and U with empty hands or a weapon that has one mode only, G
-        /// with empty hands, and stance/camera toggles (state read next tick, after the
-        /// game's controller has applied the change).
-        /// </summary>
-        private void AnnounceSilentGameKeys()
-        {
-            if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F))
-            {
-                AnnounceInteractKey();
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.X)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.U))
-            {
-                // With another mode to go to, the change itself speaks (AnnounceWeaponModeChange).
-                Agent? player = Agent.Main;
-                if (player != null)
-                {
-                    MissionWeapon weapon = player.WieldedWeapon;
-                    bool hasWeapon = !weapon.IsEmpty;
-                    string? line = WeaponModeNotice.OnKeyPressed(hasWeapon, hasWeapon ? weapon.WeaponsCount : 0);
-                    if (line != null)
-                    {
-                        _screenReader.Announce(line, AnnouncementPriority.Normal);
-                    }
-                }
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.G))
-            {
-                if (Agent.Main != null && Agent.Main.WieldedWeapon.IsEmpty)
-                {
-                    _screenReader.Announce("Nothing to drop.", AnnouncementPriority.Normal);
-                }
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.Z)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.CapsLock))
-            {
-                _stanceAnnouncePending = true; // state settles after the controller's tick
-            }
-            else if (TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.R))
-            {
-                _viewAnnouncePending = true; // the view is read a tick later: the screen switches it in its own tick
-            }
-            else if (AnyOrderKeyPressed()
-                && _coordinator?.HasLiveOverlayNamed("Orders") != true)
-            {
-                // No order UI in this mission (training field, town walks): label the
-                // dead keys honestly. In battles the order system narrates itself.
-                _screenReader.Announce("No battle orders here.", AnnouncementPriority.Normal);
-            }
-        }
-
-        private static bool AnyOrderKeyPressed()
-        {
-            return TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F1)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F2)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F3)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F4)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F5)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F6)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F7)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F8)
-                || TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F9);
         }
 
         /// <summary>
