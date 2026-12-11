@@ -49,5 +49,7 @@
     <string id="BannerlordAccess.Share.Locked" text="ロック、他の割合が変わってもこの割合は変わりません" />
     <string id="BannerlordAccess.Share.Unlocked" text="ロック解除" />
     <string id="BannerlordAccess.Troop.Locked" text="ロック、変更できません" />
+    <string id="BannerlordAccess.Label.Selected" text="選択済み、{SELECTION}" />
+    <string id="BannerlordAccess.Label.YouHave" text="所持数 {COUNT}" />
   </strings>
 </base>
