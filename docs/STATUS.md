@@ -8,9 +8,9 @@ Where things stand. This page is replaced at the end of every round and never ad
 - Nothing a player hears is meant to change. The keys of a scene are read by a key table over the tested input seam, and the fight's keys by a second one. A guard holds every read of the game's keyboard to the seam's adapter; two other files keep theirs, each with its reason.
 - The scene's class was cut by job into seven parts beside it, each moved whole first: from 2,216 lines to 401. Scripts compared every moved member with the one before, and none was lost.
 - The words the scene speaks come from builders under `src/BannerlordAccess/Services`, word for word, held by 47 new tests. The guard over sentences in the game-facing code went from 36 to 16.
-- The tests came first: 4367 pass. Each new rule was broken on purpose in a scratch clone: 66 rules, all caught in the end. Four were caught only after the scene key table's tests got the cases they lacked.
+- The tests came first: 4347 pass. Each new rule was broken on purpose in a scratch clone: 66 rules, all caught in the end. Four were caught only after the scene key table's tests got the cases they lacked.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
-- In the game's folder that the owner tests with: the branch's build, made from 111c37a. The commits after it change documents only. It passed a check start. Its log's second line names it.
+- In the game's folder that the owner tests with: the branch's build, made from 7153fda. The commits after it change documents only. It passed a check start. Its log's second line names it.
 - The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
 - The tour of round 131 waits for a save that names the new Harmony. Its first full run, on the owner's word at that time.
 - Not verified in the game yet: the branch of round 135, the trainers' words (S25), "Commanding:" (F11), the rest of the campaign options (A12, P28), the words of a tab and the game's full stop of round 132, and the tour of round 131.
