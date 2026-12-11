@@ -63,6 +63,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
 - **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. The first stop, at a town's gate, is in the log of round 136; more decide it. [121, 136]
 - **S25.** The tutorial's training field, the Friendly and the Hostile lists. Expect each trainer by its training: "Melee trainer", "Ranged trainer", "Mounted trainer", "Rookie trainer" and "Veteran trainer". The Melee trainer is under Hostile, the Ranged and the Mounted trainer under Friendly; the Rookie and the Veteran trainer move between the two as their training goes. "Reached" and M name them the same way. [134]
+- **S26.** The keys of a scene that the log of round 135's check does not show. Beside a chair, with nothing in focus: F, a movement key, F again; expect to sit, "You are sitting. F stands you up.", and to stand. Ctrl plus M twice: the beacon off, then on. CapsLock twice: walking, then running. Ctrl plus an arrow: "View leveled." Apostrophe: the next thing within reach. Shift plus Equals after a bracket press: the tracked target again. Log: "Sitting via F on" with the seat. [135]
 
 ## In a tavern, at the board
 
