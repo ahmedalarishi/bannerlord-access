@@ -240,5 +240,11 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("No formation selected.", OrderPanelWords.Commanding(new[] { ("Ranged", 1, true) }, playerSteers: true));
             Assert.Equal("No formation selected.", OrderPanelWords.Commanding(new (string, int, bool)[0], playerSteers: true));
         }
+
+        [Fact]
+        public void AnOrderKeyWhereTheSceneHasNoOrders_SaysSo()
+        {
+            Assert.Equal("No battle orders here.", OrderPanelWords.NoBattleOrders);
+        }
     }
 }

@@ -67,6 +67,9 @@ namespace BannerlordAccess.Services
 
         public const string NoTroops = "No troops to command.";
 
+        /// <summary>F1 to F9 in a scene without the order panel, such as the training field or a walk in a town.</summary>
+        public const string NoBattleOrders = "No battle orders here.";
+
         /// <summary>A kind of troops by the game's formation class number; null for a number the mod has no word for.</summary>
         public static string? KindWord(int formationClass)
         {

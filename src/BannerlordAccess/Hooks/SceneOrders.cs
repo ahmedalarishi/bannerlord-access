@@ -183,7 +183,7 @@ namespace BannerlordAccess.Hooks
             {
                 // No order UI in this mission (training field, town walks): label the
                 // dead keys honestly. In battles the order system narrates itself.
-                _screenReader.Announce("No battle orders here.", AnnouncementPriority.Normal);
+                _screenReader.Announce(OrderPanelWords.NoBattleOrders, AnnouncementPriority.Normal);
             }
         }
     }
