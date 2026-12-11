@@ -28,6 +28,7 @@ The second part of `docs/FIELD-TESTS.md`: the items that wait for something a si
 - **X15.** A village being raided or looted: its settlement panel's first row says the state beside the name, as in "Ulbas (Looted)". [117]
 - **X16.** A crime rating with a town's faction: its settlement panel's last number reads "Criminal Rating" with its change. [117]
 - **X13.** A barter: the keys end "Enter proposes the deal, Escape calls it off." Put something on the table, then press R. Expect: it stays on the table. [116]
+- **X28.** A barter, since round 137 cut its list into one small function a section: every row once, both sides' offers and the table, and Space on one item of each side. Expect each line as the manual's section "Bartering: proposals and deals" has it. Log: no warning. [137, 138]
 - **X8.** A published release: the setup program downloaded alone, "Install or repair the mod", "Check for updates". If an antivirus holds a file, it says "The download was interrupted. Trying again." [95]
 - **X9.** Your own Steam: the setup program's button that makes Steam's Play start the game with the mod. [80]
 - **X10.** A travel event on the map: while it is up, press N. Expect: if the encyclopedia opens over it, the encyclopedia has the keys, and the event has them again when it closes. [88]

@@ -26,8 +26,9 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **T3.** A town's settlement panel, Slash from the menu. A person with a quest names it, as in "quest available: Army of Poachers". Space on a number: "No action here." [117]
 - **T4.** A village's settlement panel. Expect its name, then "Militia", then "Hearth" with its number. [117]
 - **T5.** On the panel, Space on a lord's party. Expect its name and lines, then its first action, as in "Derthert's Party. Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". Up reads the lines again; a greyed-out Talk to Party Leader says the game's reason. Leave the popup once by an action, once by Slash and once by Escape. Log: each ends in "Portrait popup closed, open balance 0.", never in "Clearing a stuck portrait time lock". [118]
-- **T8.** A trade: Left and Right on the Filter row. Expect the game's order, "Everything, Weapons, Shields and ranged, Armors, Mounts, Miscellaneous", and under Armors the helmets, capes and body armor, as the screen shows them. [130]
-- **T9.** A trade: take the last one of an item with Right, or give your last one with Left. Expect its line with "stock 0" or "you have 0". Then Left and Right do nothing, Space says "Nothing focused", and Down reads the row that took its place. The item now stands on the other side. [130]
+- **T8.** A trade: the Armors filter. Expect under it the helmets, capes and body armor, as the screen shows them. Left and Right on the Filter row, in the game's order, are in round 138's log. [130, 138]
+- **T9.** A trade: take the last one of an item with Right, or give your last one with Left, then press Left, Right and Space on its place, and Down. Expect Left and Right to do nothing, Space to say "Nothing focused", and Down to read the row that took its place. Its line with "you have 0", and the item on the other side, are in round 138's log, from the inventory with its discard pile. [130, 138]
+- **T10.** A trade, since round 137 moved Period's reading behind a seam: Period on a trade good, such as grain, once you have seen other markets; and U on an item of yours with the Equipment set row on civilian. Expect after the stats "Trade rumors:" and the game's lines, where it has any; and "Equipped" with the item's name, or that it "cannot go in the civilian set". [137, 138]
 
 ## In the smithy
 
