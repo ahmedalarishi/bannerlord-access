@@ -59,10 +59,6 @@ namespace BannerlordAccess.Tests.Repository
         private const string SceneKeys = Input + "SceneHotkeys.cs";
         private const string SmithyScreens = "src/BannerlordAccess/Narration/KnownScreens.Smithy.cs";
 
-        private const string Walking = "the game's keys to walk. The scene reads them beside the game's own movement input only to say "
-            + "\"You are sitting. F stands you up.\" when one is pressed in a seat, which the manual tells under \"Missions: items and equipment\". "
-            + "The reference has left them out since it was written, in round 113";
-
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
 
@@ -100,10 +96,6 @@ namespace BannerlordAccess.Tests.Repository
             {
                 [(Navigation, "BackSpace")] = "Backspace takes back a letter typed into the encyclopedia's search, where the game's own search box cannot take "
                     + "the typing. It is typing, as the letters are, and the manual says so under \"The encyclopedia\"",
-                [(SceneKeys, "W")] = Walking,
-                [(SceneKeys, "A")] = Walking,
-                [(SceneKeys, "S")] = Walking,
-                [(SceneKeys, "D")] = Walking,
             },
             NoTable =
             {

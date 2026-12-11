@@ -1683,6 +1683,7 @@ A short reference. Each key is described in full in the section that deals with 
 - Ctrl plus M: the path beacon on and off. Slash: the sweep of what is around you. Shift plus Slash: the sweep of enemies only.
 - Apostrophe and Semicolon: the next and the previous thing nearby that F can act on. F: the game's action key, on your latest choice.
 - The arrow keys: turn and tilt your view. With Shift: in finer steps. Ctrl plus an arrow: levels the view.
+- W, A, S and D: the game's keys to walk. While you sit, a press says "You are sitting. F stands you up."
 - P: picks up the nearest item in reach. B: the next weapon. Q: what you hold and what you carry.
 - X, or a short press of U: the weapon's other mode, spoken.
 - R: first or third person, spoken.
