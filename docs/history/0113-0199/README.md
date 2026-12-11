@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 142: the board game family](round-0142-the-board-game-family.md)
 - [Round 141: the check of the smithy family's branch](round-0141-the-check-of-the-smithy.md)
 - [Round 140: the key reference's test and the translation's split](round-0140-the-key-reference-and-the-split.md)
 - [Round 139: the smithy family](round-0139-the-smithy-family.md)
