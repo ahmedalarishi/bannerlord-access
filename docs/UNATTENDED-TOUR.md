@@ -192,6 +192,7 @@ Round 131, with the build from d658073, on the owner's word at that time. Every 
 - Decided at the end of round 129: the tour is to be built, as a switch of the check start. Every run that loads a save waits for the owner's word at that time.
 - Decided in round 131: a tour speaks nothing, and every line goes into its log. The first tour walks each screen's rows as they stand when it opens; tabs come in a later round.
 - Decided in round 131, after the first tour stopped: the tour answers no question, the game's question about a module's version included. It waits for a save that names the versions the game loads.
+- Decided in round 140: the tour waits for now, with no full run. Whether it may walk an Ironman save, Q71, waits with it.
 
 ## What is open
 

@@ -148,6 +148,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The unattended tour is to be built, as a switch of the check start. Every run that loads a save waits for the owner's word at that time. [129]
 - A tour speaks nothing, and every line goes into its log. The first tour walks each screen's rows as they stand when it opens; tabs come in a later round. [131]
 - The tour answers no question, the game's question about a module's version included: it waits for a save that names the versions the game loads. [131]
+- The tour waits for now, with no full run, on an Ironman save or another. Whether it may walk an Ironman save, Q71, is asked again when it is taken up. [140]
 
 ## Settings
 
