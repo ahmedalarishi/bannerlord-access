@@ -45,6 +45,10 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// everyone on every query (NavTarget's readStatus). The path beacon looks its target
     /// up a few times a second and the arrival check twice a second, and neither speaks
     /// a status.
+    ///
+    /// Round 134 (the owner's choice): a person is named by PersonNames, the game's name
+    /// unless the mod has a word for their character id. The tutorial's five trainers,
+    /// all Training Master in the game, read "Melee trainer", "Rookie trainer" and so on.
     /// </summary>
     public sealed class CharacterNavTargetSource : IMissionNavTargetSource
     {
@@ -83,12 +87,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     continue;
                 }
 
-                string name = agent.Name;
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    name = "Character";
-                }
-
+                string name = PersonNames.Of(agent.Character?.StringId, agent.Name);
                 Agent person = agent; // for the status read, which may come after this loop
                 Vec3 chest = agent.GetChestGlobalPosition();
                 (float, float, float) facePoint = (chest.x, chest.y, chest.z);
