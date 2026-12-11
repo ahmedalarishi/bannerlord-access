@@ -23,5 +23,16 @@
     <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP} 그룹. {ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB} 탭" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="아직 읽기 미지원" />
+    <string id="BannerlordAccess.Row.Locked" text="잠김" />
+    <string id="BannerlordAccess.Row.Unlocked" text="잠금 해제" />
+    <string id="BannerlordAccess.Row.You" text="당신" />
+    <string id="BannerlordAccess.Name.Category" text="카테고리" />
+    <string id="BannerlordAccess.Name.Unknown" text="알 수 없음" />
+    <string id="BannerlordAccess.Name.Unnamed" text="레이블 없음" />
+    <string id="BannerlordAccess.Person.MeleeTrainer" text="근접 교관" />
+    <string id="BannerlordAccess.Person.RangedTrainer" text="사격 교관" />
+    <string id="BannerlordAccess.Person.MountedTrainer" text="기마 교관" />
+    <string id="BannerlordAccess.Person.RookieTrainer" text="신참 교관" />
+    <string id="BannerlordAccess.Person.VeteranTrainer" text="고참 교관" />
   </strings>
 </base>
