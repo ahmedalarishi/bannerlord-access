@@ -1,7 +1,7 @@
 using System;
 using BannerlordAccess.Abstractions;
+using BannerlordAccess.Input;
 using HarmonyLib;
-using TaleWorlds.InputSystem;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.MountAndBlade.View.MissionViews;
 
@@ -44,7 +44,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         {
             try
             {
-                if (!TaleWorlds.InputSystem.Input.IsKeyPressed(InputKey.F))
+                if (!SceneHotkeys.InteractKeyPressed(PatchContext.Input))
                 {
                     return;
                 }

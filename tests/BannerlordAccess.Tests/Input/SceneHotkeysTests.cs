@@ -134,6 +134,17 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(expected, Done);
         }
 
+        [Theory]
+        [InlineData(Key.F, true)]
+        [InlineData(Key.G, false)]
+        [InlineData(Key.Apostrophe, false)]
+        public void TheFocusPatch_AsksTheTableWhetherFWentDown(Key key, bool expected)
+        {
+            _input.Press(key);
+
+            Assert.Equal(expected, SceneHotkeys.InteractKeyPressed(_input));
+        }
+
         [Fact]
         public void AKeyOfTheModAndOneOfTheGamesInOneFrame_BothAct_TheModsFirst()
         {

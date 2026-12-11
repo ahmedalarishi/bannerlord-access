@@ -29,11 +29,14 @@ namespace BannerlordAccess.Input
         // Holding an arrow keeps turning after the first step (user request round 6).
         private const float HoldDelaySeconds = 0.35f;
 
+        /// <summary>The game's interact key, read by the table and by the focus patch.</summary>
+        private const Key InteractKey = Key.F;
+
         /// <summary>The keys of an action that answer a player who is down.</summary>
         private static readonly Key[] DownKeys =
         {
             Key.CloseBraces, Key.OpenBraces, Key.M, Key.Comma, Key.Period, Key.EqualsSign, Key.Slash,
-            Key.P, Key.B, Key.Q, Key.F, Key.G, Key.X, Key.U,
+            Key.P, Key.B, Key.Q, InteractKey, Key.G, Key.X, Key.U,
         };
 
         /// <summary>The game's keys of the battle orders.</summary>
@@ -191,6 +194,16 @@ namespace BannerlordAccess.Input
         }
 
         /// <summary>
+        /// Whether F, the game's interact key, went down in this frame. The focus patch asks it
+        /// at the game's own moment, before the game acts on F, to hand over the chosen thing;
+        /// the table's own F, later in the frame, gives a voice to what the game did not do.
+        /// </summary>
+        internal static bool InteractKeyPressed(IInputSource input)
+        {
+            return input.IsKeyPressed(InteractKey);
+        }
+
+        /// <summary>
         /// Whether a default movement key is held: W, A, S or D. The scene takes it as a
         /// second witness beside the game's own movement input (round 94).
         /// </summary>
@@ -206,7 +219,7 @@ namespace BannerlordAccess.Input
         /// </summary>
         private void GameKeys()
         {
-            if (_input.IsKeyPressed(Key.F))
+            if (_input.IsKeyPressed(InteractKey))
             {
                 _actions.InteractKey();
             }
