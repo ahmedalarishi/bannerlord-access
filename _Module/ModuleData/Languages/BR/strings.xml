@@ -23,5 +23,16 @@
     <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP} grupo. {ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB} aba" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="Leitura ainda indisponível" />
+    <string id="BannerlordAccess.Row.Locked" text="bloqueado" />
+    <string id="BannerlordAccess.Row.Unlocked" text="desbloqueado" />
+    <string id="BannerlordAccess.Row.You" text="você" />
+    <string id="BannerlordAccess.Name.Category" text="Categoria" />
+    <string id="BannerlordAccess.Name.Unknown" text="Desconhecido" />
+    <string id="BannerlordAccess.Name.Unnamed" text="Sem rótulo" />
+    <string id="BannerlordAccess.Person.MeleeTrainer" text="Treinador corpo a corpo" />
+    <string id="BannerlordAccess.Person.RangedTrainer" text="Treinador de longo alcance" />
+    <string id="BannerlordAccess.Person.MountedTrainer" text="Treinador de montaria" />
+    <string id="BannerlordAccess.Person.RookieTrainer" text="Treinador iniciante" />
+    <string id="BannerlordAccess.Person.VeteranTrainer" text="Treinador veterano" />
   </strings>
 </base>
