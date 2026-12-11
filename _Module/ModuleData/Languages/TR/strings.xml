@@ -23,5 +23,16 @@
     <string id="BannerlordAccess.Option.GroupFirstRow" text="{GROUP} grubu. {ROW}" />
     <string id="BannerlordAccess.Tab.Name" text="{TAB} sekmesi" />
     <string id="BannerlordAccess.Tab.NotNarrated" text="Henüz seslendirilmiyor" />
+    <string id="BannerlordAccess.Row.Locked" text="kilitli" />
+    <string id="BannerlordAccess.Row.Unlocked" text="kilitli değil" />
+    <string id="BannerlordAccess.Row.You" text="sen" />
+    <string id="BannerlordAccess.Name.Category" text="Kategori" />
+    <string id="BannerlordAccess.Name.Unknown" text="Bilinmeyen" />
+    <string id="BannerlordAccess.Name.Unnamed" text="Etiketsiz" />
+    <string id="BannerlordAccess.Person.MeleeTrainer" text="Yakın dövüş eğitmeni" />
+    <string id="BannerlordAccess.Person.RangedTrainer" text="Menzilli silah eğitmeni" />
+    <string id="BannerlordAccess.Person.MountedTrainer" text="Atlı talim eğitmeni" />
+    <string id="BannerlordAccess.Person.RookieTrainer" text="Çaylak eğitmen" />
+    <string id="BannerlordAccess.Person.VeteranTrainer" text="Deneyimli eğitmen" />
   </strings>
 </base>
