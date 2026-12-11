@@ -202,14 +202,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Clans tab, 1 of 5", source.AdjustAt!(0, 1));
         }
 
-        /// <summary>A tab whose label the game leaves empty reads the mod's word for it.</summary>
-        [Fact]
-        public void ATabWithoutTheGamesLabelReadsTheModsWord()
+        /// <summary>A tab whose label the game leaves empty reads the mod's word for it, each tab its own.</summary>
+        [Theory]
+        [InlineData(0, "Clans tab, 1 of 5")]
+        [InlineData(1, "Fiefs tab, 2 of 5")]
+        [InlineData(2, "Policies tab, 3 of 5")]
+        [InlineData(3, "Armies tab, 4 of 5")]
+        [InlineData(4, "Diplomacy tab, 5 of 5")]
+        public void ATabWithoutTheGamesLabelReadsTheModsWord(int tab, string expected)
         {
+            _kingdom.ClansText = string.Empty;
+            _kingdom.FiefsText = string.Empty;
             _kingdom.PoliciesText = string.Empty;
-            _kingdom.SetSelectedCategory(2);
+            _kingdom.ArmiesText = string.Empty;
+            _kingdom.DiplomacyText = string.Empty;
+            _kingdom.SetSelectedCategory(tab);
 
-            Assert.Equal("Policies tab, 3 of 5", Source().TextAt(0));
+            Assert.Equal(expected, Source().TextAt(0));
         }
 
         /// <summary>

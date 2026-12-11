@@ -317,6 +317,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
         }
 
+        /// <summary>A row asked for past the end of the options, or before their start, has a name of the mod's own.</summary>
+        [Fact]
+        public void StageTwo_ARowPastTheEnd_ReadsAsAnUnnamedOption()
+        {
+            var (host, _, _, _, _, _) = Advanced();
+            ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
+
+            Assert.Equal("Unnamed option", source.TextAt(source.Count()));
+            Assert.Equal("Unnamed option", source.TextAt(-1));
+        }
+
         /// <summary>The first stage's two starts are plain rows: no headings there.</summary>
         [Fact]
         public void StageOneHasNoHeadings()

@@ -11,15 +11,18 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The kingdom screen's five categories in the game's own index order
         /// (KingdomManagementVM.SetSelectedCategory, read from the game's code, v1.5.7):
-        /// label property on the host, the tab child VM's Show path, and a fallback label.
+        /// label property on the host, the tab child VM's Show path, and the mod's name for
+        /// the tab where its label is not read. The game sets each label from its own word
+        /// for the tab (KingdomManagementVM.RefreshValues, v1.5.7), and the mod's names are
+        /// those words.
         /// </summary>
-        private static readonly (string LabelProperty, string ShowPath, string Fallback)[] KingdomTabs =
+        private static readonly (string LabelProperty, string ShowPath, Func<string> Fallback)[] KingdomTabs =
         {
-            ("ClansText", "Clan.Show", "Clans"),
-            ("FiefsText", "Settlement.Show", "Fiefs"),
-            ("PoliciesText", "Policy.Show", "Policies"),
-            ("ArmiesText", "Army.Show", "Armies"),
-            ("DiplomacyText", "Diplomacy.Show", "Diplomacy"),
+            ("ClansText", "Clan.Show", Services.FallbackNames.Clans),
+            ("FiefsText", "Settlement.Show", Services.FallbackNames.Fiefs),
+            ("PoliciesText", "Policy.Show", Services.FallbackNames.Policies),
+            ("ArmiesText", "Army.Show", Services.FallbackNames.Armies),
+            ("DiplomacyText", "Diplomacy.Show", Services.FallbackNames.Diplomacy),
         };
 
         private static int ActiveKingdomTab(object viewModel, Services.LogService log)
@@ -44,7 +47,7 @@ namespace BannerlordAccess.Narration
             string? label = ReflectionAccess.ReadProperty<string>(viewModel, KingdomTabs[active].LabelProperty, log);
             if (string.IsNullOrEmpty(label))
             {
-                label = KingdomTabs[active].Fallback;
+                label = KingdomTabs[active].Fallback();
             }
 
             return TabWords.Tab(label!, active + 1, KingdomTabs.Length);

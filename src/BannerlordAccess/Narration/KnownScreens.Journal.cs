@@ -144,11 +144,11 @@ namespace BannerlordAccess.Narration
                     if (currentQuest == null)
                     {
                         var quests = QuestsFlat();
-                        return index >= 0 && index < quests.Count ? QuestText(quests[index]) : "Unnamed item";
+                        return index >= 0 && index < quests.Count ? QuestText(quests[index]) : Services.FallbackNames.UnnamedItem();
                     }
 
                     var stages = ListOf(currentQuest, "Stages");
-                    return index >= 0 && index < stages.Count ? StageText(stages[index]) : "Unnamed item";
+                    return index >= 0 && index < stages.Count ? StageText(stages[index]) : Services.FallbackNames.UnnamedItem();
                 },
                 isDisabledAt: _ => false,
                 isHiddenAt: _ => false,
@@ -296,7 +296,7 @@ namespace BannerlordAccess.Narration
                     var items = Items();
                     if (index < 0 || index >= items.Count)
                     {
-                        return "Unnamed item";
+                        return Services.FallbackNames.UnnamedItem();
                     }
 
                     return currentGroup == null ? GroupText(items[index]) : SaveText(items[index]);

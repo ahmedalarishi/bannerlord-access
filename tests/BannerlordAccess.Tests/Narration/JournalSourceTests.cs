@@ -265,6 +265,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Null(source.AdjustAt!(0, -1));
         }
 
+        /// <summary>A row asked for past the end of the quests, or of a quest's log, has a name of the mod's own.</summary>
+        [Fact]
+        public void A_row_past_the_end_of_the_quests_or_of_a_log_reads_as_an_unnamed_item()
+        {
+            ListSource source = KnownScreens.CreateQuestsSource(Journal().Journal, Log)!;
+
+            Assert.Equal("Unnamed item", source.TextAt(source.Count()));
+            Assert.Equal("Unnamed item", source.TextAt(-1));
+
+            source.AdjustAt!(1, 1);
+            Assert.Equal("Unnamed item", source.TextAt(source.Count()));
+            Assert.Equal("Unnamed item", source.TextAt(-1));
+        }
+
         /// <summary>
         /// Round 132: an entry that ends in the game's own full stop is a sentence, as one that ends
         /// in a period: its task follows after a space, with no period of the mod's between. The
@@ -373,6 +387,16 @@ namespace BannerlordAccess.Tests.Narration
             source.AdjustAt!(0, 1);
             Assert.Null(source.AdjustAt!(0, 1));
             Assert.Equal("Campaigns. 1 campaign.", source.AdjustAt!(0, -1));
+        }
+
+        /// <summary>A row asked for past the end of the saved games, or before their start, has a name of the mod's own.</summary>
+        [Fact]
+        public void A_row_past_the_end_of_the_saved_games_reads_as_an_unnamed_item()
+        {
+            ListSource source = KnownScreens.CreateSaveLoadSource(Saves().Screen, Log)!;
+
+            Assert.Equal("Unnamed item", source.TextAt(source.Count()));
+            Assert.Equal("Unnamed item", source.TextAt(-1));
         }
 
         [Fact]

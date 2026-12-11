@@ -134,7 +134,7 @@ namespace BannerlordAccess.Narration
                 var rows = Rows();
                 if (index < 0 || index >= rows.Count)
                 {
-                    return "Unnamed option";
+                    return Services.FallbackNames.UnnamedOption();
                 }
 
                 return rows[index].Option == null ? Text(rows[index].Category, "Name") : OptionText(rows[index].Option!);

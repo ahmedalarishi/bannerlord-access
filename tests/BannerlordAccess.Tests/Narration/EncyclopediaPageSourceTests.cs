@@ -142,6 +142,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Bow 40", source.TextAt(2));
         }
 
+        /// <summary>A row asked for past the end of the page, or before its start, has a name of the mod's own.</summary>
+        [Fact]
+        public void ARowPastTheEnd_ReadsAsAnUnnamedItem()
+        {
+            var page = new FakeHeroPage();
+            page.Skills.Add(new FakeSkill("OneHanded", 25));
+
+            var source = KnownScreens.CreateEncyclopediaPageSource(
+                page, Log, new[] { ("Skills", "Skills", "skill", false) });
+
+            Assert.Equal("Unnamed item", source.TextAt(source.Count()));
+            Assert.Equal("Unnamed item", source.TextAt(-1));
+        }
+
         /// <summary>
         /// Round 95: the first row of a list section names the section and is where the
         /// heading key stops; a single labelled fact is not a section.

@@ -366,6 +366,16 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Traits, none", rows.Last());
         }
 
+        /// <summary>A row asked for past the end of the sheet, or before its start, has a name of the mod's own.</summary>
+        [Fact]
+        public void A_row_past_the_end_reads_as_an_unnamed_item()
+        {
+            ListSource source = KnownScreens.CreateCharacterSheetSource(Polmarc().Sheet, Log)!;
+
+            Assert.Equal("Unnamed item", source.TextAt(source.Count()));
+            Assert.Equal("Unnamed item", source.TextAt(-1));
+        }
+
         // ---- a skill's details ----
 
         [Fact]

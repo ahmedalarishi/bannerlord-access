@@ -20,9 +20,6 @@ namespace BannerlordAccess.Services
     /// </summary>
     internal static class PersonNames
     {
-        /// <summary>For someone the game gives no name.</summary>
-        public const string Fallback = "Character";
-
         internal static readonly ModText MeleeTrainerText = new ModText("BannerlordAccess.Person.MeleeTrainer", "Melee trainer");
 
         internal static readonly ModText RangedTrainerText = new ModText("BannerlordAccess.Person.RangedTrainer", "Ranged trainer");
@@ -43,7 +40,10 @@ namespace BannerlordAccess.Services
             ["tutorial_npc_advanced_melee_normal"] = VeteranTrainerText,
         };
 
-        /// <summary>The mod's word for the character where it has one, else the game's name, else "Character".</summary>
+        /// <summary>
+        /// The mod's word for the character where it has one, else the game's name, else the
+        /// word for a person without one, "Character" in English.
+        /// </summary>
         public static string Of(string? characterId, string? gamesName)
         {
             if (characterId != null && ByCharacter.TryGetValue(characterId, out ModText word))
@@ -51,7 +51,7 @@ namespace BannerlordAccess.Services
                 return Words.Say(word);
             }
 
-            return string.IsNullOrWhiteSpace(gamesName) ? Fallback : gamesName!;
+            return string.IsNullOrWhiteSpace(gamesName) ? FallbackNames.Person() : gamesName!;
         }
     }
 }

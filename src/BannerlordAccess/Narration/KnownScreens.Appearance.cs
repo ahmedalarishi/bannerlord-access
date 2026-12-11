@@ -392,7 +392,7 @@ namespace BannerlordAccess.Narration
                 textAt: index =>
                 {
                     var rows = BuildRows();
-                    return index >= 0 && index < rows.Count ? rows[index].Text() : "Unnamed item";
+                    return index >= 0 && index < rows.Count ? rows[index].Text() : Services.FallbackNames.UnnamedItem();
                 },
                 isDisabledAt: index =>
                 {

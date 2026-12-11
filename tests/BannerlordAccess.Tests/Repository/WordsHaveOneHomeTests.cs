@@ -11,7 +11,8 @@ namespace BannerlordAccess.Tests.Repository
     /// Each family of the mod's own words has one home: the words a row is built from in
     /// RowWords (round 129), the words of an option in OptionWords (round 131), the words of
     /// a tab in TabWords (round 132), the short words beside the game's and the names in
-    /// place of its own in ShortWords, the tutorial's trainers in PersonNames (round 137).
+    /// place of its own in ShortWords, the tutorial's trainers in PersonNames (round 137),
+    /// the names that stand where the game gives none in FallbackNames (round 139).
     /// A screen that glued one of them itself would stay
     /// English when the game's texts are in another language. A line of code outside a
     /// word's home that writes the word is named. A search of a pattern, not a proof: the
@@ -33,6 +34,10 @@ namespace BannerlordAccess.Tests.Repository
         /// (round 137): the game's own members that say so begin with a capital, "IsSelected".
         /// "you" is searched only after a comma: the scene's words name the player "you" in a
         /// home of their own, a later family's, and the log of an attack's timing does too.
+        /// "Character" is searched where it stands alone as a name, at the end of a line or a
+        /// choice: the character sheet's heading has the same word for another use. A kingdom
+        /// tab's name is searched at the end of a declaration and as a choice: the code reads
+        /// the game's lists and members by the same names (round 139).
         /// </summary>
         private static readonly (string Home, string[] Glued)[] Homes =
         {
@@ -66,6 +71,16 @@ namespace BannerlordAccess.Tests.Repository
                 "\"Unnamed\"",
             }),
             ("src/BannerlordAccess/Services/PersonNames.cs", new[] { " trainer\"" }),
+            ("src/BannerlordAccess/Services/FallbackNames.cs", new[]
+            {
+                "\"Unnamed item\"",
+                "\"Unnamed option\"",
+                "\"Character\";",
+                "? \"Character\"",
+                ": \"Character\"",
+            }
+                .Concat(new[] { "Clans", "Fiefs", "Policies", "Armies", "Diplomacy" }.SelectMany(KingdomTabName))
+                .ToArray()),
         };
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
@@ -73,6 +88,9 @@ namespace BannerlordAccess.Tests.Repository
 
         /// <summary>A kind of option as a string of its own, alone or after a comma, or after a value put into a string.</summary>
         private static string[] KindInAString(string word) => new[] { $"\"{word}\"", $"\", {word}\"", $"}}, {word}" };
+
+        /// <summary>A kingdom tab's name at the end of a declaration, or as a choice.</summary>
+        private static string[] KingdomTabName(string name) => new[] { $"\"{name}\")", $"? \"{name}\"" };
 
         /// <summary>The lines of code, outside a word's home and outside comments, that write the word themselves.</summary>
         internal static IEnumerable<string> GluedElsewhere(IEnumerable<(string Name, string Text)> files)
@@ -173,7 +191,19 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("identity: \"only unlocked\"));", false)]
         [InlineData("public const string You = \"you\";", false)]
         [InlineData("When(Number(weapon, \"NumOfItems\") > 1, $\"you have {Number(weapon, \"NumOfItems\")}\");", false)]
-        [InlineData("private const string UnnamedOptionText = \"Unnamed option\";", false)]
+        [InlineData("private const string UnnamedOptionText = \"Unnamed option\";", true)]
+        [InlineData("return index >= 0 && index < flat.Count ? TextFor(flat[index]) : \"Unnamed item\";", true)]
+        [InlineData("return index >= 0 && index < flat.Count ? TextFor(flat[index]) : FallbackNames.UnnamedItem();", false)]
+        [InlineData("public const string Fallback = \"Character\";", true)]
+        [InlineData("return string.IsNullOrWhiteSpace(gamesName) ? \"Character\" : gamesName!;", true)]
+        [InlineData("return string.IsNullOrWhiteSpace(gamesName) ? gamesName! : \"Character\";", true)]
+        [InlineData("flat.Add((\"Character\", null, \"heading\"));", false)]
+        [InlineData("(\"FiefsText\", \"Settlement.Show\", \"Fiefs\"),", true)]
+        [InlineData("label = label ?? \"Diplomacy\";", true)]
+        [InlineData("(\"ClansText\", \"Clan.Show\", Services.FallbackNames.Clans),", false)]
+        [InlineData("foreach (object army in ReflectionAccess.ReadList(tab, \"Armies\", log))", false)]
+        [InlineData("(\"FiefsText\", \"Fiefs\", 5, 6),", false)]
+        [InlineData("rows.Add(InfoRow(() => Services.LabelValue.Join(\"Clans\", ClanNames(tab, Item + clans, \"Hint.HintText\", log))));", false)]
         [InlineData("[\"tutorial_npc_basic_melee\"] = \"Melee trainer\",", true)]
         [InlineData("return \"Veteran trainer\";", true)]
         [InlineData("/// all Training Master in the game, read \"Melee trainer\", \"Rookie trainer\" and so on.", false)]
@@ -193,6 +223,9 @@ namespace BannerlordAccess.Tests.Repository
                 ("src/BannerlordAccess/Narration/TabWords.cs", "new ModText(\"BannerlordAccess.Tab.NotNarrated\", \"Not narrated yet\")"),
                 ("src/BannerlordAccess/Services/ShortWords.cs", "new ModText(\"BannerlordAccess.Row.Locked\", \"locked\")"),
                 ("src/BannerlordAccess/Services/PersonNames.cs", "new ModText(\"BannerlordAccess.Person.MeleeTrainer\", \"Melee trainer\")"),
+                ("src/BannerlordAccess/Services/FallbackNames.cs", "new ModText(\"BannerlordAccess.Name.UnnamedItem\", \"Unnamed item\");"),
+                ("src/BannerlordAccess/Services/FallbackNames.cs", "new ModText(\"BannerlordAccess.Person.Unnamed\", \"Character\");"),
+                ("src/BannerlordAccess/Services/FallbackNames.cs", "new ModText(\"BannerlordAccess.KingdomTab.Fiefs\", \"Fiefs\");"),
             }));
         }
 

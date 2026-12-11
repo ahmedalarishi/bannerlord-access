@@ -509,7 +509,7 @@ namespace BannerlordAccess.Narration
                 textAt: index =>
                 {
                     var flat = Flatten();
-                    return index >= 0 && index < flat.Count ? TextFor(flat[index]) : "Unnamed item";
+                    return index >= 0 && index < flat.Count ? TextFor(flat[index]) : Services.FallbackNames.UnnamedItem();
                 },
                 isDisabledAt: index =>
                 {
