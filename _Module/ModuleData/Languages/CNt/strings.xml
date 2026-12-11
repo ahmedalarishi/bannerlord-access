@@ -34,5 +34,20 @@
     <string id="BannerlordAccess.Person.MountedTrainer" text="騎乘教練" />
     <string id="BannerlordAccess.Person.RookieTrainer" text="初階教練" />
     <string id="BannerlordAccess.Person.VeteranTrainer" text="高階教練" />
+    <string id="BannerlordAccess.Name.UnnamedItem" text="未命名項目" />
+    <string id="BannerlordAccess.Name.UnnamedOption" text="未命名選項" />
+    <string id="BannerlordAccess.Person.Unnamed" text="角色" />
+    <string id="BannerlordAccess.KingdomTab.Clans" text="家族" />
+    <string id="BannerlordAccess.KingdomTab.Fiefs" text="領地" />
+    <string id="BannerlordAccess.KingdomTab.Policies" text="政策" />
+    <string id="BannerlordAccess.KingdomTab.Armies" text="軍團" />
+    <string id="BannerlordAccess.KingdomTab.Diplomacy" text="外交" />
+    <string id="BannerlordAccess.Perk.ReadyToChoose" text="可用" />
+    <string id="BannerlordAccess.Perk.Active" text="已啟用" />
+    <string id="BannerlordAccess.Perk.NotChosen" text="沒選取" />
+    <string id="BannerlordAccess.Perk.EarlierPerkFirst" text="先選取上一個專精" />
+    <string id="BannerlordAccess.Share.Locked" text="已鎖定。其他百分比變動時，此百分比保持不變。" />
+    <string id="BannerlordAccess.Share.Unlocked" text="未鎖定。" />
+    <string id="BannerlordAccess.Troop.Locked" text="已鎖定，無法更改" />
   </strings>
 </base>
