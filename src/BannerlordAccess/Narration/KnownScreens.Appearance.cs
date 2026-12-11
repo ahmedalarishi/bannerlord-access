@@ -286,7 +286,7 @@ namespace BannerlordAccess.Narration
                 // The category row (user design): the tab selector lives ON the list,
                 // right under the header — Left/Right here switch categories.
                 rows.Add(new FaceGenRow(
-                    text: () => ComposeFaceGenTab(viewModel, log) ?? "Category",
+                    text: () => ComposeFaceGenTab(viewModel, log) ?? Services.ShortWords.Category(),
                     adjust: direction =>
                     {
                         ReflectionAccess.InvokeParameterlessMethod(

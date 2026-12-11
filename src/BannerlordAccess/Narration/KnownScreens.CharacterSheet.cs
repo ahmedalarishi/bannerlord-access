@@ -13,7 +13,7 @@ namespace BannerlordAccess.Narration
         {
             switch (state)
             {
-                case 0: return "locked";
+                case 0: return Services.ShortWords.Locked();
                 case 1: return "ready to choose";
                 case 2: return "active";
                 case 3: return "not chosen";

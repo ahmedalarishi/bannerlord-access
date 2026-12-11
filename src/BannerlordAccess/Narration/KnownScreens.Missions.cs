@@ -329,7 +329,7 @@ namespace BannerlordAccess.Narration
                             string line = prefix + Text(fighter, "Name");
                             if (ReflectionAccess.ReadProperty<bool>(fighter, "IsMainHero", log))
                             {
-                                line += ", you";
+                                line += ", " + ShortWords.You();
                             }
 
                             string score = Text(fighter, "Score");
@@ -593,7 +593,7 @@ namespace BannerlordAccess.Narration
 
                     if (Locked())
                     {
-                        text += ", locked";
+                        text += ", " + ShortWords.Locked();
                     }
 
                     return text;
@@ -661,7 +661,7 @@ namespace BannerlordAccess.Narration
                         string text = HeroName(hero);
                         if (ReflectionAccess.ReadProperty<bool>(hero, "IsMainHero", log))
                         {
-                            text += ", you";
+                            text += ", " + ShortWords.You();
                         }
 
                         bool selected = ReflectionAccess.ReadProperty<bool>(hero, "IsSelected", log);

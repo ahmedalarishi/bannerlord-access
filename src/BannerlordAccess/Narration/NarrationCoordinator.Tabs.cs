@@ -139,8 +139,8 @@ namespace BannerlordAccess.Narration
             object? activeCategory = ReflectionAccess.InvokeParameterlessFunction(
                 context.ViewModel, tabs.ActiveCategoryMethod, _log);
             string tabName = activeCategory == null
-                ? "Unknown"
-                : ReflectionAccess.ReadProperty<string>(activeCategory, tabs.CategoryNameProperty, _log) ?? "Unnamed";
+                ? ShortWords.Unknown()
+                : ReflectionAccess.ReadProperty<string>(activeCategory, tabs.CategoryNameProperty, _log) ?? ShortWords.Unnamed();
 
             OptionListSource? source = activeCategory == null
                 ? null

@@ -14,7 +14,6 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static class ViewModelListSourceFactory
     {
-        private const string UnnamedItemText = "Unnamed";
         private const BindingFlags InstanceMembers =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
@@ -70,11 +69,11 @@ namespace BannerlordAccess.Narration
 
             return new ListSource(
                 count: () => Guard(log, "count", 0, () => ReadList()?.Count ?? 0),
-                textAt: index => Guard(log, "text", UnnamedItemText, () =>
+                textAt: index => Guard(log, "text", ShortWords.Unnamed(), () =>
                 {
                     object? item = ItemAt(index);
                     string? text = ReflectionAccess.ReadProperty<string>(item, descriptor.ItemTextProperty, log);
-                    string composed = string.IsNullOrEmpty(text) ? UnnamedItemText : text!;
+                    string composed = string.IsNullOrEmpty(text) ? ShortWords.Unnamed() : text!;
                     if (descriptor.ItemTextExtraParts != null)
                     {
                         foreach ((string label, string property, bool skipWhenZero) in descriptor.ItemTextExtraParts)

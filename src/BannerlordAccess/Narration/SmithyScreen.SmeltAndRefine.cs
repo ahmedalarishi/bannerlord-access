@@ -72,7 +72,7 @@ namespace BannerlordAccess.Narration
             () => Listed(
                 WeaponName(weapon),
                 When(Is(weapon, "IsSelected"), Services.RowWords.Selected()),
-                When(Is(weapon, "IsLocked"), "locked"),
+                When(Is(weapon, "IsLocked"), Services.ShortWords.Locked()),
                 CountText(weapon),
                 $"{Text(_smithy, "Smelting.SortController.SortYieldText")}: {Materials(weapon, "Yield")}"),
             activateForResult: () =>
@@ -83,7 +83,7 @@ namespace BannerlordAccess.Narration
             alternate: () =>
             {
                 Write(weapon, "IsLocked", !Is(weapon, "IsLocked"));
-                return $"{WeaponName(weapon)}, {(Is(weapon, "IsLocked") ? "locked" : "unlocked")}";
+                return $"{WeaponName(weapon)}, {Services.ShortWords.LockedOrUnlocked(Is(weapon, "IsLocked"))}";
             },
             item: Details(() => ItemStatsAdapter.ReadSmeltingItemStats(weapon, Log)),
             identity: WeaponId(weapon));

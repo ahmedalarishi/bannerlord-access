@@ -185,7 +185,7 @@ namespace BannerlordAccess.Narration
                 name,
                 When(hasTwin, $"length {Math.Round(Decimal(card, "CraftingPiece.CraftingPiece.Length") * 100f, 2)}"),
                 $"tier {tier}",
-                When(!Is(card, "PlayerHasPiece"), "locked"));
+                When(!Is(card, "PlayerHasPiece"), ShortWords.Locked()));
         }
 
         /// <summary>Puts on the next card that the filters leave, at once: the owner's choice.</summary>

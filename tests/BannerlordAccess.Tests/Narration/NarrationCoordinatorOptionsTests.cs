@@ -112,6 +112,41 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("Keybinds tab. Not narrated yet", _screenReader.Announced.Last().Text);
         }
 
+        /// <summary>
+        /// The host gives no active category: its tab is named "Unknown", and its rows are not
+        /// read (round 137, the words held before they move to their home).
+        /// </summary>
+        [Fact]
+        public void ATabTheHostDoesNotGive_IsNamedUnknown()
+        {
+            RegisterOptionsScreen();
+            var host = new FakeOptionsHost();
+            host.Categories.Add(null!);
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("Options", host);
+
+            Assert.Equal(
+                "Options. Unknown tab. Not narrated yet. Use Tab to switch categories.",
+                _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>A category without a name: its tab is named "Unnamed", and its rows are read.</summary>
+        [Fact]
+        public void ATabWithoutAName_IsNamedUnnamed()
+        {
+            RegisterOptionsScreen();
+            var host = new FakeOptionsHost();
+            var nameless = new FakeGroupedCategory(null!);
+            nameless.BaseOptions.Add(new BooleanOptionDataVM { Name = "Show Blood", OptionValueAsBoolean = true });
+            host.Categories.Add(nameless);
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("Options", host);
+
+            Assert.Equal("Options. Unnamed tab. Use Tab to switch categories.", _screenReader.Announced.Last().Text);
+        }
+
         [Fact]
         public void AdjustCurrent_ChangesValue_AndAnnouncesIt()
         {

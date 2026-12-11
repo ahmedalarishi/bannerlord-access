@@ -10,7 +10,8 @@ namespace BannerlordAccess.Tests.Repository
     /// <summary>
     /// Each family of the mod's own words has one home: the words a row is built from in
     /// RowWords (round 129), the words of an option in OptionWords (round 131), the words of
-    /// a tab in TabWords (round 132). A screen that glued one of them itself would stay
+    /// a tab in TabWords (round 132), the short words beside the game's and the names in
+    /// place of its own in ShortWords (round 137). A screen that glued one of them itself would stay
     /// English when the game's texts are in another language. A line of code outside a
     /// word's home that writes the word is named. A search of a pattern, not a proof: the
     /// place of a row, or of a tab, is written in too many ways to search for, and the tests
@@ -29,6 +30,8 @@ namespace BannerlordAccess.Tests.Repository
         /// the log writes "Tab" before a name. "selected" is searched alone in a string as
         /// well, as a list of a row's parts takes it, and after a value put into a string
         /// (round 137): the game's own members that say so begin with a capital, "IsSelected".
+        /// "you" is searched only after a comma: the scene's words name the player "you" in a
+        /// home of their own, a later family's, and the log of an attack's timing does too.
         /// </summary>
         private static readonly (string Home, string[] Glued)[] Homes =
         {
@@ -49,6 +52,18 @@ namespace BannerlordAccess.Tests.Repository
                 .Concat(new[] { "\"on\" : \"off\"", "\"off\" : \"on\"", "} group" })
                 .ToArray()),
             ("src/BannerlordAccess/Narration/TabWords.cs", new[] { "} tab\"", "} tab,", "\" tab\"", "\"Not narrated yet\"" }),
+            ("src/BannerlordAccess/Services/ShortWords.cs", new[]
+            {
+                "\"locked\"",
+                "\", locked\"",
+                "}, locked\"",
+                "\"unlocked\"",
+                "\", you\"",
+                "}, you\"",
+                "\"Category\"",
+                "\"Unknown\"",
+                "\"Unnamed\"",
+            }),
         };
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
@@ -139,6 +154,24 @@ namespace BannerlordAccess.Tests.Repository
         [InlineData("When(Is(row, \"IsSelected\"), RowWords.Selected()),", false)]
         [InlineData("bool selected = ReflectionAccess.ReadProperty<bool>(hero, \"IsSelected\", log);", false)]
         [InlineData("ChosenWeaponRow == null ? Text(_smithy, \"SelectItemToSmeltText\") : $\"Selected: {WeaponName(ChosenWeaponRow)}\";", false)]
+        [InlineData("text += \", locked\";", true)]
+        [InlineData("When(!Is(card, \"PlayerHasPiece\"), \"locked\"));", true)]
+        [InlineData("case 0: return \"locked\";", true)]
+        [InlineData("return $\"{WeaponName(weapon)}, {(Is(weapon, \"IsLocked\") ? \"locked\" : \"unlocked\")}\";", true)]
+        [InlineData("return $\"{name}, locked\";", true)]
+        [InlineData("line += \", you\";", true)]
+        [InlineData("return $\"{HeroName(hero)}, you\";", true)]
+        [InlineData("text: () => ComposeFaceGenTab(viewModel, log) ?? \"Category\",", true)]
+        [InlineData("string tabName = activeCategory == null ? \"Unknown\" : name;", true)]
+        [InlineData("private const string UnnamedItemText = \"Unnamed\";", true)]
+        [InlineData("text += \", \" + ShortWords.Locked();", false)]
+        [InlineData("bool Locked() => ReflectionAccess.ReadProperty<bool>(classVm, \"IsLocked\", log);", false)]
+        [InlineData("disabledReason: () => \"locked, cannot be changed\",", false)]
+        [InlineData("return locked ? \"Locked. It keeps its value while other shares move.\" : \"Unlocked.\";", false)]
+        [InlineData("identity: \"only unlocked\"));", false)]
+        [InlineData("public const string You = \"you\";", false)]
+        [InlineData("When(Number(weapon, \"NumOfItems\") > 1, $\"you have {Number(weapon, \"NumOfItems\")}\");", false)]
+        [InlineData("private const string UnnamedOptionText = \"Unnamed option\";", false)]
         public void A_word_written_outside_its_home_is_named(string line, bool named)
         {
             Assert.Equal(named, GluedElsewhere(new[] { ("src/BannerlordAccess/Narration/Sample.cs", line) }).Any());
@@ -152,6 +185,7 @@ namespace BannerlordAccess.Tests.Repository
                 ("src/BannerlordAccess/Services/RowWords.cs", "new ModText(\"BannerlordAccess.Row.Heading\", \", heading\")"),
                 ("src/BannerlordAccess/Narration/OptionWords.cs", "new ModText(\"BannerlordAccess.Option.Toggle\", \"toggle\")"),
                 ("src/BannerlordAccess/Narration/TabWords.cs", "new ModText(\"BannerlordAccess.Tab.NotNarrated\", \"Not narrated yet\")"),
+                ("src/BannerlordAccess/Services/ShortWords.cs", "new ModText(\"BannerlordAccess.Row.Locked\", \"locked\")"),
             }));
         }
 
