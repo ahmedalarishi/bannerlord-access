@@ -21,7 +21,7 @@ How to read it:
 - The game's own words arrive in that language: the mod reads them from the screen as the game shows them.
 - The mod's own words stayed English: a row's position, "disabled", "heading", every hint, every sentence of a scene.
 - So a line was mixed: an option's name in German, then "selector", then its value in German, then "1 of 7".
-- Since round 131 the words a row is built from, and the words of an option, are in every language the game has, as the sections below say. So are the words of a tab since round 132, and since round 137 the short words beside a row's own, the names in place of a name the game does not give, and the tutorial's trainers. Every hint and every sentence of a scene is still English.
+- Since round 131 the words a row is built from, and the words of an option, are in every language the game has, as the sections below say. So are the words of a tab since round 132, and since round 137 the short words beside a row's own, the names in place of a name the game does not give, and the tutorial's trainers. Since round 139 so are more names in place of the game's, such as "Unnamed item" and a kingdom tab's, and the words of a state, such as a perk's. Every hint and every sentence of a scene is still English, but for the scene's word "you".
 - A scan for places where the mod compares a text with an English word found four. All four compare names from the code, not words on the screen. A scan of a pattern, not a proof: it gives no sign that the mod breaks in another language, and none of it was tried in the game.
 - Not known: which voice a screen reader uses for such a line, and how it reads English words in another language's voice. That is asked of the owner or tested, never guessed.
 
@@ -98,7 +98,7 @@ Step 6 of the plan is done: round 135 moved the scene's sentences into pure buil
 - They are plain English, constants and lines put together, such as `src/BannerlordAccess/Services/PlayerBodyWords.cs` and `src/BannerlordAccess/Services/CameraViewWords.cs`. None is a text of the mod's own yet, so every language hears them in English.
 - A family takes them on in their builder, as round 137 took on the trainers' names in theirs: each line becomes a text of the mod's own, its English word for word beside its id, said through `src/BannerlordAccess/Services/Words.cs`.
 - A constant that a caller or a test names becomes a method then: a text is said anew each time, in the language of that moment.
-- The builders stand in Services, beside the words a row is built from and the short words of round 137, so they can take those words instead of writing their own. The scene names the player "you" in a seat, as the short words do in a row.
+- The builders stand in Services, beside the words a row is built from and the short words of round 137, so they can take those words instead of writing their own. The scene names the player "you" in a seat, as the short words do in a row: since round 139 it takes that word from them.
 - Then, as for every family: the guard of one home learns the builder's forms, each language comes in a commit of its own, and the guard of every word of a family lists the builder once every language has it.
 
 ## A trial
@@ -230,7 +230,55 @@ Built in round 137, in all 12 languages at once, the same way as the families be
 
 ### Not in this family
 
-Found on the way, for a later family: "Unnamed item", a row past a list's end, in 9 places; "Unnamed option"; "Character", a person without a name; a perk's four other states; the two sentences of a share's lock, "Locked." and "Unlocked."; a campaign option's reason "locked, cannot be changed"; the counts "you have"; "Selected:" before the smithy's chosen weapon; and the kingdom screen's English names for a tab the game does not name.
+Found on the way, for a later family: "Unnamed item", a row past a list's end, in 9 places; "Unnamed option"; "Character", a person without a name; a perk's four other states; the two sentences of a share's lock, "Locked." and "Unlocked."; a campaign option's reason "locked, cannot be changed"; the counts "you have"; "Selected:" before the smithy's chosen weapon; and the kingdom screen's English names for a tab the game does not name. The fifth family took them on in round 139, but for "you have" and "Selected:", as its section says.
+
+## The fifth family: names where the game gives none, and the words of a state
+
+Built in round 139, in all 12 languages at once, the same way as the families before it. Not heard in the game yet.
+
+- Two homes, each held by the guard of one home:
+  - `src/BannerlordAccess/Services/FallbackNames.cs`, eight names the mod says where the game gives none: "Unnamed item", a row asked for past a list's end; "Unnamed option", the same on the campaign start screen; "Character", a person without a name; and the kingdom screen's five tabs, "Clans" to "Diplomacy", where the mod cannot read a tab's label.
+  - `src/BannerlordAccess/Services/StateWords.cs`, seven words of a state a screen shows by its look. A perk's four states beside "locked": "ready to choose", "active", "not chosen" and "choose the earlier perk first". What Space did on a share of the order of battle: "Locked. It keeps its value while other shares move." and "Unlocked.". And why a locked row of Manage Troops cannot be changed: "locked, cannot be changed". The fourth family's list called that one a campaign option's reason.
+- Why new homes: the guard of every word of a family names a home whole, once every language has it, and each language comes in a commit of its own. A later round can move the words into the short words' home, and "Character" into the trainers', in one commit: the ids stay.
+- Who takes them: 9 lines in 7 files that wrote "Unnamed item" by hand, on the appearance screen, the character sheet, the encyclopedia, the journal, the party screen, the recruitment and the panels' rows; the campaign start screen; every name of a person the mod says; the kingdom's tab line; the character sheet's perks; the order of battle; and Manage Troops.
+- The scene's "you", on the player's own seat and where someone follows, leads or joins the player, is the short word of round 137 now, said anew each time. The sentence around it stays English: "Stuhl, occupied by Ihr".
+
+### Where the words came from
+
+- The game's own, v1.5.7: "Character", as its concept of the people of its world names them; the five tabs, its own labels; "ready to choose", the tutorial's word for a perk the player can choose, "available"; "active", the perk tooltip's word for a chosen perk. Italian's tutorial has no such word for "available": its word is the character sheet's, on the perks to unlock.
+- NVDA 2026.3's: "not chosen", its "not selected"; "Unlocked.", its "unlocked", which the files have since round 137, as a sentence.
+- Plain, built from the files' and the game's words: "Unnamed item", in the form of "Unnamed choice", with NVDA's word for an item; "Unnamed option", with the game's word for an option of a campaign's start; "choose the earlier perk first", with the game's "Select previous group"; the share's lock, with the file's "locked" and the game's word for a troop's share where its lock's tooltip has one; "locked, cannot be changed", with the game's words for a campaign option that cannot be changed later.
+- Eleven languages take 8 words from the game, 2 from NVDA and 5 plain; Polish 7, 2 and 6. Each language's commit says which came from where.
+- Where a language leaves that order:
+  - Polish "active" is plain, "aktywny": the game's is "Aktywn.", an abbreviation, as "Wył." and "Niezn." were, and NVDA has none.
+  - Russian "Fiefs" is "Владения", written out: the game's tab says "Влад.", its sentences the whole word.
+  - Spanish "active" is "activo", the masculine of the game's "Activa", as round 137 took "Desconocido", and "bloqueado" stands beside it.
+- Japanese has no period, colon or "。": "、" joins the share's two sentences. A word with a gender takes the form of the file's "selected": the masculine, in Russian the neuter.
+
+### What a native speaker should look at first
+
+- The scene's "you" inside an English sentence: the game's own pronoun, in the form a name takes alone.
+- The plain sentences: the share's lock, "choose the earlier perk first", and "locked, cannot be changed".
+- "ready to choose" as the game's "available", and "not chosen" as NVDA's "not selected".
+- "Unnamed option" in the same words as "Unnamed choice": Spanish, Portuguese, Polish, Turkish and both Chinese.
+
+### How it was proven
+
+- 13 more tests hold the English: 8 ask for a row past a list's end where no test did, one hears each state of a perk, and a tab without the game's label is one case for each tab now. They pass before and after.
+- The guard of one home learned the new forms, with 26 more cases. Before the screens took the words from their homes, it named every line that wrote them by hand.
+- 15 tests in German hear each word where a player hears it, the scene's "you" among them, and English again after. 13 failed first, with the English word. The other two hear "Clans", the same in German, and the scene in English again.
+- The guard of every word of a family holds both homes. Before any language had the family, it named all 15 words in each of the 12 languages, 180 in all; with eleven in, the 15 of Korean alone.
+- 86 breaks on purpose, in a second scratch copy. 84 were caught at once. Two took a form out of the guard of one home whose only case another form also held: a case of its own now holds each.
+- `tools/check-translations.ps1`: every text in every language, no finding, and each new line as its file has it.
+- A subagent did the work in a scratch copy, tests first.
+
+### Not in this family
+
+- Left out on purpose: "Selected:" and the counts "you have". Both stand in the smithy's code, which round 139 cuts on a branch of its own; "you have" also in the trade's list, and "Selected:" in the battle's order panel. Each gets one home later, in one go.
+- Found on the way, for a later family:
+  - Three words for a row the mod cannot name: "Unnamed choice", "Unnamed item" and "Unnamed option". One word would change English: the owner's word first.
+  - English names where the game gives none: "Skill", "Perk", "Entry", "Troop", "Volunteer", "Clear Selection", and "someone" in a scene.
+  - The character sheet's heading "Character", and "at" before a perk's level. Manage Troops' count, health and "{NAME} cannot be changed.". "This role cannot be changed." and "This formation's type cannot be changed.". The share's hint and its other sentences. The kingdom's "Clans" before its clans. The battle's order panel's "active".
 
 ## The check against the game's engine
 
