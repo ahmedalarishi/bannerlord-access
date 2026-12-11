@@ -35,6 +35,7 @@ namespace BannerlordAccess.Tests.Repository
             ["src/BannerlordAccess/Hooks/HarmonyPatches/PatchContext.cs: Coordinator"] = WayIn,
             ["src/BannerlordAccess/Hooks/HarmonyPatches/PatchContext.cs: SearchField"] = WayIn,
             ["src/BannerlordAccess/Hooks/HarmonyPatches/PatchContext.cs: Belt"] = WayIn,
+            ["src/BannerlordAccess/Hooks/HarmonyPatches/PatchContext.cs: Input"] = WayIn,
             ["src/BannerlordAccess/Services/Words.cs: _translator"] = "the language is one for the whole mod, as in the game; the start sets it once",
             ["src/BannerlordAccess/Abstractions/Adapters/OpenAlDevice.cs: _libraryPrepared"] = Library,
             ["src/BannerlordAccess/Abstractions/Adapters/OpenAlDevice.cs: _libraryLogPath"] = Library,

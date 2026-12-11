@@ -142,7 +142,7 @@ namespace BannerlordAccess
                 // The patches' one way in (round 132), opened before the first patch is on.
                 // The tour's belt is made for a tour only, and put on below.
                 Hooks.HarmonyPatches.TourSaveBelt? belt = tourAtStart ? new Hooks.HarmonyPatches.TourSaveBelt(_log) : null;
-                Hooks.HarmonyPatches.PatchContext.Open(_log, root.Coordinator, searchField, belt);
+                Hooks.HarmonyPatches.PatchContext.Open(_log, root.Coordinator, searchField, belt, root.Input);
                 var harmony = new Harmony(HarmonyId);
                 harmony.PatchAll(typeof(SubModule).Assembly);
                 // Opt-in only: the achievement patches never ride PatchAll.

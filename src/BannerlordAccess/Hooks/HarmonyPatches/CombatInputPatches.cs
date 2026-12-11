@@ -1,22 +1,15 @@
 using System;
+using BannerlordAccess.Input;
 using HarmonyLib;
-using TaleWorlds.InputSystem;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.MountAndBlade.View.MissionViews;
 
 namespace BannerlordAccess.Hooks.HarmonyPatches
 {
     /// <summary>
-    /// Keyboard combat, the user's layout, two equivalent clusters: letters J = left
-    /// swing, L = right swing, I = overhead, K = thrust, H = block — and the numpad
-    /// mirror Numpad7/9/8/5 with Numpad0 = block (spatially: left key left of the
-    /// overhead key, right key right of it, thrust below center, block under the
-    /// thumb). Numpad1-4 stay the game's own weapon-slot keys and NumpadPlus/Minus its
-    /// camera zoom (decompile-verified: CombatHotKeyCategory), which is why the attack
-    /// row sits on 7/8/9 — Numpad4 as "swing left" would also switch weapons. The
-    /// numpad requires NumLock ON; with it off, NVDA's own hook consumes those keys.
-    /// Hold an attack key to keep attacking; with a ranged weapon, holding draws and
-    /// releasing fires.
+    /// Keyboard combat: the fight's keys, read by their table (Input/CombatHotkeys, round
+    /// 135), handed to the game as the moves of the player's character. Hold an attack key
+    /// to keep attacking; with a ranged weapon, holding draws and releasing fires.
     ///
     /// The controller clears and rebuilds Agent.MovementFlags from mouse/key input every
     /// tick inside its OnPreMissionTick (ControlTick — decompile-verified), and that input
@@ -50,33 +43,29 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 // game has built the rider's input for this frame.
                 steering?.Apply(agent);
 
+                CombatKeys held = CombatHotkeys.Held(PatchContext.Input);
                 Agent.MovementControlFlag flags = Agent.MovementControlFlag.None;
-                if (TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.J)
-                    || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Numpad7))
+                if ((held & CombatKeys.SwingLeft) != 0)
                 {
                     flags |= Agent.MovementControlFlag.AttackLeft;
                 }
 
-                if (TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.L)
-                    || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Numpad9))
+                if ((held & CombatKeys.SwingRight) != 0)
                 {
                     flags |= Agent.MovementControlFlag.AttackRight;
                 }
 
-                if (TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.I)
-                    || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Numpad8))
+                if ((held & CombatKeys.Overhead) != 0)
                 {
                     flags |= Agent.MovementControlFlag.AttackUp;
                 }
 
-                if (TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.K)
-                    || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Numpad5))
+                if ((held & CombatKeys.Thrust) != 0)
                 {
                     flags |= Agent.MovementControlFlag.AttackDown;
                 }
 
-                if (TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.H)
-                    || TaleWorlds.InputSystem.Input.IsKeyDown(InputKey.Numpad0))
+                if ((held & CombatKeys.Block) != 0)
                 {
                     flags |= ComputeDefendFlag(agent);
                 }

@@ -1,4 +1,5 @@
 using System;
+using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 
@@ -14,9 +15,13 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     internal static class PatchContext
     {
         private static readonly LogService Silent = new LogService(new NullLogSink());
+        private static readonly IInputSource NoKeys = new NoKeyDown();
 
         /// <summary>Where a patch writes: the mod's log, or one that writes nothing while the way is closed.</summary>
         internal static LogService Log { get; private set; } = Silent;
+
+        /// <summary>The keyboard, through the seam (round 135): the key tables read it; no key is down while the way is closed.</summary>
+        internal static IInputSource Input { get; private set; } = NoKeys;
 
         /// <summary>The narration of the game's screens; none while the way is closed.</summary>
         internal static NarrationCoordinator? Coordinator { get; private set; }
@@ -28,12 +33,15 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         internal static TourSaveBelt? Belt { get; private set; }
 
         /// <summary>Hands the patches their parts: once, at the start, before the first patch is put on.</summary>
-        internal static void Open(LogService log, NarrationCoordinator? coordinator, EncyclopediaSearchFieldFocus? searchField, TourSaveBelt? belt)
+        /// <param name="input">The keyboard; none gives a keyboard with no key down.</param>
+        internal static void Open(
+            LogService log, NarrationCoordinator? coordinator, EncyclopediaSearchFieldFocus? searchField, TourSaveBelt? belt, IInputSource? input = null)
         {
             Log = log ?? throw new ArgumentNullException(nameof(log));
             Coordinator = coordinator;
             SearchField = searchField;
             Belt = belt;
+            Input = input ?? NoKeys;
         }
 
         /// <summary>Takes the parts back as the mod unloads: a patch that runs after it finds none of them, and writes nothing.</summary>
@@ -42,7 +50,18 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             Coordinator = null;
             SearchField = null;
             Belt = null;
+            Input = NoKeys;
             Log = Silent;
+        }
+
+        /// <summary>The keyboard while the way is closed: no key is down, none goes down or comes up.</summary>
+        private sealed class NoKeyDown : IInputSource
+        {
+            public bool IsKeyPressed(Key key) => false;
+
+            public bool IsKeyReleased(Key key) => false;
+
+            public bool IsKeyDown(Key key) => false;
         }
     }
 }
