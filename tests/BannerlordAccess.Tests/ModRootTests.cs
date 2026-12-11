@@ -69,6 +69,7 @@ namespace BannerlordAccess.Tests
             _game,
             new FakeItemPopup(),
             new FakeSmithyGame(),
+            new KnownScreens.NoGame(),
             name => _variables.TryGetValue(name, out string? value) ? value : null,
             runElsewhere: work => work());
 

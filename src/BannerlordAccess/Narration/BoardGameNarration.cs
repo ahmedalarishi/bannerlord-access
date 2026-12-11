@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -81,28 +80,21 @@ namespace BannerlordAccess.Narration
         /// Spoken before the turn text on every turn or dice change (round 95, the user
         /// ask: the opponent move first, then whose turn it is): the board changes since
         /// the last announcement (moves, placements, captures). Null when nothing changed.
+        /// With <paramref name="repeatSpokenMoves"/>, the changes as they were worded before
+        /// round 94: the turn line says the player's own move again after Space announced it
+        /// (settings.txt, BoardGameRepeatsMoves).
         /// </summary>
-        public static string? AnnounceLead(object viewModel, LogService log) =>
-            AnnounceLead(viewModel, log, new BoardGameAdapter(log), repeatSpokenMoves: false);
-
-        /// <summary>
-        /// The changes as they were worded before round 94: the turn line says the player's
-        /// own move again after Space announced it (settings.txt, BoardGameRepeatsMoves).
-        /// </summary>
-        public static string? AnnounceLeadRepeatingMoves(object viewModel, LogService log) =>
-            AnnounceLead(viewModel, log, new BoardGameAdapter(log), repeatSpokenMoves: true);
-
         internal static string? AnnounceLead(
-            object viewModel, LogService log, BoardGameAdapter adapter, bool repeatSpokenMoves)
+            object viewModel, LogService log, IBoardGame game, bool repeatSpokenMoves)
         {
-            object? board = FindBoard(adapter);
+            object? board = game.FindBoard();
             if (board == null)
             {
                 return null;
             }
 
             State state = States.GetOrCreateValue(viewModel);
-            BoardSnapshot snapshot = adapter.ReadSnapshot(board);
+            BoardSnapshot snapshot = game.ReadSnapshot(board);
             string? changes = null;
             if (state.LastPawns != null)
             {
@@ -129,34 +121,28 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Period: the whole board, row by row.</summary>
-        public static string? Inspect(object viewModel, LogService log) =>
-            Inspect(viewModel, log, new BoardGameAdapter(log));
-
-        internal static string? Inspect(object viewModel, LogService log, BoardGameAdapter adapter)
+        internal static string? Inspect(object viewModel, LogService log, IBoardGame game)
         {
-            object? board = FindBoard(adapter);
+            object? board = game.FindBoard();
             if (board == null)
             {
                 return "No board found.";
             }
 
-            BoardSnapshot snapshot = adapter.ReadSnapshot(board);
+            BoardSnapshot snapshot = game.ReadSnapshot(board);
             return BoardGameComposer.DescribeBoard(
                 snapshot.Pawns, snapshot.Width, snapshot.Height, snapshot.OneDimensional, snapshot.Center);
         }
 
-        /// <summary>The board as a grid over the running mission's game.</summary>
-        public static GridSource CreateGrid(object viewModel, LogService log) =>
-            CreateGrid(viewModel, log, new BoardGameAdapter(log));
-
-        internal static GridSource CreateGrid(object viewModel, LogService log, BoardGameAdapter adapter)
+        /// <summary>The board as a grid over the board game's side of the game.</summary>
+        internal static GridSource CreateGrid(object viewModel, LogService log, IBoardGame game)
         {
             State state = States.GetOrCreateValue(viewModel);
 
             Live? Read()
             {
-                object? board = FindBoard(adapter);
-                return board == null ? null : new Live(board, adapter.ReadSnapshot(board));
+                object? board = game.FindBoard();
+                return board == null ? null : new Live(board, game.ReadSnapshot(board));
             }
 
             return new GridSource(
@@ -165,33 +151,29 @@ namespace BannerlordAccess.Narration
                 cellText: (x, y) =>
                 {
                     Live? live = Read();
-                    return live == null ? "No board found." : DescribeCell(adapter, live, state, x, y);
+                    return live == null ? "No board found." : DescribeCell(game, live, state, x, y);
                 },
                 activateCell: (x, y) =>
                 {
                     Live? live = Read();
-                    return live == null ? "No board game is running." : ActivateCell(adapter, live, state, x, y, log);
+                    return live == null ? "No board game is running." : ActivateCell(game, live, state, x, y, log);
                 },
                 enter: () => RollDice(viewModel, log));
         }
 
-        /// <summary>The controls behind Slash: the turn, the dice, the rules, forfeit.</summary>
-        public static ListSource CreateSource(object viewModel, LogService log) =>
-            CreateSource(viewModel, log, new BoardGameAdapter(log));
-
         /// <summary>
-        /// The screen's column, top to bottom (BoardGame prefab, game version 1.5.7): whose turn
-        /// it is, once the first turn has begun; in a dice game the roll and Roll Dice; How to
-        /// Play; Forfeit. Each in the game's words, the owner's answer to Q38. Under How to Play,
-        /// each page of the rules is a row of its own, read with Up and Down: the owner's verdict
-        /// on B8 in round 119.
+        /// The controls behind Slash, as the screen's column shows them top to bottom (BoardGame
+        /// prefab, game version 1.5.7): whose turn it is, once the first turn has begun; in a
+        /// dice game the roll and Roll Dice; How to Play; Forfeit. Each in the game's words, the
+        /// owner's answer to Q38. Under How to Play, each page of the rules is a row of its own,
+        /// read with Up and Down: the owner's verdict on B8 in round 119.
         /// </summary>
-        internal static ListSource CreateSource(object viewModel, LogService log, BoardGameAdapter adapter)
+        internal static ListSource CreateSource(object viewModel, LogService log, IBoardGame game)
         {
             return PanelRow.ToSource(() =>
             {
                 var rows = new List<PanelRow>();
-                if (FindBoard(adapter) == null)
+                if (game.FindBoard() == null)
                 {
                     rows.Add(new PanelRow(() => "No board game is running.", item: () => viewModel));
                     return rows;
@@ -231,43 +213,37 @@ namespace BannerlordAccess.Narration
             });
         }
 
-        private static object? FindBoard(BoardGameAdapter adapter)
-        {
-            object? logic = adapter.FindLogic();
-            return logic == null ? null : adapter.Board(logic);
-        }
-
-        private static string DescribeCell(BoardGameAdapter adapter, Live live, State state, int x, int y)
+        private static string DescribeCell(IBoardGame game, Live live, State state, int x, int y)
         {
             BoardSnapshot snapshot = live.Snapshot;
             BoardPawn? occupant = PawnAt(snapshot, x, y);
             object? tile = TileAt(snapshot, x, y);
             object? selected = ResolveSelection(state, snapshot);
-            bool placement = adapter.InPlacementStage(live.Board);
+            bool placement = game.InPlacementStage(live.Board);
 
             int moveCount = occupant != null && occupant.Mine && occupant.Handle != null
-                ? adapter.ValidMoveTiles(live.Board, occupant.Handle).Count
+                ? game.ValidMoveTiles(live.Board, occupant.Handle).Count
                 : 0;
             bool isSelected = occupant?.Handle != null && ReferenceEquals(occupant.Handle, selected);
             bool moveTarget = selected != null && tile != null && !isSelected
-                && adapter.ValidMoveTiles(live.Board, selected).Contains(tile);
+                && game.ValidMoveTiles(live.Board, selected).Contains(tile);
             bool placementTarget = occupant == null && selected == null && placement && tile != null
-                && FindPlacer(adapter, live, tile) != null;
+                && FindPlacer(game, live, tile) != null;
             bool removable = occupant?.Handle != null && placement
-                && adapter.RemovablePawns(live.Board).Contains(occupant.Handle);
+                && game.RemovablePawns(live.Board).Contains(occupant.Handle);
             bool center = snapshot.Center.HasValue && snapshot.Center.Value.X == x && snapshot.Center.Value.Y == y;
             return BoardGameComposer.DescribeCell(
                 x, y, snapshot.OneDimensional, occupant, moveCount, isSelected, moveTarget, placementTarget, removable, center);
         }
 
-        private static string ActivateCell(BoardGameAdapter adapter, Live live, State state, int x, int y, LogService log)
+        private static string ActivateCell(IBoardGame game, Live live, State state, int x, int y, LogService log)
         {
-            if (!adapter.IsReady(live.Board))
+            if (!game.IsReady(live.Board))
             {
                 return "The board is not ready yet.";
             }
 
-            if (!adapter.IsPlayersTurn(live.Board))
+            if (!game.IsPlayersTurn(live.Board))
             {
                 return "Not your turn.";
             }
@@ -281,16 +257,16 @@ namespace BannerlordAccess.Narration
 
             BoardPawn? occupant = PawnAt(snapshot, x, y);
             string tileName = BoardGameComposer.TileName(x, y, snapshot.OneDimensional);
-            bool placement = adapter.InPlacementStage(live.Board);
+            bool placement = game.InPlacementStage(live.Board);
             if (placement)
             {
                 // Konane's opening: a pawn comes off the board before any moves.
-                List<object> removable = adapter.RemovablePawns(live.Board);
+                List<object> removable = game.RemovablePawns(live.Board);
                 if (removable.Count > 0)
                 {
                     if (occupant?.Handle != null && removable.Contains(occupant.Handle))
                     {
-                        return adapter.RemovePawn(live.Board, occupant.Handle)
+                        return game.RemovePawn(live.Board, occupant.Handle)
                             ? $"Removed the pawn at {tileName}."
                             : "The pawn could not be removed.";
                     }
@@ -309,9 +285,9 @@ namespace BannerlordAccess.Narration
                 }
 
                 // Re-validate against the live board: the marker was read a keypress ago.
-                if (adapter.ValidMoveTiles(live.Board, selected).Contains(tile))
+                if (game.ValidMoveTiles(live.Board, selected).Contains(tile))
                 {
-                    if (!adapter.CommitMove(live.Board, selected, tile))
+                    if (!game.CommitMove(live.Board, selected, tile))
                     {
                         return "The move could not be made.";
                     }
@@ -324,7 +300,7 @@ namespace BannerlordAccess.Narration
 
                 if (occupant != null && occupant.Mine && occupant.Handle != null)
                 {
-                    return Select(adapter, live, state, occupant, tileName);
+                    return Select(game, live, state, occupant, tileName);
                 }
 
                 return "Not a move for the selected pawn.";
@@ -334,10 +310,10 @@ namespace BannerlordAccess.Narration
             {
                 if (placement)
                 {
-                    object? placer = FindPlacer(adapter, live, tile);
+                    object? placer = FindPlacer(game, live, tile);
                     if (placer != null)
                     {
-                        if (!adapter.CommitMove(live.Board, placer, tile))
+                        if (!game.CommitMove(live.Board, placer, tile))
                         {
                             return "The pawn could not be placed.";
                         }
@@ -356,12 +332,12 @@ namespace BannerlordAccess.Narration
                 return "Opponent's pawn.";
             }
 
-            return occupant.Handle == null ? "This pawn cannot be selected." : Select(adapter, live, state, occupant, tileName);
+            return occupant.Handle == null ? "This pawn cannot be selected." : Select(game, live, state, occupant, tileName);
         }
 
-        private static string Select(BoardGameAdapter adapter, Live live, State state, BoardPawn pawn, string tileName)
+        private static string Select(IBoardGame game, Live live, State state, BoardPawn pawn, string tileName)
         {
-            List<object> goals = adapter.ValidMoveTiles(live.Board, pawn.Handle!);
+            List<object> goals = game.ValidMoveTiles(live.Board, pawn.Handle!);
             if (goals.Count == 0)
             {
                 return "This pawn has no moves.";
@@ -412,7 +388,7 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>During a placement stage: the first of your off-board pawns the game lets you put on this tile.</summary>
-        private static object? FindPlacer(BoardGameAdapter adapter, Live live, object tile)
+        private static object? FindPlacer(IBoardGame game, Live live, object tile)
         {
             foreach (BoardPawn pawn in live.Snapshot.Pawns)
             {
@@ -421,7 +397,7 @@ namespace BannerlordAccess.Narration
                     continue;
                 }
 
-                if (adapter.ValidMoveTiles(live.Board, pawn.Handle).Contains(tile))
+                if (game.ValidMoveTiles(live.Board, pawn.Handle).Contains(tile))
                 {
                     return pawn.Handle;
                 }

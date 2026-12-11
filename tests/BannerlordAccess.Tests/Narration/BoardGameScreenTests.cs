@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
@@ -263,23 +265,79 @@ namespace BannerlordAccess.Tests.Narration
                     + "Slash switches to the controls: dice, rules, forfeit. Escape forfeits the game.",
                 screen.AttachHint);
             Assert.Equal(new[] { "str_boardgame_move_piece_player", "str_boardgame_move_piece_opponent" }, screen.MutedMessageTextIds);
-            Assert.Equal(new Func<object, LogService, string?>(BoardGameNarration.AnnounceLead), screen.AnnounceLead);
             Assert.Equal(new Func<object, LogService, string?>(BoardGameNarration.AnnounceBody), screen.AnnounceBody);
-            Assert.Equal(new Func<object, LogService, string?>(BoardGameNarration.Inspect), screen.ItemInspect);
-            Assert.Equal(new Func<object, LogService, GridSource?>(BoardGameNarration.CreateGrid), screen.CustomGridSource);
-            Assert.Equal(new Func<object, LogService, ListSource?>(BoardGameNarration.CreateSource), screen.CustomListSource);
+        }
+
+        /// <summary>
+        /// The screen reads the board of the game's side that its registration is handed (round
+        /// 142, step 8 of docs/PLAN-2026-12.md): a square, Period, the controls behind Slash, and
+        /// the changes said before the turn, which leave out the move Space has just said.
+        /// </summary>
+        [Fact]
+        public void TheScreenReadsTheBoardOfTheGamesSideItIsHanded()
+        {
+            FakePawn theirs = _board.Place(new FakePawn("theirs"), mine: false, 2, 2);
+            ScreenDescriptor screen = ScreenWith(new ModSettings(), Adapter());
+            GridSource grid = MyPawnAtA1WithAMoveToA2(screen);
+
+            Assert.Equal("A1, your pawn, 1 move", grid.CellText(0, 0));
+            Assert.Equal("Row 1: A1 yours. Row 2: empty. Row 3: C3 theirs.", screen.ItemInspect!(_viewModel, Log));
+            Assert.Equal(new[] { "Your Turn", "How to Play", "Forfeit" }, Spoken(screen.CustomListSource!(_viewModel, Log)!));
+            Assert.Null(screen.AnnounceLead!(_viewModel, Log));
+
+            grid.ActivateCell(0, 0);
+            Assert.Equal("Moved to A2.", grid.ActivateCell(0, 1));
+            Assert.Null(screen.AnnounceLead!(_viewModel, Log));
+
+            _board.MovePawnToTile(theirs, _board.TileAt(2, 1), instant: true, message: false);
+            Assert.Equal("Opponent moved from C3 to C2.", screen.AnnounceLead!(_viewModel, Log));
         }
 
         /// <summary>The setting that says a move twice brings back the game's two messages and the fuller turn line.</summary>
         [Fact]
         public void WithTheRepeatSetting_TheScreenMutesNothing_AndRepeatsTheMove()
         {
-            var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry, ModSettings.Parse("BoardGameRepeatsMoves=true\n"), new FakeItemPopup(), new FakeSmithyGame());
-            ScreenDescriptor screen = registry.Find(BoardGameScreen)!;
+            ScreenDescriptor screen = ScreenWith(ModSettings.Parse("BoardGameRepeatsMoves=true\n"), Adapter());
+            GridSource grid = MyPawnAtA1WithAMoveToA2(screen);
+            Assert.Null(screen.AnnounceLead!(_viewModel, Log));
+
+            grid.ActivateCell(0, 0);
+            grid.ActivateCell(0, 1);
 
             Assert.Empty(screen.MutedMessageTextIds);
-            Assert.Equal(new Func<object, LogService, string?>(BoardGameNarration.AnnounceLeadRepeatingMoves), screen.AnnounceLead);
+            Assert.Equal("You moved from A1 to A2.", screen.AnnounceLead!(_viewModel, Log));
+        }
+
+        /// <summary>Where no game stands behind the screens, the screen finds no board and asks the game nothing.</summary>
+        [Fact]
+        public void WithNoGameBehindIt_TheScreenFindsNoBoard()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            ScreenDescriptor screen = registry.Find(BoardGameScreen)!;
+            GridSource grid = screen.CustomGridSource!(_viewModel, Log)!;
+
+            Assert.Equal("No board found.", grid.CellText(0, 0));
+            Assert.Equal("No board game is running.", grid.ActivateCell(0, 0));
+            Assert.Equal("No board found.", screen.ItemInspect!(_viewModel, Log));
+            Assert.Equal(new[] { "No board game is running." }, Spoken(screen.CustomListSource!(_viewModel, Log)!));
+            Assert.Null(screen.AnnounceLead!(_viewModel, Log));
+        }
+
+        /// <summary>The board game screen as the registration builds it, with these settings and this side of the game behind it.</summary>
+        private static ScreenDescriptor ScreenWith(ModSettings settings, IBoardGame game)
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry, settings, new FakeItemPopup(), new FakeSmithyGame(), game);
+            return registry.Find(BoardGameScreen)!;
+        }
+
+        /// <summary>The player's pawn on A1 with one move, to A2; then the screen's board.</summary>
+        private GridSource MyPawnAtA1WithAMoveToA2(ScreenDescriptor screen)
+        {
+            FakePawn mine = _board.Place(new FakePawn("mine"), mine: true, 0, 0);
+            _board.Moves[mine] = new List<IFakeTile> { _board.TileAt(0, 1) };
+            return screen.CustomGridSource!(_viewModel, Log)!;
         }
     }
 }

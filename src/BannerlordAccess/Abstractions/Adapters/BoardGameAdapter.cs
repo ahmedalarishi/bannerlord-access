@@ -15,9 +15,10 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// the public CalculateValidMoves(pawn), and the protected SelectedUnit setter +
     /// MovePawnToTile(pawn, tile, instant, message) that BOTH the mouse handler and the
     /// AI run to make a move — the sequence mirrored here verbatim. Every call re-reads
-    /// the live objects.
+    /// the live objects. The board game screen reaches it through the seam IBoardGame
+    /// (round 142).
     /// </summary>
-    public sealed class BoardGameAdapter
+    internal sealed class BoardGameAdapter : IBoardGame
     {
         private const string LogicTypeName = "MissionBoardGameLogic";
 
@@ -57,8 +58,15 @@ namespace BannerlordAccess.Abstractions.Adapters
             _findLogic = findLogic ?? FindLogicInMission;
         }
 
+        /// <summary>The board of the mission's board game, or null outside a board game mission.</summary>
+        public object? FindBoard()
+        {
+            object? logic = FindLogic();
+            return logic == null ? null : Board(logic);
+        }
+
         /// <summary>The mission's board-game logic behavior, or null outside a board game mission.</summary>
-        public object? FindLogic() => _findLogic();
+        private object? FindLogic() => _findLogic();
 
         private object? FindLogicInMission()
         {
@@ -84,9 +92,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             return null;
         }
 
-        public object? Board(object logic) => ReflectionAccess.ReadProperty<object>(logic, "Board", _log);
-
-        public bool IsGameInProgress(object logic) => ReflectionAccess.ReadProperty<bool>(logic, "IsGameInProgress", _log);
+        private object? Board(object logic) => ReflectionAccess.ReadProperty<object>(logic, "Board", _log);
 
         public bool IsReady(object board) => ReflectionAccess.ReadProperty<bool>(board, "IsReady", _log);
 

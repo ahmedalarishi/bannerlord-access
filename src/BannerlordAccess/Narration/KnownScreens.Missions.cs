@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -764,7 +765,9 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Mission surfaces: battle deployment, the tournament lobby, board games, the scoreboard, battle orders, and name markers.</summary>
-        private static void RegisterMissions(ScreenDescriptorRegistry registry, ModSettings settings, System.Func<string?>? describeOrderPanel)
+        /// <param name="boardGame">The board game's side of the game: its board, and its moves (round 142).</param>
+        private static void RegisterMissions(
+            ScreenDescriptorRegistry registry, ModSettings settings, IBoardGame boardGame, System.Func<string?>? describeOrderPanel)
         {
             // The mission name markers (movie 'NameMarker': the Alt-hold labels over
             // people, doors, workshops and alleys, quest icons included — decompile-
@@ -838,7 +841,9 @@ namespace BannerlordAccess.Narration
             // once — the game's own "You move a pawn." and "Your opponent moves a pawn."
             // messages are muted while the board is up, and the turn line no longer
             // repeats the move Space just announced. Revertible: BoardGameRepeatsMoves in
-            // settings.txt brings both back.
+            // settings.txt brings both back. Round 142: the board and its moves come
+            // through the board game's side of the game, handed in.
+            bool repeatsMoves = settings.BoardGameRepeatsMoves;
             registry.Register(
                 "SandBox.ViewModelCollection.BoardGame.BoardGameVM",
                 new ScreenDescriptor("Board game")
@@ -846,11 +851,9 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "TurnOwnerText" },
                     // Round 95 (the user's ask): what happened comes first, then whose turn
                     // it is ("Opponent moved from A2 to A1. Your Turn."), then the dice.
-                    AnnounceLead = settings.BoardGameRepeatsMoves
-                        ? BoardGameNarration.AnnounceLeadRepeatingMoves
-                        : (Func<object, LogService, string?>)BoardGameNarration.AnnounceLead,
+                    AnnounceLead = (viewModel, log) => BoardGameNarration.AnnounceLead(viewModel, log, boardGame, repeatsMoves),
                     AnnounceBody = BoardGameNarration.AnnounceBody,
-                    MutedMessageTextIds = settings.BoardGameRepeatsMoves
+                    MutedMessageTextIds = repeatsMoves
                         ? Array.Empty<string>()
                         : BoardGameNarration.MoveMessageTextIds,
                     ReannounceOnPropertyChange = new[] { "TurnOwnerText", "DiceResult" },
@@ -859,9 +862,9 @@ namespace BannerlordAccess.Narration
                     // says "Board game" and the first turn completes it with the hint.
                     IntroductionWaitsForContent = true,
                     AttachHint = BoardGameNarration.Hint,
-                    CustomGridSource = BoardGameNarration.CreateGrid,
-                    CustomListSource = BoardGameNarration.CreateSource,
-                    ItemInspect = BoardGameNarration.Inspect,
+                    CustomGridSource = (viewModel, log) => BoardGameNarration.CreateGrid(viewModel, log, boardGame),
+                    CustomListSource = (viewModel, log) => BoardGameNarration.CreateSource(viewModel, log, boardGame),
+                    ItemInspect = (viewModel, log) => BoardGameNarration.Inspect(viewModel, log, boardGame),
                 });
 
             // The battle scoreboard (movie 'SPScoreboard'): loads at battle start, shows

@@ -41,17 +41,12 @@ namespace BannerlordAccess.Tests.Repository
             ["Start"] = 6,
         };
 
-        private const string GameReads = "the screen calls one of the game's reads directly, past any seam; the read goes behind "
-            + "a seam when step 8 of the plan cuts this screen's family, or sooner on the owner's word";
-
         /// <summary>
         /// The uses that still go against the order, each as "file uses folder", with its reason.
-        /// A use that is gone has to leave the list.
+        /// A use that is gone has to leave the list. Empty since round 142, when the board game,
+        /// the last screen that called one of the game's reads past any seam, went behind one.
         /// </summary>
-        private static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
-        {
-            ["src/BannerlordAccess/Narration/BoardGameNarration.cs uses Adapters"] = GameReads,
-        };
+        private static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
         private static readonly Regex Namespace = new Regex(@"^\s*namespace\s+([\w.]+)", RegexOptions.Multiline);
         private static readonly Regex Declaration = new Regex(

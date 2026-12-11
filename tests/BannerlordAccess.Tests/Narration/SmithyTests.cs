@@ -43,7 +43,7 @@ namespace BannerlordAccess.Tests.Narration
         private protected static ScreenDescriptor ScreenWith(ISmithyGame game)
         {
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry, new ModSettings(), new FakeItemPopup(), game);
+            KnownScreens.RegisterAll(registry, new ModSettings(), new FakeItemPopup(), game, new KnownScreens.NoGame());
             return registry.Find(SmithyTypes.Root + "CraftingVM")!;
         }
 

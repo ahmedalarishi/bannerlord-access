@@ -22,7 +22,7 @@ namespace BannerlordAccess.Narration
         public static void RegisterAll(ScreenDescriptorRegistry registry)
         {
             var noGame = new NoGame();
-            RegisterAll(registry, new ModSettings(), noGame, noGame);
+            RegisterAll(registry, new ModSettings(), noGame, noGame, noGame);
         }
 
         /// <summary>
@@ -30,16 +30,18 @@ namespace BannerlordAccess.Narration
         /// file decides the few behaviors a player can switch (round 94: the board game's
         /// move wording). The trade screen's Period reads the item popup through
         /// <paramref name="itemPopup"/> (round 137). The smithy's Period and its dialog for a
-        /// weapon's name go through <paramref name="smithy"/> (round 139). In a scene, the
-        /// order overlay reads the order panel through <paramref name="describeOrderPanel"/>,
-        /// which asks the game's scene for the mod's behavior in it; without one it reads the
-        /// panel's sets alone.
+        /// weapon's name go through <paramref name="smithy"/> (round 139). The board game
+        /// reads its board and makes its moves through <paramref name="boardGame"/> (round
+        /// 142). In a scene, the order overlay reads the order panel through
+        /// <paramref name="describeOrderPanel"/>, which asks the game's scene for the mod's
+        /// behavior in it; without one it reads the panel's sets alone.
         /// </summary>
         internal static void RegisterAll(
             ScreenDescriptorRegistry registry,
             ModSettings settings,
             IItemPopup itemPopup,
             ISmithyGame smithy,
+            IBoardGame boardGame,
             System.Func<string?>? describeOrderPanel = null)
         {
             RegisterMenus(registry);
@@ -53,14 +55,18 @@ namespace BannerlordAccess.Narration
             RegisterEncyclopedia(registry);
             RegisterCharacterSheet(registry);
             RegisterParty(registry);
-            RegisterMissions(registry, settings, describeOrderPanel);
+            RegisterMissions(registry, settings, boardGame, describeOrderPanel);
             RegisterCampaign(registry);
             RegisterKingdom(registry);
             RegisterSmithy(registry, smithy);
         }
 
-        /// <summary>The game's side where no game stands behind the screens: it reads nothing, and asks nothing.</summary>
-        private sealed class NoGame : IItemPopup, ISmithyGame
+        /// <summary>
+        /// The game's side where no game stands behind the screens: it reads nothing, and asks
+        /// nothing. No board game runs, so the board game screen asks nothing more of it. The
+        /// tests hand in this same one where no board game runs (round 142).
+        /// </summary>
+        internal sealed class NoGame : IItemPopup, ISmithyGame, IBoardGame
         {
             public string? Stats(object itemRow) => null;
 
@@ -73,6 +79,25 @@ namespace BannerlordAccess.Narration
             public void AskName(string title, Action<string> named)
             {
             }
+
+            public object? FindBoard() => null;
+
+            public bool IsReady(object board) => false;
+
+            public bool InPlacementStage(object board) => false;
+
+            public bool IsPlayersTurn(object board) => false;
+
+            public BoardSnapshot ReadSnapshot(object board) =>
+                new BoardSnapshot(new List<BoardPawn>(), 0, 0, false, new Dictionary<object, (int X, int Y)>());
+
+            public List<object> ValidMoveTiles(object board, object pawn) => new List<object>();
+
+            public bool CommitMove(object board, object pawn, object tile) => false;
+
+            public List<object> RemovablePawns(object board) => new List<object>();
+
+            public bool RemovePawn(object board, object pawn) => false;
         }
     }
 }
