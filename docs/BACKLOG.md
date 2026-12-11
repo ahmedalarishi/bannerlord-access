@@ -11,7 +11,6 @@ The number in brackets is the round whose record has the details.
 `docs/PLAN-2026-12.md` has eight steps with their state: the documents; tooling; one shared piece for the sound systems; tests for the screens no test runs; research on translation and on an unattended tour in the game; the mission behavior; wiring; the screen builders.
 
 - The unattended tour's next parts: the tabs of a screen, by the owner's choice; then the campaign's options and the mod's own options screen. `docs/UNATTENDED-TOUR.md` has what the first tour leaves. [131]
-- One screen still calls one of the game's reads directly, past any seam: the board game. The folder-order guard lists it with that reason. It goes behind a seam with step 8, as the trade's did in round 137 and the smithy's three in round 139. [132, 137, 139]
 - A guard that every catch logs or hands its failure on, with a list of the ones that hand it on and the log's own three, each with its reason. Round 132 looked over the 127 catches by a script once, and mended the two that were silent. [132]
 - When the root cannot be made, the start writes why and no part of the mod runs. Before round 132 each part made before the failure went on running, speech and the screens' narration too when they were made by then. Whether speech should start on its own first is open. [132]
 
