@@ -61,6 +61,21 @@ namespace BannerlordAccess.Tests.Services
         }
 
         /// <summary>
+        /// Period on an item of the inventory and trade screen (rounds 86 and 137): what its hover
+        /// popup shows, the stats first and then the trade rumors, each alone where the other is
+        /// missing, and nothing where both are.
+        /// </summary>
+        [Theory]
+        [InlineData("Leather Cap. Head Armor: 9", "Trade rumors: Can sell at Sargot for: 120", "Leather Cap. Head Armor: 9. Trade rumors: Can sell at Sargot for: 120")]
+        [InlineData("Leather Cap. Head Armor: 9", null, "Leather Cap. Head Armor: 9")]
+        [InlineData(null, "Trade rumors: Can sell at Sargot for: 120", "Trade rumors: Can sell at Sargot for: 120")]
+        [InlineData(null, null, null)]
+        public void ThePopupReadsItsStatsThenItsRumors(string? stats, string? rumors, string? expected)
+        {
+            Assert.Equal(expected, TradeWords.ItemPopup(stats, rumors));
+        }
+
+        /// <summary>
         /// Round 132: the game's Japanese ends a rumor to sell in its own full stop, which goes as
         /// a period does before the next rumor; a rumor to buy has none.
         /// </summary>

@@ -49,6 +49,21 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
+        /// What Period says on an item of the inventory and trade screen (rounds 86 and 137): what
+        /// its hover popup shows, the stats first and then the trade rumors. Either may be missing;
+        /// null when both are.
+        /// </summary>
+        public static string? ItemPopup(string? stats, string? rumors)
+        {
+            if (stats == null)
+            {
+                return rumors;
+            }
+
+            return rumors == null ? stats : $"{stats}. {rumors}";
+        }
+
+        /// <summary>
         /// The item popup's "Trade Rumors" in one line: each of the game's rumor texts a
         /// sentence of its own, without a full stop at its end, the game's own in Japanese too
         /// (round 132), in the order given. A blank one is left out; null when none is left.

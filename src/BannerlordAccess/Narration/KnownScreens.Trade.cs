@@ -498,12 +498,7 @@ namespace BannerlordAccess.Narration
                     {
                         string? stats = Abstractions.Adapters.ItemStatsAdapter.ReadItemStats(item, log);
                         string? rumors = Abstractions.Adapters.TradeRumorAdapter.DescribeRumors(item, log);
-                        if (stats == null)
-                        {
-                            return rumors;
-                        }
-
-                        return rumors == null ? stats : $"{stats}. {rumors}";
+                        return Services.TradeWords.ItemPopup(stats, rumors);
                     },
                     // U: equip from your items, unequip from the equipped slots —
                     // ItemVM.ExecuteEquipItem/ExecuteUnequipItem, the double-click
