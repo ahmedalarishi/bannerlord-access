@@ -39,6 +39,15 @@ namespace BannerlordAccess.Tests.Input
             _keys.Tick(dt);
         }
 
+        /// <summary>A key goes down, then stays down for two more frames: it acts once, as it goes down.</summary>
+        private void PressAndHold(Key key)
+        {
+            Tick(key);
+            _input.Hold(key);
+            TickHeld(Frame);
+            TickHeld(Frame);
+        }
+
         // ---- the mod's keys ----
 
         [Theory]
@@ -62,14 +71,14 @@ namespace BannerlordAccess.Tests.Input
         [InlineData(Key.B, null, "WieldNextWeapon")]
         [InlineData(Key.Apostrophe, null, "NextInteractable")]
         [InlineData(Key.SemiColon, null, "PreviousInteractable")]
-        public void AKeyOfTheModAsksForItsAction(Key key, Key? modifier, string expected)
+        public void AKeyOfTheModAsksForItsAction_OnceAsItGoesDown(Key key, Key? modifier, string expected)
         {
             if (modifier.HasValue)
             {
                 _input.Hold(modifier.Value);
             }
 
-            Tick(key);
+            PressAndHold(key);
 
             Assert.Equal(expected, Done);
         }
@@ -89,37 +98,6 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(expected, Done);
         }
 
-        [Theory]
-        [InlineData(Key.CloseBraces, "NextTarget, BracketListUsed")]
-        [InlineData(Key.OpenBraces, "PreviousTarget, BracketListUsed")]
-        [InlineData(Key.M, "TurnToPath, BracketListUsed")]
-        [InlineData(Key.Comma, "TurnToTarget, BracketListUsed")]
-        [InlineData(Key.Period, "RepeatTarget, BracketListUsed")]
-        [InlineData(Key.EqualsSign, "ToggleTracking, BracketListUsed")]
-        [InlineData(Key.Slash, "Sweep everything")]
-        [InlineData(Key.P, "PickUp")]
-        [InlineData(Key.Q, "ReadEquipment")]
-        [InlineData(Key.B, "WieldNextWeapon")]
-        [InlineData(Key.Apostrophe, "NextInteractable")]
-        [InlineData(Key.SemiColon, "PreviousInteractable")]
-        [InlineData(Key.F, "InteractKey")]
-        [InlineData(Key.X, "WeaponModeKey")]
-        [InlineData(Key.U, "WeaponModeKey")]
-        [InlineData(Key.G, "DropKey")]
-        [InlineData(Key.Z, "StanceKey")]
-        [InlineData(Key.CapsLock, "StanceKey")]
-        [InlineData(Key.R, "ViewKey")]
-        [InlineData(Key.F1, "OrderKey")]
-        public void AKeyActsOnceAsItGoesDown_NotWhileItIsHeld(Key key, string expected)
-        {
-            Tick(key);
-            _input.Hold(key);
-            TickHeld(Frame);
-            TickHeld(Frame);
-
-            Assert.Equal(expected, Done);
-        }
-
         // ---- the game's keys, given a voice ----
 
         [Theory]
@@ -135,9 +113,9 @@ namespace BannerlordAccess.Tests.Input
         [InlineData(Key.F9, "OrderKey")]
         [InlineData(Key.F11, "")]
         [InlineData(Key.W, "")]
-        public void AKeyOfTheGameIsHanded_On(Key key, string expected)
+        public void AKeyOfTheGameIsHandedOn_OnceAsItGoesDown(Key key, string expected)
         {
-            Tick(key);
+            PressAndHold(key);
 
             Assert.Equal(expected, Done);
         }
