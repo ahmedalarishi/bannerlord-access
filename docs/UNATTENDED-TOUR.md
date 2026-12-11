@@ -4,7 +4,7 @@ Built in round 131, after the research of round 129. A switch of the check start
 
 How to read it:
 
-- "Read from the game's code" means the game's own libraries, decompiled, Bannerlord v1.5.7. Not every library was read: the campaign, the sandbox with its views, the game's core and its main library were.
+- "Read from the game's code" means the game's own libraries, decompiled, Bannerlord v1.5.7. Not every library was read: the campaign, the sandbox with its views, the game's core and its main library were. Round 139 added the save system, and searched every library and program in the game's folder for what leads to the saves.
 - "Measured" means verified on the development machine.
 
 ## What it is for
@@ -111,6 +111,7 @@ Read from the game's code, v1.5.7.
 
 - The game knows the word `/continuegame`. With it, the sandbox loads the latest save as soon as the main menu is reached, by the same way as the menu's "Continue Campaign".
 - Which save is the latest stands in the game's settings file. That name is written when a save is over, and when a save is deleted on the save screen. A load does not write it.
+- A load can write the settings file all the same, read in round 139. The game keeps three marks there of a campaign that reached a kingdom, as its ruler, as a vassal or as a mercenary. When the loaded campaign's clan stands so and its mark is not set yet, the load sets it and writes the file. The braces then count a change of content, and the run fails.
 - Read again in round 131: the belt refuses both of those, so a tour cannot change which save is the latest.
 - Before it loads, the game holds the save's modules against the running ones. Where one that is not the game's own differs, it asks first whether to load with different modules. A save it refuses gets an error with one button.
 
@@ -120,10 +121,11 @@ Every save of a campaign passes one queue, in the campaign's save handler, and f
 
 - The quick save: the map's own key, and the rows "Save" and "Save And Exit" of the escape menu.
 - The save screen's "Save As".
-- The autosave by time. It is asked for only while the campaign's time runs, on the map, outside a conversation, once the interval of the game's settings has passed since the last one. A campaign whose time stands is never saved by it.
-- Three of the campaign's behaviors ask for an autosave earlier, after three quarters of the interval: the town visit, the encounter menu and the hostile action in a village.
-- One more call forces an autosave whatever the time. No caller of it stands in the libraries that were read.
-- In ironman mode the campaign asks for a save when the game is over, and every save goes to that campaign's one slot.
+- The autosave by time. It is asked for only while the campaign's time runs, on the map, outside a conversation, once the interval of the game's settings has passed since the last one. Here too only the mode named "Stop" counts as standing. A campaign whose time stands is never saved by it.
+- Three of the campaign's behaviors ask for an autosave earlier, after three quarters of the interval: the town visit, the encounter menu and the hostile action in a village. This early one does not look at the time at all.
+- The encounter menu asks for it whenever its init runs, and the game runs a menu's init again each time the map comes back on top, as after each of a tour's screens. So a save that stands in that menu can ask with no click, once three quarters of the interval have passed. The interval counts from the load, in real minutes.
+- One more call forces an autosave whatever the time. No library or program in the game's folder calls it: searched in round 139.
+- In ironman mode every save goes to that campaign's one slot, named "Ironman" with the campaign's id. The campaign also asks for a save when the game is over, and the game is over only when the player's own hero dies with no heir.
 
 ### How the game ends
 
@@ -134,7 +136,19 @@ Every save of a campaign passes one queue, in the campaign's save handler, and f
 ### Time after a load
 
 - The campaign's time control is not kept in a save: its field carries no save mark, and the first of its values is the stopped one. So a campaign that was just loaded stands still until something sets its time going.
-- Not read: whether any code sets it going by itself after a load. The trial did not show it either way.
+- Read in round 139: a load ends by setting the time to Stop, as the map's last step of it.
+- Not read: whether a wait menu that the save stood in sets the time going again on its tick. The trial did not show it either way.
+
+### An ironman campaign
+
+Read in round 139, along the tour's way.
+
+- The load is the same in both modes: no step of it reads the mode, and none writes a save. The mode arrives with the save.
+- The map's escape menu closes "Save As", "Load" and "Exit to Main Menu" with the game's ironman reason. "Save" and "Save And Exit" stay open.
+- Nothing on the way out reads the mode. A close through the window takes the campaign down with no save, as in the other mode.
+- The belt stands on the one way a save is written and the one way it is deleted, in both modes. A save it refuses never ends: it stays in the queue, and while one stands there the map does nothing but that save's step. The game shows nothing, and writes nothing.
+- A write past the belt would replace the campaign's only save. The braces keep no copy: they hold each save's size, time and checksum.
+- As built, a tour on an ironman save loads it, reaches the map, and stops there, before its first screen. By the code, that run changes no save.
 
 ## Measured
 
@@ -184,6 +198,8 @@ Round 131, with the build from d658073, on the owner's word at that time. Every 
 - No tour has walked a screen yet: the first stopped before the map.
 - One run on one save is one run. The braces stay in every tour, however often it went well.
 - A save made with another version of a module than the running one: tried in round 131. The game asks "Module Mismatch", and the tour stops there. Each update of Harmony in the Workshop does this, until a save names the new version.
-- An ironman campaign was not tried, and a tour does not start on one.
+- An ironman campaign was read in round 139, not tried, and a tour stops on one at the map. Whether a tour may walk one waits for the owner's word: there a write past the belt would replace the campaign's only save.
+- Not read in round 139: the order of the native engine's calls on a close, of which only its texts were searched; whether the owner's save stands in the encounter menu, or would set a mark of the settings file, which only reading the save or the file would tell; and the Workshop's folder of modules.
+- Not checked in the running game: that nothing passes the belt's patch on a save. A method with a try and a finally, as that one is, is not inlined by the .NET Framework's compiler.
 - Whether time stands by itself after every load. The tour does not rely on it: it reads the time.
 - The tabs of a screen, and the places a tour does not reach yet.
