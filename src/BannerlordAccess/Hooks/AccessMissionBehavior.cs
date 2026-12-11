@@ -42,16 +42,6 @@ namespace BannerlordAccess.Hooks
         private const string ChairUsePointTypeName = "ChairUsePoint";
         private const float SeatReachMeters = 2.5f;
         private static readonly TimeSpan FocusRepeatWindow = TimeSpan.FromSeconds(1.5);
-
-        // The game's own camera pitch limits (decompile: MissionScreen clamps to these).
-        private const float MinElevationRadians = -1.3659099f;
-        private const float MaxElevationRadians = 1.1219974f;
-
-        // CameraElevation's setter is private (CameraBearing's is public);
-        // reach it via reflection, with an honest failure log if it ever vanishes.
-        private static readonly System.Reflection.MethodInfo? ElevationSetter =
-            typeof(MissionScreen).GetProperty(nameof(MissionScreen.CameraElevation))?.SetMethod;
-
         private readonly IScreenReaderService _screenReader;
         private readonly LogService _log;
         private readonly Func<bool> _narrationContextActive;
@@ -75,7 +65,6 @@ namespace BannerlordAccess.Hooks
         private IFocusable? _recentFocusB;
         private DateTime _recentFocusBAt;
         private bool _stanceAnnouncePending;
-        private bool _viewAnnouncePending;
         private bool _orderEventsSubscribed;
         private OrderController? _subscribedOrderController;
         private bool _formationAnnouncePending;
@@ -91,6 +80,9 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>The attack timing log, idle unless settings.txt asks for it (round 102).</summary>
         private readonly SceneAttackTiming _attackTimingLog;
+
+        /// <summary>The camera: the arrows, the level view, the facing, the view key's answer and the start in first person.</summary>
+        private readonly SceneCamera _camera;
         // The path beacon (round 108): one for the whole game, handed to each mission.
         private readonly PathBeacon? _beacon;
         private readonly Func<BeaconPoint?> _readBeaconCourse;
@@ -136,12 +128,11 @@ namespace BannerlordAccess.Hooks
             _log = log;
             _once = new LogOnce(log);
             _attackTimingLog = new SceneAttackTiming(() => Mission, log, _once, logAttackTiming);
+            _camera = new SceneCamera(() => Mission, screenReader, log, _once, firstPersonStart, startInFirstPerson);
             Steering = new RiderSteering(log, clock);
             _narrationContextActive = () => _coordinator?.HasFocusedNavigation == true;
             _beacon = beacon;
             _readBeaconCourse = ReadBeaconCourse;
-            _firstPersonStart = firstPersonStart;
-            _startInFirstPerson = startInFirstPerson;
         }
 
         /// <summary>The path key's turn of a ridden horse in this scene; the combat patch holds it on every frame.</summary>
@@ -159,52 +150,6 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>The battle order panel in words (round 111): the cards, the sets, open and closed, an order's own line.</summary>
         private readonly OrderPanelNarrator _orderPanel;
-        private readonly FirstPersonStart? _firstPersonStart;
-        private readonly Func<bool>? _startInFirstPerson;
-
-        /// <summary>
-        /// The option to start in first person (round 110, off by default). The game has
-        /// no such option and begins every launch in third person; its view key switches
-        /// until the game closes. The mod switches once, at the start of the session's
-        /// first scene, at a moment the game's own key would act too: not during a
-        /// battle's deployment, not in a cut scene, not while the camera is locked
-        /// (MissionScreen.CanToggleCamera and LockCameraMovement, decompiled v1.5.7), and
-        /// with the scene itself on top. A conversation is left alone as well: the game
-        /// sets the view itself for one and puts the old one back afterwards
-        /// (ConversationMissionLogic). The switch is the game's own public setter, the
-        /// one its key uses, and it is said the way R's is: "First person view.", read
-        /// from the game a tick later.
-        /// </summary>
-        private void StartInFirstPersonIfAsked()
-        {
-            FirstPersonStart? start = _firstPersonStart;
-            Mission? mission = Mission;
-            if (start == null || !start.IsWaiting || mission == null)
-            {
-                return;
-            }
-
-            bool viewCanChange = mission.Mode != MissionMode.Deployment
-                && mission.Mode != MissionMode.CutScene
-                && mission.Mode != MissionMode.Conversation
-                && ScreenManager.TopScreen is MissionScreen screen
-                && !screen.LockCameraMovement;
-            if (!start.ShouldSwitchNow(_startInFirstPerson?.Invoke() == true, viewCanChange))
-            {
-                return;
-            }
-
-            if (mission.CameraIsFirstPerson)
-            {
-                _log.Info("The scene is in first person already; nothing to switch (StartInFirstPerson).");
-                return;
-            }
-
-            mission.CameraIsFirstPerson = true;
-            _viewAnnouncePending = true;
-            _log.Info("Switched to first person at the start of the session's first scene (StartInFirstPerson in settings.txt).");
-        }
-
         public override MissionBehaviorType BehaviorType => MissionBehaviorType.Other;
 
         public override void OnBehaviorInitialize()
@@ -231,11 +176,11 @@ namespace BannerlordAccess.Hooks
                     return;
                 }
 
-                StartInFirstPersonIfAsked();
+                _camera.StartInFirstPersonIfAsked();
                 _attackTimingLog.ObserveAttacksNearby(Agent.Main);
                 AnnounceKeyHintOnce(dt, navigator);
                 AnnouncePendingStance();
-                AnnouncePendingView();
+                _camera.AnnouncePendingView();
                 AnnounceWeaponModeChange(Agent.Main);
                 AnnounceHorseTurn();
                 EnsureOrderControllerSubscription();
@@ -510,7 +455,7 @@ namespace BannerlordAccess.Hooks
                         _log),
                 },
                 _log,
-                ApplyFacing,
+                _camera.ApplyFacing,
                 paths,
                 steerMount: Steering.Begin,
                 measureWay: new PathWidthNote(paths, WalkingBodyRadius, _log).Write);
@@ -1015,10 +960,9 @@ namespace BannerlordAccess.Hooks
             _stanceAnnouncePending = true; // state settles after the controller's tick
         }
 
-        /// <summary>R: the view is read next tick.</summary>
         void ISceneKeyActions.ViewKey()
         {
-            _viewAnnouncePending = true; // the view is read a tick later: the screen switches it in its own tick
+            _camera.ViewKey();
         }
 
         /// <summary>F1 to F9 in a scene without battle orders.</summary>
@@ -1034,68 +978,17 @@ namespace BannerlordAccess.Hooks
 
         void ISceneKeyActions.Look(float bearingDelta, float tiltDelta, bool sayPitch)
         {
-            ApplyLook(bearingDelta, tiltDelta, sayPitch);
+            _camera.ApplyLook(bearingDelta, tiltDelta, sayPitch);
         }
 
         void ISceneKeyActions.LevelView()
         {
-            LevelView();
+            _camera.LevelView();
         }
 
         void ISceneKeyActions.SayYouAreDown()
         {
             _screenReader.Announce("You are down. The battle continues.", AnnouncementPriority.Normal);
-        }
-
-        private void ApplyLook(float bearingDelta, float tiltDelta, bool announcePitch)
-        {
-            try
-            {
-                if (!(ScreenManager.TopScreen is MissionScreen missionScreen))
-                {
-                    return;
-                }
-
-                if (bearingDelta != 0f)
-                {
-                    missionScreen.CameraBearing += bearingDelta;
-                }
-
-                if (tiltDelta != 0f)
-                {
-                    float target = MathClamp(
-                        missionScreen.CameraElevation + tiltDelta, MinElevationRadians, MaxElevationRadians);
-                    SetElevation(missionScreen, target);
-                }
-
-                if (announcePitch)
-                {
-                    _screenReader.Announce(
-                        DescribePitch(missionScreen.CameraElevation), AnnouncementPriority.Interrupt);
-                }
-            }
-            catch (Exception exception)
-            {
-                _once.Error("Camera look control failed (further failures suppressed).", exception);
-            }
-        }
-
-        private void LevelView()
-        {
-            try
-            {
-                if (!(ScreenManager.TopScreen is MissionScreen missionScreen))
-                {
-                    return;
-                }
-
-                SetElevation(missionScreen, 0f);
-                _screenReader.Announce("View leveled.", AnnouncementPriority.Interrupt);
-            }
-            catch (Exception exception)
-            {
-                _once.Error("Camera look control failed (further failures suppressed).", exception);
-            }
         }
 
         /// <summary>
@@ -1250,28 +1143,6 @@ namespace BannerlordAccess.Hooks
                 : GameTexts.FindText("str_inventory_weapon", usage.WeaponClass.ToString())?.ToString();
         }
 
-        /// <summary>
-        /// The camera key's answer (round 109): which view the player is in now, read from
-        /// the game a tick after the press. It is the truth also where the game did not
-        /// switch (it refuses in some moments): the line then names the view that stayed.
-        /// </summary>
-        private void AnnouncePendingView()
-        {
-            if (!_viewAnnouncePending)
-            {
-                return;
-            }
-
-            _viewAnnouncePending = false;
-            Mission? mission = Mission;
-            if (mission == null)
-            {
-                return;
-            }
-
-            _screenReader.Announce(CameraViewWords.Describe(mission.CameraIsFirstPerson), AnnouncementPriority.Normal);
-        }
-
         private void AnnouncePendingStance()
         {
             if (!_stanceAnnouncePending)
@@ -1351,35 +1222,6 @@ namespace BannerlordAccess.Hooks
             {
                 _once.Error("Equipment readout failed (further failures suppressed).", exception);
             }
-        }
-
-        private void SetElevation(MissionScreen missionScreen, float value)
-        {
-            if (ElevationSetter == null)
-            {
-                _once.Error("CameraElevation setter not found; vertical look control unavailable.");
-
-                return;
-            }
-
-            ElevationSetter.Invoke(missionScreen, new object[] { value });
-        }
-
-        private static string DescribePitch(float elevationRadians)
-        {
-            int degrees = (int)Math.Round(Math.Abs(elevationRadians) * 180.0 / Math.PI);
-            if (degrees == 0)
-            {
-                return "Level.";
-            }
-
-            string unit = degrees == 1 ? "degree" : "degrees";
-            return elevationRadians > 0f ? $"Up {degrees} {unit}." : $"Down {degrees} {unit}.";
-        }
-
-        private static float MathClamp(float value, float min, float max)
-        {
-            return value < min ? min : (value > max ? max : value);
         }
 
         private void AnnounceKeyHintOnce(float dt, MissionNavigator navigator)
@@ -1867,7 +1709,7 @@ namespace BannerlordAccess.Hooks
             Vec3 look = agent.LookDirection;
             Vec3 eye = agent.GetEyeGlobalPosition();
             // LookDirection is unit-length; its z is the sine of the aim pitch.
-            float clampedZ = MathClamp(look.z, -1f, 1f);
+            float clampedZ = SceneCamera.MathClamp(look.z, -1f, 1f);
             float aimPitch = (float)Math.Asin(clampedZ);
 
             // Where the movement goes (round 108): on a horse, where the horse heads. The
@@ -1901,39 +1743,13 @@ namespace BannerlordAccess.Hooks
                     _log.Debug($"After the horse's turn the view was {off:F0} degrees off the path; it is put on it.");
                 }
 
-                ApplyFacing(towardX, towardY, 0f);
+                _camera.ApplyFacing(towardX, towardY, 0f);
             }
 
             string? say = Steering.TakeSpeech();
             if (say != null)
             {
                 _screenReader.Announce(say, AnnouncementPriority.Normal);
-            }
-        }
-
-        private void ApplyFacing(float x, float y, float pitchRadians)
-        {
-            try
-            {
-                // The camera drives the player's facing, not Agent.LookDirection — the
-                // look input overwrites LookDirection every frame, while MissionScreen
-                // rebuilds its camera from CameraBearing each tick and mouse input is
-                // additive into it (decompile-verified). Steer the camera, converting
-                // direction to bearing exactly the way the game itself does, and pitch
-                // it at the target so the focus raycast lands (items, elevated marks).
-                if (ScreenManager.TopScreen is MissionScreen missionScreen)
-                {
-                    missionScreen.CameraBearing = new Vec3(x, y, 0f).RotationZ;
-                    SetElevation(missionScreen, MathClamp(pitchRadians, MinElevationRadians, MaxElevationRadians));
-                }
-                else
-                {
-                    _log.Warn("Turn assist: top screen is not a MissionScreen; facing unchanged.");
-                }
-            }
-            catch (Exception exception)
-            {
-                _log.Error("Turn assist failed.", exception);
             }
         }
     }
