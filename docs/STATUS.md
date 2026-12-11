@@ -4,15 +4,17 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 139 is done, on the branch `refactor/smithy`: the plan's step 8 for the smithy. Its three reads of the game went behind a seam, and its two row builders were cut into sections. Nothing a player hears changes. The branch waits for the owner's check in a smithy and is pushed as a backup. Its record is `docs/history/0113-0199/round-0139-the-smithy-family.md`.
-- On `main` in this round, from two subagents: the translation's fifth family in all 12 languages, and what the game does with an Ironman save on the tour's way, in `docs/UNATTENDED-TOUR.md`.
-- With the fifth family, a game in another language says in that language a perk's state, what Space did on a share, why a locked row of Manage Troops cannot be changed, more names where the game gives none, and the scene's "you".
+- Round 140 is done, on the branch `refactor/smithy`, after round 139's work on the smithy. A standing test holds the manual's key reference to the key tables, both ways, and the translation's document is split by purpose. Nothing a player hears changes. Its record is `docs/history/0113-0199/round-0140-the-key-reference-and-the-split.md`.
+- On the owner's word, the key reference names W, A, S and D in a scene: the game's keys to walk, and what a press says while you sit.
+- The smithy's branch, round 139's step 8, waits for the owner's check in a smithy, and is pushed as a backup. `main` stays as it is until then: the merge brings rounds 139 and 140 to it. Round 139's record is `docs/history/0113-0199/round-0139-the-smithy-family.md`.
+- On `main` since round 139: the translation's fifth family in all 12 languages. A game in another language says in that language a perk's state, what Space did on a share, why a locked row of Manage Troops cannot be changed, more names where the game gives none, and the scene's "you".
+- The translation's families are told in `docs/TRANSLATION-FAMILIES.md` now. `docs/TRANSLATION.md` keeps how the mod's words are translated, the trial and the check against the game's engine.
 - The plan has one step open, step 8: the board game is the last screen, on its own branch with the owner's check at a tavern's board. It is the one screen that still calls one of the game's reads past a seam.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
 - In the game's folder that the owner tests with: the build made from 65d2e5e, the smithy branch's last code on top of `main` with the fifth family. The commits after it change no code of the mod. Its log's second line names it.
 - The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
-- The tour of round 131 can run: the newest saves name the Harmony the game loads, v2.4.3.249, read in round 136. Its first full run waits for the owner's word at that time, and whether it may walk an Ironman save is Q71.
-- 4468 tests pass.
+- The tour of round 131 can run: the newest saves name the Harmony the game loads, v2.4.3.249, read in round 136. On the owner's word in round 140 it waits, with no full run, until it is taken up. Whether it may walk an Ironman save, Q71, is asked again then.
+- 4522 tests pass.
 - Not verified in the game yet: the smithy's branch; the rest of the trade (T8, T9, T10) and a barter (X28); the fourth and fifth families of the translation (X26, X27, X29, X30); a battle's keys and S26 since round 135; the trainers' words (S25); "Commanding:" (F11); the rest of the campaign options (A12, P28); the words of a tab and the game's full stop of round 132; and the tour of round 131.
 
 ## What can be tested now
@@ -34,12 +36,11 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, w
 
 ## Next
 
-1. The owner's check of the smithy's branch, and on their word its merge. Then step 8 for the board game the same way, at a tavern's board. With it the plan is done.
-2. The translation's sixth family, "Selected:" and "you have", once the smithy's branch is merged, with `docs/TRANSLATION.md` split by purpose first. A subagent can do it beside other work. A native speaker reads the words of all the families before a release carries them.
-3. The backlog's standing test of the manual's key reference. It needs no game, so another agent can build it beside other work.
-4. The two old things of round 138's log, when the owner wants them: "Paused." beside a town, and the words of the discard pile and of loot.
-5. The tour's first full run, on the owner's word, with Q71 answered first.
-6. More stops of a walk decide whether the path keeps the body's width (S24). Charcoal decides the rest of the smithy's field tests.
+1. The owner's check of the smithy's branch, and on their word its merge, with rounds 139 and 140 on it. Then step 8 for the board game the same way, at a tavern's board. With it the plan is done.
+2. The translation's sixth family, "Selected:" and "you have", once the smithy's branch is merged. Its account goes into `docs/TRANSLATION-FAMILIES.md`. A subagent can do it beside other work. A native speaker reads the words of all the families before a release carries them.
+3. The two old things of round 138's log, when the owner wants them: "Paused." beside a town, and the words of the discard pile and of loot.
+4. The tour's first full run, when the owner takes it up, with Q71 answered first.
+5. More stops of a walk decide whether the path keeps the body's width (S24). Charcoal decides the rest of the smithy's field tests.
 
 ## What awaits the owner's word
 
