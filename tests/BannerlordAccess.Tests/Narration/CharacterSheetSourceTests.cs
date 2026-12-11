@@ -29,6 +29,8 @@ namespace BannerlordAccess.Tests.Narration
             public FakeSelector CharacterList { get; } = new FakeSelector();
 
             public string SkillsText { get; set; } = "Skills";
+
+            public FakeHint LevelHint { get; } = new FakeHint("Level");
         }
 
         [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
@@ -46,9 +48,14 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor(Developer + "CharacterDeveloperHeroItemVM")]
         private sealed class FakeHero
         {
-            public string HeroNextLevelText { get; set; } = "Level 12";
+            public string CurrentCharacterLevelLbl { get; set; } = "11";
 
-            public string LevelProgressText { get; set; } = "340/500";
+            public string HeroNextLevelText { get; set; } = "Level: 12";
+
+            public string LevelProgressText { get; set; } = "XP 340/500";
+
+            // The level bar's own hint, which the mouse shows over the bar: not the icon's word.
+            public FakeHint LevelHint { get; } = new FakeHint("Total skill points: 340. Next level at: 500.");
 
             public string FocusPointsText { get; set; } = "Focus points";
 
@@ -307,7 +314,7 @@ namespace BannerlordAccess.Tests.Narration
                 new[]
                 {
                     "Hero: Polmarc",
-                    "Level 12, 340/500",
+                    "Level: 11, XP 340/500",
                     "Focus points: 3",
                     "Attribute points: 1",
                     "Attributes",
@@ -324,6 +331,26 @@ namespace BannerlordAccess.Tests.Narration
                     "Mercy 1",
                 },
                 Rows(source));
+        }
+
+        /// <summary>
+        /// The level is the one the screen shows beside the hero's name: the game's level icon,
+        /// named by its own hint, with the hero's level. The game's text that holds a word and a
+        /// number, HeroNextLevelText, carries the next level and is hidden on the screen
+        /// (CharacterDeveloperHeroItemVM and the prefab CharacterDeveloper.xml, read from the
+        /// game, v1.5.7). Round 141's log heard "Level: 6" where the screen and the save showed 5.
+        /// </summary>
+        [Fact]
+        public void The_level_row_says_the_level_beside_the_name_and_not_the_hidden_next_one()
+        {
+            FakeSheet sheet = Polmarc().Sheet;
+            sheet.CurrentCharacter.CurrentCharacterLevelLbl = "5";
+            sheet.CurrentCharacter.HeroNextLevelText = "Level: 6";
+            sheet.CurrentCharacter.LevelProgressText = "XP 18592/19650";
+
+            ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
+
+            Assert.Equal("Level: 5, XP 18592/19650", Rows(source)[1]);
         }
 
         [Fact]

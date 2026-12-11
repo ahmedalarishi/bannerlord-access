@@ -216,14 +216,19 @@ namespace BannerlordAccess.Narration
 
                 flat.Add((null, null, "heroRow"));
 
-                // The level bar, from the game's own self-formatted strings.
-                string? levelText = ReflectionAccess.ReadProperty<string>(hero, "HeroNextLevelText", log);
+                // The level the screen shows beside the hero's name: the game's level icon,
+                // named by its own hint, with the hero's level; then the level bar's text.
+                // HeroNextLevelText holds the next level and is hidden on the screen
+                // (CharacterDeveloper.xml, read from the game, v1.5.7).
+                string? level = ReflectionAccess.ReadProperty<string>(hero, "CurrentCharacterLevelLbl", log);
                 string? progress = ReflectionAccess.ReadProperty<string>(hero, "LevelProgressText", log);
-                if (!string.IsNullOrWhiteSpace(levelText))
+                if (!string.IsNullOrWhiteSpace(level))
                 {
+                    string levelText = Services.LabelValue.Join(
+                        ReflectionAccess.ReadPropertyAsText(viewModel, "LevelHint.HintText", log), level);
                     flat.Add((string.IsNullOrWhiteSpace(progress)
-                        ? levelText!.Trim()
-                        : $"{levelText!.Trim()}, {progress!.Trim()}", null, "info"));
+                        ? levelText
+                        : $"{levelText}, {progress!.Trim()}", null, "info"));
                 }
 
                 string focusLabel = ReflectionAccess.ReadProperty<string>(hero, "FocusPointsText", log)
