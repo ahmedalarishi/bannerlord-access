@@ -143,12 +143,7 @@ namespace BannerlordAccess.Hooks
             if (navigator.HasTargets)
             {
                 _hintDone = true;
-                _screenReader.Announce(
-                    "Navigation available. Brackets cycle targets. Shift brackets, categories. "
-                    + "M snaps you onto the walking path. Comma faces the target directly. "
-                    + "Period repeats the directions. Slash plays what is around you, Shift Slash only enemies. Arrows turn the view. "
-                    + "P picks up. B wields next weapon. Q reads equipment.",
-                    AnnouncementPriority.High);
+                _screenReader.Announce(SceneKeyHint.Line, AnnouncementPriority.High);
             }
         }
 
