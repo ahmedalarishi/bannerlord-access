@@ -26,4 +26,6 @@ Given in the assistant's words, as always.
 ### Where it stands
 
 - Part 1 is done, in three commits: the scene's key table, the fight's key table, and the guard over the game's keyboard. The suite has 4,297 tests.
-- Next: part 2, the cut.
+- Part 2 is done, in ten commits. Two scripts move a class's members whole and compare every member with the commit before, and a third finds a block lifted out of a method among the old lines; each was seen catching a planted change. Then one commit for each of the seven parts, and one for the behavior's own summary. The navigation was cut before the beacon and the sweep and before what the player can interact with, because both read its navigator.
+- The behavior went from 2,089 lines before the cut to 401; it had 2,216 at the round's start. No member was lost in any cut, and every difference is named in its commit.
+- Next: part 3, the sentences.
