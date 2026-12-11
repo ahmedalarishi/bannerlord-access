@@ -93,7 +93,7 @@ namespace BannerlordAccess.Narration
                 string text = Text(viewModel, titleProperty);
                 if (ReflectionAccess.ReadProperty<bool>(viewModel, selectedProperty, log))
                 {
-                    text += ", " + RowWords.Selected();
+                    text += ", " + Services.RowWords.Selected();
                 }
 
                 var description = new List<string>();

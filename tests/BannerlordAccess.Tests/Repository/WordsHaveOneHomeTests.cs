@@ -30,7 +30,7 @@ namespace BannerlordAccess.Tests.Repository
         /// </summary>
         private static readonly (string Home, string[] Glued)[] Homes =
         {
-            ("src/BannerlordAccess/Narration/RowWords.cs", new[]
+            ("src/BannerlordAccess/Services/RowWords.cs", new[]
             {
                 "\", disabled",
                 "\", heading\"",
@@ -138,7 +138,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             Assert.Empty(GluedElsewhere(new[]
             {
-                ("src/BannerlordAccess/Narration/RowWords.cs", "new ModText(\"BannerlordAccess.Row.Heading\", \", heading\")"),
+                ("src/BannerlordAccess/Services/RowWords.cs", "new ModText(\"BannerlordAccess.Row.Heading\", \", heading\")"),
                 ("src/BannerlordAccess/Narration/OptionWords.cs", "new ModText(\"BannerlordAccess.Option.Toggle\", \"toggle\")"),
                 ("src/BannerlordAccess/Narration/TabWords.cs", "new ModText(\"BannerlordAccess.Tab.NotNarrated\", \"Not narrated yet\")"),
             }));
@@ -147,7 +147,7 @@ namespace BannerlordAccess.Tests.Repository
         [Fact]
         public void A_word_of_one_family_in_the_home_of_another_is_named()
         {
-            Assert.Single(GluedElsewhere(new[] { ("src/BannerlordAccess/Narration/RowWords.cs", "return \"toggle\";") }));
+            Assert.Single(GluedElsewhere(new[] { ("src/BannerlordAccess/Services/RowWords.cs", "return \"toggle\";") }));
         }
     }
 }

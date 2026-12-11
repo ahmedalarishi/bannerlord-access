@@ -26,7 +26,7 @@ namespace BannerlordAccess.Narration
                 return null;
             }
 
-            return $"{FaceGenHintWord(viewModel, FaceGenTabs[tab].Hint, FaceGenTabs[tab].English, log)}, {RowWords.Position(tab + 1, FaceGenTabs.Length)}";
+            return $"{FaceGenHintWord(viewModel, FaceGenTabs[tab].Hint, FaceGenTabs[tab].English, log)}, {Services.RowWords.Position(tab + 1, FaceGenTabs.Length)}";
         }
 
         /// <summary>

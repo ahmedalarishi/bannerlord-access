@@ -1,8 +1,8 @@
-using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 using Xunit;
 using static BannerlordAccess.Tests.Services.GameSentences;
 
-namespace BannerlordAccess.Tests.Narration
+namespace BannerlordAccess.Tests.Services
 {
     /// <summary>
     /// The words a row is built from, in English (round 129). A reason that holds nothing is

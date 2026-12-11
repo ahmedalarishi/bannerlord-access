@@ -1,12 +1,12 @@
-using BannerlordAccess.Services;
-
-namespace BannerlordAccess.Narration
+namespace BannerlordAccess.Services
 {
     /// <summary>
     /// The words a row is built from, heard on every screen (round 129, the translation's
     /// trial): its place, and what kind of row it is. Each is a text of the mod's own, said
     /// in the language of the game's texts where a translation has it, and in English
     /// everywhere else. A row glues them in the mod's own order, the row's own words first.
+    /// They stand in Services since round 137: the sentence builders here put rows together
+    /// too, such as a square of a board game, and a folder uses only the folders before it.
     /// </summary>
     internal static class RowWords
     {
