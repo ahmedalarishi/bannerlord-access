@@ -12,12 +12,9 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 
 - **A2.** On the options screen, under Sound, set "Sound rendering" to the mod's own head model. Restart the game and press F11. Expect: "binaural with the mod's own head model". Log: a "Sound rendering:" line at startup names it. [111]
 - **A3.** The hearing quiz again, with the tick or the knock chosen in its Sound row. Optional. [106]
-- **A4.** On the campaign start screen's advanced options, Period on a group's name, such as Modifiers. Expect the game's summary of what that group changes now. Then Escape: back to choosing a start. [88, 129]
-- **A7.** A new campaign, at the appearance stage of character creation. Expect Body to start with "Gender". Change it to female: Hair then has no "Beard style". [117]
 - **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
 - **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
 - **A10.** To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs`, typed after Windows plus R, open the log's folder. [126]
-- **A12.** A new campaign, at the last stage of character creation, the campaign options. Period on Ironman Mode: its description ends "This option cannot be changed later". Escape goes back to the stage before. [133]
 
 ## The campaign map
 
@@ -124,7 +121,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 
 ## What needs something special first
 
-Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a kingdom, a tournament, a siege, a release and the like.
+Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a new campaign, a kingdom, a tournament, a siege, a release and the like.
 
 ## Still being watched for in the logs
 
