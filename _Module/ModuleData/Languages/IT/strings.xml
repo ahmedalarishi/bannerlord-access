@@ -49,5 +49,7 @@
     <string id="BannerlordAccess.Share.Locked" text="Bloccato. Questa percentuale mantiene il suo valore mentre le altre cambiano." />
     <string id="BannerlordAccess.Share.Unlocked" text="Sbloccato." />
     <string id="BannerlordAccess.Troop.Locked" text="bloccato, non può essere modificato" />
+    <string id="BannerlordAccess.Label.Selected" text="Selezionato: {SELECTION}" />
+    <string id="BannerlordAccess.Label.YouHave" text="possiedi {COUNT}" />
   </strings>
 </base>
