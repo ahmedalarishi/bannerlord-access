@@ -93,7 +93,7 @@ namespace BannerlordAccess.Tests.Narration
 
             // The twelve slots of the Equipped section: the game makes each one an empty
             // item row at its start, and fills it with what the character wears.
-            public FakeTradeItem CharacterHelmSlot { get; } = NothingWorn();
+            public FakeTradeItem CharacterHelmSlot { get; set; } = NothingWorn();
 
             public FakeTradeItem CharacterCloakSlot { get; } = NothingWorn();
 
@@ -130,7 +130,7 @@ namespace BannerlordAccess.Tests.Narration
             // The game's ProcessFilter records the active filter as its own number, the
             // Filters enum: All 0, Weapons 1, ShieldsAndRanged 2, Armors 3, Mounts 4,
             // Miscellaneous 5 (read from the game's code, v1.5.7). Our row reads it back live.
-            public int ActiveFilterIndex { get; private set; }
+            public int ActiveFilterIndex { get; set; }
 
             public void ExecuteFilterNone()
             {
@@ -151,6 +151,21 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteFilterMounts() => Filter(4, nameof(ExecuteFilterMounts));
 
             public void ExecuteFilterMisc() => Filter(5, nameof(ExecuteFilterMisc));
+
+            // The game's three sets: each method sets EquipmentMode, civilian 0, battle 1 and
+            // stealth 2, and OnEquipmentModeChanged sets the flags from it (read from the
+            // game's code, v1.5.7).
+            public void ExecuteSelectCivilianOutfit() => Wear(civilian: true, stealth: false);
+
+            public void ExecuteSelectBattleOutfit() => Wear(civilian: false, stealth: false);
+
+            public void ExecuteSelectStealthOutfit() => Wear(civilian: false, stealth: true);
+
+            private void Wear(bool civilian, bool stealth)
+            {
+                IsCivilianMode = civilian;
+                IsStealthMode = stealth;
+            }
 
             private void Filter(int index, string method)
             {
@@ -423,6 +438,86 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Filter: Miscellaneous", source.AdjustAt!(0, +1));
             Assert.Equal("Filter: Everything", source.AdjustAt!(0, +1));
             Assert.Equal("ExecuteFilterNone", trade.LastFilter);
+        }
+
+        // Round 137: the cases that breaking the moved code on purpose found untested.
+        [Fact]
+        public void AFilterNumberTheGameDoesNotHave_StillReadsAsTheFilterRow()
+        {
+            var trade = TradeWithGrainBothSides();
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+
+            trade.ActiveFilterIndex = 6;
+            Assert.StartsWith("Filter: ", source.TextAt(0));
+            trade.ActiveFilterIndex = -1;
+            Assert.StartsWith("Filter: ", source.TextAt(0));
+        }
+
+        [Fact]
+        public void TheEquipmentSetRow_StepsThroughTheGamesThreeSets()
+        {
+            var trade = TradeWithGrainBothSides();
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+
+            Assert.Equal("Equipment set: civilian", source.AdjustAt!(1, +1));
+            Assert.Equal("Equipment set: civilian", source.TextAt(1));
+            Assert.Equal("Equipment set: stealth", source.AdjustAt!(1, +1));
+            Assert.Equal("Equipment set: stealth", source.TextAt(1));
+            Assert.Equal("Equipment set: battle", source.AdjustAt!(1, +1));
+            Assert.Equal("Equipment set: stealth", source.AdjustAt!(1, -1));
+        }
+
+        [Fact]
+        public void AnEmptySlot_HasNoItemForPeriodOrU_AndAWornOneHasItsOwn()
+        {
+            var trade = TradeWithGrainBothSides();
+            var cap = new FakeTradeItem("Leather Cap", 30, 1);
+            trade.CharacterHelmSlot = cap;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+
+            Assert.Equal("Head: Leather Cap", source.TextAt(9));
+            Assert.Same(cap, source.ItemAt!(9));
+            Assert.Equal("Cape: empty", source.TextAt(10));
+            Assert.Null(source.ItemAt!(10));
+        }
+
+        [Fact]
+        public void ARowTheGameCannotTrade_ReadsDisabled()
+        {
+            var trade = TradeWithGrainBothSides();
+            trade.RightItemListVM[1].IsTransferable = false;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+
+            Assert.True(source.IsDisabledAt(7));
+            Assert.False(source.IsDisabledAt(6));
+        }
+
+        [Fact]
+        public void EquippingANonStealthItemInTheStealthSet_Refuses()
+        {
+            var trade = TradeWithGrainBothSides();
+            trade.IsStealthMode = true;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+
+            string? refusal = source.AlternateAt!(7); // your Hunting Bow
+            Assert.NotNull(refusal);
+            Assert.StartsWith("Hunting Bow cannot go in the stealth set", refusal);
+
+            trade.RightItemListVM[1].IsStealthItem = true;
+            Assert.Null(source.AlternateAt!(7));
+        }
+
+        [Fact]
+        public void ARowTheGamesFilterHides_IsNotRead_AndItsHeadingCountsWhatShows()
+        {
+            var trade = TradeWithGrainBothSides();
+            trade.RightItemListVM[1].IsFiltered = true;
+            var source = KnownScreens.CreateTradeSource(trade, Log)!;
+
+            Assert.Equal(20, source.Count());
+            Assert.Equal("Your items: 1", source.TextAt(5));
+            Assert.Equal("Grain, price 12, you have 3", source.TextAt(6));
+            Assert.Equal("Equipped: Polmarc", source.TextAt(7));
         }
     }
 }

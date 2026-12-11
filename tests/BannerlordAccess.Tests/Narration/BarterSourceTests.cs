@@ -189,5 +189,56 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Sumpter Horse, offered", source.TextAt(4));
             Assert.True(source.IsDisabledAt(4));
         }
+
+        // Round 137: the cases that breaking the moved code on purpose found untested.
+        [Fact]
+        public void ASidesPools_KeepTheirOrder_GoldBeforeItems()
+        {
+            var barter = SimpleDeal();
+            barter.LeftItemList.Add(new FakeBarterItem("Grain"));
+            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+
+            Assert.Equal("Minarvina, gold", source.TextAt(1));
+            Assert.Equal("Minarvina, items", source.TextAt(3));
+            Assert.Equal("Grain", source.TextAt(4));
+        }
+
+        [Fact]
+        public void TheTwoOffers_ComeLast_EachUnderWhoOffersIt()
+        {
+            var barter = SimpleDeal();
+            barter.LeftOfferList.Add(new FakeBarterItem("Denars"));
+            barter.RightOfferList.Add(new FakeBarterItem("Sumpter Horse"));
+            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+
+            Assert.Equal(9, source.Count());
+            Assert.Equal("Offered by Minarvina", source.TextAt(5));
+            Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
+            Assert.Equal("Denars", source.TextAt(6));
+            Assert.Equal("Offered by Polmarc", source.TextAt(7));
+            Assert.Equal("Sumpter Horse", source.TextAt(8));
+        }
+
+        [Fact]
+        public void ABareLeft_UsesTheGamesOwnSpinnerToo()
+        {
+            var barter = SimpleDeal();
+            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+
+            Assert.Equal("1 of 1500 to offer", source.AdjustAt!(2, -1));
+            Assert.Equal(1, barter.LeftGoldList[0].Removed);
+            Assert.Equal(1, barter.LeftGoldList[0].CurrentOfferedAmount); // the spinner's own work
+        }
+
+        [Fact]
+        public void AMagnifiedStepDown_NeverOffersLessThanOne()
+        {
+            var barter = SimpleDeal();
+            barter.LeftGoldList[0].CurrentOfferedAmount = 500;
+            var source = KnownScreens.CreateBarterSource(barter, Log)!;
+
+            Assert.NotNull(source.AdjustAt!(2, -1000));
+            Assert.Equal(1, barter.LeftGoldList[0].CurrentOfferedAmount);
+        }
     }
 }
