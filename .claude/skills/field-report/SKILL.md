@@ -71,7 +71,8 @@ In a scene:
 - `Player agent removed: state <state>.`: the player's own character left the scene. "Routed" is no fall, and the line then ends in "no fall, nothing said".
 - `Character '<name>' has no words for what they do: ...` and `has an unworded behavior`: add the words from that line, with a test.
 - `Tracking <name> (<id>) at <x>, <y>, <z>.` and `Tracking stopped (<name>).`
-- `Way to <name> from <x>, <y>: <n> points, <meters> m, first ... For a body of <radius> m: ...`: a measurement at each press of M, until it is settled why a walk stopped at a fence. "the same" means that the body's width changes nothing. The points are the game's own, to a centimeter. Where a way is "none", the line names which of the game's answers left none: no mesh at the start or at the target, or what the game's search returned.
+- `Way to <name> from <x>, <y>: <n> points, <meters> m, first ... For a body of <radius> m: ...`: a measurement at each press of M, until it is settled why a walk stopped at a fence. "the same" means that the body's width changes nothing. The points are the game's own, to a centimeter.
+- Where such a way is "none", the line names which of the game's answers left none: no mesh at the start or at the target, or what the game's search returned. Since round 145 it goes on with where each of the two faces lies, the island it is on and its middle's height above or below the body, and with what the game answers from the body's own place as the game keeps it.
 - `Turning the horse toward (<x>, <y>).` and `Horse turn ended: <how>`.
 - `Switched to first person at the start of the session's first scene`.
 
@@ -85,13 +86,15 @@ How fast:
 Sound:
 
 - `Sound output: library ..., <rendering>, ... opened in <n> ms (<what each step took>)`: how the device renders, and where the time of its opening went. It names no device. The library's files are written into the game's folder and the library is loaded from there; the device and its context are Windows' sound.
+- `Sound library prepared: settings in ..., its own log in .... <which files were written> That took: <what each part took>.`: the opening's step "on the library's files", part by part: making the folders, composing what the two files hold, comparing or writing the two files, naming the settings to the library. The second is the processor's work alone; the first and the third wait for the drive.
+- `The sound output is opened at the main menu, for the sound cues that are on (SoundOutputAtMainMenu in settings.txt).`: only where that line was typed into the settings file. It is off otherwise, and the output opens with the first scene.
 - `Path beacon: <state>, the path <where>, <meters> m.`: written when the beacon changes what it sounds, never at every sound.
 - `Path beacon course reads in the last minute or less: ...`: what reading the course cost.
 - `Path beacon sounds: <cue> on course, <cue> off course, <cue> behind.`
 - `Sweep of everything: <n> of <m> targets, <k> of them behind. <counts>.`, from Slash, and `Sweep of 'Hostile': ...`, from Shift plus Slash: each sweep that played. It says how many sounded, not in which order: the order is asked of the owner, or rebuilt from the bracket presses around it.
 - `Sweep sound for <kind>: <cue>.`: a sound chosen on the options screen, or read from the settings at the start.
 - `Pulses on (from the options).`, `Pulses off (from the options).` and, at the start, `Pulses are on (Pulses in settings.txt).`: the one switch of pulses. `Pulses for <kind>: on.` or `off.` is a kind's switch, and `Pulse sound for <kind>: <cue>.` its sound. `Pulses off: the sound output did not open.` is a warning: they switched themselves off.
-- `Pulses in <seconds> seconds: <n> sounds, <counts by kind>; at the most <n> things at once; <n> beats passed for want of a voice.`: one line for each stretch in which pulses ran, with how long it was. A stretch ends at a rest (a screen, a conversation, a sweep, pulses switched off), when the game stood still, after a minute, and with the scene. The sounds divided by the seconds say how dense they were. A beat passes when eight voices sound already, which six things seldom bring about.
+- `Pulses in <seconds> seconds: <n> sounds, <counts by kind>; at the most <n> things at once; <n> beats passed for want of a voice.`: one line for each stretch in which pulses ran, with how long it was. A stretch ends at a rest (a screen, a conversation, a sweep, pulses switched off), when the game stood still, after a minute, and with the scene. The sounds divided by the seconds say how dense they were: someone who is no enemy makes one in two seconds. A beat passes when eight voices sound already, which four things seldom bring about.
 - `Pulse looks at the scene in <seconds> seconds: ...` and `Pulse reads of the things that are due in <seconds> seconds: ...`: what the two reads cost in that stretch: how many, the average, the longest, and all together.
 - `Hearing quiz round <n> done (sound <cue>): ...` and `Hearing quiz table: ...`, one line for each direction with what it was heard as.
 - `Attack timing: ...`: only with the timing log switched on. `docs/COMBAT-TIMING.md` says how to read it.
