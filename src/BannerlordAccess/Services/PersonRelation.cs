@@ -10,10 +10,14 @@ namespace BannerlordAccess.Services
     /// </summary>
     public enum PersonRelation
     {
-        /// <summary>On no team at all: townsfolk, guards, merchants, an arena's spectators.</summary>
+        /// <summary>
+        /// Neither of the others: on no team at all (townsfolk, guards, merchants), or on a
+        /// team that is no enemy's and not of the player's side (an arena's practice
+        /// fighters before the player joins them).
+        /// </summary>
         Neutral,
 
-        /// <summary>On a team that is not an enemy's: the player's own team, or an allied one.</summary>
+        /// <summary>On the player's own team, or on a team of the player's side: an allied one.</summary>
         Friendly,
 
         /// <summary>The engine's own verdict, Agent.IsEnemyOf.</summary>
@@ -28,7 +32,19 @@ namespace BannerlordAccess.Services
     /// allied team, enemies on the player's enemy team (MissionAgentHandler). A battle has
     /// no neutrals: everyone is on the player's team, an allied team or an enemy team. A
     /// mission changes the relations as it goes, so the engine's enemy test is asked
-    /// first and afresh every time; being on a team at all then tells friend from neutral.
+    /// first and afresh every time.
+    ///
+    /// Until round 145 being on a team at all then told friend from neutral. An arena's
+    /// practice showed that it does not (ArenaPracticeFightMissionController): the
+    /// fighters are on attackers' teams and the player on the defenders', and the game
+    /// sets those teams to be no enemies until the player joins the fight. So the
+    /// fighters were listed as friendly and chimed as friends. The game's own word for an
+    /// ally is a team of the player's side (Team.IsPlayerAlly), and that is the rule now,
+    /// by the owner's word: friendly is the player's own side only.
+    ///
+    /// A side that is none is nobody's side. An archery round puts every archer on a team
+    /// of no side, the player too (TournamentArcheryMissionController), and by the side
+    /// alone they would all be allies.
     /// </summary>
     public static class PersonRelationRule
     {
@@ -41,14 +57,19 @@ namespace BannerlordAccess.Services
             Category(PersonRelation.Neutral), Category(PersonRelation.Friendly), Category(PersonRelation.Hostile),
         };
 
-        public static PersonRelation Classify(bool isEnemyOfPlayer, bool hasTeam)
+        /// <param name="isEnemyOfPlayer">The engine's own verdict, asked afresh.</param>
+        /// <param name="isPlayersTeam">On the very team the player is on.</param>
+        /// <param name="side">The side of the battle their team is of. Null: on no team, or on a team of no side.</param>
+        /// <param name="playersSide">The same of the player's team.</param>
+        public static PersonRelation Classify(bool isEnemyOfPlayer, bool isPlayersTeam, int? side, int? playersSide)
         {
             if (isEnemyOfPlayer)
             {
                 return PersonRelation.Hostile;
             }
 
-            return hasTeam ? PersonRelation.Friendly : PersonRelation.Neutral;
+            bool ofPlayersSide = side.HasValue && playersSide.HasValue && side.Value == playersSide.Value;
+            return isPlayersTeam || ofPlayersSide ? PersonRelation.Friendly : PersonRelation.Neutral;
         }
 
         public static string Category(PersonRelation relation)

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BannerlordAccess.Services;
+using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
@@ -28,9 +29,11 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// why it was asked first.
     ///
     /// Round 106: the people who are not enemies are two kinds, as the game has them.
-    /// Friendly: on a team that is not an enemy's (companions who came along, the
-    /// player's own and allied troops). Neutral: on no team at all (townsfolk, guards,
-    /// spectators). PersonRelationRule holds the rule; this class reads its two facts.
+    /// Friendly: on the player's own team or on a team of the player's side (companions
+    /// who came along, the player's own and allied troops). Neutral: everyone else, such
+    /// as townsfolk and guards, who are on no team. PersonRelationRule holds the rule;
+    /// this class reads its facts. Until round 145 any team that was no enemy's made
+    /// someone friendly, an arena's practice fighters among them.
     ///
     /// Round 105 (the user's ask): the people the game counts as the player's enemies
     /// go under "Hostile". The test is the engine's own,
@@ -213,13 +216,24 @@ namespace BannerlordAccess.Abstractions.Adapters
             return WithinRange(playerPosition, position);
         }
 
-        /// <summary>How someone stands to the player now: the engine's enemy test first, then being on a team at all.</summary>
+        /// <summary>
+        /// How someone stands to the player now: the engine's enemy test first, then
+        /// whether their team is the player's own or of the player's side.
+        /// </summary>
         private static PersonRelation SideOf(Agent agent, Agent player)
         {
+            bool hasTeam = HasTeam(agent), playerHasTeam = HasTeam(player);
             return PersonRelationRule.Classify(
                 agent.IsEnemyOf(player),
-                hasTeam: agent.Team != null && agent.Team.IsValid);
+                isPlayersTeam: hasTeam && playerHasTeam && agent.Team == player.Team,
+                side: hasTeam ? SideOf(agent.Team) : null,
+                playersSide: playerHasTeam ? SideOf(player.Team) : null);
         }
+
+        private static bool HasTeam(Agent agent) => agent.Team != null && agent.Team.IsValid;
+
+        /// <summary>The side of the battle a team is of, as a number; none for a team of no side.</summary>
+        private static int? SideOf(Team team) => team.Side == BattleSideEnum.None ? (int?)null : (int)team.Side;
 
         private static NavSpot Bare(string id, Agent agent, Agent player, Vec3 position)
         {
