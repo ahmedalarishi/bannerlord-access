@@ -127,6 +127,140 @@ namespace BannerlordAccess.Tests.Services
                 LineFor(_ => null));
         }
 
+        // ---- where the two faces lie, and the body's own place (round 145) -----------------------
+        //
+        // From a session's log: at one spot at an arena's edge the game said no "between
+        // two faces", to four enemies it had found ways to a meter beside the spot. The
+        // line could not say why. It now says where each face lies, and what the game
+        // answers when it is asked from the body's own place, as it asks for its own people.
+
+        private static readonly PathAnswer NoBetweenTwoFaces =
+            new PathAnswer(hasScene: true, startOnMesh: true, targetOnMesh: true, onOneFace: false, gameSaidYes: false, points: 0);
+
+        private string NoneFor(PathAnswer answer)
+        {
+            _paths.Answer = answer;
+            string line = LineFor(_ => null);
+            const string start = "Way to Arena, door from 10.00, 20.00: ", end = ". For a body of 0.37 m: the same.";
+            Assert.StartsWith(start, line, StringComparison.Ordinal);
+            Assert.EndsWith(end, line, StringComparison.Ordinal);
+            return line.Substring(start.Length, line.Length - start.Length - end.Length);
+        }
+
+        [Fact]
+        public void WhereTheGameSaidNo_TheLineSaysOnWhichPartOfTheMeshEachFaceLiesAndHowHigh()
+        {
+            Assert.Equal(
+                "none, the game says no, between two faces; the start's face is on island 1, its middle 6.80 m above the body; "
+                + "the target's face is on island 0, its middle 0.12 m below it",
+                NoneFor(NoBetweenTwoFaces.WithFaces(new FaceNote(1, 6.8f), new FaceNote(0, -0.12f))));
+        }
+
+        [Fact]
+        public void AFaceTheGameGaveNoRecordOf_IsSaidAsSuch_AndTheOtherStillHasItsNumbers()
+        {
+            Assert.Equal(
+                "none, the game says no, between two faces; the start's face has no record; "
+                + "the target's face is on island 3, its middle 0.00 m above it",
+                NoneFor(NoBetweenTwoFaces.WithFaces(null, new FaceNote(3, 0f))));
+        }
+
+        [Fact]
+        public void WithNoFaceAskedAbout_TheLineIsTheOneItWas_AndTwoFacesWithoutARecordAreSaid()
+        {
+            Assert.Equal("none, the game says no, between two faces", NoneFor(NoBetweenTwoFaces));
+            _sink.Entries.Clear();
+
+            Assert.Equal(
+                "none, the game says no, between two faces; the start's face has no record; the target's face has no record",
+                NoneFor(NoBetweenTwoFaces.WithFaces(null, null)));
+        }
+
+        [Fact]
+        public void AHeightThatRoundsToNothing_IsNotSaidAsBelow()
+        {
+            Assert.Contains(
+                "the start's face is on island 2, its middle 0.00 m above the body",
+                NoneFor(NoBetweenTwoFaces.WithFaces(new FaceNote(2, -0.004f), null)),
+                StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void WhereAPlaceHasNoFace_TheBodysOwnPlaceIsStillSaid()
+        {
+            var noMeshAtTheStart = new PathAnswer(hasScene: true, startOnMesh: false, targetOnMesh: true, onOneFace: false, gameSaidYes: false, points: 0);
+
+            Assert.Equal(
+                "none, no mesh at the start; "
+                + "from the body's own place as the game keeps it, on island 0 with its middle 0.21 m below the body, the game says yes with 3 points",
+                NoneFor(noMeshAtTheStart.WithTheBodysOwn(new BodysOwnAnswer(new FaceNote(0, -0.21f), hasFace: true, gameSaidYes: true, points: 3))));
+        }
+
+        [Fact]
+        public void WithNoSceneToAsk_NothingMoreIsSaid()
+        {
+            var noScene = new PathAnswer(hasScene: false, startOnMesh: false, targetOnMesh: false, onOneFace: false, gameSaidYes: false, points: 0);
+
+            Assert.Equal(
+                "none, no scene to ask",
+                NoneFor(noScene.WithFaces(new FaceNote(1, 1f), new FaceNote(1, 1f))
+                    .WithTheBodysOwn(new BodysOwnAnswer(null, hasFace: false, gameSaidYes: false, points: 0))));
+        }
+
+        [Fact]
+        public void TheBodysOwnPlace_IsSaidWithItsFaceAndWithWhatTheGameAnswersFromThere()
+        {
+            PathAnswer faces = NoBetweenTwoFaces.WithFaces(new FaceNote(1, 6.8f), new FaceNote(0, -0.12f));
+
+            Assert.Equal(
+                "none, the game says no, between two faces; the start's face is on island 1, its middle 6.80 m above the body; "
+                + "the target's face is on island 0, its middle 0.12 m below it; "
+                + "from the body's own place as the game keeps it, on island 0 with its middle 0.21 m below the body, the game says yes with 3 points",
+                NoneFor(faces.WithTheBodysOwn(new BodysOwnAnswer(new FaceNote(0, -0.21f), hasFace: true, gameSaidYes: true, points: 3))));
+            _sink.Entries.Clear();
+
+            Assert.EndsWith(
+                "; from the body's own place as the game keeps it, on island 1 with its middle 6.80 m above the body, the game says no",
+                NoneFor(faces.WithTheBodysOwn(new BodysOwnAnswer(new FaceNote(1, 6.8f), hasFace: true, gameSaidYes: false, points: 0))),
+                StringComparison.Ordinal);
+            _sink.Entries.Clear();
+
+            Assert.EndsWith(
+                "; from the body's own place as the game keeps it, on a face with no record, the game says yes with 2 points",
+                NoneFor(faces.WithTheBodysOwn(new BodysOwnAnswer(null, hasFace: true, gameSaidYes: true, points: 2))),
+                StringComparison.Ordinal);
+            _sink.Entries.Clear();
+
+            Assert.EndsWith(
+                "; the body's own place as the game keeps it has no face",
+                NoneFor(faces.WithTheBodysOwn(new BodysOwnAnswer(null, hasFace: false, gameSaidYes: false, points: 0))),
+                StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void TheBodysOwnPlace_IsSaidAlsoWhereNoFaceHasARecord()
+        {
+            Assert.Equal(
+                "none, the game says no, between two faces; "
+                + "from the body's own place as the game keeps it, on island 0 with its middle 0.21 m below the body, the game says yes with 3 points",
+                NoneFor(NoBetweenTwoFaces.WithTheBodysOwn(new BodysOwnAnswer(new FaceNote(0, -0.21f), hasFace: true, gameSaidYes: true, points: 3))));
+        }
+
+        [Fact]
+        public void TheNumbersAreWrittenWithAPoint_WhateverTheComputersLanguage()
+        {
+            CultureInfo before = Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
+                Assert.Contains("its middle 6.80 m above the body", NoneFor(NoBetweenTwoFaces.WithFaces(new FaceNote(1, 6.8f), null)), StringComparison.Ordinal);
+            }
+            finally
+            {
+                Thread.CurrentThread.CurrentCulture = before;
+            }
+        }
+
         [Fact]
         public void TheGameIsAskedAgainOnlyWhereThereWasNoWay_ForTheSamePlacesAndTheSameWidth()
         {

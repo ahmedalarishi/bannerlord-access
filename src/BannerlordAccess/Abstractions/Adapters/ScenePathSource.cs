@@ -15,10 +15,17 @@ namespace BannerlordAccess.Abstractions.Adapters
     public sealed class ScenePathSource : IMissionPathSource, IPathPointSource
     {
         private readonly Func<Scene?> _scene;
+        private readonly Func<WorldPosition?> _bodysOwnPlace;
 
-        public ScenePathSource(Func<Scene?> scene)
+        /// <param name="scene">The scene to ask, read anew at every question.</param>
+        /// <param name="bodysOwnPlace">
+        /// Where the body that walks is, as the game itself keeps it. Read anew at every
+        /// question; null where there is no body. Only the log's line asks it.
+        /// </param>
+        public ScenePathSource(Func<Scene?> scene, Func<WorldPosition?> bodysOwnPlace)
         {
             _scene = scene;
+            _bodysOwnPlace = bodysOwnPlace;
         }
 
         public IReadOnlyList<(float X, float Y)>? GetPathCorners(
@@ -76,6 +83,12 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// <summary>
         /// The steps of <see cref="GetPathPoints"/> once more, each answer kept: asked only
         /// where that gave no path, for the log's line (round 129).
+        ///
+        /// Since round 145 with where the two faces lie, and with the same question from
+        /// the body's own place. Every call here is one the game makes itself, with a face
+        /// that the game named in this same call (read from the game's code, v1.5.7:
+        /// LadderQueueManager asks a face's record, MissionPathGenerationLogic a face's
+        /// middle, FleeBehavior the way from an agent's own world position).
         /// </summary>
         public PathAnswer AskAgain(
             float fromX, float fromY, float fromZ, float toX, float toY, float toZ, float bodyRadius)
@@ -92,14 +105,64 @@ namespace BannerlordAccess.Abstractions.Adapters
             UIntPtr endFace = end.GetNearestNavMesh();
             bool startOnMesh = startFace != UIntPtr.Zero;
             bool targetOnMesh = endFace != UIntPtr.Zero;
-            if (!startOnMesh || !targetOnMesh)
+            if (!targetOnMesh)
             {
+                // No face to look for a way to: the body's own place has nothing to add.
                 return new PathAnswer(true, startOnMesh, targetOnMesh, onOneFace: false, gameSaidYes: false, points: 0);
             }
 
+            PathAnswer answer;
+            if (!startOnMesh)
+            {
+                answer = new PathAnswer(true, startOnMesh, targetOnMesh, onOneFace: false, gameSaidYes: false, points: 0);
+            }
+            else
+            {
+                var path = new NavigationPath();
+                bool found = scene.GetPathBetweenAIFaces(startFace, endFace, start.AsVec2, end.AsVec2, bodyRadius, path, null);
+                answer = new PathAnswer(true, true, true, startFace == endFace, found, path.Size)
+                    .WithFaces(NoteOf(scene, startFace, fromZ), NoteOf(scene, endFace, toZ));
+            }
+
+            return answer.WithTheBodysOwn(FromTheBodysOwnPlace(scene, endFace, end, fromZ, bodyRadius));
+        }
+
+        /// <summary>
+        /// The way to the same face once more, from the place the game keeps for the body.
+        /// Null where there is no body to ask about.
+        /// </summary>
+        private BodysOwnAnswer? FromTheBodysOwnPlace(Scene scene, UIntPtr endFace, WorldPosition end, float bodyZ, float bodyRadius)
+        {
+            if (!(_bodysOwnPlace() is WorldPosition place) || !place.IsValid)
+            {
+                return null;
+            }
+
+            UIntPtr face = place.GetNearestNavMesh();
+            if (face == UIntPtr.Zero)
+            {
+                return new BodysOwnAnswer(null, hasFace: false, gameSaidYes: false, points: 0);
+            }
+
             var path = new NavigationPath();
-            bool found = scene.GetPathBetweenAIFaces(startFace, endFace, start.AsVec2, end.AsVec2, bodyRadius, path, null);
-            return new PathAnswer(true, true, true, startFace == endFace, found, path.Size);
+            bool found = scene.GetPathBetweenAIFaces(face, endFace, place.AsVec2, end.AsVec2, bodyRadius, path, null);
+            return new BodysOwnAnswer(NoteOf(scene, face, bodyZ), hasFace: true, found, path.Size);
+        }
+
+        /// <summary>Where a face lies, by the game's record of it. Null where the game has no record for the face.</summary>
+        /// <param name="face">A face the game named in this call. Never zero.</param>
+        /// <param name="height">The height its middle is measured from.</param>
+        private static FaceNote? NoteOf(Scene scene, UIntPtr face, float height)
+        {
+            PathFaceRecord record = scene.GetPathFaceRecordFromNavMeshFacePointer(face);
+            if (!record.IsValid())
+            {
+                return null;
+            }
+
+            Vec3 middle = Vec3.Zero;
+            scene.GetNavMeshCenterPosition(record.FaceIndex, ref middle);
+            return new FaceNote(record.FaceIslandIndex, middle.z - height);
         }
     }
 }

@@ -3,6 +3,7 @@ using BannerlordAccess.Abstractions;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
+using TaleWorlds.Engine;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
@@ -80,6 +81,22 @@ namespace BannerlordAccess.Hooks
             return (player?.MountAgent ?? player)?.Monster.BodyCapsuleRadius ?? 0f;
         }
 
+        /// <summary>
+        /// Where the body that walks is, as the game keeps it for its own questions for a
+        /// way (Agent.GetWorldPosition, v1.5.7). Only the log's line about a way that was
+        /// not found asks it.
+        /// </summary>
+        private static WorldPosition? WalkingBodysOwnPlace()
+        {
+            Agent? player = Agent.Main;
+            if (player == null || !player.IsActive())
+            {
+                return null;
+            }
+
+            return (player.MountAgent ?? player).GetWorldPosition();
+        }
+
         internal MissionNavigator EnsureNavigator(bool lateInitialization)
         {
             if (_navigator != null)
@@ -87,7 +104,7 @@ namespace BannerlordAccess.Hooks
                 return _navigator;
             }
 
-            var paths = new ScenePathSource(() => Mission?.Scene);
+            var paths = new ScenePathSource(() => Mission?.Scene, WalkingBodysOwnPlace);
             _navigator = new MissionNavigator(
                 _screenReader,
                 ReadPlayerState,

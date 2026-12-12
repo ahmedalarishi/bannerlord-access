@@ -68,6 +68,10 @@ namespace BannerlordAccess.Services
         /// Which of the game's answers left no way (round 129): the log of one session had
         /// "none" one meter from a fighter, and could not tell a place off the mesh from a
         /// search that failed.
+        ///
+        /// Since round 145 it also says where the two faces lie, and what the game answers
+        /// from the body's own place: <see cref="FaceNote"/> and <see cref="BodysOwnAnswer"/>
+        /// say what each is for.
         /// </summary>
         internal static string WhyNone(PathAnswer answer)
         {
@@ -76,17 +80,56 @@ namespace BannerlordAccess.Services
                 return "none, no scene to ask";
             }
 
+            string said;
             if (!answer.StartOnMesh || !answer.TargetOnMesh)
             {
-                return !answer.StartOnMesh && !answer.TargetOnMesh
+                said = !answer.StartOnMesh && !answer.TargetOnMesh
                     ? "none, no mesh at the start and none at the target"
                     : !answer.StartOnMesh ? "none, no mesh at the start" : "none, no mesh at the target";
             }
+            else
+            {
+                said = $"none, {Search(answer.GameSaidYes, answer.Points)}, {(answer.OnOneFace ? "on one face" : "between two faces")}";
+            }
 
-            string search = answer.GameSaidYes
-                ? string.Format(CultureInfo.InvariantCulture, "the game says yes with {0} points", answer.Points)
+            if (answer.FacesAsked)
+            {
+                said += "; the start's face " + (answer.StartFace is FaceNote start ? "is on " + Lies(start, ", its", "the body") : "has no record")
+                    + "; the target's face " + (answer.TargetFace is FaceNote target ? "is on " + Lies(target, ", its", "it") : "has no record");
+            }
+
+            if (answer.BodysOwn is BodysOwnAnswer own)
+            {
+                said += !own.HasFace
+                    ? "; the body's own place as the game keeps it has no face"
+                    : "; from the body's own place as the game keeps it, on "
+                        + (own.Face is FaceNote face ? Lies(face, " with its", "the body") : "a face with no record")
+                        + ", " + Search(own.GameSaidYes, own.Points);
+            }
+
+            return said;
+        }
+
+        private static string Search(bool gameSaidYes, int points)
+        {
+            return gameSaidYes
+                ? string.Format(CultureInfo.InvariantCulture, "the game says yes with {0} points", points)
                 : "the game says no";
-            return $"none, {search}, {(answer.OnOneFace ? "on one face" : "between two faces")}";
+        }
+
+        /// <summary>A face's part of the mesh and its height, in words: "island 1, its middle 6.80 m above the body".</summary>
+        private static string Lies(FaceNote face, string its, string above)
+        {
+            // By the number as it is written: a height that rounds to nothing is not "below".
+            double written = Math.Round(face.MiddleAbove, 2, MidpointRounding.AwayFromZero);
+            return string.Format(
+                CultureInfo.InvariantCulture,
+                "island {0}{1} middle {2:F2} m {3} {4}",
+                face.Island,
+                its,
+                Math.Abs(written),
+                written < 0 ? "below" : "above",
+                above);
         }
 
         private string Describe(NavPlayerState player, NavTarget target, IReadOnlyList<(float X, float Y)>? way, float radius)
