@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using BannerlordAccess.Audio;
@@ -117,6 +118,53 @@ namespace BannerlordAccess.Tests.Audio
                 Assert.True(second.EarDataWritten);
                 Assert.False(second.SettingsWritten);
                 Assert.Equal(right, File.ReadAllBytes(EarDataPath(second)));
+            }
+        }
+
+        /// <summary>
+        /// Round 145: this step took seconds of an opening with nothing written, so a write
+        /// was not what the time went into. Each of its parts is named as it ends, for the
+        /// log to say what each took: composing touches no file, the other two touch the
+        /// folder.
+        /// </summary>
+        [Fact]
+        public void Laying_out_names_each_of_its_parts_as_that_part_ends()
+        {
+            using (var folder = new ManyScriptsFolder("library-files"))
+            {
+                string earDataFolder = Path.Combine(folder.Path, EarDataFile.FolderName);
+                string earData = Path.Combine(earDataFolder, EarDataFile.FileName);
+                var parts = new List<string>();
+                var folderThere = new List<bool>();
+                var fileThere = new List<bool>();
+
+                LibraryFiles.LayOut(folder.Path, part =>
+                {
+                    parts.Add(part);
+                    folderThere.Add(Directory.Exists(earDataFolder));
+                    fileThere.Add(File.Exists(earData));
+                });
+
+                Assert.Equal(new[] { LibraryFiles.MakingTheFolders, LibraryFiles.Composing, LibraryFiles.OnTheFiles }, parts);
+                Assert.Equal(
+                    new[] { "making the folders", "composing what the two files hold", "comparing or writing the two files" },
+                    parts);
+
+                // As it ends, and not all three at the end: the folders are there after
+                // the first part, a file only after the last.
+                Assert.Equal(new[] { true, true, true }, folderThere);
+                Assert.Equal(new[] { false, false, true }, fileThere);
+            }
+        }
+
+        [Fact]
+        public void Laying_out_needs_nobody_to_name_its_parts_to()
+        {
+            using (var folder = new ManyScriptsFolder("library-files"))
+            {
+                LaidOutFiles files = LibraryFiles.LayOut(folder.Path, partDone: null);
+
+                Assert.True(files.SettingsWritten && files.EarDataWritten);
             }
         }
 

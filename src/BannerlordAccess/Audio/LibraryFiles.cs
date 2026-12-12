@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Text;
 
@@ -10,29 +11,41 @@ namespace BannerlordAccess.Audio
     /// <c>Adapters/OpenAlDevice</c> names the settings to the library afterwards.
     ///
     /// Both files are the same at every start, so one that is already there as it should
-    /// be is left alone (round 144). Until then both were written anew at every opening.
-    /// In two sessions the log's own line named this step with 2.6 and 10.8 seconds of an
-    /// opening, where another session took 25 ms for it; measured on the development
-    /// machine, making the ear data takes 1 to 5 ms and writing its 80 thousand bytes
-    /// under 1 ms. So the time went into the writes, not into making the content.
+    /// be is left alone (round 144): nothing is written that need not be.
+    ///
+    /// That did not make a slow opening fast, as round 144 took it to. In the log of the
+    /// session after it this step took 6.9 seconds of an opening with both files left
+    /// alone, where it had taken 10.8 and 2.6 seconds with both written, and 25 ms in yet
+    /// another session. So a write is not what the time went into, and what it did go into
+    /// is not known (round 145). The step therefore names each of its parts as it ends,
+    /// and the log says what each took: composing touches no file, so there a slow part
+    /// is the processor's, and the other two touch the folder.
     /// </summary>
     internal static class LibraryFiles
     {
+        public const string MakingTheFolders = "making the folders";
+        public const string Composing = "composing what the two files hold";
+        public const string OnTheFiles = "comparing or writing the two files";
+
         /// <summary>Lays both files out in a folder the mod may write into; the folder is made where it is missing.</summary>
-        public static LaidOutFiles LayOut(string folder)
+        /// <param name="partDone">Told the name of each part as that part ends, in their order. May be left out.</param>
+        public static LaidOutFiles LayOut(string folder, Action<string>? partDone = null)
         {
             Directory.CreateDirectory(folder);
             string earDataFolder = Path.Combine(folder, EarDataFile.FolderName);
             Directory.CreateDirectory(earDataFolder);
-            bool earDataWritten = WriteUnlessThere(
-                Path.Combine(earDataFolder, EarDataFile.FileName),
-                EarDataFile.Compose(new HeadModel()));
+            partDone?.Invoke(MakingTheFolders);
 
-            // No byte-order mark: the library would read it as part of the first line.
+            // No byte-order mark in the settings: the library would read it as part of
+            // the first line.
+            byte[] earData = EarDataFile.Compose(new HeadModel());
+            byte[] settingsContent = new UTF8Encoding(false).GetBytes(LibrarySettings.Compose(earDataFolder));
+            partDone?.Invoke(Composing);
+
+            bool earDataWritten = WriteUnlessThere(Path.Combine(earDataFolder, EarDataFile.FileName), earData);
             string settings = Path.Combine(folder, LibrarySettings.FileName);
-            bool settingsWritten = WriteUnlessThere(
-                settings,
-                new UTF8Encoding(false).GetBytes(LibrarySettings.Compose(earDataFolder)));
+            bool settingsWritten = WriteUnlessThere(settings, settingsContent);
+            partDone?.Invoke(OnTheFiles);
             return new LaidOutFiles(settings, earDataFolder, settingsWritten, earDataWritten);
         }
 

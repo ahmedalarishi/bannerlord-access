@@ -641,12 +641,18 @@ namespace BannerlordAccess.Abstractions.Adapters
             _libraryPrepared = true;
             try
             {
+                // What each part took goes into the log's line: this step has taken
+                // seconds of an opening, with nothing written in it (round 145).
+                var watch = Stopwatch.StartNew();
+                var parts = new StepTimes();
+
                 // The settings and the mod's own ear data. A file that is already there as
-                // it should be is left alone: the game's folder may lie on a slow drive.
-                LaidOutFiles files = LibraryFiles.LayOut(_stateDirectory);
+                // it should be is left alone.
+                LaidOutFiles files = LibraryFiles.LayOut(_stateDirectory, part => parts.Done(part, watch.ElapsedMilliseconds));
                 string settings = files.SettingsPath;
                 string libraryLog = Path.Combine(_stateDirectory, LibrarySettings.LogFileName);
                 File.Delete(libraryLog);
+                parts.Done("deleting the library's old log", watch.ElapsedMilliseconds);
 
                 // Level 3 makes the library say which settings files it reads and which
                 // rendering it ends up with: the mod reads that back. It writes a few
@@ -654,6 +660,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 int refused = CRuntime._wputenv_s("ALSOFT_CONF", settings)
                     | CRuntime._wputenv_s("ALSOFT_LOGFILE", libraryLog)
                     | CRuntime._wputenv_s("ALSOFT_LOGLEVEL", "3");
+                parts.Done("naming the settings to the library", watch.ElapsedMilliseconds);
                 if (refused != 0)
                 {
                     _log.Warn("The C runtime refused the sound library's settings; a settings file elsewhere on this machine may change the sound.");
@@ -661,7 +668,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 }
 
                 _libraryLogPath = libraryLog;
-                _log.Info($"Sound library prepared: settings in {settings}, its own log in {libraryLog}. {files.WhatWasWritten}");
+                _log.Info($"Sound library prepared: settings in {settings}, its own log in {libraryLog}. {files.WhatWasWritten} That took: {parts.Describe()}.");
             }
             catch (Exception exception) when (exception is IOException
                 || exception is UnauthorizedAccessException
