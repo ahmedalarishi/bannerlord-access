@@ -269,7 +269,7 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void Another_pace_holds_from_each_things_next_beat()
+        public void Another_pace_holds_from_the_next_look_and_each_thing_starts_afresh_by_it()
         {
             _pace = PulsePace.Calm;
             Put("townsman", 2, SweepKind.Neutral);
@@ -278,12 +278,15 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Single(Times);
 
             pulses.Pace = PulsePace.ByDistance;
-            Run(pulses, PulsePace.CalmSeconds + 1.5);
+            Run(pulses, 1.5);
 
-            // The beat that was due two seconds after the first is kept. From it on he
-            // sounds every 0.16 seconds, for the two seconds that are left.
-            AssertGap(PulsePace.CalmSeconds, Times[1] - Times[0]);
-            Assert.InRange(Times.Count, 2 + 11, 2 + 13);
+            // Not on the calm beat, which was due two seconds after his first sound. The
+            // next look gives him a fresh start within his new period, and from then on
+            // he sounds every 0.16 seconds.
+            double changed = 0.5;
+            Assert.InRange(Times[1], changed, changed + Pulses.LookEvery.TotalSeconds + 0.16 + 2 * FrameSeconds);
+            AssertGap(0.16, Times[2] - Times[1]);
+            Assert.InRange(Times.Count, 2 + 6, 2 + 9);
         }
 
         // ---- what is played ------------------------------------------------------------------------

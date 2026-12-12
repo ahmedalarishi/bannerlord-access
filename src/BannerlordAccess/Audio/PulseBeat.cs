@@ -54,6 +54,10 @@ namespace BannerlordAccess.Audio
     ///    A new one takes the middle of the widest gap between the beats of the others
     ///    instead: two sound half a bar apart, four a quarter. The first one in a bar
     ///    starts at once, in the next frame. The place of one that has left is free.
+    ///  - A thing whose pace is of the other sort now starts afresh, like a new one:
+    ///    someone who turns into an enemy by its share of the pace of the distance,
+    ///    and not on a calm beat that may be two seconds away; someone who is an enemy
+    ///    no longer at a place in the bar, and not wherever its last beat left it.
     ///  - Two sounds of one kind are never closer than <see cref="Apart"/>: two like
     ///    sounds at once merge into one in the middle. The one that was due first goes
     ///    first and the other waits its turn, so one kind makes 25 sounds a second at
@@ -156,8 +160,12 @@ namespace BannerlordAccess.Audio
                     continue;
                 }
 
-                if (!_things.TryGetValue(thing.Id, out Entry? known) || (known.IsOut && now - known.OutSince >= KeptWhileGone))
+                if (!_things.TryGetValue(thing.Id, out Entry? known)
+                    || (known.IsOut && now - known.OutSince >= KeptWhileGone)
+                    || known.KeepsOnePace != thing.KeepsOnePace)
                 {
+                    // Not known, gone for too long, or of the other sort of pace now: a
+                    // fresh start. What is kept of it is out below, and replaced after that.
                     _new.Add(index);
                     continue;
                 }
@@ -173,7 +181,6 @@ namespace BannerlordAccess.Audio
                 }
 
                 known.Kind = thing.Kind;
-                known.KeepsOnePace = thing.KeepsOnePace;
                 known.Look = _look;
             }
 

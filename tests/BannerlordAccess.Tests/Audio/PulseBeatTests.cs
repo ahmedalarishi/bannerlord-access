@@ -327,6 +327,49 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(new[] { "b" }, Due(halfway + 0.001));
         }
 
+        [Fact]
+        public void Someone_of_one_pace_who_turns_into_an_enemy_starts_afresh_by_the_distance_and_does_not_wait_for_the_bar()
+        {
+            // In an arena the fighters are neutral until the player joins a round. Left on
+            // the calm beat, the first sound of an enemy two meters off could be two seconds away.
+            See(0, Calm("fighter"));
+            _beat.Sounded("fighter", At(0.001), Bar); // the next calm beat is two seconds in
+
+            _shares["fighter"] = 0.5;
+            See(0.25, Thing("fighter", SweepKind.Hostile, 0.2)); // an enemy now, and near
+
+            Assert.Empty(Due(0.349));
+            Assert.Equal(new[] { "fighter" }, Due(0.351)); // half of its fifth of a second after the look
+        }
+
+        [Fact]
+        public void An_enemy_who_is_none_any_more_takes_a_place_in_the_bar_like_a_newcomer()
+        {
+            // After a round the fighters are neutral again. Left on the beat each had, two
+            // of them could sound together at every bar, for as long as both are there.
+            _shares["fighter"] = 0.5;
+            See(0, Calm("a"), Thing("fighter", SweepKind.Hostile, 0.2));
+            _beat.Sounded("a", At(0.001), Bar); // a: two seconds in again
+            _beat.Sounded("fighter", At(0.101), 0.2); // the fighter: 0.3 seconds in, by the distance
+
+            See(0.25, Calm("a"), Calm("fighter")); // no enemy any more: half a bar from a
+
+            Assert.Empty(Due(0.999)); // and not 0.3 seconds in, on the beat of the distance
+            Assert.Equal(new[] { "fighter" }, Due(1.001));
+        }
+
+        [Fact]
+        public void One_of_one_pace_who_is_of_another_kind_now_and_still_of_that_pace_keeps_their_place()
+        {
+            See(0, Calm("a"), Calm("b")); // a at 0, b at 1.0
+            _beat.Sounded("a", At(0.001), Bar);
+
+            See(0.25, Calm("a"), Calm("b", SweepKind.Friendly)); // a townsman who joined the player
+
+            Assert.Empty(Due(0.999));
+            Assert.Equal(new[] { "b" }, Due(1.001));
+        }
+
         // ---- one kind, forty milliseconds ----------------------------------------------------------
 
         [Fact]
