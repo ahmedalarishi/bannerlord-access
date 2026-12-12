@@ -480,14 +480,9 @@ namespace BannerlordAccess.Tests.Audio
             _director.Take(SoundRank.Asked, TimeSpan.FromSeconds(1));
             Run(pulses, 0.9);
             int before = _device.Played.Count;
-            int looks = _looks;
 
             // The first frame with the stage free looks around again.
-            for (int frame = 0; _looks == looks; frame++)
-            {
-                Assert.True(frame < 30, "pulses did not come back");
-                Frame(pulses);
-            }
+            RunToTheNextLook(pulses);
 
             double back = (_clock.UtcNow - _began).TotalSeconds;
             Assert.InRange(back, 2.0, 2.0 + FrameSeconds);
@@ -509,12 +504,7 @@ namespace BannerlordAccess.Tests.Audio
             _director.Take(SoundRank.Warning, TimeSpan.FromMilliseconds(100));
             Assert.True(TimeSpan.FromMilliseconds(100) < Pulses.StoodStillAfter);
             int before = _device.Played.Count;
-            int looks = _looks;
-            for (int frame = 0; _looks == looks; frame++)
-            {
-                Assert.True(frame < 30, "pulses did not come back");
-                Frame(pulses);
-            }
+            RunToTheNextLook(pulses);
 
             double back = (_clock.UtcNow - _began).TotalSeconds;
             Assert.InRange(back, 1.1, 1.1 + FrameSeconds);
