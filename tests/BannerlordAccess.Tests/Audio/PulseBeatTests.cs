@@ -313,6 +313,20 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(new[] { "b" }, Due(1.001));
         }
 
+        [Fact]
+        public void A_place_in_the_bar_that_is_this_very_moment_is_taken_in_the_next_frame_and_not_a_bar_later()
+        {
+            See(0, Calm("a"));
+            _beat.Sounded("a", At(0.001), Bar); // its beat was due one tick in: the next one two seconds and a tick in
+
+            // Half a bar before that beat, to the tick: the middle of the bar's one gap is now.
+            const double halfway = 1.0000001;
+            See(halfway, Calm("a"), Calm("b"));
+
+            Assert.Empty(Due(halfway));
+            Assert.Equal(new[] { "b" }, Due(halfway + 0.001));
+        }
+
         // ---- one kind, forty milliseconds ----------------------------------------------------------
 
         [Fact]

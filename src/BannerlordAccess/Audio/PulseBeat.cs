@@ -345,7 +345,8 @@ namespace BannerlordAccess.Audio
         /// How long a new thing that keeps one pace waits for its first beat: until the
         /// middle of the widest gap between the beats of the others of that pace that
         /// sound now, counted around the bar. Of gaps that are as wide, the one that
-        /// comes first from now. With no other there, one tick: the next frame.
+        /// comes first from now. With no other there, or where that middle is this very
+        /// moment, one tick: the next frame.
         /// </summary>
         private long WaitForAPlaceInTheBar(DateTime now, long bar)
         {
@@ -379,8 +380,7 @@ namespace BannerlordAccess.Audio
                 }
             }
 
-            long wait = (from + widest / 2) % bar;
-            return wait > 0 ? wait : bar;
+            return Math.Max(1, (from + widest / 2) % bar);
         }
 
         private void MoveOn(Entry entry, DateTime now, double periodSeconds)
