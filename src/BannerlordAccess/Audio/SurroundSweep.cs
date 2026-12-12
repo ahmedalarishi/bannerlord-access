@@ -21,6 +21,8 @@ namespace BannerlordAccess.Audio
     /// (<see cref="SoundDirector"/>) and the path beacon rests, unless both are to be
     /// heard (<see cref="LeavesGuidanceOn"/>, which the mod starts with since round 122).
     /// Pulses rest either way: they play the same sounds, and a sweep's order says something.
+    /// For the same reason the first sound waits until the last pulse is over, and a
+    /// quiet longer (<see cref="QuietBefore"/>, round 145).
     /// A warning would take the stage from it; then it is dropped, and its line is not owed.
     ///
     /// The order is planned once, as the sweep begins. Nothing else of the game is kept:
@@ -39,6 +41,15 @@ namespace BannerlordAccess.Audio
 
         /// <summary>From the last sound ahead to the first sound behind: long enough to be heard as a pause.</summary>
         public static readonly TimeSpan BehindPause = TimeSpan.FromMilliseconds(600);
+
+        /// <summary>
+        /// From the end of the last sound that the sweep silences to the sweep's first
+        /// sound (round 145). Pulses play the sweep's own sounds, and a pulse that has
+        /// begun is heard out: a first sound on top of it is one more pulse to the ear.
+        /// Longer than a step, to be heard as a quiet; shorter than the pause that says
+        /// "now what is behind you". With no pulse just heard, the sweep begins at once.
+        /// </summary>
+        public static readonly TimeSpan QuietBefore = TimeSpan.FromMilliseconds(300);
 
         /// <summary>From the last sound to the spoken line: the sound is heard out first.</summary>
         public static readonly TimeSpan LineAfter = TimeSpan.FromMilliseconds(350);
@@ -234,9 +245,11 @@ namespace BannerlordAccess.Audio
             }
 
             // The stage is taken either way. Where guidance is to go on, the hold says so,
-            // and silences only what is below guidance (the director's rule 6).
+            // and silences only what is below guidance (the director's rule 6). It is
+            // taken now, also where the first sound waits: nothing new begins in the quiet.
             _leavesOn = LeavesGuidanceOn ? SoundRank.Guidance : (SoundRank?)null;
-            if (!_director.Take(SoundRank.Asked, HoldFor(plan.Count), _leavesOn))
+            DateTime first = FirstSoundAt(now);
+            if (!_director.Take(SoundRank.Asked, (first - now) + HoldFor(plan.Count), _leavesOn))
             {
                 // Something more urgent has the stage. The key is still answered, in words.
                 _log.Debug($"Sweep of {NameOf(scene)} without sounds: something more urgent has the stage.");
@@ -253,13 +266,32 @@ namespace BannerlordAccess.Audio
             _played = 0;
             _playing = _sounds;
             _lastSound = now;
-            _nextDue = now;
+            _nextDue = first;
             _phase = Phase.Playing;
 
             // One line for a sweep, never one for each sound.
             _log.Debug($"Sweep of {NameOf(scene)}: {plan.Count} of {plan.Total} targets, {plan.Behind.Count} of them behind."
                 + (scene.Category == null ? $" {plan.Counts}." : string.Empty));
             TickPlaying();
+        }
+
+        /// <summary>
+        /// When a sweep that begins now has its first sound: now, or a quiet after the
+        /// last sound of what it silences (<see cref="QuietBefore"/>). The director
+        /// knows when that one is over (its rule 8).
+        /// </summary>
+        private DateTime FirstSoundAt(DateTime now)
+        {
+            if (!(_director.LastVoiceEndBelow(SoundRank.Asked, _leavesOn) is DateTime over))
+            {
+                return now;
+            }
+
+            // No sound of the mod's is as long as the time a late sound is given up
+            // after. An end further ahead than that is none: the computer's clock was
+            // set back, and waiting for it would leave the key unanswered for as long.
+            DateTime first = over + QuietBefore;
+            return first > now && over - now <= GiveUpAfter ? first : now;
         }
 
         /// <summary>What a sweep is of, for the log.</summary>

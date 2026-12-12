@@ -310,5 +310,69 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Equal(0, _director.VoicesSounding);
         }
+
+        // ---- rule 8: when the last voice below a rank ends --------------------------------------------
+
+        [Fact]
+        public void BeforeAnyVoice_NothingBelowARankHasSounded()
+        {
+            Assert.Null(_director.LastVoiceEndBelow(SoundRank.Asked));
+            Assert.Null(_director.LastVoiceEndBelow(SoundRank.Warning));
+        }
+
+        [Fact]
+        public void TheLastVoiceBelowARank_EndsWhenTheLongestOfThemIsOver()
+        {
+            DateTime start = _clock.UtcNow;
+            Assert.True(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.16)));
+            _clock.Advance(Seconds(0.05));
+            Assert.True(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.13))); // over at 0.18
+            _clock.Advance(Seconds(0.01));
+            Assert.True(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.06))); // over at 0.12: it moves nothing back
+
+            Assert.Equal(start + Seconds(0.18), _director.LastVoiceEndBelow(SoundRank.Asked));
+        }
+
+        [Fact]
+        public void WhenTheLastVoiceEnded_IsKeptAfterItIsOver()
+        {
+            // The asker wants to know for how long it has been quiet, also when it is quiet already.
+            DateTime start = _clock.UtcNow;
+            _director.TakeVoice(SoundRank.Surroundings, Seconds(0.16));
+
+            _clock.Advance(Seconds(5));
+
+            Assert.Equal(0, _director.VoicesSounding);
+            Assert.Equal(start + Seconds(0.16), _director.LastVoiceEndBelow(SoundRank.Asked));
+        }
+
+        [Fact]
+        public void OnlyTheRanksBelowCount_AndNotTheOneAHoldLeavesOn()
+        {
+            DateTime start = _clock.UtcNow;
+            _director.TakeVoice(SoundRank.Surroundings, Seconds(0.1));
+            _director.TakeVoice(SoundRank.Guidance, Seconds(1));
+            _director.TakeVoice(SoundRank.Asked, Seconds(2));
+            _director.TakeVoice(SoundRank.Warning, Seconds(3));
+
+            Assert.Null(_director.LastVoiceEndBelow(SoundRank.Surroundings));
+            Assert.Equal(start + Seconds(0.1), _director.LastVoiceEndBelow(SoundRank.Guidance));
+            Assert.Equal(start + Seconds(1), _director.LastVoiceEndBelow(SoundRank.Asked));
+            Assert.Equal(start + Seconds(2), _director.LastVoiceEndBelow(SoundRank.Warning));
+
+            // What a hold leaves on goes on sounding under it: nobody waits for that to end.
+            Assert.Equal(start + Seconds(0.1), _director.LastVoiceEndBelow(SoundRank.Asked, leftOn: SoundRank.Guidance));
+            Assert.Null(_director.LastVoiceEndBelow(SoundRank.Guidance, leftOn: SoundRank.Surroundings));
+        }
+
+        [Fact]
+        public void AVoiceThatWasRefused_EndsNothing()
+        {
+            _director.Take(SoundRank.Asked, Seconds(1));
+
+            Assert.False(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.2)));
+
+            Assert.Null(_director.LastVoiceEndBelow(SoundRank.Asked));
+        }
     }
 }

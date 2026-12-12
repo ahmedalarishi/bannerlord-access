@@ -699,6 +699,127 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(_director.MaySound(SoundRank.Surroundings)); // back when the line is said
         }
 
+        // ---- after pulses (round 145) --------------------------------------------------------------
+
+        /// <summary>A pulse begins now: a voice of the lowest rank, for as long as its sound lasts.</summary>
+        private void APulseBegins(double seconds)
+        {
+            Assert.True(_director.TakeVoice(SoundRank.Surroundings, TimeSpan.FromSeconds(seconds)));
+        }
+
+        [Fact]
+        public void AfterAPulse_TheFirstSoundWaitsUntilItIsOver_AndAQuietLonger()
+        {
+            // Pulses play the sweep's own sounds, so a first sound on top of the last pulse
+            // is one more pulse to the ear. In sound file 5 of round 144 the sweep's first
+            // sound, the neutral person's, seemed to be missing.
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            APulseBegins(0.16);
+            Press(sweep);
+
+            double first = 0.16 + Seconds(SurroundSweep.QuietBefore);
+            Run(sweep, first - 2 * FrameSeconds);
+            Assert.Empty(_device.Played);
+            Assert.True(sweep.IsRunning);
+
+            Run(sweep, 4 * FrameSeconds);
+            Assert.Equal(new[] { -80 }, Heard);
+            Assert.InRange(Times[0], first - 1e-6, first + FrameSeconds + 1e-6);
+            Assert.True(SurroundSweep.QuietBefore > SurroundSweep.Step, "the quiet has to be longer than a step, to be heard as one");
+            Assert.True(SurroundSweep.QuietBefore < SurroundSweep.BehindPause, "and shorter than the pause that says what is behind");
+        }
+
+        [Fact]
+        public void AfterThatQuiet_TheSweepGoesOnAsEver_AndTheStageIsItsOwnFromTheKeyToTheLine()
+        {
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            APulseBegins(0.16);
+            Press(sweep);
+
+            while (_speech.Announced.Count == 0)
+            {
+                Frame(sweep);
+                if (_speech.Announced.Count == 0)
+                {
+                    // Also through the quiet before the first sound: a pulse in it would undo it.
+                    Assert.False(
+                        _director.MaySound(SoundRank.Surroundings),
+                        $"the stage was free {(_clock.UtcNow - _startedAt).TotalSeconds:F2} seconds in");
+                }
+
+                Assert.True(_clock.UtcNow - _startedAt < TimeSpan.FromSeconds(10), "the sweep never ended");
+            }
+
+            Assert.Equal(new[] { -80, 0, 75 }, Heard);
+            List<double> times = Times;
+            Assert.True(times[0] >= 0.16 + Seconds(SurroundSweep.QuietBefore) - 1e-6, $"the first sound came {times[0]:F3} seconds in");
+            AssertGap(SurroundSweep.Step, times[1] - times[0]);
+            AssertGap(SurroundSweep.Step, times[2] - times[1]);
+            AssertGap(SurroundSweep.LineAfter, (_clock.UtcNow - _startedAt).TotalSeconds - times[2]);
+        }
+
+        [Fact]
+        public void APulseThatEndedAMomentAgo_StillHasItsQuiet_CountedFromItsEnd()
+        {
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            APulseBegins(0.1);
+            _clock.Advance(TimeSpan.FromSeconds(0.2)); // it has been over for a tenth of a second
+            Press(sweep);
+
+            Run(sweep, 1);
+
+            double first = Seconds(SurroundSweep.QuietBefore) - 0.1;
+            Assert.InRange(Times[0], first - 1e-6, first + FrameSeconds + 1e-6);
+        }
+
+        [Fact]
+        public void APulseThatEndedLongerAgoThanTheQuiet_HoldsNothingBack()
+        {
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            APulseBegins(0.16);
+            _clock.Advance(TimeSpan.FromSeconds(0.16) + SurroundSweep.QuietBefore);
+            Press(sweep);
+
+            Frame(sweep);
+
+            Assert.Equal(new[] { -80 }, Heard);
+        }
+
+        [Fact]
+        public void WhatTheSweepLeavesOn_IsNotWaitedFor()
+        {
+            // Guidance that goes on under the sweep is not silenced by it, so there is no end to wait for.
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            sweep.LeavesGuidanceOn = true;
+            Assert.True(_director.TakeVoice(SoundRank.Guidance, TimeSpan.FromSeconds(2)));
+            Press(sweep);
+
+            Frame(sweep);
+
+            Assert.Equal(new[] { -80 }, Heard);
+        }
+
+        [Fact]
+        public void AnEndThatLiesFarAheadOfTheClock_HoldsNothingBack()
+        {
+            // The computer's clock was set back an hour since the last pulse. Waited for by
+            // the plain rule, the sweep would say nothing for an hour.
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            APulseBegins(0.16);
+            _clock.Advance(TimeSpan.FromHours(-1));
+            Press(sweep);
+
+            Frame(sweep);
+
+            Assert.Equal(new[] { -80 }, Heard);
+        }
+
         [Fact]
         public void WithGuidanceLeftOn_ASweepThatIsStopped_GivesTheStageBack()
         {

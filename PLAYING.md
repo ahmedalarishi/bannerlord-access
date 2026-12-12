@@ -1589,6 +1589,9 @@ you switch them on. Wear headphones.
   it. How high and how loud it is still says how near.
 - **Pulses rest** while a sweep plays, in a conversation, while a menu or a dialog is
   open, while the game is paused and while you are down. They come back by themselves.
+- **A sweep begins after a short quiet** when pulses were sounding: about a third of a
+  second after the last pulse. Its first sound is then the sweep's, and not one more
+  pulse.
 - **The path beacon goes on beside them.** Its tick is another sound than the three
   for people.
 - Speech does not change: every spoken line is there with pulses on, as before.

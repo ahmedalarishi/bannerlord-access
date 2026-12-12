@@ -46,6 +46,10 @@ namespace BannerlordAccess.Audio
     ///     sound, counting its own rank and the higher ones, and lets that sound pass.
     ///     A voice ends by itself, as a hold does. The voices of a lower rank never
     ///     refuse a higher one. A system that plays one sound at a time asks for none.
+    ///  8. A hold silences what is to come, never a sound that has begun: that one is
+    ///     heard out. So a system that takes the stage may ask when the last voice of
+    ///     what its hold silences ends, or ended (round 145). What it does with the
+    ///     answer is its own: a sweep waits a quiet longer, since pulses play its sounds.
     ///
     /// It knows no system by name and plays nothing: each system asks it before it
     /// sounds. Two systems of one rank are not told apart yet (there is one of each);
@@ -69,6 +73,9 @@ namespace BannerlordAccess.Audio
 
         // The voices that sound: when each one's sound is over, and the rank that took it.
         private readonly List<KeyValuePair<DateTime, SoundRank>> _voices = new List<KeyValuePair<DateTime, SoundRank>>();
+
+        // When the last voice of each rank is over: kept after the voice is gone (rule 8).
+        private readonly DateTime?[] _lastVoiceEnd = new DateTime?[Enum.GetValues(typeof(SoundRank)).Length];
 
         public SoundDirector(IClock clock)
         {
@@ -158,10 +165,46 @@ namespace BannerlordAccess.Audio
 
             if (soundsFor > TimeSpan.Zero)
             {
-                _voices.Add(new KeyValuePair<DateTime, SoundRank>(now + soundsFor, rank));
+                DateTime over = now + soundsFor;
+                _voices.Add(new KeyValuePair<DateTime, SoundRank>(over, rank));
+
+                // The latest end counts: a short sound that begins later ends nothing later.
+                DateTime? known = _lastVoiceEnd[(int)rank];
+                if (known == null || over > known.Value)
+                {
+                    _lastVoiceEnd[(int)rank] = over;
+                }
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// When the last voice of what a hold of this rank silences is over, or was
+        /// (rule 8): the latest of the ranks below it, without the one the hold leaves
+        /// on. Null when none of them has sounded yet. It is a time on the mod's clock,
+        /// and is kept after the voice is gone: the asker may want a quiet of its own
+        /// length after it.
+        /// </summary>
+        /// <param name="leftOn">The one lower rank that goes on sounding under the hold. Left out: none does.</param>
+        public DateTime? LastVoiceEndBelow(SoundRank rank, SoundRank? leftOn = null)
+        {
+            DateTime? last = null;
+            for (int lower = 0; lower < (int)rank; lower++)
+            {
+                if (leftOn.HasValue && lower == (int)leftOn.Value)
+                {
+                    continue; // it is not silenced, so it has no end to wait for
+                }
+
+                DateTime? over = _lastVoiceEnd[lower];
+                if (over != null && (last == null || over.Value > last.Value))
+                {
+                    last = over;
+                }
+            }
+
+            return last;
         }
 
         private void DropEndedVoices(DateTime now)

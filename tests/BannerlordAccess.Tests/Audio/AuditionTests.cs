@@ -1246,6 +1246,12 @@ namespace BannerlordAccess.Tests.Audio
 
         private static double PaceAt(double meters) => Placement.PeriodAt((float)meters, Coding);
 
+        /// <summary>When the last of these sounds is over, in seconds into the stretch: the one that ends last, not the one that began last.</summary>
+        private static double EndOfTheLast(IEnumerable<PlayedSound> sounds)
+        {
+            return sounds.Max(sound => sound.Seconds + (double)sound.Samples.Length / CueSynth.SampleRate);
+        }
+
         /// <summary>How much sound a stretch holds for its length, both ears together.</summary>
         private static double MeanPower(float[] stereo, (int From, int To) frames)
         {
@@ -1505,8 +1511,13 @@ namespace BannerlordAccess.Tests.Audio
 
             // From the key to the line: the sweep, whole and in its own order, and not one pulse.
             Assert.Equal(Auditions.PulsesAroundASweep.Select(one => one.Kind.DefaultCue), during.Select(sound => sound.Cue));
-            Assert.InRange(during[0].Seconds - pressed, -1e-9, Frame + 1e-9);
             Assert.Equal("1 hostile, 1 friendly, 1 neutral, 2 things. 1 of them behind you.", result.Lines.Single().Value);
+
+            // Its first sound waits until the last pulse is over, and a quiet longer (round
+            // 145). At the key it lay on top of that pulse, and was one more pulse to the ear.
+            double quiet = during[0].Seconds - EndOfTheLast(before);
+            Assert.InRange(quiet, SurroundSweep.QuietBefore.TotalSeconds - 1e-9, SurroundSweep.QuietBefore.TotalSeconds + Frame + 1e-9);
+            Assert.True(EndOfTheLast(before) > pressed, "a pulse was still sounding at the key: the scene shows what the quiet is for");
 
             // The line is said, the stage is free, and they are back: nobody in that very
             // frame, everyone within their own pace, and again no thing.
@@ -1532,15 +1543,21 @@ namespace BannerlordAccess.Tests.Audio
             int At(double seconds) => from + (int)Math.Round(seconds * SoundScene.Rate);
             double line = result.Lines.Single().Key;
 
-            // A fifth of a second after the key the last pulse has died away. From there to
-            // the line each sound stands by itself, and they are the sweep's.
-            double quietFrom = Auditions.PulsesSweepPressAt + 0.2;
-            int sweeps = result.Sounds.Count(sound => sound.Seconds > quietFrom && sound.Seconds < line - 1e-9);
-            Assert.Equal(Auditions.PulsesAroundASweep.Count - 1, sweeps);
-            Assert.Equal(sweeps, Onsets(samples, (At(quietFrom), At(line))).Count);
+            // When the last pulse has died away, a quiet follows. From there to the line
+            // each sound stands by itself, and they are the sweep's, the first one too
+            // (round 145: until then it lay on top of the last pulse).
+            double lastPulseOver = EndOfTheLast(result.Sounds.Where(sound => sound.Seconds < Auditions.PulsesSweepPressAt - 1e-9));
+            double quietFrom = lastPulseOver + 0.02; // what the ear data still rings out
+            List<PlayedSound> sweeps = result.Sounds.Where(sound => sound.Seconds > quietFrom && sound.Seconds < line - 1e-9).ToList();
+            Assert.Equal(Auditions.PulsesAroundASweep.Count, sweeps.Count);
+            Assert.Equal(sweeps.Count, Onsets(samples, (At(quietFrom), At(line))).Count);
+
+            // The quiet before the sweep's first sound is one: next to nothing against the sweep itself.
+            double during = MeanPower(samples, (At(sweeps[0].Seconds), At(line)));
+            double quiet = MeanPower(samples, (At(quietFrom), At(sweeps[0].Seconds - 0.01)));
+            Assert.True(quiet < 0.001 * during, $"the quiet {quiet:E2}, the sweep {during:E2}");
 
             // Before the key and after the line there is far more sound in the same time.
-            double during = MeanPower(samples, (At(quietFrom), At(line)));
             Assert.True(MeanPower(samples, (from, At(Auditions.PulsesSweepPressAt))) > 2 * during);
             Assert.True(MeanPower(samples, (At(line + 0.5), At(line + Auditions.PulsesAfterSweep))) > 2 * during);
         }
