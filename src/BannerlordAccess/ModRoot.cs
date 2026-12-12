@@ -44,6 +44,7 @@ namespace BannerlordAccess
         private readonly IGameScreens _screens;
         private readonly IKeyPressTiming _keyPressTiming;
         private readonly IGameActions _game;
+        private readonly IGameLocation _location;
         private readonly SpeechController _speechController;
         private readonly ScreenReaderService _screenReader;
         private readonly NavigationHotkeys _hotkeys;
@@ -57,6 +58,13 @@ namespace BannerlordAccess
         private readonly ModOptionsScreen _modOptions;
         private readonly ModOptionsHotkeys _modOptionsHotkeys;
         private readonly bool _soundCheckAtStart;
+
+        /// <summary>
+        /// The settings file asks for the sound output at the main menu (round 145). Read
+        /// once at load. Off unless a hand edit says otherwise: ModSettings says why.
+        /// </summary>
+        private readonly bool _soundOutputAtMainMenu;
+        private bool _soundOutputAtMainMenuSaid;
         private bool _quizAtStart;
         private bool _optionsAtStart;
         private DateTime _optionsCheckCloseAt;
@@ -108,6 +116,7 @@ namespace BannerlordAccess
             _screens = screens ?? throw new ArgumentNullException(nameof(screens));
             _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
             _game = game ?? throw new ArgumentNullException(nameof(game));
+            _location = location ?? throw new ArgumentNullException(nameof(location));
             Input = input ?? throw new ArgumentNullException(nameof(input));
 
             // The settings file first: it decides the behaviors a player can switch.
@@ -127,6 +136,7 @@ namespace BannerlordAccess
             }
 
             SettingsAtStart = settings;
+            _soundOutputAtMainMenu = settings.SoundOutputAtMainMenu;
             var store = new SettingsStore(ModOptions.All, loadSettings, saveSettings, _log);
             Settings = store;
             _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
@@ -407,6 +417,7 @@ namespace BannerlordAccess
                 _mapLookupHotkeys.Tick(dt);
                 _soundCheckHotkeys.Tick();
                 _soundCheck.Tick();
+                OpenSoundOutputAtTheMainMenu();
                 if (_quizAtStart && _speechInitialized && Coordinator.HasFocusedNavigation)
                 {
                     // The main menu is up and narrated: the unattended quiz may open over it.
@@ -446,6 +457,38 @@ namespace BannerlordAccess
                 // A failure on every frame would flood the file.
                 _log.ErrorOnce("Navigation tick failed (further identical failures suppressed).", exception);
             }
+        }
+
+        /// <summary>
+        /// The sound output at the main menu (round 145), for a start whose settings file
+        /// asks for it. A cue that is on has the output opened in its first scene, where
+        /// it is first needed. That took 12 and 16 seconds in two sessions, with the
+        /// first sounds missing meanwhile; at the main menu it took under two seconds in
+        /// every check start. Here the same asking is made at the main menu: once the
+        /// menu's own load is over, and with speech ready, because a device that does not
+        /// open is said aloud.
+        ///
+        /// Nothing is opened while no cue is on: nothing is loaded until the player
+        /// switches a cue on. A cue asks once at a time, and one whose output did not
+        /// open is switched off, so this may ask on every frame.
+        /// </summary>
+        private void OpenSoundOutputAtTheMainMenu()
+        {
+            if (!_soundOutputAtMainMenu || !_speechInitialized || !(PathBeacon.IsOn || Pulses.IsOn)
+                || !_location.IsAtMainMenu || _screens.IsLoading)
+            {
+                return;
+            }
+
+            if (!_soundOutputAtMainMenuSaid)
+            {
+                _soundOutputAtMainMenuSaid = true;
+                _log.Info("The sound output is opened at the main menu, for the sound cues that are on ("
+                    + ModSettings.SoundOutputAtMainMenuKey + " in settings.txt).");
+            }
+
+            PathBeacon.EnsureOutput();
+            Pulses.EnsureOutput();
         }
 
         /// <summary>

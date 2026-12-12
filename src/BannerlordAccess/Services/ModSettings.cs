@@ -95,6 +95,16 @@ namespace BannerlordAccess.Services
         /// <summary>How fast the player turns while Left or Right is held in a scene, in whole degrees a second (round 111).</summary>
         public const string ArrowTurnRateKey = "ArrowTurnDegreesPerSecond";
 
+        /// <summary>
+        /// Opens the sound output at the main menu and not in the first scene, for a
+        /// sound cue that is on (round 145). The mechanism is built and left inactive, on
+        /// the owner's word: an opening in the first scene took 12 and 16 seconds in two
+        /// sessions and under two seconds at the main menu, and why is not understood
+        /// yet. So this key is not on the options screen and has no line among the file's
+        /// comments: only a hand edit switches it on.
+        /// </summary>
+        public const string SoundOutputAtMainMenuKey = "SoundOutputAtMainMenu";
+
         private readonly Dictionary<string, string> _values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -142,6 +152,9 @@ namespace BannerlordAccess.Services
             get => ReadBool(PathBeaconKey, false);
             set => _values[PathBeaconKey] = value ? "true" : "false";
         }
+
+        /// <summary>See <see cref="SoundOutputAtMainMenuKey"/>. Off unless the file says otherwise.</summary>
+        public bool SoundOutputAtMainMenu => ReadBool(SoundOutputAtMainMenuKey, false);
 
         public bool StartInFirstPerson
         {

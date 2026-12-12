@@ -230,6 +230,137 @@ namespace BannerlordAccess.Tests
             Assert.Contains("Pulses off: the sound output did not open.", Logged(LogLevel.Warning));
         }
 
+        // ---- the sound output at the main menu (round 145) ----
+
+        private const string OpenedAtTheMenu =
+            "The sound output is opened at the main menu, for the sound cues that are on (SoundOutputAtMainMenu in settings.txt).";
+
+        /// <summary>The game shows its main menu, speech is ready, and one frame has passed there.</summary>
+        private void ArriveAtTheMainMenu()
+        {
+            Root.BeforeInitialScreen();
+            _location.IsAtMainMenu = true;
+            NextFrame();
+        }
+
+        /// <summary>
+        /// The owner's word in round 145: the mechanism is built and left inactive, until
+        /// it is understood why an opening in the first scene is slow.
+        /// </summary>
+        [Fact]
+        public void At_the_main_menu_nothing_is_opened_for_the_cues_that_are_on_unless_the_file_asks_for_it()
+        {
+            _file.Set(ModSettings.PulsesKey, "true");
+            _file.Set(ModSettings.PathBeaconKey, "true");
+
+            ArriveAtTheMainMenu();
+            NextFrame();
+
+            Assert.Equal(0, _device.OpenCalls);
+            Assert.DoesNotContain(OpenedAtTheMenu, Logged(LogLevel.Info));
+        }
+
+        [Theory]
+        [InlineData(ModSettings.PulsesKey)]
+        [InlineData(ModSettings.PathBeaconKey)]
+        public void Asked_for_in_the_file_the_output_is_opened_at_the_main_menu_for_a_cue_that_is_on(string cue)
+        {
+            _file.Set(ModSettings.SoundOutputAtMainMenuKey, "true");
+            _file.Set(cue, "true");
+
+            ArriveAtTheMainMenu();
+
+            Assert.Equal(1, _device.OpenCalls);
+            Assert.Single(Logged(LogLevel.Info), line => line == OpenedAtTheMenu);
+        }
+
+        [Fact]
+        public void Asked_for_in_the_file_it_is_opened_once_for_both_cues_and_said_once()
+        {
+            _file.Set(ModSettings.SoundOutputAtMainMenuKey, "true");
+            _file.Set(ModSettings.PulsesKey, "true");
+            _file.Set(ModSettings.PathBeaconKey, "true");
+
+            ArriveAtTheMainMenu();
+            NextFrame();
+            NextFrame();
+
+            Assert.Equal(1, _device.OpenCalls);
+            Assert.True(_device.IsOpen);
+            Assert.Single(Logged(LogLevel.Info), line => line == OpenedAtTheMenu);
+        }
+
+        /// <summary>Nothing is loaded until the player switches a cue on: the file's wish alone opens nothing.</summary>
+        [Fact]
+        public void Asked_for_in_the_file_nothing_is_opened_while_no_cue_is_on()
+        {
+            _file.Set(ModSettings.SoundOutputAtMainMenuKey, "true");
+
+            ArriveAtTheMainMenu();
+
+            Assert.Equal(0, _device.OpenCalls);
+            Assert.DoesNotContain(OpenedAtTheMenu, Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void Away_from_the_main_menu_the_files_wish_opens_nothing()
+        {
+            _file.Set(ModSettings.SoundOutputAtMainMenuKey, "true");
+            _file.Set(ModSettings.PulsesKey, "true");
+
+            Root.BeforeInitialScreen();
+            _location.IsAtMainMenu = false;
+            NextFrame();
+
+            Assert.Equal(0, _device.OpenCalls);
+        }
+
+        [Fact]
+        public void While_the_main_menu_still_loads_nothing_is_opened_and_it_is_once_the_load_is_over()
+        {
+            _file.Set(ModSettings.SoundOutputAtMainMenuKey, "true");
+            _file.Set(ModSettings.PulsesKey, "true");
+            _screens.IsLoading = true;
+
+            ArriveAtTheMainMenu();
+
+            Assert.Equal(0, _device.OpenCalls);
+
+            _screens.IsLoading = false;
+            NextFrame();
+
+            Assert.Equal(1, _device.OpenCalls);
+        }
+
+        [Fact]
+        public void Before_speech_is_ready_nothing_is_opened()
+        {
+            // A device that does not open is said aloud, and that needs speech.
+            _file.Set(ModSettings.SoundOutputAtMainMenuKey, "true");
+            _file.Set(ModSettings.PulsesKey, "true");
+
+            _location.IsAtMainMenu = true;
+            NextFrame();
+
+            Assert.Equal(0, _device.OpenCalls);
+        }
+
+        [Fact]
+        public void An_output_that_does_not_open_at_the_main_menu_switches_the_cue_off_and_is_not_asked_for_again()
+        {
+            _file.Set(ModSettings.SoundOutputAtMainMenuKey, "true");
+            _file.Set(ModSettings.PulsesKey, "true");
+            _device.FailureOnOpen = "planted";
+
+            ArriveAtTheMainMenu();
+            NextFrame();
+            NextFrame();
+
+            Assert.Equal(1, _device.OpenCalls);
+            Assert.False(Root.Pulses.IsOn);
+            Assert.Contains("Pulses off: the sound output did not open.", Logged(LogLevel.Warning));
+        }
+
         [Fact]
         public void Each_kind_of_pulses_starts_as_the_file_has_it_and_follows_its_switch()
         {
