@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Audio
@@ -50,7 +49,17 @@ namespace BannerlordAccess.Audio
         /// <summary>The kind a category of the bracket lists stands for. One that is no kind of person is a thing.</summary>
         public static SweepKind Of(string category)
         {
-            return All.FirstOrDefault(kind => string.Equals(kind._category, category, StringComparison.Ordinal)) ?? Thing;
+            // Asked for every person of every look that pulses make: a plain loop, so
+            // that it takes no memory.
+            for (int index = 0; index < All.Count; index++)
+            {
+                if (string.Equals(All[index]._category, category, StringComparison.Ordinal))
+                {
+                    return All[index];
+                }
+            }
+
+            return Thing;
         }
     }
 }

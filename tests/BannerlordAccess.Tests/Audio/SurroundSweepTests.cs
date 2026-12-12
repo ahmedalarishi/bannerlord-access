@@ -272,6 +272,10 @@ namespace BannerlordAccess.Tests.Audio
         [InlineData("Mounts", "thing")]
         [InlineData("Quest markers", "thing")]
         [InlineData("Something new", "thing")]
+        [InlineData("Hostiles", "thing")] // a category is a person's by its whole name, letter for letter
+        [InlineData("hostile", "thing")]
+        [InlineData("Nobody", "thing")]
+        [InlineData("", "thing")]
         public void TheKindOfAThingIsItsCategoryInTheBracketLists(string category, string kind)
         {
             Assert.Equal(kind, SweepKind.Of(category).Words(1));
