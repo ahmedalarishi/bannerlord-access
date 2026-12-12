@@ -81,7 +81,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                         ? PromptAction(player, agent, interactKey, name, log)
                         : AgentActivityWords.BusyReason;
                     found.Add(new NearbyInteractable(
-                        $"agent:{agent.Index}",
+                        AgentId.Of(agent.Index),
                         name,
                         meters,
                         agent,
@@ -241,7 +241,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     string ownName = MountName(ownMount);
                     bool canDismount = player.CanInteractWithAgent(ownMount, AnyCameraElevation);
                     found.Add(new NearbyInteractable(
-                        $"agent:{ownMount.Index}",
+                        AgentId.Of(ownMount.Index),
                         ownName,
                         0f,
                         ownMount,
@@ -273,7 +273,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                         if (away <= MountNearMissMeters && !player.CanReachAgent(agent))
                         {
                             found.Add(new NearbyInteractable(
-                                $"agent:{agent.Index}",
+                                AgentId.Of(agent.Index),
                                 name,
                                 away,
                                 agent,
@@ -290,7 +290,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     FocusPromptReader.TryRead(player, agent, isInteractable: true, log, out _, out string? action);
                     bool offered = FocusPromptComposer.OffersAction(action, interactKey);
                     found.Add(new NearbyInteractable(
-                        $"agent:{agent.Index}",
+                        AgentId.Of(agent.Index),
                         name,
                         agent.Position.Distance(player.Position),
                         agent,

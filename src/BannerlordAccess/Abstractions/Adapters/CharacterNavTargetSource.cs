@@ -97,7 +97,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 if (relation == PersonRelation.Hostile)
                 {
                     into.Add(new NavTarget(
-                        $"agent:{agent.Index}",
+                        AgentId.Of(agent.Index),
                         name,
                         position.x, position.y, position.z,
                         NavTargetCategories.Hostile,
@@ -113,7 +113,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 }
 
                 into.Add(new NavTarget(
-                    $"agent:{agent.Index}",
+                    AgentId.Of(agent.Index),
                     name,
                     position.x, position.y, position.z,
                     PersonRelationRule.Category(relation),

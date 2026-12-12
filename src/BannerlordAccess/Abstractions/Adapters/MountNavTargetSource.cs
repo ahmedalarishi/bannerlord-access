@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BannerlordAccess.Services;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
@@ -79,7 +80,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 // A rider cannot take a second mount; for them a horse is only a place.
                 bool? inReach = onFoot ? player.CanReachAgent(agent) : (bool?)null;
                 into.Add(new NavTarget(
-                    $"agent:{agent.Index}",
+                    AgentId.Of(agent.Index),
                     name,
                     spot.x, spot.y, position.z,
                     NavTargetCategories.Mounts,
