@@ -15,8 +15,11 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// without referencing StoryMode, and contributes nothing in missions without
     /// tutorial areas. Re-scans the scene live on every call (never-cache rule).
     /// </summary>
-    public sealed class TrainingFieldNavTargetSource : IMissionNavTargetSource
+    public sealed class TrainingFieldNavTargetSource : IMissionNavTargetSource, INavTargetCategories
     {
+        /// <summary>The one category of this source's targets. A look that does not want it passes the source by.</summary>
+        private const string Category = NavTargetCategories.PointsOfInterest;
+
         private const string ShootingPositionTag = "bow_training_shooting_position";
 
         // Idle practice targets are parked at 1,000,000 hit points and hidden; starting a
@@ -30,6 +33,9 @@ namespace BannerlordAccess.Abstractions.Adapters
         {
             _log = log;
         }
+
+        /// <summary>Everything of the training field is under "Points of interest".</summary>
+        public IReadOnlyList<string> Categories { get; } = new[] { Category };
 
         public void Collect(List<NavTarget> into)
         {
@@ -79,7 +85,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 into.Add(new NavTarget(
                     $"area:{area.TypeOfTraining}",
                     AreaName(area.TypeOfTraining),
-                    origin.x, origin.y, origin.z));
+                    origin.x, origin.y, origin.z, Category));
 
                 if (!area.IsPositionInsideTutorialArea(player.Position, out _))
                 {
@@ -97,7 +103,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     into.Add(new NavTarget(
                         $"icon:{icon.GetTrainingSubTypeTag()}",
                         IconName(icon),
-                        iconOrigin.x, iconOrigin.y, iconOrigin.z));
+                        iconOrigin.x, iconOrigin.y, iconOrigin.z, Category));
                 }
 
                 if (area.TypeOfTraining == TutorialArea.TrainingType.Bow && shootingPosition != null)
@@ -106,7 +112,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     into.Add(new NavTarget(
                         "spot:shooting_position",
                         "Shooting position",
-                        shootingOrigin.x, shootingOrigin.y, shootingOrigin.z));
+                        shootingOrigin.x, shootingOrigin.y, shootingOrigin.z, Category));
                 }
 
                 CollectLiveTargets(area, destructibles, into);
@@ -140,7 +146,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 into.Add(new NavTarget(
                     SceneObjectIdentity.IdOf("break", component, origin),
                     "Target",
-                    origin.x, origin.y, origin.z));
+                    origin.x, origin.y, origin.z, Category));
             }
         }
 

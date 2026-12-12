@@ -23,8 +23,11 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// passes; and the facing key turns to the body, where the game's focus ray can hit
     /// it. A horse that is close and still out of reach is explained by the nearby list.
     /// </summary>
-    public sealed class MountNavTargetSource : IMissionNavTargetSource
+    public sealed class MountNavTargetSource : IMissionNavTargetSource, INavTargetCategories
     {
+        /// <summary>The one category of this source's targets. A look that does not want it passes the source by.</summary>
+        private const string Category = NavTargetCategories.Mounts;
+
         private const float MaxDistanceMeters = 75f;
 
         /// <summary>Room between the two bodies at the mounting spot, in meters.</summary>
@@ -32,6 +35,9 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         /// <summary>How far to the animal's right a player must be before its right side is the nearer one.</summary>
         private const float LeanToTheLeftMeters = 0.3f;
+
+        /// <summary>Every riderless animal is under "Mounts".</summary>
+        public IReadOnlyList<string> Categories { get; } = new[] { Category };
 
         public void Collect(List<NavTarget> into)
         {
@@ -83,7 +89,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     AgentId.Of(agent.Index),
                     name,
                     spot.x, spot.y, position.z,
-                    NavTargetCategories.Mounts,
+                    Category,
                     inReach: inReach,
                     facePoint: (body.x, body.y, bodyHeight)));
             }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Services
@@ -31,6 +32,15 @@ namespace BannerlordAccess.Services
     /// </summary>
     public static class PersonRelationRule
     {
+        /// <summary>
+        /// Every category a person can have: one for each relation, and no other. A read
+        /// that wants none of these needs nobody (round 144).
+        /// </summary>
+        public static IReadOnlyList<string> Categories { get; } = new[]
+        {
+            Category(PersonRelation.Neutral), Category(PersonRelation.Friendly), Category(PersonRelation.Hostile),
+        };
+
         public static PersonRelation Classify(bool isEnemyOfPlayer, bool hasTeam)
         {
             if (isEnemyOfPlayer)

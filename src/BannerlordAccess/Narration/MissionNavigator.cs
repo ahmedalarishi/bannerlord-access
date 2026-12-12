@@ -48,6 +48,13 @@ namespace BannerlordAccess.Narration
         // door and a person come from different sources. Where to look, never what was found.
         private readonly Dictionary<string, int> _surroundingSources = new Dictionary<string, int>(StringComparer.Ordinal);
 
+        // The same for the last look that pulses made (round 144), apart from the sweep's:
+        // each of the two finds its own things again, whichever looked last. With it the
+        // scratch lists of those reads, kept so that a read takes no memory.
+        private readonly Dictionary<string, int> _spotSources = new Dictionary<string, int>(StringComparer.Ordinal);
+        private readonly List<NavSpot> _spotScratch = new List<NavSpot>();
+        private readonly List<string> _spotIds = new List<string>();
+
         public MissionNavigator(
             IScreenReaderService screenReader,
             Func<NavPlayerState?> player,
@@ -427,6 +434,194 @@ namespace BannerlordAccess.Narration
 
             thing = found;
             return true;
+        }
+
+        /// <summary>
+        /// A look around that says nothing (round 144, for pulses): the things of the
+        /// wanted categories as bare places, as they stand now, in no order, with the pose
+        /// they were read with. It is made a few times a second for as long as pulses are
+        /// on, so it asks as little of the game as it can: a source that can have nothing
+        /// of what is wanted is passed by (<see cref="INavTargetCategories"/>), and a
+        /// source of bare places is asked for those (<see cref="IMissionNavSpotSource"/>).
+        /// False when the player cannot be read. With nothing around it is an answer with
+        /// nothing in it. It chooses nothing and changes nothing the brackets or a sweep
+        /// go by.
+        /// </summary>
+        /// <param name="wanted">Whether things of a category are wanted.</param>
+        /// <param name="into">The places are added here.</param>
+        public bool TryReadSpots(Func<string, bool> wanted, List<NavSpot> into, out NavPlayerState player)
+        {
+            if (wanted == null)
+            {
+                throw new ArgumentNullException(nameof(wanted));
+            }
+
+            if (into == null)
+            {
+                throw new ArgumentNullException(nameof(into));
+            }
+
+            NavPlayerState? playerState = ReadPlayerSafely();
+            if (playerState == null)
+            {
+                player = default;
+                return false;
+            }
+
+            player = playerState.Value;
+            _spotSources.Clear();
+            for (int source = 0; source < _sources.Count; source++)
+            {
+                IMissionNavTargetSource asked = _sources[source];
+                if (asked is INavTargetCategories declared && !AnyWanted(declared.Categories, wanted))
+                {
+                    continue;
+                }
+
+                int before = into.Count;
+                try
+                {
+                    if (asked is IMissionNavSpotSource bare)
+                    {
+                        _spotScratch.Clear();
+                        bare.CollectSpots(_spotScratch);
+                        foreach (NavSpot spot in _spotScratch)
+                        {
+                            if (wanted(spot.Category))
+                            {
+                                into.Add(spot);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        _courseScratch.Clear();
+                        asked.Collect(_courseScratch);
+                        foreach (NavTarget target in _courseScratch)
+                        {
+                            if (wanted(target.Category))
+                            {
+                                into.Add(Bare(target));
+                            }
+                        }
+                    }
+                }
+                catch (Exception exception)
+                {
+                    // Asked a few times a second: once, or the log is full in a minute.
+                    _log.ErrorOnce($"Nav target source {asked.GetType().Name} failed in a look for pulses.", exception);
+                }
+                finally
+                {
+                    _spotScratch.Clear();
+                    _courseScratch.Clear();
+                }
+
+                for (int index = before; index < into.Count; index++)
+                {
+                    _spotSources[into[index].Id] = source;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// The things of the last such look that have these identities, as bare places as
+        /// they stand now, with the pose now: what pulses ask in a frame in which sounds
+        /// are due. Each source that had one of them is asked once, for all of its
+        /// things together; no other source is asked. A thing that has left is not among
+        /// them, and neither is one the last look did not have. A thing comes with the
+        /// category it has now, wanted or not: a person may have changed sides. False
+        /// when the player cannot be read. It says nothing and changes nothing.
+        /// </summary>
+        /// <param name="into">The places are added here.</param>
+        public bool TryFindSpots(IReadOnlyList<string> ids, List<NavSpot> into, out NavPlayerState player)
+        {
+            if (ids == null)
+            {
+                throw new ArgumentNullException(nameof(ids));
+            }
+
+            if (into == null)
+            {
+                throw new ArgumentNullException(nameof(into));
+            }
+
+            NavPlayerState? playerState = ReadPlayerSafely();
+            if (playerState == null)
+            {
+                player = default;
+                return false;
+            }
+
+            player = playerState.Value;
+            for (int source = 0; source < _sources.Count; source++)
+            {
+                _spotIds.Clear();
+                for (int index = 0; index < ids.Count; index++)
+                {
+                    string id = ids[index];
+                    if (id != null && _spotSources.TryGetValue(id, out int had) && had == source)
+                    {
+                        _spotIds.Add(id);
+                    }
+                }
+
+                if (_spotIds.Count == 0)
+                {
+                    continue;
+                }
+
+                IMissionNavTargetSource asked = _sources[source];
+                try
+                {
+                    if (asked is IMissionNavSpotSource bare)
+                    {
+                        bare.FindSpots(_spotIds, into);
+                    }
+                    else
+                    {
+                        _courseScratch.Clear();
+                        asked.Collect(_courseScratch);
+                        foreach (NavTarget target in _courseScratch)
+                        {
+                            if (_spotIds.Contains(target.Id))
+                            {
+                                into.Add(Bare(target));
+                            }
+                        }
+                    }
+                }
+                catch (Exception exception)
+                {
+                    _log.ErrorOnce($"Nav target source {asked.GetType().Name} failed in a read for pulses.", exception);
+                }
+                finally
+                {
+                    _courseScratch.Clear();
+                }
+            }
+
+            return true;
+        }
+
+        private static bool AnyWanted(IReadOnlyList<string> categories, Func<string, bool> wanted)
+        {
+            for (int index = 0; index < categories.Count; index++)
+            {
+                if (wanted(categories[index]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static NavSpot Bare(NavTarget target)
+        {
+            return new NavSpot(target.Id, target.Category, target.X, target.Y, target.Z);
         }
 
         /// <summary>The selected target as it stands now, or null: nothing is selected, or it has left the scene.</summary>

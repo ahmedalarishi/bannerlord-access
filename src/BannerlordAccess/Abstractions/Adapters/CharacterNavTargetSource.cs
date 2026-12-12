@@ -49,8 +49,16 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// Round 134 (the owner's choice): a person is named by PersonNames, the game's name
     /// unless the mod has a word for their character id. The tutorial's five trainers,
     /// all Training Master in the game, read "Melee trainer", "Rookie trainer" and so on.
+    ///
+    /// Round 144, for pulses: the same people as bare places, the same identities, sides
+    /// and places and nothing else. Pulses read a few people many times a second and
+    /// speak of nobody. Read from the game's code, v1.5.7: an agent's name is put
+    /// together from its text on every call (Agent.Name, TextObject.ToString), and the
+    /// chest and the talk verdict are calls into the engine. A bare place asks for none
+    /// of the three. Who is listed, and on which side, is decided in one place for the
+    /// whole target and the bare one (IsListed, SideOf).
     /// </summary>
-    public sealed class CharacterNavTargetSource : IMissionNavTargetSource
+    public sealed class CharacterNavTargetSource : IMissionNavTargetSource, INavTargetCategories, IMissionNavSpotSource
     {
         private const float MaxDistanceMeters = 75f;
 
@@ -59,10 +67,17 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         private readonly LogService _log;
 
+        // The numbers asked for in one read by identity. Scratch, kept so that a read
+        // many times a second takes no memory.
+        private readonly List<int> _askedFor = new List<int>();
+
         public CharacterNavTargetSource(LogService log)
         {
             _log = log;
         }
+
+        /// <summary>A person is hostile, friendly or neutral, and nothing else.</summary>
+        public IReadOnlyList<string> Categories => PersonRelationRule.Categories;
 
         public void Collect(List<NavTarget> into)
         {
@@ -76,13 +91,7 @@ namespace BannerlordAccess.Abstractions.Adapters
             Vec3 playerPosition = player.Position;
             foreach (Agent agent in mission.Agents)
             {
-                if (agent == null || agent == player || !agent.IsActive() || !agent.IsHuman)
-                {
-                    continue;
-                }
-
-                Vec3 position = agent.Position;
-                if (!WithinRange(playerPosition, position))
+                if (!IsListed(agent, player, playerPosition, out Vec3 position))
                 {
                     continue;
                 }
@@ -91,9 +100,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 Agent person = agent; // for the status read, which may come after this loop
                 Vec3 chest = agent.GetChestGlobalPosition();
                 (float, float, float) facePoint = (chest.x, chest.y, chest.z);
-                PersonRelation relation = PersonRelationRule.Classify(
-                    agent.IsEnemyOf(player),
-                    hasTeam: agent.Team != null && agent.Team.IsValid);
+                PersonRelation relation = SideOf(agent, player);
                 if (relation == PersonRelation.Hostile)
                 {
                     into.Add(new NavTarget(
@@ -121,6 +128,102 @@ namespace BannerlordAccess.Abstractions.Adapters
                     facePoint: facePoint,
                     readStatus: () => ReadStatus(person)));
             }
+        }
+
+        /// <summary>Everyone <see cref="Collect"/> lists, as bare places.</summary>
+        public void CollectSpots(List<NavSpot> into)
+        {
+            Mission? mission = Mission.Current;
+            Agent? player = Agent.Main;
+            if (mission == null || player == null)
+            {
+                return;
+            }
+
+            Vec3 playerPosition = player.Position;
+            foreach (Agent agent in mission.Agents)
+            {
+                if (IsListed(agent, player, playerPosition, out Vec3 position))
+                {
+                    into.Add(Bare(AgentId.Of(agent.Index), agent, player, position));
+                }
+            }
+        }
+
+        /// <summary>
+        /// The people with these identities, as bare places: those <see cref="Collect"/>
+        /// would still list. The game is asked by number: no identity is written for
+        /// anyone who was not asked for.
+        /// </summary>
+        public void FindSpots(IReadOnlyList<string> ids, List<NavSpot> into)
+        {
+            Mission? mission = Mission.Current;
+            Agent? player = Agent.Main;
+            if (mission == null || player == null || ids == null)
+            {
+                return;
+            }
+
+            // The number in each identity, in the order asked; -1 for one that is nobody's.
+            _askedFor.Clear();
+            int toFind = 0;
+            for (int index = 0; index < ids.Count; index++)
+            {
+                bool isSomeone = AgentId.TryIndex(ids[index], out int number);
+                _askedFor.Add(isSomeone ? number : -1);
+                toFind += isSomeone ? 1 : 0;
+            }
+
+            Vec3 playerPosition = player.Position;
+            foreach (Agent agent in mission.Agents)
+            {
+                if (toFind == 0)
+                {
+                    break;
+                }
+
+                // An identity that is nobody's stands in the list as -1: no number of the game's is matched with it.
+                int asked = agent == null || agent.Index < 0 ? -1 : _askedFor.IndexOf(agent.Index);
+                if (asked < 0)
+                {
+                    continue;
+                }
+
+                toFind--;
+                if (IsListed(agent!, player, playerPosition, out Vec3 position))
+                {
+                    into.Add(Bare(ids[asked], agent!, player, position));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Whether someone is listed: a living person who is not the player, within the
+        /// range. With where they stand.
+        /// </summary>
+        private static bool IsListed(Agent? agent, Agent player, Vec3 playerPosition, out Vec3 position)
+        {
+            position = default;
+            if (agent == null || agent == player || !agent.IsActive() || !agent.IsHuman)
+            {
+                return false;
+            }
+
+            position = agent.Position;
+            return WithinRange(playerPosition, position);
+        }
+
+        /// <summary>How someone stands to the player now: the engine's enemy test first, then being on a team at all.</summary>
+        private static PersonRelation SideOf(Agent agent, Agent player)
+        {
+            return PersonRelationRule.Classify(
+                agent.IsEnemyOf(player),
+                hasTeam: agent.Team != null && agent.Team.IsValid);
+        }
+
+        private static NavSpot Bare(string id, Agent agent, Agent player, Vec3 position)
+        {
+            return new NavSpot(id, PersonRelationRule.Category(SideOf(agent, player)), position.x, position.y, position.z);
         }
 
         /// <summary>What a person is doing, read now. A failure is logged and leaves them without a status.</summary>

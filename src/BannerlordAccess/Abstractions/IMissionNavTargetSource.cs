@@ -254,6 +254,35 @@ namespace BannerlordAccess.Abstractions
     }
 
     /// <summary>
+    /// A target as a bare place (round 144, for pulses): which one it is, its category and
+    /// where it stands. No name and nothing else that costs a read of the game: what
+    /// sounds by itself is read many times a second and never speaks. Made afresh at
+    /// every read; nothing in it is kept.
+    /// </summary>
+    public readonly struct NavSpot
+    {
+        public NavSpot(string id, string category, float x, float y, float z)
+        {
+            Id = id;
+            Category = category;
+            X = x;
+            Y = y;
+            Z = z;
+        }
+
+        /// <summary>The target's identity: the same as its <see cref="NavTarget.Id"/>.</summary>
+        public string Id { get; }
+
+        public string Category { get; }
+
+        public float X { get; }
+
+        public float Y { get; }
+
+        public float Z { get; }
+    }
+
+    /// <summary>
     /// Supplies navigation targets for the current mission. Implementations decide their own
     /// applicability (contribute nothing when their mission type isn't active) and must
     /// re-query the game live on every call.
@@ -261,5 +290,32 @@ namespace BannerlordAccess.Abstractions
     public interface IMissionNavTargetSource
     {
         void Collect(List<NavTarget> into);
+    }
+
+    /// <summary>
+    /// A source that says beforehand which categories its targets can have (round 144).
+    /// A read that wants none of them passes the source by and saves its work: a look
+    /// for people does not scan the scene for doors. A source that does not say is
+    /// always asked.
+    /// </summary>
+    public interface INavTargetCategories
+    {
+        /// <summary>Every category a target of this source can have. A target never has another.</summary>
+        IReadOnlyList<string> Categories { get; }
+    }
+
+    /// <summary>
+    /// A source that can also give its targets as bare places (round 144): the same
+    /// targets as <see cref="IMissionNavTargetSource.Collect"/>, with the same
+    /// identities, categories and places, and without what costs more to read. A source
+    /// without this is asked for whole targets, which is right and slower.
+    /// </summary>
+    public interface IMissionNavSpotSource
+    {
+        /// <summary>Every target as a bare place, as it stands now.</summary>
+        void CollectSpots(List<NavSpot> into);
+
+        /// <summary>The targets with these identities as bare places, as they stand now: those that are still there.</summary>
+        void FindSpots(IReadOnlyList<string> ids, List<NavSpot> into);
     }
 }

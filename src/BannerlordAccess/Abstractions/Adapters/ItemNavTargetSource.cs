@@ -11,8 +11,11 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// navigation targets, named by their actual item ("Hunting Bow"). Radius-limited so
     /// battlefields don't flood the list. Re-scans live per query.
     /// </summary>
-    public sealed class ItemNavTargetSource : IMissionNavTargetSource
+    public sealed class ItemNavTargetSource : IMissionNavTargetSource, INavTargetCategories
     {
+        /// <summary>The one category of this source's targets. A look that does not want it passes the source by.</summary>
+        private const string Category = NavTargetCategories.Items;
+
         private const float MaxDistanceMeters = 50f;
 
         private readonly LogService _log;
@@ -21,6 +24,9 @@ namespace BannerlordAccess.Abstractions.Adapters
         {
             _log = log;
         }
+
+        /// <summary>Everything that lies about is under "Items".</summary>
+        public IReadOnlyList<string> Categories { get; } = new[] { Category };
 
         public void Collect(List<NavTarget> into)
         {
@@ -59,7 +65,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     SceneObjectIdentity.IdOf("item", item, origin) + " " + name,
                     name!,
                     origin.x, origin.y, origin.z,
-                    NavTargetCategories.Items));
+                    Category));
             }
         }
 

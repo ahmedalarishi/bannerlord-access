@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using Xunit;
@@ -31,6 +33,23 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Hostile", NavTargetCategories.Hostile);
             Assert.Equal("Friendly", NavTargetCategories.Friendly);
             Assert.Equal("Neutral", NavTargetCategories.Neutral);
+        }
+
+        /// <summary>
+        /// Round 144: a read that wants none of a person's categories asks for nobody.
+        /// The list is every relation's category and no other, so a relation that is
+        /// added later cannot be left out of it.
+        /// </summary>
+        [Fact]
+        public void TheCategoriesAPersonCanHaveAreThoseOfTheRelations_EachOnce_AndNoOther()
+        {
+            string[] ofTheRelations = Enum.GetValues(typeof(PersonRelation)).Cast<PersonRelation>()
+                .Select(PersonRelationRule.Category)
+                .OrderBy(category => category, StringComparer.Ordinal)
+                .ToArray();
+
+            Assert.Equal(ofTheRelations, PersonRelationRule.Categories.OrderBy(category => category, StringComparer.Ordinal));
+            Assert.Equal(3, PersonRelationRule.Categories.Count);
         }
     }
 }

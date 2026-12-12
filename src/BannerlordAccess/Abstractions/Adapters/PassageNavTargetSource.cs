@@ -14,14 +14,20 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// kind comes through IFocusable.GetDescriptionText (decompile-verified: Passage
     /// forwards its standing point's DescriptionMessage). Re-scans live per query.
     /// </summary>
-    public sealed class PassageNavTargetSource : IMissionNavTargetSource
+    public sealed class PassageNavTargetSource : IMissionNavTargetSource, INavTargetCategories
     {
+        /// <summary>The one category of this source's targets. A look that does not want it passes the source by.</summary>
+        private const string Category = NavTargetCategories.PointsOfInterest;
+
         private readonly LogService _log;
 
         public PassageNavTargetSource(LogService log)
         {
             _log = log;
         }
+
+        /// <summary>Every door and gate is under "Points of interest".</summary>
+        public IReadOnlyList<string> Categories { get; } = new[] { Category };
 
         public void Collect(List<NavTarget> into)
         {
@@ -52,7 +58,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     SceneObjectIdentity.IdOf("passage", machine, origin),
                     name!,
                     origin.x, origin.y, origin.z,
-                    NavTargetCategories.PointsOfInterest));
+                    Category));
             }
         }
 
