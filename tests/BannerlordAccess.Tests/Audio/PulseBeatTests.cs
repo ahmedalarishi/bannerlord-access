@@ -361,13 +361,30 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void One_of_one_pace_who_is_of_another_kind_now_and_still_of_that_pace_keeps_their_place()
         {
-            See(0, Calm("a"), Calm("b")); // a at 0, b at 1.0
+            See(0, Calm("a"), Calm("b"), Calm("c")); // a at 0, b at 1.0, c at 0.5
             _beat.Sounded("a", At(0.001), Bar);
 
-            See(0.25, Calm("a"), Calm("b", SweepKind.Friendly)); // a townsman who joined the player
+            See(0.25, Calm("a"), Calm("b", SweepKind.Friendly), Calm("c")); // a townsman who joined the player
 
+            // Started afresh, b would take the middle of the widest gap, a quarter of a second later.
+            Assert.Equal(new[] { "c" }, Due(0.501));
+            _beat.Sounded("c", At(0.501), Bar);
             Assert.Empty(Due(0.999));
             Assert.Equal(new[] { "b" }, Due(1.001));
+        }
+
+        [Fact]
+        public void One_whose_pace_goes_by_the_distance_and_who_is_of_another_kind_now_keeps_their_beat()
+        {
+            // With no calm pace set, someone on no side goes by the distance as an enemy does.
+            _shares["a"] = 0.1;
+            See(0, Thing("a", SweepKind.Neutral, 1.0)); // due a tenth of a second in
+
+            See(0.05, Thing("a", SweepKind.Hostile, 1.0));
+
+            // Started afresh, a would be due a tenth of a second after this look.
+            Assert.Empty(Due(0.099));
+            Assert.Equal(new[] { "a" }, Due(0.101));
         }
 
         // ---- one kind, forty milliseconds ----------------------------------------------------------
