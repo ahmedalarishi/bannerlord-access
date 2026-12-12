@@ -23,7 +23,7 @@ namespace BannerlordAccess.Audio
 
     /// <summary>
     /// Which of the things around the listener pulse (round 144): the nearest
-    /// <see cref="MostThings"/> within the reach of the distance code, where the pace
+    /// <see cref="MostThings"/> within the reach of the distance code, where a sound
     /// still says how far a thing is. Each kind that is switched on keeps
     /// <see cref="KeptForEachKind"/> place for its nearest, and a thing on a person's own
     /// spot is theirs: the sweep's two rules (<see cref="ThingChoice"/>).
@@ -58,12 +58,19 @@ namespace BannerlordAccess.Audio
         /// <param name="isOn">Whether a kind is switched on.</param>
         /// <param name="soundsAlready">Whether a thing sounds already, by its identity.</param>
         /// <param name="coding">The codes every cue has: the reach, and the pace by distance.</param>
+        /// <param name="pace">Which kinds keep one pace wherever they are, and which pace.</param>
         /// <returns>The things that pulse from now on, nearest first.</returns>
-        public static List<PulseThing> Make(PulseScene scene, Func<SweepKind, bool> isOn, Func<string, bool> soundsAlready, CueCoding coding)
+        public static List<PulseThing> Make(
+            PulseScene scene, Func<SweepKind, bool> isOn, Func<string, bool> soundsAlready, CueCoding coding, PulsePace pace)
         {
             if (scene == null)
             {
                 throw new ArgumentNullException(nameof(scene));
+            }
+
+            if (pace == null)
+            {
+                throw new ArgumentNullException(nameof(pace));
             }
 
             var inReach = new List<Candidate>();
@@ -97,7 +104,9 @@ namespace BannerlordAccess.Audio
             foreach (Candidate candidate in chosen)
             {
                 float meters = (float)candidate.Meters;
-                pulsing.Add(new PulseThing(candidate.Thing.Id, candidate.Thing.Kind, meters, Placement.PeriodAt(meters, coding)));
+                SweepKind kind = candidate.Thing.Kind;
+                pulsing.Add(new PulseThing(
+                    candidate.Thing.Id, kind, meters, pace.SecondsFor(kind, Placement.PeriodAt(meters, coding)), pace.KeepsOnePace(kind)));
             }
 
             return pulsing;

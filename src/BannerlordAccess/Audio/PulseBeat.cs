@@ -5,16 +5,18 @@ namespace BannerlordAccess.Audio
 {
     /// <summary>
     /// One thing that is to pulse, as a look around gives it: which one it is, what kind,
-    /// how far, and the pace that goes with that distance.
+    /// how far, its pace, and whether that pace goes with the distance or is one that it
+    /// keeps wherever it is.
     /// </summary>
     internal readonly struct PulseThing
     {
-        public PulseThing(string id, SweepKind kind, float meters, double periodSeconds)
+        public PulseThing(string id, SweepKind kind, float meters, double periodSeconds, bool keepsOnePace = false)
         {
             Id = id;
             Kind = kind;
             Meters = meters;
             PeriodSeconds = periodSeconds;
+            KeepsOnePace = keepsOnePace;
         }
 
         /// <summary>The thing's identity: it is found again by this when its sound is due.</summary>
@@ -25,8 +27,14 @@ namespace BannerlordAccess.Audio
         /// <summary>How far it was at the look, as it is. Nothing is played from this.</summary>
         public float Meters { get; }
 
-        /// <summary>From one sound to the next at that distance.</summary>
+        /// <summary>From one sound to the next: at that distance, or the one pace it keeps.</summary>
         public double PeriodSeconds { get; }
+
+        /// <summary>
+        /// Its pace is the same wherever it is (round 145): it shares one bar with the
+        /// others of that pace, and they sound one after the other.
+        /// </summary>
+        public bool KeepsOnePace { get; }
     }
 
     /// <summary>
@@ -40,6 +48,12 @@ namespace BannerlordAccess.Audio
     ///    its identity (<see cref="Share"/>). Neighbours get shares far apart, so people
     ///    who came into a scene together do not begin together. It never sounds in the
     ///    frame that first saw it.
+    ///  - Things that keep one pace share a bar of that length (round 145, the owner's
+    ///    wish for a balanced rhythm). Their beats never drift against each other, so
+    ///    a share would leave two of them close together for as long as both are there.
+    ///    A new one takes the middle of the widest gap between the beats of the others
+    ///    instead: two sound half a bar apart, four a quarter. The first one in a bar
+    ///    starts at once, in the next frame. The place of one that has left is free.
     ///  - Two sounds of one kind are never closer than <see cref="Apart"/>: two like
     ///    sounds at once merge into one in the middle. The one that was due first goes
     ///    first and the other waits its turn, so one kind makes 25 sounds a second at
@@ -72,6 +86,8 @@ namespace BannerlordAccess.Audio
         private readonly Dictionary<SweepKind, Entry> _first = new Dictionary<SweepKind, Entry>();
         private readonly List<Entry> _taken = new List<Entry>();
         private readonly List<string> _forgotten = new List<string>();
+        private readonly List<long> _beats = new List<long>();
+        private readonly List<int> _new = new List<int>();
         private int _look;
 
         /// <param name="share">The share of its first period after which a thing starts. Left out: <see cref="Share"/>. The tests name their own.</param>
@@ -128,6 +144,10 @@ namespace BannerlordAccess.Audio
         public void See(DateTime now, IReadOnlyList<PulseThing> things)
         {
             _look++;
+
+            // First the things that are known: they keep their beats. A new one waits for
+            // its turn below, when it is known who is still there.
+            _new.Clear();
             for (int index = 0; things != null && index < things.Count; index++)
             {
                 PulseThing thing = things[index];
@@ -136,37 +156,29 @@ namespace BannerlordAccess.Audio
                     continue;
                 }
 
-                long period = Ticks(thing.PeriodSeconds);
-                if (_things.TryGetValue(thing.Id, out Entry? known) && (!known.IsOut || now - known.OutSince < KeptWhileGone))
+                if (!_things.TryGetValue(thing.Id, out Entry? known) || (known.IsOut && now - known.OutSince >= KeptWhileGone))
                 {
-                    if (known.IsOut)
-                    {
-                        // Back on its old beat: the next one that lies ahead.
-                        known.IsOut = false;
-                        if (known.Due <= now)
-                        {
-                            known.Due = Next(known.Due, known.Period, now);
-                        }
-                    }
-
-                    known.Kind = thing.Kind;
-                    known.Look = _look;
+                    _new.Add(index);
                     continue;
                 }
 
-                // New, or gone for too long: a fresh start. Never in this frame.
-                long wait = Math.Max(1, (long)Math.Round(Math.Max(0, _share(thing.Id)) * period));
-                _things[thing.Id] = new Entry(thing.Id)
+                if (known.IsOut)
                 {
-                    Kind = thing.Kind,
-                    Period = period,
-                    Due = now.AddTicks(wait),
-                    Look = _look,
-                };
+                    // Back on its old beat: the next one that lies ahead.
+                    known.IsOut = false;
+                    if (known.Due <= now)
+                    {
+                        known.Due = Next(known.Due, known.Period, now);
+                    }
+                }
+
+                known.Kind = thing.Kind;
+                known.KeepsOnePace = thing.KeepsOnePace;
+                known.Look = _look;
             }
 
+            // Then whoever this look did not choose is out, and forgotten after a while.
             _forgotten.Clear();
-            int sounding = 0;
             foreach (KeyValuePair<string, Entry> thing in _things)
             {
                 Entry entry = thing.Value;
@@ -180,15 +192,40 @@ namespace BannerlordAccess.Audio
                 {
                     _forgotten.Add(thing.Key);
                 }
-                else if (!entry.IsOut)
-                {
-                    sounding++;
-                }
             }
 
             foreach (string id in _forgotten)
             {
                 _things.Remove(id);
+            }
+
+            // Then the new ones, in the order the look gives them: a fresh start, never in
+            // this frame. One that keeps one pace finds its place among those that are
+            // there now, and among the new ones before it.
+            foreach (int index in _new)
+            {
+                PulseThing thing = things![index];
+                long period = Ticks(thing.PeriodSeconds);
+                long wait = thing.KeepsOnePace
+                    ? WaitForAPlaceInTheBar(now, period)
+                    : Math.Max(1, (long)Math.Round(Math.Max(0, _share(thing.Id)) * period));
+                _things[thing.Id] = new Entry(thing.Id)
+                {
+                    Kind = thing.Kind,
+                    KeepsOnePace = thing.KeepsOnePace,
+                    Period = period,
+                    Due = now.AddTicks(wait),
+                    Look = _look,
+                };
+            }
+
+            int sounding = 0;
+            foreach (KeyValuePair<string, Entry> thing in _things)
+            {
+                if (!thing.Value.IsOut)
+                {
+                    sounding++;
+                }
             }
 
             Count = sounding;
@@ -304,6 +341,48 @@ namespace BannerlordAccess.Audio
             Count = 0;
         }
 
+        /// <summary>
+        /// How long a new thing that keeps one pace waits for its first beat: until the
+        /// middle of the widest gap between the beats of the others of that pace that
+        /// sound now, counted around the bar. Of gaps that are as wide, the one that
+        /// comes first from now. With no other there, one tick: the next frame.
+        /// </summary>
+        private long WaitForAPlaceInTheBar(DateTime now, long bar)
+        {
+            // Where in the bar each of the others has its beat, counted from now.
+            _beats.Clear();
+            foreach (KeyValuePair<string, Entry> thing in _things)
+            {
+                Entry entry = thing.Value;
+                if (entry.KeepsOnePace && !entry.IsOut && entry.Period == bar)
+                {
+                    long ahead = (entry.Due - now).Ticks % bar;
+                    _beats.Add(ahead < 0 ? ahead + bar : ahead);
+                }
+            }
+
+            if (_beats.Count == 0)
+            {
+                return 1;
+            }
+
+            _beats.Sort();
+            long from = 0, widest = -1;
+            for (int index = 0; index < _beats.Count; index++)
+            {
+                // After the last beat the bar goes around to the first.
+                long next = index + 1 < _beats.Count ? _beats[index + 1] : _beats[0] + bar;
+                if (next - _beats[index] > widest)
+                {
+                    widest = next - _beats[index];
+                    from = _beats[index];
+                }
+            }
+
+            long wait = (from + widest / 2) % bar;
+            return wait > 0 ? wait : bar;
+        }
+
         private void MoveOn(Entry entry, DateTime now, double periodSeconds)
         {
             entry.Period = Ticks(periodSeconds);
@@ -359,6 +438,9 @@ namespace BannerlordAccess.Audio
 
             /// <summary>Its pace as last read, in the clock's ticks.</summary>
             public long Period { get; set; }
+
+            /// <summary>Whether its pace is one that it keeps wherever it is, as the last look said.</summary>
+            public bool KeepsOnePace { get; set; }
 
             /// <summary>When its next sound is due.</summary>
             public DateTime Due { get; set; }

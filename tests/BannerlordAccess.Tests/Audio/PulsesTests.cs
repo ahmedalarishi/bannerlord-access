@@ -19,6 +19,12 @@ namespace BannerlordAccess.Tests.Audio
     /// When a thing sounds is <see cref="PulseBeat"/>'s, and which things sound is
     /// <see cref="PulseChoice"/>'s; each has its own tests. Here: what is played and from
     /// where, how often the scene is read, when pulses rest, and the director's voices.
+    ///
+    /// Since round 145 people who are no enemies keep one calm pace (<see cref="PulsePace"/>).
+    /// The tests of the machinery were written when every kind went by the distance, as
+    /// an enemy still does, and they run with that pace: what they hold is the same for
+    /// every pace. The section on the calm pace runs with the mod's own, and holds that
+    /// pulses start with it.
     /// </summary>
     public class PulsesTests
     {
@@ -36,6 +42,9 @@ namespace BannerlordAccess.Tests.Audio
         private readonly List<bool> _remembered = new List<bool>();
         private readonly DateTime _began;
         private CuePlayer _cues;
+
+        /// <summary>The pace pulses are made with here: every kind by the distance, unless a test says otherwise.</summary>
+        private PulsePace _pace = PulsePace.ByDistance;
 
         /// <summary>Where pulses have their sounds made: at once here, unless a test holds it back.</summary>
         private Action<Action> _runElsewhere = work => work();
@@ -67,7 +76,10 @@ namespace BannerlordAccess.Tests.Audio
                 _director,
                 on,
                 _remembered.Add,
-                work => _runElsewhere(work));
+                work => _runElsewhere(work))
+            {
+                Pace = _pace,
+            };
         }
 
         /// <summary>Pulses that are on, with the sound output open and their sounds made.</summary>
@@ -167,6 +179,112 @@ namespace BannerlordAccess.Tests.Audio
 
         /// <summary>The distance at which a thing repeats every 0.4 seconds: halfway from near to far, each doubling counting the same.</summary>
         private static readonly double Halfway = Math.Sqrt(2.0 * 60.0);
+
+        // ---- the pace of people who are no enemies (round 145) -------------------------------------
+
+        /// <summary>A gap between two sounds is the time between their beats, give or take the frame each was played in.</summary>
+        private static void AssertGap(double expected, double gap)
+        {
+            Assert.InRange(gap, expected - FrameSeconds - 1e-3, expected + FrameSeconds + 1e-3);
+        }
+
+        [Fact]
+        public void Pulses_start_with_the_calm_pace()
+        {
+            var pulses = new Pulses(_cues, new LogService(_logSink), _clock, _output.EnsureOpen, _director);
+
+            Assert.Same(PulsePace.Calm, pulses.Pace);
+        }
+
+        [Theory]
+        [InlineData(NavTargetCategories.Neutral)]
+        [InlineData(NavTargetCategories.Friendly)]
+        public void Someone_who_is_no_enemy_sounds_once_in_the_calm_pace_however_near_they_stand(string category)
+        {
+            _pace = PulsePace.Calm;
+            Put("one", 2, SweepKind.Of(category)); // as near as the distance code goes: an enemy there sounds six times a second
+            Pulses pulses = Sounding();
+
+            Run(pulses, 3 * PulsePace.CalmSeconds + 0.5);
+
+            Assert.Equal(4, Times.Count); // at once, and three more
+            Assert.True(Times[0] < 0.1, $"the first sound came after {Times[0]} seconds");
+            for (int sound = 1; sound < Times.Count; sound++)
+            {
+                AssertGap(PulsePace.CalmSeconds, Times[sound] - Times[sound - 1]);
+            }
+        }
+
+        [Fact]
+        public void An_enemy_beside_a_townsman_still_goes_by_how_near_they_are()
+        {
+            _pace = PulsePace.Calm;
+            Put("townsman", 2, SweepKind.Neutral, degrees: -90);
+            Put("enemy", 2, SweepKind.Hostile, degrees: 90);
+            Pulses pulses = Sounding();
+
+            Run(pulses, 2 * PulsePace.CalmSeconds - 0.5);
+
+            Assert.Equal(2, Cues.Count(cue => cue == CueSounds.CooName));
+            Assert.InRange(Cues.Count(cue => cue == CueSounds.GrowlName), 19, 22); // every 0.16 seconds, for three and a half
+        }
+
+        [Fact]
+        public void Four_who_are_no_enemies_sound_one_after_the_other_a_quarter_of_the_bar_apart()
+        {
+            _pace = PulsePace.Calm;
+            Put("left", 3, SweepKind.Neutral, degrees: -90);
+            Put("ahead", 4, SweepKind.Friendly, degrees: 0);
+            Put("right", 5, SweepKind.Neutral, degrees: 90);
+            Put("behind", 6, SweepKind.Neutral, degrees: 180);
+            Pulses pulses = Sounding();
+
+            Run(pulses, PulsePace.CalmSeconds + 0.75);
+
+            // Nearest first, then the third, the second and the fourth, and around again.
+            Assert.Equal(new[] { -90, 90, 0, 180, -90, 90 }, Heard);
+            for (int sound = 1; sound < Times.Count; sound++)
+            {
+                AssertGap(PulsePace.CalmSeconds / 4, Times[sound] - Times[sound - 1]);
+            }
+        }
+
+        [Fact]
+        public void After_a_rest_the_nearest_who_is_no_enemy_sounds_at_once_and_the_bar_is_laid_anew()
+        {
+            _pace = PulsePace.Calm;
+            Put("near", 3, SweepKind.Neutral, degrees: -90);
+            Put("far", 9, SweepKind.Neutral, degrees: 90);
+            Pulses pulses = Sounding();
+            Run(pulses, 0.7);
+            pulses.Rest();
+            int before = Times.Count;
+            double rested = (_clock.UtcNow - _began).TotalSeconds;
+
+            Run(pulses, PulsePace.CalmSeconds / 2 + 0.2);
+
+            Assert.Equal(new[] { -90, 90 }, Heard.Skip(before));
+            Assert.True(Times[before] - rested < 0.1, $"the first sound after the rest took {Times[before] - rested} seconds");
+            AssertGap(PulsePace.CalmSeconds / 2, Times[before + 1] - Times[before]);
+        }
+
+        [Fact]
+        public void Another_pace_holds_from_each_things_next_beat()
+        {
+            _pace = PulsePace.Calm;
+            Put("townsman", 2, SweepKind.Neutral);
+            Pulses pulses = Sounding();
+            Run(pulses, 0.5);
+            Assert.Single(Times);
+
+            pulses.Pace = PulsePace.ByDistance;
+            Run(pulses, PulsePace.CalmSeconds + 1.5);
+
+            // The beat that was due two seconds after the first is kept. From it on he
+            // sounds every 0.16 seconds, for the two seconds that are left.
+            AssertGap(PulsePace.CalmSeconds, Times[1] - Times[0]);
+            Assert.InRange(Times.Count, 2 + 11, 2 + 13);
+        }
 
         // ---- what is played ------------------------------------------------------------------------
 

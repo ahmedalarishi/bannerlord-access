@@ -1571,9 +1571,15 @@ you switch them on. Wear headphones.
 - **The sounds are the sweep's.** The **coo** is someone on no side, the **chime**
   someone on your side, the **growl** an enemy. If you chose other sounds for a sweep,
   pulses play those too.
-- **How fast a sound repeats says how far that person is**: about once a second at
-  sixty meters, six times a second at two meters. A nearer person is also higher and
-  louder.
+- **How high and how loud a sound is says how near that person is**: the nearer, the
+  higher and the louder.
+- **An enemy also repeats faster the nearer they are**: about once a second at sixty
+  meters, six times a second at two meters. So an enemy who comes closer is heard
+  coming.
+- **People on your side and people on no side keep one calm pace**: each of them once
+  in two seconds, wherever they stand. They sound one after the other, evenly: with
+  four of them around you, one sound every half second. So a companion who walks
+  behind you, and the people of a tavern, stay in the background.
 - **Where a sound comes from is where that person is** at the moment it plays, also
   while you turn and while they walk. Behind you it is the duller version of its
   sound. Someone well above you glides upward, someone below you downward.
@@ -1583,12 +1589,14 @@ you switch them on. Wear headphones.
   "Friendly in pulses", "Neutral in pulses" and "Things in pulses". The three kinds of
   people are on at first. Things are off: doors, seats, items and horses, and a town
   has many of them. In a busy town you can switch neutral people off and keep the rest.
-- **In a crowd, one kind's sounds never run into each other**: two sounds of one kind
-  are at least a twenty-fifth of a second apart. With several people of one kind close
-  to you, each one's sound then repeats more slowly than its distance alone would have
+  A thing, once switched on, repeats faster the nearer it is, as an enemy does.
+- **Among several enemies, their sounds never run into each other**: two sounds of one
+  kind are at least a twenty-fifth of a second apart. With several enemies close to
+  you, each one's sound then repeats more slowly than its distance alone would have
   it. How high and how loud it is still says how near.
 - **Pulses rest** while a sweep plays, in a conversation, while a menu or a dialog is
-  open, while the game is paused and while you are down. They come back by themselves.
+  open, while the game is paused and while you are down. They come back by themselves,
+  the nearest person who is no enemy first.
 - **A sweep begins after a short quiet** when pulses were sounding: about a third of a
   second after the last pulse. Its first sound is then the sweep's, and not one more
   pulse.

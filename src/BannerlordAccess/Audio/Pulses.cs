@@ -11,9 +11,11 @@ namespace BannerlordAccess.Audio
     /// <summary>
     /// Pulses (round 144, the rest of step 3 of the sound engine): each thing near the
     /// player repeats its kind's sound by itself, from where it is, for as long as pulses
-    /// are switched on. The nearer a thing, the faster it repeats, the higher and the
-    /// louder: the codes every cue has (<see cref="CueCoding"/>). A sweep answers a key
-    /// once; pulses keep saying who is where while the player walks and fights.
+    /// are switched on. The nearer a thing, the higher and the louder its sound: the
+    /// codes every cue has (<see cref="CueCoding"/>). An enemy and a thing also repeat
+    /// faster the nearer they are. People who are no enemies keep one calm pace since
+    /// round 145 (<see cref="PulsePace"/>). A sweep answers a key once; pulses keep
+    /// saying who is where while the player walks and fights.
     ///
     /// The kinds and their sounds are the sweep's (<see cref="SweepKind"/>), so a sound
     /// learned there means the same here. Each kind has a switch of its own
@@ -32,8 +34,8 @@ namespace BannerlordAccess.Audio
     ///    the choice. Nothing is played from a look.
     ///  - A read of the things whose sound is due in this frame, all in one read: each
     ///    sound is placed from where its thing and the listener are as it plays, and its
-    ///    next beat is paced by that distance. A frame in which nothing is due reads
-    ///    nothing.
+    ///    next beat is paced by its kind and that distance. A frame in which nothing is
+    ///    due reads nothing.
     /// Between two sounds this class keeps identities, kinds, paces and times, never a
     /// place.
     ///
@@ -147,6 +149,13 @@ namespace BannerlordAccess.Audio
         }
 
         public bool IsOn { get; private set; }
+
+        /// <summary>
+        /// The pace of each kind (round 145): people who are no enemies keep one calm
+        /// pace, and the rest goes by the distance. Asked at every look and at every
+        /// sound, so another pace holds from the next beat of each thing.
+        /// </summary>
+        public PulsePace Pace { get; set; } = PulsePace.Calm;
 
         /// <summary>
         /// Whether a kind sounds until the player says otherwise: people do, things do
@@ -480,7 +489,7 @@ namespace BannerlordAccess.Audio
                 return;
             }
 
-            _beat.See(now, PulseChoice.Make(scene, _isOnFor, _soundsAlready, _cues.Coding));
+            _beat.See(now, PulseChoice.Make(scene, _isOnFor, _soundsAlready, _cues.Coding, Pace));
         }
 
         /// <summary>The things whose sound is due, as they stand now. Null when nothing could be read. What the read costs is measured.</summary>
@@ -526,10 +535,12 @@ namespace BannerlordAccess.Audio
                 return; // its kind sounded a moment ago: it stays due and waits its turn
             }
 
+            // Its pace by the kind it is now and by where it is now.
+            double period = Pace.SecondsFor(thing.Kind, placed.PeriodSeconds);
             string cue = _sounds[thing.Kind];
             if (!_director.TakeVoice(SoundRank.Surroundings, TimeSpan.FromMilliseconds(_cues.Cue(cue).Recipe.Milliseconds)))
             {
-                _beat.Passed(thing.Id, now, placed.PeriodSeconds);
+                _beat.Passed(thing.Id, now, period);
                 _beatsPassed++;
                 return;
             }
@@ -537,7 +548,7 @@ namespace BannerlordAccess.Audio
             // A voice that the device does not have free is the device's to report (it
             // logs that once): the thing still had its turn.
             _cues.Play(cue, placed);
-            _beat.Sounded(thing.Id, now, placed.PeriodSeconds);
+            _beat.Sounded(thing.Id, now, period);
             _soundsOf.TryGetValue(thing.Kind, out int sounds);
             _soundsOf[thing.Kind] = sounds + 1;
         }

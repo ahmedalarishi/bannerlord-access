@@ -20,6 +20,9 @@ namespace BannerlordAccess.Tests.Audio
         private readonly HashSet<SweepKind> _off = new HashSet<SweepKind>();
         private readonly CueCoding _coding = new CueCoding();
 
+        /// <summary>The pace the choice is made with. The mod's own, unless a test says otherwise.</summary>
+        private PulsePace _pace = PulsePace.Calm;
+
         // The listener: at the origin, on the ground, heading north.
         private readonly ListenerPose _listener = new ListenerPose(0f, 0f, 0f, 0f, 1f);
 
@@ -33,7 +36,7 @@ namespace BannerlordAccess.Tests.Audio
 
         private List<PulseThing> Chosen()
         {
-            return PulseChoice.Make(new PulseScene(_listener, _things), kind => !_off.Contains(kind), _sounding.Contains, _coding);
+            return PulseChoice.Make(new PulseScene(_listener, _things), kind => !_off.Contains(kind), _sounding.Contains, _coding, _pace);
         }
 
         private string[] ChosenIds() => Chosen().Select(thing => thing.Id).ToArray();
@@ -187,11 +190,43 @@ namespace BannerlordAccess.Tests.Audio
         [InlineData(2, 0.16)]
         [InlineData(10.954, 0.4)] // halfway from 2 to 60 meters, each doubling counting the same
         [InlineData(60, 1.0)]
-        public void The_pace_goes_with_the_distance_by_the_code_every_cue_has(double meters, double period)
+        public void An_enemys_pace_goes_with_the_distance_by_the_code_every_cue_has(double meters, double period)
         {
-            Put("one", meters);
+            Put("one", meters, SweepKind.Hostile);
 
-            Assert.Equal(period, Chosen().Single().PeriodSeconds, 3);
+            PulseThing enemy = Chosen().Single();
+
+            Assert.Equal(period, enemy.PeriodSeconds, 3);
+            Assert.False(enemy.KeepsOnePace);
+        }
+
+        /// <summary>Round 145: people who are no enemies keep one calm pace, wherever they stand.</summary>
+        [Theory]
+        [InlineData(1)]
+        [InlineData(10.954)]
+        [InlineData(60)]
+        public void Someone_who_is_no_enemy_has_the_calm_pace_at_any_distance_and_is_marked_so(double meters)
+        {
+            Put("townsman", meters, SweepKind.Neutral, degrees: 20);
+            Put("friend", meters, SweepKind.Friendly, degrees: -20);
+
+            Assert.All(Chosen(), person =>
+            {
+                Assert.Equal(PulsePace.CalmSeconds, person.PeriodSeconds);
+                Assert.True(person.KeepsOnePace);
+            });
+        }
+
+        [Fact]
+        public void The_pace_is_the_one_the_choice_is_made_with()
+        {
+            _pace = PulsePace.ByDistance;
+            Put("townsman", 60, SweepKind.Neutral);
+
+            PulseThing townsman = Chosen().Single();
+
+            Assert.Equal(1.0, townsman.PeriodSeconds, 3);
+            Assert.False(townsman.KeepsOnePace);
         }
 
         [Fact]
