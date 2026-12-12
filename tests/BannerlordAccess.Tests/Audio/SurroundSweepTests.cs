@@ -821,6 +821,35 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
+        public void TheStageIsHeldFromTheFirstSound_SoThatAFrameAsLateAsASweepSurvivesFindsItTaken()
+        {
+            // The hold is counted from the first sound and not from the key. Counted from
+            // the key, a long wait would use up the time that a late frame is given, and
+            // a pulse could begin in the very frame that plays the sweep's one sound.
+            Put("ahead", 0, 6);
+            SurroundSweep sweep = Create();
+            const double sound = 0.95; // a long sound of the lowest rank, still heard at the key
+            APulseBegins(sound);
+            Press(sweep);
+            Frame(sweep);
+            Assert.Empty(_device.Played);
+
+            // One frame more, and it comes as late as a sweep still survives.
+            double due = sound + Seconds(SurroundSweep.QuietBefore);
+            double late = due + Seconds(SurroundSweep.GiveUpAfter) - FrameSeconds;
+            double sinceTheKey = (_clock.UtcNow - _startedAt).TotalSeconds;
+            _played.Frame(
+                TimeSpan.FromSeconds(late - sinceTheKey),
+                () =>
+                {
+                    Assert.False(_director.MaySound(SoundRank.Surroundings), $"the stage was free {late:F2} seconds in, before the sweep's sound");
+                    sweep.Tick();
+                });
+
+            Assert.Equal(new[] { 0 }, Heard);
+        }
+
+        [Fact]
         public void WithGuidanceLeftOn_ASweepThatIsStopped_GivesTheStageBack()
         {
             PutThreeThings();
