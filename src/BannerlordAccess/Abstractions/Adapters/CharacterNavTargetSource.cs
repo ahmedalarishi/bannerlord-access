@@ -60,6 +60,9 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// chest and the talk verdict are calls into the engine. A bare place asks for none
     /// of the three. Who is listed, and on which side, is decided in one place for the
     /// whole target and the bare one (IsListed, SideOf).
+    ///
+    /// Round 145 (the owner's word): an arena's spectators are not listed. ListedPeople
+    /// holds the rule and says why; this class reads its three facts.
     /// </summary>
     public sealed class CharacterNavTargetSource : IMissionNavTargetSource, INavTargetCategories, IMissionNavSpotSource
     {
@@ -201,13 +204,24 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// Whether someone is listed: a living person who is not the player, within the
-        /// range. With where they stand.
+        /// Whether someone is listed: a living person who is not the player and no
+        /// spectator, within the range. With where they stand.
         /// </summary>
         private static bool IsListed(Agent? agent, Agent player, Vec3 playerPosition, out Vec3 position)
         {
             position = default;
             if (agent == null || agent == player || !agent.IsActive() || !agent.IsHuman)
+            {
+                return false;
+            }
+
+            // Asked of a living agent only: what an agent does is read from the engine's
+            // own memory for that agent.
+            bool isSpectator = ListedPeople.IsSpectator(
+                hasTeam: HasTeam(agent),
+                isControlled: agent.Controller != AgentControllerType.None,
+                inSpectatorsAction: agent.GetCurrentAction(0) == ActionIndexCache.act_arena_spectator);
+            if (!ListedPeople.Lists(isSpectator))
             {
                 return false;
             }
