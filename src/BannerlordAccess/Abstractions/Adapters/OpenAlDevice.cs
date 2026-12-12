@@ -764,7 +764,11 @@ namespace BannerlordAccess.Abstractions.Adapters
             return value[0];
         }
 
-        /// <summary>True, and a log line, when the library reports an error for the thread's context.</summary>
+        /// <summary>
+        /// True when the library reports an error for the thread's context. The log gets a
+        /// line the first time an error comes for what was being done: pulses play tens of
+        /// sounds a second, and an error at every one of them would fill the log in a minute.
+        /// </summary>
         private bool LogError(string doing)
         {
             int error = alGetError();
@@ -773,7 +777,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 return false;
             }
 
-            _log.Warn($"The sound library reported error 0x{error:X} while {doing}.");
+            _log.WarnOnce($"The sound library reported error 0x{error:X} while {doing} (logged once).");
             return true;
         }
 
