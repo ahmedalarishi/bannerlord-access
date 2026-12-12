@@ -36,7 +36,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q17.** Warning sounds were planned to follow sight: nothing for a foe straight behind. In the recorded fights blows came from behind too. Keep the rule, or warn for those too? [104]
 - **Q18.** A balance setting for left and right: wanted? Windows has one for the whole device; one for the cues alone would go through the mod's own ear data. [102]
 - **Q19.** While riding in third person, the camera stays where it was while the horse turns, and the game hears from the camera. Should the view follow the horse? [109]
-- **Q73.** Should the sound output open before the first scene, where a cue is switched on in the settings? Today it opens as the first scene starts. In round 144's session that took 12 seconds, and the mod said "The sound output is still opening." The step that took most of it now leaves unchanged files alone. Opening earlier, away from the game's thread as now, would move whatever wait is left to before the first scene. [124, 144]
 
 ## Screens and scenes
 

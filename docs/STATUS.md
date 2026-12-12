@@ -6,7 +6,7 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 - Round 144 had two steps: the board game's check with its merge, and pulses. Both are built and pushed. Its record is `docs/history/0113-0199/round-0144-the-board-check-and-the-pulses.md`.
 - The board game family is merged into `main`, after the owner's check at a board, which the session's log bears out. With it the plan of December 2026 is done.
-- That log's one warning: the sound output took twelve seconds to open, nearly eleven of them writing two files that are the same at every start. Such a file is now left alone, and a check start opened the output in under a second. Q73 asks whether it should open before the first scene.
+- That log's one warning: the sound output took twelve seconds to open, nearly eleven of them writing two files that are the same at every start. Such a file is now left alone, and a check start opened the output in under a second. By the owner's word it still opens as the first scene starts, and the next logs are watched.
 - Pulses are built, the rest of the sound plan's step 3: everyone near the player repeats their kind's sound by themselves, the nearer the faster. They start off, are switched on the options screen and have no key. Once on, all people sound, and each kind has its switch.
 - Found in the game's code in round 142: every Puluc pawn waits beside the track and enters after a roll, and Space may have no way to bring one on. B10 asks it at the board; a fix waits for the owner's word.
 - On `main` since round 142: the translation's sixth family, "Selected:" and "you have", in all 12 languages. The families are told in `docs/TRANSLATION-FAMILIES.md`; `docs/TRANSLATION.md` keeps how the mod's words are translated. A native speaker reads the words of all six families before a release carries them.
@@ -43,7 +43,7 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, w
 ## Next
 
 1. The owner's answers on the five sound files, and a first session with pulses on, decide their numbers: how many people sound at once, how fast beside the player, how far they reach.
-2. Q73, the owner's word on opening the sound output before the first scene.
+2. The next sessions' line "Sound output:" says whether the slow opening is gone on the owner's machine.
 3. Puluc's waiting pawns, on the owner's word. B10 first says what the mod does there now.
 4. The small things of the logs, when the owner wants them: the two hero names on a companion's perk pick, from round 141; "Paused." beside a town, and the words of the discard pile and of loot, from round 138.
 5. The tour's first full run, when the owner takes it up, with Q71 answered first.
