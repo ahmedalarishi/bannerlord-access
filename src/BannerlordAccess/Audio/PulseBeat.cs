@@ -44,6 +44,7 @@ namespace BannerlordAccess.Audio
     ///    sounds at once merge into one in the middle. The one that was due first goes
     ///    first and the other waits its turn, so one kind makes 25 sounds a second at
     ///    the most. Different kinds are left alone: they are told apart by their sound.
+    ///    The rule is about what the ear gets, so it holds across <see cref="Forget"/>.
     ///  - A beat is kept from when it was due, not from the frame that played it. A late
     ///    one moves on by whole periods: after a frame that hung, a thing sounds once
     ///    and catches nothing up.
@@ -293,13 +294,13 @@ namespace BannerlordAccess.Audio
         }
 
         /// <summary>
-        /// Everything is forgotten: after a rest or a stand-still every thing starts
-        /// afresh, each after its own share of its period, so nothing sounds all at once.
+        /// Every thing is forgotten: after a rest or a stand-still each starts afresh,
+        /// after its own share of its period, so nothing sounds all at once. When each
+        /// kind last sounded is kept: the ear got that sound, however short the rest was.
         /// </summary>
         public void Forget()
         {
             _things.Clear();
-            _lastSound.Clear();
             Count = 0;
         }
 
@@ -311,7 +312,9 @@ namespace BannerlordAccess.Audio
 
         private bool HasJustSounded(SweepKind kind, DateTime now)
         {
-            return _lastSound.TryGetValue(kind, out DateTime last) && now - last < Apart;
+            // A last sound that lies ahead of the clock: the computer's clock was set back.
+            // It holds nothing back, or its kind would be silent for as long as the clock went back.
+            return _lastSound.TryGetValue(kind, out DateTime last) && now >= last && now - last < Apart;
         }
 
         /// <summary>The first beat after now, counted in whole periods from the one that was due.</summary>
