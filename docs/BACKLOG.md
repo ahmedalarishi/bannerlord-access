@@ -20,6 +20,8 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 
 - Pulses are built. What they still need is the owner's ear and the field: how many may sound at once, how fast beside the player, and how far they reach are named numbers, and the answers to the listening files E10 to E14 decide them. [143, 144]
 - A limit on pulses' two reads of the scene, if the log's lines ask for one. A look walks every person of the scene four times a second, also in a battle of hundreds; whether the game offers a cheaper way to ask for the people near a place has not been read. [144]
+- One clock for sound that never goes back. Pulses, the beacon, the sweep, the watchdog and the director's holds read the computer's clock; when it is set back while the game runs, a hold or a next beat lies ahead of it, and the system waits out the difference. Pulses' rule of 40 milliseconds no longer waits so, since round 144. The mend at the core is one clock behind the seam they all have. Found by reading the code; no session has shown it. [144]
+- The path beacon's cost line still says "in the last minute or less". Its minute is the computer's and runs on while the game is paused, so the line can count reads older than a minute. Pulses' lines give the seconds of their stretch since round 144, and the beacon's could do the same. Its averages are right either way. [144]
 - Battles recorded to a file while a fight goes on, and replayed in the tests and as listening tests. [100]
 - A sound of its own for each kind of thing that is no person: a door, a seat, an item, a horse. Today they share the ping. [111, 121]
 - A second look at the three sounds for people: the owner calls them a good start and not yet perfect. [122]
@@ -78,6 +80,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - A "ground lookup" in a scene: slope, water, surface. [84]
 - "No walkable path" one to two meters from a fighter at an arena's edge: three lines in one log, and the beacon said "Reached" right after. The log now names which of the game's answers left no way; what is mended follows the first such line. [129]
 - Real words for the animations the log still names as unworded. [94]
+- Whether the game gives a person's number in a scene to someone new once that person is gone. The mod finds a person again by that number alone: for tracking, for the brackets and for pulses. If a number comes back within one scene, a tracked person who left could become someone else without a word. Not read from the game's code yet. For pulses the harm would be a quarter of a second at the most. [144]
 
 ## Battles
 
