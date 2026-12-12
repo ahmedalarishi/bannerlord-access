@@ -21,6 +21,8 @@ namespace BannerlordAccess.Tests.Audio
     ///     with its hold: guidance goes on, and whatever else is below it rests.
     ///  7. A budget of voices: a system that plays more than one sound at a time asks
     ///     for a voice for each sound, and is refused while the budget is full.
+    ///  8. A hold silences what is to come, never a sound that has begun. So a system
+    ///     that takes the stage may ask when the last voice of what it silences ends.
     /// </summary>
     public class SoundDirectorTests
     {

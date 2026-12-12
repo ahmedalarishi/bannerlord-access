@@ -205,6 +205,16 @@ namespace BannerlordAccess.Tests
         }
 
         [Fact]
+        public void The_mods_pulses_keep_the_calm_pace_for_people_who_are_no_enemies()
+        {
+            // Round 145, the owner's word. Until then everyone went by the distance.
+            Assert.Same(PulsePace.Calm, Root.Pulses.Pace);
+            Assert.True(Root.Pulses.Pace.KeepsOnePace(SweepKind.Friendly));
+            Assert.True(Root.Pulses.Pace.KeepsOnePace(SweepKind.Neutral));
+            Assert.False(Root.Pulses.Pace.KeepsOnePace(SweepKind.Hostile));
+        }
+
+        [Fact]
         public void Pulses_that_are_on_in_the_file_start_on_and_the_log_says_so_and_nothing_is_opened_for_them()
         {
             _file.Set(ModSettings.PulsesKey, "true");
