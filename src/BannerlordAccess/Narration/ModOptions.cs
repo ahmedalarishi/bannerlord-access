@@ -9,7 +9,9 @@ namespace BannerlordAccess.Narration
     /// The mod's options (round 110, the user's go for an options screen of the mod's
     /// own). The list a player meets on that screen, in its order. A switch is off until
     /// the player says otherwise: nothing the mod does by itself changes with an update.
-    /// One starts switched on, on the owner's word: the path beacon during a sweep (round 122).
+    /// A few start switched on, on the owner's word: the path beacon during a sweep
+    /// (round 122), and the three kinds of people in pulses (round 143), which do
+    /// nothing while pulses themselves are off.
     ///
     /// Not here on purpose: the Steam achievements switch. It is a decision with a
     /// warning attached, and the setup program asks about it before it is made.
@@ -79,6 +81,36 @@ namespace BannerlordAccess.Narration
             "On, the path beacon goes on sounding while a sweep plays. Off, it rests meanwhile, so that every sound you hear is the sweep's.",
             startsOn: true);
 
+        /// <summary>Pulses (round 144). They have no key: this row is their one switch (the owner's word, round 143).</summary>
+        public static readonly ModOption Pulses = Switch(
+            ModSettings.PulsesKey, Sound, "Pulses",
+            "Everyone near you makes their sound again and again, each from where they stand: the nearer someone is, the faster. "
+            + "An enemy, someone on your side and someone on no side each have the sound they have in a sweep. "
+            + "The nearest " + PulseChoice.MostThings.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + " sound, and nobody farther than " + new CueCoding().FarMeters.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
+            + " meters. Pulses rest while a sweep plays, in a conversation and on a screen.");
+
+        /// <summary>
+        /// Which kinds sound while pulses are on, in the order of the options screen: a
+        /// switch for each kind. They start as pulses themselves do, the people on and
+        /// things off.
+        /// </summary>
+        public static readonly IReadOnlyList<KeyValuePair<ModOption, SweepKind>> PulseKinds = new[]
+        {
+            PulseKind(
+                SweepKind.Hostile, ModSettings.PulsesHostileKey, "Hostile in pulses",
+                "Whether enemies sound while pulses are on."),
+            PulseKind(
+                SweepKind.Friendly, ModSettings.PulsesFriendlyKey, "Friendly in pulses",
+                "Whether the people on your side sound while pulses are on."),
+            PulseKind(
+                SweepKind.Neutral, ModSettings.PulsesNeutralKey, "Neutral in pulses",
+                "Whether people on no side sound while pulses are on, such as townsfolk and guards."),
+            PulseKind(
+                SweepKind.Thing, ModSettings.PulsesThingsKey, "Things in pulses",
+                "Whether what is no person sounds while pulses are on: a door, a seat, an item, a horse. A town has many of them."),
+        };
+
         public static readonly ModOption SoundRendering = Choice(
             ModSettings.SoundRenderingKey, Sound, "Sound rendering",
             "How the mod's sounds are placed around you. The sound library's ear data is the most lifelike. "
@@ -128,9 +160,11 @@ namespace BannerlordAccess.Narration
         public static readonly IReadOnlyList<ModOption> All =
             new[] { PathBeacon, BeaconOnCourseSound, BeaconOffCourseSound, BeaconBehindSound }
             .Concat(SweepSounds.Select(sound => sound.Key))
+            .Concat(new[] { BeaconDuringSweep, Pulses })
+            .Concat(PulseKinds.Select(kind => kind.Key))
             .Concat(new[]
             {
-                BeaconDuringSweep, SoundRendering,
+                SoundRendering,
                 StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
                 BoardGameRepeatsMoves,
                 AttackTimingLog,
@@ -164,6 +198,12 @@ namespace BannerlordAccess.Narration
         private static KeyValuePair<ModOption, SweepKind> SweepChoice(SweepKind kind, string key, string label, string explanation)
         {
             return new KeyValuePair<ModOption, SweepKind>(CueChoice(key, label, kind.DefaultCue, explanation), kind);
+        }
+
+        private static KeyValuePair<ModOption, SweepKind> PulseKind(SweepKind kind, string key, string label, string explanation)
+        {
+            return new KeyValuePair<ModOption, SweepKind>(
+                Switch(key, Sound, label, explanation, startsOn: Audio.Pulses.StartsOnFor(kind)), kind);
         }
 
         private static ModOption CueChoice(string key, string label, string defaultCue, string explanation)

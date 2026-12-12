@@ -168,6 +168,100 @@ namespace BannerlordAccess.Tests
         }
 
         [Fact]
+        public void A_sweep_sound_is_the_sound_of_that_kinds_pulse_too()
+        {
+            KeyValuePair<ModOption, SweepKind> hostile = ModOptions.SweepSounds.First(sound => sound.Value == SweepKind.Hostile);
+            _ = Root;
+
+            Root.Settings.Set(hostile.Key, CueSounds.ChimeName);
+
+            Assert.Contains("Pulse sound for hostile: Chime.", Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void A_sweep_sound_from_the_file_is_the_sound_of_that_kinds_pulse_from_the_start()
+        {
+            _file.Set(ModSettings.SweepNeutralSoundKey, CueSounds.TickName);
+
+            _ = Root;
+
+            Assert.Contains("Pulse sound for neutral: Tick.", Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void Pulses_are_off_until_their_switch_reaches_them()
+        {
+            Assert.False(Root.Pulses.IsOn);
+            Assert.DoesNotContain(Logged(LogLevel.Info), line => line.StartsWith("Pulses", StringComparison.Ordinal));
+
+            Root.Settings.Set(ModOptions.Pulses, "true");
+
+            Assert.True(Root.Pulses.IsOn);
+            Assert.Contains("Pulses on (from the options).", Logged(LogLevel.Info));
+
+            Root.Settings.Set(ModOptions.Pulses, "false");
+
+            Assert.False(Root.Pulses.IsOn);
+        }
+
+        [Fact]
+        public void Pulses_that_are_on_in_the_file_start_on_and_the_log_says_so_and_nothing_is_opened_for_them()
+        {
+            _file.Set(ModSettings.PulsesKey, "true");
+
+            Assert.True(Root.Pulses.IsOn);
+            Assert.Contains("Pulses are on (Pulses in settings.txt).", Logged(LogLevel.Info));
+            Assert.Equal(0, _device.OpenCalls);
+        }
+
+        [Fact]
+        public void Pulses_whose_sound_output_does_not_open_are_switched_off_in_the_settings_too()
+        {
+            _file.Set(ModSettings.PulsesKey, "true");
+            _device.FailureOnOpen = "planted";
+            Assert.True(Root.Pulses.IsOn);
+
+            Root.Pulses.EnsureOutput(); // what a scene does in its first frame
+            NextFrame();
+
+            Assert.False(Root.Pulses.IsOn);
+            Assert.False(Root.Settings.IsOn(ModOptions.Pulses));
+            Assert.Equal("false", _file.Get(ModSettings.PulsesKey));
+            Assert.Contains("Pulses off: the sound output did not open.", Logged(LogLevel.Warning));
+        }
+
+        [Fact]
+        public void Each_kind_of_pulses_starts_as_the_file_has_it_and_follows_its_switch()
+        {
+            _file.Set(ModSettings.PulsesThingsKey, "true");
+            _file.Set(ModSettings.PulsesFriendlyKey, "false");
+
+            Assert.True(Root.Pulses.IsOnFor(SweepKind.Thing));
+            Assert.False(Root.Pulses.IsOnFor(SweepKind.Friendly));
+            Assert.True(Root.Pulses.IsOnFor(SweepKind.Hostile));
+            Assert.True(Root.Pulses.IsOnFor(SweepKind.Neutral));
+
+            ModOption neutral = ModOptions.PulseKinds.First(kind => kind.Value == SweepKind.Neutral).Key;
+            Root.Settings.Set(neutral, "false");
+
+            Assert.False(Root.Pulses.IsOnFor(SweepKind.Neutral));
+            Assert.True(Root.Pulses.IsOnFor(SweepKind.Hostile));
+
+            Root.Settings.Set(neutral, "true");
+
+            Assert.True(Root.Pulses.IsOnFor(SweepKind.Neutral));
+        }
+
+        [Fact]
+        public void With_nothing_in_the_file_the_people_pulse_and_things_do_not()
+        {
+            Assert.True(Root.Pulses.IsOnFor(SweepKind.Hostile));
+            Assert.True(Root.Pulses.IsOnFor(SweepKind.Friendly));
+            Assert.True(Root.Pulses.IsOnFor(SweepKind.Neutral));
+            Assert.False(Root.Pulses.IsOnFor(SweepKind.Thing));
+        }
+
+        [Fact]
         public void Whether_a_sweep_leaves_the_beacon_on_follows_its_setting()
         {
             bool before = Root.Sweep.LeavesGuidanceOn;

@@ -149,6 +149,24 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void PulsesAndTheirKindsHaveTheirLinesOfExplanationInTheFile()
+        {
+            var settings = new ModSettings();
+            settings.Set(ModSettings.PulsesKey, "true");
+            settings.Set(ModSettings.PulsesThingsKey, "true");
+
+            string text = settings.Serialize();
+
+            Assert.Contains("Pulses=true", text);
+            Assert.Contains("PulsesThings=true", text);
+            Assert.Contains("# Pulses:", text);
+            Assert.Contains("# PulsesHostile, PulsesFriendly, PulsesNeutral, PulsesThings:", text);
+            Assert.Equal("true", ModSettings.Parse(text).Get(ModSettings.PulsesKey));
+            Assert.Equal("true", ModSettings.Parse(text).Get(ModSettings.PulsesThingsKey));
+            Assert.Null(ModSettings.Parse(text).Get(ModSettings.PulsesHostileKey));
+        }
+
+        [Fact]
         public void TheFileNamesEveryCueSoundWhereOneIsChosen()
         {
             // The settings are shared with the setup program, which knows no sounds. So the

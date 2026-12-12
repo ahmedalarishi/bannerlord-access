@@ -54,17 +54,84 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void ASwitchIsOnOrOff_AndOffUntilThePlayerSaysOtherwise_ButForTheOneTheOwnerStartsSwitchedOn()
+        public void ASwitchIsOnOrOff_AndOffUntilThePlayerSaysOtherwise_ButForTheOnesTheOwnerStartsSwitchedOn()
         {
             List<ModOption> switches = ModOptions.All.Where(option => option.IsSwitch).ToList();
+
+            // On the owner's word: the beacon during a sweep (round 122), and the three
+            // kinds of people once pulses are on (round 143). Pulses themselves are off.
+            string[] startOn = switches.Where(option => option.DefaultValue == "true").Select(option => option.Key).ToArray();
 
             Assert.NotEmpty(switches);
             Assert.All(switches, option =>
             {
                 Assert.Equal(new[] { "false", "true" }, option.Choices.Select(choice => choice.Value));
                 Assert.Equal(new[] { "off", "on" }, option.Choices.Select(choice => choice.Words));
-                Assert.Equal(option == ModOptions.BeaconDuringSweep ? "true" : "false", option.DefaultValue); // round 122
+                Assert.Contains(option.DefaultValue, new[] { "false", "true" });
             });
+            Assert.Equal(new[] { "PathBeaconDuringSweep", "PulsesHostile", "PulsesFriendly", "PulsesNeutral" }, startOn);
+        }
+
+        [Fact]
+        public void PulsesAreOneSwitch_Off_AndSwitchedOnThisScreenOnly()
+        {
+            ModOption option = ModOptions.Pulses;
+
+            Assert.Equal("Pulses", option.Key);
+            Assert.Equal("Pulses", option.Label);
+            Assert.Equal(ModOptions.Sound, option.Section);
+            Assert.True(option.IsSwitch);
+            Assert.Equal("false", option.DefaultValue);
+            Assert.Null(option.TakesEffect); // heard at once in a scene
+            Assert.Contains(option, ModOptions.All);
+
+            // The numbers a player is told are the ones the choice goes by.
+            Assert.Contains("The nearest " + PulseChoice.MostThings + " sound", option.Explanation, StringComparison.Ordinal);
+            Assert.Contains("farther than " + new CueCoding().FarMeters.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " meters", option.Explanation, StringComparison.Ordinal);
+
+            // No key of their own (the owner's word, round 143): the row names none.
+            Assert.DoesNotContain("Ctrl", option.Explanation, StringComparison.Ordinal);
+            Assert.DoesNotContain("Shift", option.Explanation, StringComparison.Ordinal);
+            Assert.DoesNotContain("Alt", option.Explanation, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void EachKindHasItsSwitchForPulses_ThePeopleOn_AndThingsOff()
+        {
+            // One row for each kind, so a new kind cannot be left without one.
+            Assert.Equal(SweepKind.All, ModOptions.PulseKinds.Select(kind => kind.Value));
+            Assert.Equal(
+                new[] { "PulsesHostile", "PulsesFriendly", "PulsesNeutral", "PulsesThings" },
+                ModOptions.PulseKinds.Select(kind => kind.Key.Key));
+            Assert.Equal(
+                new[] { "Hostile in pulses", "Friendly in pulses", "Neutral in pulses", "Things in pulses" },
+                ModOptions.PulseKinds.Select(kind => kind.Key.Label));
+            Assert.Equal(new[] { "true", "true", "true", "false" }, ModOptions.PulseKinds.Select(kind => kind.Key.DefaultValue));
+
+            Assert.All(ModOptions.PulseKinds, kind =>
+            {
+                ModOption option = kind.Key;
+                Assert.Equal(ModOptions.Sound, option.Section);
+                Assert.True(option.IsSwitch);
+                Assert.False(option.PreviewsSound);
+                Assert.Null(option.TakesEffect); // heard, or silent, at once
+                Assert.Equal(Pulses.StartsOnFor(kind.Value) ? "true" : "false", option.DefaultValue); // as pulses themselves start
+                Assert.Contains("pulses", option.Explanation, StringComparison.Ordinal);
+                Assert.Contains(option, ModOptions.All);
+            });
+        }
+
+        [Fact]
+        public void ThePulsesRowsStandTogether_AfterTheSweepsRows_TheSwitchFirst()
+        {
+            List<ModOption> all = ModOptions.All.ToList();
+            int first = all.IndexOf(ModOptions.Pulses);
+
+            Assert.Equal(all.IndexOf(ModOptions.BeaconDuringSweep) + 1, first);
+            Assert.Equal(
+                ModOptions.PulseKinds.Select(kind => kind.Key),
+                all.Skip(first + 1).Take(ModOptions.PulseKinds.Count));
+            Assert.Equal(ModOptions.SoundRendering, all[first + 1 + ModOptions.PulseKinds.Count]);
         }
 
         [Fact]
@@ -157,6 +224,10 @@ namespace BannerlordAccess.Tests.Narration
         public void TheKeysAreTheSettingsFilesOwn()
         {
             Assert.Equal(ModSettings.PathBeaconKey, ModOptions.PathBeacon.Key);
+            Assert.Equal(ModSettings.PulsesKey, ModOptions.Pulses.Key);
+            Assert.Equal(
+                new[] { ModSettings.PulsesHostileKey, ModSettings.PulsesFriendlyKey, ModSettings.PulsesNeutralKey, ModSettings.PulsesThingsKey },
+                ModOptions.PulseKinds.Select(kind => kind.Key.Key));
             Assert.Equal(ModSettings.StartInFirstPersonKey, ModOptions.StartInFirstPerson.Key);
             Assert.Equal(ModSettings.SpeakFleetRefusalInScenesKey, ModOptions.FleetRefusalInScenes.Key);
             Assert.Equal(ModSettings.BoardGameRepeatsMovesKey, ModOptions.BoardGameRepeatsMoves.Key);
@@ -170,6 +241,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             // Read once when the game starts, or when a scene starts: the screen says so after a change.
             Assert.Null(ModOptions.PathBeacon.TakesEffect);
+            Assert.Null(ModOptions.Pulses.TakesEffect);
             Assert.Null(ModOptions.BeaconOffCourseSound.TakesEffect);
             Assert.Null(ModOptions.FleetRefusalInScenes.TakesEffect);
             Assert.Equal("the next time the game starts", ModOptions.BoardGameRepeatsMoves.TakesEffect);

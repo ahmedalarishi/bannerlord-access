@@ -61,6 +61,25 @@ namespace BannerlordAccess.Services
         public const string BeaconDuringSweepKey = "PathBeaconDuringSweep";
 
         /// <summary>
+        /// "true" has everyone near the player repeat their kind's sound by themselves in
+        /// a scene (round 144). Off unless the player switches it on, on the options
+        /// screen: it has no key.
+        /// </summary>
+        public const string PulsesKey = "Pulses";
+
+        /// <summary>
+        /// Which kinds sound while pulses are on, a switch for each (round 144). Left out,
+        /// the three kinds of people do and things do not: the owner's word of round 143.
+        /// </summary>
+        public const string PulsesHostileKey = "PulsesHostile";
+
+        public const string PulsesFriendlyKey = "PulsesFriendly";
+
+        public const string PulsesNeutralKey = "PulsesNeutral";
+
+        public const string PulsesThingsKey = "PulsesThings";
+
+        /// <summary>
         /// The cue sounds' names, for the file's own explanations. The setup program shares
         /// this class and knows no sounds, so they are written out here; a test holds them
         /// to the mod's list.
@@ -226,6 +245,9 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# SweepHostileSound, SweepFriendlySound, SweepNeutralSound, SweepSound: " + CueSoundNames
                 + ", the sound a sweep plays for an enemy, someone on your side, someone on no side, and a thing (Slash in a scene).");
             builder.AppendLine("# PathBeaconDuringSweep: false has the path beacon rest while a sweep plays. Otherwise it goes on sounding.");
+            builder.AppendLine("# Pulses: true has everyone near you make their sound again and again in a scene, the nearer the faster.");
+            builder.AppendLine("# PulsesHostile, PulsesFriendly, PulsesNeutral, PulsesThings: which kinds sound while pulses are on. "
+                + "Left out, enemies, people on your side and people on no side do, and things do not.");
             builder.AppendLine("# SoundRendering: Library (headphones, the sound library's ear data), HeadModel (headphones, the mod's own) or Stereo (speakers). Read when the game starts.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
             builder.AppendLine("# ArrowTurnStepDegrees, ArrowTurnDegreesPerSecond: how far one press of Left or Right turns you in a scene, and how fast it turns you while held.");

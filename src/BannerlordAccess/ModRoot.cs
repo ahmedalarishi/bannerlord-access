@@ -246,15 +246,38 @@ namespace BannerlordAccess
                 _clock,
                 _soundCheck.EnsureOpen,
                 soundDirector);
+
+            // Pulses (round 144, the rest of step 3): everyone near the player repeats
+            // their kind's sound by themselves. Off unless the player switched them on,
+            // on the options screen; being on loads nothing here. Which kinds sound is
+            // a switch for each, and a kind's sound is the one it has in a sweep.
+            Pulses = new Audio.Pulses(
+                cueSounds,
+                _log,
+                _clock,
+                _soundCheck.EnsureOpen,
+                soundDirector,
+                store.IsOn(ModOptions.Pulses),
+                on => store.Set(ModOptions.Pulses, on ? "true" : "false"));
+            foreach (KeyValuePair<ModOption, Audio.SweepKind> kind in ModOptions.PulseKinds)
+            {
+                Pulses.SetOn(kind.Value, store.IsOn(kind.Key));
+            }
+
             foreach (KeyValuePair<ModOption, Audio.SweepKind> sound in ModOptions.SweepSounds)
             {
-                Sweep.UseSound(sound.Value, store.Get(sound.Key));
+                UseSoundOfKind(sound.Value, store.Get(sound.Key));
             }
 
             Sweep.LeavesGuidanceOn = store.IsOn(ModOptions.BeaconDuringSweep);
             if (store.IsOn(ModOptions.PathBeacon))
             {
                 _log.Info("The path beacon is on (PathBeacon in settings.txt).");
+            }
+
+            if (store.IsOn(ModOptions.Pulses))
+            {
+                _log.Info("Pulses are on (Pulses in settings.txt).");
             }
 
             store.Changed += OnSettingChanged;
@@ -302,6 +325,9 @@ namespace BannerlordAccess
 
         /// <summary>The sweep of what is around the player, for the scenes.</summary>
         internal Audio.SurroundSweep Sweep { get; }
+
+        /// <summary>Pulses, for the scenes.</summary>
+        internal Audio.Pulses Pulses { get; }
 
         /// <summary>The turn of the arrow keys in a scene, kept up by its two settings.</summary>
         internal ArrowTurn ArrowTurn { get; } = new ArrowTurn();
@@ -538,6 +564,10 @@ namespace BannerlordAccess
             {
                 Sweep.LeavesGuidanceOn = store.IsOn(ModOptions.BeaconDuringSweep);
             }
+            else if (option == ModOptions.Pulses)
+            {
+                Pulses.SetOn(store.IsOn(ModOptions.Pulses));
+            }
             else if (option == ModOptions.FleetRefusalInScenes)
             {
                 _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
@@ -551,9 +581,24 @@ namespace BannerlordAccess
             {
                 if (option == sound.Key)
                 {
-                    Sweep.UseSound(sound.Value, store.Get(option));
+                    UseSoundOfKind(sound.Value, store.Get(option));
                 }
             }
+
+            foreach (KeyValuePair<ModOption, Audio.SweepKind> kind in ModOptions.PulseKinds)
+            {
+                if (option == kind.Key)
+                {
+                    Pulses.SetOn(kind.Value, store.IsOn(option));
+                }
+            }
+        }
+
+        /// <summary>A kind's sound, in a sweep and as its pulse: one sound for a kind, wherever it is heard.</summary>
+        private void UseSoundOfKind(Audio.SweepKind kind, string? cue)
+        {
+            Sweep.UseSound(kind, cue);
+            Pulses.UseSound(kind, cue);
         }
 
         /// <summary>
