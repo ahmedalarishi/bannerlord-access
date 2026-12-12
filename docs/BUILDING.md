@@ -401,60 +401,9 @@ checked before it was first loaded, its licenses and how to update it are in
 tools\render-auditions.ps1
 ```
 
-This writes the audition scenes as sound files into `dist\sound-auditions` (or the
-folder given with `-Into`), in three renderings to compare: a `binaural` folder (for
-headphones, with the sound library's own ear data), a `head model` folder (for
-headphones, with the mod's own head model) and a `stereo` folder (plain left and
-right). Beside them, `index.txt` says what each file holds and what to judge in it, and
-`measurements.txt` has the scenes' numbers.
-Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
-
-- The scenes live in `tests\BannerlordAccess.Tests\Audio\Auditions.cs`, written on a time
-  line (`SoundScene.cs`): each of the plan's codes once by itself (left and right, eight
-  directions, ahead and behind, above and below, near and far, a turn), then two kinds of
-  sound, a crowd, a steady tone going around, where a click would be heard first, and
-  far against behind, the two signs that could be mistaken for each other. Two more
-  came from a listener's asks (round 105): an approach with the meters spoken before
-  each stretch, so the pitch can be judged against a number, and the ping against the
-  sound check's tick used as a cue.
-- Two scenes are the path beacon (round 108): how it sounds on course, a
-  little and far to each side, and behind, each with its meaning said first, and a
-  walk with a bend in it. They are not written sound by
-  sound: `BeaconScript.cs` plays the game's frames to the real `PathBeacon`, sixty a
-  second, over a scripted walker (`BeaconWalk`), writes down what it plays, and lays
-  that into the scene. A listener hears the beacon as the game plays it, and a change
-  to the beacon changes these files with it.
-- Five more are the sweep of what is around the player (round 111): from left to
-  right, ahead and behind, near and far, twelve things, and a sweep while the path
-  beacon ticks. `StageScript.cs` plays the game's frames to the real `SurroundSweep`
-  and the real `PathBeacon` under one `SoundDirector`, in the order the game ticks
-  them, and lays what they play into the scene. The line a sweep says afterwards is
-  laid in as a spoken label at the moment the screen reader would say it. Some of
-  these scenes play a sweep the listener is not told about first, and say what it
-  was afterwards: a listener can check their own hearing with no one else in the room.
-- Four more are the sounds of people (round 121): which is which, near and far; each
-  ahead and behind; three sweeps of a town square; and a sweep while the path beacon
-  goes on, which is an option. A sound that comes without a word has a number, so a
-  listener can name the ones they missed. The tests take each of them as it reaches the
-  ears, and it has to be closest to the sound the answer names.
-- A spoken label has to fit the quiet slot the scene keeps for it, or the file is
-  refused. A long introduction is several short labels in a row: each gets its own
-  slot.
-- A `compare` folder holds scenes played two ways back to back in one file, for a
-  listener who is not told which rendering is which: the file says only "Way one." and
-  "Way two.", and `which is which.txt` beside it has the answer for afterwards. The
-  first one sets "ahead and to the right" against "right", the pair that is the
-  hardest. The second sets two neutral sounds against each other.
-- The files are the very scenes `AuditionTests` measures. The script runs those tests
-  and writes the files from the same renderings, so nothing reaches a listener that was
-  not first held to its numbers.
-- The spoken labels come from a voice Windows brings (the first English "Microsoft"
-  voice). They are laid into quiet slots of the scene and are no part of what the tests
-  measure. A screen reader's own speech bridge is never chosen: it would speak through
-  the screen reader and not into the file.
-- A lesson from the first run: Windows' speech synthesizer must work on a thread of its
-  own. On a test's thread it registers an operation that it never completes, and the
-  test run then never ends, though every file is written.
+This writes the audition scenes as sound files into `dist\sound-auditions`, in three
+renderings to compare. What the script writes, what the scenes are and how they are made
+stands in `docs/SOUND-AUDITIONS.md`.
 
 ## Logs and troubleshooting
 
