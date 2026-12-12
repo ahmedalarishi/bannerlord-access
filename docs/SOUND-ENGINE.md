@@ -79,7 +79,9 @@ A sounding voice costs about 0.4 percent of one processor core with the library'
 
 Seven voices at once peak at 0.75 of full scale in the binaural rendering. A denser scene needs the director's budget or the library's limiter before it can clip. [103]
 
-Counted in the listening scenes of pulses: two people on no side, 5 to 8 meters away, make 54 sounds in eight seconds, four make 107 and six make 159. That is about 7, 13 and 20 a second. No sample of the five scenes is above 0.45 of full scale, in any rendering. At 60 frames a second the 40 millisecond rule works out to 50, so one kind sounds 20 times a second at the most. What pulses' two reads of the scene cost is not measured in the game yet: the log gets it once a minute. [144]
+Counted in the listening scenes of pulses: two people on no side, 5 to 8 meters away, make 54 sounds in eight seconds, four make 107 and six make 159. That is about 7, 13 and 20 a second. At 60 frames a second the 40 millisecond rule works out to 50, so one kind sounds 20 times a second at the most. What pulses' two reads of the scene cost is not measured in the game yet: the log gets it once a minute. [144]
+
+No sample of the five scenes' own sounds is above 0.45 of full scale, in any rendering. The spoken labels are laid in after that measure, and with them the loudest of the five files to listen to reaches 0.48. [144]
 
 ## Loudness by direction
 
