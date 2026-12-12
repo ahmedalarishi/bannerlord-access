@@ -17,8 +17,10 @@ namespace BannerlordAccess.Tests.Audio
     ///     good.
     ///  4. A lower rank never takes the stage from a higher one.
     ///  5. Whoever is silenced comes back by itself the moment the stage is free.
-    ///  6. A system that shares the stage by the player's choice takes no hold: it only
-    ///     asks whether it may sound (the sweep's tests have that).
+    ///  6. A system that shares the stage with guidance, by the player's choice, says so
+    ///     with its hold: guidance goes on, and whatever else is below it rests.
+    ///  7. A budget of voices: a system that plays more than one sound at a time asks
+    ///     for a voice for each sound, and is refused while the budget is full.
     /// </summary>
     public class SoundDirectorTests
     {
@@ -35,6 +37,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void WithNobodyOnTheStage_EveryRankMaySound()
         {
+            Assert.True(_director.MaySound(SoundRank.Surroundings));
             Assert.True(_director.MaySound(SoundRank.Guidance));
             Assert.True(_director.MaySound(SoundRank.Asked));
             Assert.True(_director.MaySound(SoundRank.Warning));
@@ -157,6 +160,154 @@ namespace BannerlordAccess.Tests.Audio
 
             _clock.Advance(Seconds(2));
             Assert.Null(_director.Holder);
+        }
+
+        [Fact]
+        public void WhatSoundsAroundThePlayerByItself_IsTheLowestRank_AndRestsUnderEveryHold()
+        {
+            foreach (SoundRank holder in new[] { SoundRank.Guidance, SoundRank.Asked, SoundRank.Warning })
+            {
+                Assert.True(_director.Take(holder, Seconds(1)));
+                Assert.False(_director.MaySound(SoundRank.Surroundings), $"it sounded under a hold of {holder}");
+                _director.Release(holder);
+                Assert.True(_director.MaySound(SoundRank.Surroundings));
+            }
+        }
+
+        [Fact]
+        public void AHoldThatLeavesGuidanceOn_SilencesWhateverElseIsBelowIt()
+        {
+            // Rule 6: a sweep with the path beacon left on.
+            Assert.True(_director.Take(SoundRank.Asked, Seconds(2), leavesOn: SoundRank.Guidance));
+
+            Assert.True(_director.MaySound(SoundRank.Guidance));
+            Assert.False(_director.MaySound(SoundRank.Surroundings));
+            Assert.Equal(SoundRank.Asked, _director.Holder);
+
+            _clock.Advance(Seconds(2));
+            Assert.True(_director.MaySound(SoundRank.Surroundings));
+        }
+
+        [Fact]
+        public void WhatAHoldLeavesOn_IsStillSilencedByAHigherHold()
+        {
+            _director.Take(SoundRank.Asked, Seconds(2), leavesOn: SoundRank.Guidance);
+            _director.Take(SoundRank.Warning, Seconds(1));
+
+            Assert.False(_director.MaySound(SoundRank.Guidance));
+
+            _clock.Advance(Seconds(1));
+            Assert.True(_director.MaySound(SoundRank.Guidance));
+        }
+
+        [Fact]
+        public void TakingAgain_AlsoSaysAgainWhatIsLeftOn()
+        {
+            _director.Take(SoundRank.Asked, Seconds(2), leavesOn: SoundRank.Guidance);
+
+            _director.Take(SoundRank.Asked, Seconds(2));
+            Assert.False(_director.MaySound(SoundRank.Guidance));
+
+            _director.Take(SoundRank.Asked, Seconds(2), leavesOn: SoundRank.Guidance);
+            Assert.True(_director.MaySound(SoundRank.Guidance));
+        }
+
+        [Fact]
+        public void AHoldThatLeavesGuidanceOn_LeavesNothingOnOnceItIsGivenBack()
+        {
+            _director.Take(SoundRank.Asked, Seconds(2), leavesOn: SoundRank.Guidance);
+            _director.Release(SoundRank.Asked);
+
+            // The next hold of that rank is a plain one.
+            _director.Take(SoundRank.Asked, Seconds(2));
+            Assert.False(_director.MaySound(SoundRank.Guidance));
+        }
+
+        [Fact]
+        public void AVoiceIsGiven_UnderAHoldThatLeavesItsRankOn()
+        {
+            _director.Take(SoundRank.Asked, Seconds(2), leavesOn: SoundRank.Guidance);
+
+            Assert.True(_director.TakeVoice(SoundRank.Guidance, Seconds(0.1)));
+            Assert.False(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.1)));
+        }
+
+        [Fact]
+        public void AVoiceIsGiven_UntilAsManySoundAsTheBudgetHas()
+        {
+            for (int voice = 0; voice < SoundDirector.MostVoices; voice++)
+            {
+                Assert.True(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.2)), $"voice {voice + 1} was refused");
+            }
+
+            Assert.False(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.2)));
+            Assert.Equal(SoundDirector.MostVoices, _director.VoicesSounding);
+        }
+
+        [Fact]
+        public void AVoiceEndsByItself_WhenItsSoundIsOver()
+        {
+            Assert.True(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.1)));
+            for (int voice = 1; voice < SoundDirector.MostVoices; voice++)
+            {
+                Assert.True(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.5)));
+            }
+
+            _clock.Advance(Seconds(0.099));
+            Assert.False(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.5)));
+
+            _clock.Advance(Seconds(0.001)); // the first sound is over: its voice is free
+            Assert.True(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.5)));
+            Assert.False(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.5)));
+
+            _clock.Advance(Seconds(0.5));
+            Assert.Equal(0, _director.VoicesSounding);
+        }
+
+        [Fact]
+        public void NoVoice_WhileAHigherRankHoldsTheStage()
+        {
+            _director.Take(SoundRank.Asked, Seconds(1));
+
+            Assert.False(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.2)));
+            Assert.Equal(0, _director.VoicesSounding);
+
+            _director.Release(SoundRank.Asked);
+            Assert.True(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.2)));
+        }
+
+        [Fact]
+        public void TheVoicesOfALowerRank_DoNotRefuseAHigherOne()
+        {
+            for (int voice = 0; voice < SoundDirector.MostVoices; voice++)
+            {
+                _director.TakeVoice(SoundRank.Surroundings, Seconds(1));
+            }
+
+            Assert.True(_director.TakeVoice(SoundRank.Warning, Seconds(0.2)));
+            Assert.False(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.2)));
+        }
+
+        [Fact]
+        public void TheVoicesOfAHigherRank_CountAgainstALowerOne()
+        {
+            for (int voice = 0; voice < SoundDirector.MostVoices; voice++)
+            {
+                Assert.True(_director.TakeVoice(SoundRank.Warning, Seconds(1)));
+            }
+
+            Assert.False(_director.TakeVoice(SoundRank.Warning, Seconds(0.2)));
+            Assert.False(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.2)));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(-1)]
+        public void ASoundOfNoLength_TakesNoVoice(double seconds)
+        {
+            Assert.True(_director.TakeVoice(SoundRank.Surroundings, Seconds(seconds)));
+
+            Assert.Equal(0, _director.VoicesSounding);
         }
     }
 }

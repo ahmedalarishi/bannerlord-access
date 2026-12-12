@@ -20,6 +20,7 @@ namespace BannerlordAccess.Audio
     /// before standing guidance: while a sweep plays, the stage is its own
     /// (<see cref="SoundDirector"/>) and the path beacon rests, unless both are to be
     /// heard (<see cref="LeavesGuidanceOn"/>, which the mod starts with since round 122).
+    /// Pulses rest either way: they play the same sounds, and a sweep's order says something.
     /// A warning would take the stage from it; then it is dropped, and its line is not owed.
     ///
     /// The order is planned once, as the sweep begins. Nothing else of the game is kept:
@@ -81,6 +82,9 @@ namespace BannerlordAccess.Audio
         private DateTime _lastSound;
         private DateTime _nextDue;
         private bool _stageHeld;
+
+        // What the hold of the sweep that plays leaves on: guidance, or nothing.
+        private SoundRank? _leavesOn;
         private readonly LogOnce _once;
 
         /// <param name="ensureSoundOutput">Opens the sound output if it is not open, and calls back with whether it is.</param>
@@ -229,8 +233,10 @@ namespace BannerlordAccess.Audio
                 return;
             }
 
-            bool takesTheStage = !LeavesGuidanceOn;
-            if (takesTheStage ? !_director.Take(SoundRank.Asked, HoldFor(plan.Count)) : !_director.MaySound(SoundRank.Asked))
+            // The stage is taken either way. Where guidance is to go on, the hold says so,
+            // and silences only what is below guidance (the director's rule 6).
+            _leavesOn = LeavesGuidanceOn ? SoundRank.Guidance : (SoundRank?)null;
+            if (!_director.Take(SoundRank.Asked, HoldFor(plan.Count), _leavesOn))
             {
                 // Something more urgent has the stage. The key is still answered, in words.
                 _log.Debug($"Sweep of {NameOf(scene)} without sounds: something more urgent has the stage.");
@@ -239,7 +245,7 @@ namespace BannerlordAccess.Audio
                 return;
             }
 
-            _stageHeld = takesTheStage;
+            _stageHeld = true;
             _plan = plan;
             _order = plan.Ahead.Concat(plan.Behind).ToList();
             _firstBehind = plan.Ahead.Count;
@@ -302,7 +308,7 @@ namespace BannerlordAccess.Audio
                 _nextDue = _next < _order.Count ? _lastSound + GapBefore(_next) : _lastSound + LineAfter;
                 if (_stageHeld)
                 {
-                    _director.Take(SoundRank.Asked, HoldFor(_order.Count - _next));
+                    _director.Take(SoundRank.Asked, HoldFor(_order.Count - _next), _leavesOn);
                 }
 
                 return;

@@ -666,6 +666,67 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(_director.MaySound(SoundRank.Guidance));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void WhatSoundsByItselfRestsThroughTheWholeSweep_WhateverGuidanceDoes(bool guidanceLeftOn)
+        {
+            // Round 144: pulses rest while a sweep plays, also where the path beacon goes on.
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            sweep.LeavesGuidanceOn = guidanceLeftOn;
+            Assert.True(_director.MaySound(SoundRank.Surroundings));
+            Press(sweep);
+
+            while (_speech.Announced.Count == 0)
+            {
+                Frame(sweep);
+                if (_speech.Announced.Count == 0)
+                {
+                    Assert.False(
+                        _director.MaySound(SoundRank.Surroundings),
+                        $"the stage was free {(_clock.UtcNow - _startedAt).TotalSeconds:F2} seconds in");
+                }
+
+                Assert.True(_clock.UtcNow - _startedAt < TimeSpan.FromSeconds(10), "the sweep never ended");
+            }
+
+            Assert.Equal(3, _device.Played.Count);
+            Assert.True(_director.MaySound(SoundRank.Surroundings)); // back when the line is said
+        }
+
+        [Fact]
+        public void WithGuidanceLeftOn_ASweepThatIsStopped_GivesTheStageBack()
+        {
+            PutThreeThings();
+            SurroundSweep sweep = Create();
+            sweep.LeavesGuidanceOn = true;
+            Press(sweep);
+            Frame(sweep);
+            Assert.False(_director.MaySound(SoundRank.Surroundings));
+
+            sweep.Stop();
+
+            Assert.True(_director.MaySound(SoundRank.Surroundings));
+        }
+
+        [Fact]
+        public void WithGuidanceLeftOn_ASweepAnsweredInWordsAlone_TakesNoStage()
+        {
+            PutThreeThings();
+            _director.Take(SoundRank.Warning, TimeSpan.FromSeconds(5));
+            SurroundSweep sweep = Create();
+            sweep.LeavesGuidanceOn = true;
+            Press(sweep);
+            Run(sweep, 1);
+            Assert.Empty(_device.Played);
+
+            _director.Release(SoundRank.Warning);
+
+            Assert.True(_director.MaySound(SoundRank.Surroundings));
+            Assert.Null(_director.Holder);
+        }
+
         // ---- asked again, stopped, stalled ---------------------------------------------------------
 
         [Fact]
