@@ -238,6 +238,18 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void TheFacesAndTheBodysOwnPlace_AreKeptInWhicheverOrderTheyAreAdded()
+        {
+            var own = new BodysOwnAnswer(new FaceNote(0, -0.21f), hasFace: true, gameSaidYes: true, points: 3);
+            string facesFirst = NoneFor(NoBetweenTwoFaces.WithFaces(new FaceNote(1, 6.8f), new FaceNote(0, -0.12f)).WithTheBodysOwn(own));
+            _sink.Entries.Clear();
+
+            Assert.Equal(facesFirst, NoneFor(NoBetweenTwoFaces.WithTheBodysOwn(own).WithFaces(new FaceNote(1, 6.8f), new FaceNote(0, -0.12f))));
+            Assert.Contains("the start's face is on island 1", facesFirst, StringComparison.Ordinal);
+            Assert.Contains("from the body's own place", facesFirst, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void TheBodysOwnPlace_IsSaidAlsoWhereNoFaceHasARecord()
         {
             Assert.Equal(
