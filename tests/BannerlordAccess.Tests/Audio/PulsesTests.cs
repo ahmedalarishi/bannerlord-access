@@ -876,6 +876,14 @@ namespace BannerlordAccess.Tests.Audio
             }
         }
 
+        /// <summary>Pulses that have run for a minute, in the frame that wrote that minute's lines.</summary>
+        private Pulses RightAfterAMinutesLines()
+        {
+            Pulses pulses = Sounding();
+            RunUntilALine(pulses, WhatSounded, atMostSeconds: 61);
+            return pulses;
+        }
+
         [Fact]
         public void What_pulses_did_goes_into_the_log_once_a_minute_kind_by_kind_and_the_counting_starts_over()
         {
@@ -1126,8 +1134,7 @@ namespace BannerlordAccess.Tests.Audio
         public void What_sounds_right_after_a_line_is_in_the_next_line_also_when_no_look_falls_into_that_stretch()
         {
             Put("townsman", 2);
-            Pulses pulses = Sounding();
-            RunUntilALine(pulses, WhatSounded, atMostSeconds: 61);
+            Pulses pulses = RightAfterAMinutesLines();
             int looks = _looks;
             int before = _device.Played.Count;
 
@@ -1160,8 +1167,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             Put("guard", 2, degrees: -90);
             Put("looter", 2, SweepKind.Hostile, degrees: 90);
-            Pulses pulses = Sounding();
-            RunUntilALine(pulses, WhatSounded, atMostSeconds: 61);
+            Pulses pulses = RightAfterAMinutesLines();
             int looks = _looks;
             int before = _device.Played.Count;
 

@@ -57,6 +57,20 @@ namespace BannerlordAccess.Tests.Audio
             See(0, Thing(id, SweepKind.Neutral, period));
         }
 
+        /// <summary>
+        /// A neutral thing "a" sounded at a time, and then every thing was forgotten, as at
+        /// a rest. A thing "b" that is seen after it starts at once, so nothing but the rule
+        /// of <see cref="PulseBeat.Apart"/> can hold it back.
+        /// </summary>
+        private void ForgetRightAfterASound(double at)
+        {
+            _shares["a"] = 0.1;
+            _shares["b"] = 0;
+            See(at - 0.1, Thing("a", SweepKind.Neutral, 1.0));
+            _beat.Sounded("a", At(at), 1.0);
+            _beat.Forget();
+        }
+
         // ---- the start -----------------------------------------------------------------------------
 
         [Fact]
@@ -444,13 +458,9 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Forgetting_does_not_let_a_kind_sound_again_within_forty_milliseconds()
         {
-            _shares["a"] = 0.1;
-            _shares["b"] = 0;
-            See(0, Thing("a", SweepKind.Neutral, 1.0));
-            _beat.Sounded("a", At(0.1), 1.0);
+            ForgetRightAfterASound(at: 0.1);
 
-            // A rest of one frame. Everything starts afresh, and b starts at once.
-            _beat.Forget();
+            // The rest was one frame long, and b comes after it.
             See(0.11, Thing("b", SweepKind.Neutral, 1.0));
 
             Assert.Empty(Due(0.12)); // its kind sounded 20 milliseconds ago: the ear got that sound, rest or no rest
@@ -461,12 +471,8 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void After_forgetting_another_kind_than_the_one_that_sounded_starts_at_once()
         {
-            _shares["a"] = 0.1;
-            _shares["b"] = 0;
-            See(0, Thing("a", SweepKind.Neutral, 1.0));
-            _beat.Sounded("a", At(0.1), 1.0);
+            ForgetRightAfterASound(at: 0.1);
 
-            _beat.Forget();
             See(0.11, Thing("b", SweepKind.Hostile, 1.0));
 
             Assert.Equal(new[] { "b" }, Due(0.12));
@@ -475,13 +481,9 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void A_last_sound_that_lies_ahead_of_the_clock_holds_its_kind_back_no_longer()
         {
-            // The computer's clock was set back a minute and a half, and pulses rested since.
-            _shares["a"] = 0.1;
-            _shares["b"] = 0;
-            See(100, Thing("a", SweepKind.Neutral, 1.0));
-            _beat.Sounded("a", At(100.1), 1.0);
+            ForgetRightAfterASound(at: 100.1);
 
-            _beat.Forget();
+            // The computer's clock was set back a minute and a half since.
             See(10, Thing("b", SweepKind.Neutral, 1.0));
 
             Assert.Equal(new[] { "b" }, Due(10.01));
