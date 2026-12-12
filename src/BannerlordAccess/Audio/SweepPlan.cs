@@ -98,9 +98,6 @@ namespace BannerlordAccess.Audio
         /// <summary>How many places each kind keeps for its nearest, however near the things of other kinds are.</summary>
         public const int KeptForEachKind = 3;
 
-        /// <summary>A thing within this of a person is on their spot.</summary>
-        private const double OnePersonsSpotMeters = 0.5;
-
         /// <summary>A thing further around than this from the heading is behind.</summary>
         public const int BehindDegrees = NavBearingComposer.SideMaxDegrees;
 
@@ -170,14 +167,12 @@ namespace BannerlordAccess.Audio
                 placed.Add(new Entry(thing, side, meters, behind));
             }
 
-            List<Entry> people = placed.Where(entry => entry.Kind.IsPerson).ToList();
-            List<Entry> nearestFirst = placed
-                .Where(entry => entry.Kind.IsPerson || !people.Any(person => person.IsOnOneSpotWith(entry)))
+            // Both rules are shared with pulses: ThingChoice has them.
+            List<Entry> nearestFirst = ThingChoice.WithoutWhatIsOnAPersonsSpot(placed, entry => entry.Thing)
                 .OrderBy(entry => entry.Meters)
                 .ThenBy(entry => entry.Id, StringComparer.Ordinal)
                 .ToList();
-            List<Entry> kept = nearestFirst.GroupBy(entry => entry.Kind).SelectMany(kind => kind.Take(KeptForEachKind)).ToList();
-            List<Entry> played = kept.Concat(nearestFirst.Except(kept)).Take(Math.Max(0, most)).ToList();
+            List<Entry> played = ThingChoice.NearestOfEachKind(nearestFirst, entry => entry.Kind, KeptForEachKind, most);
             return new SweepPlan(scene.Category, nearestFirst.Count, played);
         }
 
@@ -249,6 +244,8 @@ namespace BannerlordAccess.Audio
                 Behind = behind;
             }
 
+            public SweepThing Thing => _thing;
+
             public string Id => _thing.Id ?? string.Empty;
 
             public SweepKind Kind => _thing.Kind;
@@ -259,14 +256,6 @@ namespace BannerlordAccess.Audio
             public double Meters { get; }
 
             public bool Behind { get; }
-
-            public bool IsOnOneSpotWith(Entry other)
-            {
-                double x = _thing.X - other._thing.X;
-                double y = _thing.Y - other._thing.Y;
-                double z = _thing.Z - other._thing.Z;
-                return x * x + y * y + z * z <= OnePersonsSpotMeters * OnePersonsSpotMeters;
-            }
         }
     }
 }

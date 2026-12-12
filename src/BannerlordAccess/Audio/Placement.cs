@@ -97,7 +97,7 @@ namespace BannerlordAccess.Audio
             // distance by the same step.
             int lowering = (int)Math.Round(Farness(meters, coding) * (Math.Max(1, coding.PitchSteps) - 1), MidpointRounding.AwayFromZero);
 
-            return new PlacedCue(sound, darkness, GlideFor(up, flat, coding), lowering, Period(meters, coding), rearness, meters);
+            return new PlacedCue(sound, darkness, GlideFor(up, flat, coding), lowering, PeriodAt(meters, coding), rearness, meters);
         }
 
         private static CueGlide GlideFor(float up, float flat, CueCoding coding)
@@ -132,7 +132,11 @@ namespace BannerlordAccess.Audio
             return Math.Log(meters / coding.NearMeters) / Math.Log(coding.FarMeters / coding.NearMeters);
         }
 
-        private static float Period(float meters, CueCoding coding)
+        /// <summary>
+        /// For a cue that repeats: the time from one repeat to the next at a distance, in
+        /// seconds. The nearer, the faster, each doubling of the distance by the same step.
+        /// </summary>
+        public static float PeriodAt(float meters, CueCoding coding)
         {
             return (float)(coding.NearPeriodSeconds * Math.Pow(coding.FarPeriodSeconds / coding.NearPeriodSeconds, Farness(meters, coding)));
         }

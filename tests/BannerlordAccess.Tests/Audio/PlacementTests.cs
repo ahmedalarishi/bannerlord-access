@@ -121,6 +121,19 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(Place(0f, 0f, 20f).PeriodSeconds, Place(0f, 16f, 12f).PeriodSeconds, 5);
         }
 
+        [Theory]
+        [InlineData(0.5f)]
+        [InlineData(2f)]
+        [InlineData(7f)]
+        [InlineData(33f)]
+        [InlineData(60f)]
+        [InlineData(200f)]
+        public void The_rate_at_a_distance_is_the_rate_of_a_cue_placed_that_far_away(float meters)
+        {
+            // Asked by itself by whoever has a distance and no place yet (pulses, round 144).
+            Assert.Equal(Place(0f, 0f, meters).PeriodSeconds, Placement.PeriodAt(meters, Coding));
+        }
+
         [Fact]
         public void Volume_follows_the_distance_as_the_second_sign_and_never_falls_to_nothing()
         {
