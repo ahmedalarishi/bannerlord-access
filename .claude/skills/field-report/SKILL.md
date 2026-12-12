@@ -86,7 +86,7 @@ How fast:
 Sound:
 
 - `Sound output: library ..., <rendering>, ... opened in <n> ms (<what each step took>)`: how the device renders, and where the time of its opening went. It names no device. The library's files are written into the game's folder and the library is loaded from there; the device and its context are Windows' sound.
-- `Sound library prepared: settings in ..., its own log in .... <which files were written> That took: <what each part took>.`: the opening's step "on the library's files", part by part: making the folders, composing what the two files hold, comparing or writing the two files, naming the settings to the library. The second is the processor's work alone; the first and the third wait for the drive.
+- `Sound library prepared: settings in ..., its own log in .... <which files were written> That took: <what each part took>.`: the opening's step "on the library's files", in five parts: making the folders, composing what the two files hold, comparing or writing the two files, deleting the library's old log, naming the settings to the library. Composing is the processor's work alone; the folders, the two files and the old log wait for the drive.
 - `The sound output is opened at the main menu, for the sound cues that are on (SoundOutputAtMainMenu in settings.txt).`: only where that line was typed into the settings file. It is off otherwise, and the output opens with the first scene.
 - `Path beacon: <state>, the path <where>, <meters> m.`: written when the beacon changes what it sounds, never at every sound.
 - `Path beacon course reads in the last minute or less: ...`: what reading the course cost.
