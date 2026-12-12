@@ -4,12 +4,14 @@ Where things stand. This page is replaced at the end of every round and never ad
 
 ## Now
 
-- Round 142 is done. The board game family, the last of the plan's step 8, is built on its own branch, `refactor/board-game`, pushed as a backup. The owner's check at a tavern's board decides the merge (B9); with the merge the plan is done. Its record is `docs/history/0113-0199/round-0142-the-board-game-family.md`.
+- Round 143 is done: pulses, the rest of the sound plan's step 3, are researched and decided, and not built. By the owner's word they are built after the board game's branch is merged. What they will be stands in its record, `docs/history/0113-0199/round-0143-the-pulses.md`.
+- Decided there: pulses are switched on the options screen and have no key. Once on, all people sound, and each kind has its switch. Plain stereo, where a cue is not as loud from every direction, is left so for now.
+- The board game family, the last of the plan's step 8, is built on its own branch, `refactor/board-game`, pushed as a backup. The owner's check at a tavern's board decides the merge (B9); with the merge the plan is done. Its record is `docs/history/0113-0199/round-0142-the-board-game-family.md`. Round 143's commits stand on that branch too and change no code.
 - No screen calls one of the game's reads past a seam now. Nothing a player hears should change with the branch.
 - Found in the game's code: every Puluc pawn waits beside the track and enters after a roll, and Space may have no way to bring one on. B10 asks it at the board; a fix waits for the owner's word and the merge.
-- On `main` since this round: the translation's sixth family, "Selected:" and "you have", in all 12 languages, and Q72's answer, a perk's two effects stay as they are. The families are told in `docs/TRANSLATION-FAMILIES.md`; `docs/TRANSLATION.md` keeps how the mod's words are translated, the trial and the check against the game's engine. A native speaker reads the words of all six families before a release carries them.
-- The field tests' watch list, what every log is read for, ends their second part since this round.
-- The sound plan, `docs/SOUND-ENGINE.md`: the beacon and the sweep are confirmed in the field. Next in it: pulses for step 3, what is in the way (step 4) once more walks have stopped, and warnings in a fight (step 5), whose measurements are done. Q17 is asked before step 5 is built.
+- On `main` since round 142: the translation's sixth family, "Selected:" and "you have", in all 12 languages, and Q72's answer, a perk's two effects stay as they are. The families are told in `docs/TRANSLATION-FAMILIES.md`; `docs/TRANSLATION.md` keeps how the mod's words are translated, the trial and the check against the game's engine. A native speaker reads the words of all six families before a release carries them.
+- The field tests' watch list, what every log is read for, ends their second part since round 142.
+- The sound plan, `docs/SOUND-ENGINE.md`: the beacon and the sweep are confirmed in the field. After pulses: what is in the way (step 4) once more walks have stopped, and warnings in a fight (step 5), whose measurements are done. Q17 is asked before step 5 is built.
 - The game is Mount and Blade II: Bannerlord v1.5.7, changeset 125802. The mod is built against that version and does not run on an older one.
 - In the game's folder that the owner tests with: the build made from 13c9120, the branch with the sixth family, and its 12 language files. The commits after it change no code of the mod. Its log's second line names it.
 - The settings file there has the attack timing log switched on, since round 103. It comes out when the timing work is done.
@@ -39,8 +41,8 @@ The whole list is `docs/FIELD-TESTS.md`, ordered by where you are in the game, w
 ## Next
 
 1. The owner's check of the board game's branch at a tavern's board (B9), then its merge into `main`. With it the plan is done.
-2. Puluc's waiting pawns, on the owner's word and after the merge. B10 first says what the mod does there now.
-3. The sound plan's next step, on the owner's choice: warnings in a fight, with Q17 answered first, or pulses.
+2. Pulses, built as round 143 decided, right after the merge. Listening files come with them: how dense pulses may get is for the ear.
+3. Puluc's waiting pawns, on the owner's word and after the merge. B10 first says what the mod does there now.
 4. The small things of the logs, when the owner wants them: the two hero names on a companion's perk pick, from round 141; "Paused." beside a town, and the words of the discard pile and of loot, from round 138.
 5. The tour's first full run, when the owner takes it up, with Q71 answered first.
 6. More stops of a walk decide whether the path keeps the body's width (S24). Charcoal and hardwood decide the rest of the smithy's field tests.
