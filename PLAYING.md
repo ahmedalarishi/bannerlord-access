@@ -1582,6 +1582,8 @@ you switch them on. Wear headphones.
   in two seconds, wherever they stand. They sound one after the other, evenly: with
   four of them around you, one sound every half second. So a companion who walks
   behind you, and the people of a tavern, stay in the background.
+- **Someone who becomes an enemy is heard as one at once.** When you join a round in an
+  arena, each fighter near you growls right away, and from then on by the distance.
 - **Where a sound comes from is where that person is** at the moment it plays, also
   while you turn and while they walk. Behind you it is the duller version of its
   sound. Someone well above you glides upward, someone below you downward.
