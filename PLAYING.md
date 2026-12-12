@@ -1584,9 +1584,9 @@ you switch them on. Wear headphones.
   people are on at first. Things are off: doors, seats, items and horses, and a town
   has many of them. In a busy town you can switch neutral people off and keep the rest.
 - **In a crowd, one kind's sounds never run into each other**: two sounds of one kind
-  are at least a twentieth of a second apart. With several people of one kind close to
-  you, each one's sound then repeats more slowly than its distance alone would have it.
-  How high and how loud it is still says how near.
+  are at least a twenty-fifth of a second apart. With several people of one kind close
+  to you, each one's sound then repeats more slowly than its distance alone would have
+  it. How high and how loud it is still says how near.
 - **Pulses rest** while a sweep plays, in a conversation, while a menu or a dialog is
   open, while the game is paused and while you are down. They come back by themselves.
 - **The path beacon goes on beside them.** Its tick is another sound than the three
