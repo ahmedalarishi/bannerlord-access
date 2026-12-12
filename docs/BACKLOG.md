@@ -18,7 +18,7 @@ The number in brackets is the round whose record has the details.
 
 The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 
-- Pulses: things of a kind that sound by themselves, each on its own clock, faster when nearer. With them the director needs a budget of voices. [111]
+- Pulses: things of a kind that sound by themselves, each on its own clock, faster when nearer. With them the director needs a budget of voices. Researched and decided in round 143; what they will be stands in `docs/history/0113-0199/round-0143-the-pulses.md`. By the owner's word they are built after the board game's branch is merged. [111, 143]
 - Battles recorded to a file while a fight goes on, and replayed in the tests and as listening tests. [100]
 - A sound of its own for each kind of thing that is no person: a door, a seat, an item, a horse. Today they share the ping. [111, 121]
 - A second look at the three sounds for people: the owner calls them a good start and not yet perfect. [122]
@@ -26,6 +26,8 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 - What is in the way: a person, something solid with its distance, a person on the next stretch of the path, the test for being stuck. The research is done: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. The owner's word is to measure first: the log's "Way to" lines. [94, 121]
 - The first stop with both ways in the log came in round 136, at a town's gate. The owner walked on and pressed M, and nothing changed until they turned and went around. From that spot the way without width runs through a point that the way for the body's width leaves out; the second steps aside first. In that town all 21 ways differed for the body's width, so a difference alone tells nothing; more stops decide it. [136]
 - Warnings for attacks, gated by the attacker's own target. [105]
+- Plain stereo evened out: the mod corrects a cue's level by direction in that rendering, held by a test through the real library. The numbers are in `docs/SOUND-ENGINE.md`. Noted for later by the owner's word. [143]
+- From the Grim Dawn mod, for what is in the way: tones for where the walkable ground ends in each direction, a sound of its own for a way that is straight, bent or missing, and things in sight before things out of sight. The game's calls for each are in round 143's record. [143]
 - A script that turns the attack timing log into numbers: how long a wind-up lasts, whom each attacker was after. The earlier ones were written for one session and are gone. [105]
 - Switching the rendering while the game runs. [111]
 - Opening the sound output before the first scene, where a cue is on from the settings. The output has taken three, four and eleven seconds to open, and the first tick or sweep of a session waits for it. The log now names each step. At one check start, of 1508 ms: 1145 ms loading the library file from the game's folder, 194 ms making and writing the library's settings and ear data there, 167 ms the device, its ear data and its context. Why the loading is slow is not known; a session with a slow opening has to show the same before anything is moved or loaded early. [124]
