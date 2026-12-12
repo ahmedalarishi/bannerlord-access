@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
@@ -851,9 +852,13 @@ namespace BannerlordAccess.Tests.Audio
 
         // ---- for the log ---------------------------------------------------------------------------
 
-        private const string WhatSounded = "Pulses in the last minute or less: ";
-        private const string WhatLooksCost = "Pulse looks at the scene in the last minute or less: ";
-        private const string WhatReadsCost = "Pulse reads of the things that are due in the last minute or less: ";
+        // How each of the three lines begins. Then comes how long its stretch was, which For gives.
+        private const string WhatSounded = "Pulses in ";
+        private const string WhatLooksCost = "Pulse looks at the scene in ";
+        private const string WhatReadsCost = "Pulse reads of the things that are due in ";
+
+        /// <summary>How a line gives the length of its stretch, before its numbers.</summary>
+        private static string For(double seconds) => seconds.ToString("F1", CultureInfo.InvariantCulture) + " seconds: ";
 
         /// <summary>The lines of the log that begin so, in the order they were written.</summary>
         private List<string> Lines(string beginning) =>
@@ -878,7 +883,10 @@ namespace BannerlordAccess.Tests.Audio
             Put("townsman", Halfway, degrees: 90);
             Pulses pulses = Sounding();
 
-            Run(pulses, 59);
+            // The enemy goes a second before the minute is over, so the last look of the minute no longer has it.
+            Run(pulses, 58);
+            Remove("enemy");
+            Run(pulses, 1);
             Assert.Empty(Lines(WhatSounded));
 
             RunUntilALine(pulses, WhatSounded, atMostSeconds: 2);
@@ -886,12 +894,11 @@ namespace BannerlordAccess.Tests.Audio
             int coos = Cues.Count(cue => cue == CueSounds.CooName);
             Assert.True(growls > 50 && coos > 140, $"{growls} growls and {coos} coos in a minute");
             Assert.Equal(
-                new[] { $"{WhatSounded}{growls + coos} sounds, {growls} hostile, {coos} neutral; at the most 2 things at once; no beat passed for want of a voice." },
+                new[] { $"{WhatSounded}{For(60)}{growls + coos} sounds, {growls} hostile, {coos} neutral; at the most 2 things at once; no beat passed for want of a voice." },
                 Lines(WhatSounded));
             Assert.Equal(TimeSpan.FromMinutes(1), Pulses.SummaryEvery);
 
-            // The next minute's line counts that minute alone: the enemy has gone, and it says so.
-            Remove("enemy");
+            // The next minute's line counts that minute alone: of the enemy it has nothing.
             int before = _device.Played.Count;
             Run(pulses, 59);
             Assert.Single(Lines(WhatSounded));
@@ -900,7 +907,7 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(later.Count > 140, $"{later.Count} sounds in the second minute");
             Assert.All(later, cue => Assert.Equal(CueSounds.CooName, cue));
             Assert.Equal(
-                $"{WhatSounded}{later.Count} sounds, {later.Count} neutral; at the most 1 thing at once; no beat passed for want of a voice.",
+                $"{WhatSounded}{For(60)}{later.Count} sounds, {later.Count} neutral; at the most 1 thing at once; no beat passed for want of a voice.",
                 Lines(WhatSounded).Last());
         }
 
@@ -920,8 +927,8 @@ namespace BannerlordAccess.Tests.Audio
             Assert.True(_looks > 230 && _reads.Count > 140, $"{_looks} looks and {_reads.Count} reads in a minute");
             string looks = Assert.Single(Lines(WhatLooksCost));
             string reads = Assert.Single(Lines(WhatReadsCost));
-            Assert.StartsWith($"{WhatLooksCost}{_looks}, ", looks, StringComparison.Ordinal);
-            Assert.StartsWith($"{WhatReadsCost}{_reads.Count}, ", reads, StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatLooksCost}{For(60)}{_looks}, ", looks, StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatReadsCost}{For(60)}{_reads.Count}, ", reads, StringComparison.Ordinal);
             Assert.EndsWith(" ms in all.", looks, StringComparison.Ordinal);
             Assert.EndsWith(" ms in all.", reads, StringComparison.Ordinal);
 
@@ -932,8 +939,8 @@ namespace BannerlordAccess.Tests.Audio
             pulses.WriteSummary();
             Assert.Equal(2, Lines(WhatLooksCost).Count);
             Assert.Equal(8, _looks - looksBefore);
-            Assert.StartsWith($"{WhatLooksCost}8, ", Lines(WhatLooksCost).Last(), StringComparison.Ordinal);
-            Assert.StartsWith($"{WhatReadsCost}{_reads.Count - readsBefore}, ", Lines(WhatReadsCost).Last(), StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatLooksCost}{For(2)}8, ", Lines(WhatLooksCost).Last(), StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatReadsCost}{For(2)}{_reads.Count - readsBefore}, ", Lines(WhatReadsCost).Last(), StringComparison.Ordinal);
         }
 
         [Fact]
@@ -967,10 +974,10 @@ namespace BannerlordAccess.Tests.Audio
             int growls = Cues.Count(cue => cue == CueSounds.GrowlName);
             int coos = Cues.Count(cue => cue == CueSounds.CooName);
             Assert.Equal(
-                new[] { $"{WhatSounded}{growls + coos} sounds, {growls} hostile, {coos} neutral; at the most 2 things at once; no beat passed for want of a voice." },
+                new[] { $"{WhatSounded}{For(3)}{growls + coos} sounds, {growls} hostile, {coos} neutral; at the most 2 things at once; no beat passed for want of a voice." },
                 Lines(WhatSounded));
-            Assert.StartsWith($"{WhatLooksCost}{_looks}, ", Assert.Single(Lines(WhatLooksCost)), StringComparison.Ordinal);
-            Assert.StartsWith($"{WhatReadsCost}{_reads.Count}, ", Assert.Single(Lines(WhatReadsCost)), StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatLooksCost}{For(3)}{_looks}, ", Assert.Single(Lines(WhatLooksCost)), StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatReadsCost}{For(3)}{_reads.Count}, ", Assert.Single(Lines(WhatReadsCost)), StringComparison.Ordinal);
 
             pulses.WriteSummary();
             Assert.Equal(3, Logged(LogLevel.Debug).Count());
@@ -995,7 +1002,7 @@ namespace BannerlordAccess.Tests.Audio
             pulses.WriteSummary();
 
             Assert.Equal(
-                new[] { $"{WhatSounded}0 sounds; at the most 1 thing at once; 3 beats passed for want of a voice." },
+                new[] { $"{WhatSounded}{For(0.5)}0 sounds; at the most 1 thing at once; 3 beats passed for want of a voice." },
                 Lines(WhatSounded));
 
             // The voices come free in the next stretch. The one after it counts itself alone: no beat passed.
@@ -1007,7 +1014,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Equal(3, Lines(WhatSounded).Count);
             Assert.Equal(
-                $"{WhatSounded}{_device.Played.Count - before} sounds, {_device.Played.Count - before} neutral; at the most 1 thing at once; no beat passed for want of a voice.",
+                $"{WhatSounded}{For(1)}{_device.Played.Count - before} sounds, {_device.Played.Count - before} neutral; at the most 1 thing at once; no beat passed for want of a voice.",
                 Lines(WhatSounded).Last());
         }
 
@@ -1045,8 +1052,166 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Empty(Lines(WhatSounded));
             Assert.Empty(Lines(WhatReadsCost));
-            Assert.StartsWith($"{WhatLooksCost}{_looks}, ", Assert.Single(Lines(WhatLooksCost)), StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatLooksCost}{For(3)}{_looks}, ", Assert.Single(Lines(WhatLooksCost)), StringComparison.Ordinal);
             Assert.Equal(12, _looks);
+        }
+
+        [Fact]
+        public void A_rest_ends_the_stretch_and_its_numbers_are_written_then_with_how_long_it_was()
+        {
+            Put("townsman", Halfway);
+            Pulses pulses = Sounding();
+            Run(pulses, 30);
+            Assert.Empty(Logged(LogLevel.Debug));
+            int sounds = _device.Played.Count;
+            int looks = _looks;
+            int reads = _reads.Count;
+
+            // A screen opens. What sounded is written now, with the half minute it took.
+            pulses.Rest();
+
+            Assert.True(sounds > 70, $"{sounds} sounds in half a minute");
+            Assert.Equal(
+                new[] { $"{WhatSounded}{For(30)}{sounds} sounds, {sounds} neutral; at the most 1 thing at once; no beat passed for want of a voice." },
+                Lines(WhatSounded));
+            Assert.StartsWith($"{WhatLooksCost}{For(30)}{looks}, ", Assert.Single(Lines(WhatLooksCost)), StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatReadsCost}{For(30)}{reads}, ", Assert.Single(Lines(WhatReadsCost)), StringComparison.Ordinal);
+
+            // Five minutes on the screen, told on every frame. Nothing more is written, then or when pulses come back.
+            for (int second = 0; second < 300; second++)
+            {
+                _clock.Advance(TimeSpan.FromSeconds(1));
+                pulses.Rest();
+            }
+
+            int before = _device.Played.Count;
+            Run(pulses, 2);
+            Assert.Equal(3, Logged(LogLevel.Debug).Count());
+
+            // The next line is of the two seconds after the screen, and of nothing before it.
+            pulses.Rest();
+            int later = _device.Played.Count - before;
+            Assert.True(later > 0);
+            Assert.Equal(
+                $"{WhatSounded}{For(2)}{later} sounds, {later} neutral; at the most 1 thing at once; no beat passed for want of a voice.",
+                Lines(WhatSounded).Last());
+        }
+
+        [Fact]
+        public void After_the_game_stood_still_the_stretch_before_it_is_written_with_its_own_length()
+        {
+            Put("townsman", Halfway);
+            Pulses pulses = Sounding();
+            Run(pulses, 30);
+            int sounds = _device.Played.Count;
+
+            // The game is paused for five minutes. No frame comes, and nobody is told.
+            _clock.Advance(TimeSpan.FromMinutes(5));
+            Frame(pulses);
+
+            // The first frame after it writes what was counted before: half a minute, not five minutes and a half.
+            Assert.Equal(sounds, _device.Played.Count);
+            Assert.Equal(
+                new[] { $"{WhatSounded}{For(30)}{sounds} sounds, {sounds} neutral; at the most 1 thing at once; no beat passed for want of a voice." },
+                Lines(WhatSounded));
+
+            // The next stretch begins with that frame, and has its own minute.
+            Run(pulses, 59.9);
+            Assert.Single(Lines(WhatSounded));
+            RunUntilALine(pulses, WhatSounded, atMostSeconds: 1);
+            Assert.StartsWith($"{WhatSounded}{For(60)}", Lines(WhatSounded).Last(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void What_sounds_right_after_a_line_is_in_the_next_line_also_when_no_look_falls_into_that_stretch()
+        {
+            Put("townsman", 2);
+            Pulses pulses = Sounding();
+            RunUntilALine(pulses, WhatSounded, atMostSeconds: 61);
+            int looks = _looks;
+            int before = _device.Played.Count;
+
+            // One more sound, before the next look at the scene. The next stretch began with its first frame.
+            DateTime? began = null;
+            for (int frame = 0; _device.Played.Count == before; frame++)
+            {
+                Assert.True(frame < 14, "no sound in the frames before the next look");
+                Frame(pulses);
+                began ??= _clock.UtcNow;
+            }
+
+            Assert.Equal(looks, _looks);
+            double seconds = (_clock.UtcNow - began!.Value).TotalSeconds;
+
+            pulses.Rest();
+
+            // That sound is not lost and not left for a later line, and the one thing that sounded is counted.
+            Assert.Equal(2, Lines(WhatSounded).Count);
+            Assert.Equal(
+                $"{WhatSounded}{For(seconds)}1 sound, 1 neutral; at the most 1 thing at once; no beat passed for want of a voice.",
+                Lines(WhatSounded).Last());
+            Assert.Single(Lines(WhatLooksCost));
+            Assert.Equal(2, Lines(WhatReadsCost).Count);
+            Assert.StartsWith($"{WhatReadsCost}{For(seconds)}1, ", Lines(WhatReadsCost).Last(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void A_thing_of_the_look_before_a_line_counts_in_the_next_stretch_until_a_look_finds_it_gone()
+        {
+            Put("guard", 2, degrees: -90);
+            Put("looter", 2, SweepKind.Hostile, degrees: 90);
+            Pulses pulses = Sounding();
+            RunUntilALine(pulses, WhatSounded, atMostSeconds: 61);
+            int looks = _looks;
+            int before = _device.Played.Count;
+
+            // The looter sounds once more after the line, and is gone before the next look.
+            for (int frame = 0; !Cues.Skip(before).Contains(CueSounds.GrowlName); frame++)
+            {
+                Assert.True(frame < 14, "no growl in the frames before the next look");
+                Frame(pulses);
+            }
+
+            Assert.Equal(looks, _looks);
+            Remove("looter");
+            Run(pulses, 1);
+            pulses.Rest();
+
+            // Two things sounded in this stretch, so it had two at once, though each of its own looks found one.
+            string line = Lines(WhatSounded).Last();
+            Assert.Equal(1, Cues.Skip(before).Count(cue => cue == CueSounds.GrowlName));
+            Assert.Contains(", 1 hostile, ", line, StringComparison.Ordinal);
+            Assert.Contains("; at the most 2 things at once; ", line, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void Switched_off_on_the_options_screen_the_stretch_is_written_before_the_line_that_says_so()
+        {
+            Put("townsman", Halfway);
+            Pulses pulses = Sounding();
+            Run(pulses, 5);
+            int sounds = _device.Played.Count;
+
+            pulses.SetOn(false);
+
+            Assert.Equal(
+                new[] { $"{WhatSounded}{For(5)}{sounds} sounds, {sounds} neutral; at the most 1 thing at once; no beat passed for want of a voice." },
+                Lines(WhatSounded));
+            List<string> log = _logSink.Entries.Select(entry => entry.Message).ToList();
+            Assert.True(
+                log.IndexOf(Lines(WhatSounded).Single()) < log.IndexOf("Pulses off (from the options)."),
+                "the stretch's line comes after the line that says pulses went off");
+        }
+
+        [Fact]
+        public void A_stretch_of_one_frame_is_written_as_no_time_at_all()
+        {
+            Pulses pulses = Sounding();
+
+            Frame(pulses);
+            pulses.Rest();
+
+            Assert.StartsWith($"{WhatLooksCost}{For(0)}1, ", Assert.Single(Lines(WhatLooksCost)), StringComparison.Ordinal);
         }
 
         [Fact]

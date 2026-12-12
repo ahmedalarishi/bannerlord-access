@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
@@ -51,8 +52,9 @@ namespace BannerlordAccess.Audio
     /// library; its sounds are made then, away from the game's thread, and until they
     /// are there it is silent.
     ///
-    /// What it did and what its two reads of the scene cost goes into the log every
-    /// <see cref="SummaryEvery"/> while it runs, and when a scene ends: how dense
+    /// What it did and what its two reads of the scene cost goes into the log for each
+    /// stretch in which it ran, with how long the stretch was. A stretch ends at a
+    /// rest, when the game stood still, and after <see cref="SummaryEvery"/>. How dense
     /// pulses get is for the ear, and whether the reads need a limit is decided with
     /// these numbers, as for the path beacon's reads of its course.
     /// </summary>
@@ -286,6 +288,7 @@ namespace BannerlordAccess.Audio
             }
 
             _awake = false;
+            WriteSummary(); // the stretch ends here, and its numbers are written with its own length
             _beat.Forget();
             _nextLook = DateTime.MinValue;
             _once.Forget(); // a read that fails is written once for each stretch between two rests
@@ -328,17 +331,27 @@ namespace BannerlordAccess.Audio
             if (_awake && now - _lastTick > StoodStillAfter)
             {
                 // The game stood still. Every beat is behind; played by the beat's own
-                // rule they would all come in this one frame.
+                // rule they would all come in this one frame. What was counted is of the
+                // stretch before it, and is written as that.
+                WriteSummary();
                 _beat.Forget();
                 _nextLook = DateTime.MinValue;
             }
 
             _awake = true;
+            _countingSince ??= now;
             _lastTick = now;
             if (now >= _nextLook)
             {
                 _nextLook = now + LookEvery;
                 LookAround(now, look);
+            }
+
+            // In every frame, not only at a look: a stretch that ends before its first
+            // look still had the things of the look before it.
+            if (_beat.Count > _mostAtOnce)
+            {
+                _mostAtOnce = _beat.Count;
             }
 
             SoundWhatIsDue(now, read);
@@ -349,18 +362,26 @@ namespace BannerlordAccess.Audio
         }
 
         /// <summary>
-        /// What pulses did and what their reads of the scene cost since the last such
-        /// lines, into the log, and the counting starts over. Pulses write it themselves
-        /// every <see cref="SummaryEvery"/> while they run; the scene calls it when it
-        /// ends, so that the last stretch is not lost. With nothing counted, nothing is
-        /// written.
+        /// What pulses did and what their reads of the scene cost in the stretch that
+        /// ends here, into the log, and the counting starts over. Each line says how long
+        /// the stretch was, from its first frame to its last, so a line is true whenever
+        /// it is written and the sounds of a second can be worked out from it. Pulses
+        /// write it themselves: at a rest, in the first frame after the game stood still,
+        /// and every <see cref="SummaryEvery"/> while they run. The scene calls it when
+        /// it ends. With nothing counted, nothing is written.
         /// </summary>
         public void WriteSummary()
         {
+            if (!(_countingSince is DateTime since))
+            {
+                return;
+            }
+
             _countingSince = null;
-            WriteIfAny(SummaryOfWhatSounded());
-            WriteIfAny(_lookCost.TakeSummary("Pulse looks at the scene in the last minute or less"));
-            WriteIfAny(_readCost.TakeSummary("Pulse reads of the things that are due in the last minute or less"));
+            string seconds = (_lastTick - since).TotalSeconds.ToString("F1", CultureInfo.InvariantCulture);
+            WriteIfAny(SummaryOfWhatSounded(seconds));
+            WriteIfAny(_lookCost.TakeSummary($"Pulse looks at the scene in {seconds} seconds"));
+            WriteIfAny(_readCost.TakeSummary($"Pulse reads of the things that are due in {seconds} seconds"));
         }
 
         private void WriteIfAny(string? line)
@@ -395,12 +416,13 @@ namespace BannerlordAccess.Audio
         }
 
         /// <summary>
-        /// What pulses did since the last line, for the log: how many sounds of each kind,
-        /// how many things at once at the most, and how many beats passed because no
-        /// voice was free. Null when nothing sounded and nothing passed. The counting
+        /// What pulses did in the stretch that ends, for the log: how many sounds of each
+        /// kind, how many things at once at the most, and how many beats passed because
+        /// no voice was free. Null when nothing sounded and nothing passed. The counting
         /// starts over.
         /// </summary>
-        private string? SummaryOfWhatSounded()
+        /// <param name="seconds">How long the stretch was, as the line writes it.</param>
+        private string? SummaryOfWhatSounded(string seconds)
         {
             int total = 0;
             foreach (KeyValuePair<SweepKind, int> sounds in _soundsOf)
@@ -414,7 +436,7 @@ namespace BannerlordAccess.Audio
                 return null;
             }
 
-            var line = new StringBuilder("Pulses in the last minute or less: ");
+            var line = new StringBuilder("Pulses in ").Append(seconds).Append(" seconds: ");
             line.Append(total).Append(total == 1 ? " sound" : " sounds");
             foreach (SweepKind kind in SweepKind.All)
             {
@@ -450,7 +472,6 @@ namespace BannerlordAccess.Audio
             }
 
             _lookCost.Add(Stopwatch.GetTimestamp() - started);
-            _countingSince ??= now;
 
             if (scene == null)
             {
@@ -460,10 +481,6 @@ namespace BannerlordAccess.Audio
             }
 
             _beat.See(now, PulseChoice.Make(scene, _isOnFor, _soundsAlready, _cues.Coding));
-            if (_beat.Count > _mostAtOnce)
-            {
-                _mostAtOnce = _beat.Count;
-            }
         }
 
         /// <summary>The things whose sound is due, as they stand now. Null when nothing could be read. What the read costs is measured.</summary>
