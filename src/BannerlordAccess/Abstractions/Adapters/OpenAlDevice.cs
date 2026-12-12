@@ -624,8 +624,9 @@ namespace BannerlordAccess.Abstractions.Adapters
         }
 
         /// <summary>
-        /// Once in the process, before the library's first use: writes the mod's settings
-        /// file and names it, and a log file, to the library. Both locks are held.
+        /// Once in the process, before the library's first use: lays out the mod's settings
+        /// file and ear data (<see cref="LibraryFiles"/>), and names the settings, and a log
+        /// file, to the library. Both locks are held.
         ///
         /// The names go through the C runtime the library itself reads them with
         /// (<see cref="CRuntime"/>, where the reason stands).
@@ -640,18 +641,11 @@ namespace BannerlordAccess.Abstractions.Adapters
             _libraryPrepared = true;
             try
             {
-                Directory.CreateDirectory(_stateDirectory);
-                string settings = Path.Combine(_stateDirectory, LibrarySettings.FileName);
+                // The settings and the mod's own ear data. A file that is already there as
+                // it should be is left alone: the game's folder may lie on a slow drive.
+                LaidOutFiles files = LibraryFiles.LayOut(_stateDirectory);
+                string settings = files.SettingsPath;
                 string libraryLog = Path.Combine(_stateDirectory, LibrarySettings.LogFileName);
-
-                // The mod's own ear data, in a folder of its own: the settings name that
-                // folder as the only place the library looks for ear data files.
-                string earDataFolder = Path.Combine(_stateDirectory, EarDataFile.FolderName);
-                Directory.CreateDirectory(earDataFolder);
-                File.WriteAllBytes(Path.Combine(earDataFolder, EarDataFile.FileName), EarDataFile.Compose(new HeadModel()));
-
-                // No byte-order mark: the library would read it as part of the first line.
-                File.WriteAllText(settings, LibrarySettings.Compose(earDataFolder), new UTF8Encoding(false));
                 File.Delete(libraryLog);
 
                 // Level 3 makes the library say which settings files it reads and which
@@ -667,7 +661,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                 }
 
                 _libraryLogPath = libraryLog;
-                _log.Info($"Sound library prepared: settings in {settings}, its own log in {libraryLog}.");
+                _log.Info($"Sound library prepared: settings in {settings}, its own log in {libraryLog}. {files.WhatWasWritten}");
             }
             catch (Exception exception) when (exception is IOException
                 || exception is UnauthorizedAccessException
