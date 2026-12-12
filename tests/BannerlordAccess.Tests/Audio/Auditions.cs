@@ -263,6 +263,131 @@ namespace BannerlordAccess.Tests.Audio
             return new StageWorld { Things = _ => things };
         }
 
+        // ---- pulses (round 144) ----
+
+        // Each of these is the last thing said before a stretch that the real pulses play.
+
+        public const string PulseFar = "Thirty meters away.";
+        public const string PulseComing = "He walks up to you.";
+        public const string PulseNear = "Now he stands two meters away.";
+        public static readonly IReadOnlyList<string> PulsesCrowdLabels = new[] { "Two townspeople around you.", "Now four.", "Now six." };
+        public const string PulsesAroundBeacon = "Three people pulse around you.";
+        public const string PulsesBeforeSweep = "Then a sweep of everything.";
+
+        /// <summary>Where the one townsman of the first scene is: degrees clockwise from straight ahead, and from how far to how near.</summary>
+        public const double PulseDegrees = 40, PulseFarMeters = 30, PulseNearMeters = 2;
+
+        /// <summary>How long he stands at each end, how long he walks, and how long each look at a group lasts.</summary>
+        public const double PulseStandSeconds = 4, PulseWalkSeconds = 10, PulsesGroupSeconds = 8;
+
+        /// <summary>With the sweep: when its key is pressed, and how long the scene goes on after its line.</summary>
+        public const double PulsesSweepPressAt = 4.0, PulsesAfterSweep = 4.0;
+
+        // Three groups of four, with an enemy ahead, with none, and with one behind, in the order the scene plays them.
+
+        public static readonly IReadOnlyList<Someone> PulsesEnemyAheadLeft = new[]
+        {
+            new Someone(SweepKind.Neutral, -70, 6), new Someone(SweepKind.Neutral, 20, 4),
+            new Someone(SweepKind.Friendly, 60, 9), new Someone(SweepKind.Hostile, -30, 12),
+        };
+
+        public static readonly IReadOnlyList<Someone> PulsesNoEnemy = new[]
+        {
+            new Someone(SweepKind.Neutral, -70, 6), new Someone(SweepKind.Neutral, 20, 4),
+            new Someone(SweepKind.Friendly, 60, 9), new Someone(SweepKind.Neutral, 150, 8),
+        };
+
+        public static readonly IReadOnlyList<Someone> PulsesEnemyBehindRight = new[]
+        {
+            new Someone(SweepKind.Neutral, -40, 5), new Someone(SweepKind.Neutral, 30, 10),
+            new Someone(SweepKind.Friendly, -100, 8), new Someone(SweepKind.Hostile, 140, 7),
+        };
+
+        /// <summary>
+        /// Six of one kind, five to eight meters away, as many as pulse at once. The scene
+        /// plays the first two of them, then the first four, then all six: so each part
+        /// is the part before it with two more.
+        /// </summary>
+        public static readonly IReadOnlyList<Someone> PulsesCrowd = new[]
+        {
+            new Someone(SweepKind.Neutral, -60, 6), new Someone(SweepKind.Neutral, 45, 7),
+            new Someone(SweepKind.Neutral, -140, 5), new Someone(SweepKind.Neutral, 120, 8),
+            new Someone(SweepKind.Neutral, 0, 6), new Someone(SweepKind.Neutral, 170, 7),
+        };
+
+        /// <summary>How many of the crowd each part of its scene plays.</summary>
+        public static readonly IReadOnlyList<int> PulsesCrowdSizes = new[] { 2, 4, 6 };
+
+        public static readonly IReadOnlyList<IReadOnlyList<Someone>> PulsesOfFour = new[] { PulsesEnemyAheadLeft, PulsesNoEnemy, PulsesEnemyBehindRight };
+
+        /// <summary>
+        /// What the voice says after a group has pulsed: whether an enemy was among them,
+        /// and where. Made from the group itself, so the answer cannot say anything else.
+        /// </summary>
+        public static string EnemyAnswer(IReadOnlyList<Someone> group)
+        {
+            List<Someone> enemies = group.Where(one => one.Kind == SweepKind.Hostile).ToList();
+            if (enemies.Count == 0)
+            {
+                return "There was no enemy.";
+            }
+
+            Someone enemy = enemies.Single();
+            string side = enemy.Degrees < 0 ? "left" : "right";
+            return IsBehind(enemy) ? $"The enemy was behind you, on the {side}." : $"The enemy was ahead and to the {side}.";
+        }
+
+        public static readonly IReadOnlyList<Someone> PulsesBesideTheBeacon = new[]
+        {
+            new Someone(SweepKind.Neutral, -60, 5), new Someone(SweepKind.Friendly, 70, 8), new Someone(SweepKind.Hostile, 160, 10),
+        };
+
+        /// <summary>Three people and two things, written in the order a sweep plays them.</summary>
+        public static readonly IReadOnlyList<Someone> PulsesAroundASweep = new[]
+        {
+            new Someone(SweepKind.Neutral, -60, 5), new Someone(SweepKind.Thing, -20, 7), new Someone(SweepKind.Friendly, 30, 8),
+            new Someone(SweepKind.Thing, 80, 6), new Someone(SweepKind.Hostile, 160, 10),
+        };
+
+        /// <summary>The one townsman, so far away at each moment, with pulses on and no key pressed.</summary>
+        public static StageWorld OnePulsing(Func<double, double> metersAt)
+        {
+            return new StageWorld
+            {
+                PulsesOn = true,
+                Presses = Array.Empty<double>(),
+                Things = at => new[] { StageScript.Thing("townsman", PulseDegrees, metersAt(at), kind: SweepKind.Neutral) },
+            };
+        }
+
+        /// <summary>How far the townsman is at a moment of his walk.</summary>
+        public static double PulseWalkMeters(double at) => PulseFarMeters + (PulseNearMeters - PulseFarMeters) * Math.Min(1, at / PulseWalkSeconds);
+
+        /// <summary>A listener who stands still among these, with pulses on and no key pressed.</summary>
+        public static StageWorld Pulsing(IReadOnlyList<Someone> around)
+        {
+            StageWorld world = TownSquare(around);
+            world.PulsesOn = true;
+            world.Presses = Array.Empty<double>();
+            return world;
+        }
+
+        /// <summary>The same with the path beacon on, the path leading straight ahead.</summary>
+        public static StageWorld PulsingWithTheBeacon()
+        {
+            StageWorld world = Pulsing(PulsesBesideTheBeacon);
+            world.Path = _ => new BeaconPoint(0f, (float)BeaconMeters, 0f, isTarget: false);
+            return world;
+        }
+
+        /// <summary>Pulses, and the key that sweeps everything pressed a while in.</summary>
+        public static StageWorld PulsingWithASweep()
+        {
+            StageWorld world = Pulsing(PulsesAroundASweep);
+            world.Presses = new[] { PulsesSweepPressAt };
+            return world;
+        }
+
         /// <summary>How far away the path's next bend is in the scene of the beacon's sounds.</summary>
         public const double BeaconMeters = 12;
 
@@ -355,6 +480,11 @@ namespace BannerlordAccess.Tests.Audio
                 PeopleAheadAndBehind(coding, bank),
                 SweepsOfATownSquare(coding, bank),
                 ASweepWhileTheBeaconGoesOn(coding, bank),
+                APulseComesCloser(coding, bank),
+                PulsesOfFourPeople(coding, bank),
+                ACrowdOfPulses(coding, bank),
+                PulsesWithTheBeacon(coding, bank),
+                PulsesAndASweep(coding, bank),
             };
         }
 
@@ -953,6 +1083,90 @@ namespace BannerlordAccess.Tests.Audio
             return new Audition(
                 "23 a sweep while the path beacon goes on",
                 "This is the new option, \"Path beacon during a sweep\". Would you play with it on, or off?",
+                scene);
+        }
+
+        // Round 144: pulses. Each scene plays the real system over a scripted stretch.
+
+        private static Audition APulseComesCloser(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("Pulses.");
+            scene.Say("Everyone near you repeats their sound.");
+            scene.Say("A townsman, ahead and to the right.");
+            scene.Say(PulseFar);
+            StageScript.Add(scene, OnePulsing(_ => PulseFarMeters), bank, seconds: PulseStandSeconds);
+            scene.Wait(Pause);
+            scene.Say(PulseComing);
+            StageScript.Add(scene, OnePulsing(PulseWalkMeters), bank, seconds: PulseWalkSeconds);
+            scene.Wait(Pause);
+            scene.Say(PulseNear);
+            StageScript.Add(scene, OnePulsing(_ => PulseNearMeters), bank, seconds: PulseStandSeconds);
+            return new Audition(
+                "24 a pulse comes closer",
+                "When he stands beside you: is that pace right for someone who stays near you, or is it too fast?",
+                scene);
+        }
+
+        private static Audition PulsesOfFourPeople(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("Pulses of four people around you.");
+            scene.Say("Three times.");
+            scene.Say("Is an enemy there, and where?");
+            for (int i = 0; i < PulsesOfFour.Count; i++)
+            {
+                scene.Say(Numbers[i]);
+                StageScript.Add(scene, Pulsing(PulsesOfFour[i]), bank, seconds: PulsesGroupSeconds);
+                scene.Wait(SweepAnswerPause);
+                scene.Say(EnemyAnswer(PulsesOfFour[i]));
+                scene.Wait(Pause);
+            }
+
+            return new Audition(
+                "25 pulses of four people",
+                "In each of the three, before the voice said it: did you hear whether an enemy was there, and where?",
+                scene);
+        }
+
+        private static Audition ACrowdOfPulses(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("A crowd of pulses.");
+            for (int part = 0; part < PulsesCrowdSizes.Count; part++)
+            {
+                scene.Say(PulsesCrowdLabels[part]);
+                StageScript.Add(scene, Pulsing(PulsesCrowd.Take(PulsesCrowdSizes[part]).ToList()), bank, seconds: PulsesGroupSeconds);
+                scene.Wait(Pause);
+            }
+
+            return new Audition(
+                "26 a crowd of pulses",
+                "Up to how many people do you still hear each one, and where they stand: two, four, six, or not even two?",
+                scene);
+        }
+
+        private static Audition PulsesWithTheBeacon(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("The path beacon ticks ahead of you.");
+            scene.Say(PulsesAroundBeacon);
+            StageScript.Add(scene, PulsingWithTheBeacon(), bank, seconds: PulsesGroupSeconds + 2);
+            return new Audition(
+                "27 pulses with the path beacon",
+                "Can you still follow the beacon's tick among the people?",
+                scene);
+        }
+
+        private static Audition PulsesAndASweep(CueCoding coding, CueBank bank)
+        {
+            var scene = new SoundScene(coding);
+            scene.Say("Three people pulse around you.");
+            scene.Say(PulsesBeforeSweep);
+            StageScript.Add(scene, PulsingWithASweep(), bank, afterLastLine: PulsesAfterSweep);
+            return new Audition(
+                "28 pulses and a sweep",
+                "Is it clear that the pulses rest while the sweep plays, and come back afterwards?",
                 scene);
         }
 

@@ -1225,6 +1225,326 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal("Objects: 5 targets, 1 of them behind you.", result.Lines.Single().Value);
         }
 
+        // ---- pulses (round 144) --------------------------------------------------------------------
+
+        private const double Frame = 1.0 / StageScript.FramesASecond;
+
+        private static List<double> Gaps(IEnumerable<PlayedSound> sounds)
+        {
+            List<double> times = sounds.Select(sound => sound.Seconds).ToList();
+            return times.Zip(times.Skip(1), (one, next) => next - one).ToList();
+        }
+
+        /// <summary>Where a sound was played from: degrees clockwise from straight ahead.</summary>
+        private static double DegreesOf(PlayedSound sound) => Math.Atan2(sound.Where.Right, sound.Where.Ahead) * 180 / Math.PI;
+
+        /// <summary>The sounds of one of the people of a stretch: those played from where that one stands.</summary>
+        private static List<PlayedSound> Of(IEnumerable<PlayedSound> sounds, Someone someone)
+        {
+            return sounds.Where(sound => Math.Abs(DegreesOf(sound) - someone.Degrees) < 0.5).ToList();
+        }
+
+        private static double PaceAt(double meters) => Placement.PeriodAt((float)meters, Coding);
+
+        /// <summary>How much sound a stretch holds for its length, both ears together.</summary>
+        private static double MeanPower(float[] stereo, (int From, int To) frames)
+        {
+            return (Energy(stereo, 0, frames) + Energy(stereo, 1, frames)) / (frames.To - frames.From);
+        }
+
+        /// <summary>
+        /// How strong the growl's three highest tones are in one ear over a stretch, for a
+        /// growl from so far away. Nothing else that pulses reaches that high, and up
+        /// there one ear gets clearly more than the other. Window by window: a tone that
+        /// sounds again and again comes back at another phase each time, and one long
+        /// measure would let the sounds cancel each other.
+        /// </summary>
+        private static double GrowlPower(float[] stereo, int channel, (int From, int To) frames, double meters)
+        {
+            CueSpec growl = SharedCues.Bank.Cue(CueSounds.GrowlName).RecipeAt(Placement.Place(0f, 0f, (float)meters, Coding).Lowering);
+            double[] highest = growl.Tones().Select(tone => tone.Multiple * growl.FrequencyHz).Distinct().OrderByDescending(hertz => hertz).Take(3).ToArray();
+            int window = SoundScene.Rate / 20;
+            var one = new short[window];
+            double power = 0;
+            for (int start = frames.From; start + window <= frames.To; start += window)
+            {
+                for (int i = 0; i < window; i++)
+                {
+                    one[i] = (short)Math.Round(stereo[2 * (start + i) + channel] * short.MaxValue);
+                }
+
+                power += highest.Sum(hertz => CueShapeTests.PowerAt(one, hertz));
+            }
+
+            return power;
+        }
+
+        [Fact]
+        public void One_pulse_is_slow_far_away_and_fast_beside_you_and_on_the_way_it_only_gets_faster()
+        {
+            StageResult far = StageScript.Run(Auditions.OnePulsing(_ => Auditions.PulseFarMeters), SharedCues.Bank, seconds: Auditions.PulseStandSeconds);
+            StageResult walk = StageScript.Run(Auditions.OnePulsing(Auditions.PulseWalkMeters), SharedCues.Bank, seconds: Auditions.PulseWalkSeconds);
+            StageResult near = StageScript.Run(Auditions.OnePulsing(_ => Auditions.PulseNearMeters), SharedCues.Bank, seconds: Auditions.PulseStandSeconds);
+
+            // A townsman and nobody else: the coo, from ahead and to the right, and never a word.
+            foreach (StageResult part in new[] { far, walk, near })
+            {
+                Assert.Empty(part.Lines);
+                Assert.All(part.Sounds, sound => Assert.Equal(CueSounds.CooName, sound.Cue));
+                Assert.All(part.Sounds, sound => Assert.InRange(DegreesOf(sound), Auditions.PulseDegrees - 0.5, Auditions.PulseDegrees + 0.5));
+            }
+
+            // Standing, his pace is his distance's own, to a frame: the code the beacon has.
+            foreach ((StageResult part, double meters) in new[] { (far, Auditions.PulseFarMeters), (near, Auditions.PulseNearMeters) })
+            {
+                double pace = PaceAt(meters);
+                int fit = (int)(Auditions.PulseStandSeconds / pace);
+                Assert.InRange(part.Sounds.Count, fit - 1, fit + 1);
+                Assert.All(Gaps(part.Sounds), gap => Assert.InRange(gap, pace - Frame - 1e-9, pace + Frame + 1e-9));
+            }
+
+            Assert.True(PaceAt(Auditions.PulseFarMeters) > 4 * PaceAt(Auditions.PulseNearMeters));
+
+            // On the way each sound sets the pace to the next one, by where he is as it plays.
+            // So he sets out slowly and arrives fast.
+            List<double> gaps = Gaps(walk.Sounds);
+            for (int i = 0; i < gaps.Count; i++)
+            {
+                double pace = PaceAt(Auditions.PulseWalkMeters(walk.Sounds[i].Seconds));
+                Assert.InRange(gaps[i], pace - Frame - 1e-9, pace + Frame + 1e-9);
+            }
+
+            Assert.True(gaps.Count > 20, $"{gaps.Count} gaps on the way");
+            Assert.True(gaps[0] > 3 * gaps[gaps.Count - 1], $"the first gap {gaps[0]:F3} s, the last {gaps[gaps.Count - 1]:F3} s");
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void The_pulse_that_comes_closer_reaches_the_ears_from_the_right_and_beside_you_louder_and_more_often(int layout)
+        {
+            Audition audition = Named("24");
+            float[] samples = Render(audition, layout);
+            (int From, int To) far = audition.Scene.Segment(Auditions.PulseFar);
+            (int From, int To) walk = audition.Scene.Segment(Auditions.PulseComing);
+            (int From, int To) near = audition.Scene.Segment(Auditions.PulseNear);
+
+            // Far away each sound stands by itself: as many as pulses played.
+            StageResult played = StageScript.Run(Auditions.OnePulsing(_ => Auditions.PulseFarMeters), SharedCues.Bank, seconds: Auditions.PulseStandSeconds);
+            Assert.Equal(played.Sounds.Count, Onsets(samples, far).Count);
+
+            // From the right, in every part. So low a sound gives the two ears nearly the same
+            // through real ears: 3.5 dB measured with the library's ear data, 8.6 dB with the
+            // mod's own head model.
+            foreach ((int From, int To) part in new[] { far, walk, near })
+            {
+                Assert.True(RightOverLeftDb(samples, part) > 2, $"the right ear has {RightOverLeftDb(samples, part):F1} dB more than the left");
+            }
+
+            // Beside you there is far more of him in the same time, louder and more often:
+            // 22 times measured.
+            Assert.True(MeanPower(samples, near) > 10 * MeanPower(samples, far), $"near {MeanPower(samples, near):E2}, far {MeanPower(samples, far):E2}");
+
+            // And on the way he comes up: the walk's last two seconds against its first two, 8 times measured.
+            int two = 2 * SoundScene.Rate;
+            int walkEnds = walk.From + (int)(Auditions.PulseWalkSeconds * SoundScene.Rate);
+            Assert.True(MeanPower(samples, (walkEnds - two, walkEnds)) > 4 * MeanPower(samples, (walk.From, walk.From + two)));
+        }
+
+        [Fact]
+        public void Among_four_who_pulse_the_growl_is_where_the_answer_says_and_nowhere_else()
+        {
+            Assert.Equal(
+                new[] { "The enemy was ahead and to the left.", "There was no enemy.", "The enemy was behind you, on the right." },
+                Auditions.PulsesOfFour.Select(Auditions.EnemyAnswer));
+
+            Audition audition = Named("25");
+            for (int i = 0; i < Auditions.PulsesOfFour.Count; i++)
+            {
+                IReadOnlyList<Someone> group = Auditions.PulsesOfFour[i];
+                StageResult played = StageScript.Run(Auditions.Pulsing(group), SharedCues.Bank, seconds: Auditions.PulsesGroupSeconds);
+                Assert.Empty(played.Lines);
+                Assert.Equal(4, group.Count);
+
+                // Every one of the four is heard: with the sound of their kind, from where
+                // they stand, as often as their distance says. And nobody else is.
+                foreach (Someone someone in group)
+                {
+                    List<PlayedSound> theirs = Of(played.Sounds, someone);
+                    int fit = (int)(Auditions.PulsesGroupSeconds / PaceAt(someone.Meters));
+                    Assert.InRange(theirs.Count, fit - 1, fit + 1);
+                    Assert.All(theirs, sound => Assert.Equal(someone.Kind.DefaultCue, sound.Cue));
+                }
+
+                Assert.Equal(played.Sounds.Count, group.Sum(someone => Of(played.Sounds, someone).Count));
+
+                // So the growl is the enemy's alone, and where there is no enemy there is no growl.
+                Assert.Equal(
+                    group.Where(someone => someone.Kind == SweepKind.Hostile).Sum(someone => Of(played.Sounds, someone).Count),
+                    played.Sounds.Count(sound => sound.Cue == CueSounds.GrowlName));
+
+                // The answer is said after the group, and it is the one made from the group.
+                Assert.Equal(Auditions.EnemyAnswer(group), LabelAfter(audition, Auditions.Numbers[i]));
+            }
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void The_enemy_among_four_reaches_the_ears_on_the_side_the_answer_names(int layout)
+        {
+            Audition audition = Named("25");
+            float[] samples = Render(audition, layout);
+            (int From, int To) left = audition.Scene.Segment(Auditions.Numbers[0]);
+            (int From, int To) none = audition.Scene.Segment(Auditions.Numbers[1]);
+            (int From, int To) right = audition.Scene.Segment(Auditions.Numbers[2]);
+            double leftMeters = Auditions.PulsesEnemyAheadLeft.Single(one => one.Kind == SweepKind.Hostile).Meters;
+            double rightMeters = Auditions.PulsesEnemyBehindRight.Single(one => one.Kind == SweepKind.Hostile).Meters;
+
+            // Ahead and to the left: the left ear has more of the growl. Behind and on the right: the right ear.
+            // Measured: 9 to 18 times as much on the left, 4 to 35 times on the right.
+            double inLeftEar = GrowlPower(samples, 0, left, leftMeters), inRightEar = GrowlPower(samples, 1, left, leftMeters);
+            Assert.True(inLeftEar > 2 * inRightEar, $"first group: left {inLeftEar:E2}, right {inRightEar:E2}");
+            double behindLeftEar = GrowlPower(samples, 0, right, rightMeters), behindRightEar = GrowlPower(samples, 1, right, rightMeters);
+            Assert.True(behindRightEar > 2 * behindLeftEar, $"third group: left {behindLeftEar:E2}, right {behindRightEar:E2}");
+
+            // Without an enemy there is next to nothing up there, at either growl's pitch: a seventieth at the most, measured.
+            double noneAtFirst = GrowlPower(samples, 0, none, leftMeters) + GrowlPower(samples, 1, none, leftMeters);
+            double noneAtThird = GrowlPower(samples, 0, none, rightMeters) + GrowlPower(samples, 1, none, rightMeters);
+            Assert.True(noneAtFirst < 0.05 * (inLeftEar + inRightEar), $"second group {noneAtFirst:E2} against {inLeftEar + inRightEar:E2}");
+            Assert.True(noneAtThird < 0.05 * (behindLeftEar + behindRightEar), $"second group {noneAtThird:E2} against {behindLeftEar + behindRightEar:E2}");
+        }
+
+        [Fact]
+        public void A_crowd_is_played_as_two_then_four_then_six_and_its_one_kind_never_sounds_twice_within_its_rule()
+        {
+            Assert.Equal(new[] { 2, 4, 6 }, Auditions.PulsesCrowdSizes);
+            Assert.Equal(PulseChoice.MostThings, Auditions.PulsesCrowd.Count);
+            Assert.All(Auditions.PulsesCrowd, someone => Assert.Equal(SweepKind.Neutral, someone.Kind));
+
+            var counts = new List<int>();
+            foreach (int size in Auditions.PulsesCrowdSizes)
+            {
+                List<Someone> people = Auditions.PulsesCrowd.Take(size).ToList();
+                StageResult played = StageScript.Run(Auditions.Pulsing(people), SharedCues.Bank, seconds: Auditions.PulsesGroupSeconds);
+                counts.Add(played.Sounds.Count);
+
+                // Everyone of the part is heard, and nobody else.
+                Assert.All(played.Sounds, sound => Assert.Equal(CueSounds.CooName, sound.Cue));
+                Assert.All(people, someone => Assert.True(Of(played.Sounds, someone).Count > Auditions.PulsesGroupSeconds, $"the one at {someone.Degrees} degrees"));
+                Assert.Equal(played.Sounds.Count, people.Sum(someone => Of(played.Sounds, someone).Count));
+
+                // One kind: never two of its sounds closer than the rule.
+                Assert.All(Gaps(played.Sounds), gap => Assert.True(gap >= PulseBeat.Apart.TotalSeconds - 1e-9, $"two sounds {gap * 1000:F0} ms apart"));
+            }
+
+            // More people, more sounds.
+            Assert.True(counts[0] < counts[1] && counts[1] < counts[2], string.Join(", ", counts));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void In_the_crowd_each_part_has_more_sound_than_the_part_before(int layout)
+        {
+            Audition audition = Named("26");
+            float[] samples = Render(audition, layout);
+            List<double> loudness = Auditions.PulsesCrowdLabels.Select(label => MeanPower(samples, audition.Scene.Segment(label))).ToList();
+
+            Assert.True(loudness[0] < loudness[1] && loudness[1] < loudness[2], string.Join(", ", loudness.Select(one => one.ToString("E2"))));
+        }
+
+        [Fact]
+        public void Beside_pulses_the_beacon_ticks_as_it_does_alone_and_everyone_pulses_as_without_it()
+        {
+            double seconds = Auditions.PulsesGroupSeconds + 2;
+            StageResult together = StageScript.Run(Auditions.PulsingWithTheBeacon(), SharedCues.Bank, seconds: seconds);
+            StageWorld onlyBeacon = Auditions.PulsingWithTheBeacon();
+            onlyBeacon.PulsesOn = false;
+            StageResult beaconAlone = StageScript.Run(onlyBeacon, SharedCues.Bank, seconds: seconds);
+            StageResult pulsesAlone = StageScript.Run(Auditions.Pulsing(Auditions.PulsesBesideTheBeacon), SharedCues.Bank, seconds: seconds);
+
+            // The tick: from straight ahead, at the pace of the path's distance, and not one moved by the pulses.
+            List<PlayedSound> ticks = together.Sounds.Where(sound => sound.Cue == CueSounds.TickName).ToList();
+            Assert.True(ticks.Count >= (int)(seconds / PaceAt(Auditions.BeaconMeters)) - 1);
+            Assert.All(ticks, tick => Assert.InRange(DegreesOf(tick), -0.5, 0.5));
+            Assert.Equal(beaconAlone.Sounds.Select(sound => sound.Seconds), ticks.Select(tick => tick.Seconds));
+            Assert.All(beaconAlone.Sounds, sound => Assert.Equal(CueSounds.TickName, sound.Cue));
+
+            // The people: each with their own sound, and not one moved by the beacon.
+            List<PlayedSound> pulses = together.Sounds.Where(sound => sound.Cue != CueSounds.TickName).ToList();
+            Assert.Equal(pulsesAlone.Sounds.Select(sound => (sound.Seconds, sound.Cue)), pulses.Select(sound => (sound.Seconds, sound.Cue)));
+            foreach (Someone someone in Auditions.PulsesBesideTheBeacon)
+            {
+                List<PlayedSound> theirs = Of(pulses, someone);
+                Assert.True(theirs.Count >= (int)(seconds / PaceAt(someone.Meters)) - 1);
+                Assert.All(theirs, sound => Assert.Equal(someone.Kind.DefaultCue, sound.Cue));
+            }
+
+            Assert.Empty(together.Lines);
+        }
+
+        [Fact]
+        public void While_a_sweep_plays_no_pulse_sounds_and_when_its_line_is_said_they_are_back()
+        {
+            StageResult result = StageScript.Run(Auditions.PulsingWithASweep(), SharedCues.Bank, afterLastLine: Auditions.PulsesAfterSweep);
+            double pressed = Auditions.PulsesSweepPressAt;
+            double line = result.Lines.Single().Key;
+            List<Someone> people = Auditions.PulsesAroundASweep.Where(one => one.Kind.IsPerson).ToList();
+            List<PlayedSound> before = result.Sounds.Where(sound => sound.Seconds < pressed - 1e-9).ToList();
+            List<PlayedSound> during = result.Sounds.Where(sound => sound.Seconds >= pressed - 1e-9 && sound.Seconds < line - 1e-9).ToList();
+            List<PlayedSound> after = result.Sounds.Where(sound => sound.Seconds >= line - 1e-9).ToList();
+
+            // Before the key: the three people pulse. The two things do not: things start switched off.
+            Assert.Equal(3, people.Count);
+            Assert.DoesNotContain(before, sound => sound.Cue == CueSounds.PingName);
+            Assert.All(people, someone => Assert.True(Of(before, someone).Count >= (int)(pressed / PaceAt(someone.Meters)) - 1));
+
+            // From the key to the line: the sweep, whole and in its own order, and not one pulse.
+            Assert.Equal(Auditions.PulsesAroundASweep.Select(one => one.Kind.DefaultCue), during.Select(sound => sound.Cue));
+            Assert.InRange(during[0].Seconds - pressed, -1e-9, Frame + 1e-9);
+            Assert.Equal("1 hostile, 1 friendly, 1 neutral, 2 things. 1 of them behind you.", result.Lines.Single().Value);
+
+            // The line is said, the stage is free, and they are back: nobody in that very
+            // frame, everyone within their own pace, and again no thing.
+            Assert.DoesNotContain(after, sound => sound.Cue == CueSounds.PingName);
+            Assert.True(after[0].Seconds > line + 1e-9);
+            foreach (Someone someone in people)
+            {
+                List<PlayedSound> theirs = Of(after, someone);
+                Assert.InRange(theirs[0].Seconds - line, Frame - 1e-9, PaceAt(someone.Meters) + Pulses.LookEvery.TotalSeconds + Frame);
+                Assert.True(theirs.Count >= (int)(Auditions.PulsesAfterSweep / PaceAt(someone.Meters)) - 2);
+            }
+        }
+
+        [Theory]
+        [InlineData(1)]
+        [InlineData(3)]
+        public void The_sweep_among_pulses_reaches_the_ears_by_itself(int layout)
+        {
+            StageResult result = StageScript.Run(Auditions.PulsingWithASweep(), SharedCues.Bank, afterLastLine: Auditions.PulsesAfterSweep);
+            Audition audition = Named("28");
+            float[] samples = Render(audition, layout);
+            int from = audition.Scene.Segment(Auditions.PulsesBeforeSweep).From;
+            int At(double seconds) => from + (int)Math.Round(seconds * SoundScene.Rate);
+            double line = result.Lines.Single().Key;
+
+            // A fifth of a second after the key the last pulse has died away. From there to
+            // the line each sound stands by itself, and they are the sweep's.
+            double quietFrom = Auditions.PulsesSweepPressAt + 0.2;
+            int sweeps = result.Sounds.Count(sound => sound.Seconds > quietFrom && sound.Seconds < line - 1e-9);
+            Assert.Equal(Auditions.PulsesAroundASweep.Count - 1, sweeps);
+            Assert.Equal(sweeps, Onsets(samples, (At(quietFrom), At(line))).Count);
+
+            // Before the key and after the line there is far more sound in the same time.
+            double during = MeanPower(samples, (At(quietFrom), At(line)));
+            Assert.True(MeanPower(samples, (from, At(Auditions.PulsesSweepPressAt))) > 2 * during);
+            Assert.True(MeanPower(samples, (At(line + 0.5), At(line + Auditions.PulsesAfterSweep))) > 2 * during);
+        }
+
         [Fact]
         public void A_scene_renders_the_same_every_time()
         {

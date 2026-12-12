@@ -10,8 +10,8 @@ namespace BannerlordAccess.Tests.Audio
 {
     /// <summary>
     /// A scripted stretch for the mod's sound systems together: the listener and the
-    /// things around them at each moment, when the sweep key is pressed, and, where the
-    /// path beacon is on, where the path leads.
+    /// things around them at each moment, when the sweep key is pressed, where the
+    /// path beacon is on, where the path leads, and whether pulses are on.
     /// </summary>
     internal sealed class StageWorld
     {
@@ -32,6 +32,12 @@ namespace BannerlordAccess.Tests.Audio
 
         /// <summary>The option that lets the beacon go on during a sweep.</summary>
         public bool GuidanceGoesOn { get; set; }
+
+        /// <summary>Whether pulses are on (round 144): everyone around the listener sounds by themselves, for the whole stretch.</summary>
+        public bool PulsesOn { get; set; }
+
+        /// <summary>Which kinds pulse. Left as it is: the people and not the things, as pulses start.</summary>
+        public Func<SweepKind, bool> PulseKinds { get; set; } = Pulses.StartsOnFor;
     }
 
     /// <summary>What a scripted stretch played and said, each with its time into the stretch.</summary>
@@ -46,12 +52,12 @@ namespace BannerlordAccess.Tests.Audio
     }
 
     /// <summary>
-    /// The real sweep and the real path beacon under one director, over a scripted
-    /// stretch (round 111): the game's frames are played to them one by one, sixty a
-    /// second, in the order the game ticks them (the sweep's key, the sweep, the
-    /// beacon). What they play and say is written down with its time. The auditions lay
-    /// that into a scene, so a listener hears the two as the game would play them; the
-    /// tests assert on the same list.
+    /// The real sweep, the real path beacon and the real pulses under one director, over
+    /// a scripted stretch (round 111; pulses since round 144): the game's frames are
+    /// played to them one by one, sixty a second, in the order the game ticks them (the
+    /// sweep's key, the sweep, the beacon, pulses). What they play and say is written
+    /// down with its time. The auditions lay that into a scene, so a listener hears them
+    /// as the game would play them; the tests assert on the same list.
     /// </summary>
     internal static class StageScript
     {
@@ -94,6 +100,18 @@ namespace BannerlordAccess.Tests.Audio
                 beacon.EnsureOutput();
             }
 
+            Pulses? pulses = null;
+            if (world.PulsesOn)
+            {
+                pulses = new Pulses(cues, log, clock, whenEnded => whenEnded(true), director, on: true, remember: null, runElsewhere: work => work());
+                foreach (SweepKind kind in SweepKind.All)
+                {
+                    pulses.SetOn(kind, world.PulseKinds(kind));
+                }
+
+                pulses.EnsureOutput();
+            }
+
             var result = new StageResult();
             double at = 0;
             Func<SweepScene?> readScene = () => new SweepScene(world.Category, world.Listener(at), world.Things(at));
@@ -110,6 +128,9 @@ namespace BannerlordAccess.Tests.Audio
                 return null;
             };
             Func<BeaconPoint?> readPath = () => world.Path!(at);
+            Func<PulseScene?> lookForPulses = () => new PulseScene(world.Listener(at), world.Things(at));
+            Func<IReadOnlyList<string>, PulseScene?> readForPulses = ids =>
+                new PulseScene(world.Listener(at), world.Things(at).Where(thing => ids.Contains(thing.Id)).ToList());
 
             int pressed = 0;
             double lastLineAt = double.NaN;
@@ -145,6 +166,8 @@ namespace BannerlordAccess.Tests.Audio
                     ListenerPose pose = world.Listener(at);
                     beacon.Tick("path", pose.X, pose.Y, pose.Z, pose.HeadingX, pose.HeadingY, readPath);
                 }
+
+                pulses?.Tick(lookForPulses, readForPulses);
 
                 for (int i = soundsBefore; i < device.Played.Count; i++)
                 {
