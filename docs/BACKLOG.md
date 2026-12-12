@@ -18,7 +18,8 @@ The number in brackets is the round whose record has the details.
 
 The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 
-- Pulses: things of a kind that sound by themselves, each on its own clock, faster when nearer. With them the director needs a budget of voices. Researched and decided in round 143; what they will be stands in `docs/history/0113-0199/round-0143-the-pulses.md`. By the owner's word they are built after the board game's branch is merged. [111, 143]
+- Pulses are built. What they still need is the owner's ear and the field: how many may sound at once, how fast beside the player, and how far they reach are named numbers, and the answers to the listening files E10 to E14 decide them. [143, 144]
+- A limit on pulses' two reads of the scene, if the log's lines ask for one. A look walks every person of the scene four times a second, also in a battle of hundreds; whether the game offers a cheaper way to ask for the people near a place has not been read. [144]
 - Battles recorded to a file while a fight goes on, and replayed in the tests and as listening tests. [100]
 - A sound of its own for each kind of thing that is no person: a door, a seat, an item, a horse. Today they share the ping. [111, 121]
 - A second look at the three sounds for people: the owner calls them a good start and not yet perfect. [122]
@@ -48,6 +49,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 
 - The path beacon's own volume; how wide "on course" is.
 - The sweep's pace, its pause before what is behind, how many things it plays.
+- How many people pulse at once, how fast beside the player, and how far pulses reach. [144]
 - How much the pitch drops with distance.
 - What F acts on: the latest choice from either list, or the nearby list only. [94]
 - Screen type words such as "Dialog" and "Selection" before a screen's own text, or not. [94]

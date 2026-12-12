@@ -90,6 +90,9 @@ Sound:
 - `Path beacon sounds: <cue> on course, <cue> off course, <cue> behind.`
 - `Sweep of everything: <n> of <m> targets, <k> of them behind. <counts>.`, from Slash, and `Sweep of 'Hostile': ...`, from Shift plus Slash: each sweep that played. It says how many sounded, not in which order: the order is asked of the owner, or rebuilt from the bracket presses around it.
 - `Sweep sound for <kind>: <cue>.`: a sound chosen on the options screen, or read from the settings at the start.
+- `Pulses on (from the options).`, `Pulses off (from the options).` and, at the start, `Pulses are on (Pulses in settings.txt).`: the one switch of pulses. `Pulses for <kind>: on.` or `off.` is a kind's switch, and `Pulse sound for <kind>: <cue>.` its sound. `Pulses off: the sound output did not open.` is a warning: they switched themselves off.
+- `Pulses in the last minute or less: <n> sounds, <counts by kind>; at the most <n> things at once; <n> beats passed for want of a voice.`: once a minute while pulses run, and at a scene's end. A beat passes when eight voices sound already, which six things seldom bring about.
+- `Pulse looks at the scene in the last minute or less: ...` and `Pulse reads of the things that are due in the last minute or less: ...`: what the two reads cost: how many, the average, the longest, and all together.
 - `Hearing quiz round <n> done (sound <cue>): ...` and `Hearing quiz table: ...`, one line for each direction with what it was heard as.
 - `Attack timing: ...`: only with the timing log switched on. `docs/COMBAT-TIMING.md` says how to read it.
 

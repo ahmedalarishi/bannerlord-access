@@ -6,7 +6,13 @@ The list is ordered by where you are in the game, so that one sitting in one pla
 
 ## Sound files that await your ear
 
-None at the moment. New ones go into `dist\sound-auditions\listen next`, with `questions.txt` beside them. That folder is in the working folder only, never in git.
+In `dist\sound-auditions\listen next`, with `questions.txt` beside them. They are pulses, played by the mod's own code without the game. That folder is in the working folder only, never in git.
+
+- **E10.** "1 a pulse comes closer". To tell me: is the pace beside you right for someone who stays next to you, or too fast? [144]
+- **E11.** "2 pulses of four people". To tell me: in each of the three, before the voice said it, did you hear whether an enemy was there, and where? [144]
+- **E12.** "3 a crowd of pulses". To tell me: up to how many people do you still hear each one, and where they stand: two, four, six, or not even two? [144]
+- **E13.** "4 pulses with the path beacon". To tell me: can you still follow the beacon's tick among the people? [144]
+- **E14.** "5 pulses and a sweep". To tell me: is it clear that the pulses rest while the sweep plays, and come back afterwards? [144]
 
 ## Anywhere, and at the main menu
 
@@ -14,6 +20,7 @@ None at the moment. New ones go into `dist\sound-auditions\listen next`, with `q
 - **A3.** The hearing quiz again, with the tick or the knock chosen in its Sound row. Optional. [106]
 - **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
 - **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
+- **A13.** On the options screen, under Sound: "Pulses" and the four rows below it. Expect "Pulses: off" at first, the three kinds of people "on" and "Things in pulses: off"; Period explains each. Switch "Pulses" on, leave it on, and start the game again: expect pulses in the first scene without touching the options. Log: "Option changed on the options screen: Pulses=true." and "Pulses on (from the options)."; at the next start "Pulses are on (Pulses in settings.txt)." [144]
 - **A10.** To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs`, typed after Windows plus R, open the log's folder. [126]
 
 ## The campaign map
@@ -63,6 +70,10 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
 - **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. The first stop, at a town's gate, is in the log of round 136; more decide it. [121, 136]
+- **S27.** With "Pulses" on (A13), walk among people in a town or a tavern. Expect: each person near you repeats their sound from where they stand, and nearer is faster, higher and louder. To tell me: can you tell where people are, and is it too much to listen to? Log: once a minute "Pulses in the last minute or less:", with the sounds counted kind by kind, and two lines with what the reads of the scene cost. [144]
+- **S28.** With pulses on: start a conversation, open a menu, press Slash. Expect no pulse each time, and the sounds back by themselves afterwards, one after another and not all at once. [144]
+- **S29.** With pulses on, track a target with the path beacon on. To tell me: can the tick still be followed among the people? [144]
+- **S30.** With pulses on, switch "Neutral in pulses" off, then "Things in pulses" on. Expect: townsfolk fall silent; doors, seats, items and horses ping. Log: "Pulses for neutral: off." and "Pulses for things: on." [144]
 - **S26.** The keys of a scene that the log of round 135's check does not show. Beside a chair, with nothing in focus: F, a movement key, F again; expect to sit, "You are sitting. F stands you up.", and to stand. Ctrl plus M twice: the beacon off, then on. CapsLock twice: walking, then running. Ctrl plus an arrow: "View leveled." Apostrophe: the next thing within reach. Shift plus Equals after a bracket press: the tracked target again. Log: "Sitting via F on" with the seat. [135]
 
 ## In a tavern, at the board
@@ -91,6 +102,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **F6.** The troop transfer from the Toggle group: Left and Right on the amount, Space on a formation, then the two buttons. [111]
 - **F11.** In a battle where you stand in a formation of your troops, select it with its digit. Expect "Commanding:" with the same number as its card, which leaves you out. A formation that holds only you is not named. [134]
 - **F12.** Give Charge, then Follow Me. To tell me: is the line of Charge heard once, as the one of Follow Me is? Log: for Charge the game's line is spoken a few milliseconds before the mod's. [134]
+- **F13.** A fight with pulses on. Expect the growl from each enemy near you and the chime from your own people. To tell me: does it help to know where the enemies are, and does it get in the way of speech? Log: "Pulses in the last minute or less:" counts the sounds kind by kind, "hostile" and "friendly" among them. [144]
 - **F7.** With the "Combat Log" row of the event log on: expect every hit you deal or take spoken with its damage. [96]
 - **F8.** Enter on Ready on the deployment screen. Expect: the event log does not open by itself. [96]
 - **F9.** On the deployment screen: the hint at the end of each row; Ctrl plus Space adds hero troops or removes a captain; Period on a row; Ctrl plus Period on a hero opens their page. [70]
