@@ -271,7 +271,8 @@ namespace BannerlordAccess
                     root.FirstPersonStart,
                     () => settings.IsOn(ModOptions.StartInFirstPerson),
                     root.ArrowTurn,
-                    root.Sweep));
+                    root.Sweep,
+                    root.Pulses));
                 _log.Info("Mission behavior attached.");
             }
             catch (Exception exception)

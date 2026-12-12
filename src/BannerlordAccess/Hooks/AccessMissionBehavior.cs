@@ -14,7 +14,7 @@ namespace BannerlordAccess.Hooks
     /// (no Harmony needed). It does little of its own: it takes the game's events, the frame and
     /// the keys, and hands each to the part of the scene whose job it is, in the order the scene
     /// needs (round 135). The parts: SceneNavigation, the navigator and the arrival; SceneSounds,
-    /// the path beacon and the sweep; SceneCamera; SceneOrders, the order bar; SceneInteraction,
+    /// the path beacon, the sweep and pulses; SceneCamera; SceneOrders, the order bar; SceneInteraction,
     /// what the view comes to rest on, F, the ring of things within reach and the seats;
     /// ScenePlayerBody, the fall, the horse, the weapons and items and the stance; and
     /// SceneAttackTiming, the attack timing log. What else needs the scene, the combat and
@@ -50,7 +50,7 @@ namespace BannerlordAccess.Hooks
         /// <summary>The navigation: the navigator, the arrival, the hint of its keys and the horse's turn.</summary>
         private readonly SceneNavigation _navigation;
 
-        /// <summary>The path beacon and the sweep, fed from the game each frame.</summary>
+        /// <summary>The path beacon, the sweep and pulses, fed from the game each frame.</summary>
         private readonly SceneSounds _sounds;
 
         /// <summary>What the player can interact with: the focus, F, the ring of things within reach, the seats.</summary>
@@ -69,12 +69,13 @@ namespace BannerlordAccess.Hooks
         /// <param name="startInFirstPerson">The option StartInFirstPerson, as it is now.</param>
         /// <param name="arrowTurn">How far and how fast Left and Right turn the player: the options' two rows, read at every press.</param>
         /// <param name="sweep">The sweep of what is around the player, or none.</param>
+        /// <param name="pulses">Pulses, or none.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming, IClock clock,
             IInputSource input,
             bool logAttackTiming = false,
             PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
-            ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null)
+            ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null, Pulses? pulses = null)
         {
             _coordinator = coordinator;
             _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
@@ -85,7 +86,7 @@ namespace BannerlordAccess.Hooks
             _narrationContextActive = () => _coordinator?.HasFocusedNavigation == true;
             _orders = new SceneOrders(() => Mission, screenReader, log, _coordinator, _narrationContextActive);
             _navigation = new SceneNavigation(() => Mission, screenReader, log, clock, _coordinator, _camera, _narrationContextActive);
-            _sounds = new SceneSounds(() => Mission, log, clock, _narrationContextActive, _navigation, beacon, sweep);
+            _sounds = new SceneSounds(() => Mission, log, clock, _narrationContextActive, _navigation, beacon, sweep, pulses);
             _interaction = new SceneInteraction(screenReader, log, _once, clock, _narrationContextActive, _navigation);
             _body = new ScenePlayerBody(() => Mission, screenReader, log, _once, _narrationContextActive, _keys);
         }
