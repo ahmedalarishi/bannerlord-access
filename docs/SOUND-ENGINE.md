@@ -54,7 +54,7 @@ A listening test for the owner is one question for each file, with the values sp
   - Shown by a log from the field: Slash for everything, with a sound for each kind of person and one for things; Shift plus Slash where no enemy is; and the beacon going on during a sweep, which is how the mod starts now. [126]
   - Awaiting the field: Shift plus Slash in a fight.
   - Still to come: pulses (things that sound by themselves, each on its own clock); battles recorded to a file and replayed in tests; a sound for each kind of thing that is no person; the quiz and the options screen's preview asking the director.
-- **4. What is in the way.** Not built. The research is done, and the owner's word is to measure first: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. A person in the way, something solid with its distance, a person on the next stretch of the path, and the test for being stuck. [94, 121]
+- **4. What is in the way.** Not built. The research is done, and the owner's word is to measure first: "The walk that stopped" in `docs/history/0113-0199/round-0121-sounds-for-people.md`. A person in the way, something solid with its distance, a person on the next stretch of the path, and the test for being stuck. [94, 121] The game's own calls for a walkable line, the end of the walkable ground, a way's length and a line of sight stand in `docs/history/0113-0199/round-0143-the-pulses.md`. The mod calls none yet. [143]
 - **5. Combat.** Not started. Warnings for attacks meant for the player. The gate is the attacker's own target, asked of the game as the wind-up begins, with a wait of about 30 milliseconds. About one second passes from wind-up to blow. [105]
 - **6. A sounds screen.** The options screen already holds the first rows. [110, 111]
 
@@ -73,6 +73,14 @@ A listening test for the owner is one question for each file, with the values sp
 A sounding voice costs about 0.4 percent of one processor core with the library's ear data and 0.25 with the mod's own. The director's budget is about sixteen voices at the same instant. A read of the beacon's course costs under a millisecond on short routes and about four on a route across a town, so the course is read when a sound is due and never on every frame. [102, 109]
 
 Seven voices at once peak at 0.75 of full scale in the binaural rendering. A denser scene needs the director's budget or the library's limiter before it can clip. [103]
+
+## Loudness by direction
+
+Measured through the real library: one cue from 24 directions around the listener, both ears together, against straight ahead. [143]
+
+- The mod's own head model: as loud from everywhere, within 0.43 decibels. It was written to keep the two ears' power together the same.
+- The library's ear data: it colours by direction, as a measured head does. The ping stays within 1.4 decibels; the tick, the brightest cue, falls 4.2 under at 120 degrees.
+- Plain stereo: 1.5 decibels over at the sides and 3.4 under straight behind, the same for every cue. Nothing evens that out yet.
 
 ## Where the code is
 
