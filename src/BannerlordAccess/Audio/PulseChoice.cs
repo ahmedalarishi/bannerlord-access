@@ -74,11 +74,9 @@ namespace BannerlordAccess.Audio
                 double y = thing.Y - scene.Listener.Y;
                 double z = thing.Z - scene.Listener.Z;
                 double meters = Math.Sqrt(x * x + y * y + z * z);
-                if (double.IsNaN(meters) || double.IsInfinity(meters))
-                {
-                    continue; // a place that is not a number is no place
-                }
 
+                // Within the reach. A place that is not a number is no place: for it
+                // this comparison is false, and it is left out with what is too far.
                 double counted = soundsAlready(thing.Id) ? meters * HeldAsIfAt : meters;
                 if (counted <= coding.FarMeters)
                 {

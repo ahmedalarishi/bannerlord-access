@@ -242,6 +242,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.False(_director.TakeVoice(SoundRank.Surroundings, Seconds(0.2)));
             Assert.Equal(SoundDirector.MostVoices, _director.VoicesSounding);
+            Assert.Equal(8, SoundDirector.MostVoices);
         }
 
         [Fact]

@@ -395,6 +395,37 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(new[] { "a" }, Due(0.6)); // on its old beat: 0.1 and one period
         }
 
+        [Theory]
+        [InlineData(0.0)]
+        [InlineData(-1.0)]
+        [InlineData(0.001)]
+        [InlineData(double.NaN)]
+        public void A_pace_shorter_than_one_kind_may_sound_or_one_that_is_no_number_is_the_shortest_there_is(double pace)
+        {
+            SeeOne(first: 0.1, period: 1.0);
+
+            // A beat that passes moves on by the pace it is given, and leaves no mark
+            // for its kind: so what holds the next one back here is the pace alone.
+            _beat.Passed("a", At(0.1), pace);
+
+            Assert.Empty(Due(0.139));
+            Assert.Equal(new[] { "a" }, Due(0.14));
+            Assert.Equal(TimeSpan.FromMilliseconds(40), PulseBeat.Apart);
+        }
+
+        [Theory]
+        [InlineData(double.PositiveInfinity)]
+        [InlineData(1e15)]
+        public void A_pace_without_end_is_an_hour(double pace)
+        {
+            SeeOne(first: 0.1, period: 1.0);
+
+            _beat.Passed("a", At(0.1), pace);
+
+            Assert.Empty(Due(3600.099));
+            Assert.Equal(new[] { "a" }, Due(3600.1));
+        }
+
         [Fact]
         public void After_forgetting_every_thing_starts_afresh()
         {

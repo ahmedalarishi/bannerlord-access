@@ -79,7 +79,7 @@ namespace BannerlordAccess.Audio
             _share = share ?? Share;
         }
 
-        /// <summary>How many things sound now: what the last look chose, less what has left since.</summary>
+        /// <summary>How many things the last look chose to sound. None after <see cref="Forget"/>.</summary>
         public int Count { get; private set; }
 
         /// <summary>
@@ -289,7 +289,6 @@ namespace BannerlordAccess.Audio
             {
                 entry.IsOut = true;
                 entry.OutSince = now;
-                Count--;
             }
         }
 
