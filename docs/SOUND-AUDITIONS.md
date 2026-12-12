@@ -43,18 +43,22 @@ Each file says in words what comes next ("Ahead.", "Behind.") and then plays it.
   listener can name the ones they missed. The tests take each of them as it reaches the
   ears, and it has to be closest to the sound the answer names.
 - Five more are pulses (round 144): one person who comes closer; four people, with an
-  enemy among them or not; a crowd of two, four and six; pulses beside the path beacon;
+  enemy among them or not; a crowd of two and of four; pulses beside the path beacon;
   and pulses with a sweep. `StageScript.cs` plays the real `Pulses` too, after the
-  beacon, as the game ticks them. The tests hold the pace to the distance at every
-  sound, and the growl to the side the spoken answer names.
+  beacon, as the game ticks them. The tests hold an enemy's pace to the distance and
+  everyone else's to the calm pace of round 145, and the growl to the side the spoken
+  answer names.
 - A spoken label has to fit the quiet slot the scene keeps for it, or the file is
   refused. A long introduction is several short labels in a row: each gets its own
   slot.
 - A `compare` folder holds scenes played two ways back to back in one file, for a
-  listener who is not told which rendering is which: the file says only "Way one." and
+  listener who is not told which way is which: the file says only "Way one." and
   "Way two.", and `which is which.txt` beside it has the answer for afterwards. The
   first one sets "ahead and to the right" against "right", the pair that is the
-  hardest. The second sets two neutral sounds against each other.
+  hardest, in two renderings. Two more are from round 145 and play the real pulses at
+  two paces: the pace of the distance against the calm pace, and a shorter calm pace
+  against a longer one. A test keeps a file's name, its question and its spoken labels
+  from giving the ways away.
 - The files are the very scenes `AuditionTests` measures. The script runs those tests
   and writes the files from the same renderings, so nothing reaches a listener that was
   not first held to its numbers.
