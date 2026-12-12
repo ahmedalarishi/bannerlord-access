@@ -38,8 +38,12 @@ namespace BannerlordAccess.Audio
     /// </summary>
     internal static class PulseChoice
     {
-        /// <summary>How many things pulse at once, at the most.</summary>
-        public const int MostThings = 6;
+        /// <summary>
+        /// How many things pulse at once, at the most. Six until round 145: in the
+        /// listening file that played two, four and six people of one kind, four were
+        /// the most that could still be told apart, each one and where they stand.
+        /// </summary>
+        public const int MostThings = 4;
 
         /// <summary>How many places each kind keeps for its nearest, however near the things of other kinds are.</summary>
         public const int KeptForEachKind = 1;

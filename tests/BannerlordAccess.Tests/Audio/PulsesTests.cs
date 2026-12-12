@@ -310,7 +310,7 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void Only_the_nearest_six_pulse()
+        public void Only_the_nearest_four_pulse()
         {
             for (int index = 0; index < 10; index++)
             {
@@ -320,7 +320,7 @@ namespace BannerlordAccess.Tests.Audio
             Pulses pulses = Sounding();
             Run(pulses, 3);
 
-            Assert.Equal(new[] { -90, -70, -50, -30, -10, 10 }, Heard.Distinct().OrderBy(degrees => degrees));
+            Assert.Equal(new[] { -90, -70, -50, -30 }, Heard.Distinct().OrderBy(degrees => degrees));
         }
 
         [Fact]
@@ -631,9 +631,9 @@ namespace BannerlordAccess.Tests.Audio
         // ---- many at once --------------------------------------------------------------------------
 
         [Fact]
-        public void Six_of_one_kind_as_near_as_can_be_make_no_two_sounds_within_forty_milliseconds()
+        public void As_many_of_one_kind_as_pulse_at_once_as_near_as_can_be_make_no_two_sounds_within_forty_milliseconds()
         {
-            for (int index = 0; index < 6; index++)
+            for (int index = 0; index < PulseChoice.MostThings; index++)
             {
                 Put("enemy " + index, 2, SweepKind.Hostile, degrees: 60 * index);
             }
@@ -644,7 +644,7 @@ namespace BannerlordAccess.Tests.Audio
             List<double> times = Times;
             Assert.All(Gaps(times), gap => Assert.True(gap >= 0.04 - 1e-6, $"two growls {gap * 1000:F1} ms apart"));
             Assert.InRange(times.Count, 50, 75);
-            Assert.Equal(6, Heard.Distinct().Count()); // every one of them has its turn
+            Assert.Equal(PulseChoice.MostThings, Heard.Distinct().Count()); // every one of them has its turn
         }
 
         [Fact]

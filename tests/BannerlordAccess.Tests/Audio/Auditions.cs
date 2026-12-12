@@ -270,7 +270,7 @@ namespace BannerlordAccess.Tests.Audio
         public const string PulseFar = "Thirty meters away.";
         public const string PulseComing = "He walks up to you.";
         public const string PulseNear = "Now he stands two meters away.";
-        public static readonly IReadOnlyList<string> PulsesCrowdLabels = new[] { "Two townspeople around you.", "Now four.", "Now six." };
+        public static readonly IReadOnlyList<string> PulsesCrowdLabels = new[] { "Two townspeople around you.", "Now four." };
         public const string PulsesAroundBeacon = "Three people pulse around you.";
         public const string PulsesBeforeSweep = "Then a sweep of everything.";
 
@@ -304,19 +304,19 @@ namespace BannerlordAccess.Tests.Audio
         };
 
         /// <summary>
-        /// Six of one kind, five to eight meters away, as many as pulse at once. The scene
-        /// plays the first two of them, then the first four, then all six: so each part
-        /// is the part before it with two more.
+        /// Four of one kind, five to eight meters away, as many as pulse at once. The
+        /// scene plays the first two of them, then all four: so the second part is the
+        /// first with two more. Until round 145 it went on to six, which was the most
+        /// then; the owner's answer to it was four, and four became the most.
         /// </summary>
         public static readonly IReadOnlyList<Someone> PulsesCrowd = new[]
         {
             new Someone(SweepKind.Neutral, -60, 6), new Someone(SweepKind.Neutral, 45, 7),
             new Someone(SweepKind.Neutral, -140, 5), new Someone(SweepKind.Neutral, 120, 8),
-            new Someone(SweepKind.Neutral, 0, 6), new Someone(SweepKind.Neutral, 170, 7),
         };
 
         /// <summary>How many of the crowd each part of its scene plays.</summary>
-        public static readonly IReadOnlyList<int> PulsesCrowdSizes = new[] { 2, 4, 6 };
+        public static readonly IReadOnlyList<int> PulsesCrowdSizes = new[] { 2, 4 };
 
         public static readonly IReadOnlyList<IReadOnlyList<Someone>> PulsesOfFour = new[] { PulsesEnemyAheadLeft, PulsesNoEnemy, PulsesEnemyBehindRight };
 
@@ -1142,7 +1142,7 @@ namespace BannerlordAccess.Tests.Audio
 
             return new Audition(
                 "26 a crowd of pulses",
-                "Up to how many people do you still hear each one, and where they stand: two, four, six, or not even two?",
+                "With four, the most that pulse at once: do you still hear each one, and where they stand?",
                 scene);
         }
 

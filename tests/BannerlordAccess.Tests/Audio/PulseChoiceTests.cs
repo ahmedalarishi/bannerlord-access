@@ -7,8 +7,8 @@ using Xunit;
 namespace BannerlordAccess.Tests.Audio
 {
     /// <summary>
-    /// Which of the things around the listener pulse (round 144): the nearest six within
-    /// the reach of the distance code, each kind that is switched on keeping a place for
+    /// Which of the things around the listener pulse (round 144): the nearest four within
+    /// the reach of the distance code (six until round 145, when the owner's ear said four), each kind that is switched on keeping a place for
     /// its nearest, as a sweep does. A thing on a person's own spot is theirs. What sounds
     /// already holds its place against one that is only a little nearer, so the set does
     /// not flicker at its edge.
@@ -39,15 +39,17 @@ namespace BannerlordAccess.Tests.Audio
         private string[] ChosenIds() => Chosen().Select(thing => thing.Id).ToArray();
 
         [Fact]
-        public void The_nearest_six_pulse_nearest_first()
+        public void The_nearest_four_pulse_nearest_first()
         {
             foreach (int meters in new[] { 50, 5, 45, 10, 40, 15, 35, 20, 30, 25 })
             {
                 Put("at " + meters, meters, degrees: meters * 7);
             }
 
-            Assert.Equal(new[] { "at 5", "at 10", "at 15", "at 20", "at 25", "at 30" }, ChosenIds());
-            Assert.Equal(6, PulseChoice.MostThings);
+            // Four since round 145: in the listening file with two, four and six people,
+            // four were the most that could still be told apart, each one and where.
+            Assert.Equal(new[] { "at 5", "at 10", "at 15", "at 20" }, ChosenIds());
+            Assert.Equal(4, PulseChoice.MostThings);
         }
 
         [Fact]
@@ -81,9 +83,9 @@ namespace BannerlordAccess.Tests.Audio
             Put("friend", 50, SweepKind.Friendly);
 
             // One place each for the nearest enemy and the nearest friend, far as they
-            // are; the other four go to whatever is nearest.
+            // are; the other two go to whatever is nearest.
             Assert.Equal(
-                new[] { "townsman 0", "townsman 1", "townsman 2", "townsman 3", "enemy", "friend" },
+                new[] { "townsman 0", "townsman 1", "enemy", "friend" },
                 ChosenIds());
         }
 
@@ -101,7 +103,7 @@ namespace BannerlordAccess.Tests.Audio
             _off.Add(SweepKind.Hostile);
 
             Assert.Equal(
-                new[] { "townsman 0", "townsman 1", "townsman 2", "townsman 3", "townsman 4", "townsman 5" },
+                new[] { "townsman 0", "townsman 1", "townsman 2", "townsman 3" },
                 ChosenIds());
         }
 
@@ -128,33 +130,33 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void What_sounds_already_keeps_its_place_against_one_that_is_a_little_nearer()
         {
-            for (int index = 0; index < 6; index++)
+            for (int index = 0; index < 4; index++)
             {
                 Put("old " + index, 6 + index);
                 _sounding.Add("old " + index);
             }
 
-            // The farthest of the six is at 11 meters, and counts as if at 8.8.
-            Put("new", 9);
+            // The farthest of the four is at 9 meters, and counts as if at 7.2.
+            Put("new", 7.5);
             Assert.DoesNotContain("new", ChosenIds());
-            Assert.Contains("old 5", ChosenIds());
+            Assert.Contains("old 3", ChosenIds());
         }
 
         [Fact]
         public void What_sounds_already_gives_its_place_to_one_that_is_nearer_by_more_than_a_fifth()
         {
-            for (int index = 0; index < 6; index++)
+            for (int index = 0; index < 4; index++)
             {
                 Put("old " + index, 6 + index);
                 _sounding.Add("old " + index);
             }
 
-            Put("new", 8.5);
+            Put("new", 7);
 
             string[] chosen = ChosenIds();
             Assert.Contains("new", chosen);
-            Assert.DoesNotContain("old 5", chosen);
-            Assert.Equal(6, chosen.Length);
+            Assert.DoesNotContain("old 3", chosen);
+            Assert.Equal(4, chosen.Length);
         }
 
         [Fact]
@@ -221,7 +223,7 @@ namespace BannerlordAccess.Tests.Audio
                 Put(id, 10, degrees: id[0] * 13);
             }
 
-            Assert.Equal(new[] { "a", "b", "c", "d", "e", "f" }, ChosenIds());
+            Assert.Equal(new[] { "a", "b", "c", "d" }, ChosenIds());
         }
 
         [Fact]

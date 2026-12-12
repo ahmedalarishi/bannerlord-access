@@ -1577,7 +1577,7 @@ you switch them on. Wear headphones.
 - **Where a sound comes from is where that person is** at the moment it plays, also
   while you turn and while they walk. Behind you it is the duller version of its
   sound. Someone well above you glides upward, someone below you downward.
-- **The nearest six sound**, and nobody farther than sixty meters. Each kind keeps one
+- **The nearest four sound**, and nobody farther than sixty meters. Each kind keeps one
   place for its nearest, so a crowd of townsfolk does not hide the one enemy in it.
 - **Each kind has its own switch** on the options screen: "Hostile in pulses",
   "Friendly in pulses", "Neutral in pulses" and "Things in pulses". The three kinds of

@@ -1424,9 +1424,11 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void A_crowd_is_played_as_two_then_four_then_six_and_its_one_kind_never_sounds_twice_within_its_rule()
+        public void A_crowd_is_played_as_two_then_four_and_its_one_kind_never_sounds_twice_within_its_rule()
         {
-            Assert.Equal(new[] { 2, 4, 6 }, Auditions.PulsesCrowdSizes);
+            // Until round 145 a third part played six. Four is the most that pulse at
+            // once since then: it is what this very scene found by ear.
+            Assert.Equal(new[] { 2, 4 }, Auditions.PulsesCrowdSizes);
             Assert.Equal(PulseChoice.MostThings, Auditions.PulsesCrowd.Count);
             Assert.All(Auditions.PulsesCrowd, someone => Assert.Equal(SweepKind.Neutral, someone.Kind));
 
@@ -1447,7 +1449,7 @@ namespace BannerlordAccess.Tests.Audio
             }
 
             // More people, more sounds.
-            Assert.True(counts[0] < counts[1] && counts[1] < counts[2], string.Join(", ", counts));
+            Assert.True(counts[0] < counts[1], string.Join(", ", counts));
         }
 
         [Theory]
@@ -1460,7 +1462,8 @@ namespace BannerlordAccess.Tests.Audio
             float[] samples = Render(audition, layout);
             List<double> loudness = Auditions.PulsesCrowdLabels.Select(label => MeanPower(samples, audition.Scene.Segment(label))).ToList();
 
-            Assert.True(loudness[0] < loudness[1] && loudness[1] < loudness[2], string.Join(", ", loudness.Select(one => one.ToString("E2"))));
+            Assert.Equal(Auditions.PulsesCrowdSizes.Count, loudness.Count);
+            Assert.True(loudness[0] < loudness[1], string.Join(", ", loudness.Select(one => one.ToString("E2"))));
         }
 
         [Fact]
