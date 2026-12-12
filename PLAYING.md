@@ -94,6 +94,12 @@ The options, section by section:
     chime, coo and ping.
   - Path beacon during a sweep: on at first, and the beacon goes on sounding while a
     sweep plays. Off, it rests meanwhile.
+  - Pulses: off at first. On, everyone near you in a scene makes their sound again and
+    again, each from where they stand. Pulses have no key: this row is their switch.
+    "Sound cues: pulses" says what you hear.
+  - Hostile in pulses, Friendly in pulses, Neutral in pulses, Things in pulses: which
+    kinds sound while pulses are on. The three kinds of people are on at first, and
+    things are off.
   - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
     sound library's ear data" is the most lifelike, and what the mod started with.
     "Headphones, the mod's own head model" is simpler: left and right differ more when
@@ -1448,10 +1454,10 @@ Good to know:
 - Use wired headphones. Bluetooth headphones add a delay that is too long for what the
   cues will be used for.
 - The sound library is OpenAL Soft. It is loaded only when you press F11, open the
-  hearing quiz, switch the path beacon on, start a sweep or choose a sound on the
-  options screen; a player who never asks for sound never has it in the game.
-- While the two ticks of the check play, the path beacon rests, so a tick you hear
-  then is the check's.
+  hearing quiz, switch the path beacon or pulses on, start a sweep or choose a sound on
+  the options screen; a player who never asks for sound never has it in the game.
+- While the two ticks of the check play, the path beacon and pulses rest, so a tick
+  you hear then is the check's.
 
 ## Sound cues: the path beacon
 
@@ -1552,6 +1558,45 @@ The sweep lets you hear what is around you in a few seconds. Wear headphones.
 - With nothing at all in the scene, Slash says "No navigation targets.", as the
   brackets do.
 
+## Sound cues: pulses
+
+With pulses on, you hear who is around you all the time, without pressing a key:
+everyone near you makes their sound again and again, each from where they stand. A
+sweep answers a key once; pulses go on while you walk and fight. They are off until
+you switch them on. Wear headphones.
+
+- **They are switched on the options screen** (Ctrl plus F11), under Sound: the row
+  "Pulses". They have no key. The mod remembers the choice for the next time you play.
+  The first time in a session, the sound output opens, which takes about a second.
+- **The sounds are the sweep's.** The **coo** is someone on no side, the **chime**
+  someone on your side, the **growl** an enemy. If you chose other sounds for a sweep,
+  pulses play those too.
+- **How fast a sound repeats says how far that person is**: about once a second at
+  sixty meters, six times a second at two meters. A nearer person is also higher and
+  louder.
+- **Where a sound comes from is where that person is** at the moment it plays, also
+  while you turn and while they walk. Behind you it is the duller version of its
+  sound. Someone well above you glides upward, someone below you downward.
+- **The nearest six sound**, and nobody farther than sixty meters. Each kind keeps one
+  place for its nearest, so a crowd of townsfolk does not hide the one enemy in it.
+- **Each kind has its own switch** on the options screen: "Hostile in pulses",
+  "Friendly in pulses", "Neutral in pulses" and "Things in pulses". The three kinds of
+  people are on at first. Things are off: doors, seats, items and horses, and a town
+  has many of them. In a busy town you can switch neutral people off and keep the rest.
+- **In a crowd, one kind's sounds never run into each other**: two sounds of one kind
+  are at least a twentieth of a second apart. With several people of one kind close to
+  you, each one's sound then repeats more slowly than its distance alone would have it.
+  How high and how loud it is still says how near.
+- **Pulses rest** while a sweep plays, in a conversation, while a menu or a dialog is
+  open, while the game is paused and while you are down. They come back by themselves.
+- **The path beacon goes on beside them.** Its tick is another sound than the three
+  for people.
+- Speech does not change: every spoken line is there with pulses on, as before.
+- On a horse, left and right count from where the horse heads, as every direction
+  does.
+- If the sound output cannot open, pulses switch themselves off again, and the row on
+  the options screen says "off".
+
 ## Sound cues: the hearing quiz
 
 The quiz finds out whether the cue sounds tell you where something is. It is a screen
@@ -1622,9 +1667,8 @@ If the game seems to hang at its start, before any speech: after it was closed b
   pawn).
 - The banner editor announces itself but its design controls are not narrated; Enter
   accepts the default banner.
-- Sound cues beyond the path beacon and the sweep: things around you that sound by
-  themselves as you move, what is in the way, and warnings for attacks. They are the
-  next steps of the sound work.
+- Sound cues beyond the path beacon, the sweep and pulses: what is in the way, and
+  warnings for attacks. They are the next steps of the sound work.
 - More rows for the mod's options screen: the path beacon's own volume, how wide "on
   course" is, and a balance between the two ears.
 - On the campaign start screen, typing a world seed (it can be randomized with Space).

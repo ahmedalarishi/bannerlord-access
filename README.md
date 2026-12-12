@@ -64,8 +64,8 @@ own: [what awaits a test in the game](docs/FIELD-TESTS.md).
 - Battles: deployment, the order panel with a card for each formation, personal combat on
   letters or the number pad, the scoreboard.
 - Sound on headphones: a path beacon that plays where your path leads, a sweep that plays
-  what is around you on a key, and a hearing quiz to check that directions can be told by
-  ear.
+  what is around you on a key, pulses that keep saying who is near you, and a hearing quiz
+  to check that directions can be told by ear.
 - The mod's own options screen, on Ctrl plus F11 anywhere in the game.
 
 ## For developers and contributors
