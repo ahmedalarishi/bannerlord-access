@@ -1,0 +1,1079 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Audio;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Audio
+{
+    /// <summary>
+    /// Pulses (round 144, the rest of step 3 of the sound engine): each thing near the
+    /// player repeats its kind's sound by itself, the nearer the faster, for as long as
+    /// pulses are switched on. The third of the mod's sound systems, and the lowest rank
+    /// on its one stage.
+    ///
+    /// When a thing sounds is <see cref="PulseBeat"/>'s, and which things sound is
+    /// <see cref="PulseChoice"/>'s; each has its own tests. Here: what is played and from
+    /// where, how often the scene is read, when pulses rest, and the director's voices.
+    /// </summary>
+    public class PulsesTests
+    {
+        private const double FrameSeconds = 1.0 / 60;
+
+        private readonly FakeAudioDevice _device = new FakeAudioDevice();
+        private readonly FakeLogSink _logSink = new FakeLogSink();
+        private readonly FakeClock _clock = new FakeClock();
+        private readonly SoundDirector _director;
+        private readonly PlayedSounds _played;
+        private readonly FakeSoundOutput _output;
+        private readonly List<string> _order = new List<string>();
+        private readonly Dictionary<string, SweepThing> _things = new Dictionary<string, SweepThing>();
+        private readonly List<string[]> _reads = new List<string[]>();
+        private readonly List<bool> _remembered = new List<bool>();
+        private readonly DateTime _began;
+        private CuePlayer _cues;
+
+        /// <summary>Where pulses have their sounds made: at once here, unless a test holds it back.</summary>
+        private Action<Action> _runElsewhere = work => work();
+        private int _looks;
+        private bool _playerCannotBeRead;
+        private bool _lookCannotReadThePlayer;
+        private Exception? _lookThrows;
+        private Exception? _readThrows;
+
+        // The listener: at the origin, on the ground, heading north.
+        private ListenerPose _listener = new ListenerPose(0f, 0f, 0f, 0f, 1f);
+
+        public PulsesTests()
+        {
+            _director = new SoundDirector(_clock);
+            _cues = new CuePlayer(_device, SharedCues.Bank);
+            _output = new FakeSoundOutput(_device);
+            _played = new PlayedSounds(_device, _clock);
+            _began = _clock.UtcNow;
+        }
+
+        private Pulses Create(bool on = true)
+        {
+            return new Pulses(
+                _cues,
+                new LogService(_logSink),
+                _clock,
+                _output.EnsureOpen,
+                _director,
+                on,
+                _remembered.Add,
+                work => _runElsewhere(work));
+        }
+
+        /// <summary>Pulses that are on, with the sound output open and their sounds made.</summary>
+        private Pulses Sounding()
+        {
+            Pulses pulses = Create();
+            pulses.EnsureOutput();
+            return pulses;
+        }
+
+        /// <summary>A thing so many meters away, so many degrees clockwise from where the listener heads now.</summary>
+        private void Put(string id, double meters, SweepKind? kind = null, double degrees = 0)
+        {
+            double heading = Math.Atan2(_listener.HeadingX, _listener.HeadingY);
+            double radians = heading + degrees * Math.PI / 180.0;
+            if (!_things.ContainsKey(id))
+            {
+                _order.Add(id);
+            }
+
+            _things[id] = new SweepThing(
+                id,
+                kind ?? SweepKind.Neutral,
+                _listener.X + (float)(Math.Sin(radians) * meters),
+                _listener.Y + (float)(Math.Cos(radians) * meters),
+                _listener.Z);
+        }
+
+        private void Remove(string id)
+        {
+            _things.Remove(id);
+            _order.Remove(id);
+        }
+
+        private PulseScene? Look()
+        {
+            _looks++;
+            if (_lookThrows != null)
+            {
+                throw _lookThrows;
+            }
+
+            return _playerCannotBeRead || _lookCannotReadThePlayer
+                ? null
+                : new PulseScene(_listener, _order.Select(id => _things[id]).ToList());
+        }
+
+        private PulseScene? Read(IReadOnlyList<string> ids)
+        {
+            _reads.Add(ids.ToArray());
+            if (_readThrows != null)
+            {
+                throw _readThrows;
+            }
+
+            return _playerCannotBeRead
+                ? null
+                : new PulseScene(_listener, ids.Where(_things.ContainsKey).Select(id => _things[id]).ToList());
+        }
+
+        /// <summary>One frame of the game, a sixtieth of a second by default.</summary>
+        private void Frame(Pulses pulses, double seconds = FrameSeconds)
+        {
+            _played.Frame(TimeSpan.FromTicks((long)Math.Round(seconds * TimeSpan.TicksPerSecond)), () => pulses.Tick(Look, Read));
+        }
+
+        private void Run(Pulses pulses, double seconds)
+        {
+            int frames = (int)Math.Round(seconds / FrameSeconds);
+            for (int i = 0; i < frames; i++)
+            {
+                Frame(pulses);
+            }
+        }
+
+        /// <summary>Frames up to and with the next look at the scene: the one after it is a quarter of a second away.</summary>
+        private void RunToTheNextLook(Pulses pulses)
+        {
+            int looks = _looks;
+            for (int frame = 0; _looks == looks; frame++)
+            {
+                Assert.True(frame < 60, "no look at the scene in a second");
+                Frame(pulses);
+            }
+        }
+
+        /// <summary>When each sound was played, in seconds after the test began.</summary>
+        private List<double> Times => _played.At.Select(at => (at - _began).TotalSeconds).ToList();
+
+        /// <summary>Which cue each sound was.</summary>
+        private List<string> Cues => Enumerable.Range(0, _device.Played.Count).Select(_played.CueOf).ToList();
+
+        /// <summary>Where each sound came from, in whole degrees clockwise from straight ahead.</summary>
+        private List<int> Heard => Enumerable.Range(0, _device.Played.Count).Select(_played.DegreesOf).ToList();
+
+        private IEnumerable<string> Logged(LogLevel level) => _logSink.Entries.Where(entry => entry.Level == level).Select(entry => entry.Message);
+
+        /// <summary>The distance at which a thing repeats every 0.4 seconds: halfway from near to far, each doubling counting the same.</summary>
+        private static readonly double Halfway = Math.Sqrt(2.0 * 60.0);
+
+        // ---- what is played ------------------------------------------------------------------------
+
+        [Fact]
+        public void A_thing_near_the_player_repeats_its_sound_at_the_pace_of_its_distance()
+        {
+            Put("townsman", Halfway, degrees: 40);
+            Pulses pulses = Sounding();
+
+            Run(pulses, 4);
+
+            // The first look is in the first frame; the first sound comes after the
+            // thing's own share of its period, and then one every 0.4 seconds, each in
+            // the first frame after it is due.
+            double first = FrameSeconds + PulseBeat.Share("townsman") * 0.4;
+            List<double> times = Times;
+            Assert.InRange(times.Count, 9, 10);
+            for (int index = 0; index < times.Count; index++)
+            {
+                double due = first + index * 0.4;
+                Assert.InRange(times[index], due - 1e-6, due + FrameSeconds + 1e-6);
+            }
+
+            Assert.All(Cues, cue => Assert.Equal(CueSounds.CooName, cue));
+            Assert.All(Heard, degrees => Assert.Equal(40, degrees));
+        }
+
+        [Fact]
+        public void Each_kind_of_person_has_its_own_sound_and_things_are_silent_at_first()
+        {
+            Put("enemy", 10, SweepKind.Hostile, degrees: -90);
+            Put("friend", 10, SweepKind.Friendly, degrees: 0);
+            Put("townsman", 10, SweepKind.Neutral, degrees: 90);
+            Put("door", 3, SweepKind.Thing, degrees: 180);
+            Pulses pulses = Sounding();
+
+            Run(pulses, 2);
+
+            var cueFrom = Enumerable.Range(0, _device.Played.Count)
+                .Select(index => (Degrees: _played.DegreesOf(index), Cue: _played.CueOf(index)))
+                .Distinct()
+                .OrderBy(pair => pair.Degrees)
+                .ToList();
+            Assert.Equal(
+                new[] { (-90, CueSounds.GrowlName), (0, CueSounds.ChimeName), (90, CueSounds.CooName) },
+                cueFrom);
+        }
+
+        [Fact]
+        public void Things_pulse_once_their_kind_is_switched_on()
+        {
+            Put("door", 3, SweepKind.Thing, degrees: 180);
+            Pulses pulses = Sounding();
+            Assert.False(pulses.IsOnFor(SweepKind.Thing));
+            Run(pulses, 1);
+            Assert.Empty(_device.Played);
+
+            pulses.SetOn(SweepKind.Thing, true);
+            Run(pulses, 1);
+
+            Assert.True(pulses.IsOnFor(SweepKind.Thing));
+            Assert.NotEmpty(_device.Played);
+            Assert.All(Cues, cue => Assert.Equal(CueSounds.PingName, cue));
+        }
+
+        [Fact]
+        public void A_kind_that_is_switched_off_falls_silent_and_the_others_go_on()
+        {
+            Put("enemy", 5, SweepKind.Hostile, degrees: -90);
+            Put("townsman", 5, SweepKind.Neutral, degrees: 90);
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+            Assert.Contains(CueSounds.CooName, Cues);
+
+            pulses.SetOn(SweepKind.Neutral, false);
+            int before = _device.Played.Count;
+            Run(pulses, 1.5);
+
+            Assert.False(pulses.IsOnFor(SweepKind.Neutral));
+            List<string> after = Cues.Skip(before).ToList();
+            Assert.NotEmpty(after);
+            Assert.All(after, cue => Assert.Equal(CueSounds.GrowlName, cue));
+        }
+
+        [Fact]
+        public void A_sound_comes_from_where_its_thing_is_as_it_plays_and_as_the_listener_stands_then()
+        {
+            Put("townsman", Halfway, degrees: 90);
+            Pulses pulses = Sounding();
+            Run(pulses, 0.5);
+            Assert.Equal(new[] { 90 }, Heard.Distinct());
+
+            // It walks around the listener between two sounds.
+            Put("townsman", Halfway, degrees: -30);
+            int before = _device.Played.Count;
+            Run(pulses, 0.42);
+            Assert.Equal(new[] { -30 }, Heard.Skip(before).Distinct());
+
+            // Then the listener turns to the right by a quarter.
+            _listener = new ListenerPose(0f, 0f, 0f, 1f, 0f);
+            before = _device.Played.Count;
+            Run(pulses, 0.42);
+            Assert.Equal(new[] { -120 }, Heard.Skip(before).Distinct());
+        }
+
+        [Fact]
+        public void The_nearer_a_thing_comes_the_faster_and_the_louder_it_repeats()
+        {
+            Put("enemy", 60, SweepKind.Hostile);
+            Pulses pulses = Sounding();
+            Run(pulses, 3.5);
+            List<double> far = Times;
+            float farGain = _device.Played.Last().Gain;
+
+            Put("enemy", 2, SweepKind.Hostile);
+            Run(pulses, 1); // the beat it had runs out; from then on it is the new pace
+            int before = _device.Played.Count;
+            Run(pulses, 2);
+            List<double> near = Times.Skip(before).ToList();
+
+            Assert.All(Gaps(far), gap => Assert.InRange(gap, 1.0 - FrameSeconds - 1e-6, 1.0 + FrameSeconds + 1e-6));
+            Assert.All(Gaps(near), gap => Assert.InRange(gap, 0.16 - FrameSeconds - 1e-6, 0.16 + FrameSeconds + 1e-6));
+            Assert.True(_device.Played.Last().Gain > farGain);
+        }
+
+        [Fact]
+        public void A_thing_beyond_the_reach_of_the_distance_code_does_not_pulse()
+        {
+            Put("far away", 70);
+            Pulses pulses = Sounding();
+
+            Run(pulses, 3);
+
+            Assert.Empty(_device.Played);
+            Assert.Empty(_reads);
+
+            // And it does as soon as it is within the reach.
+            Put("far away", 59);
+            Run(pulses, 3);
+            Assert.NotEmpty(_device.Played);
+        }
+
+        [Fact]
+        public void Only_the_nearest_six_pulse()
+        {
+            for (int index = 0; index < 10; index++)
+            {
+                Put("townsman " + index, 4 + index, degrees: -90 + 20 * index);
+            }
+
+            Pulses pulses = Sounding();
+            Run(pulses, 3);
+
+            Assert.Equal(new[] { -90, -70, -50, -30, -10, 10 }, Heard.Distinct().OrderBy(degrees => degrees));
+        }
+
+        [Fact]
+        public void A_sound_that_was_chosen_for_a_kind_is_what_its_pulse_plays()
+        {
+            Put("townsman", 5);
+            Pulses pulses = Sounding();
+
+            pulses.UseSound(SweepKind.Neutral, "tick");
+            Run(pulses, 1);
+
+            Assert.NotEmpty(_device.Played);
+            Assert.All(Cues, cue => Assert.Equal(CueSounds.TickName, cue));
+            Assert.Contains("Pulse sound for neutral: Tick.", Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void A_name_that_is_no_cue_sound_is_not_taken_up()
+        {
+            Put("townsman", 5);
+            Pulses pulses = Sounding();
+
+            pulses.UseSound(SweepKind.Neutral, "whistle");
+            Run(pulses, 1);
+
+            Assert.NotEmpty(_device.Played);
+            Assert.All(Cues, cue => Assert.Equal(CueSounds.CooName, cue));
+            Assert.Contains("'whistle' is no cue sound of the mod's; a pulse keeps Coo for neutral.", Logged(LogLevel.Warning));
+        }
+
+        // ---- how often the scene is read -----------------------------------------------------------
+
+        [Fact]
+        public void The_scene_is_looked_at_once_in_a_while_and_not_in_every_frame()
+        {
+            Put("townsman", 30);
+            Pulses pulses = Sounding();
+
+            Run(pulses, 2);
+
+            // In the first frame, and then every quarter of a second.
+            Assert.Equal(8, _looks);
+            Assert.Equal(TimeSpan.FromMilliseconds(250), Pulses.LookEvery);
+        }
+
+        [Fact]
+        public void A_frame_in_which_nothing_is_due_reads_nothing()
+        {
+            Put("townsman", 60); // one sound a second
+            Pulses pulses = Sounding();
+
+            Run(pulses, 3);
+
+            Assert.Equal(_device.Played.Count, _reads.Count);
+            Assert.InRange(_reads.Count, 2, 3);
+        }
+
+        [Fact]
+        public void The_things_that_are_due_in_one_frame_share_one_read()
+        {
+            Put("enemy", 2, SweepKind.Hostile);
+            Put("friend", 2, SweepKind.Friendly);
+            Put("townsman", 2, SweepKind.Neutral);
+            Pulses pulses = Sounding();
+            Frame(pulses); // the look; nothing is due in the frame that saw them
+            Assert.Empty(_reads);
+
+            Frame(pulses, 0.2); // a long frame: all three have their first beat behind them
+
+            string[] read = Assert.Single(_reads);
+            Assert.Equal(new[] { "enemy", "friend", "townsman" }, read.OrderBy(id => id, StringComparer.Ordinal));
+            Assert.Equal(3, _device.Played.Count);
+        }
+
+        [Fact]
+        public void A_thing_that_has_left_when_its_beat_comes_is_passed_over()
+        {
+            Put("townsman", Halfway);
+            Put("enemy", Halfway, SweepKind.Hostile, degrees: 90);
+            Pulses pulses = Sounding();
+            Frame(pulses);
+
+            Remove("townsman");
+            Run(pulses, 2);
+
+            Assert.All(Cues, cue => Assert.Equal(CueSounds.GrowlName, cue));
+            Assert.Equal(1, _reads.Count(read => read.Contains("townsman"))); // asked for once, and out from then
+            Assert.Empty(Logged(LogLevel.Error));
+        }
+
+        [Fact]
+        public void A_thing_that_changed_to_a_kind_that_is_off_falls_silent_at_its_very_next_beat()
+        {
+            Put("one", 2, SweepKind.Neutral); // as near as the code goes: a beat every 0.16 seconds, more often than a look
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+            RunToTheNextLook(pulses);
+            int played = _device.Played.Count;
+            int looks = _looks;
+            Assert.True(played > 3);
+
+            // No look comes before its next beat: the read for the sound is what says it.
+            Put("one", 2, SweepKind.Thing);
+            Run(pulses, 0.2);
+            Assert.Equal(looks, _looks);
+            Assert.Equal(played, _device.Played.Count);
+
+            // And the looks after that leave it out.
+            Run(pulses, 2);
+            Assert.Equal(played, _device.Played.Count);
+        }
+
+        // ---- the stage -----------------------------------------------------------------------------
+
+        [Fact]
+        public void Off_nothing_is_read_nothing_sounds_and_the_output_is_not_asked_for()
+        {
+            Put("townsman", 5);
+            Pulses pulses = Create(on: false);
+
+            pulses.EnsureOutput();
+            Run(pulses, 2);
+
+            Assert.False(pulses.IsOn);
+            Assert.Equal(0, _looks);
+            Assert.Empty(_reads);
+            Assert.Empty(_device.Played);
+            Assert.Equal(0, _output.Asked);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void While_a_sweep_has_the_stage_pulses_rest_whatever_guidance_does_and_read_nothing(bool guidanceLeftOn)
+        {
+            Put("townsman", 5);
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+            int sounds = _device.Played.Count;
+            int looks = _looks;
+            int reads = _reads.Count;
+            Assert.True(sounds > 0);
+
+            _director.Take(SoundRank.Asked, TimeSpan.FromSeconds(2), guidanceLeftOn ? SoundRank.Guidance : (SoundRank?)null);
+            Run(pulses, 1.9);
+
+            Assert.Equal(sounds, _device.Played.Count);
+            Assert.Equal(looks, _looks);
+            Assert.Equal(reads, _reads.Count);
+        }
+
+        [Fact]
+        public void When_the_stage_is_free_again_pulses_come_back_by_themselves_each_thing_afresh()
+        {
+            Put("townsman", Halfway);
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+            _director.Take(SoundRank.Asked, TimeSpan.FromSeconds(1));
+            Run(pulses, 0.9);
+            int before = _device.Played.Count;
+            int looks = _looks;
+
+            // The first frame with the stage free looks around again.
+            for (int frame = 0; _looks == looks; frame++)
+            {
+                Assert.True(frame < 30, "pulses did not come back");
+                Frame(pulses);
+            }
+
+            double back = (_clock.UtcNow - _began).TotalSeconds;
+            Assert.InRange(back, 2.0, 2.0 + FrameSeconds);
+            Run(pulses, 1);
+
+            // Afresh: after its share of its period, counted from the look that found it again.
+            double first = back + PulseBeat.Share("townsman") * 0.4;
+            Assert.InRange(Times[before], first - 1e-6, first + FrameSeconds + 1e-6);
+        }
+
+        [Fact]
+        public void After_a_hold_of_a_moment_too_every_thing_starts_afresh()
+        {
+            Put("townsman", Halfway);
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+
+            // Shorter than a stand-still: only the rest itself makes the fresh start.
+            _director.Take(SoundRank.Warning, TimeSpan.FromMilliseconds(100));
+            Assert.True(TimeSpan.FromMilliseconds(100) < Pulses.StoodStillAfter);
+            int before = _device.Played.Count;
+            int looks = _looks;
+            for (int frame = 0; _looks == looks; frame++)
+            {
+                Assert.True(frame < 30, "pulses did not come back");
+                Frame(pulses);
+            }
+
+            double back = (_clock.UtcNow - _began).TotalSeconds;
+            Assert.InRange(back, 1.1, 1.1 + FrameSeconds);
+            Run(pulses, 1);
+
+            double first = back + PulseBeat.Share("townsman") * 0.4;
+            Assert.InRange(Times[before], first - 1e-6, first + FrameSeconds + 1e-6);
+        }
+
+        [Fact]
+        public void Told_to_rest_pulses_are_silent_and_the_next_frame_looks_afresh()
+        {
+            Put("townsman", 5);
+            Pulses pulses = Sounding();
+            Run(pulses, 0.1);
+            int looks = _looks;
+
+            pulses.Rest();
+            pulses.Rest(); // every frame of a conversation says it again
+            Frame(pulses);
+
+            Assert.Equal(looks + 1, _looks);
+        }
+
+        [Fact]
+        public void After_a_stand_still_every_thing_starts_afresh_and_nothing_sounds_all_at_once()
+        {
+            Put("enemy", 3, SweepKind.Hostile, degrees: -60);
+            Put("friend", 3, SweepKind.Friendly, degrees: 0);
+            Put("townsman", 3, SweepKind.Neutral, degrees: 60);
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+            int before = _device.Played.Count;
+
+            Frame(pulses, 5); // the game stood still: a paused game does not tick
+
+            Assert.Equal(before, _device.Played.Count); // nothing in the frame that comes back
+            double back = (_clock.UtcNow - _began).TotalSeconds;
+            Run(pulses, 0.5);
+            double period = Placement.PeriodAt(3f, _cues.Coding);
+            foreach ((string id, int degrees) in new[] { ("enemy", -60), ("friend", 0), ("townsman", 60) })
+            {
+                int index = Enumerable.Range(before, _device.Played.Count - before).First(played => _played.DegreesOf(played) == degrees);
+                double first = back + PulseBeat.Share(id) * period;
+                Assert.InRange(Times[index], first - 1e-6, first + FrameSeconds + 1e-6);
+            }
+        }
+
+        [Fact]
+        public void A_frame_that_is_only_late_brings_one_sound_of_a_thing_and_catches_nothing_up()
+        {
+            Put("townsman", 2); // six sounds a second
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+            int before = _device.Played.Count;
+
+            Frame(pulses, 0.24); // late, and not yet a stand-still
+
+            Assert.Equal(before + 1, _device.Played.Count);
+        }
+
+        [Fact]
+        public void When_the_player_cannot_be_read_nothing_sounds_and_pulses_come_back_when_they_can()
+        {
+            Put("townsman", 5);
+            Pulses pulses = Sounding();
+            _playerCannotBeRead = true;
+            Run(pulses, 1);
+            Assert.Empty(_device.Played);
+            Assert.Empty(_reads);
+
+            _playerCannotBeRead = false;
+            Run(pulses, 1);
+
+            Assert.NotEmpty(_device.Played);
+        }
+
+        [Fact]
+        public void A_look_that_cannot_read_the_player_silences_what_sounded_also_where_the_things_are_still_found()
+        {
+            Put("townsman", 2); // a beat every 0.16 seconds, more often than a look
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+            Assert.True(_device.Played.Count > 3);
+
+            _lookCannotReadThePlayer = true;
+            RunToTheNextLook(pulses);
+            int before = _device.Played.Count;
+            Run(pulses, 1);
+            Assert.Equal(before, _device.Played.Count);
+
+            _lookCannotReadThePlayer = false;
+            Run(pulses, 1);
+            Assert.True(_device.Played.Count > before);
+        }
+
+        [Fact]
+        public void A_look_that_fails_is_written_to_the_log_once_and_nothing_sounds()
+        {
+            Put("townsman", 5);
+            Pulses pulses = Sounding();
+            _lookThrows = new InvalidOperationException("the scene is gone");
+
+            Run(pulses, 2);
+
+            Assert.Empty(_device.Played);
+            Assert.Single(Logged(LogLevel.Error), message => message.StartsWith("Looking around for pulses failed; nothing sounds.", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void A_read_that_fails_is_written_to_the_log_once_and_nothing_sounds()
+        {
+            Put("townsman", 5);
+            Pulses pulses = Sounding();
+            _readThrows = new InvalidOperationException("the scene is gone");
+
+            Run(pulses, 2);
+
+            Assert.Empty(_device.Played);
+            Assert.Single(Logged(LogLevel.Error), message => message.StartsWith("Reading things for pulses failed; nothing sounds.", StringComparison.Ordinal));
+        }
+
+        // ---- many at once --------------------------------------------------------------------------
+
+        [Fact]
+        public void Six_of_one_kind_as_near_as_can_be_make_no_two_sounds_within_forty_milliseconds()
+        {
+            for (int index = 0; index < 6; index++)
+            {
+                Put("enemy " + index, 2, SweepKind.Hostile, degrees: 60 * index);
+            }
+
+            Pulses pulses = Sounding();
+            Run(pulses, 3);
+
+            List<double> times = Times;
+            Assert.All(Gaps(times), gap => Assert.True(gap >= 0.04 - 1e-6, $"two growls {gap * 1000:F1} ms apart"));
+            Assert.InRange(times.Count, 50, 75);
+            Assert.Equal(6, Heard.Distinct().Count()); // every one of them has its turn
+        }
+
+        [Fact]
+        public void A_voice_is_asked_of_the_director_for_as_long_as_the_cue_lasts()
+        {
+            Put("townsman", 60); // a coo is 160 milliseconds long
+            Pulses pulses = Sounding();
+            for (int frame = 0; _device.Played.Count == 0; frame++)
+            {
+                Assert.True(frame < 120, "nothing sounded in two seconds");
+                Frame(pulses);
+            }
+
+            Assert.Equal(1, _director.VoicesSounding);
+            _clock.Advance(TimeSpan.FromMilliseconds(159));
+            Assert.Equal(1, _director.VoicesSounding);
+            _clock.Advance(TimeSpan.FromMilliseconds(1));
+            Assert.Equal(0, _director.VoicesSounding);
+        }
+
+        [Fact]
+        public void With_no_voice_free_a_beat_passes_and_the_next_one_is_on_time()
+        {
+            Put("townsman", Halfway);
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+            int before = _device.Played.Count;
+            List<double> earlier = Times;
+
+            // Something of a higher rank fills the budget for a second.
+            for (int voice = 0; voice < SoundDirector.MostVoices; voice++)
+            {
+                _director.TakeVoice(SoundRank.Warning, TimeSpan.FromSeconds(1));
+            }
+
+            Run(pulses, 0.95);
+            Assert.Equal(before, _device.Played.Count);
+
+            Run(pulses, 1);
+            List<double> later = Times.Skip(before).ToList();
+            Assert.NotEmpty(later);
+
+            // On the old beat: a whole number of periods after the last sound before.
+            double periods = (later[0] - earlier.Last()) / 0.4;
+            Assert.InRange(Math.Abs(periods - Math.Round(periods)) * 0.4, 0, FrameSeconds + 1e-6);
+            Assert.True(Math.Round(periods) >= 2);
+        }
+
+        // ---- switching, and the sound output -------------------------------------------------------
+
+        [Fact]
+        public void On_from_the_settings_nothing_is_opened_until_a_scene_asks_for_it()
+        {
+            Pulses pulses = Create(on: true);
+
+            Assert.True(pulses.IsOn);
+            Assert.Equal(0, _output.Asked);
+
+            pulses.EnsureOutput();
+            pulses.EnsureOutput();
+
+            Assert.Equal(1, _output.Asked);
+        }
+
+        [Fact]
+        public void While_the_output_opens_and_while_the_sounds_are_made_pulses_are_silent_and_read_nothing()
+        {
+            Put("townsman", 2);
+            _output.StillOpening = true;
+            var bank = new CueBank();
+            _cues = new CuePlayer(_device, bank);
+            var held = new List<Action>();
+            _runElsewhere = work => held.Add(work);
+            Pulses pulses = Create();
+
+            pulses.EnsureOutput();
+            Run(pulses, 0.5);
+            Assert.Equal(0, _looks);
+            Assert.Empty(held); // nothing is made before the output is open
+
+            _output.Ends(true);
+            Run(pulses, 0.5);
+            Assert.Equal(0, _looks);
+            Assert.Single(held);
+            Assert.False(bank.IsPrepared(CueSounds.CooName));
+
+            held[0]();
+            Run(pulses, 0.5);
+
+            // The three kinds of people have their sounds; the sound of things is not made.
+            Assert.True(bank.IsPrepared(CueSounds.CooName));
+            Assert.True(bank.IsPrepared(CueSounds.GrowlName));
+            Assert.True(bank.IsPrepared(CueSounds.ChimeName));
+            Assert.False(bank.IsPrepared(CueSounds.PingName));
+            Assert.NotEmpty(_device.Played);
+        }
+
+        [Fact]
+        public void If_the_output_does_not_open_pulses_switch_themselves_off_and_the_log_says_so()
+        {
+            _output.Opens = false;
+            Pulses pulses = Create();
+
+            pulses.EnsureOutput();
+
+            Assert.False(pulses.IsOn);
+            Assert.Equal(new[] { false }, _remembered);
+            Assert.Contains("Pulses off: the sound output did not open.", Logged(LogLevel.Warning));
+        }
+
+        [Fact]
+        public void Switched_on_from_the_options_the_output_is_asked_for_at_once_and_nothing_is_handed_on_to_be_remembered()
+        {
+            Put("townsman", 5);
+            Pulses pulses = Create(on: false);
+
+            pulses.SetOn(true);
+            pulses.SetOn(true);
+
+            Assert.True(pulses.IsOn);
+            Assert.Equal(1, _output.Asked);
+            Assert.Empty(_remembered); // the options screen's store has written it already
+            Assert.Single(Logged(LogLevel.Info), message => message == "Pulses on (from the options).");
+
+            Run(pulses, 1);
+            Assert.NotEmpty(_device.Played);
+        }
+
+        [Fact]
+        public void Switched_off_from_the_options_they_fall_silent_at_once()
+        {
+            Put("townsman", 5);
+            Pulses pulses = Sounding();
+            Run(pulses, 1);
+            int before = _device.Played.Count;
+            int looks = _looks;
+
+            pulses.SetOn(false);
+            Run(pulses, 2);
+
+            Assert.False(pulses.IsOn);
+            Assert.Equal(before, _device.Played.Count);
+            Assert.Equal(looks, _looks);
+            Assert.Contains("Pulses off (from the options).", Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void A_kind_that_is_switched_on_later_has_its_sound_made_then_away_from_the_game_and_until_it_is_there_nothing_sounds()
+        {
+            Put("door", 3, SweepKind.Thing);
+            Put("townsman", 5);
+            var bank = new CueBank();
+            _cues = new CuePlayer(_device, bank);
+            Pulses pulses = Sounding();
+            Run(pulses, 0.5);
+            Assert.False(bank.IsPrepared(CueSounds.PingName));
+
+            var held = new List<Action>();
+            _runElsewhere = work => held.Add(work);
+            pulses.SetOn(SweepKind.Thing, true);
+
+            // The making is handed away at once. The game's thread makes no sound, and plays none meanwhile.
+            Assert.Single(held);
+            int before = _device.Played.Count;
+            Run(pulses, 1);
+            Assert.False(bank.IsPrepared(CueSounds.PingName));
+            Assert.Equal(before, _device.Played.Count);
+
+            held[0]();
+            Run(pulses, 1);
+
+            Assert.True(bank.IsPrepared(CueSounds.PingName));
+            Assert.Contains(CueSounds.PingName, Cues);
+            Assert.Contains(CueSounds.CooName, Cues.Skip(before));
+            Assert.Contains("Pulses for things: on.", Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void A_sound_that_is_chosen_later_is_made_then_away_from_the_game_and_until_it_is_there_nothing_sounds()
+        {
+            Put("townsman", 5);
+            var bank = new CueBank();
+            _cues = new CuePlayer(_device, bank);
+            Pulses pulses = Sounding();
+            Run(pulses, 0.5);
+            Assert.False(bank.IsPrepared(CueSounds.TickName));
+
+            var held = new List<Action>();
+            _runElsewhere = work => held.Add(work);
+            pulses.UseSound(SweepKind.Neutral, CueSounds.TickName);
+
+            Assert.Single(held);
+            int before = _device.Played.Count;
+            Run(pulses, 1);
+            Assert.False(bank.IsPrepared(CueSounds.TickName));
+            Assert.Equal(before, _device.Played.Count);
+
+            held[0]();
+            Run(pulses, 1);
+
+            Assert.True(bank.IsPrepared(CueSounds.TickName));
+            Assert.NotEmpty(Cues.Skip(before));
+            Assert.All(Cues.Skip(before), cue => Assert.Equal(CueSounds.TickName, cue));
+        }
+
+        // ---- for the log ---------------------------------------------------------------------------
+
+        private const string WhatSounded = "Pulses in the last minute or less: ";
+        private const string WhatLooksCost = "Pulse looks at the scene in the last minute or less: ";
+        private const string WhatReadsCost = "Pulse reads of the things that are due in the last minute or less: ";
+
+        /// <summary>The lines of the log that begin so, in the order they were written.</summary>
+        private List<string> Lines(string beginning) =>
+            Logged(LogLevel.Debug).Where(line => line.StartsWith(beginning, StringComparison.Ordinal)).ToList();
+
+        /// <summary>Frames until one more line that begins so is in the log; a test fails if none comes in time.</summary>
+        private void RunUntilALine(Pulses pulses, string beginning, double atMostSeconds)
+        {
+            int before = Lines(beginning).Count;
+            int frames = (int)Math.Round(atMostSeconds / FrameSeconds);
+            for (int frame = 0; Lines(beginning).Count == before; frame++)
+            {
+                Assert.True(frame < frames, $"no line that begins '{beginning}' in {atMostSeconds} seconds");
+                Frame(pulses);
+            }
+        }
+
+        [Fact]
+        public void What_pulses_did_goes_into_the_log_once_a_minute_kind_by_kind_and_the_counting_starts_over()
+        {
+            Put("enemy", 60, SweepKind.Hostile, degrees: -90);
+            Put("townsman", Halfway, degrees: 90);
+            Pulses pulses = Sounding();
+
+            Run(pulses, 59);
+            Assert.Empty(Lines(WhatSounded));
+
+            RunUntilALine(pulses, WhatSounded, atMostSeconds: 2);
+            int growls = Cues.Count(cue => cue == CueSounds.GrowlName);
+            int coos = Cues.Count(cue => cue == CueSounds.CooName);
+            Assert.True(growls > 50 && coos > 140, $"{growls} growls and {coos} coos in a minute");
+            Assert.Equal(
+                new[] { $"{WhatSounded}{growls + coos} sounds, {growls} hostile, {coos} neutral; at the most 2 things at once; no beat passed for want of a voice." },
+                Lines(WhatSounded));
+            Assert.Equal(TimeSpan.FromMinutes(1), Pulses.SummaryEvery);
+
+            // The next minute's line counts that minute alone: the enemy has gone, and it says so.
+            Remove("enemy");
+            int before = _device.Played.Count;
+            Run(pulses, 59);
+            Assert.Single(Lines(WhatSounded));
+            RunUntilALine(pulses, WhatSounded, atMostSeconds: 2);
+            List<string> later = Cues.Skip(before).ToList();
+            Assert.True(later.Count > 140, $"{later.Count} sounds in the second minute");
+            Assert.All(later, cue => Assert.Equal(CueSounds.CooName, cue));
+            Assert.Equal(
+                $"{WhatSounded}{later.Count} sounds, {later.Count} neutral; at the most 1 thing at once; no beat passed for want of a voice.",
+                Lines(WhatSounded).Last());
+        }
+
+        [Fact]
+        public void What_the_two_reads_of_the_scene_cost_goes_into_the_log_with_it()
+        {
+            Put("townsman", Halfway);
+            Pulses pulses = Sounding();
+
+            Run(pulses, 59);
+            Assert.Empty(Lines(WhatLooksCost));
+            Assert.Empty(Lines(WhatReadsCost));
+
+            RunUntilALine(pulses, WhatLooksCost, atMostSeconds: 2);
+
+            // How many of each, then what they took: the numbers are the cost meter's own.
+            Assert.True(_looks > 230 && _reads.Count > 140, $"{_looks} looks and {_reads.Count} reads in a minute");
+            string looks = Assert.Single(Lines(WhatLooksCost));
+            string reads = Assert.Single(Lines(WhatReadsCost));
+            Assert.StartsWith($"{WhatLooksCost}{_looks}, ", looks, StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatReadsCost}{_reads.Count}, ", reads, StringComparison.Ordinal);
+            Assert.EndsWith(" ms in all.", looks, StringComparison.Ordinal);
+            Assert.EndsWith(" ms in all.", reads, StringComparison.Ordinal);
+
+            // And the counting starts over.
+            int looksBefore = _looks;
+            int readsBefore = _reads.Count;
+            Run(pulses, 2);
+            pulses.WriteSummary();
+            Assert.Equal(2, Lines(WhatLooksCost).Count);
+            Assert.Equal(8, _looks - looksBefore);
+            Assert.StartsWith($"{WhatLooksCost}8, ", Lines(WhatLooksCost).Last(), StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatReadsCost}{_reads.Count - readsBefore}, ", Lines(WhatReadsCost).Last(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void The_minute_begins_with_the_first_look_that_is_counted()
+        {
+            Put("townsman", Halfway);
+            Pulses pulses = Sounding();
+
+            // A long while on the map and in menus, where pulses are not ticked.
+            _clock.Advance(TimeSpan.FromMinutes(10));
+            Run(pulses, 30);
+            Assert.Empty(Lines(WhatSounded));
+            Assert.Empty(Lines(WhatLooksCost));
+
+            Run(pulses, 31);
+            Assert.Single(Lines(WhatSounded));
+            Assert.Single(Lines(WhatLooksCost));
+        }
+
+        [Fact]
+        public void When_a_scene_ends_what_is_left_is_written_once()
+        {
+            Put("enemy", 60, SweepKind.Hostile, degrees: -90);
+            Put("townsman", Halfway, degrees: 90);
+            Pulses pulses = Sounding();
+            Run(pulses, 3);
+            Assert.Empty(Logged(LogLevel.Debug));
+
+            pulses.WriteSummary();
+
+            int growls = Cues.Count(cue => cue == CueSounds.GrowlName);
+            int coos = Cues.Count(cue => cue == CueSounds.CooName);
+            Assert.Equal(
+                new[] { $"{WhatSounded}{growls + coos} sounds, {growls} hostile, {coos} neutral; at the most 2 things at once; no beat passed for want of a voice." },
+                Lines(WhatSounded));
+            Assert.StartsWith($"{WhatLooksCost}{_looks}, ", Assert.Single(Lines(WhatLooksCost)), StringComparison.Ordinal);
+            Assert.StartsWith($"{WhatReadsCost}{_reads.Count}, ", Assert.Single(Lines(WhatReadsCost)), StringComparison.Ordinal);
+
+            pulses.WriteSummary();
+            Assert.Equal(3, Logged(LogLevel.Debug).Count());
+
+            // The next minute begins with the next look, not with the one before.
+            Run(pulses, 58);
+            Assert.Single(Lines(WhatSounded));
+            RunUntilALine(pulses, WhatSounded, atMostSeconds: 3);
+        }
+
+        [Fact]
+        public void The_line_says_how_many_beats_passed_for_want_of_a_voice()
+        {
+            Put("townsman", 2);
+            Pulses pulses = Sounding();
+            for (int voice = 0; voice < SoundDirector.MostVoices; voice++)
+            {
+                _director.TakeVoice(SoundRank.Warning, TimeSpan.FromSeconds(1));
+            }
+
+            Run(pulses, 0.5);
+            pulses.WriteSummary();
+
+            Assert.Equal(
+                new[] { $"{WhatSounded}0 sounds; at the most 1 thing at once; 3 beats passed for want of a voice." },
+                Lines(WhatSounded));
+
+            // The voices come free in the next stretch. The one after it counts itself alone: no beat passed.
+            Run(pulses, 0.6);
+            pulses.WriteSummary();
+            int before = _device.Played.Count;
+            Run(pulses, 1);
+            pulses.WriteSummary();
+
+            Assert.Equal(3, Lines(WhatSounded).Count);
+            Assert.Equal(
+                $"{WhatSounded}{_device.Played.Count - before} sounds, {_device.Played.Count - before} neutral; at the most 1 thing at once; no beat passed for want of a voice.",
+                Lines(WhatSounded).Last());
+        }
+
+        [Fact]
+        public void A_stretch_in_which_nothing_sounded_leaves_nothing_for_the_next_line()
+        {
+            Put("enemy", 60, SweepKind.Hostile, degrees: -90);
+            Put("townsman", 60, degrees: 90);
+            Pulses pulses = Sounding();
+
+            // The look has both of them. Nothing sounds in the frame that first saw them, and then pulses rest.
+            Frame(pulses);
+            pulses.Rest();
+            pulses.WriteSummary();
+            Assert.Empty(_device.Played);
+            Assert.Empty(Lines(WhatSounded));
+
+            Remove("enemy");
+            Run(pulses, 3);
+            pulses.WriteSummary();
+
+            Assert.EndsWith(
+                " neutral; at the most 1 thing at once; no beat passed for want of a voice.",
+                Assert.Single(Lines(WhatSounded)),
+                StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void With_nobody_near_only_the_looks_are_written()
+        {
+            Pulses pulses = Sounding();
+
+            Run(pulses, 3);
+            pulses.WriteSummary();
+
+            Assert.Empty(Lines(WhatSounded));
+            Assert.Empty(Lines(WhatReadsCost));
+            Assert.StartsWith($"{WhatLooksCost}{_looks}, ", Assert.Single(Lines(WhatLooksCost)), StringComparison.Ordinal);
+            Assert.Equal(12, _looks);
+        }
+
+        [Fact]
+        public void Pulses_that_never_ran_write_nothing()
+        {
+            Put("townsman", 5);
+            Pulses pulses = Create(on: false);
+
+            Run(pulses, 2);
+            pulses.WriteSummary();
+
+            Assert.Empty(Logged(LogLevel.Debug));
+        }
+
+        private static List<double> Gaps(List<double> times)
+        {
+            return Enumerable.Range(1, Math.Max(0, times.Count - 1)).Select(index => times[index] - times[index - 1]).ToList();
+        }
+    }
+}
