@@ -453,6 +453,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Single(_logSink.Entries, entry => entry.Level == LogLevel.Error);
         }
 
+        [Fact]
+        public void A_player_whose_read_fails_is_written_to_the_log_once_however_often_pulses_ask()
+        {
+            FillTheScene();
+            var navigator = new MissionNavigator(
+                _reader,
+                () => throw new InvalidOperationException("no pose"),
+                new IMissionNavTargetSource[] { _marks, _places, _people },
+                new LogService(_logSink),
+                (x, y, pitch) => { });
+
+            // Pulses look four times a second, and read in every frame in which a sound is due.
+            for (int time = 0; time < 5; time++)
+            {
+                Assert.False(navigator.TryReadSpots(Everything, _spots, out _));
+                Assert.False(navigator.TryFindSpots(new[] { "guard" }, _spots, out _));
+            }
+
+            string message = Assert.Single(_logSink.Entries, entry => entry.Level == LogLevel.Error).Message;
+            Assert.StartsWith("Reading mission player state failed.", message, StringComparison.Ordinal);
+            Assert.Contains("no pose", message, StringComparison.Ordinal);
+            Assert.Empty(_spots);
+            Assert.Equal(0, _marks.Collected + _places.Collected + _people.Collected + _people.SpotsCollected);
+            Assert.Empty(_reader.Announced);
+        }
+
         // ---- beside the sweep ----------------------------------------------------------------------
 
         [Fact]

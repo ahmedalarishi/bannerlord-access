@@ -1059,7 +1059,10 @@ namespace BannerlordAccess.Narration
             }
             catch (Exception exception)
             {
-                _log.Error("Reading mission player state failed.", exception);
+                // Asked at every look of pulses, at every sound of the beacon and twice a
+                // second while something is tracked: once, or the log is full in a minute.
+                // A key that finds no player says so each time, which the log has as a line.
+                _log.ErrorOnce("Reading mission player state failed.", exception);
                 return null;
             }
         }
