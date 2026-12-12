@@ -42,6 +42,11 @@ def main():
     if not os.path.isdir(os.path.join(clone, ".git")) and not os.path.isfile(os.path.join(clone, ".git")):
         raise SystemExit("Refused: %s is not a git checkout." % clone)
 
+    # A test's name can hold a character that the console's code page does not have: a
+    # theory over infinity is shown with its sign. It is written as its number, and the
+    # run goes on. Without this a run of many breaks ended on writing one name.
+    sys.stdout.reconfigure(errors="backslashreplace")
+
     mutations = runpy.run_path(sys.argv[2])["MUTATIONS"]
     only = sys.argv[3:] or None
     results = []

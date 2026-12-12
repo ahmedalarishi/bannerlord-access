@@ -143,6 +143,24 @@ namespace BannerlordAccess.Tests.Repository
         }
 
         [Fact]
+        public void The_break_runner_does_not_end_on_a_name_that_the_consoles_code_page_cannot_write()
+        {
+            // A theory over infinity is shown with its sign, and a run of many breaks once
+            // ended on writing that name into a file (round 144). The break here is one
+            // whose text is not in the file, so nothing is built: its name is written and the run goes on.
+            string clone = Path.Combine(_scratch, "clone");
+            Directory.CreateDirectory(Path.Combine(clone, ".git"));
+            File.WriteAllText(Path.Combine(clone, "Rule.cs"), "the rule\n");
+            string breaks = Write("breaks.py", "MUTATIONS = [(\"a pace of \\u221e\", \"Rule.cs\", \"a text that is not there\", \"\", \"NoTests\")]\n");
+
+            (int exitCode, string output) = Python(Root, "tools/dev/break-on-purpose.py", clone, breaks);
+
+            Assert.True(exitCode == 0, output);
+            Assert.Contains("NOT APPLIED", output);
+            Assert.Contains("--- 1 mutations, 0 caught", output);
+        }
+
+        [Fact]
         public void The_check_of_each_commit_says_when_a_commit_did_not_pass_and_how_long_it_took()
         {
             string repository = Path.Combine(_scratch, "repository");
