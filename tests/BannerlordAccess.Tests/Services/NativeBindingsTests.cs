@@ -74,28 +74,15 @@ namespace BannerlordAccess.Tests.Services
                 ?? throw new InvalidOperationException($"{type.Name}.{method} is no native binding.");
         }
 
-        private static IEnumerable<MethodInfo> Bindings(Assembly assembly)
-        {
-            return LoadableTypes(assembly)
-                .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
-                .Where(method => method.GetCustomAttribute<DllImportAttribute>() != null);
-        }
-
         /// <summary>
-        /// The mod's types that load without the game. The ones built on the game's own types
-        /// cannot be loaded here; they are the game-facing hooks, and none of them binds a
+        /// The bindings of the mod's types that load without the game. None of the others binds a
         /// native library: the test below counts the bindings it finds.
         /// </summary>
-        private static IEnumerable<Type> LoadableTypes(Assembly assembly)
+        private static IEnumerable<MethodInfo> Bindings(Assembly assembly)
         {
-            try
-            {
-                return assembly.GetTypes();
-            }
-            catch (ReflectionTypeLoadException exception)
-            {
-                return exception.Types.Where(type => type != null)!;
-            }
+            return ModTypes.Loadable(assembly)
+                .SelectMany(type => type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                .Where(method => method.GetCustomAttribute<DllImportAttribute>() != null);
         }
 
         private static IEnumerable<string> ProblemsOfTextParameters(MethodInfo binding)
