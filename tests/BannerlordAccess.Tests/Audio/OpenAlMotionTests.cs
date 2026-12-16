@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Audio;
@@ -138,8 +139,9 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Moving_a_voice_and_playing_on_a_free_one_take_no_memory()
         {
+            var log = new FakeLogSink();
             using (OpenAlDevice device = OpenAlDevice.CreateForRenderingIntoMemory(
-                AppContext.BaseDirectory, new LogService(new FakeLogSink()), RenderLayout.Binaural))
+                AppContext.BaseDirectory, new LogService(log), RenderLayout.Binaural))
             {
                 Assert.NotNull(device.Open(out _));
                 int tone = device.CreateBuffer(SteadyTone(), Rate);
@@ -175,8 +177,10 @@ namespace BannerlordAccess.Tests.Audio
                     }
                 });
 
-                Assert.True(moving < 256, $"{moving} bytes for a thousand moves");
-                Assert.True(playingAgain < 256, $"{playingAgain} bytes for playing on free voices (the first round, which makes voices, took {playing})");
+                // It failed once, and nothing told why (round 146). An error of the library takes memory for its line.
+                string said = string.Join(" ", log.Entries.Select(entry => entry.Message));
+                Assert.True(moving < 256, $"{moving} bytes for a thousand moves. The device's log: {said}");
+                Assert.True(playingAgain < 256, $"{playingAgain} bytes for playing on free voices (the first round, which makes voices, took {playing}). The device's log: {said}");
             }
         }
     }
