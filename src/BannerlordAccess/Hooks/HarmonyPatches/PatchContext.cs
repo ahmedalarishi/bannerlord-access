@@ -15,13 +15,13 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
     internal static class PatchContext
     {
         private static readonly LogService Silent = new LogService(new NullLogSink());
-        private static readonly IInputSource NoKeys = new NoKeyDown();
+        private static readonly KeyReader NoKeys = new KeyReader(new NoKeyDown(), new KeyBindings(KeyActions.All));
 
         /// <summary>Where a patch writes: the mod's log, or one that writes nothing while the way is closed.</summary>
         internal static LogService Log { get; private set; } = Silent;
 
-        /// <summary>The keyboard, through the seam (round 135): the key tables read it; no key is down while the way is closed.</summary>
-        internal static IInputSource Input { get; private set; } = NoKeys;
+        /// <summary>The keyboard, asked by the catalog's actions (rounds 135 and 146); no key is down while the way is closed.</summary>
+        internal static KeyReader Keys { get; private set; } = NoKeys;
 
         /// <summary>The narration of the game's screens; none while the way is closed.</summary>
         internal static NarrationCoordinator? Coordinator { get; private set; }
@@ -33,15 +33,15 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         internal static TourSaveBelt? Belt { get; private set; }
 
         /// <summary>Hands the patches their parts: once, at the start, before the first patch is put on.</summary>
-        /// <param name="input">The keyboard; none gives a keyboard with no key down.</param>
+        /// <param name="keys">The keyboard; none gives a keyboard with no key down.</param>
         internal static void Open(
-            LogService log, NarrationCoordinator? coordinator, EncyclopediaSearchFieldFocus? searchField, TourSaveBelt? belt, IInputSource? input = null)
+            LogService log, NarrationCoordinator? coordinator, EncyclopediaSearchFieldFocus? searchField, TourSaveBelt? belt, KeyReader? keys = null)
         {
             Log = log ?? throw new ArgumentNullException(nameof(log));
             Coordinator = coordinator;
             SearchField = searchField;
             Belt = belt;
-            Input = input ?? NoKeys;
+            Keys = keys ?? NoKeys;
         }
 
         /// <summary>Takes the parts back as the mod unloads: a patch that runs after it finds none of them, and writes nothing.</summary>
@@ -50,7 +50,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
             Coordinator = null;
             SearchField = null;
             Belt = null;
-            Input = NoKeys;
+            Keys = NoKeys;
             Log = Silent;
         }
 

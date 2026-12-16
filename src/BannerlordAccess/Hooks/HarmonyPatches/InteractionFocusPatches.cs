@@ -44,7 +44,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         {
             try
             {
-                if (!SceneHotkeys.InteractKeyPressed(PatchContext.Input))
+                if (!SceneHotkeys.InteractKeyPressed(PatchContext.Keys))
                 {
                     return;
                 }

@@ -43,7 +43,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
                 // game has built the rider's input for this frame.
                 steering?.Apply(agent);
 
-                CombatKeys held = CombatHotkeys.Held(PatchContext.Input);
+                CombatKeys held = CombatHotkeys.Held(PatchContext.Keys);
                 Agent.MovementControlFlag flags = Agent.MovementControlFlag.None;
                 if ((held & CombatKeys.SwingLeft) != 0)
                 {

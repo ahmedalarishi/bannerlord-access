@@ -3,8 +3,9 @@ using TaleWorlds.InputSystem;
 namespace BannerlordAccess.Abstractions.Adapters
 {
     /// <summary>
-    /// The game's static input behind the seam — the one place a key table's polling
-    /// touches TaleWorlds. Key mirrors InputKey's values, so the cast is the whole mapping.
+    /// The game's static input behind the seam: the one place where the mod's reading of
+    /// keys touches TaleWorlds. Key mirrors InputKey's values, so the cast is the whole
+    /// mapping.
     /// </summary>
     public sealed class GameInputSource : IInputSource
     {

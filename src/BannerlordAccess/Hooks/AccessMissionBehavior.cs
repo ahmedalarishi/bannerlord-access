@@ -22,9 +22,9 @@ namespace BannerlordAccess.Hooks
     /// overlay, asks the game for this behavior and gets the parts' answers through it. Keys
     /// and focus speech idle while a narration context (escape menu, dialogs) is up.
     ///
-    /// The keys of a scene are read by their table, Input/SceneHotkeys, which says which key
-    /// means what and asks for it here through ISceneKeyActions (round 135). A new key or a
-    /// moved one is the owner's to decide: .claude/rules/input.md.
+    /// The keys of a scene are read by their table, Input/SceneHotkeys, which asks for what
+    /// they mean here through ISceneKeyActions (round 135). A new key or a moved one is the
+    /// owner's to decide: .claude/rules/input.md.
     /// </summary>
     public sealed class AccessMissionBehavior : MissionBehavior, ISceneKeyActions
     {
@@ -35,7 +35,7 @@ namespace BannerlordAccess.Hooks
         /// <summary>The failures of this scene, each written once: the next scene writes its own.</summary>
         private readonly LogOnce _once;
 
-        /// <summary>The keys of this scene: which key asks for what (round 135).</summary>
+        /// <summary>The keys of this scene, and what each asks for (round 135).</summary>
         private readonly SceneHotkeys _keys;
 
         /// <summary>The attack timing log, idle unless settings.txt asks for it (round 102).</summary>
@@ -65,7 +65,7 @@ namespace BannerlordAccess.Hooks
         /// <param name="coordinator">The narration of the game's screens: while one of them has the keys, the scene's keys rest.</param>
         /// <param name="keyPressTiming">The timing of the mod's work in a frame a key went down; one for the whole game.</param>
         /// <param name="clock">The mod's one clock.</param>
-        /// <param name="input">The keyboard, through the seam: the scene's key table reads it.</param>
+        /// <param name="keys">The keyboard, asked by the catalog's actions: the scene's key table asks it.</param>
         /// <param name="logAttackTiming">True writes a line into the log for each attack of an enemy near the player (settings.txt, LogAttackTiming).</param>
         /// <param name="beacon">The path beacon, or none.</param>
         /// <param name="firstPersonStart">The session's rule for starting in first person; it was told that this scene begins.</param>
@@ -75,14 +75,14 @@ namespace BannerlordAccess.Hooks
         /// <param name="pulses">Pulses, or none.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming, IClock clock,
-            IInputSource input,
+            KeyReader keys,
             bool logAttackTiming = false,
             PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
             ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null, Pulses? pulses = null)
         {
             _coordinator = coordinator;
             _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
-            _keys = new SceneHotkeys(input, this, arrowTurn ?? new ArrowTurn());
+            _keys = new SceneHotkeys(keys, this, arrowTurn ?? new ArrowTurn());
             _once = new LogOnce(log);
             _attackTimingLog = new SceneAttackTiming(() => Mission, log, _once, logAttackTiming);
             _camera = new SceneCamera(() => Mission, screenReader, log, _once, firstPersonStart, startInFirstPerson);
@@ -275,7 +275,7 @@ namespace BannerlordAccess.Hooks
             _body.OnAgentControllerSetToPlayer(agent);
         }
 
-        // ---- what the keys of this scene ask for: the table, SceneHotkeys, says which key means what ----
+        // ---- what the keys of this scene ask for, through their table, SceneHotkeys ----
 
         void ISceneKeyActions.NextTarget()
         {

@@ -12,8 +12,9 @@ namespace BannerlordAccess.Services
     {
         private static readonly KeyActionList Here = new KeyActionList(KeyPlace.Map);
 
-        // The four status keys answer in character creation as well: the hero exists there. The
-        // user's choice in round 86; the cluster was F6 to F9 before.
+        // The four status keys answer in character creation as well: the hero exists there, and
+        // the game binds none of them there either (v1.4.8, every key category). The user's
+        // choice in round 86; the cluster was F6 to F9 before.
         internal static readonly KeyAction DateAndTime = Here.Mod(
             "DateAndTime", "Date and time", "Reads the date, the time and whether time is paused.", Key.F1);
 

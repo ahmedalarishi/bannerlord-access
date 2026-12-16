@@ -3,9 +3,9 @@ namespace BannerlordAccess.Abstractions
     /// <summary>
     /// The keys the mod polls, with the game's own key codes baked in at compile time:
     /// each member equals the matching TaleWorlds InputKey value, so GameInputSource
-    /// casts straight through. Naming our own enum keeps the key tables free of game
-    /// types, which is what lets them run under the offline tests — the three most
-    /// recent field bugs (the fleet key, Ctrl+Space, Tab-leave) lived in those tables.
+    /// casts straight through. Naming our own enum keeps the catalog of the mod's keys
+    /// (Services/KeyActions) and the key tables free of game types, which is what lets
+    /// them run under the offline tests.
     /// </summary>
     public enum Key
     {

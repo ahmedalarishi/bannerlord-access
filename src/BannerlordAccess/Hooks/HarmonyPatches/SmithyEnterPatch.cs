@@ -1,5 +1,5 @@
 using System;
-using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
 
@@ -23,8 +23,7 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         {
             try
             {
-                bool enter = PatchContext.Input.IsKeyReleased(Key.Enter) || PatchContext.Input.IsKeyReleased(Key.NumpadEnter);
-                if (enter && PatchContext.Coordinator?.TakesEnterFrom(__instance) == true)
+                if (PatchContext.Keys.CameUp(ScreenActions.Confirm) && PatchContext.Coordinator?.TakesEnterFrom(__instance) == true)
                 {
                     __result = (false, false);
                     return false;

@@ -117,7 +117,7 @@ namespace BannerlordAccess
             _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
             _game = game ?? throw new ArgumentNullException(nameof(game));
             _location = location ?? throw new ArgumentNullException(nameof(location));
-            Input = input ?? throw new ArgumentNullException(nameof(input));
+            Keys = new KeyReader(input, new KeyBindings(KeyActions.All));
 
             // The settings file first: it decides the behaviors a player can switch.
             // Two things are read once here and hold until the game closes: the board
@@ -167,15 +167,15 @@ namespace BannerlordAccess
                 openEncyclopediaLink: game.OpenEncyclopediaLink,
                 playGameSound: game.PlaySound);
             Coordinator = coordinator;
-            // The seams the key tables read through: keys, where the player is, and
-            // the portrait-lock sentry, all faked under the offline tests.
-            _hotkeys = new NavigationHotkeys(coordinator, input, _log);
-            _mapStatusHotkeys = new MapStatusHotkeys(campaignStatus, _screenReader, input, location);
+            // The key tables ask one reader for their keys, and the seams for where the player
+            // is and for the portrait-lock sentry. All of it is faked under the offline tests.
+            _hotkeys = new NavigationHotkeys(coordinator, Keys, new SearchTyping(input), _log);
+            _mapStatusHotkeys = new MapStatusHotkeys(campaignStatus, _screenReader, Keys, location);
             var travelNavigator = new MapTravelNavigator(_screenReader, mapTravel, _log);
             _mapTravelHotkeys = new MapTravelHotkeys(
                 travelNavigator,
                 () => coordinator.HasFocusedNavigation,
-                input,
+                Keys,
                 location,
                 stuckLockSentry);
             // Map lookup (rounds 84-86): the panned camera reads the point under it,
@@ -186,7 +186,7 @@ namespace BannerlordAccess
                 mapLookup,
                 travelNavigator,
                 () => coordinator.HasFocusedNavigation || coordinator.IsModalOverlayShowing,
-                input,
+                Keys,
                 location,
                 _log);
 
@@ -211,7 +211,7 @@ namespace BannerlordAccess
             // standing guidance (the path beacon).
             var soundDirector = new Audio.SoundDirector(_clock);
             _soundCheck = new Audio.SoundCheck(soundDevice, _screenReader, _log, _clock, runElsewhere, soundDirector);
-            _soundCheckHotkeys = new SoundCheckHotkeys(input, _soundCheck.OnKey);
+            _soundCheckHotkeys = new SoundCheckHotkeys(Keys, _soundCheck.OnKey);
 
             // The mod's cue sounds on that device (round 108): one bank for everything
             // that plays cues. Nothing is made here; a cue is made when it is first needed.
@@ -300,7 +300,7 @@ namespace BannerlordAccess
             }
 
             store.Changed += OnSettingChanged;
-            _hearingQuizHotkeys = new HearingQuizHotkeys(input, _hearingQuiz);
+            _hearingQuizHotkeys = new HearingQuizHotkeys(Keys, _hearingQuiz);
 
             // The mod's options screen (round 110): Ctrl plus F11, wherever the game
             // is. While it is open it has the keyboard to itself and a running game
@@ -318,7 +318,7 @@ namespace BannerlordAccess
                 cue => cueSounds.Play(cue, Audio.Placement.Place(0f, 0f, 5f, cueSounds.Coding)),
                 () => _hearingQuiz.IsOpen ? "Close the hearing quiz first." : null,
                 () => _modOptions == null || coordinator.IsOnTop(_modOptions));
-            _modOptionsHotkeys = new ModOptionsHotkeys(input, _modOptions);
+            _modOptionsHotkeys = new ModOptionsHotkeys(Keys, _modOptions);
             _optionsAtStart = readVariable(OptionsAtStartVariable) == "1";
             _soundCheckAtStart = readVariable(SoundCheckAtStartVariable) == "1";
             _quizAtStart = readVariable(QuizAtStartVariable) == "1";
@@ -351,8 +351,8 @@ namespace BannerlordAccess
         /// <summary>The turn of the arrow keys in a scene, kept up by its two settings.</summary>
         internal ArrowTurn ArrowTurn { get; } = new ArrowTurn();
 
-        /// <summary>The keyboard, through the seam: the key tables' one way to it, also in the scenes.</summary>
-        internal IInputSource Input { get; }
+        /// <summary>The keyboard, asked by the catalog's actions: the key tables' one way to it, also in the scenes and in the patches.</summary>
+        internal KeyReader Keys { get; }
 
         /// <summary>The switch to first person at the start of the session's first scene.</summary>
         internal FirstPersonStart FirstPersonStart { get; } = new FirstPersonStart();

@@ -1,49 +1,69 @@
-using BannerlordAccess.Abstractions;
+using System;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Input
 {
     /// <summary>
-    /// Frame-polled keyboard navigation: Up/Down move through the active screen's items,
-    /// Enter activates (when the key comes up), Left/Right adjust the focused option's value, and Tab/Shift+Tab
-    /// switch option categories (mirrors Civ V Access, per user preference). Bannerlord's
-    /// own menus are mouse-first, so these keys are free at the screens we narrate;
-    /// collisions get documented here as they are discovered. Keys are read through
-    /// IInputSource, so every rule in this table runs under the offline tests.
+    /// The keys of every menu and screen, read once a frame: through the rows, a row's value
+    /// and its actions, the headings, the tabs and the panels, and the encyclopedia's search.
+    /// Rows, values and tabs move as in Civ V Access, the user's preference. Which key an
+    /// action is on stands in the catalog, Services/ScreenActions and SmithyActions, and what
+    /// the game does with that key in docs/KEYS.md. Keys come through the reader, so every
+    /// rule of this table runs under the offline tests.
     /// </summary>
-    public sealed class NavigationHotkeys
+    internal sealed class NavigationHotkeys
     {
+        // The steps of a value where a screen counts an amount (the gold of a barter, round
+        // 66, the user's design). Every other screen takes each of them as one step.
+        private const int Step = 1;
+        private const int BigStep = 100;
+        private const int BiggestStep = 1000;
+
         private readonly NarrationCoordinator _coordinator;
-        private readonly IInputSource _input;
+        private readonly KeyReader _keys;
+        private readonly SearchTyping _typing;
         private readonly LogService? _log;
+        private readonly FirstPressed _onTheScreen;
 
         /// <summary>Widget focus is deferred one tick past the opening keypress.</summary>
         private bool _pendingSearchFocus;
 
-        public NavigationHotkeys(NarrationCoordinator coordinator, IInputSource input, LogService? log = null)
+        internal NavigationHotkeys(NarrationCoordinator coordinator, KeyReader keys, SearchTyping typing, LogService? log = null)
         {
-            _coordinator = coordinator;
-            _input = input;
+            _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
+            _keys = keys ?? throw new ArgumentNullException(nameof(keys));
+            _typing = typing ?? throw new ArgumentNullException(nameof(typing));
             _log = log;
-        }
-
-        private bool CtrlHeld() => _input.IsKeyDown(Key.LeftControl) || _input.IsKeyDown(Key.RightControl);
-
-        private bool ShiftHeld() => _input.IsKeyDown(Key.LeftShift) || _input.IsKeyDown(Key.RightShift);
-
-        /// <summary>
-        /// Left/Right step size on screens that opt into magnitudes (barter gold,
-        /// round 66, user design): Ctrl thousands, Shift hundreds, bare ones.
-        /// </summary>
-        private int AdjustMagnitude(bool ctrlHeld)
-        {
-            if (ctrlHeld)
+            _onTheScreen = new FirstPressed(keys)
             {
-                return 1000;
-            }
-
-            return ShiftHeld() ? 100 : 1;
+                { ScreenActions.EncyclopediaPage, coordinator.OpenEncyclopediaForCurrentItem },
+                { ScreenActions.Details, coordinator.InspectCurrentItem },
+                { ScreenActions.SecondActionByLetter, SecondActionByLetter },
+                { ScreenActions.NextRow, coordinator.MoveNext },
+                { ScreenActions.PreviousRow, coordinator.MovePrevious },
+                { ScreenActions.StepBack, () => coordinator.AdjustCurrent(-1, Step) },
+                { ScreenActions.BigStepBack, () => coordinator.AdjustCurrent(-1, BigStep) },
+                { ScreenActions.BiggestStepBack, () => coordinator.AdjustCurrent(-1, BiggestStep) },
+                { ScreenActions.StepForward, () => coordinator.AdjustCurrent(+1, Step) },
+                { ScreenActions.BigStepForward, () => coordinator.AdjustCurrent(+1, BigStep) },
+                { ScreenActions.BiggestStepForward, () => coordinator.AdjustCurrent(+1, BiggestStep) },
+                { ScreenActions.ScreenText, coordinator.FocusHeader },
+                { ScreenActions.LastRow, coordinator.FocusLast },
+                // On a screen without headings the coordinator does nothing at all, so an "h"
+                // typed into a name field or the encyclopedia's search box stays just a letter.
+                { ScreenActions.NextHeading, coordinator.FocusNextHeading },
+                { ScreenActions.PreviousHeading, coordinator.FocusPreviousHeading },
+                { SmithyActions.Summary, coordinator.ReadSummary },
+                { ScreenActions.NextTab, coordinator.NextTab },
+                { ScreenActions.PreviousTab, coordinator.PreviousTab },
+                { ScreenActions.SecondAction, coordinator.AlternateActivateCurrentItem },
+                { ScreenActions.Activate, Activate },
+                { ScreenActions.Answer, key => coordinator.ActivateItemAtPosition(key + 1) },
+                // Back stays the game's everywhere (the mod only listens); a popup that says
+                // what its close means is told, to speak it once it closes.
+                { ScreenActions.Back, coordinator.NoteEscapePressed },
+            };
         }
 
         public void Tick()
@@ -52,18 +72,17 @@ namespace BannerlordAccess.Input
             // every frame, and such an overlay floats over a scene, where no screen is up.
             _coordinator.SpeakOverlaysThatChanged();
 
-            // Ctrl+O: review objectives/hints on demand — works everywhere, including
-            // missions where no navigation context exists (modifier combo per keybind
-            // convention; O is unbound with Ctrl held in the game's key categories).
-            bool ctrlHeld = CtrlHeld();
-            LogModifierDiagnostics(ctrlHeld);
-            if (ctrlHeld && _input.IsKeyPressed(Key.O))
+            LogModifierDiagnostics();
+
+            // The objectives and hints answer everywhere, also in a mission where no screen
+            // is up.
+            if (_keys.WentDown(AnywhereActions.Objectives))
             {
                 _coordinator.AnnounceOverlays();
                 return;
             }
 
-            // Enter (round 96): the mod acts when the key comes up, on what it went down
+            // The confirm key (round 96): the mod acts when it comes up, on what it went down
             // on. The game reads Enter's release too. On the campaign map and in a scene
             // that release opens its event log (ChatLogHotKeyCategory "FinalizeChat"), and
             // a scene layer notes every key that goes down while another layer holds the
@@ -78,15 +97,15 @@ namespace BannerlordAccess.Input
             // everything, but never own a context (their host loads once at boot), and
             // the game itself only takes a mouse click on them.
             //
-            // Shift plus Enter presses the screen's main row (round 122). Shift counts as
-            // Enter goes down: a hand lets go of the two in either order.
-            if (_input.IsKeyPressed(Key.Enter) || _input.IsKeyPressed(Key.NumpadEnter))
+            // The screen's main row is the same key with Shift (round 122). Shift counts as
+            // the key goes down: a hand lets go of the two in either order.
+            bool mainRow = _keys.WentDown(SmithyActions.MainRow);
+            if (mainRow || _keys.WentDown(ScreenActions.Confirm))
             {
-                _coordinator.NoteEnterPressed(ShiftHeld());
+                _coordinator.NoteEnterPressed(mainRow);
             }
 
-            if ((_input.IsKeyReleased(Key.Enter) || _input.IsKeyReleased(Key.NumpadEnter))
-                && _coordinator.NoteEnterReleased())
+            if (_keys.CameUp(ScreenActions.Confirm) && _coordinator.NoteEnterReleased())
             {
                 return;
             }
@@ -100,183 +119,103 @@ namespace BannerlordAccess.Input
             // here, and speaks what its close meant (round 91).
             _coordinator.Tick();
 
-            // Encyclopedia search: Slash opens a session on any encyclopedia page (bare
-            // key, verified unbound in every context). Preferred mode gives the REAL
-            // search box widget focus: the game consumes typing itself and mutes its
-            // own hotkeys (the Q/E page keys that killed sessions in the field), our
-            // echo comes from polling the query, and Escape cancels (the game's own
-            // Exit closes just the search dropdown while results are shown). Fallback
-            // mode (focus unavailable) captures keys as before, with Slash to cancel.
-            // Arrows, Enter, Home and End fall through and operate on the results list.
             if (_coordinator.IsSearchOpen)
             {
-                // Focus the real widget one tick AFTER the opening keypress, so that
-                // press's own character event cannot land in the field as a stray "/".
-                if (_pendingSearchFocus)
+                if (TypeIntoTheSearch())
                 {
-                    _pendingSearchFocus = false;
-                    _coordinator.TryEnableNativeSearchTyping();
-                }
-
-                _coordinator.PollSearchEcho();
-                if (_coordinator.IsSearchNativeTyping)
-                {
-                    if (_input.IsKeyPressed(Key.Escape))
-                    {
-                        _coordinator.CloseSearch();
-                        return;
-                    }
-                }
-                else
-                {
-                    if (_input.IsKeyPressed(Key.Slash))
-                    {
-                        _coordinator.CloseSearch();
-                        return;
-                    }
-
-                    if (_input.IsKeyPressed(Key.BackSpace))
-                    {
-                        _coordinator.RemoveLastSearchCharacter();
-                        return;
-                    }
-
-                    if (TryGetTypedCharacter(out char typed))
-                    {
-                        _coordinator.AppendSearchCharacter(typed);
-                        return;
-                    }
+                    return;
                 }
             }
-            else if (_input.IsKeyPressed(Key.Slash))
+            else if (_keys.WentDown(ScreenActions.NextPanel))
             {
-                if (_coordinator.TryOpenCompanionSearch("EncyclopediaBar", KnownScreens.EncyclopediaSearch))
-                {
-                    _pendingSearchFocus = true;
-                }
-                else
-                {
-                    // Outside the encyclopedia, Slash is the panel-focus gesture — it
-                    // reaches the settlement panel on menu screens, where Tab belongs
-                    // to the game as the universal Leave key.
-                    _coordinator.CyclePanelFocus(+1);
-                }
-
+                OpenTheSearchOrTheNextPanel();
                 return;
             }
 
-            if (_input.IsKeyPressed(Key.Period))
-            {
-                if (ctrlHeld)
-                {
-                    // Ctrl+Period: open the focused person or troop's encyclopedia
-                    // page (round 63; Period is game-free on panels, so the combo
-                    // cannot double-act — TW hotkeys ignore modifiers, which rules
-                    // out Ctrl+letter combos over bound letters).
-                    _coordinator.OpenEncyclopediaForCurrentItem();
-                    return;
-                }
+            _onTheScreen.Act();
+        }
 
-                // The hover-tooltip gesture: item stats on screens that declare an
-                // inspector (the trade screen); silent elsewhere.
-                _coordinator.InspectCurrentItem();
-            }
-            else if (_input.IsKeyPressed(Key.U))
+        /// <summary>
+        /// On a page of the encyclopedia the panel key opens its search, and elsewhere it goes
+        /// to the next panel. It reaches the settlement panel on menu screens, where Tab
+        /// belongs to the game as the universal Leave key.
+        /// </summary>
+        private void OpenTheSearchOrTheNextPanel()
+        {
+            if (_coordinator.TryOpenCompanionSearch("EncyclopediaBar", KnownScreens.EncyclopediaSearch))
             {
-                // The alternate per-item action (equip/unequip on the trade screen);
-                // silent elsewhere. U is unbound on panel layers (verified: the
-                // inventory category binds only LeftAlt) — but inside campaign missions
-                // it is the fleet key (round 70), so screens hosted there yield it and
-                // rely on Ctrl+Space below.
-                if (!_coordinator.BareAlternateActionSuppressed)
-                {
-                    _coordinator.AlternateActivateCurrentItem();
-                }
+                _pendingSearchFocus = true;
             }
-            else if (_input.IsKeyPressed(Key.Down))
+            else
             {
-                _coordinator.MoveNext();
+                _coordinator.CyclePanelFocus(+1);
             }
-            else if (_input.IsKeyPressed(Key.Up))
+        }
+
+        /// <summary>
+        /// The encyclopedia's search while it is open. Preferred mode gives the REAL search
+        /// box widget focus: the game consumes typing itself and mutes its own hotkeys (the
+        /// Q/E page keys that killed sessions in the field), our echo comes from polling the
+        /// query, and the back key cancels (the game's own Exit closes just the search
+        /// dropdown while results are shown). Fallback mode (focus unavailable) captures the
+        /// letters as before, with the key that opened it to cancel. True where the frame's
+        /// key was the search's; the arrows, the confirm key, Home and End fall through and
+        /// operate on the results list.
+        /// </summary>
+        private bool TypeIntoTheSearch()
+        {
+            // Focus the real widget one tick AFTER the opening keypress, so that press's own
+            // character event cannot land in the field as a stray "/".
+            if (_pendingSearchFocus)
             {
-                _coordinator.MovePrevious();
+                _pendingSearchFocus = false;
+                _coordinator.TryEnableNativeSearchTyping();
             }
-            else if (_input.IsKeyPressed(Key.Left))
+
+            _coordinator.PollSearchEcho();
+            bool nativeTyping = _coordinator.IsSearchNativeTyping;
+            KeyAction cancel = nativeTyping ? ScreenActions.Back : ScreenActions.NextPanel;
+            if (_keys.WentDown(cancel))
             {
-                _coordinator.AdjustCurrent(-1, AdjustMagnitude(ctrlHeld));
+                _coordinator.CloseSearch();
+                return true;
             }
-            else if (_input.IsKeyPressed(Key.Right))
+
+            if (nativeTyping)
             {
-                _coordinator.AdjustCurrent(+1, AdjustMagnitude(ctrlHeld));
+                return false;
             }
-            else if (_input.IsKeyPressed(Key.Home))
+
+            if (_typing.BackspaceWentDown)
             {
-                // Jump to the screen's text above the first item (re-listen to the
-                // title/question/article); Down from there enters the list at item one.
-                _coordinator.FocusHeader();
+                _coordinator.RemoveLastSearchCharacter();
+                return true;
             }
-            else if (_input.IsKeyPressed(Key.End))
+
+            if (_typing.TryGetCharacter(out char typed))
             {
-                _coordinator.FocusLast();
+                _coordinator.AppendSearchCharacter(typed);
+                return true;
             }
-            else if (_input.IsKeyPressed(Key.H))
+
+            return false;
+        }
+
+        /// <summary>A screen that is hosted in a campaign's mission yields the letter to the game, whose fleet key it is there (round 70).</summary>
+        private void SecondActionByLetter()
+        {
+            if (!_coordinator.BareAlternateActionSuppressed)
             {
-                // The heading key (round 95, the user's design): next heading, Shift for
-                // the previous. No game panel binds H (verified v1.5.7: only the
-                // multiplayer scoreboard and photo mode do), and on a screen without
-                // headings the coordinator does nothing at all, so an "h" typed into a
-                // name field or the encyclopedia's search box stays just a letter.
-                if (ShiftHeld())
-                {
-                    _coordinator.FocusPreviousHeading();
-                }
-                else
-                {
-                    _coordinator.FocusNextHeading();
-                }
+                _coordinator.AlternateActivateCurrentItem();
             }
-            else if (_input.IsKeyPressed(Key.F1))
+        }
+
+        /// <summary>Conversations reserve the key as the game's own "continue".</summary>
+        private void Activate()
+        {
+            if (!_coordinator.BareSpaceActivationSuppressed)
             {
-                // The screen's numbers in one line (round 122). F1 for the date and time is
-                // another key table's, live only on the map itself and in character creation.
-                _coordinator.ReadSummary();
-            }
-            else if (_input.IsKeyPressed(Key.Tab))
-            {
-                if (ShiftHeld())
-                {
-                    _coordinator.PreviousTab();
-                }
-                else
-                {
-                    _coordinator.NextTab();
-                }
-            }
-            else if (_input.IsKeyPressed(Key.Space))
-            {
-                if (ctrlHeld)
-                {
-                    // Ctrl+Space: the alternate action on every screen (user's choice,
-                    // round 70) — the one alternate key that survives mission-hosted
-                    // screens, where the game owns U. Our Space is game-free on those
-                    // layers, so the chord cannot double-act.
-                    _coordinator.AlternateActivateCurrentItem();
-                }
-                else if (!_coordinator.BareSpaceActivationSuppressed)
-                {
-                    // Conversations reserve Space as the game's continue key.
-                    _coordinator.ActivateCurrentItem();
-                }
-            }
-            else if (TryGetPressedDigit(out int digit))
-            {
-                _coordinator.ActivateItemAtPosition(digit);
-            }
-            else if (_input.IsKeyPressed(Key.Escape))
-            {
-                // Escape stays the game's everywhere (our polling is passive); a popup
-                // that says what its close means is told, to speak it once it closes.
-                _coordinator.NoteEscapePressed();
+                _coordinator.ActivateCurrentItem();
             }
         }
 
@@ -287,72 +226,23 @@ namespace BannerlordAccess.Input
         /// logs the modifier state the game reports, so the next report says whether
         /// Ctrl reached the game at all.
         /// </summary>
-        private void LogModifierDiagnostics(bool ctrlHeld)
+        private void LogModifierDiagnostics()
         {
             if (_log == null)
             {
                 return;
             }
 
-            if (_input.IsKeyPressed(Key.LeftControl) || _input.IsKeyPressed(Key.RightControl))
+            if (_keys.CtrlWentDown)
             {
                 _log.Debug("Control key pressed.");
             }
 
-            if (_input.IsKeyPressed(Key.Space))
+            if (_keys.WentDown(ScreenActions.Activate) || _keys.WentDown(ScreenActions.SecondAction))
             {
-                _log.Debug($"Space pressed: ctrl={ctrlHeld}, shift={ShiftHeld()}.");
+                KeyModifiers held = _keys.Modifiers;
+                _log.Debug($"Space pressed: ctrl={(held & KeyModifiers.Ctrl) != 0}, shift={(held & KeyModifiers.Shift) != 0}.");
             }
-        }
-
-        private static readonly (Key Key, char Character)[] TypableKeys =
-        {
-            (Key.A, 'a'), (Key.B, 'b'), (Key.C, 'c'), (Key.D, 'd'),
-            (Key.E, 'e'), (Key.F, 'f'), (Key.G, 'g'), (Key.H, 'h'),
-            (Key.I, 'i'), (Key.J, 'j'), (Key.K, 'k'), (Key.L, 'l'),
-            (Key.M, 'm'), (Key.N, 'n'), (Key.O, 'o'), (Key.P, 'p'),
-            (Key.Q, 'q'), (Key.R, 'r'), (Key.S, 's'), (Key.T, 't'),
-            (Key.U, 'u'), (Key.V, 'v'), (Key.W, 'w'), (Key.X, 'x'),
-            (Key.Y, 'y'), (Key.Z, 'z'),
-            (Key.D0, '0'), (Key.D1, '1'), (Key.D2, '2'), (Key.D3, '3'),
-            (Key.D4, '4'), (Key.D5, '5'), (Key.D6, '6'), (Key.D7, '7'),
-            (Key.D8, '8'), (Key.D9, '9'),
-            (Key.Space, ' '), (Key.Apostrophe, '\''), (Key.Minus, '-'),
-        };
-
-        private bool TryGetTypedCharacter(out char character)
-        {
-            foreach ((Key key, char mapped) in TypableKeys)
-            {
-                if (_input.IsKeyPressed(key))
-                {
-                    character = mapped;
-                    return true;
-                }
-            }
-
-            character = default;
-            return false;
-        }
-
-        private static readonly Key[] DigitKeys =
-        {
-            Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9,
-        };
-
-        private bool TryGetPressedDigit(out int digit)
-        {
-            for (int i = 0; i < DigitKeys.Length; i++)
-            {
-                if (_input.IsKeyPressed(DigitKeys[i]))
-                {
-                    digit = i + 1;
-                    return true;
-                }
-            }
-
-            digit = 0;
-            return false;
         }
     }
 }

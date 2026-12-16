@@ -7,20 +7,20 @@ namespace BannerlordAccess.Input
 {
     /// <summary>
     /// Map lookup (rounds 84 and 85, the user's design): the sighted player pans the
-    /// campaign map camera with W A S D and looks; the blind player pans with the same
-    /// keys and hears. Whenever the camera has been panned away from the party and comes
-    /// to rest, the point under it is read in one short line — terrain, compass from
-    /// the party, travel time. A camera following the party stays quiet (it moves
-    /// constantly while traveling). Period reads the point's details: the terrain's
-    /// travel penalty, the nearest settlement, and on the party its speed breakdown.
-    /// Shift+G is the map click where the camera looks (round 86, the user's key: the
-    /// game itself clicks only with the mouse): on open terrain it travels there, and
-    /// on the party it is the click on your own party, which the game treats as hold
-    /// position. PageUp and PageDown zoom (tap for one wheel notch, hold to keep
-    /// going). Home runs the game's own fast move back onto the party. The game's own
-    /// Q and E rotate and Shift speeds the pan, untouched.
+    /// campaign map camera with the game's own keys and looks; the blind player pans with
+    /// the same keys and hears. Whenever the camera has been panned away from the party
+    /// and comes to rest, the point under it is read in one short line: terrain, compass
+    /// from the party, travel time. A camera following the party stays quiet (it moves
+    /// constantly while traveling).
+    ///
+    /// Its keys read the point's details, the terrain's travel penalty, the nearest
+    /// settlement, and on the party its speed breakdown; make the map click where the
+    /// camera looks, which on open terrain travels there, and on the party is the click on
+    /// your own party, which the game treats as hold position; zoom, a tap for one wheel
+    /// notch, held to keep going; and run the game's own fast move back onto the party.
+    /// The game's own keys that rotate the camera and speed the pan stay untouched.
     /// </summary>
-    public sealed class MapLookupHotkeys
+    internal sealed class MapLookupHotkeys
     {
         /// <summary>How long the camera must stand still after a pan before the point is read.</summary>
         public const float RestSecondsBeforeReading = 0.35f;
@@ -46,9 +46,10 @@ namespace BannerlordAccess.Input
         private readonly IMapLookupProvider _lookup;
         private readonly MapTravelNavigator _travel;
         private readonly Func<bool> _narrationContextActive;
-        private readonly IInputSource _input;
+        private readonly KeyReader _keys;
         private readonly IGameLocation _location;
         private readonly LogService _log;
+        private readonly FirstPressed _atThePoint;
         private readonly HoldRepeatTracker _zoomIn = new HoldRepeatTracker(ZoomHoldDelaySeconds);
         private readonly HoldRepeatTracker _zoomOut = new HoldRepeatTracker(ZoomHoldDelaySeconds);
 
@@ -57,22 +58,28 @@ namespace BannerlordAccess.Input
         private float _restSeconds;
         private bool _zoomHeldMoved;
 
-        public MapLookupHotkeys(
+        internal MapLookupHotkeys(
             IScreenReaderService screenReader,
             IMapLookupProvider lookup,
             MapTravelNavigator travel,
             Func<bool> narrationContextActive,
-            IInputSource input,
+            KeyReader keys,
             IGameLocation location,
             LogService log)
         {
-            _screenReader = screenReader;
-            _lookup = lookup;
-            _travel = travel;
-            _narrationContextActive = narrationContextActive;
-            _input = input;
-            _location = location;
-            _log = log;
+            _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
+            _lookup = lookup ?? throw new ArgumentNullException(nameof(lookup));
+            _travel = travel ?? throw new ArgumentNullException(nameof(travel));
+            _narrationContextActive = narrationContextActive ?? throw new ArgumentNullException(nameof(narrationContextActive));
+            _keys = keys ?? throw new ArgumentNullException(nameof(keys));
+            _location = location ?? throw new ArgumentNullException(nameof(location));
+            _log = log ?? throw new ArgumentNullException(nameof(log));
+            _atThePoint = new FirstPressed(keys)
+            {
+                { MapActions.BackToParty, ReturnToParty },
+                { MapActions.Spot, ReadDetails },
+                { MapActions.ClickUnderTheCamera, ClickWhereTheCameraLooks },
+            };
         }
 
         public void Tick(float dt)
@@ -95,25 +102,10 @@ namespace BannerlordAccess.Input
             {
                 HandleZoom(dt);
 
-                if (_input.IsKeyPressed(Key.Home))
+                if (!_atThePoint.Act())
                 {
-                    ReturnToParty();
-                    return;
+                    WatchTheCamera(dt);
                 }
-
-                if (_input.IsKeyPressed(Key.Period))
-                {
-                    ReadDetails();
-                    return;
-                }
-
-                if (_input.IsKeyPressed(Key.G) && ShiftHeld())
-                {
-                    ClickWhereTheCameraLooks();
-                    return;
-                }
-
-                WatchTheCamera(dt);
             }
             catch (Exception exception)
             {
@@ -182,7 +174,7 @@ namespace BannerlordAccess.Input
             _screenReader.Announce(text, AnnouncementPriority.Interrupt);
         }
 
-        /// <summary>Period: the point's details — the travel penalty, the nearest settlement, the party's speed on the party.</summary>
+        /// <summary>The point's details: the travel penalty, the nearest settlement, the party's speed on the party.</summary>
         private void ReadDetails()
         {
             if (!TryReadPoint(out float x, out float y, out MapPartyState? party, out MapTerrain? terrain))
@@ -210,7 +202,7 @@ namespace BannerlordAccess.Input
         }
 
         /// <summary>
-        /// Shift+G: the map click where the camera looks. On the party it is the click
+        /// The map click where the camera looks. On the party it is the click
         /// on your own party, which the game answers with hold position
         /// (MapScreen.HandleLeftMouseButtonClick, decompile-verified v1.4.8); on open
         /// terrain it travels there.
@@ -238,8 +230,6 @@ namespace BannerlordAccess.Input
                 _panned = false;
             }
         }
-
-        private bool ShiftHeld() => _input.IsKeyDown(Key.LeftShift) || _input.IsKeyDown(Key.RightShift);
 
         /// <summary>
         /// The camera's point with its terrain and the party's state. A camera that
@@ -282,8 +272,8 @@ namespace BannerlordAccess.Input
 
         private void HandleZoom(float dt)
         {
-            ApplyZoom(_zoomIn.Update(_input.IsKeyDown(Key.PageUp), dt), zoomingIn: true);
-            ApplyZoom(_zoomOut.Update(_input.IsKeyDown(Key.PageDown), dt), zoomingIn: false);
+            ApplyZoom(_zoomIn.Update(_keys.IsHeld(MapActions.ZoomIn), dt), zoomingIn: true);
+            ApplyZoom(_zoomOut.Update(_keys.IsHeld(MapActions.ZoomOut), dt), zoomingIn: false);
         }
 
         private void ApplyZoom(HoldRepeatTracker.Result result, bool zoomingIn)

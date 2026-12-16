@@ -1,35 +1,45 @@
 using System;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Input
 {
     /// <summary>
     /// Keyboard travel keys, active only on the campaign map and quiet while any narration
-    /// context (menu, dialog) is up. Brackets cycle destinations, Shift+brackets switch
-    /// categories, M repeats the selection, G travels. Shift+G is the map lookup's key
-    /// (the click where the camera looks, round 86) and is left alone here. All base
-    /// keys verified unbound in MapHotKeyCategory. Keys, location, and the lock sentry
-    /// come through seams, so the table runs under the offline tests.
+    /// context (menu, dialog) is up: the destinations, their categories, the choice read
+    /// again, and the travel there. The click where the camera looks shares a key with the
+    /// travel and is the map lookup's (round 86). Keys, location, and the lock sentry come
+    /// through seams, so the table runs under the offline tests.
     /// </summary>
-    public sealed class MapTravelHotkeys
+    internal sealed class MapTravelHotkeys
     {
         private readonly MapTravelNavigator _navigator;
         private readonly Func<bool> _narrationContextActive;
-        private readonly IInputSource _input;
+        private readonly KeyReader _keys;
         private readonly IGameLocation _location;
         private readonly IStuckLockSentry _sentry;
+        private readonly FirstPressed _travel;
         private bool _timeAnnouncePending;
 
-        public MapTravelHotkeys(
+        internal MapTravelHotkeys(
             MapTravelNavigator navigator, Func<bool> narrationContextActive,
-            IInputSource input, IGameLocation location, IStuckLockSentry sentry)
+            KeyReader keys, IGameLocation location, IStuckLockSentry sentry)
         {
-            _navigator = navigator;
-            _narrationContextActive = narrationContextActive;
-            _input = input;
-            _location = location;
-            _sentry = sentry;
+            _navigator = navigator ?? throw new ArgumentNullException(nameof(navigator));
+            _narrationContextActive = narrationContextActive ?? throw new ArgumentNullException(nameof(narrationContextActive));
+            _keys = keys ?? throw new ArgumentNullException(nameof(keys));
+            _location = location ?? throw new ArgumentNullException(nameof(location));
+            _sentry = sentry ?? throw new ArgumentNullException(nameof(sentry));
+            _travel = new FirstPressed(keys)
+            {
+                { MapActions.NextDestination, navigator.CycleNext },
+                { MapActions.NextCategory, navigator.CycleCategoryNext },
+                { MapActions.PreviousDestination, navigator.CyclePrevious },
+                { MapActions.PreviousCategory, navigator.CycleCategoryPrevious },
+                { MapActions.RepeatDestination, navigator.AnnounceCurrent },
+                { MapActions.Travel, navigator.TravelToSelected },
+            };
         }
 
         public void Tick()
@@ -61,10 +71,7 @@ namespace BannerlordAccess.Input
                 _navigator.AnnounceTimeState();
             }
 
-            if (_input.IsKeyPressed(Key.Space)
-                || _input.IsKeyPressed(Key.D1)
-                || _input.IsKeyPressed(Key.D2)
-                || _input.IsKeyPressed(Key.D3))
+            if (_keys.WentDown(MapActions.Time))
             {
                 if (_sentry.TryClearStuckLock())
                 {
@@ -74,38 +81,7 @@ namespace BannerlordAccess.Input
                 _timeAnnouncePending = true;
             }
 
-            bool shiftHeld = _input.IsKeyDown(Key.LeftShift) || _input.IsKeyDown(Key.RightShift);
-
-            if (_input.IsKeyPressed(Key.CloseBraces))
-            {
-                if (shiftHeld)
-                {
-                    _navigator.CycleCategoryNext();
-                }
-                else
-                {
-                    _navigator.CycleNext();
-                }
-            }
-            else if (_input.IsKeyPressed(Key.OpenBraces))
-            {
-                if (shiftHeld)
-                {
-                    _navigator.CycleCategoryPrevious();
-                }
-                else
-                {
-                    _navigator.CyclePrevious();
-                }
-            }
-            else if (_input.IsKeyPressed(Key.M))
-            {
-                _navigator.AnnounceCurrent();
-            }
-            else if (_input.IsKeyPressed(Key.G) && !shiftHeld)
-            {
-                _navigator.TravelToSelected();
-            }
+            _travel.Act();
         }
     }
 }
