@@ -31,6 +31,7 @@ namespace BannerlordAccess.Tests
         private readonly FakeGameScreens _screens = new FakeGameScreens();
         private readonly FakeKeyPressTiming _timing = new FakeKeyPressTiming();
         private readonly FakeGameActions _game = new FakeGameActions();
+        private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
         private readonly Dictionary<string, string> _variables = new Dictionary<string, string>();
         private readonly List<string> _renderings = new List<string>();
         private ModSettings _file = new ModSettings();
@@ -54,7 +55,7 @@ namespace BannerlordAccess.Tests
             _input,
             _location,
             new FakeCampaignStatus(),
-            new FakeMapTravelProvider(),
+            _travel,
             new FakeMapLookupProvider(),
             new FakeStuckLockSentry(),
             rendering =>
@@ -564,6 +565,26 @@ namespace BannerlordAccess.Tests
             NextFrame();
 
             Assert.Contains("Campaign map. F1 date, F2 gold and party, F3 location, F4 character. Brackets choose destinations, G travels.", Spoken);
+        }
+
+        [Fact]
+        public void A_destination_chosen_in_the_campaign_before_is_gone_when_a_campaigns_map_comes()
+        {
+            _travel.Destinations.Add(new MapDestination("poros", "Poros", 0f, 20f, MapDestinationCategories.Towns));
+            _location.IsOnCampaignMap = true;
+            Root.BeforeInitialScreen();
+            _input.Press(Key.CloseBraces);
+            NextFrame();
+            Assert.StartsWith("Poros", Spoken.Last());
+
+            _input.Press();
+            Root.MapScreenPushed();
+            NextFrame();
+            _input.Press(Key.G);
+            NextFrame();
+
+            Assert.Equal("No destination selected.", Spoken.Last());
+            Assert.Empty(_travel.TravelRequests);
         }
 
         [Fact]

@@ -30,6 +30,16 @@ namespace BannerlordAccess.Narration
             _log = log;
         }
 
+        /// <summary>
+        /// Nothing is chosen any more. A campaign's map calls it as it comes up: a place that was
+        /// chosen in the campaign before would else still be what G sets off for (round 147).
+        /// </summary>
+        public void Forget()
+        {
+            _currentId = null;
+            _currentCategory = null;
+        }
+
         public void CycleNext() => Cycle(+1);
 
         public void CyclePrevious() => Cycle(-1);

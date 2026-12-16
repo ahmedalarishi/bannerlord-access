@@ -50,6 +50,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.StartsWith("Poros", _reader.Announced[2].Text);
         }
 
+        /// <summary>
+        /// Round 147: what was chosen belongs to the campaign it was chosen in. After a load the
+        /// cursor had stood where it stood in the game before, and G would have set off for it.
+        /// </summary>
+        [Fact]
+        public void WhenACampaignsMapComesUp_NothingIsChosenYet()
+        {
+            AddTowns();
+            _provider.Destinations.Add(new MapDestination("v1", "Aegosca", 0f, 5f, MapDestinationCategories.Villages));
+            var navigator = CreateNavigator();
+            navigator.CycleCategoryNext();
+            navigator.CycleNext();
+            Assert.StartsWith("Aegosca", _reader.Announced.Last().Text);
+
+            navigator.Forget();
+
+            navigator.TravelToSelected();
+            Assert.Equal("No destination selected.", _reader.Announced.Last().Text);
+            Assert.Empty(_provider.TravelRequests);
+            navigator.CycleNext();
+            Assert.Equal("Poros, north, about 2 hours away, 1 of 2.", _reader.Announced.Last().Text);
+        }
+
         [Fact]
         public void CategoriesFollowFixedRankAndAnnounceCounts()
         {

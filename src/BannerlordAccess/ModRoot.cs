@@ -49,6 +49,7 @@ namespace BannerlordAccess
         private readonly ScreenReaderService _screenReader;
         private readonly NavigationHotkeys _hotkeys;
         private readonly MapStatusHotkeys _mapStatusHotkeys;
+        private readonly MapTravelNavigator _travelNavigator;
         private readonly MapTravelHotkeys _mapTravelHotkeys;
         private readonly MapLookupHotkeys _mapLookupHotkeys;
         private readonly Audio.SoundCheck _soundCheck;
@@ -171,9 +172,9 @@ namespace BannerlordAccess
             // is and for the portrait-lock sentry. All of it is faked under the offline tests.
             _hotkeys = new NavigationHotkeys(coordinator, Keys, new SearchTyping(input), _log);
             _mapStatusHotkeys = new MapStatusHotkeys(campaignStatus, _screenReader, Keys, location);
-            var travelNavigator = new MapTravelNavigator(_screenReader, mapTravel, _log);
+            _travelNavigator = new MapTravelNavigator(_screenReader, mapTravel, _log);
             _mapTravelHotkeys = new MapTravelHotkeys(
-                travelNavigator,
+                _travelNavigator,
                 () => coordinator.HasFocusedNavigation,
                 Keys,
                 location,
@@ -184,7 +185,7 @@ namespace BannerlordAccess
             _mapLookupHotkeys = new MapLookupHotkeys(
                 _screenReader,
                 mapLookup,
-                travelNavigator,
+                _travelNavigator,
                 () => coordinator.HasFocusedNavigation || coordinator.IsModalOverlayShowing,
                 Keys,
                 location,
@@ -393,7 +394,10 @@ namespace BannerlordAccess
         /// </summary>
         internal void ScreenPopped() => _screenPopPending = true;
 
-        /// <summary>The campaign map came: it is announced in the next frame, once the screen settles.</summary>
+        /// <summary>
+        /// The campaign map came, at a load or with a new campaign and not after a scene: it is
+        /// announced in the next frame, once the screen settles.
+        /// </summary>
         internal void MapScreenPushed() => _mapArrivalPending = true;
 
         /// <summary>The unattended tour (round 131), over the game the start hands in with the tour's belt on.</summary>
@@ -413,6 +417,7 @@ namespace BannerlordAccess
                 if (_mapArrivalPending)
                 {
                     _mapArrivalPending = false;
+                    _travelNavigator.Forget();
                     _screenReader.Announce(
                         "Campaign map. F1 date, F2 gold and party, F3 location, F4 character. "
                         + "Brackets choose destinations, G travels.",
