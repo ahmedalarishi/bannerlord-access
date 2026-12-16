@@ -64,6 +64,19 @@ namespace BannerlordAccess.Tests.Input
             Assert.False(_quiz.IsOpen);
         }
 
+        /// <summary>The key that opens the quiz is the only one of that frame: an Escape would close it again, and a digit would play.</summary>
+        [Theory]
+        [InlineData(Key.Escape)]
+        [InlineData(Key.Numpad6)]
+        public void InTheFrameTheQuizOpens_NoOtherKeyOfItsActs(Key other)
+        {
+            _input.Hold(Key.LeftControl, Key.LeftShift);
+            Tap(Key.F11, other);
+
+            Assert.True(_quiz.IsOpen);
+            Assert.Empty(_device.Played);
+        }
+
         [Fact]
         public void F11_AloneIsNotTheQuizsKey()
         {
