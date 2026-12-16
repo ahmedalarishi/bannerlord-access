@@ -14,7 +14,7 @@ namespace BannerlordAccess.Audio
     /// are switched on. The nearer a thing, the higher and the louder its sound: the
     /// codes every cue has (<see cref="CueCoding"/>). An enemy and a thing also repeat
     /// faster the nearer they are. People who are no enemies keep a calm pace since
-    /// round 145, and since round 146 each by themselves and a little their own
+    /// round 145, the same for all of them, and since round 146 each by themselves
     /// (<see cref="PulsePace"/>). A sweep answers a key once; pulses keep saying who is
     /// where while the player walks and fights.
     ///
@@ -153,9 +153,9 @@ namespace BannerlordAccess.Audio
 
         /// <summary>
         /// The pace of each kind (round 145): people who are no enemies keep a calm
-        /// pace, each a little their own, and the rest goes by the distance. Asked at
-        /// every look and at every sound, so another pace holds from the next beat of
-        /// each thing. The options screen's row for the calm pace sets it (round 146).
+        /// pace, and the rest goes by the distance. Asked at every look and at every
+        /// sound, so another pace holds from the next beat of each thing. The options
+        /// screen's row for the calm pace sets it (round 146).
         /// </summary>
         public PulsePace Pace { get; set; } = PulsePace.Calm;
 
@@ -537,8 +537,8 @@ namespace BannerlordAccess.Audio
                 return; // its kind sounded a moment ago: it stays due and waits its turn
             }
 
-            // Its pace by the kind it is now, by who it is, and by where it is now.
-            double period = Pace.SecondsFor(thing.Kind, thing.Id, placed.PeriodSeconds);
+            // Its pace by the kind it is now, and by where it is now.
+            double period = Pace.SecondsFor(thing.Kind, placed.PeriodSeconds);
             string cue = _sounds[thing.Kind];
             if (!_director.TakeVoice(SoundRank.Surroundings, TimeSpan.FromMilliseconds(_cues.Cue(cue).Recipe.Milliseconds)))
             {

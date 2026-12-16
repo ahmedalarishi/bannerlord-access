@@ -53,8 +53,8 @@ namespace BannerlordAccess.Audio
     ///    too. Round 145 had laid them into one bar, each new one in the middle of the
     ///    widest gap, so that they sounded one after the other. By the owner's ear they
     ///    are not to take turns: each goes around by itself, and nobody makes room for
-    ///    a newcomer. Two of them whose beats fall together do not stay together,
-    ///    because each has a pace a little its own (<see cref="PulsePace"/>).
+    ///    a newcomer. Two of them whose beats fall together stay together, as a quick
+    ///    double, since all of them keep the same pace (<see cref="PulsePace"/>).
     ///  - A thing whose pace is of the other sort now starts afresh, like a new one:
     ///    someone who turns into an enemy by its share of the pace of the distance,
     ///    and not on a calm beat that may be two seconds away; someone who is an enemy

@@ -182,8 +182,8 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Two_who_begin_together_and_keep_different_paces_drift_apart()
         {
-            // Each keeps the pace that was read for them. The pace of a person is a little
-            // their own (PulsePace), so two beats that fall together do not stay together.
+            // Each keeps the pace that was read for them, as two enemies do who stand at
+            // different distances: two beats that fall together do not stay together.
             _shares["a"] = 0.55; // of 1.8 seconds
             _shares["b"] = 0.45; // of 2.2 seconds: both 0.99 seconds in
             See(0, Calm("a", period: 1.8), Calm("b", period: 2.2));
@@ -210,7 +210,7 @@ namespace BannerlordAccess.Tests.Audio
         [Fact]
         public void Two_who_begin_together_and_keep_the_very_same_pace_stay_together()
         {
-            // What a pace of each person's own is for. With one pace for all, a pair whose
+            // People who are no enemies keep one pace, all of them (PulsePace). So a pair whose
             // shares are close sounds as a quick double at every round, for as long as both are there.
             _shares["a"] = 0.495;
             _shares["b"] = 0.495;

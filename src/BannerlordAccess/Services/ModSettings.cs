@@ -81,8 +81,8 @@ namespace BannerlordAccess.Services
 
         /// <summary>
         /// From one sound to the next for someone who is no enemy while pulses are on, in
-        /// seconds (round 146, the owner's word): 1, 1.5 or 2. Left out, 2. Each person's
-        /// own pace lies a little around it.
+        /// seconds (round 146, the owner's word): 1, 1.5 or 2. Left out, 2. The same for
+        /// all of them.
         /// </summary>
         public const string PulsesCalmSecondsKey = "PulsesCalmSeconds";
 
@@ -270,7 +270,7 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# PulsesHostile, PulsesFriendly, PulsesNeutral, PulsesThings: which kinds sound while pulses are on. "
                 + "Left out, enemies, people on your side and people on no side do, and things do not.");
             builder.AppendLine("# PulsesCalmSeconds: 1, 1.5 or 2, the seconds from one sound to the next for someone who is no enemy. "
-                + "Left out, 2. Each person keeps a pace a little their own around it.");
+                + "Left out, 2.");
             builder.AppendLine("# SoundRendering: Library (headphones, the sound library's ear data), HeadModel (headphones, the mod's own) or Stereo (speakers). Read when the game starts.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
             builder.AppendLine("# ArrowTurnStepDegrees, ArrowTurnDegreesPerSecond: how far one press of Left or Right turns you in a scene, and how fast it turns you while held.");

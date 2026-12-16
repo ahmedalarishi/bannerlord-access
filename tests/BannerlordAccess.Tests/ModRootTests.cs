@@ -216,27 +216,25 @@ namespace BannerlordAccess.Tests
         }
 
         /// <summary>From one sound to the next for one person who is no enemy, at a pace.</summary>
-        private static double PaceOfSomeone(PulsePace pace) => pace.SecondsFor(SweepKind.Neutral, "agent:7", 0.3);
+        private static double PaceOfSomeone(PulsePace pace) => pace.SecondsFor(SweepKind.Neutral, 0.3);
 
         [Fact]
         public void The_calm_pace_of_pulses_is_set_from_the_file_and_follows_a_change_at_once()
         {
-            // Round 146: the options screen's row for it. Each person stays as much quicker
-            // or slower than the calm pace as they are.
+            // Round 146: the options screen's row for it.
             _file.Set(ModSettings.PulsesCalmSecondsKey, "1.5");
-            double own = PaceOfSomeone(PulsePace.Calm) / PulsePace.CalmSeconds;
 
-            Assert.Equal(1.5 * own, PaceOfSomeone(Root.Pulses.Pace), 12);
+            Assert.Equal(1.5, PaceOfSomeone(Root.Pulses.Pace));
 
             Root.Settings.Set(ModOptions.PulsesCalmPace, "1");
 
-            Assert.Equal(1.0 * own, PaceOfSomeone(Root.Pulses.Pace), 12);
+            Assert.Equal(1.0, PaceOfSomeone(Root.Pulses.Pace));
             Assert.True(Root.Pulses.Pace.KeepsOnePace(SweepKind.Friendly));
-            Assert.Equal(0.3, Root.Pulses.Pace.SecondsFor(SweepKind.Hostile, "agent:7", 0.3)); // an enemy's pace is not the row's
+            Assert.Equal(0.3, Root.Pulses.Pace.SecondsFor(SweepKind.Hostile, 0.3)); // an enemy's pace is not the row's
 
             Root.Settings.Set(ModOptions.PulsesCalmPace, "2");
 
-            Assert.Equal(PaceOfSomeone(PulsePace.Calm), PaceOfSomeone(Root.Pulses.Pace));
+            Assert.Equal(2.0, PaceOfSomeone(Root.Pulses.Pace));
         }
 
         [Theory]

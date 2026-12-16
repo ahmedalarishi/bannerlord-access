@@ -1592,14 +1592,12 @@ you switch them on. Wear headphones.
   meters, six times a second at two meters. So an enemy who comes closer is heard
   coming.
 - **People on your side and people on no side keep a calm pace**: each of them about
-  once in two seconds, however near they stand. Each goes by a beat of their own and
-  takes no turns with the others, so two of them may sound close together now and
-  then. So a companion who walks behind you, and the people of a tavern, stay in the
-  background.
-- **Each of them has a pace a little their own**: up to a tenth shorter or longer than
-  the calm pace, so between 1.8 and 2.2 seconds at two. A person keeps theirs while the
-  scene lasts. So two who sound together drift apart again, and what you hear is no
-  round that comes back the same.
+  once in two seconds, however near they stand. So a companion who walks behind you,
+  and the people of a tavern, stay in the background.
+- **That pace is the same for all of them**, and each begins at a moment of their own.
+  They take no turns with each other. Where you stand still among the same few people,
+  you hear a round that comes back the same. Two who happen to sound close together do
+  so each time.
 - **How long the calm pace is, you choose** on the options screen, with the row "Calm
   pace in pulses": 1 second, 1.5 seconds or 2 seconds. It starts at 2 seconds, and a
   change holds at once. An enemy's pace is not changed by it.

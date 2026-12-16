@@ -135,7 +135,7 @@ namespace BannerlordAccess.Narration
         public static readonly ModOption PulsesCalmPace = Choice(
             ModSettings.PulsesCalmSecondsKey, Sound, PulsesCalmPaceLabel,
             "How long someone on your side or on no side waits from one sound to the next while pulses are on. "
-            + "Each keeps a pace a little their own around it, so two who sound together part again. "
+            + "It is the same for everyone, however near they are. "
             + "An enemy's pace is not changed by this: it follows how near they are.",
             Seconds(1, 1.5, PulsePace.CalmSeconds), Plain(PulsePace.CalmSeconds),
             heading: PulsesHeading);

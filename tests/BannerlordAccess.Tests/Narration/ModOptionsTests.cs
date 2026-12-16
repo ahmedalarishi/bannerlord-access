@@ -248,16 +248,18 @@ namespace BannerlordAccess.Tests.Narration
 
             // What the row stores is what pulses read: each choice gives the pace it names,
             // and the one the row starts with is the mod's own.
-            double own = PulsePace.Calm.SecondsFor(SweepKind.Neutral, "agent:7", 0.3) / PulsePace.CalmSeconds;
             Assert.Equal(
-                new[] { 1.0 * own, 1.5 * own, 2.0 * own },
-                option.Choices.Select(choice => PulsePace.FromSetting(choice.Value).SecondsFor(SweepKind.Neutral, "agent:7", 0.3)));
+                new[] { 1.0, 1.5, 2.0 },
+                option.Choices.Select(choice => PulsePace.FromSetting(choice.Value).SecondsFor(SweepKind.Neutral, 0.3)));
             Assert.Equal(
-                PulsePace.Calm.SecondsFor(SweepKind.Neutral, "agent:7", 0.3),
-                PulsePace.FromSetting(option.DefaultValue).SecondsFor(SweepKind.Neutral, "agent:7", 0.3));
+                PulsePace.CalmSeconds,
+                PulsePace.FromSetting(option.DefaultValue).SecondsFor(SweepKind.Neutral, 0.3));
 
-            // It says whom it is for, and that an enemy's pace is not its to change.
+            // It says whom it is for, that it is the same for all of them (round 147), and
+            // that an enemy's pace is not its to change.
             Assert.Contains("on your side or on no side", option.Explanation, StringComparison.Ordinal);
+            Assert.Contains("the same for everyone", option.Explanation, StringComparison.Ordinal);
+            Assert.DoesNotContain("their own", option.Explanation, StringComparison.Ordinal);
             Assert.Contains("enemy", option.Explanation, StringComparison.Ordinal);
             Assert.Contains("# PulsesCalmSeconds:", new ModSettings().Serialize());
         }

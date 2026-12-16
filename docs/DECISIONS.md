@@ -143,7 +143,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Pulses start switched off. Once switched on, all people sound: enemies, friends and neutral people. Each kind has its own switch on the options screen, and things start silent. [143]
 - Four pulse at once at the most. By the owner's ear, up to four people can each still be heard; the first number was six. [145]
 - People who are no enemies pulse at a calm pace, each by themselves: they need no pace that speeds up as they come near, and they are not to stand out. They take no turns: that was round 145's reading, and not what was meant. An enemy's pace still says how near it is. The calm pace is two seconds for now, and a row of the options screen offers one and a half and one as well. A test in the game decides. [145, 146]
-- Each person's calm pace is a little their own for now, up to a tenth shorter or longer. The owner hears it against one pace for all first, in a sound file, and decides then. [146]
+- The calm pace is exactly the same for everybody who keeps it. The owner chose it by ear over a pace a little each person's own, up to a tenth shorter or longer: one pace for all sounds more natural. Two who begin together then stay a quick double, 40 milliseconds apart, as the sound file played it. [146, 147]
 - Friendly is the player's own side and nobody else. Someone who is no enemy and stands on another side is neutral: an arena's fighters before the player joins a round. [145]
 - An arena's spectators are in no bracket list, in no sweep and in no pulse. [145]
 - The path beacon is silent while the sound check on F11 plays its two ticks, which are the beacon's own sound. [111, 121]

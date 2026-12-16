@@ -21,7 +21,8 @@ namespace BannerlordAccess.Tests.Audio
     /// where, how often the scene is read, when pulses rest, and the director's voices.
     ///
     /// Since round 145 people who are no enemies keep a calm pace (<see cref="PulsePace"/>),
-    /// and since round 146 each of them on a beat of their own, at a pace a little their own.
+    /// and since round 146 each of them on a beat of their own. Everybody's pace is the very
+    /// same, by the owner's ear of round 147.
     /// The tests of the machinery were written when every kind went by the distance, as
     /// an enemy still does, and they run with that pace: what they hold is the same for
     /// every pace. The section on the calm pace runs with the mod's own, and holds that
@@ -181,7 +182,7 @@ namespace BannerlordAccess.Tests.Audio
         /// <summary>The distance at which a thing repeats every 0.4 seconds: halfway from near to far, each doubling counting the same.</summary>
         private static readonly double Halfway = Math.Sqrt(2.0 * 60.0);
 
-        // ---- the pace of people who are no enemies (rounds 145 and 146) ----------------------------
+        // ---- the pace of people who are no enemies (rounds 145 to 147) -----------------------------
 
         /// <summary>A gap between two sounds is the time between their beats, give or take the frame each was played in.</summary>
         private static void AssertGap(double expected, double gap)
@@ -189,11 +190,8 @@ namespace BannerlordAccess.Tests.Audio
             Assert.InRange(gap, expected - FrameSeconds - 1e-3, expected + FrameSeconds + 1e-3);
         }
 
-        /// <summary>Someone's own calm pace, with the mod's own calm pace.</summary>
-        private static double OwnPace(string id) => PulsePace.Calm.SecondsFor(SweepKind.Neutral, id, 0.3);
-
-        /// <summary>How long after the look that first saw them someone's first sound is due: their share of their own pace.</summary>
-        private static double FirstBeat(string id) => IdentityShare.Of(id) * OwnPace(id);
+        /// <summary>How long after the look that first saw them someone's first sound is due: their share of the calm pace.</summary>
+        private static double FirstBeat(string id) => IdentityShare.Of(id) * PulsePace.CalmSeconds;
 
         /// <summary>When the sounds from one direction were played, in seconds after the test began.</summary>
         private List<double> TimesFrom(int degrees)
@@ -205,7 +203,7 @@ namespace BannerlordAccess.Tests.Audio
 
         /// <summary>
         /// Someone's sounds came when their beat says: the first after their share of
-        /// their own pace, counted from the look that first saw them, and then one every
+        /// the calm pace, counted from the look that first saw them, and then one every
         /// such pace, each in the first frame after it was due. One that fell on another
         /// sound of its kind came forty milliseconds after that one, and its beat stayed where it was.
         /// </summary>
@@ -215,7 +213,7 @@ namespace BannerlordAccess.Tests.Audio
             double held = PulseBeat.Apart.TotalSeconds + FrameSeconds;
             for (int sound = 0; sound < theirs.Count; sound++)
             {
-                double due = seenAt + FirstBeat(id) + sound * OwnPace(id);
+                double due = seenAt + FirstBeat(id) + sound * PulsePace.CalmSeconds;
                 Assert.InRange(theirs[sound], due - 1e-6, due + FrameSeconds + held + 1e-6);
             }
         }
@@ -231,7 +229,7 @@ namespace BannerlordAccess.Tests.Audio
         [Theory]
         [InlineData(NavTargetCategories.Neutral)]
         [InlineData(NavTargetCategories.Friendly)]
-        public void Someone_who_is_no_enemy_sounds_at_their_own_calm_pace_however_near_they_stand(string category)
+        public void Someone_who_is_no_enemy_sounds_at_the_calm_pace_however_near_they_stand(string category)
         {
             _pace = PulsePace.Calm;
             Put("one", 2, SweepKind.Of(category)); // as near as the distance code goes: an enemy there sounds six times a second
@@ -240,15 +238,13 @@ namespace BannerlordAccess.Tests.Audio
             Run(pulses, 4 * PulsePace.CalmSeconds);
 
             // The first look is in the first frame. The first sound comes after this
-            // person's share of their own pace, and not at once as until round 146; then
-            // one every such pace. Worked out apart from the mod's code: 2.137 seconds for
-            // this one, the first after 1.433.
-            Assert.InRange(OwnPace("one"), 2.13, 2.14);
-            Assert.InRange(FirstBeat("one"), 1.43, 1.44);
+            // person's share of the pace, and not at once as until round 146; then one
+            // every two seconds. Worked out apart from the mod's code: the first after 1.341.
+            Assert.InRange(FirstBeat("one"), 1.340, 1.342);
             Assert.Equal(4, Times.Count);
             for (int sound = 0; sound < Times.Count; sound++)
             {
-                double due = FrameSeconds + FirstBeat("one") + sound * OwnPace("one");
+                double due = FrameSeconds + FirstBeat("one") + sound * PulsePace.CalmSeconds;
                 Assert.InRange(Times[sound], due - 1e-6, due + FrameSeconds + 1e-6);
             }
         }
@@ -288,19 +284,10 @@ namespace BannerlordAccess.Tests.Audio
                 AssertOnTheirOwnBeat(id, theirs, seenAt: FrameSeconds, atLeast: 3);
             }
 
-            // Not nearest first and a quarter of a bar apart, as round 145 played them:
-            // in the order their own beats fall.
-            Assert.Equal(new[] { 0, 90, 180, -90 }, Heard.Take(4));
-
-            // The two whose first beats fall together, 4 milliseconds apart, are townspeople
-            // both: forty milliseconds lie between their sounds. One round later their own
-            // paces have taken them apart, by the 0.14 seconds that their paces differ.
-            List<double> left = TimesFrom(-90), behind = TimesFrom(180);
-            Assert.InRange(FirstBeat("left") - FirstBeat("behind"), 0.003, 0.005);
-            Assert.InRange(left[0] - behind[0], PulseBeat.Apart.TotalSeconds - 1e-6, PulseBeat.Apart.TotalSeconds + FrameSeconds + 1e-6);
-            Assert.InRange(OwnPace("left") - OwnPace("behind"), 0.14, 0.142);
-            AssertGap(FirstBeat("left") + OwnPace("left") - FirstBeat("behind") - OwnPace("behind"), left[1] - behind[1]);
-            Assert.True(left[2] - behind[2] > 0.25, $"two rounds on they are {left[2] - behind[2]} seconds apart");
+            // Not nearest first and a quarter of a bar apart, as round 145 played them: in
+            // the order their own beats fall, at 0.505, 1.073, 1.376 and 1.473 seconds. And
+            // since everybody keeps the same pace, in that order at every round.
+            Assert.Equal(new[] { 0, 90, -90, 180, 0, 90, -90, 180, 0, 90, -90, 180 }, Heard);
         }
 
         /// <summary>Two townspeople whose shares are nearly the same: 2 milliseconds of a round of two seconds apart.</summary>
@@ -312,10 +299,11 @@ namespace BannerlordAccess.Tests.Audio
         }
 
         [Fact]
-        public void With_one_pace_for_all_two_who_begin_together_sound_as_a_double_at_every_round()
+        public void Two_who_begin_together_sound_as_a_double_at_every_round()
         {
-            // The other way of round 146's listening file, and what a pace of one's own is against.
-            _pace = new PulsePace(PulsePace.CalmSeconds, ownPaceWithin: 0);
+            // The owner's choice by ear, round 147. A pace of each person's own took such
+            // two apart, and the round that comes back the same sounded more natural.
+            _pace = PulsePace.Calm;
             PutTwoWhoBeginTogether();
             Pulses pulses = Sounding();
 
@@ -329,25 +317,6 @@ namespace BannerlordAccess.Tests.Audio
                 // The second waits the forty milliseconds that lie between two sounds of one kind, round after round.
                 Assert.InRange(other[round] - one[round], PulseBeat.Apart.TotalSeconds - 1e-6, PulseBeat.Apart.TotalSeconds + FrameSeconds + 1e-6);
             }
-        }
-
-        [Fact]
-        public void With_a_pace_of_their_own_the_same_two_are_apart_a_round_later()
-        {
-            _pace = PulsePace.Calm;
-            PutTwoWhoBeginTogether();
-            Pulses pulses = Sounding();
-
-            Run(pulses, 2 * PulsePace.CalmSeconds + 0.5);
-
-            // They begin as a double too. Then each goes by their own pace: 1.88 seconds
-            // and 2.15, worked out apart from the mod's code.
-            List<double> one = TimesFrom(-90), other = TimesFrom(180);
-            Assert.InRange(other[0] - one[0], PulseBeat.Apart.TotalSeconds - 1e-6, PulseBeat.Apart.TotalSeconds + FrameSeconds + 1e-6);
-            Assert.InRange(OwnPace("agent:3"), 1.87, 1.89);
-            Assert.InRange(OwnPace("agent:84"), 2.14, 2.16);
-            AssertGap(FirstBeat("agent:84") + OwnPace("agent:84") - FirstBeat("agent:3") - OwnPace("agent:3"), other[1] - one[1]);
-            Assert.True(other[1] - one[1] > 0.25, $"a round later they are {other[1] - one[1]} seconds apart");
         }
 
         [Fact]
@@ -398,7 +367,7 @@ namespace BannerlordAccess.Tests.Audio
         {
             // The options screen's row for the calm pace. He is of the same sort of pace
             // as before, so nothing starts afresh: the beat that was laid comes when it
-            // was due, and from it on he keeps his own pace at the new length.
+            // was due, and from it on he keeps the new pace.
             _pace = PulsePace.Calm;
             Put("townsman", 2, SweepKind.Neutral);
             Pulses pulses = Sounding();
@@ -409,10 +378,10 @@ namespace BannerlordAccess.Tests.Audio
             Run(pulses, 5.0);
 
             Assert.InRange(Times.Count, 5, 6);
-            AssertGap(OwnPace("townsman"), Times[1] - Times[0]);
+            AssertGap(PulsePace.CalmSeconds, Times[1] - Times[0]);
             for (int sound = 2; sound < Times.Count; sound++)
             {
-                AssertGap(OwnPace("townsman") / PulsePace.CalmSeconds, Times[sound] - Times[sound - 1]);
+                AssertGap(1.0, Times[sound] - Times[sound - 1]);
             }
         }
 

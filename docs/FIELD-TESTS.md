@@ -6,9 +6,7 @@ The list is ordered by where you are in the game, so that one sitting in one pla
 
 ## Sound files that await your ear
 
-In `dist\sound-auditions\listen next`, with `questions.txt` beside it. One file, pulses once more, played by the mod's own code without the game. Which way is which stands in a text file beside it, for afterwards. That folder is in the working folder only, never in git.
-
-- **E20.** "1 two who begin together, two ways". To tell me: which way would you keep for people who are no enemies: way one, way two, or neither? [146]
+None at the moment. When there are some, they lie in `dist\sound-auditions\listen next`, with `questions.txt` beside them. That folder is in the working folder only, never in git.
 
 ## Anywhere, and at the main menu
 

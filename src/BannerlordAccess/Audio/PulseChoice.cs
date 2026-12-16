@@ -58,7 +58,7 @@ namespace BannerlordAccess.Audio
         /// <param name="isOn">Whether a kind is switched on.</param>
         /// <param name="soundsAlready">Whether a thing sounds already, by its identity.</param>
         /// <param name="coding">The codes every cue has: the reach, and the pace by distance.</param>
-        /// <param name="pace">Which kinds keep one pace wherever they are, and which pace each of their things has.</param>
+        /// <param name="pace">Which kinds keep one pace wherever they are, and which pace that is.</param>
         /// <returns>The things that pulse from now on, nearest first.</returns>
         public static List<PulseThing> Make(
             PulseScene scene, Func<SweepKind, bool> isOn, Func<string, bool> soundsAlready, CueCoding coding, PulsePace pace)
@@ -106,7 +106,7 @@ namespace BannerlordAccess.Audio
                 float meters = (float)candidate.Meters;
                 SweepKind kind = candidate.Thing.Kind;
                 pulsing.Add(new PulseThing(
-                    candidate.Thing.Id, kind, meters, pace.SecondsFor(kind, candidate.Thing.Id, Placement.PeriodAt(meters, coding)), pace.KeepsOnePace(kind)));
+                    candidate.Thing.Id, kind, meters, pace.SecondsFor(kind, Placement.PeriodAt(meters, coding)), pace.KeepsOnePace(kind)));
             }
 
             return pulsing;
