@@ -51,7 +51,7 @@ Built in round 131, at the owner's request: both families in every other languag
 Built in round 132, in all 12 languages at once, the same way as the two before it. Not heard in the game yet.
 
 - The home: two texts in `src/BannerlordAccess/Narration/TabWords.cs`. That a tab is one, "{TAB} tab", and that the mod does not read its rows yet, "Not narrated yet".
-- Who takes them from there: the options screen's tab line, the kingdom screen and the smithy. A tab's place, such as "2 of 5", is a row's place from `RowWords`, after the mod's own comma, so the game's name for the tab comes first in every language. The appearance screen takes its tabs' places from there too.
+- Who takes them from there: the options screen's tab line, the kingdom screen, the smithy and, since round 146, the mod's own options screen, whose tabs have English names. A tab's place, such as "2 of 5", is a row's place from `RowWords`, after the mod's own comma, so the game's name for the tab comes first in every language. The appearance screen takes its tabs' places from there too.
 - The word for a tab is the game's own in all 12 languages: the question the appearance screen asks before it resets a tab names one. Read from the game's files, v1.5.7.
 - "Not narrated yet" is a plain phrase in each language; several take NVDA's word for unavailable, or for reading aloud. Each language's commit says where its words came from.
 - What a native speaker should look at first: where the game's word for a tab is not NVDA's, in Italian, Portuguese and both Chinese; the name before the word "tab", as with a group, which is unusual in the Romance languages, Polish and Russian; and every "Not narrated yet".

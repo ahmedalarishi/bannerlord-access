@@ -46,7 +46,7 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 - A key that does nothing or the wrong thing: `Input/NavigationHotkeys.cs` for screens (write the failing gesture in `NavigationHotkeysTests` first); `Input/SceneHotkeys.cs` for scenes (the failing gesture first in `SceneHotkeysTests`) and `Input/CombatHotkeys.cs` for the fight's keys; `Input/MapTravelHotkeys.cs`, `Input/MapStatusHotkeys.cs` and `Input/MapLookupHotkeys.cs` for the map.
 - A key of the mod's that also does something in the game a moment later: the game reads some keys when they come up. The mod's Enter therefore acts at key-up, on what it went down on (`NarrationCoordinator.NoteEnterPressed` and `NoteEnterReleased`). Do the same for any new key whose action closes a screen.
 - A button that is pressed from any row, with Shift plus Enter: mark its row with `RowMarks.MainAction`. Where plain Enter presses it too: `ScreenDescriptor.EnterPressesMainRow`. The numbers F1 reads on a screen: `ScreenDescriptor.ScreenSummary`.
-- A key press that does nothing on a row, silently: give the source an `activationRefusalAt` that says why: "No action here." where the sighted screen has no button, the game's own reason where it disables one.
+- A key press that does nothing on a row, silently: give the source an `activationRefusalAt` that says why: "No action here." where the sighted screen has no button, the game's own reason where it disables one. A row marked as a heading says the first by itself.
 
 ### What a screen says
 
@@ -73,6 +73,7 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 - More names where the game gives none, "Unnamed item", "Unnamed option", "Character" and the kingdom screen's five tabs: `Services/FallbackNames.cs`. A state a screen shows by its look alone, a perk's, a share's lock and a locked troop's: `Services/StateWords.cs`. The same guard holds these, and the scene's "you" comes from `Services/ShortWords.cs`.
 - The words that say what a value of the game's is, "Selected:" before what the game holds as chosen and "you have" before the player's own count: `Services/LabelWords.cs`. The same guard holds it.
 - A heading the H key should stop at, or a row that should say "submenu": the row's marks (`Narration/RowMarks.cs`), set with `PanelRow.Heading`, `marks:` or `.Marked(...)`. `ListNavigator` says the word and does the stepping. H stays silent on a screen without headings, because it is also a typed letter.
+- A screen with tabs: how Tab and Shift plus Tab turn them is `TabNextMethod` with `TabPreviousMethod`, or `TabSwitch`; what a turn says is `TabAnnounce`, in the words of `Narration/TabWords.cs`. The cursor keeps its place, or goes to the tab row: with `TabRowFirst`, as on the mod's own options, or with `TabChangeProperty`, where the game's keys turn the tab too. `Narration/NarrationCoordinator.Tabs.cs` does it.
 - A list with a second level, where Right opens a row's details and Left comes back: `AdjustRebuildsList`, and `PanelRow.ToSource` with `focusIndexAfterRebuild`. A row's `Focus` selects it in the game as the cursor lands on it. The clan screen is the full example.
 - A second level that Space opens, such as a popup in the list's place: `ActivateRebuildsList` beside `AdjustRebuildsList`. Something of the game's held open while it shows, let go once the focus leaves the list: `leave` on `PanelRow.ToSource`. The settlement panel's party popup is the example.
 - A long row whose disabled reason gets lost at its end: `detailsAt` (`ListSource.DetailsAt`). The clan's card popup is the example.
@@ -109,8 +110,8 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 
 ### Options and settings
 
-- A behavior the player can switch: one entry in the table `Narration/ModOptions.cs`. The options screen shows it, `Services/SettingsStore.cs` hands it out and tells of a change, and `ModRoot.OnSettingChanged` is where a piece of the mod takes a new value while the game runs. The achievements switch is not in the table: it belongs to the setup program and lives in `Services/ModSettings.cs` alone.
-- The options screen on Ctrl plus F11 says or does something wrong: its rows and lines are `Narration/ModOptionsScreen.cs`, its keys `Input/ModOptionsHotkeys.cs`. The keyboard and the pause are the modal host seam: `Hooks/GameModalHost.cs` in the game, `FakeModalHost` in the tests.
+- A behavior the player can switch: one entry in the table `Narration/ModOptions.cs`, which names its tab and, on a tab that has headings, its heading. The options screen shows it, `Services/SettingsStore.cs` hands it out and tells of a change, and `ModRoot.OnSettingChanged` is where a piece of the mod takes a new value while the game runs. The achievements switch is not in the table: it belongs to the setup program and lives in `Services/ModSettings.cs` alone.
+- The options screen on Ctrl plus F11 says or does something wrong: its tabs, rows and lines are `Narration/ModOptionsScreen.cs`, its keys `Input/ModOptionsHotkeys.cs`. The keyboard and the pause are the modal host seam: `Hooks/GameModalHost.cs` in the game, `FakeModalHost` in the tests.
 
 ### Tools, releases, updates
 
