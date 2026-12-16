@@ -90,8 +90,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("farther than " + new CueCoding().FarMeters.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " meters", option.Explanation, StringComparison.Ordinal);
 
             // Round 146: whoever is no enemy keeps a calm pace by themselves, no longer one
-            // after the other.
+            // after the other. How long it is, is the row's that follows the kinds.
             Assert.Contains("each by themselves", option.Explanation, StringComparison.Ordinal);
+            Assert.Contains("The row " + ModOptions.PulsesCalmPace.Label, option.Explanation, StringComparison.Ordinal);
             Assert.DoesNotContain("one after the other", option.Explanation, StringComparison.Ordinal);
             Assert.DoesNotContain("second", option.Explanation, StringComparison.Ordinal);
 
@@ -128,7 +129,43 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void ThePulsesRowsStandTogether_AfterTheSweepsRows_TheSwitchFirst()
+        public void TheCalmPaceOfPulsesIsARowOfSeconds_AndStartsAsTheModsOwn()
+        {
+            // Round 146, the owner's word: a row for the calm pace, with two seconds, one
+            // and a half, and one. It starts at two.
+            ModOption option = ModOptions.PulsesCalmPace;
+
+            Assert.Equal("PulsesCalmSeconds", option.Key);
+            Assert.Equal("Calm pace in pulses", option.Label);
+            Assert.Equal(ModOptions.Sound, option.Section);
+            Assert.False(option.IsSwitch);
+            Assert.False(option.PreviewsSound);
+            Assert.Null(option.TakesEffect); // it holds at once
+            Assert.Contains(option, ModOptions.All);
+
+            // From short to long, so that Right always means more, as on the rows of the arrow turn.
+            Assert.Equal(new[] { "1", "1.5", "2" }, option.Choices.Select(choice => choice.Value));
+            Assert.Equal(new[] { "1 second", "1.5 seconds", "2 seconds" }, option.Choices.Select(choice => choice.Words));
+            Assert.Equal("2", option.DefaultValue);
+
+            // What the row stores is what pulses read: each choice gives the pace it names,
+            // and the one the row starts with is the mod's own.
+            double own = PulsePace.Calm.SecondsFor(SweepKind.Neutral, "agent:7", 0.3) / PulsePace.CalmSeconds;
+            Assert.Equal(
+                new[] { 1.0 * own, 1.5 * own, 2.0 * own },
+                option.Choices.Select(choice => PulsePace.FromSetting(choice.Value).SecondsFor(SweepKind.Neutral, "agent:7", 0.3)));
+            Assert.Equal(
+                PulsePace.Calm.SecondsFor(SweepKind.Neutral, "agent:7", 0.3),
+                PulsePace.FromSetting(option.DefaultValue).SecondsFor(SweepKind.Neutral, "agent:7", 0.3));
+
+            // It says whom it is for, and that an enemy's pace is not its to change.
+            Assert.Contains("on your side or on no side", option.Explanation, StringComparison.Ordinal);
+            Assert.Contains("enemy", option.Explanation, StringComparison.Ordinal);
+            Assert.Contains("# PulsesCalmSeconds:", new ModSettings().Serialize());
+        }
+
+        [Fact]
+        public void ThePulsesRowsStandTogether_AfterTheSweepsRows_TheSwitchFirst_TheCalmPaceLast()
         {
             List<ModOption> all = ModOptions.All.ToList();
             int first = all.IndexOf(ModOptions.Pulses);
@@ -137,7 +174,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 ModOptions.PulseKinds.Select(kind => kind.Key),
                 all.Skip(first + 1).Take(ModOptions.PulseKinds.Count));
-            Assert.Equal(ModOptions.SoundRendering, all[first + 1 + ModOptions.PulseKinds.Count]);
+            Assert.Equal(ModOptions.PulsesCalmPace, all[first + 1 + ModOptions.PulseKinds.Count]);
+            Assert.Equal(ModOptions.SoundRendering, all[first + 2 + ModOptions.PulseKinds.Count]);
         }
 
         [Fact]
@@ -234,6 +272,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[] { ModSettings.PulsesHostileKey, ModSettings.PulsesFriendlyKey, ModSettings.PulsesNeutralKey, ModSettings.PulsesThingsKey },
                 ModOptions.PulseKinds.Select(kind => kind.Key.Key));
+            Assert.Equal(ModSettings.PulsesCalmSecondsKey, ModOptions.PulsesCalmPace.Key);
             Assert.Equal(ModSettings.StartInFirstPersonKey, ModOptions.StartInFirstPerson.Key);
             Assert.Equal(ModSettings.SpeakFleetRefusalInScenesKey, ModOptions.FleetRefusalInScenes.Key);
             Assert.Equal(ModSettings.BoardGameRepeatsMovesKey, ModOptions.BoardGameRepeatsMoves.Key);

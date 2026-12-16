@@ -11,7 +11,8 @@ namespace BannerlordAccess.Narration
     /// the player says otherwise: nothing the mod does by itself changes with an update.
     /// A few start switched on, on the owner's word: the path beacon during a sweep
     /// (round 122), and the three kinds of people in pulses (round 143), which do
-    /// nothing while pulses themselves are off.
+    /// nothing while pulses themselves are off. A row that is no switch starts as the
+    /// mod behaves without it.
     ///
     /// Not here on purpose: the Steam achievements switch. It is a decision with a
     /// warning attached, and the setup program asks about it before it is made.
@@ -81,12 +82,15 @@ namespace BannerlordAccess.Narration
             "On, the path beacon goes on sounding while a sweep plays. Off, it rests meanwhile, so that every sound you hear is the sweep's.",
             startsOn: true);
 
+        /// <summary>The label of the row for the calm pace, which the row of pulses names.</summary>
+        private const string PulsesCalmPaceLabel = "Calm pace in pulses";
+
         /// <summary>Pulses (round 144). They have no key: this row is their one switch (the owner's word, round 143).</summary>
         public static readonly ModOption Pulses = Switch(
             ModSettings.PulsesKey, Sound, "Pulses",
             "Everyone near you makes their sound again and again, each from where they stand. The nearer someone is, the higher and the louder. "
             + "An enemy also repeats faster the nearer they are. People on your side and people on no side keep a calm pace however near they are, "
-            + "each by themselves. "
+            + "each by themselves. The row " + PulsesCalmPaceLabel + " sets how long it is. "
             + "An enemy, someone on your side and someone on no side each have the sound they have in a sweep. "
             + "The nearest " + PulseChoice.MostThings.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + " sound, and nobody farther than " + new CueCoding().FarMeters.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
@@ -112,6 +116,18 @@ namespace BannerlordAccess.Narration
                 SweepKind.Thing, ModSettings.PulsesThingsKey, "Things in pulses",
                 "Whether what is no person sounds while pulses are on: a door, a seat, an item, a horse. A town has many of them."),
         };
+
+        /// <summary>
+        /// The calm pace of pulses (round 146, the owner's word): how long someone who
+        /// is no enemy waits from one sound to the next. Two seconds as the mod starts,
+        /// and the two shorter ones the owner named to try in the game. It holds at once.
+        /// </summary>
+        public static readonly ModOption PulsesCalmPace = Choice(
+            ModSettings.PulsesCalmSecondsKey, Sound, PulsesCalmPaceLabel,
+            "How long someone on your side or on no side waits from one sound to the next while pulses are on. "
+            + "Each keeps a pace a little their own around it, so two who sound together part again. "
+            + "An enemy's pace is not changed by this: it follows how near they are.",
+            Seconds(1, 1.5, PulsePace.CalmSeconds), Plain(PulsePace.CalmSeconds));
 
         public static readonly ModOption SoundRendering = Choice(
             ModSettings.SoundRenderingKey, Sound, "Sound rendering",
@@ -166,6 +182,7 @@ namespace BannerlordAccess.Narration
             .Concat(PulseKinds.Select(kind => kind.Key))
             .Concat(new[]
             {
+                PulsesCalmPace,
                 SoundRendering,
                 StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
                 BoardGameRepeatsMoves,
@@ -196,6 +213,17 @@ namespace BannerlordAccess.Narration
                     value.ToString(System.Globalization.CultureInfo.InvariantCulture) + unit))
                 .ToArray();
         }
+
+        /// <summary>Choices that are lengths of time in seconds, said with their unit.</summary>
+        private static IReadOnlyList<ModOptionChoice> Seconds(params double[] values)
+        {
+            return values
+                .Select(value => new ModOptionChoice(Plain(value), Plain(value) + (value == 1.0 ? " second" : " seconds")))
+                .ToArray();
+        }
+
+        /// <summary>A number as the settings file holds it and as it is said: no more digits than it has.</summary>
+        private static string Plain(double value) => value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
 
         private static KeyValuePair<ModOption, SweepKind> SweepChoice(SweepKind kind, string key, string label, string explanation)
         {

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 
 namespace BannerlordAccess.Audio
 {
@@ -27,15 +28,16 @@ namespace BannerlordAccess.Audio
     /// (<see cref="IdentityShare"/>). A person has the same pace every time, and two
     /// beats that fall together part again.
     ///
-    /// Pure, and never changed once made. <see cref="Pulses"/> has one and can be given
-    /// another; the listening files play the same people at several.
+    /// Pure, and never changed once made. <see cref="Pulses"/> has one and is given
+    /// another when the player chooses another calm pace; the listening files play the
+    /// same people at several.
     /// </summary>
     internal sealed class PulsePace
     {
         /// <summary>
         /// From one sound to the next, for someone who is no enemy, before it is made
         /// their own. The owner's word of round 146, from the listening file that played
-        /// one townsman at this pace.
+        /// one townsman at this pace. A row of the options screen offers shorter ones.
         /// </summary>
         public const double CalmSeconds = 2.0;
 
@@ -82,6 +84,18 @@ namespace BannerlordAccess.Audio
 
             _calmSeconds = calmSeconds;
             _ownPaceWithin = ownPaceWithin;
+        }
+
+        /// <summary>
+        /// The pace for a calm pace as the settings hold it: seconds, as text. A text
+        /// that is no length of time leaves the mod's own.
+        /// </summary>
+        public static PulsePace FromSetting(string? calmSeconds)
+        {
+            return double.TryParse(calmSeconds, NumberStyles.Float, CultureInfo.InvariantCulture, out double seconds)
+                && seconds > 0 && seconds < double.PositiveInfinity
+                ? new PulsePace(seconds)
+                : Calm;
         }
 
         /// <summary>Whether a kind's pace is the same wherever its things are: the people who are no enemies.</summary>

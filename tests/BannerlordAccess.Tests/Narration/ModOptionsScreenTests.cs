@@ -406,8 +406,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal($"Friendly in pulses: on, 13 of {total}", read[12]);
             Assert.Equal($"Neutral in pulses: on, 14 of {total}", read[13]);
             Assert.Equal($"Things in pulses: off, 15 of {total}", read[14]);
-            Assert.Equal($"Sound rendering: headphones, the sound library's ear data, 16 of {total}", read[15]);
-            Assert.Equal($"Scenes, heading, 17 of {total}", read[16]);
+            Assert.Equal($"Calm pace in pulses: 2 seconds, 16 of {total}", read[15]);
+            Assert.Equal($"Sound rendering: headphones, the sound library's ear data, 17 of {total}", read[16]);
+            Assert.Equal($"Scenes, heading, 18 of {total}", read[17]);
             Assert.Equal($"Close, {total} of {total}", read.Last());
             Assert.Equal(ModOptions.Sections.Count, read.Count(line => line.Contains(", heading,")));
         }

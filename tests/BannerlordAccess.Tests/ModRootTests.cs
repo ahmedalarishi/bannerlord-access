@@ -220,6 +220,55 @@ namespace BannerlordAccess.Tests
         private static double PaceOfSomeone(PulsePace pace) => pace.SecondsFor(SweepKind.Neutral, "agent:7", 0.3);
 
         [Fact]
+        public void The_calm_pace_of_pulses_is_set_from_the_file_and_follows_a_change_at_once()
+        {
+            // Round 146: the options screen's row for it. Each person stays as much quicker
+            // or slower than the calm pace as they are.
+            _file.Set(ModSettings.PulsesCalmSecondsKey, "1.5");
+            double own = PaceOfSomeone(PulsePace.Calm) / PulsePace.CalmSeconds;
+
+            Assert.Equal(1.5 * own, PaceOfSomeone(Root.Pulses.Pace), 12);
+
+            Root.Settings.Set(ModOptions.PulsesCalmPace, "1");
+
+            Assert.Equal(1.0 * own, PaceOfSomeone(Root.Pulses.Pace), 12);
+            Assert.True(Root.Pulses.Pace.KeepsOnePace(SweepKind.Friendly));
+            Assert.Equal(0.3, Root.Pulses.Pace.SecondsFor(SweepKind.Hostile, "agent:7", 0.3)); // an enemy's pace is not the row's
+
+            Root.Settings.Set(ModOptions.PulsesCalmPace, "2");
+
+            Assert.Equal(PaceOfSomeone(PulsePace.Calm), PaceOfSomeone(Root.Pulses.Pace));
+        }
+
+        [Theory]
+        [InlineData("1.5", "Pulses keep a calm pace of 1.5 seconds (PulsesCalmSeconds in settings.txt).")]
+        [InlineData("1", "Pulses keep a calm pace of 1 second (PulsesCalmSeconds in settings.txt).")]
+        public void A_calm_pace_of_the_file_that_is_not_the_mods_own_is_said_in_the_log_at_the_start(string stored, string line)
+        {
+            // A session's log has to say at which pace it was heard: the owner judges the pace by ear.
+            _file.Set(ModSettings.PulsesCalmSecondsKey, stored);
+
+            _ = Root;
+
+            Assert.Contains(line, Logged(LogLevel.Info));
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("2")]
+        public void The_mods_own_calm_pace_needs_no_line_at_the_start(string? stored)
+        {
+            if (stored != null)
+            {
+                _file.Set(ModSettings.PulsesCalmSecondsKey, stored);
+            }
+
+            _ = Root;
+
+            Assert.DoesNotContain(Logged(LogLevel.Info), logged => logged.Contains("calm pace"));
+        }
+
+        [Fact]
         public void Pulses_that_are_on_in_the_file_start_on_and_the_log_says_so_and_nothing_is_opened_for_them()
         {
             _file.Set(ModSettings.PulsesKey, "true");

@@ -1,5 +1,7 @@
 using System;
+using System.Globalization;
 using System.Linq;
+using System.Threading;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
 using Xunit;
@@ -179,6 +181,58 @@ namespace BannerlordAccess.Tests.Audio
                 Assert.False(PulsePace.ByDistance.KeepsOnePace(kind));
                 Assert.Equal(0.3, PulsePace.ByDistance.SecondsFor(kind, "agent:7", 0.3));
             }
+        }
+
+        [Theory]
+        [InlineData("2", 2.0)]
+        [InlineData("1.5", 1.5)]
+        [InlineData("1", 1.0)]
+        [InlineData(" 1.5 ", 1.5)]
+        public void The_calm_pace_of_the_settings_is_read_as_seconds(string setting, double seconds)
+        {
+            PulsePace pace = PulsePace.FromSetting(setting);
+
+            // Each person as much quicker or slower than it as with the mod's own.
+            Assert.True(pace.KeepsOnePace(SweepKind.Neutral));
+            Assert.Equal(Own("agent:7") / PulsePace.CalmSeconds * seconds, pace.SecondsFor(SweepKind.Neutral, "agent:7", 0.3), 12);
+            Assert.Equal(0.3, pace.SecondsFor(SweepKind.Hostile, "agent:7", 0.3));
+        }
+
+        [Theory]
+        [InlineData("de-DE")] // writes a comma in numbers
+        [InlineData("fa-IR")]
+        public void The_calm_pace_of_the_settings_is_read_the_same_in_every_language_of_the_computer(string culture)
+        {
+            double expected = Own("agent:7") / PulsePace.CalmSeconds * 1.5;
+            CultureInfo before = Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                Thread.CurrentThread.CurrentCulture = new CultureInfo(culture);
+
+                // Read by the computer's own rules, "1.5" would be no number there, or
+                // fifteen, and the row would leave two seconds without a word.
+                Assert.Equal(expected, PulsePace.FromSetting("1.5").SecondsFor(SweepKind.Neutral, "agent:7", 0.3), 12);
+                Assert.Same(PulsePace.Calm, PulsePace.FromSetting("1,5"));
+            }
+            finally
+            {
+                Thread.CurrentThread.CurrentCulture = before;
+            }
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("soon")]
+        [InlineData("0")]
+        [InlineData("-1")]
+        [InlineData("NaN")]
+        [InlineData("Infinity")]
+        [InlineData("1,5")]
+        public void A_setting_that_is_no_length_of_time_leaves_the_mods_own_calm_pace(string? setting)
+        {
+            // The settings store hands on one of the row's choices only. This is for whatever else may ask.
+            Assert.Same(PulsePace.Calm, PulsePace.FromSetting(setting));
         }
 
         [Theory]

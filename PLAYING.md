@@ -100,6 +100,9 @@ The options, section by section:
   - Hostile in pulses, Friendly in pulses, Neutral in pulses, Things in pulses: which
     kinds sound while pulses are on. The three kinds of people are on at first, and
     things are off.
+  - Calm pace in pulses: how long someone on your side or on no side waits from one
+    sound to the next: 1 second, 1.5 seconds or 2 seconds. It starts at 2 seconds.
+    Left and Right step through the three, and a change holds at once.
   - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
     sound library's ear data" is the most lifelike, and what the mod started with.
     "Headphones, the mod's own head model" is simpler: left and right differ more when
@@ -1587,6 +1590,9 @@ you switch them on. Wear headphones.
   the calm pace, so between 1.8 and 2.2 seconds at two. A person keeps theirs while the
   scene lasts. So two who sound together drift apart again, and what you hear is no
   round that comes back the same.
+- **How long the calm pace is, you choose** on the options screen, with the row "Calm
+  pace in pulses": 1 second, 1.5 seconds or 2 seconds. It starts at 2 seconds, and a
+  change holds at once. An enemy's pace is not changed by it.
 - **Someone who becomes an enemy is heard as one at once.** When you join a round in an
   arena, each fighter near you growls right away, and from then on by the distance.
 - **Where a sound comes from is where that person is** at the moment it plays, also

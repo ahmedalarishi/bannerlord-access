@@ -274,6 +274,7 @@ namespace BannerlordAccess
                 Pulses.SetOn(kind.Value, store.IsOn(kind.Key));
             }
 
+            Pulses.Pace = Audio.PulsePace.FromSetting(store.Get(ModOptions.PulsesCalmPace));
             foreach (KeyValuePair<ModOption, Audio.SweepKind> sound in ModOptions.SweepSounds)
             {
                 UseSoundOfKind(sound.Value, store.Get(sound.Key));
@@ -288,6 +289,14 @@ namespace BannerlordAccess
             if (store.IsOn(ModOptions.Pulses))
             {
                 _log.Info("Pulses are on (Pulses in settings.txt).");
+            }
+
+            // The pace is judged by ear, so a session's log says at which one it was heard
+            // (round 146). A change on the options screen has that screen's own line.
+            string calmPace = store.Get(ModOptions.PulsesCalmPace);
+            if (calmPace != ModOptions.PulsesCalmPace.DefaultValue)
+            {
+                _log.Info($"Pulses keep a calm pace of {ModOptions.PulsesCalmPace.WordsFor(calmPace)} ({ModSettings.PulsesCalmSecondsKey} in settings.txt).");
             }
 
             store.Changed += OnSettingChanged;
@@ -610,6 +619,10 @@ namespace BannerlordAccess
             else if (option == ModOptions.Pulses)
             {
                 Pulses.SetOn(store.IsOn(ModOptions.Pulses));
+            }
+            else if (option == ModOptions.PulsesCalmPace)
+            {
+                Pulses.Pace = Audio.PulsePace.FromSetting(store.Get(ModOptions.PulsesCalmPace));
             }
             else if (option == ModOptions.FleetRefusalInScenes)
             {

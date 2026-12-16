@@ -155,7 +155,7 @@ namespace BannerlordAccess.Audio
         /// The pace of each kind (round 145): people who are no enemies keep a calm
         /// pace, each a little their own, and the rest goes by the distance. Asked at
         /// every look and at every sound, so another pace holds from the next beat of
-        /// each thing.
+        /// each thing. The options screen's row for the calm pace sets it (round 146).
         /// </summary>
         public PulsePace Pace { get; set; } = PulsePace.Calm;
 
