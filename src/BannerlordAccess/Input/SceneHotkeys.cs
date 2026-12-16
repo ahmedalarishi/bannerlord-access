@@ -261,7 +261,8 @@ namespace BannerlordAccess.Input
         /// <summary>
         /// Keyboard look: an arrow press turns one fixed step; holding it keeps turning at
         /// a steady rate (Shift = fine steps and rate); Ctrl+arrow levels the view. Pitch
-        /// is said on vertical presses and once more when a vertical hold ends.
+        /// is said on vertical presses and once more when a vertical hold ends, also where
+        /// Ctrl went down before the arrow came up (round 146).
         /// </summary>
         private void LookKeys(float dt, bool shiftHeld, bool controlHeld)
         {
@@ -270,11 +271,21 @@ namespace BannerlordAccess.Input
             var up = _upArrow.Update(_input.IsKeyDown(Key.Up), dt);
             var down = _downArrow.Update(_input.IsKeyDown(Key.Down), dt);
 
+            bool verticalHoldEnded = _verticalHoldActive && (up.Released || down.Released);
+            if (verticalHoldEnded)
+            {
+                _verticalHoldActive = false;
+            }
+
             if (controlHeld)
             {
                 if (left.PressedEdge || right.PressedEdge || up.PressedEdge || down.PressedEdge)
                 {
                     _actions.LevelView();
+                }
+                else if (verticalHoldEnded)
+                {
+                    _actions.Look(0f, 0f, sayPitch: true);
                 }
 
                 return;
@@ -323,13 +334,7 @@ namespace BannerlordAccess.Input
                 _verticalHoldActive = true;
             }
 
-            bool announcePitch = up.PressedEdge || down.PressedEdge;
-            if ((up.Released || down.Released) && _verticalHoldActive)
-            {
-                _verticalHoldActive = false;
-                announcePitch = true; // final pitch after a continuous hold
-            }
-
+            bool announcePitch = up.PressedEdge || down.PressedEdge || verticalHoldEnded;
             if (bearingDelta != 0f || tiltDelta != 0f || announcePitch)
             {
                 _actions.Look(bearingDelta, tiltDelta, announcePitch);

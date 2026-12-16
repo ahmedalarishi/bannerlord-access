@@ -274,6 +274,34 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal("Look(0.0000, 0.0175, True), Look(0.0000, 0.0044, False), Look(0.0000, 0.0000, True)", Done);
         }
 
+        /// <summary>Alone, and with another arrow that stays down.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void UpHeldAndLetGoWithCtrlDown_TheTiltIsSaidOnceMore_AndTheNextTapOnce(bool rightStaysDown)
+        {
+            _input.Hold(Key.Up);
+            TickHeldForTenths(5);
+            Key[] staysDown = rightStaysDown ? new[] { Key.LeftControl, Key.Right } : new[] { Key.LeftControl };
+            _input.Hold(staysDown);
+            TickHeldForTenths(2);
+            _actions.Done.Clear();
+
+            _input.ReleaseAll();
+            _input.Hold(staysDown);
+            TickHeldForTenths(2);
+
+            Assert.Equal("Look(0.0000, 0.0000, True)", Done);
+
+            _input.ReleaseAll();
+            TickHeld(0.1f);
+            _actions.Done.Clear();
+            Tick(Key.Up);
+            Tick();
+
+            Assert.Equal("Look(0.0000, 0.0873, True)", Done);
+        }
+
         [Fact]
         public void UpTapped_IsSaidOnce_NotAgainWhenLetGo()
         {
