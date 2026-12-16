@@ -1,0 +1,151 @@
+using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
+using static BannerlordAccess.Services.KeyChord;
+
+namespace BannerlordAccess.Services
+{
+    /// <summary>
+    /// What a player can do with a key in a scene: a town, a tavern, an arena, a battle. First
+    /// the bracket list and the way to what it chose, then the things within reach, the
+    /// view, the fight, and last the game's own keys where the mod says what came of them.
+    /// </summary>
+    internal static class SceneActions
+    {
+        private static readonly KeyActionList Here = new KeyActionList(KeyPlace.Scene);
+
+        internal static readonly KeyAction NextTarget = Here.Mod(
+            "NextTarget", "Next target", "Chooses the next thing to walk to in the category, the nearest first.", Key.CloseBraces);
+
+        internal static readonly KeyAction PreviousTarget = Here.Mod(
+            "PreviousTarget", "Previous target", "Chooses the thing to walk to before.", Key.OpenBraces);
+
+        internal static readonly KeyAction NextCategory = Here.Mod(
+            "NextCategory", "Next category", "Goes to the next category of things to walk to.", Shift(Key.CloseBraces));
+
+        internal static readonly KeyAction PreviousCategory = Here.Mod(
+            "PreviousCategory", "Previous category", "Goes to the category before.", Shift(Key.OpenBraces));
+
+        internal static readonly KeyAction TurnToPath = Here.Mod(
+            "TurnToPath", "Turn to the path", "Turns you onto the path to the chosen target. On horseback it also turns the horse.", Key.M);
+
+        /// <summary>Round 108. M is no key of the game's in a mission, with Ctrl or without.</summary>
+        internal static readonly KeyAction ToggleBeacon = Here.Mod(
+            "ToggleBeacon", "Path beacon", "Switches the path beacon on and off.", Ctrl(Key.M));
+
+        internal static readonly KeyAction TurnToTarget = Here.Mod(
+            "TurnToTarget", "Face the target", "Turns you straight to the chosen target, up or down as well.", Key.Comma);
+
+        internal static readonly KeyAction RepeatTarget = Here.Mod(
+            "RepeatTarget", "Repeat the directions", "Reads the directions to the chosen target again, from where you stand now.", Key.Period);
+
+        /// <summary>
+        /// Round 109. The user asked for Backspace, which is the game's own "view orders" key in
+        /// every mission with battle orders (MissionOrderHotkeyCategory, game key 68, read by
+        /// GauntletOrderUIHandler): it would have opened the order menu at every press in a
+        /// battle. Equals is the key beside it, and the game binds it nowhere (v1.5.7: every
+        /// hotkey category and every raw key read in the decompiled assemblies).
+        /// </summary>
+        internal static readonly KeyAction Track = Here.Mod(
+            "Track", "Track the target", "Tracks the chosen target for the path beacon, or stops tracking it.", Key.EqualsSign);
+
+        internal static readonly KeyAction ChooseTracked = Here.Mod(
+            "ChooseTracked", "Choose the tracked target", "Puts the brackets back on the target you track, and reads its line.", Shift(Key.EqualsSign));
+
+        /// <summary>
+        /// Round 111. The game binds Slash nowhere (v1.5.7, read as for Equals). On a screen it is
+        /// the mod's key between panels, and there the scene's keys are not read.
+        /// </summary>
+        internal static readonly KeyAction Sweep = Here.Mod(
+            "Sweep", "Sweep", "Plays a sound for each person and thing around you, and then says what they were.", Key.Slash);
+
+        /// <summary>Enemies only: the owner's word in round 121, for now.</summary>
+        internal static readonly KeyAction SweepEnemies = Here.Mod(
+            "SweepEnemies", "Sweep of enemies", "The same for enemies only.", Shift(Key.Slash));
+
+        internal static readonly KeyAction NextInteractable = Here.Mod(
+            "NextInteractable", "Next thing in reach", "Chooses the next thing nearby that the game's action key can act on.", Key.Apostrophe);
+
+        internal static readonly KeyAction PreviousInteractable = Here.Mod(
+            "PreviousInteractable", "Previous thing in reach", "Chooses the thing nearby before.", Key.SemiColon);
+
+        internal static readonly KeyAction PickUp = Here.Mod(
+            "PickUp", "Pick up", "Picks up the nearest item within reach.", Key.P);
+
+        internal static readonly KeyAction NextWeapon = Here.Mod(
+            "NextWeapon", "Next weapon", "Takes the next weapon you carry into your hand.", Key.B);
+
+        internal static readonly KeyAction ReadEquipment = Here.Mod(
+            "ReadEquipment", "What you hold", "Reads what you hold and what you carry.", Key.Q);
+
+        // The view. An arrow turns or tilts by a step as it goes down, and goes on while it is
+        // held. Shift and Ctrl count with each of the four.
+        internal static readonly KeyAction TurnLeft = Here.Mod(
+            "TurnLeft", "Turn left", "Turns your view to the left, a step at a press, and on while the key is held.", KeyReads.Held, Key.Left);
+
+        internal static readonly KeyAction TurnRight = Here.Mod(
+            "TurnRight", "Turn right", "Turns your view to the right, a step at a press, and on while the key is held.", KeyReads.Held, Key.Right);
+
+        internal static readonly KeyAction TiltUp = Here.Mod(
+            "TiltUp", "Tilt up", "Tilts your view up, a step at a press, and on while the key is held.", KeyReads.Held, Key.Up);
+
+        internal static readonly KeyAction TiltDown = Here.Mod(
+            "TiltDown", "Tilt down", "Tilts your view down, a step at a press, and on while the key is held.", KeyReads.Held, Key.Down);
+
+        internal static readonly KeyAction FinerView = Here.Mod(
+            "FinerView", "Finer steps of the view", "Turns and tilts in finer steps, for aiming.", KeyReads.Held,
+            Shift(Key.Left), Shift(Key.Right), Shift(Key.Up), Shift(Key.Down));
+
+        internal static readonly KeyAction LevelView = Here.Mod(
+            "LevelView", "Level the view", "Tilts your view back to level.", KeyReads.Held,
+            Ctrl(Key.Left), Ctrl(Key.Right), Ctrl(Key.Up), Ctrl(Key.Down));
+
+        // The fight, the user's layout: two clusters that do the same. The numpad's mirrors the
+        // directions: the left key left of the overhead key, the right key right of it, the
+        // thrust below the middle, the block under the thumb. Numpad1 to 4 stay the game's own
+        // weapon keys and NumpadPlus and NumpadMinus its zoom (CombatHotKeyCategory, read from
+        // the game's code), which is why the attacks sit on 7, 8 and 9: Numpad4 as "swing left"
+        // would switch the weapon as well. With NumLock off, the screen reader takes these keys.
+        private const string WhileHeld = " Held, the key winds it up, and letting go strikes. A ranged weapon is drawn and shot the same way.";
+
+        internal static readonly KeyAction SwingLeft = Here.Mod(
+            "SwingLeft", "Swing left", "Swings left." + WhileHeld, KeyReads.Held, Key.J, Key.Numpad7);
+
+        internal static readonly KeyAction SwingRight = Here.Mod(
+            "SwingRight", "Swing right", "Swings right." + WhileHeld, KeyReads.Held, Key.L, Key.Numpad9);
+
+        internal static readonly KeyAction Overhead = Here.Mod(
+            "Overhead", "Overhead strike", "Strikes from above." + WhileHeld, KeyReads.Held, Key.I, Key.Numpad8);
+
+        internal static readonly KeyAction Thrust = Here.Mod(
+            "Thrust", "Thrust", "Thrusts." + WhileHeld, KeyReads.Held, Key.K, Key.Numpad5);
+
+        internal static readonly KeyAction Block = Here.Mod(
+            "Block", "Block", "Blocks for as long as the key is held.", KeyReads.Held, Key.H, Key.Numpad0);
+
+        // The game's own keys. The game acts on each; the mod answers where the game says
+        // nothing, and hands F what the player chose.
+        internal static readonly KeyAction Interact = Here.Game(
+            "Interact", "The game's action key", "Talks, sits, opens or mounts: the game's own key, on your latest choice.", KeyReads.WentDown, Key.F);
+
+        internal static readonly KeyAction WeaponMode = Here.Game(
+            "WeaponMode", "The weapon's other mode", "The game's keys for the weapon's other mode. The mod says which one it is.", KeyReads.WentDown, Key.X, Key.U);
+
+        internal static readonly KeyAction Drop = Here.Game(
+            "Drop", "Drop the weapon", "The game's key to drop what you hold. The mod says what happened.", KeyReads.WentDown, Key.G);
+
+        internal static readonly KeyAction Stance = Here.Game(
+            "Stance", "Crouch or walk", "The game's keys to crouch and to walk. The mod says what happened.", KeyReads.WentDown, Key.Z, Key.CapsLock);
+
+        internal static readonly KeyAction View = Here.Game(
+            "View", "First or third person", "The game's key for the view. The mod says which one you are in.", KeyReads.WentDown, Key.R);
+
+        internal static readonly KeyAction Orders = Here.Game(
+            "Orders", "Battle orders", "The game's keys for the orders of a battle. Where there are none, the mod says so.", KeyReads.WentDown,
+            Key.F1, Key.F2, Key.F3, Key.F4, Key.F5, Key.F6, Key.F7, Key.F8, Key.F9);
+
+        internal static readonly KeyAction Walk = Here.Game(
+            "Walk", "Walk", "The game's keys to walk. While you sit, the mod says how to stand up.", KeyReads.Held, Key.W, Key.A, Key.S, Key.D);
+
+        internal static IReadOnlyList<KeyAction> All => Here.All;
+    }
+}

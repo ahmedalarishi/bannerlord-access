@@ -1,0 +1,73 @@
+using System;
+using BannerlordAccess.Abstractions;
+
+namespace BannerlordAccess.Services
+{
+    /// <summary>
+    /// A key with the modifiers that have to be held for it (round 146). It is met by its
+    /// modifiers, whatever else is held: M acts with Shift down as it does alone, unless
+    /// another action has Shift plus M. An exact chord wants nothing else held; F11 is one,
+    /// the sound check's, so that Shift plus F11 stays nobody's.
+    /// </summary>
+    internal readonly struct KeyChord
+    {
+        internal KeyChord(Key key, KeyModifiers modifiers = KeyModifiers.None, bool isExact = false)
+        {
+            Key = key;
+            Modifiers = modifiers;
+            IsExact = isExact;
+        }
+
+        internal Key Key { get; }
+
+        internal KeyModifiers Modifiers { get; }
+
+        internal bool IsExact { get; }
+
+        /// <summary>The chord as it is said, in the manual's words: "Ctrl plus Shift plus F11".</summary>
+        internal string Spoken => Joined(" plus ", KeyNames.Of(Key));
+
+        // The catalog's short ways to write one: a key by itself is a chord, and the others
+        // read as "Shift(Key.M)".
+        public static implicit operator KeyChord(Key key) => new KeyChord(key);
+
+        internal static KeyChord Shift(Key key) => new KeyChord(key, KeyModifiers.Shift);
+
+        internal static KeyChord Ctrl(Key key) => new KeyChord(key, KeyModifiers.Ctrl);
+
+        internal static KeyChord CtrlShift(Key key) => new KeyChord(key, KeyModifiers.Ctrl | KeyModifiers.Shift);
+
+        /// <summary>The key with nothing else held.</summary>
+        internal static KeyChord Only(Key key) => new KeyChord(key, KeyModifiers.None, isExact: true);
+
+        internal bool IsMetBy(KeyModifiers held) => (held & Modifiers) == Modifiers && (!IsExact || held == Modifiers);
+
+        /// <summary>
+        /// Whether this chord acts where both are met: the one with the most modifiers, and of
+        /// as many the one with Ctrl. The values of <see cref="KeyModifiers"/> say both.
+        /// </summary>
+        internal bool GoesBefore(KeyChord other) => Modifiers > other.Modifiers;
+
+        /// <summary>The chord as it is written down: "Ctrl+Shift+F11", with the key's own name in <see cref="Abstractions.Key"/>.</summary>
+        public override string ToString() => Joined("+", Key.ToString());
+
+        private string Joined(string between, string key)
+        {
+            string ctrl = (Modifiers & KeyModifiers.Ctrl) != 0 ? nameof(KeyModifiers.Ctrl) + between : string.Empty;
+            string shift = (Modifiers & KeyModifiers.Shift) != 0 ? nameof(KeyModifiers.Shift) + between : string.Empty;
+            return ctrl + shift + key;
+        }
+    }
+
+    /// <summary>
+    /// The keys that are held with another. Their values are their rank: both go before Ctrl,
+    /// and Ctrl before Shift. A third one would break that; then the count has to come first.
+    /// </summary>
+    [Flags]
+    internal enum KeyModifiers
+    {
+        None = 0,
+        Shift = 1,
+        Ctrl = 2,
+    }
+}

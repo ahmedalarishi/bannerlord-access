@@ -1,0 +1,46 @@
+using System.Linq;
+using BannerlordAccess.Services;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Services
+{
+    /// <summary>
+    /// The places an action works in (round 146): which lies within which, and which two of
+    /// them can have a key at once. That their names are the manual's is held with its key
+    /// reference.
+    /// </summary>
+    public class KeyPlaceTests
+    {
+        [Fact]
+        public void The_smithy_and_the_quiz_lie_within_the_screens_and_every_place_within_Anywhere()
+        {
+            Assert.Equal(
+                new[]
+                {
+                    "Anywhere: Anywhere",
+                    "Screen: Anywhere, Screen",
+                    "Smithy: Anywhere, Screen, Smithy",
+                    "Map: Anywhere, Map",
+                    "Scene: Anywhere, Scene",
+                    "Quiz: Anywhere, Screen, Quiz",
+                },
+                KeyPlace.All.Select(place => place.Id + ": " + string.Join(", ", KeyPlace.All.Where(place.LiesWithin).Select(outer => outer.Id))));
+        }
+
+        [Fact]
+        public void Two_places_overlap_where_one_lies_within_the_other_whichever_is_asked()
+        {
+            Assert.Equal(
+                new[]
+                {
+                    "Anywhere: Anywhere, Screen, Smithy, Map, Scene, Quiz",
+                    "Screen: Anywhere, Screen, Smithy, Quiz",
+                    "Smithy: Anywhere, Screen, Smithy",
+                    "Map: Anywhere, Map",
+                    "Scene: Anywhere, Scene",
+                    "Quiz: Anywhere, Screen, Quiz",
+                },
+                KeyPlace.All.Select(place => place.Id + ": " + string.Join(", ", KeyPlace.All.Where(place.Overlaps).Select(other => other.Id))));
+        }
+    }
+}

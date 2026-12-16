@@ -1728,9 +1728,9 @@ A short reference. Each key is described in full in the section that deals with 
 
 - Down and Up: the next and the previous row. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
-- Enter: activates the row, or is the game's own confirm where a section says so.
+- Enter: activates the row. Where a section says so, it is the game's own confirm.
 - Space: activates or switches the row. Ctrl plus Space, or U: the row's second action.
-- Left and Right: change a value, step through choices, open and close a group or a row's panel.
+- Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there.
 - Tab and Shift plus Tab: the next and the previous tab or category. On a settlement's menu Tab is the game's own "leave".
 - H and Shift plus H: the next and the previous heading.
 - Period: details of the row. Ctrl plus Period: the encyclopedia page of the person or troop on the row.
@@ -1768,11 +1768,11 @@ A short reference. Each key is described in full in the section that deals with 
 - The arrow keys: turn and tilt your view. With Shift: in finer steps. Ctrl plus an arrow: levels the view.
 - W, A, S and D: the game's keys to walk. While you sit, a press says "You are sitting. F stands you up."
 - P: picks up the nearest item in reach. B: the next weapon. Q: what you hold and what you carry.
-- X, or a short press of U: the weapon's other mode, spoken.
-- R: first or third person, spoken.
+- X, or a short press of U: the game's keys for the weapon's other mode. The mod says which one it is.
+- R: the game's key for first or third person. The mod says which one it is.
 - G, Z and CapsLock: the game's own keys to drop, to crouch and to walk. The mod says what happened.
 - J, L, I and K: swing left, swing right, overhead, thrust. H: block. On the numpad, with NumLock on: 7, 9, 8, 5, and 0 to block.
-- In a battle, Backspace: the order panel, read aloud. F1 to F9 and the digits are the game's order keys.
+- In a battle, Backspace: the game's order panel, read aloud. F1 to F9 and the digits are the game's order keys.
 - In an arena's practice round, Tab: the game's own question whether to give up the fight.
 - T, Y or Enter: the game's event log.
 

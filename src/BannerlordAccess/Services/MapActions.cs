@@ -1,0 +1,69 @@
+using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
+using static BannerlordAccess.Services.KeyChord;
+
+namespace BannerlordAccess.Services
+{
+    /// <summary>
+    /// What a player can do with a key on the campaign map. The game binds none of the mod's
+    /// own keys there: docs/KEYS.md names what it leaves free.
+    /// </summary>
+    internal static class MapActions
+    {
+        private static readonly KeyActionList Here = new KeyActionList(KeyPlace.Map);
+
+        // The four status keys answer in character creation as well: the hero exists there. The
+        // user's choice in round 86; the cluster was F6 to F9 before.
+        internal static readonly KeyAction DateAndTime = Here.Mod(
+            "DateAndTime", "Date and time", "Reads the date, the time and whether time is paused.", Key.F1);
+
+        internal static readonly KeyAction Resources = Here.Mod(
+            "Resources", "Gold, party and speed", "Reads your gold, your influence, your party's size and morale, and its speed.", Key.F2);
+
+        internal static readonly KeyAction WhereYouAre = Here.Mod(
+            "WhereYouAre", "Where you are", "Reads where your party is.", Key.F3);
+
+        internal static readonly KeyAction Character = Here.Mod(
+            "Character", "Your character", "Reads your character's level, attributes and best skills.", Key.F4);
+
+        internal static readonly KeyAction NextDestination = Here.Mod(
+            "NextDestination", "Next destination", "Chooses the next destination of the category, the nearest first.", Key.CloseBraces);
+
+        internal static readonly KeyAction PreviousDestination = Here.Mod(
+            "PreviousDestination", "Previous destination", "Chooses the destination before.", Key.OpenBraces);
+
+        internal static readonly KeyAction NextCategory = Here.Mod(
+            "NextCategory", "Next category", "Goes to the next category of destinations.", Shift(Key.CloseBraces));
+
+        internal static readonly KeyAction PreviousCategory = Here.Mod(
+            "PreviousCategory", "Previous category", "Goes to the category of destinations before.", Shift(Key.OpenBraces));
+
+        internal static readonly KeyAction RepeatDestination = Here.Mod(
+            "RepeatDestination", "Repeat the destination", "Reads the chosen destination again.", Key.M);
+
+        internal static readonly KeyAction Travel = Here.Mod(
+            "Travel", "Travel", "Travels to the chosen destination.", Key.G);
+
+        /// <summary>The user's choice in round 86: the game itself clicks there only with the mouse.</summary>
+        internal static readonly KeyAction ClickUnderTheCamera = Here.Mod(
+            "ClickUnderTheCamera", "Click under the camera",
+            "The map's click where the camera looks. It travels to that spot, or holds position when the camera is on your party.", Shift(Key.G));
+
+        internal static readonly KeyAction BackToParty = Here.Mod(
+            "BackToParty", "Camera to your party", "Moves the camera back to your party.", Key.Home);
+
+        internal static readonly KeyAction Spot = Here.Mod(
+            "Spot", "Details of the spot", "Reads the details of the spot under the camera.", Key.Period);
+
+        internal static readonly KeyAction ZoomIn = Here.Mod(
+            "ZoomIn", "Zoom in", "Moves the camera closer, one notch at a press, and on while the key is held.", KeyReads.Held, Key.PageUp);
+
+        internal static readonly KeyAction ZoomOut = Here.Mod(
+            "ZoomOut", "Zoom out", "Moves the camera away, one notch at a press, and on while the key is held.", KeyReads.Held, Key.PageDown);
+
+        internal static readonly KeyAction Time = Here.Game(
+            "Time", "Time", "The game's time keys. The mod says the result.", KeyReads.WentDown, Key.Space, Key.D1, Key.D2, Key.D3);
+
+        internal static IReadOnlyList<KeyAction> All => Here.All;
+    }
+}
