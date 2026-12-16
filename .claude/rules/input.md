@@ -1,6 +1,8 @@
 ---
 paths:
   - "src/BannerlordAccess/Input/**"
+  - "src/BannerlordAccess/Services/Key*.cs"
+  - "src/BannerlordAccess/Services/*Actions.cs"
   - "tests/BannerlordAccess.Tests/Input/**"
 ---
 
@@ -12,7 +14,14 @@ Read `docs/INPUT-SYSTEM.md` before changing how keys are read or bound: the plan
 
 - Read `docs/KEYS.md`: what the game itself does with the key, where the player is. Read `docs/DECISIONS.md`, under "Keys": what the owner has ruled.
 - A new key and a moved key are the owner's to decide. Ask with the question dialog, with one proposal first.
-- Every key change goes into the manual, `PLAYING.md`, with the feature. Its key reference, "Every key, by where you are", is held to the key tables both ways by `tests/BannerlordAccess.Tests/Repository/KeyReferenceTests.cs`, which lists the few keys it treats apart, each with its reason.
+- Every key change goes into the manual, `PLAYING.md`, with the feature. Its key reference, "Every key, by where you are", is held to the catalog both ways, each key with what is held for it, by `tests/BannerlordAccess.Tests/Repository/KeyReferenceTests.cs`.
+
+## Where a key stands
+
+- In the catalog alone: `src/BannerlordAccess/Services/KeyActions.cs`, with a class for each place beside it, such as `Services/SceneActions.cs`. An entry is one thing a player can do: its keys, how they are read, and whose it is. Why a key is what it is stands above its entry.
+- A key table under `Input` asks `Services/KeyReader.cs` whether an action went down, came up or is held. It names no key, and leaves what is held to the reader. What its actions do is a list, `Input/FirstPressed.cs`: the first that was pressed acts.
+- Two actions may share a key with different things held: the press is for the one with the most held, and Ctrl goes before Shift.
+- So a new key is an entry, a line in its table and a line in the manual. `tests/BannerlordAccess.Tests/Repository/KeyboardReadsTests.cs` holds that no other file names a key, and that every entry is asked for.
 
 ## How keys behave here
 
@@ -26,12 +35,12 @@ Read `docs/INPUT-SYSTEM.md` before changing how keys are read or bound: the plan
 
 ## Tests first
 
-A key table takes the input seam and the location seam, so it runs under the tests. Write the failing gesture first, with `FakeInputSource`, in the table's own test class under `tests/BannerlordAccess.Tests/Input`.
+Every key table runs under the tests. Write the failing gesture first, with `FakeInputSource`, in the table's own test class under `tests/BannerlordAccess.Tests/Input`.
 
 Each table's tests press every key the mod can read, alone and with Shift, Ctrl and both, and hold what each press does to a list: `tests/BannerlordAccess.Tests/Input/KeySweep.cs`. A new key, a moved one or a new modifier is a line in that list, written first. So is the order in which a table looks at its keys. The tests make every table in `tests/BannerlordAccess.Tests/Input/KeyTables.cs`.
 
-The keys of a scene are read in `Input/SceneHotkeys.cs`, and the scene carries each out through `Input/ISceneKeyActions.cs`. The fight's keys, which the combat patch hands to the game, are read in `Input/CombatHotkeys.cs`.
+A scene's table is `Input/SceneHotkeys.cs`, and the scene carries each action out through `Input/ISceneKeyActions.cs`. The fight's is `Input/CombatHotkeys.cs`, whose moves the combat patch hands to the game.
 
-Only the input seam's adapter reads the game's keyboard. `tests/BannerlordAccess.Tests/Repository/KeyboardReadsTests.cs` holds every file to that, and lists the few files that still read it themselves, each with its reason.
+Only the input seam's adapter reads the game's keyboard. The same guard holds every file to that, and lists the few that still read it themselves, each with its reason.
 
 Check word of this file: thimble.

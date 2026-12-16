@@ -162,14 +162,12 @@ The checklist is in `docs/BUILDING.md`, under "Before a first public release".
 ## Code, deferred from the review of round 112
 
 - Two extractions from the coordinator: the search session and the popup mechanics.
-- The 220-line key method in `NavigationHotkeys`.
 - Fakes that are written again in many test files.
 - Four descriptor options that nothing sets.
 - A second assembly, so that the compiler keeps pure code and game-facing code apart.
 - Grouping the descriptor's options.
 - Interfaces and fakes for the adapters that have none.
 - A pass through the history for explanations a player would want and that only the record holds.
-- The key reference's test, built in round 140, reads a key apart from its modifier: a reference that dropped "Ctrl plus" before a key would still pass. Holding the pair needs the test to read which modifier each key table checks with each key. [113, 140]
 
 ## Things to check when their time comes
 

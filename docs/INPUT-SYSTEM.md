@@ -1,6 +1,6 @@
 # The input system: the plan as it stands
 
-The mod's keys have become many, and each key table names its keys in its code. The owner asked for an input system: keys that can be changed, a key of the game's in place of one of the mod's and the other way round, keys kept from the game in a mode such as a fight, and keyboards that are not QWERTY. The plan was approved in round 146 and is built in stages. This is its present form; the reasons are in the rounds named in brackets.
+The mod's keys had become many, and each key table named its keys in its code. The owner asked for an input system: keys that can be changed, a key of the game's in place of one of the mod's and the other way round, keys kept from the game in a mode such as a fight, and keyboards that are not QWERTY. The plan was approved in round 146 and is built in stages. This is its present form; the reasons are in the rounds named in brackets.
 
 What the game does with each key is `docs/KEYS.md`. The rules for a key table are `.claude/rules/input.md`.
 
@@ -19,13 +19,17 @@ After stage one the stages do not depend on each other, with one exception: the 
 
 ### Stage one: every key gets a name
 
-State: being built in round 146, on a branch of its own. It is a refactor and changes no key.
+State: built in round 146, on the branch `refactor/input-actions`. It is a refactor and changes no key. It is merged after the owner's check in the game.
 
-- A chord is a key with the modifiers that must be held. It has one written form and one spoken form.
-- The reader answers "went down", "came up" and "held" for an action. The rule for modifiers stands there alone: of the actions of one place on one key, the chord with the most held modifiers wins, and a chord marked exact wants no other modifier.
-- The key enumeration and the input seam move to `Abstractions`, the seam's adapter to `Abstractions/Adapters`. The catalog, the bindings and the reader stand in `Services`, because the options screen and the hint builders come before `Input` in the folders' order.
-- The key tables stay in `Input`. The gesture tests of `tests/BannerlordAccess.Tests/Input` pass unchanged: that is the proof that nothing moved.
+- **The catalog**, `Services/KeyActions.cs`, has a class for each of the manual's six places, such as `Services/SceneActions.cs`.
+- **A chord**, `Services/KeyChord.cs`, is a key with the modifiers that must be held. It is written "Ctrl+Shift+F11" and said "Ctrl plus Shift plus F11", in the words of `Services/KeyNames.cs`.
+- **The bindings**, `Services/KeyBindings.cs`, say which chords an action has now. So far they are the ones it starts with. Of the actions that can be live at once on one key, a press is for the one with the most held modifiers, and Ctrl goes before Shift. That is worked out there once. A chord marked exact wants no other modifier: F11 alone is one.
+- **The reader**, `Services/KeyReader.cs`, answers "went down", "came up" and "held" for an action, and refuses a question that the action's entry does not name. A key that comes up is told whatever is held, since a hand lets go of two keys in either order. A key that is held gives way to no other action: a scene's arrows turn the view, and Ctrl with them is an action of its own.
+- The key enumeration and the input seam stand in `Abstractions`, the seam's adapter in `Abstractions/Adapters`. The catalog, the bindings and the reader stand in `Services`, because the options screen and the hint builders come before `Input` in the folders' order.
+- The key tables stay in `Input` and name no key. Most declare what their actions do in one list, `Input/FirstPressed.cs`. The letters typed into the encyclopedia's search are no actions: `Input/SearchTyping.cs`.
+- The proof that nothing moved: the gesture tests of `tests/BannerlordAccess.Tests/Input` were written before the tables changed, and pass as they were. They press every key the mod can read at every table, alone and with Shift, Ctrl and both. Only the file that makes the tables for them changed, `tests/BannerlordAccess.Tests/Input/KeyTables.cs`: a table is handed a reader now.
 - The manual's key reference is held to the catalog, key and modifier.
+- **Alt was left out**, though the plan named it. No key of the mod's uses it. F11 alone would have to refuse it, and today the sound check runs with Alt held too. It comes with stage two.
 
 ### Stage two: keys you can change
 
@@ -37,6 +41,7 @@ State: not started.
 - The changes are kept in a file of their own beside the settings, and only what differs from the default.
 - Every spoken hint takes a key's name from the bindings. In round 146, 157 lines in 42 files held a spoken text that names a key, by a count with a pattern.
 - Fixed at first, so nobody locks themselves out: the arrows, Enter, Space, Escape and Tab on a list, and the options screen's own keys.
+- Alt may be part of a key from then on. What goes before what is told by the modifiers' values today, which a third one breaks: the number of modifiers has to be counted first. A comment in `Services/KeyChord.cs` marks the place.
 
 ### Stage three: the game's own keys
 

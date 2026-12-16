@@ -17,8 +17,8 @@ Bannerlord's UI is MVVM. Two Harmony patches on `GauntletLayer.LoadMovie` and `R
 All under `src/BannerlordAccess` unless the line says otherwise.
 
 - `Narration`: the engine (descriptors, the registry, the navigators, the coordinator, reflection) and the screen catalog, one `KnownScreens.<Family>.cs` for each family of screens. Start here.
-- `Services`: the speech pipeline, the settings, and the pure builders that turn game facts into sentences.
-- `Input`: the key tables. All of them run under the tests. The manual's key reference is held to them by `tests/BannerlordAccess.Tests/Repository/KeyReferenceTests.cs`.
+- `Services`: the speech pipeline, the settings, the catalog of the mod's keys, and the pure builders that turn game facts into sentences.
+- `Input`: the key tables, which say what each action of the catalog does. All of them run under the tests.
 - `Audio`: the sound engine.
 - `Abstractions`, with `Abstractions/Adapters`: the seams over the game. A seam is an interface, its adapter over the game, and a fake in the tests.
 - `Hooks`: what needs the running game: the Harmony patches and the mission behavior, `Hooks/AccessMissionBehavior.cs`. The behavior hands each job of a scene to a part of its own beside it, each in a file whose name begins with "Scene"; the words those parts speak come from builders under `Services`. [135]
@@ -42,8 +42,10 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 
 ### Keys
 
+- Which key does what: the catalog, `Services/KeyActions.cs`, with a class for each place: `Services/AnywhereActions.cs`, `Services/ScreenActions.cs`, `Services/SmithyActions.cs`, `Services/MapActions.cs`, `Services/SceneActions.cs`, `Services/QuizActions.cs`. Why a key is what it is stands above its entry. The manual's key reference is held to it by `tests/BannerlordAccess.Tests/Repository/KeyReferenceTests.cs`. [146]
+- Two actions on one key, told apart by Shift or Ctrl: `Services/KeyBindings.cs` works out which one a press is for, and `Services/KeyReader.cs` asks the keyboard. The word a key is said with: `Services/KeyNames.cs`. [146]
 - What G says on the map: `Narration/MapTravelNavigator.cs`. Whether the game meets the target at once, also while time is paused, is `Services/EncounterRule.cs`, asked by `Abstractions/Adapters/MapTravelAdapter.cs`.
-- A key that does nothing or the wrong thing: `Input/NavigationHotkeys.cs` for screens (write the failing gesture in `NavigationHotkeysTests` first); `Input/SceneHotkeys.cs` for scenes (the failing gesture first in `SceneHotkeysTests`) and `Input/CombatHotkeys.cs` for the fight's keys; `Input/MapTravelHotkeys.cs`, `Input/MapStatusHotkeys.cs` and `Input/MapLookupHotkeys.cs` for the map.
+- A key that does nothing or the wrong thing: its entry in the catalog first, then its table. `Input/NavigationHotkeys.cs` for screens (write the failing gesture in `NavigationHotkeysTests` first); `Input/SceneHotkeys.cs` for scenes (the failing gesture first in `SceneHotkeysTests`) and `Input/CombatHotkeys.cs` for the fight's keys; `Input/MapTravelHotkeys.cs`, `Input/MapStatusHotkeys.cs` and `Input/MapLookupHotkeys.cs` for the map.
 - A key of the mod's that also does something in the game a moment later: the game reads some keys when they come up. The mod's Enter therefore acts at key-up, on what it went down on (`NarrationCoordinator.NoteEnterPressed` and `NoteEnterReleased`). Do the same for any new key whose action closes a screen.
 - A button that is pressed from any row, with Shift plus Enter: mark its row with `RowMarks.MainAction`. Where plain Enter presses it too: `ScreenDescriptor.EnterPressesMainRow`. The numbers F1 reads on a screen: `ScreenDescriptor.ScreenSummary`.
 - A key press that does nothing on a row, silently: give the source an `activationRefusalAt` that says why: "No action here." where the sighted screen has no button, the game's own reason where it disables one. A row marked as a heading says the first by itself.
