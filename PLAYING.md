@@ -704,9 +704,10 @@ grouped by owner and category, and finally what each side has already put on the
 table ("Offered by..."). Press Space on anything to move it in or out of the offer.
 For gold and stacks, press Left and Right first to choose how much or how many:
 bare arrows step by one, Shift steps by hundreds, and Ctrl by thousands. Then press
-Space to offer that amount. To change an amount already offered, Space it back
-out, adjust, and Space again. Some things become unavailable while an incompatible
-thing is offered; those read as disabled.
+Space to offer that amount. An amount that is already offered is changed the same
+way, with Left and Right where the thing stands, and the appeal follows at once. Some
+things become unavailable while an incompatible thing is offered; those read as
+disabled.
 
 Enter proposes the deal (the other side accepts or refuses, and the outcome is
 read), and Escape calls the whole thing off. The game's own reset of the table has
