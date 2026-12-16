@@ -91,6 +91,14 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, ally.Runs);
         }
 
+        [Fact]
+        public void EveryRow_HasAnIdentityOfItsOwn()
+        {
+            LeadAnArmy();
+
+            AssertEveryRowHasAnIdentityOfItsOwn(Source());
+        }
+
         /// <summary>
         /// Round 147: the army stands above the list of parties, so a party that joins opens a
         /// row up there. Held by its place alone, the cursor slid onto the row above its own,

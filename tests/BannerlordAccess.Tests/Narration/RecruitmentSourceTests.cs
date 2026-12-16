@@ -128,6 +128,9 @@ namespace BannerlordAccess.Tests.Narration
             return registry.Find(Screen)!.CustomListSource!(screen, Log)!;
         }
 
+        [Fact]
+        public void EveryRow_HasAnIdentityOfItsOwn() => AssertEveryRowHasAnIdentityOfItsOwn(Source(TwoNotables()));
+
         // Round 147: the game takes a chosen volunteer out of the list, and the next one moved
         // up under the cursor, unheard. A second Space then chose that one too.
         [Fact]

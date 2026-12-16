@@ -135,6 +135,16 @@ namespace BannerlordAccess.Tests.Narration
             return barter;
         }
 
+        [Fact]
+        public void EveryRow_HasAnIdentityOfItsOwn()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.LeftGoldList[0].ExecuteAction();
+            barter.RightItemList[0].ExecuteAction();
+
+            AssertEveryRowHasAnIdentityOfItsOwn(KnownScreens.CreateBarterSource(barter, Log)!);
+        }
+
         // Round 147: what each side offers comes last, under a heading that stands there only
         // while that side offers something. Held by its place alone, the cursor there slid onto
         // another thing as soon as Space took one back, and the next Space took that one back.

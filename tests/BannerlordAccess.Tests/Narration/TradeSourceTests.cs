@@ -343,6 +343,10 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, trade.FilterNoneCalls);
         }
 
+        [Fact]
+        public void EveryRow_HasAnIdentityOfItsOwn() =>
+            AssertEveryRowHasAnIdentityOfItsOwn(KnownScreens.CreateTradeSource(TradeWithGrainBothSides(), Log)!);
+
         // Round 130, by the owner's word: the cursor stays where its row was. The game
         // takes a row away at once when its last one is taken or given (ProcessBuyItem
         // and ProcessSellItem run ExecuteRemoveZeroCounts, read from the game's code,

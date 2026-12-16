@@ -124,9 +124,7 @@ namespace BannerlordAccess.Tests.Narration
 
             for (int tab = 0; tab < 3; tab++)
             {
-                object?[] identities = Identities(Source()).ToArray();
-                Assert.DoesNotContain(null, identities);
-                Assert.Equal(identities.Length, identities.Distinct().Count());
+                AssertEveryRowHasAnIdentityOfItsOwn(Source());
                 Screen.TabSwitch!(Smithy, Log, 1);
             }
         }

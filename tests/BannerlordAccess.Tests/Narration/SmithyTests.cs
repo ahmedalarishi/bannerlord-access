@@ -112,7 +112,5 @@ namespace BannerlordAccess.Tests.Narration
                 .Select(row => rows[row.index])
                 .ToArray();
         }
-
-        private protected static IEnumerable<object?> Identities(ListSource source) => source.Identities!()!;
     }
 }

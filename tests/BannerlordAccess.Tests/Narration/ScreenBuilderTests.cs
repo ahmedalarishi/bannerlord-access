@@ -5,6 +5,7 @@ using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using BannerlordAccess.Tests.Repository;
+using Xunit;
 
 namespace BannerlordAccess.Tests.Narration
 {
@@ -37,6 +38,19 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>The marks of every row of a list.</summary>
         protected static RowMarks[] Marks(ListSource source) =>
             Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
+
+        /// <summary>
+        /// The cursor follows its row by the row's identity (PanelRow.Identity). Where one row
+        /// of a list has one, every row has, the headings and the buttons too, and no two may be
+        /// taken for each other: a row without one is told by its place alone.
+        /// </summary>
+        protected static void AssertEveryRowHasAnIdentityOfItsOwn(ListSource source)
+        {
+            object?[] identities = source.Identities!()!.ToArray();
+            Assert.Equal(source.Count(), identities.Length);
+            Assert.DoesNotContain(null, identities);
+            Assert.Equal(identities.Length, identities.Distinct().Count());
+        }
 
         /// <summary>
         /// The warnings the builder wrote so far, taken out of the log, for a test whose case is

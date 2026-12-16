@@ -196,6 +196,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Imperial Recruit, 21, 3 of 3", navigator.MoveNext());
         }
 
+        [Fact]
+        public void EveryRow_HasAnIdentityOfItsOwn()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Looter", 3));
+            screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 2));
+            screen.OtherPartyTroops.Add(new FakePartyRow("Looter", 1));
+            screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 1));
+
+            AssertEveryRowHasAnIdentityOfItsOwn(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+        }
+
         // One troop can stand in all four lists, and every reset of the game's makes the rows
         // anew (PartyVM.AfterReset, read from the game's code, v1.5.7): the cursor knows its
         // row by the list and the game's own id of the troop.

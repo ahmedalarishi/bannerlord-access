@@ -125,6 +125,7 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("A X B C", "A C B", "C", "A")] // the last row has filled the hole, and was not read yet
         [InlineData("A W X B C", "N A W C B", "C", "W")] // both at once
         [InlineData("X A", "N", "N", "N")] // nobody is left who was there
+        [InlineData("A X B", "K L M", "L", "K")] // nor here: the old place, by its number
         public void The_gap_stays_between_its_neighbours(string before, string after, string down, string up)
         {
             foreach (bool goingDown in new[] { true, false })
