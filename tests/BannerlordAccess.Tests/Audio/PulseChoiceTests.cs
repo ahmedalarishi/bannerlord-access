@@ -200,21 +200,29 @@ namespace BannerlordAccess.Tests.Audio
             Assert.False(enemy.KeepsOnePace);
         }
 
-        /// <summary>Round 145: people who are no enemies keep one calm pace, wherever they stand.</summary>
+        /// <summary>Round 145: people who are no enemies keep a calm pace, wherever they stand. Round 146: each their own.</summary>
         [Theory]
         [InlineData(1)]
         [InlineData(10.954)]
         [InlineData(60)]
-        public void Someone_who_is_no_enemy_has_the_calm_pace_at_any_distance_and_is_marked_so(double meters)
+        public void Someone_who_is_no_enemy_has_their_own_calm_pace_at_any_distance_and_is_marked_so(double meters)
         {
             Put("townsman", meters, SweepKind.Neutral, degrees: 20);
             Put("friend", meters, SweepKind.Friendly, degrees: -20);
 
-            Assert.All(Chosen(), person =>
+            List<PulseThing> chosen = Chosen();
+
+            Assert.Equal(2, chosen.Count);
+            Assert.All(chosen, person =>
             {
-                Assert.Equal(PulsePace.CalmSeconds, person.PeriodSeconds);
+                Assert.Equal(_pace.SecondsFor(person.Kind, person.Id, 0.3), person.PeriodSeconds);
+                Assert.InRange(person.PeriodSeconds, 1.8, 2.2);
                 Assert.True(person.KeepsOnePace);
             });
+
+            // Worked out apart from the mod's code: 2.030 seconds for the one named so.
+            Assert.Equal(2.030, chosen.Single(person => person.Id == "townsman").PeriodSeconds, 3);
+            Assert.NotEqual(chosen[0].PeriodSeconds, chosen[1].PeriodSeconds);
         }
 
         [Fact]

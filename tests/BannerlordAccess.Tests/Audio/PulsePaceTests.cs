@@ -9,12 +9,21 @@ namespace BannerlordAccess.Tests.Audio
     /// <summary>
     /// The pace of a pulse by what kind of thing it is (round 145, the owner's word after
     /// the first session with pulses): people who are no enemies need no pace that speeds
-    /// up as they come near. They keep one calm pace, and only an enemy and a thing go by
+    /// up as they come near. They keep a calm pace, and only an enemy and a thing go by
     /// how near they are.
+    ///
+    /// Since round 146 the calm pace of a person is a little their own, worked out from
+    /// who they are: each has a beat of their own then, and two beats that fall together
+    /// do not stay together.
     /// </summary>
     public class PulsePaceTests
     {
         private const string AThing = "a thing";
+
+        /// <summary>Someone's pace with the mod's own calm pace, wherever they stand.</summary>
+        private static double Own(string id, SweepKind? kind = null) => PulsePace.Calm.SecondsFor(kind ?? SweepKind.Neutral, id, 0.3);
+
+        private static string[] AThousandPeople => Enumerable.Range(0, 1000).Select(index => "agent:" + index).ToArray();
 
         [Theory]
         [InlineData(NavTargetCategories.Friendly)]
@@ -24,8 +33,7 @@ namespace BannerlordAccess.Tests.Audio
             SweepKind kind = SweepKind.Of(category);
 
             Assert.True(PulsePace.Calm.KeepsOnePace(kind));
-            Assert.Equal(PulsePace.CalmSeconds, PulsePace.Calm.SecondsFor(kind, 0.16));
-            Assert.Equal(PulsePace.CalmSeconds, PulsePace.Calm.SecondsFor(kind, 1.0));
+            Assert.Equal(PulsePace.Calm.SecondsFor(kind, "agent:7", 0.16), PulsePace.Calm.SecondsFor(kind, "agent:7", 1.0));
         }
 
         [Theory]
@@ -36,27 +44,131 @@ namespace BannerlordAccess.Tests.Audio
             SweepKind kind = SweepKind.Of(category);
 
             Assert.False(PulsePace.Calm.KeepsOnePace(kind));
-            Assert.Equal(0.16, PulsePace.Calm.SecondsFor(kind, 0.16));
-            Assert.Equal(1.0, PulsePace.Calm.SecondsFor(kind, 1.0));
+            Assert.Equal(0.16, PulsePace.Calm.SecondsFor(kind, "agent:7", 0.16));
+            Assert.Equal(1.0, PulsePace.Calm.SecondsFor(kind, "agent:7", 1.0));
         }
 
         [Fact]
-        public void The_calm_pace_is_slower_than_an_enemy_ever_is()
+        public void The_calm_pace_the_mod_starts_with_is_two_seconds_and_a_persons_own_lies_within_a_tenth_of_it()
         {
-            // "Not as fast": whoever keeps the calm pace never sounds as often as an
-            // enemy does, not even as an enemy at the far end of the reach.
-            Assert.True(PulsePace.CalmSeconds > new CueCoding().FarPeriodSeconds);
+            // The owner's word of round 146: about once in two seconds, each by themselves.
+            Assert.Equal(2.0, PulsePace.CalmSeconds);
+            Assert.Equal(0.1, PulsePace.OwnPaceWithin);
+
+            double[] paces = AThousandPeople.Select(id => Own(id)).ToArray();
+
+            Assert.All(paces, pace => Assert.InRange(pace, 1.8, 2.2));
+
+            // And the whole width is used, evenly: each fifth of it by about a fifth of the people.
+            int[] fifths = new int[5];
+            foreach (double pace in paces)
+            {
+                fifths[Math.Min(4, (int)((pace - 1.8) / 0.08))]++;
+            }
+
+            Assert.All(fifths, count => Assert.InRange(count, 150, 250));
+        }
+
+        [Theory]
+        [InlineData("agent:0", 2.14115983992815)]
+        [InlineData("agent:1", 2.062983271945268)]
+        [InlineData("agent:2", 1.9389686215668918)]
+        [InlineData("agent:12", 1.8108948012813926)]
+        [InlineData("agent:13", 2.1650927075184883)]
+        [InlineData("", 1.8376457162201405)]
+        public void A_persons_own_pace_is_worked_out_from_who_they_are_the_same_on_every_machine(string id, double seconds)
+        {
+            // The numbers were worked out apart from the mod's code, in another language.
+            Assert.Equal(seconds, Own(id), 12);
         }
 
         [Fact]
-        public void With_as_many_as_pulse_at_once_a_full_bar_leaves_a_quiet_after_every_sound()
+        public void A_person_keeps_their_own_pace_whichever_side_they_are_on()
         {
-            // They sound one after the other, evenly. Each has its own share of the bar,
-            // and even the longest cue is over before half of that share has passed.
-            double share = PulsePace.CalmSeconds / PulseChoice.MostThings;
-            double longest = CueSounds.All.Max(cue => cue.Value.Milliseconds) / 1000.0;
+            // A townsman who joins the player is of another kind then, and still the same person.
+            foreach (string id in AThousandPeople.Take(50))
+            {
+                Assert.Equal(Own(id, SweepKind.Neutral), Own(id, SweepKind.Friendly));
+            }
+        }
 
-            Assert.True(share >= 2 * longest, $"a share of {share} seconds for a cue of {longest} seconds");
+        [Fact]
+        public void Two_whose_first_beats_fall_together_do_not_keep_the_same_pace()
+        {
+            // The start of a beat is a share of the first period, worked out from who the
+            // person is (PulseBeat). Were the pace worked out from that same number, two
+            // who begin together would keep nearly the same pace, and stay together for
+            // minutes: the very thing a pace of one's own is against.
+            string[] people = AThousandPeople;
+            double[] start = people.Select(id => IdentityShare.Of(id)).ToArray();
+            double[] pace = people.Select(id => Own(id)).ToArray();
+
+            int pairs = 0;
+            double apart = 0;
+            for (int one = 0; one < people.Length; one++)
+            {
+                for (int two = one + 1; two < people.Length; two++)
+                {
+                    double distance = Math.Abs(start[one] - start[two]);
+                    if (Math.Min(distance, 1 - distance) < 0.02)
+                    {
+                        pairs++;
+                        apart += Math.Abs(pace[one] - pace[two]);
+                    }
+                }
+            }
+
+            // Any two people lie a third of the width apart on average: 0.133 seconds.
+            // Counted apart from the mod's code: 0.134 for these pairs. From one number
+            // for both it would be 0.008.
+            Assert.True(pairs > 10000, $"{pairs} pairs begin together");
+            Assert.InRange(apart / pairs, 0.12, 0.15);
+        }
+
+        [Theory]
+        [InlineData(1.5)]
+        [InlineData(1.0)]
+        [InlineData(2.8)]
+        public void With_another_calm_pace_each_person_is_as_much_quicker_or_slower_than_it_as_before(double seconds)
+        {
+            // The options screen's row for the calm pace: the same person is the quick one
+            // or the slow one at every length.
+            var pace = new PulsePace(seconds);
+
+            foreach (string id in AThousandPeople.Take(50))
+            {
+                Assert.Equal(Own(id) / PulsePace.CalmSeconds, pace.SecondsFor(SweepKind.Neutral, id, 0.3) / seconds, 12);
+            }
+
+            Assert.Equal(0.16, pace.SecondsFor(SweepKind.Hostile, "agent:7", 0.16));
+        }
+
+        [Fact]
+        public void With_no_width_everyone_keeps_exactly_the_calm_pace()
+        {
+            // The other way of the listening file of round 146.
+            var pace = new PulsePace(2.0, ownPaceWithin: 0);
+
+            Assert.All(AThousandPeople.Take(50), id => Assert.Equal(2.0, pace.SecondsFor(SweepKind.Friendly, id, 0.3)));
+            Assert.True(pace.KeepsOnePace(SweepKind.Friendly));
+        }
+
+        [Fact]
+        public void A_wider_width_spreads_the_paces_wider()
+        {
+            var pace = new PulsePace(2.0, ownPaceWithin: 0.25);
+            double[] paces = AThousandPeople.Select(id => pace.SecondsFor(SweepKind.Neutral, id, 0.3)).ToArray();
+
+            Assert.All(paces, seconds => Assert.InRange(seconds, 1.5, 2.5));
+            Assert.True(paces.Min() < 1.52 && paces.Max() > 2.48, $"from {paces.Min()} to {paces.Max()}");
+        }
+
+        [Fact]
+        public void The_calm_pace_the_mod_starts_with_is_slower_than_an_enemy_ever_is()
+        {
+            // "Not as fast": whoever keeps it never sounds as often as an enemy does, not
+            // even the quickest of them against an enemy at the far end of the reach.
+            Assert.True(PulsePace.CalmSeconds * (1 - PulsePace.OwnPaceWithin) > new CueCoding().FarPeriodSeconds);
         }
 
         [Fact]
@@ -65,17 +177,8 @@ namespace BannerlordAccess.Tests.Audio
             foreach (SweepKind kind in SweepKind.All)
             {
                 Assert.False(PulsePace.ByDistance.KeepsOnePace(kind));
-                Assert.Equal(0.3, PulsePace.ByDistance.SecondsFor(kind, 0.3));
+                Assert.Equal(0.3, PulsePace.ByDistance.SecondsFor(kind, "agent:7", 0.3));
             }
-        }
-
-        [Fact]
-        public void A_calm_pace_of_another_length_is_that_length()
-        {
-            var pace = new PulsePace(1.4);
-
-            Assert.Equal(1.4, pace.SecondsFor(SweepKind.Neutral, 0.16));
-            Assert.Equal(0.16, pace.SecondsFor(SweepKind.Hostile, 0.16));
         }
 
         [Theory]
@@ -86,6 +189,18 @@ namespace BannerlordAccess.Tests.Audio
         public void A_calm_pace_that_is_no_length_of_time_is_refused(double seconds)
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new PulsePace(seconds));
+        }
+
+        [Theory]
+        [InlineData(-0.1)]
+        [InlineData(1.0)]
+        [InlineData(double.NaN)]
+        [InlineData(double.PositiveInfinity)]
+        public void A_width_that_would_leave_someone_without_a_pace_is_refused(double within)
+        {
+            // At a width of the whole pace the quickest person's sounds would follow each
+            // other without end.
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PulsePace(2.0, within));
         }
     }
 }

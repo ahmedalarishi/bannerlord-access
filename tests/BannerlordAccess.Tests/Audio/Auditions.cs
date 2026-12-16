@@ -254,11 +254,17 @@ namespace BannerlordAccess.Tests.Audio
 
         public static string WhereIs(Someone someone) => (IsBehind(someone) ? "Behind" : "Ahead") + (IsFar(someone) ? ", far." : ", near.");
 
+        /// <summary>
+        /// The identity the stage gives one of the people of a group: by their place in it.
+        /// Pulses work a person's beat and pace out from it, so the tests ask for it here.
+        /// </summary>
+        public static string PersonId(int index) => "target " + index;
+
         /// <summary>A listener who stands still among these, and one press of the key that sweeps everything.</summary>
         public static StageWorld TownSquare(IReadOnlyList<Someone> around)
         {
             IReadOnlyList<SweepThing> things = around
-                .Select((someone, index) => StageScript.Thing("target " + index, someone.Degrees, someone.Meters, kind: someone.Kind))
+                .Select((someone, index) => StageScript.Thing(PersonId(index), someone.Degrees, someone.Meters, kind: someone.Kind))
                 .ToList();
             return new StageWorld { Things = _ => things };
         }
@@ -282,25 +288,37 @@ namespace BannerlordAccess.Tests.Audio
 
         /// <summary>
         /// With the sweep: when its key is pressed, and how long the scene goes on after
-        /// its line. The key comes a moment after the townsman's third coo began, so a
+        /// its line. The key comes two frames after the townsman's third coo began, so a
         /// pulse is still sounding at the key: the case the quiet before a sweep is for.
+        /// His beat is his own since round 146, and a test holds that the key still meets his coo.
         /// </summary>
-        public const double PulsesSweepPressAt = 4.05, PulsesAfterSweep = 4.0;
+        public const double PulsesSweepPressAt = 4.08, PulsesAfterSweep = 4.0;
 
-        // ---- the calm pace (round 145) ----
+        // ---- a pace of one's own (round 146) ----
 
-        /// <summary>The last thing said before the stretch of the two comparisons of the calm pace.</summary>
-        public const string PulsesInATavernLabel = "Three townspeople and a companion around you.";
+        /// <summary>The two things said before the stretch of the comparison of round 146, the second right before it.</summary>
+        public const string PulsesAroundYouLabel = "Three townspeople and a companion around you.";
+        public const string PulsesBeginTogetherLabel = "Two of the townspeople begin together.";
 
-        /// <summary>How long each way of those comparisons plays.</summary>
-        public const double PulsesCompareSeconds = 9;
+        /// <summary>How long each way of that comparison plays: eight rounds of the calm pace.</summary>
+        public const double PulsesOwnPaceSeconds = 16;
 
         /// <summary>
-        /// The two calm paces the second comparison plays, from one sound of a person to
-        /// their next: a shorter and a longer one than the mod's own, which lies between
-        /// them, as far from the one as from the other when counted in ratios.
+        /// The people of that comparison, each under an identity as the game gives one:
+        /// a person's beat and pace are worked out from it. The first two are the pair.
+        /// Their shares of a round are nearly the same, 2 milliseconds of two seconds
+        /// apart, so with one pace for all they sound as a double at every round. Their
+        /// own paces are 1.88 and 2.15 seconds, so with those they part again. They
+        /// stand on the listener's two sides, to be told apart. The other two begin
+        /// elsewhere in the round.
         /// </summary>
-        public const double CalmShorterSeconds = 1.4, CalmLongerSeconds = 2.8;
+        public static readonly IReadOnlyList<KeyValuePair<string, Someone>> PulsesBeginTogether = new[]
+        {
+            new KeyValuePair<string, Someone>("agent:3", new Someone(SweepKind.Neutral, -70, 6)),
+            new KeyValuePair<string, Someone>("agent:84", new Someone(SweepKind.Neutral, 60, 5)),
+            new KeyValuePair<string, Someone>("agent:59", new Someone(SweepKind.Neutral, 150, 8)),
+            new KeyValuePair<string, Someone>("agent:110", new Someone(SweepKind.Friendly, 10, 7)),
+        };
 
         // Three groups of four, with an enemy ahead, with none, and with one behind, in the order the scene plays them.
 
@@ -338,13 +356,6 @@ namespace BannerlordAccess.Tests.Audio
         public static readonly IReadOnlyList<int> PulsesCrowdSizes = new[] { 2, 4 };
 
         public static readonly IReadOnlyList<IReadOnlyList<Someone>> PulsesOfFour = new[] { PulsesEnemyAheadLeft, PulsesNoEnemy, PulsesEnemyBehindRight };
-
-        /// <summary>
-        /// The people of the two comparisons of the calm pace: three townspeople and a
-        /// companion, four to nine meters around the listener, as in a tavern. Nobody is
-        /// an enemy: the question is about the others.
-        /// </summary>
-        public static IReadOnlyList<Someone> PulsesInATavern => PulsesNoEnemy;
 
         /// <summary>
         /// What the voice says after a group has pulsed: whether an enemy was among them,
@@ -398,14 +409,6 @@ namespace BannerlordAccess.Tests.Audio
             return world;
         }
 
-        /// <summary>The same, with pulses at another pace than the mod's own.</summary>
-        public static StageWorld Pulsing(IReadOnlyList<Someone> around, PulsePace pace)
-        {
-            StageWorld world = Pulsing(around);
-            world.Pace = pace;
-            return world;
-        }
-
         /// <summary>The same with the path beacon on, the path leading straight ahead.</summary>
         public static StageWorld PulsingWithTheBeacon()
         {
@@ -420,6 +423,15 @@ namespace BannerlordAccess.Tests.Audio
             StageWorld world = Pulsing(PulsesAroundASweep);
             world.Presses = new[] { PulsesSweepPressAt };
             return world;
+        }
+
+        /// <summary>The people of round 146's comparison around a listener who stands still, with pulses on at a pace, and no key pressed.</summary>
+        public static StageWorld PulsingTogether(PulsePace pace)
+        {
+            IReadOnlyList<SweepThing> things = PulsesBeginTogether
+                .Select(one => StageScript.Thing(one.Key, one.Value.Degrees, one.Value.Meters, kind: one.Value.Kind))
+                .ToList();
+            return new StageWorld { Things = _ => things, PulsesOn = true, Presses = Array.Empty<double>(), Pace = pace };
         }
 
         /// <summary>How far away the path's next bend is in the scene of the beacon's sounds.</summary>
@@ -530,50 +542,42 @@ namespace BannerlordAccess.Tests.Audio
             return new[]
             {
                 DiagonalAgainstSide(coding, ping),
-                CalmAgainstThePaceOfTheDistance(coding, bank),
-                TwoCalmPaces(coding, bank),
+                APaceOfOnesOwnAgainstOnePaceForAll(coding, bank),
             };
         }
 
-        /// <summary>The people of a tavern, pulsing at one pace: one way of a comparison.</summary>
-        private static SoundScene PulsesInATavernAt(CueCoding coding, CueBank bank, string way, PulsePace pace)
-        {
-            var scene = new SoundScene(coding);
-            scene.Say(way);
-            scene.Say(PulsesInATavernLabel);
-            StageScript.Add(scene, Pulsing(PulsesInATavern, pace), bank, seconds: PulsesCompareSeconds);
-            scene.Wait(Pause);
-            return scene;
-        }
-
         /// <summary>
-        /// Round 145, after the first session with pulses: people who are no enemies as
-        /// that session played them, each faster the nearer they are, against the calm
-        /// pace the owner asked for.
+        /// Round 146, after the owner's answers on the calm pace: people who are no
+        /// enemies each on a beat of their own, no longer one after the other. What is
+        /// left to the ear is whether each keeps a pace a little their own, or all one
+        /// pace. The second is a round that comes back the same every two seconds, with
+        /// its double; the first never comes back the same. Round 145's two comparisons
+        /// are gone from here: both were answered, and one way of each was the bar,
+        /// which the mod no longer has.
         /// </summary>
-        private static Comparison CalmAgainstThePaceOfTheDistance(CueCoding coding, CueBank bank)
+        private static Comparison APaceOfOnesOwnAgainstOnePaceForAll(CueCoding coding, CueBank bank)
         {
-            return new Comparison(
-                "people who are no enemies, two ways",
-                "Which way would you keep for people who are no enemies: way one, way two, or neither?",
-                "Way one: each of them repeats faster the nearer they are, as the build of round 144 played them. "
-                + "Way two: each of them once in two seconds, one after the other, as the build of round 145 plays them.",
-                new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.Binaural, PulsesInATavernAt(coding, bank, FirstWay, PulsePace.ByDistance)),
-                new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.Binaural, PulsesInATavernAt(coding, bank, SecondWay, PulsePace.Calm)));
-        }
+            SoundScene Part(string way, PulsePace pace)
+            {
+                var scene = new SoundScene(coding);
+                scene.Say(way);
+                scene.Say(PulsesAroundYouLabel);
+                scene.Say(PulsesBeginTogetherLabel);
+                StageScript.Add(scene, PulsingTogether(pace), bank, seconds: PulsesOwnPaceSeconds);
+                scene.Wait(Pause);
+                return scene;
+            }
 
-        /// <summary>The number of the calm pace is the ear's to decide: a shorter and a longer one, the mod's own between them.</summary>
-        private static Comparison TwoCalmPaces(CueCoding coding, CueBank bank)
-        {
             return new Comparison(
-                "the pace of people who are no enemies, two ways",
-                "Which pace is nearer to what you want: way one, way two, or one between the two?",
-                "Way one: each of them once in 1.4 seconds. Way two: each of them once in 2.8 seconds. "
-                + "The build of round 145 has 2 seconds, between the two.",
+                "two who begin together, two ways",
+                "Which way would you keep for people who are no enemies: way one, way two, or neither?",
+                "Way one: each person keeps a pace a little their own, between 1.8 and 2.2 seconds, as the build of round 146 plays them. "
+                + "The two who begin together part again, and now and then two of the four fall together for a moment. "
+                + "Way two: everyone keeps exactly 2 seconds. The two who begin together sound as a double at every round, "
+                + "and every round is the same as the one before.",
+                new KeyValuePair<RenderLayout, SoundScene>(RenderLayout.Binaural, Part(FirstWay, PulsePace.Calm)),
                 new KeyValuePair<RenderLayout, SoundScene>(
-                    RenderLayout.Binaural, PulsesInATavernAt(coding, bank, FirstWay, new PulsePace(CalmShorterSeconds))),
-                new KeyValuePair<RenderLayout, SoundScene>(
-                    RenderLayout.Binaural, PulsesInATavernAt(coding, bank, SecondWay, new PulsePace(CalmLongerSeconds))));
+                    RenderLayout.Binaural, Part(SecondWay, new PulsePace(PulsePace.CalmSeconds, ownPaceWithin: 0))));
         }
 
         /// <summary>

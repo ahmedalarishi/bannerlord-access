@@ -16,6 +16,10 @@ namespace BannerlordAccess.Tests.Audio
     ///  - a beat is kept from when it was due, and a late one moves on by whole periods;
     ///  - a thing that drops out for a moment keeps its beat, one that was gone for
     ///    longer starts afresh, and so does every thing after a stand-still.
+    /// And since round 146, by the owner's word: whoever keeps one pace wherever they are
+    /// has a beat of their own like everything else. Round 145 had laid them into one
+    /// bar, one after the other; that is gone. What is left of the two sorts of pace: a
+    /// thing whose pace is of the other sort now starts afresh.
     /// The beat keeps identities and times, and nothing of where a thing is.
     /// </summary>
     public class PulseBeatTests
@@ -88,52 +92,6 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(new[] { "b" }, Due(0.3)); // three quarters of 0.4 seconds
         }
 
-        [Theory]
-        [InlineData("agent:0", 0.941237214487046)]
-        [InlineData("agent:1", 0.7033295687288046)]
-        [InlineData("agent:2", 0.6166874966584146)]
-        [InlineData("agent:12", 0.8630181162152439)]
-        [InlineData("agent:13", 0.9717521632555872)]
-        [InlineData("chair:7", 0.9527155633550137)]
-        [InlineData("", 0.6689221886917949)]
-        public void The_share_is_worked_out_from_the_identity_the_same_on_every_machine(string id, double share)
-        {
-            // The numbers were worked out apart from the mod's code, in another language.
-            Assert.Equal(share, PulseBeat.Share(id), 12);
-        }
-
-        [Fact]
-        public void Neighbours_start_far_apart()
-        {
-            // People who came into a scene together have numbers in a row. A start made
-            // from the number itself would have a whole group begin together.
-            double[] shares = Enumerable.Range(0, 200).Select(index => PulseBeat.Share("agent:" + index)).ToArray();
-
-            double apart = Enumerable.Range(0, 199)
-                .Select(index => Math.Abs(shares[index] - shares[index + 1]))
-                .Select(distance => Math.Min(distance, 1 - distance))
-                .Average();
-            Assert.True(apart >= 0.2, $"neighbours start {apart:F3} of a period apart on average; a quarter is what chance gives");
-
-            int[] tenths = new int[10];
-            foreach (double share in shares)
-            {
-                tenths[Math.Min(9, (int)(share * 10))]++;
-            }
-
-            Assert.All(tenths, count => Assert.InRange(count, 10, 35));
-        }
-
-        [Fact]
-        public void A_share_is_more_than_nothing_and_at_the_most_the_whole_period()
-        {
-            foreach (int index in Enumerable.Range(0, 1000))
-            {
-                double share = PulseBeat.Share("agent:" + index);
-                Assert.True(share > 0 && share <= 1, $"agent:{index} starts at {share}");
-            }
-        }
-
         [Fact]
         public void A_new_thing_does_not_sound_in_the_frame_that_saw_it_even_with_a_share_of_nothing()
         {
@@ -157,220 +115,163 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(new[] { "agent:12" }, due);
         }
 
-        // ---- one pace, one bar (round 145) ---------------------------------------------------------
+        // ---- one pace, each by themselves (round 146) ----------------------------------------------
 
-        /// <summary>The length of the bar in these tests.</summary>
-        private const double Bar = 2.0;
+        /// <summary>The calm pace in these tests.</summary>
+        private const double CalmPace = 2.0;
 
-        /// <summary>A thing whose pace is the same wherever it is. No share is named for it: asking for one fails the test.</summary>
-        private static PulseThing Calm(string id, SweepKind? kind = null, double period = Bar)
+        /// <summary>A thing whose pace is the same wherever it is.</summary>
+        private static PulseThing Calm(string id, SweepKind? kind = null, double period = CalmPace)
         {
             return new PulseThing(id, kind ?? SweepKind.Neutral, meters: 10f, periodSeconds: period, keepsOnePace: true);
         }
 
         [Fact]
-        public void The_first_of_one_pace_sounds_in_the_next_frame_and_never_in_the_one_that_saw_it()
+        public void One_who_keeps_one_pace_starts_after_their_own_share_of_it_like_everything_else()
         {
+            _shares["a"] = 0.25;
             See(0, Calm("a"));
 
-            Assert.Empty(Due(0));
-            Assert.Equal(new[] { "a" }, Due(0.001));
+            Assert.Empty(Due(0.001)); // until round 146 the first of a pace sounded at once
+            Assert.Empty(Due(0.499));
+            Assert.Equal(new[] { "a" }, Due(0.5)); // a quarter of two seconds
         }
 
         [Fact]
-        public void A_second_of_that_pace_sounds_half_a_bar_after_the_first()
+        public void Those_who_keep_one_pace_take_no_turns_each_starts_by_their_own_share_and_goes_around_by_itself()
         {
-            See(0, Calm("a"));
-            _beat.Sounded("a", At(0.016), Bar);
+            // Round 145 laid them into one bar: the first at once, the second half a bar
+            // on, the third and the fourth in the middles of the halves. The owner's word
+            // after hearing it: not one after the other, each by themselves.
+            _shares["a"] = 0.30;
+            _shares["b"] = 0.35;
+            _shares["c"] = 0.80;
+            _shares["d"] = 0.10;
+            See(0, Calm("a"), Calm("b"), Calm("c"), Calm("d", SweepKind.Friendly));
 
-            See(0.25, Calm("a"), Calm("b"));
-
-            Assert.Empty(Due(0.999));
-            Assert.Equal(new[] { "b" }, Due(1.001));
-            _beat.Sounded("b", At(1.001), Bar);
-            Assert.Empty(Due(1.999));
-            Assert.Equal(new[] { "a" }, Due(2.001));
-        }
-
-        [Fact]
-        public void Four_of_one_pace_that_come_together_sound_a_quarter_of_the_bar_apart_and_around_again()
-        {
-            See(0, Calm("a"), Calm("b"), Calm("c"), Calm("d"));
-
-            // The first at once, the second half a bar on, the third and the fourth in
-            // the middles of the two halves.
-            string[] order = { "a", "c", "b", "d", "a", "c" };
-            for (int beat = 0; beat < order.Length; beat++)
+            (string Id, double At)[] beats =
             {
-                double at = beat * Bar / 4;
+                ("d", 0.2), ("a", 0.6), ("b", 0.7), ("c", 1.6),
+                ("d", 2.2), ("a", 2.6), ("b", 2.7), ("c", 3.6),
+            };
+            foreach ((string id, double at) in beats)
+            {
                 Assert.Empty(Due(at - 0.001));
-                Assert.Equal(new[] { order[beat] }, Due(at + 0.001));
-                _beat.Sounded(order[beat], At(at + 0.001), Bar);
+                Assert.Equal(new[] { id }, Due(at));
+                _beat.Sounded(id, At(at), CalmPace);
             }
         }
 
         [Fact]
-        public void A_newcomer_takes_the_middle_of_the_widest_gap()
+        public void A_newcomer_starts_by_their_own_share_whoever_is_there_already()
         {
-            See(0, Calm("a"), Calm("b"), Calm("c")); // a at 0, b at 1.0, c at 0.5: the widest gap is the bar's second half
-            _beat.Sounded("a", At(0.001), Bar);
+            _shares["a"] = 0.5;
+            _shares["b"] = 0.5;
+            See(0, Calm("a")); // due one second in
+            See(0.25, Calm("a"), Calm("b"));
 
-            See(0.25, Calm("a"), Calm("b"), Calm("c"), Calm("d"));
+            Assert.Equal(new[] { "a" }, Due(1.0));
+            _beat.Sounded("a", At(1.0), CalmPace);
 
-            Assert.Equal(new[] { "c" }, Due(0.501));
-            _beat.Sounded("c", At(0.501), Bar);
-            Assert.Equal(new[] { "b" }, Due(1.001));
-            _beat.Sounded("b", At(1.001), Bar);
-            Assert.Empty(Due(1.499));
-            Assert.Equal(new[] { "d" }, Due(1.501));
+            // Half of two seconds after the look that first saw it: a quarter of a second
+            // after the other one. In a bar it would have waited for the middle of the gap.
+            Assert.Empty(Due(1.249));
+            Assert.Equal(new[] { "b" }, Due(1.25));
         }
 
         [Fact]
-        public void Of_gaps_that_are_as_wide_the_one_that_comes_first_is_taken()
+        public void Two_who_begin_together_and_keep_different_paces_drift_apart()
         {
-            See(0, Calm("a"), Calm("b")); // a at 0, b at 1.0
-            _beat.Sounded("a", At(0.001), Bar);
+            // Each keeps the pace that was read for them. The pace of a person is a little
+            // their own (PulsePace), so two beats that fall together do not stay together.
+            _shares["a"] = 0.55; // of 1.8 seconds
+            _shares["b"] = 0.45; // of 2.2 seconds: both 0.99 seconds in
+            See(0, Calm("a", period: 1.8), Calm("b", period: 2.2));
 
-            See(0.25, Calm("a"), Calm("b"), Calm("c")); // from now, b's beat comes first: the gap after it
+            Assert.Empty(Due(0.989));
+            Assert.Equal(new[] { "a" }, Due(0.99));
+            _beat.Sounded("a", At(0.99), 1.8);
+            Assert.Empty(Due(1.029)); // one kind: the other waits forty milliseconds
+            Assert.Equal(new[] { "b" }, Due(1.03));
+            _beat.Sounded("b", At(1.03), 2.2);
 
-            Assert.Equal(new[] { "b" }, Due(1.001));
-            _beat.Sounded("b", At(1.001), Bar);
-            Assert.Empty(Due(1.499));
-            Assert.Equal(new[] { "c" }, Due(1.501));
+            Assert.Equal(new[] { "a" }, Due(2.79));
+            _beat.Sounded("a", At(2.79), 1.8);
+            Assert.Empty(Due(3.189));
+            Assert.Equal(new[] { "b" }, Due(3.19)); // from when it was due, not from when it sounded: 0.4 seconds apart now
+            _beat.Sounded("b", At(3.19), 2.2);
+
+            Assert.Equal(new[] { "a" }, Due(4.59));
+            _beat.Sounded("a", At(4.59), 1.8);
+            Assert.Empty(Due(5.389));
+            Assert.Equal(new[] { "b" }, Due(5.39)); // and 0.8 seconds
         }
 
         [Fact]
-        public void The_place_of_one_that_left_is_free_for_a_newcomer()
+        public void Two_who_begin_together_and_keep_the_very_same_pace_stay_together()
         {
-            See(0, Calm("a"), Calm("b")); // a at 0, b at 1.0
-            _beat.Sounded("a", At(0.001), Bar);
-
-            See(0.25, Calm("a"), Calm("c")); // b has left: only a is in the bar
-
-            Assert.Empty(Due(0.999));
-            Assert.Equal(new[] { "c" }, Due(1.001));
-        }
-
-        [Fact]
-        public void A_thing_whose_pace_goes_by_the_distance_takes_no_place_in_the_bar_and_starts_by_its_share()
-        {
-            _shares["enemy"] = 0.25;
-            See(0, Calm("a"), Thing("enemy", SweepKind.Hostile, Bar), Calm("b"));
-
-            Assert.Equal(new[] { "a" }, Due(0.001));
-            _beat.Sounded("a", At(0.001), Bar);
-            Assert.Equal(new[] { "enemy" }, Due(0.501)); // a quarter of its two seconds
-            _beat.Sounded("enemy", At(0.501), Bar);
-
-            // The second calm one has the bar's middle, as if the enemy were not there.
-            Assert.Empty(Due(0.999));
-            Assert.Equal(new[] { "b" }, Due(1.001));
-        }
-
-        [Fact]
-        public void Things_of_one_pace_and_of_different_kinds_share_the_bar()
-        {
-            See(0, Calm("townsman", SweepKind.Neutral), Calm("friend", SweepKind.Friendly));
-
-            Assert.Equal(new[] { "townsman" }, Due(0.001));
-            _beat.Sounded("townsman", At(0.001), Bar);
-            Assert.Empty(Due(0.999));
-            Assert.Equal(new[] { "friend" }, Due(1.001));
-        }
-
-        [Fact]
-        public void Only_things_of_the_same_pace_share_a_bar()
-        {
-            // Another pace is another bar: its first thing starts at once too.
-            See(0, Calm("a", SweepKind.Neutral, period: 2.0), Calm("b", SweepKind.Friendly, period: 3.0));
-
-            Assert.Equal(new[] { "a", "b" }, Due(0.001));
-        }
-
-        [Fact]
-        public void After_forgetting_the_bar_is_laid_anew_from_the_first_that_is_seen()
-        {
+            // What a pace of each person's own is for. With one pace for all, a pair whose
+            // shares are close sounds as a quick double at every round, for as long as both are there.
+            _shares["a"] = 0.495;
+            _shares["b"] = 0.495;
             See(0, Calm("a"), Calm("b"));
-            _beat.Forget();
 
-            See(5, Calm("b"), Calm("a"));
-
-            Assert.Equal(new[] { "b" }, Due(5.001));
-            _beat.Sounded("b", At(5.001), Bar);
-            Assert.Empty(Due(5.999));
-            Assert.Equal(new[] { "a" }, Due(6.001));
+            foreach (double round in new[] { 0.0, 2.0, 4.0, 6.0 })
+            {
+                Assert.Empty(Due(round + 0.989));
+                Assert.Equal(new[] { "a" }, Due(round + 0.99));
+                _beat.Sounded("a", At(round + 0.99), CalmPace);
+                Assert.Empty(Due(round + 1.029));
+                Assert.Equal(new[] { "b" }, Due(round + 1.03));
+                _beat.Sounded("b", At(round + 1.03), CalmPace);
+            }
         }
 
         [Fact]
-        public void One_of_one_pace_that_drops_out_for_a_moment_comes_back_on_its_place()
-        {
-            See(0, Calm("a"), Calm("b")); // a at 0, b at 1.0
-            _beat.Sounded("a", At(0.001), Bar);
-            See(0.25, Calm("a")); // b is out
-            See(0.5, Calm("a"), Calm("b")); // and back within the time a beat is kept
-
-            Assert.Empty(Due(0.999));
-            Assert.Equal(new[] { "b" }, Due(1.001));
-        }
-
-        [Fact]
-        public void A_place_in_the_bar_that_is_this_very_moment_is_taken_in_the_next_frame_and_not_a_bar_later()
-        {
-            See(0, Calm("a"));
-            _beat.Sounded("a", At(0.001), Bar); // its beat was due one tick in: the next one two seconds and a tick in
-
-            // Half a bar before that beat, to the tick: the middle of the bar's one gap is now.
-            const double halfway = 1.0000001;
-            See(halfway, Calm("a"), Calm("b"));
-
-            Assert.Empty(Due(halfway));
-            Assert.Equal(new[] { "b" }, Due(halfway + 0.001));
-        }
-
-        [Fact]
-        public void Someone_of_one_pace_who_turns_into_an_enemy_starts_afresh_by_the_distance_and_does_not_wait_for_the_bar()
+        public void Someone_of_one_pace_who_turns_into_an_enemy_starts_afresh_by_the_distance_and_does_not_wait_for_the_calm_beat()
         {
             // In an arena the fighters are neutral until the player joins a round. Left on
             // the calm beat, the first sound of an enemy two meters off could be two seconds away.
+            _shares["fighter"] = 0.5;
             See(0, Calm("fighter"));
-            _beat.Sounded("fighter", At(0.001), Bar); // the next calm beat is two seconds in
+            Assert.Equal(new[] { "fighter" }, Due(1.0));
+            _beat.Sounded("fighter", At(1.0), CalmPace); // the next calm beat is three seconds in
 
-            _shares["fighter"] = 0.5;
-            See(0.25, Thing("fighter", SweepKind.Hostile, 0.2)); // an enemy now, and near
+            See(1.25, Thing("fighter", SweepKind.Hostile, 0.2)); // an enemy now, and near
 
-            Assert.Empty(Due(0.349));
-            Assert.Equal(new[] { "fighter" }, Due(0.351)); // half of its fifth of a second after the look
+            Assert.Empty(Due(1.349));
+            Assert.Equal(new[] { "fighter" }, Due(1.351)); // half of its fifth of a second after the look
         }
 
         [Fact]
-        public void An_enemy_who_is_none_any_more_takes_a_place_in_the_bar_like_a_newcomer()
+        public void An_enemy_who_is_none_any_more_starts_afresh_by_their_share_of_the_calm_pace()
         {
-            // After a round the fighters are neutral again. Left on the beat each had, two
-            // of them could sound together at every bar, for as long as both are there.
+            // After a round the fighters are neutral again. Left on the beats they had as
+            // enemies, those who stood near would all sound within a fraction of a second
+            // and go on from there together.
             _shares["fighter"] = 0.5;
-            See(0, Calm("a"), Thing("fighter", SweepKind.Hostile, 0.2));
-            _beat.Sounded("a", At(0.001), Bar); // a: two seconds in again
-            _beat.Sounded("fighter", At(0.101), 0.2); // the fighter: 0.3 seconds in, by the distance
+            See(0, Thing("fighter", SweepKind.Hostile, 0.2));
+            Assert.Equal(new[] { "fighter" }, Due(0.1));
+            _beat.Sounded("fighter", At(0.1), 0.2); // by the distance: 0.3 seconds in again
 
-            See(0.25, Calm("a"), Calm("fighter")); // no enemy any more: half a bar from a
+            See(0.25, Calm("fighter")); // no enemy any more
 
-            Assert.Empty(Due(0.999)); // and not 0.3 seconds in, on the beat of the distance
-            Assert.Equal(new[] { "fighter" }, Due(1.001));
+            Assert.Empty(Due(0.3)); // not on the beat of the distance
+            Assert.Empty(Due(1.249));
+            Assert.Equal(new[] { "fighter" }, Due(1.25)); // half of two seconds after the look
         }
 
         [Fact]
-        public void One_of_one_pace_who_is_of_another_kind_now_and_still_of_that_pace_keeps_their_place()
+        public void One_of_one_pace_who_is_of_another_kind_now_and_still_of_that_pace_keeps_their_beat()
         {
-            See(0, Calm("a"), Calm("b"), Calm("c")); // a at 0, b at 1.0, c at 0.5
-            _beat.Sounded("a", At(0.001), Bar);
+            _shares["b"] = 0.5;
+            See(0, Calm("b")); // due one second in
 
-            See(0.25, Calm("a"), Calm("b", SweepKind.Friendly), Calm("c")); // a townsman who joined the player
+            See(0.25, Calm("b", SweepKind.Friendly)); // a townsman who joined the player
 
-            // Started afresh, b would take the middle of the widest gap, a quarter of a second later.
-            Assert.Equal(new[] { "c" }, Due(0.501));
-            _beat.Sounded("c", At(0.501), Bar);
+            // Started afresh, b would be due a quarter of a second later.
             Assert.Empty(Due(0.999));
-            Assert.Equal(new[] { "b" }, Due(1.001));
+            Assert.Equal(new[] { "b" }, Due(1.0));
         }
 
         [Fact]

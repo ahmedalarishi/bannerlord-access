@@ -89,6 +89,12 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("The nearest " + PulseChoice.MostThings + " sound", option.Explanation, StringComparison.Ordinal);
             Assert.Contains("farther than " + new CueCoding().FarMeters.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " meters", option.Explanation, StringComparison.Ordinal);
 
+            // Round 146: whoever is no enemy keeps a calm pace by themselves, no longer one
+            // after the other.
+            Assert.Contains("each by themselves", option.Explanation, StringComparison.Ordinal);
+            Assert.DoesNotContain("one after the other", option.Explanation, StringComparison.Ordinal);
+            Assert.DoesNotContain("second", option.Explanation, StringComparison.Ordinal);
+
             // No key of their own (the owner's word, round 143): the row names none.
             Assert.DoesNotContain("Ctrl", option.Explanation, StringComparison.Ordinal);
             Assert.DoesNotContain("Shift", option.Explanation, StringComparison.Ordinal);

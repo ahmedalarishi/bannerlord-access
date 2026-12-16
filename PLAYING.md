@@ -1578,10 +1578,15 @@ you switch them on. Wear headphones.
 - **An enemy also repeats faster the nearer they are**: about once a second at sixty
   meters, six times a second at two meters. So an enemy who comes closer is heard
   coming.
-- **People on your side and people on no side keep one calm pace**: each of them once
-  in two seconds, wherever they stand. They sound one after the other, evenly: with
-  four of them around you, one sound every half second. So a companion who walks
-  behind you, and the people of a tavern, stay in the background.
+- **People on your side and people on no side keep a calm pace**: each of them about
+  once in two seconds, however near they stand. Each goes by a beat of their own and
+  takes no turns with the others, so two of them may sound close together now and
+  then. So a companion who walks behind you, and the people of a tavern, stay in the
+  background.
+- **Each of them has a pace a little their own**: up to a tenth shorter or longer than
+  the calm pace, so between 1.8 and 2.2 seconds at two. A person keeps theirs while the
+  scene lasts. So two who sound together drift apart again, and what you hear is no
+  round that comes back the same.
 - **Someone who becomes an enemy is heard as one at once.** When you join a round in an
   arena, each fighter near you growls right away, and from then on by the distance.
 - **Where a sound comes from is where that person is** at the moment it plays, also
@@ -1601,7 +1606,7 @@ you switch them on. Wear headphones.
   it. How high and how loud it is still says how near.
 - **Pulses rest** while a sweep plays, in a conversation, while a menu or a dialog is
   open, while the game is paused and while you are down. They come back by themselves,
-  the nearest person who is no enemy first.
+  each on a beat of their own.
 - **A sweep begins after a short quiet** when pulses were sounding: about a third of a
   second after the last pulse. Its first sound is then the sweep's, and not one more
   pulse.

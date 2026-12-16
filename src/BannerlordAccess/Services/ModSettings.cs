@@ -259,7 +259,7 @@ namespace BannerlordAccess.Services
                 + ", the sound a sweep plays for an enemy, someone on your side, someone on no side, and a thing (Slash in a scene).");
             builder.AppendLine("# PathBeaconDuringSweep: false has the path beacon rest while a sweep plays. Otherwise it goes on sounding.");
             builder.AppendLine("# Pulses: true has everyone near you make their sound again and again in a scene. "
-                + "An enemy repeats faster the nearer they are; everyone else keeps one calm pace.");
+                + "An enemy repeats faster the nearer they are; everyone else keeps a calm pace.");
             builder.AppendLine("# PulsesHostile, PulsesFriendly, PulsesNeutral, PulsesThings: which kinds sound while pulses are on. "
                 + "Left out, enemies, people on your side and people on no side do, and things do not.");
             builder.AppendLine("# SoundRendering: Library (headphones, the sound library's ear data), HeadModel (headphones, the mod's own) or Stereo (speakers). Read when the game starts.");

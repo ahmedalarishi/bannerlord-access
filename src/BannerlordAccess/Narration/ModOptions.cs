@@ -85,8 +85,8 @@ namespace BannerlordAccess.Narration
         public static readonly ModOption Pulses = Switch(
             ModSettings.PulsesKey, Sound, "Pulses",
             "Everyone near you makes their sound again and again, each from where they stand. The nearer someone is, the higher and the louder. "
-            + "An enemy also repeats faster the nearer they are. People on your side and people on no side keep one calm pace: each once in "
-            + PulsePace.CalmSeconds.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " seconds, one after the other. "
+            + "An enemy also repeats faster the nearer they are. People on your side and people on no side keep a calm pace however near they are, "
+            + "each by themselves. "
             + "An enemy, someone on your side and someone on no side each have the sound they have in a sweep. "
             + "The nearest " + PulseChoice.MostThings.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + " sound, and nobody farther than " + new CueCoding().FarMeters.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
