@@ -166,7 +166,9 @@ namespace BannerlordAccess.Narration
         /// the bag's last entry takes its place, and Space must not melt that one down. All
         /// of them in one read, because a row is looked for in the whole list. A row without
         /// an identity of its own (null) is told by its place, but never taken for one that
-        /// has an identity. Null, the delegate or its answer: the cursor is a place.
+        /// has an identity. Null, the delegate or its answer: the cursor is a place. Each
+        /// answer is a list of its own, which the game does not change afterwards: the cursor
+        /// keeps the last one, to know who stood around its row (round 147).
         /// </summary>
         public Func<IReadOnlyList<object?>?>? Identities { get; }
 

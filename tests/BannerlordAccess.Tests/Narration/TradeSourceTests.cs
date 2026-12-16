@@ -372,6 +372,30 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Scarf, cost 306, stock 3, 6 of 21", navigator.MoveNext());
         }
 
+        // Round 147: their goods stand above yours. The last one of a kind that they did not
+        // stock opens a row there, so everything below the gap moves down by one.
+        [Fact]
+        public void WhenYourLastOneGoesToThem_DownReadsYourNextItem()
+        {
+            foreach (bool down in new[] { true, false })
+            {
+                var trade = TradeWithGrainBothSides();
+                FakeTradeItem bow = trade.RightItemListVM[1];
+                trade.RightItemListVM.Insert(2, new FakeTradeItem("Saddle", 90, 2));
+                var navigator = new ListNavigator(KnownScreens.CreateTradeSource(trade, Log)!);
+                Assert.True(navigator.TryFocusIndex(7));
+                Assert.Equal("Hunting Bow, price 190, you have 1, 8 of 22", navigator.ReadCurrent());
+
+                trade.RightItemListVM.Remove(bow);
+                trade.LeftItemListVM.Add(new FakeTradeItem("Hunting Bow", 210, 1));
+
+                Assert.Equal(-1, navigator.CurrentIndex);
+                Assert.Equal(
+                    down ? "Saddle, price 90, you have 2, 9 of 22" : "Grain, price 12, you have 3, 8 of 22",
+                    down ? navigator.MoveNext() : navigator.MovePrevious());
+            }
+        }
+
         [Fact]
         public void WhenARowAboveLeaves_TheCursorStaysOnItsOwnRow()
         {

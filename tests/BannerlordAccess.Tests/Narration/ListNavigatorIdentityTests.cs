@@ -102,6 +102,99 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        private static Weapon Named(string name) => new Weapon { Name = name, Id = name.ToLowerInvariant() };
+
+        private static List<Weapon> Rows(string names) => names.Split(' ').Select(Named).ToList();
+
+        /// <summary>
+        /// Round 147: what Space gives to the other side opens a row there, and that side
+        /// stands above. The gap stays between the rows it was between: told by its number
+        /// alone it slipped up by one, and Down read the row above it for the one below. Rows
+        /// are letters here, the one that goes is X, and N is what has come.
+        /// </summary>
+        [Theory]
+        [InlineData("A X B C", "A N B C", "B", "N")] // the first row of the lower list: the new row ends the upper one
+        [InlineData("A W X B C", "A N W B C", "B", "W")]
+        [InlineData("X B C", "N B C", "B", "N")] // the upper list was empty
+        [InlineData("A W X B", "M A N W B", "B", "W")] // two have come
+        [InlineData("A W X", "N A W", "W", "W")] // nothing stands below: the last row, either way
+        [InlineData("A W X", "A W N", "N", "W")] // it opens a list below
+        [InlineData("A W X B", "A W B N", "B", "W")]
+        [InlineData("A W X B C", "C A W B", "B", "W")] // the list was sorted anew as well
+        [InlineData("A W X B C", "N A B C", "B", "A")] // its neighbour went with it
+        [InlineData("A X B C", "A C B", "C", "A")] // the last row has filled the hole, and was not read yet
+        [InlineData("A W X B C", "N A W C B", "C", "W")] // both at once
+        [InlineData("X A", "N", "N", "N")] // nobody is left who was there
+        public void The_gap_stays_between_its_neighbours(string before, string after, string down, string up)
+        {
+            foreach (bool goingDown in new[] { true, false })
+            {
+                List<Weapon> rows = Rows(before);
+                ListNavigator navigator = Over(rows);
+                Assert.True(navigator.TryFocusIndex(rows.FindIndex(row => row.Name == "X")));
+
+                rows.Clear();
+                rows.AddRange(Rows(after));
+
+                Assert.Equal(-1, navigator.CurrentIndex);
+                string said = goingDown ? navigator.MoveNext() : navigator.MovePrevious();
+                Assert.StartsWith((goingDown ? down : up) + ",", said);
+            }
+        }
+
+        /// <summary>A row without an identity is told by its place here too, and never taken for one that has come.</summary>
+        [Fact]
+        public void A_row_without_an_identity_beside_the_gap_is_not_passed_over()
+        {
+            foreach (bool plainIsBelow in new[] { true, false })
+            {
+                List<Weapon> rows = Rows("A X B");
+                rows[plainIsBelow ? 2 : 0] = new Weapon { Name = "Plain" };
+                rows.Add(Named("C"));
+                ListNavigator navigator = Over(rows);
+                Assert.True(navigator.TryFocusIndex(1));
+
+                rows.RemoveAt(1);
+
+                Assert.Equal(plainIsBelow ? "Plain, 2 of 3" : "B, 2 of 3", navigator.MoveNext());
+            }
+        }
+
+        /// <summary>The list may change more than once while no key is pressed, and be empty in between.</summary>
+        [Fact]
+        public void The_gap_is_told_by_the_rows_that_stood_there_last_however_often_the_list_changes()
+        {
+            List<Weapon> rows = Rows("A W X B C");
+            ListNavigator navigator = Over(rows);
+            Assert.True(navigator.TryFocusIndex(2));
+
+            rows.Clear();
+            Assert.Equal(-1, navigator.CurrentIndex);
+            Assert.True(navigator.IsAtTop, "An empty list has no row above the gap.");
+            rows.AddRange(Rows("N A W B C"));
+            Assert.Equal(-1, navigator.CurrentIndex);
+            rows.Insert(0, Named("M"));
+
+            Assert.False(navigator.IsAtTop, "Three rows stand above the gap.");
+            Assert.Equal("B, 5 of 6", navigator.MoveNext());
+        }
+
+        /// <summary>The rows around the cursor are the ones of the last key, not those of when it was set down.</summary>
+        [Fact]
+        public void The_neighbours_are_those_the_last_key_found()
+        {
+            List<Weapon> rows = Rows("A W X B");
+            ListNavigator navigator = Over(rows);
+            Assert.True(navigator.TryFocusIndex(2));
+            rows.Reverse();
+            Assert.Equal("X, 2 of 4", navigator.ReadCurrent());
+
+            rows.RemoveAt(1);
+            rows.Insert(0, Named("N"));
+
+            Assert.Equal("W, 3 of 4", navigator.MoveNext());
+        }
+
         [Fact]
         public void A_row_that_moved_is_followed()
         {

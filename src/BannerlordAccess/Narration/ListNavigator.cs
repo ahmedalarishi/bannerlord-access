@@ -21,13 +21,19 @@ namespace BannerlordAccess.Narration
         private readonly ListSource _source;
 
         /// <summary>
-        /// Where the cursor was set down last, an absolute index into the underlying list;
-        /// -1 at the header. Once its row is gone this is the place of the gap it left.
+        /// Where the cursor's row stood when it was seen last, an absolute index into the
+        /// underlying list; -1 at the header.
         /// </summary>
         private int _place = -1;
 
         /// <summary>The identity of the row the cursor was set down on (ListSource.Identities); null where the list names none.</summary>
         private object? _identity;
+
+        /// <summary>
+        /// Who stood at each place then (ListSource.Identities); null where the list names
+        /// none. Once the cursor's row is gone, its neighbours tell where the gap is.
+        /// </summary>
+        private IReadOnlyList<object?>? _rowsThen;
 
         public ListNavigator(ListSource source)
         {
@@ -44,14 +50,7 @@ namespace BannerlordAccess.Narration
         /// True when no row stands above the cursor: at the header, on the first visible
         /// item, or in the gap that the first one left (computed live).
         /// </summary>
-        public bool IsAtTop
-        {
-            get
-            {
-                FindCurrent();
-                return _place < 0 || CountVisibleBefore(GetVisibleIndices(), _place) == 0;
-            }
-        }
+        public bool IsAtTop => CountVisibleBefore(GetVisibleIndices(), PlaceNow(FindCurrent())) == 0;
 
         /// <summary>How many rows the list shows now, counted live (for the unattended tour, round 131).</summary>
         public int VisibleCount => GetVisibleIndices().Count;
@@ -82,6 +81,7 @@ namespace BannerlordAccess.Narration
         {
             _place = -1;
             _identity = null;
+            _rowsThen = null;
         }
 
         /// <summary>Focus the last visible item and compose its announcement (the End key).</summary>
@@ -115,12 +115,13 @@ namespace BannerlordAccess.Narration
 
             List<int> visible = GetVisibleIndices();
             Predicate<int> isHeadingStop = FindHeadingStops();
-            int position = visible.IndexOf(FindCurrent());
+            int current = FindCurrent();
+            int position = visible.IndexOf(current);
             if (position < 0)
             {
                 // The header position, or a row that vanished: the rows before the cursor's
-                // old place are behind it, the rest ahead.
-                position = _place < 0 ? -1 : CountVisibleBefore(visible, _place) - 1;
+                // place are behind it, the rest ahead.
+                position = CountVisibleBefore(visible, PlaceNow(current)) - 1;
                 if (direction < 0)
                 {
                     position++;
@@ -282,18 +283,18 @@ namespace BannerlordAccess.Narration
             return () => Find(place, identity);
         }
 
-        /// <summary>The cursor is set down on a row: its place, and who stands there.</summary>
+        /// <summary>The cursor is set down on a row: its place, who stands there, and who stands around it.</summary>
         private void StandOn(int index)
         {
             _place = index;
-            _identity = IdentityAt(index);
+            _rowsThen = _source.Identities?.Invoke();
+            _identity = IdentityIn(_rowsThen, index);
         }
 
-        private object? IdentityAt(int index)
-        {
-            IReadOnlyList<object?>? identities = _source.Identities?.Invoke();
-            return identities != null && index < identities.Count ? identities[index] : null;
-        }
+        private object? IdentityAt(int index) => IdentityIn(_source.Identities?.Invoke(), index);
+
+        private static object? IdentityIn(IReadOnlyList<object?>? identities, int index) =>
+            identities != null && index < identities.Count ? identities[index] : null;
 
         /// <summary>
         /// Where the row under the cursor stands now; -1 at the header, or when that row is
@@ -302,33 +303,79 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private int FindCurrent()
         {
-            int found = Find(_place, _identity);
+            IReadOnlyList<object?>? rows = _place < 0 ? null : _source.Identities?.Invoke();
+            int found = Find(rows, _place, _identity);
             if (found >= 0)
             {
                 _place = found;
+                _rowsThen = rows;
             }
 
             return found;
         }
 
         /// <summary>
+        /// The cursor's place in the list as it is now, from what FindCurrent has just found:
+        /// its row's, or where that row is gone that of the gap it left; -1 at the header.
+        /// </summary>
+        private int PlaceNow(int current) => current >= 0 || _place < 0 ? current : FindGap();
+
+        /// <summary>
+        /// Where the gap is that the cursor's row left (round 147): below the nearest of the
+        /// rows that stood above it and are still there. The number of its old place does not
+        /// tell: what Space gives to the other side of a trade opens a row there, that side
+        /// stands above, and the gap slid up by one. A row that has come in right above the
+        /// next one that was there before ends the list above, so the gap is below it too; a
+        /// row that was further down and has filled the hole, as the smithy's bag does it,
+        /// comes after the gap. The old place, where nobody is left who stood there.
+        /// </summary>
+        private int FindGap()
+        {
+            IReadOnlyList<object?>? now = _source.Identities?.Invoke();
+            if (now == null || _rowsThen == null)
+            {
+                return _place;
+            }
+
+            int above = -1;
+            for (int then = _place - 1; then >= 0 && above < 0; then--)
+            {
+                above = Find(now, then, _rowsThen[then]);
+            }
+
+            for (int row = above + 1; row < now.Count; row++)
+            {
+                bool hasComeSince = now[row] != null && Find(_rowsThen, now[row]) < 0;
+                if (!hasComeSince)
+                {
+                    return row;
+                }
+            }
+
+            return above < 0 ? _place : above + 1;
+        }
+
+        private int Find(int place, object? identity) =>
+            Find(place < 0 ? null : _source.Identities?.Invoke(), place, identity);
+
+        /// <summary>
         /// Where the row stands that was at this place; -1 when it is gone, and for the
         /// header. A list that names identities is searched for the row, so a row that moved
         /// is followed and another one in its old place is never taken for it.
         /// </summary>
-        private int Find(int place, object? identity)
+        private static int Find(IReadOnlyList<object?>? identities, int place, object? identity)
         {
-            IReadOnlyList<object?>? identities = place < 0 ? null : _source.Identities?.Invoke();
-            if (identities == null)
+            if (identities == null || (place < identities.Count && Equals(identities[place], identity)))
             {
                 return place;
             }
 
-            if (place < identities.Count && Equals(identities[place], identity))
-            {
-                return place;
-            }
+            return Find(identities, identity);
+        }
 
+        /// <summary>The place of the row with this identity; -1 when none has it, and for a row that has none of its own.</summary>
+        private static int Find(IReadOnlyList<object?> identities, object? identity)
+        {
             for (int i = 0; identity != null && i < identities.Count; i++)
             {
                 if (Equals(identities[i], identity))
@@ -365,7 +412,7 @@ namespace BannerlordAccess.Narration
                 {
                     // The focused item vanished (list shrank or item hid). Land on the item now
                     // occupying the neighborhood rather than jumping to an edge.
-                    int itemsBeforeCurrent = CountVisibleBefore(visible, _place);
+                    int itemsBeforeCurrent = CountVisibleBefore(visible, PlaceNow(current));
                     int approximatePosition = direction > 0 ? itemsBeforeCurrent : itemsBeforeCurrent - 1;
                     target = Clamp(approximatePosition, 0, visible.Count - 1);
                 }
