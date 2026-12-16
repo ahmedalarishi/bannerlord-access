@@ -80,7 +80,7 @@ A helper with a critical brief read the game's code and the mod's, and weighed e
 
 ## Progress
 
-Steps 1 and 2 are built and committed on `main`. Step 3 is begun: first the gesture tests that are missing, on `main`, then the branch.
+Steps 1 and 2 are built and committed on `main`, and so is the first part of step 3, the gesture tests. The rest of step 3 goes on the branch `refactor/input-actions`.
 
 ### Step 1, the pace of pulses
 
@@ -114,7 +114,22 @@ How it was checked:
 - 45 breaks on purpose in a scratch clone, each caught: 28 for the engine, the screen and the table of options, 17 for the headings, the short names and the sound test.
 - The whole suite passed: 4953 tests.
 
-### What stands open from both
+### Step 3, its first part: the gesture tests
+
+They were written on `main` before any key table changes, so that the branch can show that no key moved: they have to pass there as they are.
+
+- e320509: the tests make every key table in one place. That place alone changes when the tables read their keys through something else.
+- 8d19863: every key the mod can read is pressed at every key table, alone, with Shift, with Ctrl and with both, left and right, and what each press does is held to a list. So is the order in which a table looks at its keys. No key did anything that its table does not say.
+- 56c7ab1: a fault found by those tests, and mended. The tilt of the view is said once more when a held Up or Down comes up. With Ctrl down by then it was not said, and the next tap of the arrow said its tilt twice.
+- 4ccf85d: two runs of lines that stood twice in the sweeps stand once.
+
+How it was checked:
+
+- The mend was seen failing first. The sweeps describe what is there, so they were green at once but for a few spoken words.
+- 48 breaks on purpose in a scratch clone, over all nine tables, each caught.
+- The whole suite passed: 4984 tests.
+
+### What stands open from steps 1 and 2
 
 - The listening file was sent to the owner: E20 in the field tests. Its answer decides whether a person's own pace stays.
 - Chosen while building, and to be said to the owner at the round's end: the pace row's label, and its choices from short to long, so that Right means more; what Space says on the tab row; that the screen's opening words name H only on a tab that has headings.
