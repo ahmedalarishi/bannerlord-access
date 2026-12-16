@@ -80,4 +80,27 @@ A helper with a critical brief read the game's code and the mod's, and weighed e
 
 ## Progress
 
-The plan is approved. Nothing of it is built yet. Next: step 1, the pace of pulses; then step 2, the tabs; then step 3 on its branch.
+Step 1, the pace of pulses, is built and committed. Steps 2 and 3 are not begun.
+
+Step 1's commits:
+
+- a7d7478: people who are no enemies pulse each by themselves, at a pace a little their own. The shared bar of round 145 is gone.
+- 3ea0f1f: the row "Calm pace in pulses" on the options screen, with 1 second, 1.5 seconds and 2 seconds, starting at 2.
+- 7132885: the log's line for the mode the game has a scene in, at a scene's start and at each change.
+- 48e4850: the sound plan, the listening scene's page, the field tests and the rulings.
+
+How it was checked:
+
+- Each new rule was seen failing first.
+- 60 breaks on purpose in a scratch clone, each caught: 45 for the pace, the row and the listening scenes, 15 for the mode's line and the start's line for the calm pace.
+- The whole suite passes: 4925 tests.
+
+What stands open from step 1:
+
+- The listening file was sent to the owner: E20 in the field tests. Its answer decides whether a person's own pace stays.
+- Chosen while building, and to be said to the owner at the round's end: the row's label, and its choices from short to long, so that Right means more.
+- Added while building: at the start the log says which calm pace the file asks for, when it is not the mod's own.
+- No deploy and no check start yet. They come at the round's end, with the build that holds all three steps.
+- `docs/FIELD-TESTS-SPECIAL.md` has 95 characters of room left. Its next item needs the split by purpose that the rule for documents names.
+
+Next: step 2, tabs for the options screen, on `main`. Then step 3 on its branch.
