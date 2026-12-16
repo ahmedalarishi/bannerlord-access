@@ -191,6 +191,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Pause menu", _screenReader.Announced.Last().Text);
 
             coordinator.OnMovieReleased(pause);
+            coordinator.Tick();
 
             Assert.Equal(expected, _screenReader.Announced.Last().Text);
         }
@@ -252,6 +253,7 @@ namespace BannerlordAccess.Tests.Narration
             int spoken = _screenReader.Announced.Count;
 
             coordinator.OnMovieReleased(conversation);
+            coordinator.Tick();
 
             Assert.Equal(
                 "You have encountered a band of looters. Up and down browse options.",
@@ -309,22 +311,145 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Town Center", _screenReader.Announced.Last().Text);
         }
 
-        /// <summary>The paths that already announce a return are not followed by a second announcement.</summary>
+        /// <summary>
+        /// A screen of the game's screen stack that closes is told twice, by the release of its
+        /// layer and by the pop: whichever comes first says the way back, and the other nothing.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void AReturnAlreadyAnnouncedIsNotSaidTwice(bool released)
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", Menu("Town Center", "Galend is governed by Derthert."));
+            bool pauseAlive = true;
+            var pause = new FakePauseMenu();
+            coordinator.OnMovieLoaded("EscapeMenu", pause, null, () => pauseAlive);
+            coordinator.Tick();
+            int spoken = _screenReader.Announced.Count;
+
+            if (released)
+            {
+                coordinator.OnMovieReleased(pause);
+            }
+            else
+            {
+                pauseAlive = false;
+            }
+
+            coordinator.OnScreenPopped();
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal(OfTheMenu, SpokenSince(spoken));
+        }
+
+        private static readonly string[] OfTheMenu = { "Town Center" };
+
+        /// <summary>What was spoken after so many lines.</summary>
+        private string[] SpokenSince(int lines) => _screenReader.Announced.Skip(lines).Select(line => line.Text).ToArray();
+
+        /// <summary>
+        /// Round 147, from a session's log: a link from one page of the encyclopedia to the
+        /// next. The game lets go of the old page and builds the new one in one go, and in
+        /// between nobody is back anywhere: "Town Center" was heard between the two pages.
+        /// </summary>
         [Fact]
-        public void AReturnAlreadyAnnouncedIsNotSaidTwice()
+        public void APageThatTheNextOneReplacesInOneGo_SaysNothingOfTheScreenBeneath()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", Menu("Town Center", "Galend is governed by Derthert."));
+            var page = new FakeTitledList { TitleText = "Heroes" };
+            coordinator.OnMovieLoaded("EncyclopediaPage", page);
+            coordinator.Tick();
+            int spoken = _screenReader.Announced.Count;
+
+            coordinator.OnMovieReleased(page);
+            coordinator.OnMovieLoaded("EncyclopediaPage", new FakeTitledList { TitleText = "Settlements" });
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal(new[] { "Leaderboard. Settlements. Up and down browse champions." }, SpokenSince(spoken));
+        }
+
+        /// <summary>And the last page that closes: the screen beneath is said once, when the frame's upkeep finds nothing new in front.</summary>
+        [Fact]
+        public void WhenTheLastPageCloses_TheScreenBeneathIsSaidAtTheNextUpkeep()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", Menu("Town Center", "Galend is governed by Derthert."));
+            var page = new FakeTitledList { TitleText = "Heroes" };
+            coordinator.OnMovieLoaded("EncyclopediaPage", page);
+            coordinator.Tick();
+            int spoken = _screenReader.Announced.Count;
+
+            coordinator.OnMovieReleased(page);
+            Assert.Equal(spoken, _screenReader.Announced.Count);
+
+            coordinator.Tick();
+            coordinator.Tick();
+            Assert.Equal(OfTheMenu, SpokenSince(spoken));
+        }
+
+        /// <summary>A page that opened and closed before any upkeep was heard all the same, so the way back is said too.</summary>
+        [Fact]
+        public void APageThatClosesBeforeTheFirstUpkeep_StillSaysTheScreenBeneath()
+        {
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", Menu("Town Center", "Galend is governed by Derthert."));
+            coordinator.Tick();
+            var page = new FakeTitledList { TitleText = "Heroes" };
+            coordinator.OnMovieLoaded("EncyclopediaPage", page);
+            int spoken = _screenReader.Announced.Count;
+
+            coordinator.OnMovieReleased(page);
+            coordinator.Tick();
+
+            Assert.Equal(OfTheMenu, SpokenSince(spoken));
+        }
+
+        /// <summary>Two screens that close in one go: only the one that is left says itself.</summary>
+        [Fact]
+        public void TwoScreensThatCloseInOneGo_SayOnlyWhatIsLeft()
         {
             var coordinator = CreateCoordinator();
             coordinator.OnMovieLoaded("GameMenu", Menu("Town Center", "Galend is governed by Derthert."));
             var pause = new FakePauseMenu();
             coordinator.OnMovieLoaded("EscapeMenu", pause);
+            var page = new FakeTitledList { TitleText = "Heroes" };
+            coordinator.OnMovieLoaded("EncyclopediaPage", page);
             coordinator.Tick();
-            coordinator.OnMovieReleased(pause);
             int spoken = _screenReader.Announced.Count;
 
+            coordinator.OnMovieReleased(page);
+            coordinator.OnMovieReleased(pause);
             coordinator.Tick();
             coordinator.Tick();
 
-            Assert.Equal(spoken, _screenReader.Announced.Count);
+            Assert.Equal(OfTheMenu, SpokenSince(spoken));
+        }
+
+        /// <summary>A screen that closes while its neighbour beneath is still covered is told when that one is there.</summary>
+        [Fact]
+        public void AScreenBeneathThatIsNotThereYet_IsSaidTheFrameItIs()
+        {
+            var coordinator = CreateCoordinator();
+            bool active = true;
+            coordinator.OnMovieLoaded("GameMenu", Menu("Town Center", "Galend is governed by Derthert."), () => active);
+            var page = new FakeTitledList { TitleText = "Heroes" };
+            coordinator.OnMovieLoaded("EncyclopediaPage", page);
+            coordinator.Tick();
+            int spoken = _screenReader.Announced.Count;
+
+            active = false;
+            coordinator.OnMovieReleased(page);
+            coordinator.Tick();
+            Assert.Empty(SpokenSince(spoken));
+
+            active = true;
+            coordinator.Tick();
+            coordinator.Tick();
+            Assert.Equal(OfTheMenu, SpokenSince(spoken));
         }
 
         /// <summary>A screen that is not active yet on the frame it loads is not announced a second time once it is.</summary>

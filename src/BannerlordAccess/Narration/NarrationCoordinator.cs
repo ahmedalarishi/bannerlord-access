@@ -391,10 +391,31 @@ namespace BannerlordAccess.Narration
         {
             PurgeDeadContexts();
             LetGoOfTheListLeft();
+            SayTheWayBack();
             AnnounceScreenBackInCharge();
             SayTurnedTab();
             SayWhatHappened();
             FinishTextEcho();
+        }
+
+        /// <summary>
+        /// The game let go of the screen in front, and nobody has said since where the player
+        /// is now. An introduction settles it, and so does a way back that was said.
+        /// </summary>
+        private bool _wayBackIsOwed;
+
+        /// <summary>
+        /// The way back from a screen the game let go of (round 147). It is said here and not
+        /// at the release: the encyclopedia lets go of one page and builds the next in one go,
+        /// and the name of the town menu beneath was heard between the two. What came in front
+        /// since then has introduced itself, and nothing more is owed.
+        /// </summary>
+        private void SayTheWayBack()
+        {
+            if (_wayBackIsOwed)
+            {
+                AnnounceRestoredTop();
+            }
         }
 
         /// <summary>
@@ -721,6 +742,7 @@ namespace BannerlordAccess.Narration
             ScreenDescriptor descriptor = context.Descriptor;
             context.Announced = true;
             context.InCharge = true;
+            _wayBackIsOwed = false;
             List<string> content = BuildContentParts(context);
             if (descriptor.IntroductionWaitsForContent && content.Count == 0)
             {
@@ -776,7 +798,7 @@ namespace BannerlordAccess.Narration
             _log.Info($"Screen narration detached ({dataSource.GetType().Name}, depth {_contexts.Count}).");
             if (top != null && ReferenceEquals(top.ViewModel, dataSource))
             {
-                AnnounceRestoredTop();
+                _wayBackIsOwed = true;
             }
         }
 
@@ -797,6 +819,8 @@ namespace BannerlordAccess.Narration
 
         private void AnnounceRestoredTop()
         {
+            _wayBackIsOwed = false;
+
             // A side panel is never "where you are": when a primary surface closes
             // (Tab-leave tears the menu down before its panel), announce the first
             // non-auxiliary context — or nothing while only dying panels remain.

@@ -216,6 +216,7 @@ namespace BannerlordAccess.Tests.Narration
             int announced = _reader.Announced.Count;
 
             coordinator.OnMovieReleased(menu);
+            coordinator.Tick();
 
             Assert.Equal(announced, _reader.Announced.Count);
         }

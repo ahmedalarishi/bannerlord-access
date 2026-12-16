@@ -133,6 +133,7 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.OnMovieLoaded("FullScreenNotice", notice);
 
             coordinator.OnMovieReleased(notice);
+            coordinator.Tick();
 
             Assert.Equal("Main menu", _screenReader.Announced.Last().Text);
             coordinator.MoveNext();
@@ -151,6 +152,7 @@ namespace BannerlordAccess.Tests.Narration
             int announcedBefore = _screenReader.Announced.Count;
 
             coordinator.OnMovieReleased(menu);
+            coordinator.Tick();
 
             Assert.Equal(announcedBefore, _screenReader.Announced.Count);
             coordinator.Activate();

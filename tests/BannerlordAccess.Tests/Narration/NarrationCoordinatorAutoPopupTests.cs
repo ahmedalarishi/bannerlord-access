@@ -122,6 +122,8 @@ namespace BannerlordAccess.Tests.Narration
             int before = _screenReader.Announced.Count;
 
             coordinator.OnMovieReleased(dialog);
+            coordinator.Tick();
+            coordinator.Tick();
 
             Assert.Equal(new[] { "Decision" }, _screenReader.Announced.Skip(before).Select(said => said.Text));
         }
