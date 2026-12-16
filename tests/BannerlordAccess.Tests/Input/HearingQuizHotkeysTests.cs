@@ -1,4 +1,6 @@
 using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Audio;
 using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
@@ -15,6 +17,9 @@ namespace BannerlordAccess.Tests.Input
     /// </summary>
     public class HearingQuizHotkeysTests
     {
+        /// <summary>The quiz's sounds, made once for all the quizzes here: making one takes longer than everything else a test does.</summary>
+        private static readonly CueBank Sounds = new CueBank();
+
         private readonly FakeInputSource _input = new FakeInputSource();
         private readonly FakeAudioDevice _device = new FakeAudioDevice();
         private readonly FakeScreenReader _speech = new FakeScreenReader();
@@ -26,8 +31,8 @@ namespace BannerlordAccess.Tests.Input
         {
             _quiz = new HearingQuiz(
                 _device, _speech, new LogService(new FakeLogSink()), _clock, () => true,
-                whenEnded => whenEnded(true), shown => { }, hidden => { }, seed: 1);
-            _keys = new HearingQuizHotkeys(_input, _quiz);
+                whenEnded => whenEnded(true), shown => { }, hidden => { }, seed: 1, cues: new CuePlayer(_device, Sounds));
+            _keys = KeyTables.HearingQuiz(_input, _quiz);
         }
 
         private void Tap(params Key[] keys)

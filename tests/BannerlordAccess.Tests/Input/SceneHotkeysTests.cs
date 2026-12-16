@@ -1,3 +1,4 @@
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -22,7 +23,7 @@ namespace BannerlordAccess.Tests.Input
 
         public SceneHotkeysTests()
         {
-            _keys = new SceneHotkeys(_input, _actions, _arrowTurn);
+            _keys = KeyTables.Scene(_input, _actions, _arrowTurn);
         }
 
         private string Done => string.Join(", ", _actions.Done);
@@ -149,18 +150,18 @@ namespace BannerlordAccess.Tests.Input
         {
             _input.Press(key);
 
-            Assert.Equal(expected, SceneHotkeys.InteractKeyPressed(_input));
+            Assert.Equal(expected, KeyTables.InteractKeyPressed(_input));
         }
 
         [Fact]
         public void TheFocusPatch_HearsFOnlyInTheFrameItWentDown()
         {
             _input.Press(Key.F);
-            Assert.True(SceneHotkeys.InteractKeyPressed(_input));
+            Assert.True(KeyTables.InteractKeyPressed(_input));
 
             _input.Hold(Key.F);
             _input.Press();
-            Assert.False(SceneHotkeys.InteractKeyPressed(_input));
+            Assert.False(KeyTables.InteractKeyPressed(_input));
         }
 
         [Fact]

@@ -29,7 +29,7 @@ namespace BannerlordAccess.Tests.Input
         {
             _travel.Destinations.Add(new MapDestination("poros", "Poros", 12f, 20f, MapDestinationCategories.Towns));
             var log = new LogService(new FakeLogSink());
-            return new MapLookupHotkeys(
+            return KeyTables.MapLookup(
                 _reader, _lookup, new MapTravelNavigator(_reader, _travel, log), () => _screenOwnsTheKeys, _input, _location, log);
         }
 

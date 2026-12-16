@@ -80,7 +80,7 @@ namespace BannerlordAccess.Tests.Input
             _registry.Register(typeof(FakeListScreen).FullName!, descriptor);
             NarrationCoordinator coordinator = NewCoordinator();
             coordinator.OnMovieLoaded("List", new FakeListScreen());
-            return new NavigationHotkeys(coordinator, _input);
+            return KeyTables.Navigation(coordinator, _input);
         }
 
         /// <summary>One frame: the named keys go down, the keys of the frame before come up.</summary>
@@ -126,7 +126,7 @@ namespace BannerlordAccess.Tests.Input
             });
             NarrationCoordinator coordinator = NewCoordinator();
             coordinator.OnMovieLoaded("List", new FakeListScreen());
-            var hotkeys = new NavigationHotkeys(coordinator, _input, new LogService(sink));
+            var hotkeys = KeyTables.Navigation(coordinator, _input, new LogService(sink));
             Tick(hotkeys, Key.Down);
 
             Tick(hotkeys, Key.LeftControl);
@@ -207,7 +207,7 @@ namespace BannerlordAccess.Tests.Input
             });
             NarrationCoordinator coordinator = NewCoordinator();
             coordinator.OnMovieLoaded("Tabbed", screen);
-            var hotkeys = new NavigationHotkeys(coordinator, _input);
+            var hotkeys = KeyTables.Navigation(coordinator, _input);
 
             Tick(hotkeys, Key.Tab);
             Assert.Equal(1, screen.Tab);
@@ -350,7 +350,7 @@ namespace BannerlordAccess.Tests.Input
             }, overwrite: true);
             NarrationCoordinator coordinator = NewCoordinator();
             coordinator.OnMovieLoaded("Native", new FakeListScreen());
-            var native = new NavigationHotkeys(coordinator, _input);
+            var native = KeyTables.Navigation(coordinator, _input);
             Tick(native, Key.Down);
             Tap(native, Key.NumpadEnter);
             Assert.Empty(_activated);
@@ -359,7 +359,7 @@ namespace BannerlordAccess.Tests.Input
         [Fact]
         public void CtrlOReviewsOverlays_EvenWithoutAScreen()
         {
-            var hotkeys = new NavigationHotkeys(NewCoordinator(), _input);
+            var hotkeys = KeyTables.Navigation(NewCoordinator(), _input);
 
             _input.Hold(Key.LeftControl);
             Tick(hotkeys, Key.O);
@@ -370,7 +370,7 @@ namespace BannerlordAccess.Tests.Input
         [Fact]
         public void NothingHappensWithoutAScreen()
         {
-            var hotkeys = new NavigationHotkeys(NewCoordinator(), _input);
+            var hotkeys = KeyTables.Navigation(NewCoordinator(), _input);
 
             Tick(hotkeys, Key.Down);
             Tick(hotkeys, Key.Space);
@@ -414,7 +414,7 @@ namespace BannerlordAccess.Tests.Input
             });
             NarrationCoordinator coordinator = NewCoordinator();
             coordinator.OnMovieLoaded("ClanScreen", host);
-            var hotkeys = new NavigationHotkeys(coordinator, _input);
+            var hotkeys = KeyTables.Navigation(coordinator, _input);
             Tick(hotkeys, Key.Down);
             Tick(hotkeys, Key.Space); // opens the popup
             Assert.StartsWith("Selection. Assign as Scout", Last);
@@ -506,7 +506,7 @@ namespace BannerlordAccess.Tests.Input
             });
             NarrationCoordinator coordinator = NewCoordinator();
             coordinator.OnMovieLoaded("SceneNotification", notice);
-            var hotkeys = new NavigationHotkeys(coordinator, _input);
+            var hotkeys = KeyTables.Navigation(coordinator, _input);
 
             Tick(hotkeys, Key.Enter);
             Assert.Equal(0, notice.Closed); // down: the notice still owns the keyboard
@@ -529,7 +529,7 @@ namespace BannerlordAccess.Tests.Input
             });
             NarrationCoordinator coordinator = NewCoordinator();
             coordinator.OnMovieLoaded("SceneNotification", notice);
-            var hotkeys = new NavigationHotkeys(coordinator, _input);
+            var hotkeys = KeyTables.Navigation(coordinator, _input);
 
             Tick(hotkeys, Key.Enter);
             notice.IsShown = true;
@@ -558,7 +558,7 @@ namespace BannerlordAccess.Tests.Input
             });
             NarrationCoordinator coordinator = NewCoordinator();
             coordinator.OnMovieLoaded("Panel", notice);
-            var hotkeys = new NavigationHotkeys(coordinator, _input);
+            var hotkeys = KeyTables.Navigation(coordinator, _input);
             Assert.False(coordinator.HasActiveNavigation);
 
             notice.IsShown = true;

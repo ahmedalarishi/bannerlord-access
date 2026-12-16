@@ -1,3 +1,4 @@
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -13,7 +14,7 @@ namespace BannerlordAccess.Tests.Input
     {
         private readonly FakeInputSource _input = new FakeInputSource();
 
-        private string Held => CombatHotkeys.Held(_input).ToString();
+        private string Held => KeyTables.CombatKeysHeld(_input).ToString();
 
         [Theory]
         [InlineData(Key.J, "SwingLeft")]

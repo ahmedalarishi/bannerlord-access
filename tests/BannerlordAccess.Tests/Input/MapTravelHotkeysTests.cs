@@ -30,7 +30,7 @@ namespace BannerlordAccess.Tests.Input
             _provider.Destinations.Add(new MapDestination("poros", "Poros", 0f, 20f, MapDestinationCategories.Towns));
             _provider.Destinations.Add(new MapDestination("ortysia", "Ortysia", 50f, 0f, MapDestinationCategories.Towns));
             var navigator = new MapTravelNavigator(_reader, _provider, new LogService(new FakeLogSink()));
-            return new MapTravelHotkeys(navigator, () => _screenOwnsTheKeys, _input, _location, _sentry);
+            return KeyTables.MapTravel(navigator, () => _screenOwnsTheKeys, _input, _location, _sentry);
         }
 
         private void Tick(MapTravelHotkeys hotkeys, params Key[] keys)

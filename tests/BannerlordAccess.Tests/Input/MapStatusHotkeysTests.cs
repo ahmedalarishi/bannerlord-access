@@ -1,4 +1,5 @@
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -18,7 +19,7 @@ namespace BannerlordAccess.Tests.Input
         private readonly FakeGameLocation _location = new FakeGameLocation();
         private readonly FakeCampaignStatus _status = new FakeCampaignStatus();
 
-        private MapStatusHotkeys Create() => new MapStatusHotkeys(_status, _reader, _input, _location);
+        private MapStatusHotkeys Create() => KeyTables.MapStatus(_status, _reader, _input, _location);
 
         private void Tick(MapStatusHotkeys hotkeys, Key key)
         {

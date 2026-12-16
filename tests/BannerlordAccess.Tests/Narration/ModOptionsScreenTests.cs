@@ -6,6 +6,7 @@ using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
+using BannerlordAccess.Tests.Input;
 using Xunit;
 
 namespace BannerlordAccess.Tests.Narration
@@ -47,7 +48,7 @@ namespace BannerlordAccess.Tests.Narration
             var log = new LogService(_logSink);
             _registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
             _coordinator = new NarrationCoordinator(_speech, _registry, log);
-            _keys = new NavigationHotkeys(_coordinator, _input);
+            _keys = KeyTables.Navigation(_coordinator, _input);
             _store = new SettingsStore(ModOptions.All, () => ModSettings.Parse(_file), settings => _file = settings.Serialize(), log);
             _screen = new ModOptionsScreen(
                 _store,
@@ -60,7 +61,7 @@ namespace BannerlordAccess.Tests.Narration
                 cue => _previews.Add(cue),
                 () => _refuseToOpen,
                 () => _coordinator.IsOnTop(_screen!));
-            _optionKeys = new ModOptionsHotkeys(_input, _screen);
+            _optionKeys = KeyTables.ModOptions(_input, _screen);
         }
 
         /// <summary>One frame of the game: the screen keys, then the options screen's own.</summary>

@@ -1,3 +1,4 @@
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -12,7 +13,7 @@ namespace BannerlordAccess.Tests.Input
         private readonly FakeInputSource _input = new FakeInputSource();
         private int _runs;
 
-        private SoundCheckHotkeys Create() => new SoundCheckHotkeys(_input, () => _runs++);
+        private SoundCheckHotkeys Create() => KeyTables.SoundCheck(_input, () => _runs++);
 
         [Fact]
         public void F11_runs_the_sound_check()
