@@ -88,7 +88,8 @@ namespace BannerlordAccess.Tests.Narration
             {
                 Assert.Equal("Clans Tab, 1 von 5", Kingdom().TabAnnounce!(kingdom, Log));
                 Assert.Equal("Clans Tab, 1 von 5", rows.TextAt(0));
-                Assert.Equal("Lehen Tab, 2 von 5", rows.AdjustAt!(0, 1));
+                kingdom.SelectNextCategory();
+                Assert.Equal("Lehen Tab, 2 von 5", rows.TextAt(0));
             }
         }
 

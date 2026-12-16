@@ -291,7 +291,13 @@ namespace BannerlordAccess.Narration
                     {
                         ReflectionAccess.InvokeParameterlessMethod(
                             viewModel, direction > 0 ? "SelectNextTab" : "SelectPreviousTab", log);
-                        return ComposeFaceGenTab(viewModel, log);
+
+                        // A category that turned is said by the engine, as after the game's
+                        // own keys (TabChangeProperty). Where the game keeps one open alone,
+                        // none turns, and it is read again.
+                        return ReflectionAccess.ReadProperty<int>(viewModel, "Tab", log) == tab
+                            ? ComposeFaceGenTab(viewModel, log)
+                            : null;
                     }));
 
                 // Each category's rows as its layout file shows them (FaceGenBody.xml and the
@@ -423,8 +429,9 @@ namespace BannerlordAccess.Narration
             // the map's V key share this ViewModel through the same BodyGeneratorView,
             // so this one registration serves both. The first list row is the CATEGORY
             // ROW (user design): "Body, 1 of 7" — Left/Right on it switch categories,
-            // and Tab/Shift+Tab do the same from anywhere (the game's own tab keys also
-            // still work). Enter/Escape stay native (Done/Cancel on the map screen,
+            // and Tab/Shift+Tab do the same from anywhere. The game's own Q and E turn
+            // them too: a turned category is told by TabChangeProperty, whichever key it
+            // was (round 147). Enter/Escape stay native (Done/Cancel on the map screen,
             // stage advance/back in character creation — both decompile-verified).
             registry.Register(
                 "TaleWorlds.MountAndBlade.ViewModelCollection.FaceGenerator.FaceGenVM",
@@ -443,6 +450,7 @@ namespace BannerlordAccess.Narration
                     TabNextMethod = "SelectNextTab",
                     TabPreviousMethod = "SelectPreviousTab",
                     TabAnnounce = ComposeFaceGenTab,
+                    TabChangeProperty = "Tab",
                 });
         }
     }

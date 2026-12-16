@@ -122,6 +122,7 @@ The smithy's other items need materials. They stand in the second part, `docs/FI
 - **P31.** Party screen: Space on a prisoner or a troop of which there is one, then Space again. Expect the second press to say "Nothing focused" and to move nobody; Up and Down go on from there. [147]
 - **P18.** The appearance screen, V on the map: Space on Reset. Expect it to ask first, with Yes and No. [117]
 - **P19.** The appearance screen, V on the map, the Hair category. Expect its color first, then the styles, and no "Flip Hair". [117]
+- **P32.** The appearance screen, V on the map: E and Q, the game's keys for its categories. Expect the new category, said once, and Down to read it from its top. [147]
 - **P28.** On the map, Escape, then Campaign Options. Right on a difficulty row: its new value, then "Difficulty Presets: Custom" where the rows no longer fit a preset. Space switches Auto Allocate Clan Member Perks. Period reads a row's description. Space on Reset Tutorial: the game's question, with Yes and No. Close and open again: the changes stay. [133]
 
 ## What needs something special first

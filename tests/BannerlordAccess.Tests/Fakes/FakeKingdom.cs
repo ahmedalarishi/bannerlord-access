@@ -73,6 +73,10 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public List<string> Pressed { get; } = new List<string>();
 
+        /// <summary>Who hears the tabs tell of a change, by the name of what changed.</summary>
+        [OnlyInTheFake]
+        public Action<string>? Reports { get; set; }
+
         public void SelectNextCategory() => SetSelectedCategory((_currentCategory + 1) % 5);
 
         public void SelectPreviousCategory() => SetSelectedCategory(_currentCategory == 0 ? 4 : _currentCategory - 1);
@@ -81,15 +85,29 @@ namespace BannerlordAccess.Tests.Fakes
 
         public void ExecuteChangeKingdomName() => Pressed.Add("Change Kingdom Name");
 
-        /// <summary>As the game's: the one tab shown, the other four hidden.</summary>
+        /// <summary>
+        /// As the game's: the tab that was shown is hidden first, then the one chosen is shown,
+        /// and each tells of its change by itself. In between no tab is shown.
+        /// </summary>
         public void SetSelectedCategory(int index)
         {
+            var tabs = new FakeKingdomTab[] { Clan, Settlement, Policy, Army, Diplomacy };
+            foreach (FakeKingdomTab tab in tabs)
+            {
+                Show(tab, false);
+            }
+
             _currentCategory = index;
-            Clan.Show = index == 0;
-            Settlement.Show = index == 1;
-            Policy.Show = index == 2;
-            Army.Show = index == 3;
-            Diplomacy.Show = index == 4;
+            Show(tabs[index], true);
+        }
+
+        private void Show(FakeKingdomTab tab, bool show)
+        {
+            if (tab.Show != show)
+            {
+                tab.Show = show;
+                Reports?.Invoke(nameof(FakeKingdomTab.Show));
+            }
         }
     }
 

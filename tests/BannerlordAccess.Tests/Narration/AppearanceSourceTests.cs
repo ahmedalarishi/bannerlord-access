@@ -40,7 +40,25 @@ namespace BannerlordAccess.Tests.Narration
                 TattooColorSelector = ColorsOf(_tattooColors);
             }
 
-            public int Tab { get; set; }
+            private int _tab;
+
+            /// <summary>The category shown. As the game's, it tells of a change, and only of a change.</summary>
+            public int Tab
+            {
+                get => _tab;
+                set
+                {
+                    if (_tab != value)
+                    {
+                        _tab = value;
+                        Reports?.Invoke(nameof(Tab));
+                    }
+                }
+            }
+
+            /// <summary>Who hears the screen tell of a change, by the name of what changed.</summary>
+            [OnlyInTheFake]
+            public Action<string>? Reports { get; set; }
 
             // The screen's title, and the hover texts of its category and action buttons, which
             // are icons: the game's own words, v1.5.7.
@@ -390,19 +408,58 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeFaceGen face = Full();
             ListSource source = Screen(face);
+            // The row itself says nothing: a category that turned is said in one place,
+            // whatever turned it.
+            string Turn(int direction)
+            {
+                Assert.Null(source.AdjustAt!(0, direction));
+                return source.TextAt(0);
+            }
 
-            Assert.Equal("Face, 2 of 7", source.AdjustAt!(0, 1));
+            Assert.Equal("Face, 2 of 7", Turn(1));
             Assert.Equal(1, face.Tab);
             Assert.Equal("Skin Type: option 3 of 6", source.TextAt(1));
-            Assert.Equal("Body, 1 of 7", source.AdjustAt!(0, -1));
-            Assert.Equal("Markings, 7 of 7", source.AdjustAt!(0, -1));
-            Assert.Equal("Body, 1 of 7", source.AdjustAt!(0, 1));
+            Assert.Equal("Body, 1 of 7", Turn(-1));
+            Assert.Equal("Markings, 7 of 7", Turn(-1));
+            Assert.Equal("Body, 1 of 7", Turn(1));
 
-            // Where the game opens one category alone, its switch stays there. The screen still
-            // shows all seven category buttons, so the count stays seven.
+            // Where the game opens one category alone, its switch stays there, and the row reads
+            // it again. The screen still shows all seven category buttons, so the count stays seven.
             face.OpenOnly(5);
             Assert.Equal("Hair, 6 of 7", source.AdjustAt!(0, 1));
             Assert.Equal("Hair, 6 of 7", source.AdjustAt!(0, -1));
+        }
+
+        /// <summary>
+        /// Round 147: the game's own Q and E turn the categories too, and nothing was said then.
+        /// Whatever turned the category, it is said once, and the cursor stands on the category
+        /// row, as in the smithy. One that the game keeps open alone is read again.
+        /// </summary>
+        [Fact]
+        public void A_category_that_turned_is_said_once_whatever_turned_it_and_Down_reads_it_from_its_top()
+        {
+            FakeFaceGen face = Full();
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            var play = new ScreenInPlay(registry.Find(FaceGen + "FaceGenVM")!, face, Log);
+            face.Reports = play.Report;
+            play.Said(play.Keys.MoveNext);
+            play.Said(play.Keys.MoveNext);
+            play.Said(play.Keys.MoveNext);
+
+            Assert.Equal(new[] { "Face, 2 of 7" }, play.Said(face.SelectNextTab)); // the game's E
+            Assert.Equal(new[] { "Skin Type: option 3 of 6, 2 of 11" }, play.Said(play.Keys.MoveNext));
+
+            Assert.Equal(new[] { "Eyes, 3 of 7" }, play.Said(play.Keys.NextTab));
+            Assert.Equal(new[] { "Eyebrow Type: option 3 of 8, 2 of 11" }, play.Said(play.Keys.MoveNext));
+
+            play.Said(play.Keys.MovePrevious);
+            Assert.Equal(new[] { "Face, 2 of 7" }, play.Said(() => play.Keys.AdjustCurrent(-1)));
+
+            face.OpenOnly(1);
+            Assert.Equal(new[] { "Face, 2 of 7" }, play.Said(() => play.Keys.AdjustCurrent(1)));
+            Assert.Equal(new[] { "Face, 2 of 7" }, play.Said(play.Keys.NextTab));
+            Assert.Empty(play.Said(face.SelectNextTab)); // the screen shows no change either
         }
 
         [Fact]

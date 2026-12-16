@@ -686,14 +686,15 @@ namespace BannerlordAccess.Narration
                 var rows = new List<PanelRow>();
 
                 // The category row (facegen pattern): Left/Right here switch the game's
-                // own categories; the rows below re-read the active tab live.
+                // own categories; the rows below re-read the active tab live. The engine
+                // says the tab, as after the game's own keys (TabChangeProperty).
                 rows.Add(new PanelRow(
                     text: () => ComposeKingdomTab(viewModel, log),
                     adjust: direction =>
                     {
                         ReflectionAccess.InvokeParameterlessMethod(
                             viewModel, direction > 0 ? "SelectNextCategory" : "SelectPreviousCategory", log);
-                        return ComposeKingdomTab(viewModel, log);
+                        return null;
                     }));
                 rows.Add(new PanelRow(
                     text: () => Services.LabelValue.Join(Text(viewModel, "LeaderText"), Text(viewModel, "Leader.NameText"))));
@@ -1138,7 +1139,10 @@ namespace BannerlordAccess.Narration
             // gates and hover reasons.
             // The election and gift-fief popups are embedded (never LoadMovie'd) and
             // open on the game's schedule -> auto popups. Their change events fire on
-            // the child VMs, hence the child subscriptions.
+            // the child VMs, hence the child subscriptions. So does a turned tab's: the
+            // game hides one of its five tabs and shows another, and only those two tell
+            // of it (KingdomManagementVM.SetSelectedCategory, read from the game's code,
+            // v1.5.7; round 147).
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.KingdomManagement.KingdomManagementVM",
                 new ScreenDescriptor("Kingdom")
@@ -1154,7 +1158,11 @@ namespace BannerlordAccess.Narration
                     TabNextMethod = "SelectNextCategory",
                     TabPreviousMethod = "SelectPreviousCategory",
                     TabAnnounce = ComposeKingdomTab,
-                    ChildViewModelProperties = new[] { "Decision", "GiftFief" },
+                    TabChangeProperty = "Show",
+                    ChildViewModelProperties = new[]
+                    {
+                        "Clan", "Settlement", "Policy", "Army", "Diplomacy", "Decision", "GiftFief",
+                    },
                     AutoPopups = new[]
                     {
                         ("Decision", "IsActive", KingdomDecisionDescriptor()),

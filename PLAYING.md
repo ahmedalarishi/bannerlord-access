@@ -329,7 +329,7 @@ close it: the main menu then speaks.
 
 Press V on the campaign map, or reach the appearance stage of character creation. Both are the same screen with the same keys. It opens with its title, "Character Customization".
 
-The first row is the category row: it reads where you are, for example "Body, 1 of 7", and Left and Right on it switch between Body, Face, Eyes, Nose, Mouth, Hair, and Markings. Tab and Shift plus Tab switch categories from anywhere.
+The first row is the category row: it reads where you are, for example "Body, 1 of 7", and Left and Right on it switch between Body, Face, Eyes, Nose, Mouth, Hair, and Markings. Tab and Shift plus Tab switch categories from anywhere, and so do the game's own Q and E. The new category is said, and you stand on the category row: Down reads the category from its top.
 
 Below it come the category's rows, in the order the screen shows them:
 
@@ -1268,9 +1268,10 @@ kingdom's name, then browses as one list:
 
 - The top row is the category row, for example "Fiefs tab, 2 of 5". Left and Right
   on it switch between the five categories: Clans, Fiefs, Policies, Armies, and
-  Diplomacy. Tab and Shift plus Tab also switch categories from anywhere. The rows
-  below always show the active category. The screen opens on the category you had
-  open last.
+  Diplomacy. Tab and Shift plus Tab also switch categories from anywhere, and so do
+  the game's own Q and E. The new category is said, and you stand on the category
+  row. The rows below always show the active category. The screen opens on the
+  category you had open last.
 - Then a leader row naming the kingdom's ruler, such as "Leader: Derthert".
 - Then the active category's entries, each read with the screen's columns.
   Browsing an entry selects it in the game. The rows after the list belong to the

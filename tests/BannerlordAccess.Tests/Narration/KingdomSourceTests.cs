@@ -177,7 +177,10 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("SelectNextCategory", descriptor.TabNextMethod);
             Assert.Equal("SelectPreviousCategory", descriptor.TabPreviousMethod);
             Assert.Equal("Clans tab, 1 of 5", descriptor.TabAnnounce!(_kingdom, Log));
-            Assert.Equal(new[] { "Decision", "GiftFief" }, descriptor.ChildViewModelProperties);
+            Assert.Equal("Show", descriptor.TabChangeProperty);
+            Assert.Equal(
+                new[] { "Clan", "Settlement", "Policy", "Army", "Diplomacy", "Decision", "GiftFief" },
+                descriptor.ChildViewModelProperties);
             Assert.Equal(
                 new[] { ("Decision", "IsActive", "Decision"), ("GiftFief", "IsOpen", "Give settlement") },
                 descriptor.AutoPopups!.Select(popup => (popup.PopupProperty, popup.VisibleProperty, popup.Descriptor.ScreenName)));
@@ -185,21 +188,51 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// The first row is the category: Left and Right go round the game's five tabs both
-        /// ways, as the game's own tab keys do, and the rows below follow the tab shown.
+        /// ways, as the game's own tab keys do, and the rows below follow the tab shown. The
+        /// row itself says nothing: a tab that turned is said in one place, whatever turned it.
         /// </summary>
         [Fact]
         public void TheCategoryRowGoesRoundTheFiveTabsBothWays()
         {
             ListSource source = Source();
+            string Turn(int direction)
+            {
+                Assert.Null(source.AdjustAt!(0, direction));
+                return source.TextAt(0);
+            }
 
             Assert.Equal("Clans tab, 1 of 5", source.TextAt(0));
-            Assert.Equal("Fiefs tab, 2 of 5", source.AdjustAt!(0, 1));
+            Assert.Equal("Fiefs tab, 2 of 5", Turn(1));
             Assert.True(_kingdom.Settlement.Show);
-            Assert.Equal("Fiefs tab, 2 of 5", source.TextAt(0));
-            Assert.Equal("Clans tab, 1 of 5", source.AdjustAt!(0, -1));
-            Assert.Equal("Diplomacy tab, 5 of 5", source.AdjustAt!(0, -1));
+            Assert.Equal("Clans tab, 1 of 5", Turn(-1));
+            Assert.Equal("Diplomacy tab, 5 of 5", Turn(-1));
             Assert.Equal("At War (0)", Spoken(source)[2]);
-            Assert.Equal("Clans tab, 1 of 5", source.AdjustAt!(0, 1));
+            Assert.Equal("Clans tab, 1 of 5", Turn(1));
+        }
+
+        /// <summary>
+        /// Round 147: the game's own Q and E turn the tabs too, and nothing was said then.
+        /// Whatever turned the tab, it is said once, when the game has finished the switch, and
+        /// the cursor stands on the tab row, as in the smithy.
+        /// </summary>
+        [Fact]
+        public void ATabThatTurned_IsSaidOnce_WhateverTurnedIt_AndDownReadsItFromItsTop()
+        {
+            var play = new ScreenInPlay(Descriptor(), _kingdom, Log);
+            _kingdom.Reports = play.Report;
+            play.Said(play.Keys.MoveNext);
+            play.Said(play.Keys.MoveNext);
+            play.Said(play.Keys.MoveNext);
+
+            Assert.Equal(new[] { "Fiefs tab, 2 of 5" }, play.Said(_kingdom.SelectNextCategory)); // the game's E
+            Assert.StartsWith("Leader: Derthert, 2 of ", Assert.Single(play.Said(play.Keys.MoveNext)));
+
+            Assert.Equal(new[] { "Policies tab, 3 of 5" }, play.Said(play.Keys.NextTab));
+            Assert.StartsWith("Leader: Derthert, 2 of ", Assert.Single(play.Said(play.Keys.MoveNext)));
+
+            play.Said(play.Keys.MovePrevious);
+            Assert.Equal(new[] { "Fiefs tab, 2 of 5" }, play.Said(() => play.Keys.AdjustCurrent(-1)));
+            Assert.Equal(new[] { "Clans tab, 1 of 5" }, play.Said(() => play.Keys.AdjustCurrent(-1)));
         }
 
         /// <summary>A tab whose label the game leaves empty reads the mod's word for it, each tab its own.</summary>

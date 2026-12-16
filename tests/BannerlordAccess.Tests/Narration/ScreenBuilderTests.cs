@@ -53,6 +53,39 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// A registered screen as a player meets it (round 147): up in the real coordinator, over
+        /// the fake that stands for its view model.
+        /// </summary>
+        private protected sealed class ScreenInPlay
+        {
+            private readonly FakeScreenReader _screenReader = new FakeScreenReader();
+            private readonly object _viewModel;
+
+            public ScreenInPlay(ScreenDescriptor screen, object viewModel, LogService log)
+            {
+                var registry = new ScreenDescriptorRegistry();
+                registry.Register(viewModel.GetType().FullName!, screen);
+                _viewModel = viewModel;
+                Keys = new NarrationCoordinator(_screenReader, registry, log);
+                Keys.OnMovieLoaded("the screen", viewModel);
+            }
+
+            public NarrationCoordinator Keys { get; }
+
+            /// <summary>The game tells of a change, on the screen's view model or on one of the parts it is made of.</summary>
+            public void Report(string property) => Keys.OnViewModelPropertyChanged(_viewModel, property);
+
+            /// <summary>Everything said during this, and at the frame's upkeep after it.</summary>
+            public string[] Said(Action action)
+            {
+                int before = _screenReader.Announced.Count;
+                action();
+                Keys.Tick();
+                return _screenReader.Announced.Skip(before).Select(line => line.Text).ToArray();
+            }
+        }
+
+        /// <summary>
         /// The warnings the builder wrote so far, taken out of the log, for a test whose case is
         /// one the builder has to warn about. A warning left in the log still fails the test.
         /// </summary>
