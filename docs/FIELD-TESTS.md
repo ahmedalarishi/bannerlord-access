@@ -12,12 +12,13 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside it. One file,
 
 ## Anywhere, and at the main menu
 
-- **A2.** On the options screen, under Sound, set "Sound rendering" to the mod's own head model. Restart the game and press F11. Expect: "binaural with the mod's own head model". Log: a "Sound rendering:" line at startup names it. [111]
+- **A2.** On the options screen, on the Sound tab, set "Sound rendering" to the mod's own head model. Restart the game and press F11. Expect: "binaural with the mod's own head model". Log: a "Sound rendering:" line at startup names it. [111]
 - **A3.** The hearing quiz again, with the tick or the knock chosen in its Sound row. Optional. [106]
 - **A8.** At the main menu, open the hearing quiz with Ctrl plus Shift plus F11. Expect: the same keys close it. Shift plus F11 alone says nothing. [120]
-- **A9.** On the options screen, under Sound, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
+- **A9.** On the options screen, on the Sound tab, the four rows from "Hostile in a sweep" to "Things in a sweep". Expect to hear each sound as you choose it. [121]
 - **A13.** With "Pulses" left on, start the game again. Expect pulses in the first scene without touching the options. On the options screen, Period on "Pulses": its explanation says that people on your side and on no side keep a calm pace however near they are, "each by themselves". Log: at the start "Pulses are on (Pulses in settings.txt)." The rows and their switches were confirmed in round 145. [144, 145, 146]
-- **A14.** On the options screen, under Sound, the row "Calm pace in pulses". Expect "2 seconds" at first; Left and Right step through 1 second, 1.5 seconds and 2 seconds, and Period explains the row. Close the screen in a scene with pulses on: the new pace is heard at once. Log: "Option changed on the options screen: PulsesCalmSeconds=1.5.", and at the next start "Pulses keep a calm pace of 1.5 seconds (PulsesCalmSeconds in settings.txt)." [146]
+- **A15.** On the options screen, on the Sound tab, the row "Calm pace in pulses". Expect "2 seconds" at first; Left and Right step through 1 second, 1.5 seconds and 2 seconds, and Period explains the row. Close the screen in a scene with pulses on: the new pace is heard at once. Log: "Option changed on the options screen: PulsesCalmSeconds=1.5.", and at the next start "Pulses keep a calm pace of 1.5 seconds (PulsesCalmSeconds in settings.txt)." [146]
+- **A16.** Ctrl plus F11. Expect "Bannerlord Access options. Sound tab, 1 of 4", then the keys. Left and Right on the first row switch the tab. Tab and Shift plus Tab switch it from any row, and Down then reads the new tab from its top. H steps through Path beacon, Sweep, Pulses and Output. Space on a heading, there and in any other list: "No action here." Close the screen on another tab and open it again: it opens on that tab. [146]
 - **A10.** To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs`, typed after Windows plus R, open the log's folder. [126]
 
 ## The campaign map
@@ -36,21 +37,13 @@ In `dist\sound-auditions\listen next`, with `questions.txt` beside it. One file,
 
 ## In the smithy
 
-The first visit heard what reading alone can show: the three tabs, the pieces, an order, the smiths. What is left needs materials. Charcoal comes first: it is refined from hardwood, two for one, and smelting and forging both take it. The manual's section "The smithy" describes it all.
-
-- **W1.** While a window is open, such as the finished weapon's, switch tabs with the game's own Q and E. Expect the new tab once, after the window is closed, as in "Smelt tab, 1 of 3. Select an item to smelt". Outside a window, every switch in round 141's log said one tab once. [122, 141]
-- **W2.** With the materials for the weapon, so that the Forge row is not disabled: Enter on a blade and on a number. Expect "Left and Right change the piece." and "No action here.", and that nothing is forged. [122]
-- **W3.** Hold Left or Right on a size row, such as "Blade size: 100 percent". To tell me: does a held key lag. [122]
 - **W4.** Period on the Blade row, and on a weapon of the Smelt tab. Expect the blade's own numbers, and the weapon's, as the mouse would show them. Since round 139 both come through a seam that has not run in the game yet. [122, 139]
-- **W5.** Forge once with Space on the last row and once with Shift plus Enter. Expect the hammer, then "Weapon Crafted!" with the weapon and what its quality changed. Enter: "Now: One Handed Sword, stamina 78%". Where it was forged from the last row, a second Enter opens the weapon types and forges nothing. [122]
-- **W10.** In the window with the finished weapon: H, Space on the "Name:" row, two letters, then the rest of a name, Enter. Expect an empty field, the game's reason after the first letter, then "Name: " and the new name, with the window still open. Log: "The key that opened the text field typed into it; that is taken out." [122]
-- **W6.** Smelt tab, with charcoal: Space on a weapon, End, Space. Expect "Smelt: Rusty Falchion, you have 2", then "Rusty Falchion smelted, 1 left. Charcoal 8, stamina 60%". After the last one of a kind the row says "No item selected". U locks a weapon, and the game then asks before it smelts it. [122]
-- **W7.** Refine tab: Space on "1 Charcoal from 2 Hardwood", then Shift plus Enter. Expect "Refined." with what you have now. [122]
-- **W8.** With an order taken, Space on the order's own row lists them all. Forge the order and hand it over. Expect the client's verdict and the price, then "Now:" with the next work. [122]
+
+The smithy's other items need materials. They stand in the second part, `docs/FIELD-TESTS-SPECIAL.md`.
 
 ## Walking in a scene
 
-- **S3.** On the options screen, under Scenes, set "Arrow turn, one press" to 30 degrees and "Arrow turn, held" to 120. Turn with Left and Right. [111]
+- **S3.** On the options screen, on the Scenes tab, set "Arrow turn, one press" to 30 degrees and "Arrow turn, held" to 120. Turn with Left and Right. [111]
 - **S4.** With the head model on (A2), walk with the path beacon. To tell me: is a path a little to one side easier to tell from straight ahead than before. [111]
 - **S5.** Two horses or two chairs side by side, in the Apostrophe list. Expect each to say where it is: "Rouncey, Mount, left, 79 degrees, 1 meter, 1 of 2". [98]
 - **S6.** Walk to a person with M until "Reached", then press F. Expect: the talk starts at once. [98]
@@ -67,7 +60,7 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 - **S18.** Stand where a door and a person are both near the middle of your view. Expect: their two names are not spoken in turns over and over. [79]
 - **S19.** A town's barber: talk, and pay for a haircut. Expect the appearance screen with Hair alone, and its buttons without "Randomize All" and "Reset All". [117]
 - **S24.** Whenever your character stops on the way to something: press M once on that spot before you go around. Expect nothing new to hear. Log: a "Way to" line from there, with the way as today and the way for your body's width. The first stop, at a town's gate, is in the log of round 136; more decide it. [121, 136]
-- **S27.** With pulses on, among people who are no enemies, in a town or a tavern. Expect each of them about once in 2 seconds, each by themselves and no longer in turns; nearer is higher and louder, and no longer faster. To tell me: does 2 seconds suit, or should it be 1.5 or 1, which the row of A14 lets you try; and can you still tell who is near? Log: the line that begins "Pulses in" counts about two neutral and friendly sounds a second with four people at 2 seconds, where the tavern in round 145's log had nearly 22 neutral ones a second. [144, 145, 146]
+- **S27.** With pulses on, among people who are no enemies, in a town or a tavern. Expect each of them about once in 2 seconds, each by themselves and no longer in turns; nearer is higher and louder, and no longer faster. To tell me: does 2 seconds suit, or should it be 1.5 or 1, which the row of A15 lets you try; and can you still tell who is near? Log: the line that begins "Pulses in" counts about two neutral and friendly sounds a second with four people at 2 seconds, where the tavern in round 145's log had nearly 22 neutral ones a second. [144, 145, 146]
 - **S28.** With pulses on: start a conversation, open a menu, press Slash. Expect no pulse each time, and the sounds back by themselves afterwards, one after another and not all at once. Since round 145 a sweep's first sound waits for a short quiet after the last pulse. To tell me: is the sweep's first sound clear? [144, 145]
 - **S29.** With pulses on, track a target with the path beacon on. To tell me: can the tick still be followed among the people? Round 145's log shows a target tracked among pulses in a tavern; how it was to the ear is still to tell. [144, 145]
 - **S30.** With pulses on, switch "Things in pulses" on. Expect: doors, seats, items and horses ping, the nearer the faster. Log: "Pulses for things: on." Switching "Neutral in pulses" off was confirmed in round 145. [144, 145]
@@ -127,4 +120,4 @@ The first visit heard what reading alone can show: the three tabs, the pieces, a
 
 ## What needs something special first
 
-Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a new campaign, a kingdom, a fief or a workshop of your clan's, a tournament, a siege, a release and the like. Its last heading is what every log is read for.
+Those items have a file of their own, `docs/FIELD-TESTS-SPECIAL.md`: a new campaign, a kingdom, a fief or a workshop of your clan's, a tournament, a siege, a release, the materials for a smithy and the like. What every log is read for needs no test: it stands in `docs/LOG-WATCH.md`.

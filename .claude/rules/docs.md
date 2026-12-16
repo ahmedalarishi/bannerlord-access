@@ -22,7 +22,8 @@ The project's documents are written for a screen reader as well as for the eye. 
 
 - `docs/STATUS.md`: where things stand. Replaced at the end of a round, never added to.
 - `docs/FIELD-TESTS.md`: what awaits a test in the game, by where the player is.
-- `docs/FIELD-TESTS-SPECIAL.md`: its second part, what waits for something special first, such as a kingdom or a tournament, and last what every log is read for.
+- `docs/FIELD-TESTS-SPECIAL.md`: its second part, what waits for something special first, such as a kingdom or a tournament.
+- `docs/LOG-WATCH.md`: what every log is read for.
 - `docs/OPEN-QUESTIONS.md`: what awaits the owner's word.
 - `docs/DECISIONS.md`: what the owner has ruled, and what was measured and decided against.
 - `docs/BACKLOG.md`: what could be built.
@@ -44,6 +45,7 @@ A document that has outgrown its limit is split by purpose. A tracked item is ne
 ## What must not be lost, and what must not be written
 
 - An item leaves the field tests only when the owner confirms it or a log shows it. Nothing is verified by silence.
+- An item's short name, such as "S4", stands for one item in all the documents together. A test holds it.
 - An open question leaves when it is answered, and its answer goes into the decisions.
 - The owner's notes go into the repository in the assistant's own words, one or two lines an item. Never pasted, never quoted word for word.
 - Nothing about the owner as a person, about how they play, or about this machine. No clock times of play sessions.

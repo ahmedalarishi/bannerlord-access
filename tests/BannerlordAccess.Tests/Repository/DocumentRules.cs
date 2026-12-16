@@ -75,6 +75,8 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly Regex MarkdownLink = new Regex(@"\]\(([^)\s#]+)(?:#[^)]*)?\)");
         private static readonly Regex Record = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+\.md$");
         private static readonly Regex RoundMaterial = new Regex(@"^docs/history/\d{4}-\d{4}/round-\d{4}-[^/]+/");
+        // An item that is named by itself, such as "- **S4.** ...".
+        private static readonly Regex ShortName = new Regex(@"^- \*\*([A-Z]+\d+)\.\*\*", RegexOptions.Multiline);
         private static readonly Regex Import = new Regex(@"^@(\S+)[ \t]*$", RegexOptions.Multiline);
         private static readonly Regex PinnedVersion = new Regex(@"<GameVersion>(\d+\.\d+\.\d+\.\d+)</GameVersion>");
         private static readonly Regex NamedGameVersion = new Regex(@"Mount and Blade II: Bannerlord,? (?:v|version )(\d+\.\d+\.\d+)");
@@ -450,6 +452,23 @@ namespace BannerlordAccess.Tests.Repository
             }
 
             return problems;
+        }
+
+        /// <summary>
+        /// The short names that begin more than one item, over all the documents together. The
+        /// owner answers by these names and a record closes an item by its name, so a name
+        /// stands for one item, whichever file holds it. The history is left out: a record
+        /// tells of an item by the name it has.
+        /// </summary>
+        public static IReadOnlyList<string> ProblemsOfShortNames(IEnumerable<KeyValuePair<string, string>> documents)
+        {
+            return documents
+                .Where(document => !document.Key.StartsWith("docs/history/", StringComparison.Ordinal))
+                .SelectMany(document => ShortName.Matches(document.Value).Cast<Match>(), (document, match) => new { Name = match.Groups[1].Value, File = document.Key })
+                .GroupBy(item => item.Name, item => item.File)
+                .Where(files => files.Count() > 1)
+                .Select(files => $"{files.Key} begins {files.Count()} items, in {string.Join(" and ", files.Distinct())}. The newer one takes the next free number.")
+                .ToList();
         }
 
         /// <summary>The files a text pulls in: each line that is an at sign and a path, and nothing else.</summary>

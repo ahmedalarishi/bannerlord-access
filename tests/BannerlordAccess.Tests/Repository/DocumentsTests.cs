@@ -76,6 +76,16 @@ namespace BannerlordAccess.Tests.Repository
             Problems.AssertNone(Documents().SelectMany(name => DocumentRules.ProblemsOfLinks(Root, name, Text(name))));
         }
 
+        /// <summary>
+        /// Round 146: two items that await a test in the game had the same short name, one in
+        /// each of the two files. The owner answers by these names.
+        /// </summary>
+        [Fact]
+        public void An_items_short_name_stands_for_one_item_in_all_the_documents()
+        {
+            Problems.AssertNone(DocumentRules.ProblemsOfShortNames(Documents().Select(name => new KeyValuePair<string, string>(name, Text(name)))));
+        }
+
         // ---- the checks can fail: form ----
 
         [Fact]
@@ -181,6 +191,39 @@ namespace BannerlordAccess.Tests.Repository
         {
             Assert.Null(DocumentRules.LimitFor(Manual));
             Assert.Null(DocumentRules.ProblemOfSize(Manual, 500000));
+        }
+
+        // ---- the checks can fail: an item's short name ----
+
+        [Fact]
+        public void A_short_name_that_two_items_have_is_found_in_one_document_and_over_two()
+        {
+            var documents = new Dictionary<string, string>
+            {
+                ["docs/A.md"] = "# A\n\n- **S4.** Walk.\n- **S5.** Run.\n- **S5.** Run again.\n",
+                ["docs/B.md"] = "# B\r\n\r\n- **S14.** Ride.\r\n- **S4.** Swim.\r\n",
+            };
+
+            Assert.Equal(
+                new[]
+                {
+                    "S4 begins 2 items, in docs/A.md and docs/B.md. The newer one takes the next free number.",
+                    "S5 begins 2 items, in docs/A.md. The newer one takes the next free number.",
+                },
+                DocumentRules.ProblemsOfShortNames(documents));
+        }
+
+        /// <summary>An item is told of in other places: inside another item's line, and at a line's start in a round's record.</summary>
+        [Fact]
+        public void An_item_that_is_only_told_of_is_no_second_item()
+        {
+            var documents = new Dictionary<string, string>
+            {
+                ["docs/A.md"] = "- **S4.** Walk, as in **S5.** and S6.\n- **S5.** Run.\n- **6. A sounds screen.** Later.\n- **6. A sounds screen.** Once more.\n",
+                ["docs/history/0113-0199/round-0146-first.md"] = "- **S4.** Confirmed by the owner.\n",
+            };
+
+            Assert.Empty(DocumentRules.ProblemsOfShortNames(documents));
         }
 
         // ---- the checks can fail: files that are named ----
