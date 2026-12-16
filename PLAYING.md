@@ -165,7 +165,7 @@ Good to know:
 - In a scene, "you" is that language's word too, inside a line that is otherwise still English: in German, "Stuhl, occupied by Ihr" and "following Ihr".
 - So are "Selected:" before what the game holds as chosen, in a smithy and on a battle's order panel, and "you have" before your own count, in a smithy and in a trade. In German, for one: "Ausgewählt:" and "Ihr habt".
 - The words above are there in every language the game offers: French, German, Italian, Spanish, Portuguese, Polish, Russian, Turkish, Chinese in both scripts, Japanese and Korean. No native speaker has checked these words yet. Everything else the mod says is still English, the mod's own options screen too.
-- Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes). Nothing is behind a heading, and Space says so there: "No action here."
+- Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes). Nothing is behind a heading, and Space says so there: "No action here." Where Space moves a thing to another list, as on the party screen, in recruiting, in an army or at the barter table, its row leaves with it. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
 - Escape: the game's own back or cancel.
 - Ctrl plus Period: open the encyclopedia page of the focused person or troop,
   where one exists. It works on the arena leaderboard's champions, your clan's
@@ -1379,7 +1379,8 @@ the army". While you are in a siege, the army's cards hide a party's cost and "I
 Army", and its row leaves them out too: "Aldric, 64 men, Nearby". Then every party of your kingdom that could be called, each by its
 name, with its men, distance, and cost, in the order of the screen's columns. A party
 that cannot join is unavailable and says the game's reason, such as "Already in
-another army." Space adds or removes the focused party.
+another army." Space adds or removes the focused party, and you hear how it stands
+then. One you take out is read as it stands in the list of parties below.
 
 When you lead an army, a cohesion row follows, as the screen shows it beside its
 boost button: "Cohesion: 70, +10, costs 30 influence". Space boosts. Then comes

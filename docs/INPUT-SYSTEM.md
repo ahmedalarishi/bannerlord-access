@@ -19,7 +19,7 @@ After stage one the stages do not depend on each other, with one exception: the 
 
 ### Stage one: every key gets a name
 
-State: built in round 146, on the branch `refactor/input-actions`. It is a refactor and changes no key. It is merged after the owner's check in the game.
+State: done. Built in round 146 on a branch of its own, checked by the owner in the game, and merged into `main` in round 147. It is a refactor and changes no key. The keys that the check did not reach are A17 of `docs/FIELD-TESTS.md`.
 
 - **The catalog**, `Services/KeyActions.cs`, has a class for each of the manual's six places, such as `Services/SceneActions.cs`.
 - **A chord**, `Services/KeyChord.cs`, is a key with the modifiers that must be held. It is written "Ctrl+Shift+F11" and said "Ctrl plus Shift plus F11", in the words of `Services/KeyNames.cs`.
@@ -27,7 +27,7 @@ State: built in round 146, on the branch `refactor/input-actions`. It is a refac
 - **The reader**, `Services/KeyReader.cs`, answers "went down", "came up" and "held" for an action, and refuses a question that the action's entry does not name. A key that comes up is told whatever is held, since a hand lets go of two keys in either order. A key that is held gives way to no other action: a scene's arrows turn the view, and Ctrl with them is an action of its own.
 - The key enumeration and the input seam stand in `Abstractions`, the seam's adapter in `Abstractions/Adapters`. The catalog, the bindings and the reader stand in `Services`, because the options screen and the hint builders come before `Input` in the folders' order.
 - The key tables stay in `Input` and name no key. Most declare what their actions do in one list, `Input/FirstPressed.cs`. The letters typed into the encyclopedia's search are no actions: `Input/SearchTyping.cs`.
-- The proof that nothing moved: the gesture tests of `tests/BannerlordAccess.Tests/Input` were written before the tables changed, and pass as they were. They press every key the mod can read at every table, alone and with Shift, Ctrl and both. Only the file that makes the tables for them changed, `tests/BannerlordAccess.Tests/Input/KeyTables.cs`: a table is handed a reader now. The test of two keys in one frame became stricter on the branch, with Shift, Ctrl and both held as well, and it passes on the tables of before too.
+- The proof that nothing moved: the gesture tests of `tests/BannerlordAccess.Tests/Input` were written before the tables changed, and pass as they were. They press every key the mod can read at every table, alone and with Shift, Ctrl and both. Only the file that makes the tables for them changed, `tests/BannerlordAccess.Tests/Input/KeyTables.cs`: a table is handed a reader now. The test of two keys in one frame became stricter after that, with Shift, Ctrl and both held as well, and it passes on the tables of before too.
 - The manual's key reference is held to the catalog, key and modifier.
 - **Alt was left out**, though the plan named it. No key of the mod's uses it. F11 alone would have to refuse it, and today the sound check runs with Alt held too. It comes with stage two.
 

@@ -74,6 +74,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - Each bracket press on the map reads the quest notes of every settlement again. The first press of one session took 474 milliseconds; what share of it those reads have is not measured. [121]
 - What a village produces. The game's tooltip over a village on the map has a line for its primary production, beside the town it is bound to (read from the game's code, v1.5.7). The mod reads none of that tooltip, so the map cannot tell a player where hardwood or iron ore is sold. A key for it is the owner's to decide. [124]
 - Space beside a destination while time is paused: where the party arrives within the tick after the key, the mod reads the time once the game's time mode is Stop again, says "Paused.", and the town's menu follows. True when read, it sounds like a refusal. Seen at one town in the logs of rounds 136 and 138; older logs, with the arrival a few ticks later, said "Time flowing.". Which call of the game stops the time on the way into a town is not read yet. One cure is to say nothing once a menu has begun. [138]
+- The time keys say "Time flowing." for play and for fast forward alike, while F1 says "Playing" and "Fast forward". Found in round 147's log. [147]
 - Period right after the camera came to rest: the short line of the resting camera comes a moment later and cuts the longer answer off. Seen in a test over the key table: the short line came 0.26 seconds after the answer began, and it interrupts. The mend: once a key has asked for the spot, the short line is not said any more. Left alone in round 146, since a refactor changes nothing. [146]
 
 ## Scenes
@@ -82,6 +83,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - A key that sets the game's "Lock Target" on the chosen enemy. [107]
 - The weapon in an enemy's hand as a status; enemies beyond 75 meters; enemy formations as targets; the player's own troops apart from allies. [105]
 - The weapon wheel that a held U opens. [96]
+- "Nothing to interact with nearby." while the character is on the way into a seat. It is true for that moment: the game offers the seat's own action once the character sits. The line could wait for that. [147]
 - The game's tilde key, the look at one's own character: what it gives a player who does not see, and how the mod can make it speak. Read so far: held, in third person, the camera moves and the character does not turn with it. The owner's word: looked into later. [146]
 - A "ground lookup" in a scene: slope, water, surface. [84]
 - "No walkable path" one to two meters from a fighter at an arena's edge: three lines in one log, and the beacon said "Reached" right after. Round 145's log has six more from one spot at an arena's edge, in a practice round: "none, the game says no, between two faces", for three of the four enemies there. The bracket list said "No walkable path found" for all four. The body's width changed nothing. In the same fight ways were found from a spot 6.2 m away, 42 seconds before; in an earlier fight in that arena, one from 1.2 m beside the spot. [129, 145]

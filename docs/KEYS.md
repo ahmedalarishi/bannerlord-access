@@ -20,7 +20,7 @@ Each fact names the game version it was read on, from the decompiled code. After
 ## The campaign map
 
 - W, A, S, D pan the camera; Shift pans faster; Q and E rotate it. Zoom is the mouse wheel only. [1.4.8]
-- The arrow keys steer the party directly. [1.4.8]
+- The arrow keys steer the party directly. Time runs while one is held. Once it is let go the party waits, and in that time mode the world then stands by itself, without a press of Space. [1.5.7]
 - Space pauses; 1, 2 and 3 set the speed. [1.4.7]
 - F5 saves. [1.4.7]
 - The map click is the mouse button only. [1.5.7]
@@ -55,9 +55,13 @@ Each fact names the game version it was read on, from the decompiled code. After
 ## Panels and screens
 
 - Enter and NumpadEnter confirm; Escape leaves. On some screens both close the screen: the clan screen, the kingdom screen, the arena leaderboard. [1.4.8]
-- The options screen: Enter saves and closes, Escape discards and closes, Q and E switch its tabs. [1.4.7]
-- The inventory: Q and E switch whose equipment is shown. It has no keyboard keys for its filters. [1.4.8]
+- The options screen: Enter saves and closes, Escape discards and closes. [1.4.7]
+- Q and E are the tab keys of panels. They switch the tabs of the options screen, the clan screen, the kingdom screen, the appearance screen and the smithy, and the hero on the inventory and the character sheet. [1.5.7]
+- The inventory has no keyboard keys for its filters. [1.4.8]
+- The inventory and a trade: A takes everything from the other side and D gives everything of yours, at once. Both move only what the filter shows, and never an item that is locked. In the inventory from the map the other side is the discard pile. [1.5.7]
 - The party screen: Ctrl held moves a whole stack, Shift five. [1.4.8]
+- The party screen: Q takes all troops from the other side and E gives all of yours, at once, as far as there is room, and never a troop that is locked. A and D do the same with the prisoners. On the party screen from the map the other side is the dismissed ones, and Enter then lets them go without a question. Escape asks whether to drop the changes. [1.5.7]
+- Recruiting: A chooses every volunteer who can be recruited, as the screen's button for it does. [1.5.7]
 - The encyclopedia: Q and E go back and forward, Backspace goes back, N closes; all four are silent while its search field has focus. [1.4.8]
 - The save screen: Enter loads or overwrites the selected save; Delete deletes it. [1.4.8]
 - The trade screen: Enter keeps what was traded, Escape reverts it. [1.4.8]
