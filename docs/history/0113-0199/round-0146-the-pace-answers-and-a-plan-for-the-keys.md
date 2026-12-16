@@ -80,9 +80,11 @@ A helper with a critical brief read the game's code and the mod's, and weighed e
 
 ## Progress
 
-Step 1, the pace of pulses, is built and committed. Steps 2 and 3 are not begun.
+Steps 1 and 2 are built and committed on `main`. Step 3 is begun: first the gesture tests that are missing, on `main`, then the branch.
 
-Step 1's commits:
+### Step 1, the pace of pulses
+
+Its commits:
 
 - a7d7478: people who are no enemies pulse each by themselves, at a pace a little their own. The shared bar of round 145 is gone.
 - 3ea0f1f: the row "Calm pace in pulses" on the options screen, with 1 second, 1.5 seconds and 2 seconds, starting at 2.
@@ -93,14 +95,29 @@ How it was checked:
 
 - Each new rule was seen failing first.
 - 60 breaks on purpose in a scratch clone, each caught: 45 for the pace, the row and the listening scenes, 15 for the mode's line and the start's line for the calm pace.
-- The whole suite passes: 4925 tests.
+- The whole suite passed: 4925 tests.
 
-What stands open from step 1:
+### Step 2, tabs for the options screen
+
+Its commits:
+
+- 076ee4a: a screen can declare that its list begins with its tab row. After a turn the cursor stands on that row.
+- 1e158ff: Space on a heading says "No action here." in every list. Until then a screen had to think of it by itself, and most had not.
+- 3971f5c: the options screen has the tabs Sound, Scenes, Speech and Diagnostics, with headings inside Sound, and opens on the tab used last in the session. The manual came with it.
+- 2fd93ba: the field tests are split by purpose. What every log is read for has a page of its own, `docs/LOG-WATCH.md`; the smithy's items that need materials stand in the second part. A test holds that a short name is one item's, after one name had been given twice.
+- 3c91430: the test that failed once says what the sound device logged.
+- fe0a622: the code map, the rulings and the translation's page.
+
+How it was checked:
+
+- Each new rule was seen failing first.
+- 45 breaks on purpose in a scratch clone, each caught: 28 for the engine, the screen and the table of options, 17 for the headings, the short names and the sound test.
+- The whole suite passed: 4953 tests.
+
+### What stands open from both
 
 - The listening file was sent to the owner: E20 in the field tests. Its answer decides whether a person's own pace stays.
-- Chosen while building, and to be said to the owner at the round's end: the row's label, and its choices from short to long, so that Right means more.
+- Chosen while building, and to be said to the owner at the round's end: the pace row's label, and its choices from short to long, so that Right means more; what Space says on the tab row; that the screen's opening words name H only on a tab that has headings.
 - Added while building: at the start the log says which calm pace the file asks for, when it is not the mod's own.
+- A test of the sound device failed once, in the check before step 1's push, and passed when it ran again. Two causes were ruled out by measuring. The cause is not known, and the backlog keeps it.
 - No deploy and no check start yet. They come at the round's end, with the build that holds all three steps.
-- `docs/FIELD-TESTS-SPECIAL.md` has 95 characters of room left. Its next item needs the split by purpose that the rule for documents names.
-
-Next: step 2, tabs for the options screen, on `main`. Then step 3 on its branch.
