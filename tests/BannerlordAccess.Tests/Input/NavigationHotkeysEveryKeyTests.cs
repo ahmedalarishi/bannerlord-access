@@ -101,6 +101,7 @@ namespace BannerlordAccess.Tests.Input
                     test._done.Add("turns the tab by " + direction);
                     return true;
                 },
+                TabAnnounce = (vm, log) => "The new tab",
             };
             configure?.Invoke(screen);
             test._registry.Register(typeof(AScreen).FullName!, screen);
@@ -125,7 +126,7 @@ namespace BannerlordAccess.Tests.Input
             KeySweep.AssertEveryKey(
                 new[]
                 {
-                    "Tab: turns the tab by 1; Shift: turns the tab by -1; Ctrl+Shift: turns the tab by -1",
+                    "Tab: turns the tab by 1 | The new tab; Shift: turns the tab by -1 | The new tab; Ctrl+Shift: turns the tab by -1 | The new tab",
                     "U: Five's second action",
                     "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.",
                     "Enter: presses Five; Shift: presses Nine; Ctrl+Shift: presses Nine",
@@ -184,6 +185,7 @@ namespace BannerlordAccess.Tests.Input
             screen.ItemInspect = null;
             screen.ScreenSummary = null;
             screen.TabSwitch = null;
+            screen.TabAnnounce = null;
         });
 
         private static Func<object, LogService, ListSource?> WithoutMarks(Func<object, LogService, ListSource?> rows) => (vm, log) =>

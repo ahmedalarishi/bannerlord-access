@@ -180,29 +180,21 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(shownWithoutChange), p => p.Contains("TabShown"));
         }
 
-        /// <summary>Round 146: a tab row declared first needs tabs to turn, and words for the tab that came up.</summary>
+        /// <summary>A turn sets the cursor on the tab row (rounds 122 and 146), so the tab that came up needs its words, however it is turned.</summary>
         [Fact]
-        public void ATabRowDeclaredFirstNeedsAWayToTurnTheTabs_AndTheirWords()
+        public void TabsNeedTheWordsOfTheTabThatCameUp()
         {
-            var whole = ListScreen();
-            whole.TabSwitch = (vm, log, direction) => true;
-            whole.TabAnnounce = (vm, log) => "Sound tab, 1 of 4";
-            whole.TabRowFirst = true;
-            var rowOnly = ListScreen();
-            rowOnly.TabRowFirst = true;
-            var withoutWords = ListScreen();
-            withoutWords.TabSwitch = (vm, log, direction) => true;
-            withoutWords.TabRowFirst = true;
-            var besideTheChange = ListScreen();
-            besideTheChange.TabSwitch = (vm, log, direction) => true;
-            besideTheChange.TabAnnounce = (vm, log) => "Forge tab, 2 of 3";
-            besideTheChange.TabChangeProperty = "MainActionText"; // sets the cursor on the tab row for every key
-            besideTheChange.TabRowFirst = true;
+            var function = ListScreen();
+            function.TabSwitch = (vm, log, direction) => true;
+            var methods = ListScreen();
+            methods.TabNextMethod = "SelectNextTab";
+            methods.TabPreviousMethod = "SelectPreviousTab";
+            var change = ListScreen();
+            change.TabChangeProperty = "MainActionText";
 
-            Assert.Empty(Problems(whole));
-            Assert.Contains("TabRowFirst is dead beside TabChangeProperty", Assert.Single(Problems(besideTheChange)));
-            Assert.Contains(Problems(rowOnly), p => p.Contains("TabRowFirst") && p.Contains("a way to turn the tabs"));
-            Assert.Contains(Problems(withoutWords), p => p.Contains("TabRowFirst needs TabAnnounce"));
+            Assert.Contains("need TabAnnounce", Assert.Single(Problems(function)));
+            Assert.Contains("need TabAnnounce", Assert.Single(Problems(methods)));
+            Assert.Contains("need TabAnnounce", Assert.Single(Problems(change)));
         }
 
         [Fact]

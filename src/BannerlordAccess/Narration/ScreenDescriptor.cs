@@ -465,7 +465,9 @@ namespace BannerlordAccess.Narration
         /// screen): the parameterless methods Tab and Shift+Tab invoke on the ViewModel
         /// (the game's own SelectNextTab/SelectPreviousTab), with TabAnnounce composing
         /// the live "which tab am I on" line afterwards. The screen's list source is
-        /// expected to re-read the active tab's rows on its own (live re-query).
+        /// expected to re-read the active tab's rows on its own (live re-query), and to
+        /// begin with the tab row: the cursor stands on it after a turn, so that Down
+        /// reads the new tab from its top.
         /// </summary>
         public string? TabNextMethod { get; set; }
 
@@ -504,14 +506,6 @@ namespace BannerlordAccess.Narration
 
         /// <summary>The property that tells a turned tab on this screen: the options host's own, or the one declared. None where no change tells it.</summary>
         internal string? TurnedTabProperty => TabbedOptions?.TabChangeProperty ?? TabChangeProperty;
-
-        /// <summary>
-        /// The list begins with its tab row (round 146, the mod's own options): once Tab or
-        /// Shift plus Tab has turned the tab, the cursor stands on that row, and Down reads
-        /// the new tab from its top. A screen with TabChangeProperty has that anyway. Without
-        /// either, the cursor keeps its place in the list.
-        /// </summary>
-        public bool TabRowFirst { get; set; }
 
         /// <summary>
         /// Overlays (tutorial hints, objectives, toasts) float over gameplay: they never own
@@ -832,24 +826,9 @@ namespace BannerlordAccess.Narration
                 Problem("TabShown needs TabChangeProperty, which tells that a tab has come up.");
             }
 
-            if (TabChangeProperty != null && TabAnnounce == null)
+            if ((TabNextMethod != null || TabSwitch != null || TabChangeProperty != null) && TabAnnounce == null)
             {
-                Problem("TabChangeProperty needs TabAnnounce; a tab that turned would have no words.");
-            }
-
-            if (TabRowFirst && TabNextMethod == null && TabSwitch == null)
-            {
-                Problem("TabRowFirst needs a way to turn the tabs (TabNextMethod and TabPreviousMethod, or TabSwitch).");
-            }
-
-            if (TabRowFirst && TabAnnounce == null)
-            {
-                Problem("TabRowFirst needs TabAnnounce; the cursor would move without a word.");
-            }
-
-            if (TabRowFirst && TabChangeProperty != null)
-            {
-                Problem("TabRowFirst is dead beside TabChangeProperty, which sets the cursor on the tab row for every key.");
+                Problem("TabNextMethod, TabSwitch and TabChangeProperty need TabAnnounce; a tab that turned would have no words.");
             }
 
             if (TextEchoProperty == null && (TextEchoObfuscatedProperty != null || TextEchoValidationProperty != null))

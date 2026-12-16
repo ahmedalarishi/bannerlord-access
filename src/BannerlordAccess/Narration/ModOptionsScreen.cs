@@ -113,7 +113,6 @@ namespace BannerlordAccess.Narration
                 ItemInspect = (item, log) => item is ModOption option ? Explain(option) : null,
                 TabSwitch = (viewModel, log, direction) => (viewModel as ModOptionsScreen)?.TurnTab(direction) != null,
                 TabAnnounce = (viewModel, log) => (viewModel as ModOptionsScreen)?.TabLine,
-                TabRowFirst = true,
             };
         }
 

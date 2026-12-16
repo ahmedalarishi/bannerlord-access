@@ -39,14 +39,7 @@ namespace BannerlordAccess.Narration
                             ? null
                             : ReflectionAccess.Guard<string?>(
                                 _log, "tab sound", null, () => descriptor.TabSound(context.ViewModel, _log)));
-                        if (descriptor.TabChangeProperty != null || descriptor.TabRowFirst)
-                        {
-                            ShowTurnedTab(context, AnnouncementPriority.Interrupt);
-                        }
-                        else
-                        {
-                            AnnounceTab(context);
-                        }
+                        ShowTurnedTab(context, AnnouncementPriority.Interrupt);
                     }
 
                     return;
@@ -79,7 +72,7 @@ namespace BannerlordAccess.Narration
                     context.ViewModel, direction > 0 ? descriptor.TabNextMethod : descriptor.TabPreviousMethod, _log);
         }
 
-        private void AnnounceTab(NarrationContext context, AnnouncementPriority priority = AnnouncementPriority.Interrupt)
+        private void AnnounceTab(NarrationContext context, AnnouncementPriority priority)
         {
             string? announcement = context.Descriptor.TabAnnounce == null
                 ? null
