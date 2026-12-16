@@ -1,6 +1,6 @@
 # Round 146: the pace answers, and a plan for the keys
 
-Started 2026-12-16. State: open.
+Started 2026-12-16. State: built. Steps 1 and 2 are on `main`; step 3 is on the branch `refactor/input-actions` and awaits the owner's check in the game.
 
 ## The owner's notes
 
@@ -78,9 +78,9 @@ A helper with a critical brief read the game's code and the mod's, and weighed e
 - The facts about the game's keys that will last: `docs/KEYS.md`.
 - This round builds three steps: the pace of pulses and the options' tabs on `main`, and the input system's first stage on a branch of its own, which the owner checks in the game before it is merged.
 
-## Progress
+## What was built
 
-Steps 1 and 2 are built and committed on `main`, and so is the first part of step 3, the gesture tests. The rest of step 3 goes on the branch `refactor/input-actions`.
+Steps 1 and 2 are on `main`, and so is the first part of step 3, the gesture tests. The rest of step 3 is on the branch `refactor/input-actions`.
 
 ### Step 1, the pace of pulses
 
@@ -129,10 +129,72 @@ How it was checked:
 - 48 breaks on purpose in a scratch clone, over all nine tables, each caught.
 - The whole suite passed: 4984 tests.
 
+### Step 3, its second part: every key gets a name
+
+On the branch `refactor/input-actions`. No key changes: the same keys do the same things.
+
+Its commits:
+
+- 690dc48: the key enumeration and the input seam stand with the other seams, where code before the key tables may use them.
+- 800ccb7: the tests look at the mod's types in one place.
+- 0d750ad: the catalog. It has 81 actions in the manual's six places, each with its keys, its name and explanation, how its keys are read, and whose it is.
+- 8fa0e8d: the bindings, which work out once which action a press is for, and the reader, which asks the keyboard.
+- 720e69c: the nine key tables ask for actions. They named a key in 193 places before, by a count with a pattern, and in none now. The smithy's patch asks the same way.
+- 3c46bc0: the rule file for keys, the plan's page, the code map and the backlog.
+- 45323dc: the order of a table's keys is held with Shift and Ctrl too, and two more rules of the tables have a test.
+- e8a9817: in the frame in which the quiz opens, none of its other keys acts.
+- 784a0d3: the plan's page names the stricter test, and the backlog takes a fault on the map.
+- e2e2853: the field tests of the calm pace name the rows of pulses that have to be on. With the rows for friendly and for neutral people off there is nothing of it to hear.
+- 8699614: the status.
+
+What came out of it:
+
+- The manual's key reference is now held with what is pressed beside a key. The old test read the key alone, and could not see a lost "Ctrl plus". The new one found gaps on its first run: the bigger steps with Shift and Ctrl on a screen were missing, and for X, U, R and Backspace in a battle nothing said that they are the game's. The manual says so now.
+- Two new guards. No file but the catalog names a key, three listed ones apart, each with its reason; and every action of the catalog is asked for somewhere.
+- Two items leave the backlog: the long key method of the screens' table, which is a list now, and the weak test of the key reference.
+- Alt was left out, though the plan named it. No key uses it, and to refuse it for F11 alone would have changed what Alt plus F11 does today. It comes with the next stage.
+- Seen on the way, older than this round, and left for the backlog: on the map, the short line of the resting camera can cut off the answer of Period.
+
+How it was checked:
+
+- The proof that no key moved is the gesture tests of this step's first part. They passed as they were: with the tables rewritten, the file that makes the tables for them was the only one of theirs that changed.
+- The tests came before the code they name. For the bindings, the reader and a table's list a failing run was seen first; for the chord, the names, the places and the catalog the tests were written first and then run with the code.
+- Each rule was broken on purpose in a scratch clone, in two sets: 115 breaks, each caught in the end. The first set found four rules that no test held: the order of a table's lines with Shift or Ctrl held, that a closed quiz asks for no key but its own and takes no other in the frame in which it opens, and that the resting camera keeps quiet in the frame in which a key of the map acts. The code was right in all four, as it is on `main`. The tests were missing, and are there now.
+- Those that can be asked of `main`'s tables were run against them too, in a second scratch clone, and pass there.
+- The whole suite passed: 5073 tests.
+- Each commit of the branch up to 784a0d3 was built and tested by itself and passed, the privacy scan found nothing, and the branch was pushed as a backup.
+
+What a frame costs, since the owner asked whether such reading is hard on the game:
+
+- Measured offline on the development machine, in the build the game gets, with a keyboard that answers at once. So it is the mod's own share, without the game's. The best of 21 runs of 200,000 frames with no key down.
+- In a scene 3.6 millionths of a second a frame, before 0.4. On a screen 2.8, before 0.5. On the map 2.2, before 0.5. At 60 pictures a second a frame lasts 16,667 of them.
+- The keyboard is asked 67 times a frame in a scene, before 56; 43 times on a screen, before 33; 31 times on the map, before 29.
+- No memory is made in a frame that was not made before.
+
 ### What stands open from steps 1 and 2
 
 - The listening file was sent to the owner: E20 in the field tests. Its answer decides whether a person's own pace stays.
 - Chosen while building, and to be said to the owner at the round's end: the pace row's label, and its choices from short to long, so that Right means more; what Space says on the tab row; that the screen's opening words name H only on a tab that has headings.
 - Added while building: at the start the log says which calm pace the file asks for, when it is not the mod's own.
 - A test of the sound device failed once, in the check before step 1's push, and passed when it ran again. Two causes were ruled out by measuring. The cause is not known, and the backlog keeps it.
-- No deploy and no check start yet. They come at the round's end, with the build that holds all three steps.
+
+### The build in the game's folder
+
+- Made from 784a0d3. The commits after it touch documents only. It holds everything of this round.
+- Two check starts on the development machine reached the main menu without a warning. In the second the options screen opened by itself over the main menu: it said "Bannerlord Access options. Sound tab, 1 of 4" and its keys, took the keyboard from the game and gave it back.
+
+## What awaits the owner
+
+The branch's build is in the game's folder, and it holds everything of this round. Its check decides the merge. Every key should do what it did before, and any difference is a finding. About a quarter of an hour:
+
+1. At the main menu: the arrows, Home and End, Enter on a row and Escape. F11 twice. Ctrl plus F11 to open the options and to close them. Ctrl plus Shift plus F11 for the quiz, two or three answers on the numpad, then Escape.
+2. On the map: the brackets, also with Shift; M, then G; Shift plus G; Period, Home, PageUp and PageDown; F1 to F4; Space and 1, 2, 3.
+3. On a screen, such as the party or the inventory: Tab and H, both also with Shift; Slash; Period, and Ctrl plus Period; Ctrl plus Space, or U. In a talk, an answer by its digit. In the encyclopedia, Slash, a few letters, then Escape.
+4. In a scene: every key once, as the manual lists them under "In a scene".
+5. One fight: J, L, I, K and H, and the numpad with NumLock on. In a battle, Backspace, Ctrl plus O and a digit.
+6. In a town's smithy: F1; Left and Right on a size row, then with Shift; and Shift plus Enter where there is material.
+7. Afterwards: the log has no warning.
+
+On the owner's word the branch is merged into `main` without a merge commit, and pushed. If a key misbehaves, the build of `main` goes back into the game's folder until it is mended.
+
+The rest that awaits the game stands in the field tests: the file E20; the calm pace and its row, S27 and A15; the options' tabs, A16; and A13.
