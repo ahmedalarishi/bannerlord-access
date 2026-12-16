@@ -71,5 +71,31 @@ namespace BannerlordAccess.Tests.Input
         {
             Assert.Equal("None", Held);
         }
+
+        [Fact]
+        public void EveryKeyHeld_AloneAndWithModifiers()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "I: Overhead",
+                    "H: Block",
+                    "J: SwingLeft",
+                    "K: Thrust",
+                    "L: SwingRight",
+                    "Numpad7: SwingLeft",
+                    "Numpad8: Overhead",
+                    "Numpad9: SwingRight",
+                    "Numpad5: Thrust",
+                    "Numpad0: Block",
+                },
+                (key, held) =>
+                {
+                    var fight = new CombatHotkeysTests();
+                    fight._input.Hold(held);
+                    fight._input.Hold(key);
+                    return fight.Held == "None" ? string.Empty : fight.Held;
+                });
+        }
     }
 }

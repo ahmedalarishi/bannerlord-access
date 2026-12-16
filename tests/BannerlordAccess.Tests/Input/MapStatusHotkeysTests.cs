@@ -88,5 +88,45 @@ namespace BannerlordAccess.Tests.Input
 
             Assert.Equal("Aldric, level 5.", Last);
         }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public void EveryKey_AloneAndWithModifiers(bool onTheMap, bool inCharacterCreation)
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "F1: Day 12 of Summer, year 1084. Paused.",
+                    "F2: Gold 1200. Influence 15. Party 34 of 40. Morale 67",
+                    "F3: At Pravend.",
+                    "F4: Aldric, level 5.",
+                },
+                (key, held) => Pressed(onTheMap, inCharacterCreation, held, key));
+            KeySweep.AssertTheFirstOfTwoActs(
+                new[] { Key.F1, Key.F2, Key.F3, Key.F4 },
+                keys => Pressed(onTheMap, inCharacterCreation, new Key[0], keys));
+        }
+
+        [Fact]
+        public void EveryKeyElsewhere_IsSilent()
+        {
+            KeySweep.AssertEveryKey(new string[0], (key, held) => Pressed(onTheMap: false, inCharacterCreation: false, held, key));
+        }
+
+        /// <summary>The keys go down with the given ones held, at a table of their own; what was said.</summary>
+        private static string Pressed(bool onTheMap, bool inCharacterCreation, Key[] held, params Key[] keys)
+        {
+            var map = new MapStatusHotkeysTests();
+            map._location.IsOnCampaignMap = onTheMap;
+            map._location.IsInCharacterCreation = inCharacterCreation;
+            MapStatusHotkeys hotkeys = map.Create();
+            map._input.Hold(held);
+            map._input.Press(keys);
+            hotkeys.Tick();
+            map._input.Press();
+            hotkeys.Tick();
+            return string.Join(" | ", map._reader.Announced.Select(line => line.Text));
+        }
     }
 }

@@ -146,5 +146,51 @@ namespace BannerlordAccess.Tests.Input
 
             Assert.Equal(2, _sentry.Subscriptions);
         }
+
+        /// <summary>
+        /// Keys go down with the given ones held and come up in the next frame, on a map of
+        /// their own with three kinds of places. The middle town is chosen.
+        /// </summary>
+        private static string Pressed(Key[] held, params Key[] keys)
+        {
+            var map = new MapTravelHotkeysTests();
+            MapTravelHotkeys hotkeys = map.Create();
+            map._provider.Destinations.Add(new MapDestination("epicrotea", "Epicrotea", 0f, 80f, MapDestinationCategories.Towns));
+            map._provider.Destinations.Add(new MapDestination("v1", "Aegosca", 0f, 5f, MapDestinationCategories.Villages));
+            map._provider.Destinations.Add(new MapDestination("v2", "Elipa", 0f, 6f, MapDestinationCategories.Villages));
+            map._provider.Destinations.Add(new MapDestination("c1", "Onira Castle", 0f, 7f, MapDestinationCategories.Castles));
+            map.Tick(hotkeys, Key.CloseBraces);
+            map.Tick(hotkeys, Key.CloseBraces);
+            map.Tick(hotkeys);
+
+            int spoken = map._reader.Announced.Count;
+            map._input.Hold(held);
+            map.Tick(hotkeys, keys);
+            map.Tick(hotkeys);
+            return string.Join(" | ", map._reader.Announced.Skip(spoken).Select(line => line.Text)
+                .Concat(map._provider.TravelRequests.Select(place => "goes to " + place))
+                .Concat(Enumerable.Repeat("a stuck lock is looked for", map._sentry.ClearAttempts)));
+        }
+
+        [Fact]
+        public void EveryKey_AloneWithShiftWithCtrlAndWithBoth()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "D1: Time flowing. | a stuck lock is looked for",
+                    "D2: Time flowing. | a stuck lock is looked for",
+                    "D3: Time flowing. | a stuck lock is looked for",
+                    "OpenBraces: Poros, north, about 2 hours away, 1 of 3.; Shift: Villages: 2 destinations.; Ctrl+Shift: Villages: 2 destinations.",
+                    "CloseBraces: Epicrotea, north, about 8 hours away, 3 of 3.; Shift: Castles: 1 destination.; Ctrl+Shift: Castles: 1 destination.",
+                    "G: Traveling to Ortysia, about 5 hours away. | goes to ortysia; Shift: nothing; Ctrl+Shift: nothing",
+                    "M: Ortysia, east, about 5 hours away, 2 of 3.",
+                    "Space: Time flowing. | a stuck lock is looked for",
+                },
+                (key, held) => Pressed(held, key));
+            KeySweep.AssertTheFirstOfTwoActs(
+                new[] { Key.CloseBraces, Key.OpenBraces, Key.M, Key.G },
+                keys => Pressed(new Key[0], keys));
+        }
     }
 }

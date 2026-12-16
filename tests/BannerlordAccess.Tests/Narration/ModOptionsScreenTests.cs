@@ -861,5 +861,70 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(SpokenSince(spoken));
             Assert.Equal(string.Empty, _file);
         }
+
+        // ---- every key of the screen's own table ----
+
+        [Fact]
+        public void EveryKeyWhileClosed_OnlyF11WithCtrlOpensTheScreen()
+        {
+            KeySweep.AssertEveryKey(
+                new[] { "F11: nothing; Ctrl: opens" },
+                (key, held) =>
+                {
+                    var options = new ModOptionsScreenTests();
+                    options.Press(key, held);
+                    return options._screen.IsOpen ? "opens" : string.Empty;
+                });
+        }
+
+        [Fact]
+        public void EveryKeyWhileOpen_EscapeAndF11WithCtrlCloseTheScreen()
+        {
+            KeySweep.AssertEveryKey(
+                new[] { "Escape: closes", "F11: nothing; Ctrl: closes" },
+                (key, held) =>
+                {
+                    var options = new ModOptionsScreenTests();
+                    options.Open();
+                    options.Press(key, held);
+                    return options._screen.IsOpen ? string.Empty : "closes";
+                });
+        }
+
+        /// <summary>A hand lets go of the two in either order: what counts is that F11 went down with Ctrl.</summary>
+        [Fact]
+        public void CtrlLetGoBeforeF11_StillClosesTheScreen()
+        {
+            Open();
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.F11);
+            Frame();
+            _input.ReleaseAll();
+            _input.Press(Key.F11);
+            _input.Press(); // Ctrl is up already in the frame in which F11 comes up
+            Frame();
+
+            Assert.False(_screen.IsOpen);
+        }
+
+        [Fact]
+        public void EveryKeyHeldAfterTheCloseRow_SpaceAndBothEntersKeepTheScreenOpen()
+        {
+            KeySweep.AssertEveryKey(
+                new[] { "Enter: keeps it open", "Space: keeps it open", "NumpadEnter: keeps it open" },
+                (key, held) =>
+                {
+                    var options = new ModOptionsScreenTests();
+                    options.Open();
+                    options.Press(Key.End);
+                    options._input.Press(Key.Space);
+                    options.Frame(); // the Close row asks; the screen waits until the keys are up
+                    options._input.Press();
+                    options._input.Hold(held);
+                    options._input.Hold(key);
+                    options.Frame();
+                    return options._screen.IsOpen ? "keeps it open" : string.Empty;
+                });
+        }
     }
 }

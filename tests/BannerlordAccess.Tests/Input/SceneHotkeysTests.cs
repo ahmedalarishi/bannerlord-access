@@ -394,5 +394,133 @@ namespace BannerlordAccess.Tests.Input
         {
             Assert.False(_keys.MovementKeysHeld());
         }
+
+        // ---- every key ----
+
+        /// <summary>A key goes down with the given ones held, and comes up in the next frame, in a scene of its own.</summary>
+        private static string Pressed(Key[] held, params Key[] keys)
+        {
+            var scene = new SceneHotkeysTests();
+            scene._input.Hold(held);
+            scene.Tick(keys);
+            scene.Tick();
+            return scene.Done;
+        }
+
+        [Fact]
+        public void EveryKey_AloneWithShiftWithCtrlAndWithBoth()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "EqualsSign: ToggleTracking, BracketListUsed; Shift: SelectTracked, BracketListUsed; Ctrl+Shift: SelectTracked, BracketListUsed",
+                    "Q: ReadEquipment",
+                    "R: ViewKey",
+                    "U: WeaponModeKey",
+                    "P: PickUp",
+                    "OpenBraces: PreviousTarget, BracketListUsed; Shift: PreviousCategory, BracketListUsed; Ctrl+Shift: PreviousCategory, BracketListUsed",
+                    "CloseBraces: NextTarget, BracketListUsed; Shift: NextCategory, BracketListUsed; Ctrl+Shift: NextCategory, BracketListUsed",
+                    "F: InteractKey",
+                    "G: DropKey",
+                    "SemiColon: PreviousInteractable",
+                    "Apostrophe: NextInteractable",
+                    "Z: StanceKey",
+                    "X: WeaponModeKey",
+                    "B: WieldNextWeapon",
+                    "M: TurnToPath, BracketListUsed; Ctrl: ToggleBeacon; Ctrl+Shift: ToggleBeacon",
+                    "Comma: TurnToTarget, BracketListUsed",
+                    "Period: RepeatTarget, BracketListUsed",
+                    "Slash: Sweep everything; Shift: Sweep enemies; Ctrl+Shift: Sweep enemies",
+                    "CapsLock: StanceKey",
+                    "F1: OrderKey",
+                    "F2: OrderKey",
+                    "F3: OrderKey",
+                    "F4: OrderKey",
+                    "F5: OrderKey",
+                    "F6: OrderKey",
+                    "F7: OrderKey",
+                    "F8: OrderKey",
+                    "F9: OrderKey",
+                    "Up: Look(0.0000, 0.0873, True); Shift: Look(0.0000, 0.0175, True); Ctrl: LevelView; Ctrl+Shift: LevelView",
+                    "Left: Look(0.2618, 0.0000, False); Shift: Look(0.0873, 0.0000, False); Ctrl: LevelView; Ctrl+Shift: LevelView",
+                    "Right: Look(-0.2618, 0.0000, False); Shift: Look(-0.0873, 0.0000, False); Ctrl: LevelView; Ctrl+Shift: LevelView",
+                    "Down: Look(0.0000, -0.0873, True); Shift: Look(0.0000, -0.0175, True); Ctrl: LevelView; Ctrl+Shift: LevelView",
+                },
+                (key, held) => Pressed(held, key));
+        }
+
+        [Fact]
+        public void OfTwoKeysInOneFrame_TheFirstOfTheModsActs_AndTheFirstOfTheGames()
+        {
+            KeySweep.AssertTheFirstOfTwoActs(
+                new[]
+                {
+                    Key.CloseBraces, Key.OpenBraces, Key.M, Key.Comma, Key.Period, Key.EqualsSign, Key.Slash,
+                    Key.P, Key.Q, Key.B, Key.Apostrophe, Key.SemiColon,
+                },
+                keys => Pressed(new Key[0], keys));
+            KeySweep.AssertTheFirstOfTwoActs(
+                new[] { Key.F, Key.X, Key.U, Key.G, Key.Z, Key.CapsLock, Key.R, Key.F1, Key.F9 },
+                keys => Pressed(new Key[0], keys));
+        }
+
+        [Fact]
+        public void EveryKeyWhileDown_AloneAndWithModifiers()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "EqualsSign: SayYouAreDown",
+                    "Q: SayYouAreDown",
+                    "U: SayYouAreDown",
+                    "P: SayYouAreDown",
+                    "OpenBraces: SayYouAreDown",
+                    "CloseBraces: SayYouAreDown",
+                    "F: SayYouAreDown",
+                    "G: SayYouAreDown",
+                    "X: SayYouAreDown",
+                    "B: SayYouAreDown",
+                    "M: SayYouAreDown",
+                    "Comma: SayYouAreDown",
+                    "Period: SayYouAreDown",
+                    "Slash: SayYouAreDown",
+                },
+                (key, held) =>
+                {
+                    var scene = new SceneHotkeysTests();
+                    scene._input.Hold(held);
+                    scene._input.Press(key);
+                    scene._keys.TickWhileDown();
+                    return scene.Done;
+                });
+        }
+
+        [Fact]
+        public void EveryKeyHeld_OnlyFourMoveThePlayer()
+        {
+            KeySweep.AssertEveryKey(
+                new[] { "W: walks", "A: walks", "S: walks", "D: walks" },
+                (key, held) =>
+                {
+                    var scene = new SceneHotkeysTests();
+                    scene._input.Hold(held);
+                    scene._input.Hold(key);
+                    return scene._keys.MovementKeysHeld() ? "walks" : string.Empty;
+                });
+        }
+
+        [Fact]
+        public void EveryKeyForTheFocusPatch_OnlyFIsTheInteractKey()
+        {
+            KeySweep.AssertEveryKey(
+                new[] { "F: interacts" },
+                (key, held) =>
+                {
+                    var input = new FakeInputSource();
+                    input.Hold(held);
+                    input.Press(key);
+                    return KeyTables.InteractKeyPressed(input) ? "interacts" : string.Empty;
+                });
+        }
     }
 }

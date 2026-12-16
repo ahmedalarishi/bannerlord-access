@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
@@ -123,6 +124,66 @@ namespace BannerlordAccess.Tests.Input
 
             Assert.False(_quiz.IsOpen);
             Assert.Equal("Hearing quiz closed.", _speech.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void EveryKeyWhileClosed_OnlyF11WithCtrlAndShiftOpensTheQuiz()
+        {
+            KeySweep.AssertEveryKey(
+                new[] { "F11: nothing; Ctrl+Shift: opens the quiz" },
+                (key, held) =>
+                {
+                    var quiz = new HearingQuizHotkeysTests();
+                    quiz._input.Hold(held);
+                    quiz.Tap(key);
+                    return quiz._quiz.IsOpen ? "opens the quiz" : string.Empty;
+                });
+        }
+
+        [Fact]
+        public void EveryKeyWhileOpen_AloneAndWithModifiers()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "Escape: Hearing quiz closed.",
+                    "Numpad7: Ahead and to the left.",
+                    "Numpad8: Ahead.",
+                    "Numpad9: Ahead and to the right.",
+                    "Numpad4: Left.",
+                    "Numpad5: Once around, from ahead to the right.",
+                    "Numpad6: Right.",
+                    "Numpad1: Behind and to the left.",
+                    "Numpad2: Behind.",
+                    "Numpad3: Behind and to the right.",
+                    "Numpad0: Zero is for a sound you cannot place. It counts in the scored round.",
+                    "F11: nothing; Ctrl+Shift: Hearing quiz closed.",
+                },
+                (key, held) => PressedInAnOpenQuiz(held, key));
+            KeySweep.AssertTheFirstOfTwoActs(
+                new[]
+                {
+                    Key.Escape, Key.Numpad0, Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4,
+                    Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9,
+                },
+                keys => PressedInAnOpenQuiz(new Key[0], keys));
+        }
+
+        /// <summary>The keys are tapped with the given ones held, in a quiz of their own, and what is said within twenty seconds.</summary>
+        private static string PressedInAnOpenQuiz(Key[] held, params Key[] keys)
+        {
+            var quiz = new HearingQuizHotkeysTests();
+            quiz.Open();
+            int spoken = quiz._speech.Announced.Count;
+            quiz._input.Hold(held);
+            quiz.Tap(keys);
+            for (int tenths = 0; tenths < 200; tenths++)
+            {
+                quiz._clock.Advance(TimeSpan.FromSeconds(0.1));
+                quiz._quiz.Tick();
+            }
+
+            return string.Join(" | ", quiz._speech.Announced.Skip(spoken).Select(line => line.Text));
         }
     }
 }

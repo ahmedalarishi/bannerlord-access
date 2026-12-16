@@ -1,0 +1,495 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Input;
+using BannerlordAccess.Narration;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Input
+{
+    /// <summary>
+    /// Every key the mod can read, at the list keys' table, on each kind of screen that
+    /// changes what a key means (round 146): a list that has everything a list can have, a
+    /// conversation, a popup that the game closes, the encyclopedia's search typed by the mod
+    /// and typed by the game, a notice over a scene, and no screen at all. KeySweep says how
+    /// a line is read. Why each rule is there stands in NavigationHotkeysTests.
+    /// </summary>
+    public class NavigationHotkeysEveryKeyTests
+    {
+        private static readonly string[] Rows = { "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" };
+
+        private readonly FakeScreenReader _reader = new FakeScreenReader();
+        private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
+        private readonly FakeInputSource _input = new FakeInputSource();
+        private readonly FakeLogSink _log = new FakeLogSink();
+        private readonly List<string> _done = new List<string>();
+        private readonly NarrationCoordinator _coordinator;
+        private readonly NavigationHotkeys _keys;
+        private bool _gameGivesTheSearchBoxFocus;
+        private int _timesFocusWasAsked;
+
+        public NavigationHotkeysEveryKeyTests()
+        {
+            _coordinator = new NarrationCoordinator(
+                _reader,
+                _registry,
+                new LogService(new FakeLogSink()),
+                tryFocusSearchField: () =>
+                {
+                    _timesFocusWasAsked++;
+                    return _gameGivesTheSearchBoxFocus;
+                });
+            _keys = KeyTables.Navigation(_coordinator, _input, new LogService(_log));
+        }
+
+        /// <summary>One frame: these keys go down, and those of the frame before come up.</summary>
+        private void Tick(params Key[] keys)
+        {
+            _input.Press(keys);
+            _keys.Tick();
+        }
+
+        /// <summary>The keys are tapped with the given ones held. What was done, then what was said.</summary>
+        private string Tapped(Key[] held, params Key[] keys)
+        {
+            _done.Clear();
+            int spoken = _reader.Announced.Count;
+            _input.Hold(held);
+            Tick(keys);
+            Tick();
+            return string.Join(" | ", _done.Concat(_reader.Announced.Skip(spoken).Select(line => line.Text)));
+        }
+
+        // ---- a list ----
+
+        private sealed class AScreen
+        {
+        }
+
+        private sealed class APanel
+        {
+        }
+
+        /// <summary>Nine rows, and the rows' own answers to every key. Five is under the cursor.</summary>
+        private static NavigationHotkeysEveryKeyTests AList(Action<ScreenDescriptor>? configure = null)
+        {
+            var test = new NavigationHotkeysEveryKeyTests();
+            var screen = new ScreenDescriptor("List")
+            {
+                CustomListSource = (vm, log) => new ListSource(
+                    count: () => Rows.Length,
+                    textAt: index => Rows[index],
+                    isDisabledAt: _ => false,
+                    isHiddenAt: _ => false,
+                    activateAt: index => test._done.Add("presses " + Rows[index]),
+                    itemAt: index => Rows[index],
+                    adjustAt: (index, step) =>
+                    {
+                        test._done.Add($"changes {Rows[index]} by {step}");
+                        return null;
+                    },
+                    alternateAt: index => Rows[index] + "'s second action",
+                    marksAt: index => index == 1 || index == 7 ? RowMarks.Heading : index == 8 ? RowMarks.MainAction : RowMarks.None),
+                AdjustMagnitudes = true,
+                ItemInspect = (item, log) => $"Details of {item}",
+                ScreenSummary = (vm, log) => "The numbers",
+                TabSwitch = (vm, log, direction) =>
+                {
+                    test._done.Add("turns the tab by " + direction);
+                    return true;
+                },
+            };
+            configure?.Invoke(screen);
+            test._registry.Register(typeof(AScreen).FullName!, screen);
+            test._registry.Register(typeof(APanel).FullName!, new ScreenDescriptor("Panel")
+            {
+                SidePanelOf = "List",
+                CustomListSource = (vm, log) => new ListSource(() => 1, _ => "A row of the panel", _ => false, _ => false, _ => { }),
+            });
+            test._coordinator.OnMovieLoaded("List", new AScreen());
+            test._coordinator.OnMovieLoaded("Panel", new APanel());
+            for (int row = 0; row < 5; row++)
+            {
+                test._coordinator.MoveNext();
+            }
+
+            return test;
+        }
+
+        [Fact]
+        public void OnAList_AloneWithShiftWithCtrlAndWithBoth()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "Tab: turns the tab by 1; Shift: turns the tab by -1; Ctrl+Shift: turns the tab by -1",
+                    "U: Five's second action",
+                    "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.",
+                    "Enter: presses Five; Shift: presses Nine; Ctrl+Shift: presses Nine",
+                    "H: Eight, heading, 8 of 9; Shift: Two, heading, 2 of 9; Ctrl+Shift: Two, heading, 2 of 9",
+                    "Period: Details of Five; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.",
+                    "Slash: Panel.",
+                    "Space: presses Five; Ctrl: Five's second action; Ctrl+Shift: Five's second action",
+                    "F1: The numbers",
+                    "NumpadEnter: presses Five; Shift: presses Nine; Ctrl+Shift: presses Nine",
+                    "Home: List",
+                    "Up: Four, 4 of 9",
+                    "Left: changes Five by -1; Shift: changes Five by -100; Ctrl: changes Five by -1000; Ctrl+Shift: changes Five by -1000",
+                    "Right: changes Five by 1; Shift: changes Five by 100; Ctrl: changes Five by 1000; Ctrl+Shift: changes Five by 1000",
+                    "End: Nine, 9 of 9",
+                    "Down: Six, 6 of 9",
+                },
+                (key, held) => AList().Tapped(held, key));
+        }
+
+        [Fact]
+        public void OfTwoKeysInOneFrame_TheFirstActs()
+        {
+            var list = new[]
+            {
+                Key.Slash, Key.Period, Key.U, Key.Down, Key.Up, Key.Left, Key.Right, Key.Home, Key.End,
+                Key.H, Key.F1, Key.Tab, Key.Space,
+            };
+            KeySweep.AssertTheFirstOfTwoActs(list, keys => AList().Tapped(new Key[0], keys));
+
+            // With Ctrl held, the overlays' key comes before all of them.
+            KeySweep.AssertTheFirstOfTwoActs(
+                new[] { Key.O }.Concat(list).ToArray(),
+                keys => AList().Tapped(new[] { Key.LeftControl }, keys));
+        }
+
+        /// <summary>A key of the frame in which Enter comes up and acts is left alone: one press, one answer.</summary>
+        [Fact]
+        public void InTheFrameEnterComesUp_NoOtherKeyActs()
+        {
+            NavigationHotkeysEveryKeyTests list = AList();
+            list.Tick(Key.Enter);
+            int spoken = list._reader.Announced.Count;
+
+            list.Tick(Key.Down);
+
+            Assert.Equal(new[] { "presses Five" }, list._done);
+            Assert.Equal(spoken, list._reader.Announced.Count);
+        }
+
+        // ---- a conversation ----
+
+        private static NavigationHotkeysEveryKeyTests AConversation() => AList(screen =>
+        {
+            screen.DigitItemActivation = true;
+            screen.SuppressBareSpaceActivation = true;
+            screen.SuppressBareAlternateAction = true;
+            screen.SuppressEnterActivation = true;
+            screen.CustomListSource = WithoutMarks(screen.CustomListSource!);
+            screen.AdjustMagnitudes = false;
+            screen.ItemInspect = null;
+            screen.ScreenSummary = null;
+            screen.TabSwitch = null;
+        });
+
+        private static Func<object, LogService, ListSource?> WithoutMarks(Func<object, LogService, ListSource?> rows) => (vm, log) =>
+        {
+            ListSource source = rows(vm, log)!;
+            return new ListSource(
+                source.Count, source.TextAt, source.IsDisabledAt, source.IsHiddenAt, source.ActivateAt, source.ItemAt, alternateAt: source.AlternateAt);
+        };
+
+        /// <summary>Where the digits choose, and bare Space, U and Enter are left to the game.</summary>
+        [Fact]
+        public void InAConversation_TheDigitsChoose_AndSpaceUAndEnterAreTheGames()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "D1: presses One",
+                    "D2: presses Two",
+                    "D3: presses Three",
+                    "D4: presses Four",
+                    "D5: presses Five",
+                    "D6: presses Six",
+                    "D7: presses Seven",
+                    "D8: presses Eight",
+                    "D9: presses Nine",
+                    "Tab: Panel.",
+                    "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.",
+                    "Period: nothing; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.",
+                    "Slash: Panel.",
+                    "Space: nothing; Ctrl: Five's second action; Ctrl+Shift: Five's second action",
+                    "Home: List",
+                    "Up: Four, 4 of 9",
+                    "End: Nine, 9 of 9",
+                    "Down: Six, 6 of 9",
+                },
+                (key, held) => AConversation().Tapped(held, key));
+            KeySweep.AssertTheFirstOfTwoActs(
+                new[] { Key.Down, Key.Tab, Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9 },
+                keys => AConversation().Tapped(new Key[0], keys));
+        }
+
+        // ---- a popup that the game closes ----
+
+        private sealed class APopup
+        {
+            public bool IsVisible { get; set; }
+        }
+
+        private sealed class AHost
+        {
+            public APopup Popup { get; } = new APopup();
+        }
+
+        /// <summary>The game closes the popup between a key's going down and its coming up. What the close is said to have meant.</summary>
+        private static string ClosedByTheGameAfter(Key[] held, Key key)
+        {
+            var host = new AHost();
+            var test = new NavigationHotkeysEveryKeyTests();
+            test._registry.Register(typeof(AHost).FullName!, new ScreenDescriptor("Clan")
+            {
+                CustomListSource = (vm, log) => new ListSource(() => 1, _ => "Scout", _ => false, _ => false, _ => host.Popup.IsVisible = true),
+                ActivationPopupProperty = "Popup",
+                ActivationPopupDescriptor = new ScreenDescriptor("Selection")
+                {
+                    CustomListSource = (vm, log) => new ListSource(() => 2, index => Rows[index], _ => false, _ => false, _ => { }),
+                    SuppressEnterActivation = true,
+                    PopupConfirmedAnnouncement = "Done.",
+                    PopupCanceledAnnouncement = "Canceled.",
+                },
+            });
+            test._coordinator.OnMovieLoaded("Clan", host);
+            test._coordinator.MoveNext();
+            test._coordinator.ActivateCurrentItem();
+            Assert.True(host.Popup.IsVisible);
+
+            test._input.Hold(held);
+            test.Tick(key);
+            host.Popup.IsVisible = false;
+            test.Tick();
+            return string.Join(" | ", test._reader.Announced.Select(line => line.Text).Where(text => text == "Done." || text == "Canceled."));
+        }
+
+        [Fact]
+        public void OnAPopup_EscapeMeansCanceled_AndEnterDone()
+        {
+            KeySweep.AssertEveryKey(
+                new[] { "Escape: Canceled.", "Enter: Done.", "NumpadEnter: Done." },
+                (key, held) => ClosedByTheGameAfter(held, key));
+        }
+
+        // ---- the encyclopedia's search ----
+
+        private sealed class AResult
+        {
+            public AResult(string name, Action opened)
+            {
+                OrgNameText = name;
+                Opened = opened;
+            }
+
+            public string OrgNameText { get; }
+
+            public string PageType = "Hero";
+
+            private Action Opened { get; }
+
+            public void Execute() => Opened();
+        }
+
+        private sealed class ASearchBar
+        {
+            public string SearchText { get; set; } = string.Empty;
+
+            public List<AResult> SearchResults { get; } = new List<AResult>();
+        }
+
+        private sealed class APage
+        {
+        }
+
+        private ASearchBar? _bar;
+
+        /// <summary>The search opened with Slash, "ab" in it, and three results. The second is under the cursor.</summary>
+        private static NavigationHotkeysEveryKeyTests InASearch(bool typedByTheGame)
+        {
+            var test = new NavigationHotkeysEveryKeyTests { _gameGivesTheSearchBoxFocus = typedByTheGame, _bar = new ASearchBar() };
+            foreach (string name in new[] { "Abagai", "Abalytos", "Abrond" })
+            {
+                test._bar.SearchResults.Add(new AResult(name, () => test._done.Add("opens " + name)));
+            }
+
+            test._registry.Register(typeof(ASearchBar).FullName!, new ScreenDescriptor("Bar") { CompanionName = "EncyclopediaBar" });
+            test._registry.Register(typeof(APage).FullName!, new ScreenDescriptor("Page") { BackCompanionName = "EncyclopediaBar", BackMethod = "Back" });
+            test._coordinator.OnMovieLoaded("EncyclopediaBar", test._bar);
+            test._coordinator.OnMovieLoaded("EncyclopediaHeroPage", new APage());
+            test.Tick(Key.Slash);
+            test.Tick();
+            Assert.True(test._coordinator.IsSearchOpen);
+            Assert.Equal(typedByTheGame, test._coordinator.IsSearchNativeTyping);
+            test._bar.SearchText = "ab";
+            test.Tick(); // what the game's own box holds is echoed once
+            test._coordinator.MoveNext();
+            test._coordinator.MoveNext();
+            return test;
+        }
+
+        private static string TappedInASearch(bool typedByTheGame, Key[] held, params Key[] keys)
+        {
+            NavigationHotkeysEveryKeyTests test = InASearch(typedByTheGame);
+            string did = test.Tapped(held, keys);
+            return !test._coordinator.IsSearchOpen ? "closes the search"
+                : test._bar!.SearchText != "ab" ? "the search is now '" + test._bar.SearchText + "'"
+                : did;
+        }
+
+        [Fact]
+        public void InASearchTheModTypes_EveryLetterDigitSpaceApostropheAndMinusIsTyped()
+        {
+            string[] typed =
+            {
+                "D1 1", "D2 2", "D3 3", "D4 4", "D5 5", "D6 6", "D7 7", "D8 8", "D9 9", "D0 0", "Minus -",
+                "Q q", "W w", "E e", "R r", "T t", "Y y", "U u", "I i", "O o", "P p",
+                "A a", "S s", "D d", "F f", "G g", "H h", "J j", "K k", "L l", "Apostrophe '",
+                "Z z", "X x", "C c", "V v", "B b", "N n", "M m", "Space  ",
+            };
+            var expected = new List<string>();
+            foreach (string pair in typed)
+            {
+                string key = pair.Substring(0, pair.IndexOf(' '));
+                string character = pair.Substring(pair.IndexOf(' ') + 1);
+                expected.Add($"{key}: the search is now 'ab{character}'" + (key == "O" ? "; Ctrl: No objectives.; Ctrl+Shift: No objectives." : string.Empty));
+            }
+
+            expected.Insert(expected.FindIndex(line => line.StartsWith("Q:", StringComparison.Ordinal)), "BackSpace: the search is now 'a'");
+            expected.Insert(expected.FindIndex(line => line.StartsWith("A:", StringComparison.Ordinal)), "Enter: opens Abalytos");
+            expected.Insert(
+                expected.FindIndex(line => line.StartsWith("Space:", StringComparison.Ordinal)),
+                "Period: nothing; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.");
+            expected.Insert(expected.FindIndex(line => line.StartsWith("Space:", StringComparison.Ordinal)), "Slash: closes the search");
+            expected.AddRange(new[]
+            {
+                "NumpadEnter: opens Abalytos",
+                "Home: Search. ab",
+                "Up: Abagai, Hero, 1 of 3",
+                "Right: opens Abalytos",
+                "End: Abrond, Hero, 3 of 3",
+                "Down: Abrond, Hero, 3 of 3",
+            });
+
+            KeySweep.AssertEveryKey(expected, (key, held) => TappedInASearch(typedByTheGame: false, held, key));
+        }
+
+        [Fact]
+        public void InASearchTheGameTypes_NoLetterIsTheMods_AndEscapeClosesIt()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "Escape: closes the search",
+                    "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.",
+                    "Enter: opens Abalytos",
+                    "Period: nothing; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.",
+                    "NumpadEnter: opens Abalytos",
+                    "Home: Search. ab",
+                    "Up: Abagai, Hero, 1 of 3",
+                    "Right: opens Abalytos",
+                    "End: Abrond, Hero, 3 of 3",
+                    "Down: Abrond, Hero, 3 of 3",
+                },
+                (key, held) => TappedInASearch(typedByTheGame: true, held, key));
+        }
+
+        /// <summary>
+        /// The game's box is asked for the keyboard one frame after Slash went down, so that the
+        /// Slash itself is not typed into it.
+        /// </summary>
+        [Fact]
+        public void TheGamesSearchBoxIsAskedForTheKeyboard_OneFrameAfterSlash()
+        {
+            var test = new NavigationHotkeysEveryKeyTests { _gameGivesTheSearchBoxFocus = true, _bar = new ASearchBar() };
+            test._registry.Register(typeof(ASearchBar).FullName!, new ScreenDescriptor("Bar") { CompanionName = "EncyclopediaBar" });
+            test._registry.Register(typeof(APage).FullName!, new ScreenDescriptor("Page") { BackCompanionName = "EncyclopediaBar", BackMethod = "Back" });
+            test._coordinator.OnMovieLoaded("EncyclopediaBar", test._bar);
+            test._coordinator.OnMovieLoaded("EncyclopediaHeroPage", new APage());
+
+            test.Tick(Key.Slash);
+            Assert.True(test._coordinator.IsSearchOpen);
+            Assert.Equal(0, test._timesFocusWasAsked);
+
+            test.Tick();
+            Assert.Equal(1, test._timesFocusWasAsked);
+
+            test.Tick();
+            Assert.Equal(1, test._timesFocusWasAsked);
+        }
+
+        // ---- the log ----
+
+        /// <summary>What the log keeps of Ctrl and of Space, for a report that a modifier did not reach the game (round 86).</summary>
+        [Fact]
+        public void InTheLog_CtrlAndSpaceWithWhatIsHeld()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "LeftControl: Control key pressed.",
+                    "Space: Space pressed: ctrl=False, shift=False.; Shift: Space pressed: ctrl=False, shift=True.; "
+                        + "Ctrl: Space pressed: ctrl=True, shift=False.; Ctrl+Shift: Space pressed: ctrl=True, shift=True.",
+                    "RightControl: Control key pressed.",
+                },
+                (key, held) =>
+                {
+                    var test = new NavigationHotkeysEveryKeyTests();
+                    test.Tapped(held, key);
+                    return string.Join(" | ", test._log.Entries.Select(entry => entry.Message));
+                });
+        }
+
+        // ---- where no list is up ----
+
+        private sealed class ANotice
+        {
+            public bool IsShown { get; set; } = true;
+
+            public int Closed { get; private set; }
+
+            public void Close() => Closed++;
+        }
+
+        [Fact]
+        public void OverANoticeInAScene_BothEntersCloseIt()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "O: nothing; Ctrl: The notice.; Ctrl+Shift: The notice.",
+                    "Enter: closes the notice",
+                    "NumpadEnter: closes the notice",
+                },
+                (key, held) =>
+                {
+                    var notice = new ANotice();
+                    var test = new NavigationHotkeysEveryKeyTests();
+                    test._registry.Register(typeof(ANotice).FullName!, new ScreenDescriptor("Notice")
+                    {
+                        IsOverlay = true,
+                        OverlayModalProperty = "IsShown",
+                        OverlayActivateMethod = "Close",
+                        OverlayComposer = (vm, log) => "The notice.",
+                    });
+                    test._coordinator.OnMovieLoaded("Notice", notice);
+                    string did = test.Tapped(held, key);
+                    return notice.Closed == 1 ? "closes the notice" : did;
+                });
+        }
+
+        [Fact]
+        public void WithNoScreen_OnlyTheOverlaysKeyActs()
+        {
+            KeySweep.AssertEveryKey(
+                new[] { "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives." },
+                (key, held) => new NavigationHotkeysEveryKeyTests().Tapped(held, key));
+        }
+    }
+}

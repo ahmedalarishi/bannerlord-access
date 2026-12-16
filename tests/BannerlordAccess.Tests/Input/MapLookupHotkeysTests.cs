@@ -273,5 +273,40 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(0, _travel.StopCalls);
             Assert.Empty(_lookup.ZoomTargets);
         }
+
+        /// <summary>
+        /// Keys go down with the given ones held and come up in the next frame, on a map of
+        /// their own. The camera rests away from the party.
+        /// </summary>
+        private static string Pressed(Key[] held, params Key[] keys)
+        {
+            var map = new MapLookupHotkeysTests();
+            MapLookupHotkeys hotkeys = map.Create();
+            map._lookup.Camera = new MapCameraPoint(0f, 20f, isLockedToParty: false);
+            map.Tick(hotkeys, 0.016f);
+            map._input.Hold(held);
+            map.Tick(hotkeys, 0.016f, keys);
+            map.Tick(hotkeys, 0.016f);
+            return string.Join(" | ", map._reader.Announced.Select(line => line.Text)
+                .Concat(map._travel.PointTravelRequests.Select(point => $"goes to {point.X:F0}, {point.Y:F0}")));
+        }
+
+        [Fact]
+        public void EveryKey_AloneWithShiftWithCtrlAndWithBoth()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
+                {
+                    "G: nothing; Shift: Traveling there, about 2 hours away. | goes to 0, 20; Ctrl+Shift: Traveling there, about 2 hours away. | goes to 0, 20",
+                    "Period: Steppe, north, about 2 hours away. Nearest settlement: Poros, east, about 1 hour away.",
+                    "Home: Camera back on your party.",
+                    "PageUp: Camera height 15 percent.",
+                    "PageDown: Camera height 21 percent.",
+                },
+                (key, held) => Pressed(held, key));
+            KeySweep.AssertTheFirstOfTwoActs(
+                new[] { Key.Home, Key.Period, Key.G },
+                keys => Pressed(new[] { Key.LeftShift }, keys));
+        }
     }
 }
