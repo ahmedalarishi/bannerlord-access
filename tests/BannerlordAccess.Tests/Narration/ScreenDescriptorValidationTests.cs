@@ -166,6 +166,31 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(shownWithoutChange), p => p.Contains("TabShown"));
         }
 
+        /// <summary>Round 146: a tab row declared first needs tabs to turn, and words for the tab that came up.</summary>
+        [Fact]
+        public void ATabRowDeclaredFirstNeedsAWayToTurnTheTabs_AndTheirWords()
+        {
+            var whole = ListScreen();
+            whole.TabSwitch = (vm, log, direction) => true;
+            whole.TabAnnounce = (vm, log) => "Sound tab, 1 of 4";
+            whole.TabRowFirst = true;
+            var rowOnly = ListScreen();
+            rowOnly.TabRowFirst = true;
+            var withoutWords = ListScreen();
+            withoutWords.TabSwitch = (vm, log, direction) => true;
+            withoutWords.TabRowFirst = true;
+            var besideTheChange = ListScreen();
+            besideTheChange.TabSwitch = (vm, log, direction) => true;
+            besideTheChange.TabAnnounce = (vm, log) => "Forge tab, 2 of 3";
+            besideTheChange.TabChangeProperty = "MainActionText"; // sets the cursor on the tab row for every key
+            besideTheChange.TabRowFirst = true;
+
+            Assert.Empty(Problems(whole));
+            Assert.Contains("TabRowFirst is dead beside TabChangeProperty", Assert.Single(Problems(besideTheChange)));
+            Assert.Contains(Problems(rowOnly), p => p.Contains("TabRowFirst") && p.Contains("a way to turn the tabs"));
+            Assert.Contains(Problems(withoutWords), p => p.Contains("TabRowFirst needs TabAnnounce"));
+        }
+
         [Fact]
         public void EchoModifiersNeedAnEchoProperty()
         {

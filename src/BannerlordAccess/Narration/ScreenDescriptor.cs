@@ -503,6 +503,14 @@ namespace BannerlordAccess.Narration
         public string? TabChangeProperty { get; set; }
 
         /// <summary>
+        /// The list begins with its tab row (round 146, the mod's own options): once Tab or
+        /// Shift plus Tab has turned the tab, the cursor stands on that row, and Down reads
+        /// the new tab from its top. A screen with TabChangeProperty has that anyway. Without
+        /// either, the cursor keeps its place in the list.
+        /// </summary>
+        public bool TabRowFirst { get; set; }
+
+        /// <summary>
         /// Overlays (tutorial hints, objectives, toasts) float over gameplay: they never own
         /// the navigation stack and only speak when a declared property changes.
         /// </summary>
@@ -819,6 +827,21 @@ namespace BannerlordAccess.Narration
             if (TabChangeProperty != null && TabAnnounce == null)
             {
                 Problem("TabChangeProperty needs TabAnnounce; a tab that turned would have no words.");
+            }
+
+            if (TabRowFirst && TabNextMethod == null && TabSwitch == null)
+            {
+                Problem("TabRowFirst needs a way to turn the tabs (TabNextMethod and TabPreviousMethod, or TabSwitch).");
+            }
+
+            if (TabRowFirst && TabAnnounce == null)
+            {
+                Problem("TabRowFirst needs TabAnnounce; the cursor would move without a word.");
+            }
+
+            if (TabRowFirst && TabChangeProperty != null)
+            {
+                Problem("TabRowFirst is dead beside TabChangeProperty, which sets the cursor on the tab row for every key.");
             }
 
             if (TextEchoProperty == null && (TextEchoObfuscatedProperty != null || TextEchoValidationProperty != null))

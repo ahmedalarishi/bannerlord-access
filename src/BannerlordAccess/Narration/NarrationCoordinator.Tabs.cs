@@ -39,13 +39,13 @@ namespace BannerlordAccess.Narration
                             ? null
                             : ReflectionAccess.Guard<string?>(
                                 _log, "tab sound", null, () => descriptor.TabSound(context.ViewModel, _log)));
-                        if (descriptor.TabChangeProperty == null)
+                        if (descriptor.TabChangeProperty != null || descriptor.TabRowFirst)
                         {
-                            AnnounceTab(context);
+                            ShowTurnedTab(context, AnnouncementPriority.Interrupt);
                         }
                         else
                         {
-                            ShowTurnedTab(context, AnnouncementPriority.Interrupt);
+                            AnnounceTab(context);
                         }
                     }
 
