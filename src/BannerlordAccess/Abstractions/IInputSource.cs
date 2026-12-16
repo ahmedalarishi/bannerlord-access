@@ -1,4 +1,4 @@
-namespace BannerlordAccess.Input
+namespace BannerlordAccess.Abstractions
 {
     /// <summary>
     /// The frame-polled keyboard state a key table reads: IsKeyPressed is the edge (went

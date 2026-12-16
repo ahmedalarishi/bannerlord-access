@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using HarmonyLib;
@@ -123,7 +122,7 @@ namespace BannerlordAccess
                     _speechProvider,
                     () => ModSettings.Load(settingsPath),
                     current => current.Save(settingsPath),
-                    new GameInputSource(),
+                    new Abstractions.Adapters.GameInputSource(),
                     new Abstractions.Adapters.GameLocation(),
                     new Abstractions.Adapters.CampaignStatusAdapter(_log),
                     new Abstractions.Adapters.MapTravelAdapter(_log),

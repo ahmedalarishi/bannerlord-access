@@ -1,5 +1,5 @@
 using System;
-using BannerlordAccess.Input;
+using BannerlordAccess.Abstractions;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem.ViewModelCollection.WeaponCrafting;
 

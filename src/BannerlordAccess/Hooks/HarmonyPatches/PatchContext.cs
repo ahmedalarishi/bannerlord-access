@@ -1,5 +1,5 @@
 using System;
-using BannerlordAccess.Input;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 

@@ -23,10 +23,12 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");
 
+        private const string Adapter = "src/BannerlordAccess/Abstractions/Adapters/GameInputSource.cs";
+
         /// <summary>The files that may read the game's keyboard themselves, each with its reason.</summary>
         private static readonly IReadOnlyDictionary<string, string> Kept = new Dictionary<string, string>
         {
-            ["src/BannerlordAccess/Input/GameInputSource.cs"] = "the seam's adapter: the one place where a key table's reads reach the game",
+            [Adapter] = "the seam's adapter: the one place where a key table's reads reach the game",
             ["src/BannerlordAccess/Hooks/KeyPressTiming.cs"] = "names in the log every key of the game's that went down in a slow frame, by the game's own names; the seam knows the mod's keys only",
             ["src/BannerlordAccess/Hooks/OrderPanelNarrator.cs"] = "reads the key the game binds to its order panel, which a player can move to any key",
         };
@@ -56,7 +58,7 @@ namespace BannerlordAccess.Tests.Repository
         public void The_games_keyboard_is_read_only_through_the_seam()
         {
             List<string> files = RepositoryTree.ModSourceFiles(Root);
-            Assert.Contains("src/BannerlordAccess/Input/GameInputSource.cs", files);
+            Assert.Contains(Adapter, files);
 
             var reading = new HashSet<string>();
             var problems = new List<string>();

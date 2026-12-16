@@ -1,4 +1,4 @@
-namespace BannerlordAccess.Input
+namespace BannerlordAccess.Abstractions
 {
     /// <summary>
     /// The keys the mod polls, with the game's own key codes baked in at compile time:
@@ -86,8 +86,8 @@ namespace BannerlordAccess.Input
         F9 = (int)TaleWorlds.InputSystem.InputKey.F9,
         F11 = (int)TaleWorlds.InputSystem.InputKey.F11,
 
-        // The numpad's digits: the hearing quiz's compass (round 106). In scenes the game
-        // and the combat keys read them directly; this table is for the mod's own screens.
+        // The numpad's digits: the fight's second set of keys, and the hearing quiz's
+        // compass (round 106).
         Numpad0 = (int)TaleWorlds.InputSystem.InputKey.Numpad0,
         Numpad1 = (int)TaleWorlds.InputSystem.InputKey.Numpad1,
         Numpad2 = (int)TaleWorlds.InputSystem.InputKey.Numpad2,

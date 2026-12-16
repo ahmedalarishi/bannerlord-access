@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
-using BannerlordAccess.Input;
 
 namespace BannerlordAccess.Tests.Fakes
 {

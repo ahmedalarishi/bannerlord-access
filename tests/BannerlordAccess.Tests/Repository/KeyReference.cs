@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
-using BannerlordAccess.Input;
+using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Tests.Repository
 {

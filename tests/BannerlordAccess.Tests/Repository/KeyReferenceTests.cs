@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using BannerlordAccess.Input;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.PrivacyScan.Git;
 using Xunit;
 

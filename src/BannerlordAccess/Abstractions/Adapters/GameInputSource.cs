@@ -1,6 +1,6 @@
 using TaleWorlds.InputSystem;
 
-namespace BannerlordAccess.Input
+namespace BannerlordAccess.Abstractions.Adapters
 {
     /// <summary>
     /// The game's static input behind the seam — the one place a key table's polling

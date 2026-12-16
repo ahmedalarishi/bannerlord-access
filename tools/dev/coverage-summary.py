@@ -19,7 +19,7 @@ import xml.etree.ElementTree as ET
 
 MOD = "src/BannerlordAccess/"
 GAME_FACING = ("Hooks/", "Abstractions/Adapters/")
-GAME_FACING_FILES = ("SubModule.cs", "Input/GameInputSource.cs")
+GAME_FACING_FILES = ("SubModule.cs",)
 
 
 def short(path):

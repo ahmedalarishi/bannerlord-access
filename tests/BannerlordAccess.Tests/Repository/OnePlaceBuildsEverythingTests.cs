@@ -42,7 +42,6 @@ namespace BannerlordAccess.Tests.Repository
             ["SystemClock"] = "the one clock, handed to the root and to every scene",
             ["TolkSpeechProvider"] = MachineSpeech,
             ["SilentSpeechProvider"] = MachineSpeech,
-            ["GameInputSource"] = "it reads the game's keys; it lies beside the key tables",
         };
 
         private static readonly Regex Declared = new Regex(@"\b(?:class|struct|record|interface|enum)\s+(\w+)");
