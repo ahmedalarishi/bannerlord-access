@@ -30,7 +30,46 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal("Forest, your party is here.", MapLookupComposer.ComposeGlance("Forest", 0.5f, 0f, 0f, 0f, 10f));
             Assert.Equal("Off the map.", MapLookupComposer.ComposeGlance(null, 900f, 900f, 0f, 0f, 10f));
-            Assert.Equal("Off the map.", MapLookupComposer.ComposeGlance("  ", 900f, 900f, 0f, 0f, 10f));
+        }
+
+        /// <summary>
+        /// Round 147: under a town's walls the game has no ground, and the mod had said "Off the
+        /// map." an hour's way from the party. The point is on the map, and reads like any other.
+        /// </summary>
+        [Theory]
+        [InlineData("")]
+        [InlineData("  ")]
+        public void WhereTheGameHasNoGround_ThatIsSaidInTheTerrainsPlace(string noName)
+        {
+            Assert.Equal(
+                "No open ground, east, about 2 hours away.",
+                MapLookupComposer.ComposeGlance(noName, 20f, 0f, 0f, 0f, 10f));
+            Assert.Equal(
+                "No open ground, east, about 1 hour away. Nearest settlement: Poros, north, about 2 hours away.",
+                MapLookupComposer.ComposeDetails(
+                    new MapTerrain(noName), 12f, 0f, 0f, 0f, 10f, Poros, partySpeed: null));
+            Assert.Equal("No open ground", MapLookupComposer.Ground(noName));
+        }
+
+        [Fact]
+        public void TheGroundAlone_IsTheGamesWord_OrThatThePointIsOffTheMap()
+        {
+            Assert.Equal("Plain", MapLookupComposer.Ground(" Plain "));
+            Assert.Equal("Off the map.", MapLookupComposer.Ground(null));
+        }
+
+        /// <summary>The map's borders as the game has them: the edge itself is still on the map.</summary>
+        [Theory]
+        [InlineData(0f, 0f, true)]
+        [InlineData(800f, 600f, true)]
+        [InlineData(400f, 300f, true)]
+        [InlineData(-0.1f, 300f, false)]
+        [InlineData(800.1f, 300f, false)]
+        [InlineData(400f, -0.1f, false)]
+        [InlineData(400f, 600.1f, false)]
+        public void APointIsOnTheMap_UpToItsBorders(float x, float y, bool onTheMap)
+        {
+            Assert.Equal(onTheMap, MapLookupComposer.IsOnTheMap(x, y, 0f, 0f, 800f, 600f));
         }
 
         [Fact]

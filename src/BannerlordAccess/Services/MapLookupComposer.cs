@@ -21,6 +21,13 @@ namespace BannerlordAccess.Services
 
         public const string OffTheMap = "Off the map.";
 
+        /// <summary>
+        /// In the terrain's place where the game has no ground, as under a town's walls (round
+        /// 147). Such a point is on the map, and its direction and its way are said as for any
+        /// other: the mod had said "Off the map." there.
+        /// </summary>
+        private const string NoOpenGround = "No open ground";
+
         public const string BackOnParty = "Camera back on your party.";
 
         public const string PartyIsHere = "Your party is here.";
@@ -29,12 +36,9 @@ namespace BannerlordAccess.Services
         public static string ComposeGlance(
             string? terrainName, float x, float y, float partyX, float partyY, float speedPerHour)
         {
-            if (string.IsNullOrWhiteSpace(terrainName))
-            {
-                return OffTheMap;
-            }
-
-            return Glance(terrainName!.Trim(), x, y, partyX, partyY, speedPerHour) + ".";
+            return terrainName == null
+                ? OffTheMap
+                : Glance(Ground(terrainName), x, y, partyX, partyY, speedPerHour) + ".";
         }
 
         /// <summary>
@@ -51,13 +55,13 @@ namespace BannerlordAccess.Services
             MapDestination? nearest,
             string? partySpeed)
         {
-            if (terrain == null || string.IsNullOrWhiteSpace(terrain.Value.Name))
+            if (terrain == null)
             {
                 return OffTheMap;
             }
 
             bool onParty = IsHere(x, y, partyX, partyY);
-            var parts = new List<string> { Glance(terrain.Value.Name.Trim(), x, y, partyX, partyY, speedPerHour) };
+            var parts = new List<string> { Glance(Ground(terrain.Value.Name), x, y, partyX, partyY, speedPerHour) };
             if (onParty && !string.IsNullOrWhiteSpace(partySpeed))
             {
                 parts.Add(SentenceMarks.TrimFullStops(partySpeed!.Trim()));
@@ -142,6 +146,23 @@ namespace BannerlordAccess.Services
             }
 
             return $"Camera height {figure} percent.";
+        }
+
+        /// <summary>The ground at a point alone: the game's word for it, that there is none, or, without even a blank, that the point is off the map.</summary>
+        public static string Ground(string? terrainName)
+        {
+            if (terrainName == null)
+            {
+                return OffTheMap;
+            }
+
+            return string.IsNullOrWhiteSpace(terrainName) ? NoOpenGround : terrainName.Trim();
+        }
+
+        /// <summary>Whether a point lies within the map's borders, the edge included. A pan can leave the camera's point a hair beyond them.</summary>
+        public static bool IsOnTheMap(float x, float y, float leastX, float leastY, float mostX, float mostY)
+        {
+            return x >= leastX && x <= mostX && y >= leastY && y <= mostY;
         }
 
         public static bool IsHere(float x, float y, float partyX, float partyY)

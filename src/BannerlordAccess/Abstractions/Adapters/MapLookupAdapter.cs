@@ -24,6 +24,8 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// GetFaceIndex needs to know whether the point is on land or at sea, so land is
     /// tried first and sea second — the map screen's own rule for a clicked point;
     /// GetTerrainTypeName is the game's own word per type ("Plain", "Forest", "Water").
+    /// A point the game has no face for is on the map all the same, as under a town's
+    /// walls; only the map's own borders say that a point is off it (round 147, v1.5.7).
     /// The terrain's travel penalty is the party-speed model's own constant for it
     /// (private const fields, read as literals), and the party's speed breakdown is
     /// the map bar's own hover tooltip.
@@ -67,7 +69,9 @@ namespace BannerlordAccess.Abstractions.Adapters
         public MapTerrain? DescribeTerrainAt(float x, float y)
         {
             IMapScene? scene = Campaign.Current?.MapSceneWrapper;
-            if (scene == null)
+            Vec2 least = Campaign.MapMinimumPosition;
+            Vec2 most = Campaign.MapMaximumPosition;
+            if (scene == null || !MapLookupComposer.IsOnTheMap(x, y, least.x, least.y, most.x, most.y))
             {
                 return null;
             }
@@ -91,7 +95,7 @@ namespace BannerlordAccess.Abstractions.Adapters
                     }
                 }
 
-                return null;
+                return new MapTerrain(string.Empty);
             }
             catch (Exception exception)
             {

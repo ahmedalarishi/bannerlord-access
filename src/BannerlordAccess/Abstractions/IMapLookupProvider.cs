@@ -33,6 +33,7 @@ namespace BannerlordAccess.Abstractions
             SlowsTravelByPercent = slowsTravelByPercent;
         }
 
+        /// <summary>The game's word for the ground; empty where the game has none, as under a town's walls.</summary>
         public string Name { get; }
 
         public int? SlowsTravelByPercent { get; }
@@ -74,7 +75,7 @@ namespace BannerlordAccess.Abstractions
         /// <summary>Null when the map screen is not up.</summary>
         MapCameraPoint? ReadCameraPoint();
 
-        /// <summary>The terrain at a point, with the game's travel penalty for it; null off the map.</summary>
+        /// <summary>The terrain at a point, with the game's travel penalty for it; null beyond the map's borders.</summary>
         MapTerrain? DescribeTerrainAt(float x, float y);
 
         /// <summary>The game's fast camera move back onto the party; false when the map is not up.</summary>

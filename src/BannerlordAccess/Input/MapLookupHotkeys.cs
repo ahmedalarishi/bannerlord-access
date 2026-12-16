@@ -168,7 +168,7 @@ namespace BannerlordAccess.Input
             }
 
             string text = party == null
-                ? (terrain?.Name ?? MapLookupComposer.OffTheMap)
+                ? MapLookupComposer.Ground(terrain?.Name)
                 : MapLookupComposer.ComposeGlance(
                     terrain?.Name, x, y, party.Value.X, party.Value.Y, party.Value.SpeedPerHour);
             _screenReader.Announce(text, AnnouncementPriority.Interrupt);
@@ -184,7 +184,7 @@ namespace BannerlordAccess.Input
 
             if (party == null)
             {
-                _screenReader.Announce(terrain?.Name ?? MapLookupComposer.OffTheMap, AnnouncementPriority.Interrupt);
+                _screenReader.Announce(MapLookupComposer.Ground(terrain?.Name), AnnouncementPriority.Interrupt);
                 return;
             }
 

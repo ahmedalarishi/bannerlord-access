@@ -266,6 +266,18 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
+        public void APointWithoutGround_IsReadLikeAnyOther()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Terrain = (_, __) => new MapTerrain(string.Empty);
+            _lookup.Camera = new MapCameraPoint(12f, 0f, isLockedToParty: false);
+
+            Tick(hotkeys, 0.016f, Key.Period);
+
+            Assert.StartsWith("No open ground, east, ", Last);
+        }
+
+        [Fact]
         public void NothingHappensOffTheMapOrUnderAScreen()
         {
             MapLookupHotkeys hotkeys = Create();
