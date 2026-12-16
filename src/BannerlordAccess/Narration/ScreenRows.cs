@@ -12,7 +12,7 @@ namespace BannerlordAccess.Narration
     /// </summary>
     internal abstract class ScreenRows
     {
-        protected const string NoActionHere = "No action here.";
+        protected const string NoActionHere = ListNavigator.NoActionHere;
 
         protected ScreenRows(LogService log)
         {

@@ -315,6 +315,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.None, source.MarksAt!(1));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(3));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
+            Assert.Equal("No action here.", new ListNavigator(source).Activate(0).Announcement);
         }
 
         /// <summary>The translation's fifth family (round 139): in German, an option past the end has a German name.</summary>

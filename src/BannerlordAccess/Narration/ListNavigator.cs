@@ -12,6 +12,9 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public sealed class ListNavigator
     {
+        /// <summary>What Space says on a row with nothing behind it: a heading, and a row of a screen that says so (round 89).</summary>
+        internal const string NoActionHere = "No action here.";
+
         /// <summary>The marks the heading key stops at: a heading row, or the first row of a section.</summary>
         private const RowMarks HeadingStops = RowMarks.Heading | RowMarks.SectionStart;
 
@@ -206,8 +209,10 @@ namespace BannerlordAccess.Narration
             return place < 0 ? null : visible[place];
         }
 
-        public bool IsMainRow(int index) =>
-            index >= 0 && _source.MarksAt != null && (_source.MarksAt(index) & RowMarks.MainAction) != 0;
+        public bool IsMainRow(int index) => IsMarked(index, RowMarks.MainAction);
+
+        private bool IsMarked(int index, RowMarks mark) =>
+            index >= 0 && _source.MarksAt != null && (_source.MarksAt(index) & mark) != 0;
 
         /// <summary>The game's own sound for this row's button (ListSource.SoundAt); null when the click will do.</summary>
         public string? SoundAt(int index) => index < 0 ? null : _source.SoundAt?.Invoke(index);
@@ -242,6 +247,12 @@ namespace BannerlordAccess.Narration
             }
 
             string? refusal = _source.ActivationRefusalAt?.Invoke(index);
+            if (string.IsNullOrWhiteSpace(refusal) && IsMarked(index, RowMarks.Heading))
+            {
+                // Nothing is behind a heading, whether its list says so or not (round 146).
+                refusal = NoActionHere;
+            }
+
             if (!string.IsNullOrWhiteSpace(refusal))
             {
                 return new ActivationResult(false, refusal!);

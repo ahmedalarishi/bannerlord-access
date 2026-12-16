@@ -21,6 +21,8 @@ namespace BannerlordAccess.Tests.Narration
             public bool Hidden;
             public bool Disabled;
             public string? Details;
+            public string? Refusal;
+            public int Pressed;
         }
 
         private static ListNavigator Navigator(List<Row> rows) => new ListNavigator(new ListSource(
@@ -28,8 +30,9 @@ namespace BannerlordAccess.Tests.Narration
             textAt: i => rows[i].Text,
             isDisabledAt: i => rows[i].Disabled,
             isHiddenAt: i => rows[i].Hidden,
-            activateAt: _ => { },
+            activateAt: i => rows[i].Pressed++,
             disabledReasonAt: _ => "No slot",
+            activationRefusalAt: i => rows[i].Refusal,
             detailsAt: i => rows[i].Details,
             marksAt: i => rows[i].Marks));
 
@@ -182,6 +185,53 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(Navigator(new List<Row> { new Row { Text = "Drill", Marks = RowMarks.Submenu } }).HasHeadings);
         }
 
+        /// <summary>
+        /// Nothing is behind a heading, and a row that does nothing on Space says so: in
+        /// every list, whether its screen thought of it or not (round 146).
+        /// </summary>
+        [Fact]
+        public void SpaceOnAHeadingSaysThatNothingIsBehindIt_AndPressesNothing()
+        {
+            List<Row> rows = ClanRows();
+            ListNavigator navigator = Navigator(rows);
+            Assert.Equal("Finances, heading, 2 of 6", navigator.MoveToHeading(+1));
+
+            ActivationResult result = navigator.Activate();
+
+            Assert.Equal("No action here.", result.Announcement);
+            Assert.False(result.Activated);
+            Assert.False(result.NothingToActivate); // said at once, as every row's own reason is
+            Assert.All(rows, row => Assert.Equal(0, row.Pressed));
+        }
+
+        [Fact]
+        public void AHeadingWithWordsOfItsScreensOwn_OrADisabledOne_SaysThose()
+        {
+            var rows = new List<Row>
+            {
+                new Row { Text = "Blade", Marks = RowMarks.Heading, Refusal = "Left and Right change the piece." },
+                new Row { Text = "Guard", Marks = RowMarks.Heading, Disabled = true },
+            };
+
+            Assert.Equal("Left and Right change the piece.", Navigator(rows).Activate(0).Announcement);
+            Assert.Equal("Guard, disabled: No slot", Navigator(rows).Activate(1).Announcement);
+        }
+
+        [Theory]
+        [InlineData("None")]
+        [InlineData("SectionStart")]
+        [InlineData("Submenu")]
+        [InlineData("MainAction")]
+        public void SpaceOnARowOfAnyOtherKindGoesThrough(string marks)
+        {
+            var row = new Row { Text = "Your troops: Polmarc, 1", Marks = (RowMarks)System.Enum.Parse(typeof(RowMarks), marks) };
+
+            ActivationResult result = Navigator(new List<Row> { row }).Activate(0);
+
+            Assert.True(result.Activated);
+            Assert.Equal(1, row.Pressed);
+        }
+
         /// <summary>A source that declares no marks is a plain list.</summary>
         [Fact]
         public void WithoutMarks_NothingChanges()
@@ -196,6 +246,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(navigator.HasHeadings);
             Assert.Null(navigator.MoveToHeading(+1));
             Assert.Equal("Campaign, 1 of 2", navigator.MoveNext());
+            Assert.True(navigator.Activate().Activated);
         }
     }
 }

@@ -365,7 +365,7 @@ namespace BannerlordAccess.Narration
             if (_lastResult != null)
             {
                 string result = _lastResult;
-                rows.Add(new PanelRow(() => result, refusal: () => "No action here."));
+                rows.Add(new PanelRow(() => result, refusal: () => ListNavigator.NoActionHere));
             }
 
             rows.Add(new PanelRow(() => "Close the quiz", activate: Close));

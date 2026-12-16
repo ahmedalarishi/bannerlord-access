@@ -467,7 +467,7 @@ namespace BannerlordAccess.Narration
         private static PanelRow ClanHeadingRow(string text) => PanelRow.Heading(() => text, () => NoActionHere);
 
         /// <summary>Space on a clan row the sighted screen offers no button for (round 89).</summary>
-        private const string NoActionHere = "No action here.";
+        private const string NoActionHere = ListNavigator.NoActionHere;
 
         /// <summary>The hint holding the game's reason when it disables a clan action's button.</summary>
         private static string ActionHintPath(string activateMethod)

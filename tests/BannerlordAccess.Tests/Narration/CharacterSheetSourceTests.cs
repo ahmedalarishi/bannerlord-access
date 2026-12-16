@@ -361,6 +361,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(new[] { 4, 6, 9, 12 }, Enumerable.Range(0, marks.Length).Where(index => marks[index] == RowMarks.Heading).ToArray());
             Assert.Equal(new[] { 7, 8 }, Enumerable.Range(0, marks.Length).Where(index => marks[index] == RowMarks.Submenu).ToArray());
+            Assert.Equal("No action here.", new ListNavigator(source).Activate(4).Announcement);
         }
 
         [Fact]
