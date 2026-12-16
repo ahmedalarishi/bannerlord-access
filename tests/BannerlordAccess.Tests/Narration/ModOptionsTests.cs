@@ -11,7 +11,9 @@ namespace BannerlordAccess.Tests.Narration
     /// <summary>
     /// The table of the mod's options (round 110): one entry for each thing a player can
     /// switch or choose. The options screen, the settings file and the reading of a
-    /// stored value all go by this table, so a new option is one entry in it.
+    /// stored value all go by this table, so a new option is one entry in it. An entry
+    /// names the tab it stands on, and the heading inside that tab where the tab has
+    /// headings (round 146).
     /// </summary>
     public class ModOptionsTests
     {
@@ -24,7 +26,7 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.False(string.IsNullOrWhiteSpace(option.Key));
                 Assert.False(string.IsNullOrWhiteSpace(option.Label));
                 Assert.EndsWith(".", option.Explanation);
-                Assert.Contains(option.Section, ModOptions.Sections);
+                Assert.Contains(option.Tab, ModOptions.Tabs);
                 Assert.True(option.Choices.Count >= 2, option.Key);
                 Assert.All(option.Choices, choice => Assert.False(string.IsNullOrWhiteSpace(choice.Words)));
             });
@@ -44,13 +46,109 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void TheOptionsStandTogetherBySection_InTheOrderOfTheSections()
+        public void TheOptionsStandTogetherByTab_InTheOrderOfTheTabs()
         {
-            int[] sectionOfEach = ModOptions.All.Select(option => ModOptions.Sections.ToList().IndexOf(option.Section)).ToArray();
+            int[] tabOfEach = ModOptions.All.Select(option => ModOptions.Tabs.ToList().IndexOf(option.Tab)).ToArray();
 
-            Assert.Equal(sectionOfEach.OrderBy(index => index), sectionOfEach);
-            Assert.Equal(new[] { "Sound", "Scenes", "Speech", "Diagnostics" }, ModOptions.Sections);
-            Assert.All(ModOptions.Sections, section => Assert.Contains(ModOptions.All, option => option.Section == section));
+            Assert.Equal(tabOfEach.OrderBy(index => index), tabOfEach);
+            Assert.Equal(new[] { "Sound", "Scenes", "Speech", "Diagnostics" }, ModOptions.Tabs);
+            Assert.All(ModOptions.Tabs, tab => Assert.Contains(ModOptions.All, option => option.Tab == tab));
+        }
+
+        /// <summary>The labels of the options under one heading of the Sound tab, in the screen's order.</summary>
+        private static string[] Under(string heading) =>
+            ModOptions.All.Where(option => option.Tab == ModOptions.Sound && option.Heading == heading).Select(option => option.Label).ToArray();
+
+        [Fact]
+        public void TheSoundTabHasFourHeadings_AndTheOtherTabsNone()
+        {
+            // Round 146: the long tab is cut by what a sound is for. The other three are short.
+            Assert.Equal(
+                new[] { "Path beacon", "Sweep", "Pulses", "Output" },
+                ModOptions.All.Where(option => option.Tab == ModOptions.Sound).Select(option => option.Heading).Distinct());
+            Assert.Equal(new[] { "Path beacon", "On course sound", "Off course sound", "Behind sound" }, Under("Path beacon"));
+            Assert.Equal(
+                new[] { "Hostile in a sweep", "Friendly in a sweep", "Neutral in a sweep", "Things in a sweep", "Path beacon during a sweep" },
+                Under("Sweep"));
+            Assert.Equal(
+                new[] { "Pulses", "Hostile in pulses", "Friendly in pulses", "Neutral in pulses", "Things in pulses", "Calm pace in pulses" },
+                Under("Pulses"));
+            Assert.Equal(new[] { "Sound rendering" }, Under("Output"));
+
+            Assert.All(ModOptions.All.Where(option => option.Tab != ModOptions.Sound), option => Assert.Null(option.Heading));
+        }
+
+        /// <summary>
+        /// What breaks the rule the screen's headings go by: in a tab that has headings, an
+        /// option without one, and a heading that comes back after another.
+        /// </summary>
+        private static List<string> HeadingProblems(IReadOnlyList<ModOption> options, IReadOnlyList<string> tabs)
+        {
+            var problems = new List<string>();
+            foreach (string tab in tabs)
+            {
+                List<ModOption> onTab = options.Where(option => option.Tab == tab).ToList();
+                if (onTab.All(option => option.Heading == null))
+                {
+                    continue;
+                }
+
+                var seen = new List<string>();
+                string? last = null;
+                foreach (ModOption option in onTab)
+                {
+                    if (option.Heading == null)
+                    {
+                        problems.Add($"'{option.Label}' on the {tab} tab has no heading, and the tab has headings.");
+                    }
+                    else if (option.Heading != last && seen.Contains(option.Heading))
+                    {
+                        problems.Add($"The heading '{option.Heading}' comes back at '{option.Label}' on the {tab} tab.");
+                    }
+                    else if (option.Heading != last)
+                    {
+                        seen.Add(option.Heading);
+                    }
+
+                    last = option.Heading;
+                }
+            }
+
+            return problems;
+        }
+
+        [Fact]
+        public void InATabWithHeadings_EveryOptionHasOne_AndTheOptionsOfAHeadingStandTogether()
+        {
+            // The screen says a heading where it changes from one row to the next. An option
+            // without one in such a tab would read as the last heading's, and a heading that
+            // came back further down would be said twice.
+            Assert.Empty(HeadingProblems(ModOptions.All, ModOptions.Tabs));
+        }
+
+        [Fact]
+        public void TheRuleOfTheHeadingsFindsAnOptionWithoutOne_AndAHeadingThatComesBack()
+        {
+            var choices = new[] { new ModOptionChoice("false", "off"), new ModOptionChoice("true", "on") };
+            ModOption Made(string label, string tab, string? heading) =>
+                new ModOption(label, tab, label, "An option.", choices, "false", isSwitch: true, heading: heading);
+            var tabs = new[] { "One", "Two" };
+
+            Assert.Empty(HeadingProblems(
+                new[] { Made("a", "One", "First"), Made("b", "One", "First"), Made("c", "One", "Second"), Made("d", "Two", null) }, tabs));
+
+            string without = Assert.Single(HeadingProblems(
+                new[] { Made("a", "One", "First"), Made("b", "One", null) }, tabs));
+            Assert.Contains("b", without);
+            Assert.Contains("no heading", without);
+
+            string again = Assert.Single(HeadingProblems(
+                new[] { Made("a", "One", "First"), Made("b", "One", "Second"), Made("c", "One", "First") }, tabs));
+            Assert.Contains("First", again);
+            Assert.Contains("comes back", again);
+
+            // The same heading on two tabs is two headings.
+            Assert.Empty(HeadingProblems(new[] { Made("a", "One", "First"), Made("b", "Two", "First") }, tabs));
         }
 
         [Fact]
@@ -79,7 +177,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Pulses", option.Key);
             Assert.Equal("Pulses", option.Label);
-            Assert.Equal(ModOptions.Sound, option.Section);
+            Assert.Equal(ModOptions.Sound, option.Tab);
             Assert.True(option.IsSwitch);
             Assert.Equal("false", option.DefaultValue);
             Assert.Null(option.TakesEffect); // heard at once in a scene
@@ -118,7 +216,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.All(ModOptions.PulseKinds, kind =>
             {
                 ModOption option = kind.Key;
-                Assert.Equal(ModOptions.Sound, option.Section);
+                Assert.Equal(ModOptions.Sound, option.Tab);
                 Assert.True(option.IsSwitch);
                 Assert.False(option.PreviewsSound);
                 Assert.Null(option.TakesEffect); // heard, or silent, at once
@@ -137,7 +235,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("PulsesCalmSeconds", option.Key);
             Assert.Equal("Calm pace in pulses", option.Label);
-            Assert.Equal(ModOptions.Sound, option.Section);
+            Assert.Equal(ModOptions.Sound, option.Tab);
             Assert.False(option.IsSwitch);
             Assert.False(option.PreviewsSound);
             Assert.Null(option.TakesEffect); // it holds at once
@@ -210,7 +308,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.All(ModOptions.SweepSounds, sound =>
             {
                 ModOption option = sound.Key;
-                Assert.Equal(ModOptions.Sound, option.Section);
+                Assert.Equal(ModOptions.Sound, option.Tab);
                 Assert.False(option.IsSwitch);
                 Assert.True(option.PreviewsSound);
                 Assert.Null(option.TakesEffect); // it holds from the next sweep on
@@ -228,7 +326,7 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("PathBeaconDuringSweep", option.Key);
             Assert.Equal("Path beacon during a sweep", option.Label);
-            Assert.Equal(ModOptions.Sound, option.Section);
+            Assert.Equal(ModOptions.Sound, option.Tab);
             Assert.True(option.IsSwitch);
             Assert.Null(option.TakesEffect); // it holds from the next sweep on
             Assert.Contains(option, ModOptions.All);
@@ -247,7 +345,7 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.False(option.IsSwitch);
                 Assert.False(option.PreviewsSound);
                 Assert.Null(option.TakesEffect); // it holds at the next press
-                Assert.Equal(ModOptions.Scenes, option.Section);
+                Assert.Equal(ModOptions.Scenes, option.Tab);
                 // From small to large, so that Right always means more.
                 int[] degrees = option.Choices.Select(choice => int.Parse(choice.Value)).ToArray();
                 Assert.Equal(degrees.OrderBy(value => value), degrees);

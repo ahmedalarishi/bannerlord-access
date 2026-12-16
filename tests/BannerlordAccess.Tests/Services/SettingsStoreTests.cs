@@ -228,8 +228,8 @@ namespace BannerlordAccess.Tests.Services
         public void A_store_tells_of_the_options_of_its_own_table_in_that_order_and_of_no_other()
         {
             var offOrOn = new[] { new ModOptionChoice("false", "off"), new ModOptionChoice("true", "on") };
-            var alpha = new ModOption("Alpha", "Section", "Alpha", "The first.", offOrOn, "false", isSwitch: true);
-            var beta = new ModOption("Beta", "Section", "Beta", "The second.", offOrOn, "false", isSwitch: true);
+            var alpha = new ModOption("Alpha", "Tab", "Alpha", "The first.", offOrOn, "false", isSwitch: true);
+            var beta = new ModOption("Beta", "Tab", "Beta", "The second.", offOrOn, "false", isSwitch: true);
             var store = new SettingsStore(
                 new[] { beta, alpha }, () => ModSettings.Parse(_file), settings => _file = settings.Serialize(), new LogService(_logSink));
             var changed = new List<string>();

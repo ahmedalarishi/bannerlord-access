@@ -45,7 +45,7 @@ namespace BannerlordAccess.Tests.Audio
             ModOption option = ModOptions.SoundRendering;
 
             Assert.Equal(ModSettings.SoundRenderingKey, option.Key);
-            Assert.Equal(ModOptions.Sound, option.Section);
+            Assert.Equal(ModOptions.Sound, option.Tab);
             Assert.Equal(
                 new[] { SoundRendering.Library, SoundRendering.HeadModel, SoundRendering.Stereo },
                 option.Choices.Select(choice => choice.Value));

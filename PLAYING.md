@@ -63,14 +63,21 @@ With this set, holding the block key automatically blocks in the direction of th
 The mod has an options screen of its own. It opens wherever you are in the game: at the
 main menu, on the campaign map, in a scene.
 
-- **Ctrl plus F11** opens it: "Bannerlord Access options", then its keys. The same
-  keys, or Escape, close it: "Options closed."
+- **Ctrl plus F11** opens it: "Bannerlord Access options. Sound tab, 1 of 4", then its
+  keys. The same keys, or Escape, close it: "Options closed."
 - **While it is open the game stands still and gets no keys.** The mod takes the
   keyboard the way the game's own dialogs do, pauses a running game the way they do,
   and gives both back when the screen closes. Nothing you press on the screen can
   reach the game.
-- **Down and Up** move through the options. **H** jumps to the next section, Shift
-  plus H to the one before.
+- **It has four tabs**: Sound, Scenes, Speech and Diagnostics. The first row says which
+  one you are on: "Sound tab, 1 of 4". Left and Right on that row switch the tab. **Tab**
+  and Shift plus Tab switch it from any row, and you then stand on the tab row, so Down
+  reads the new tab from its top. After the last tab comes the first again.
+- The screen opens on the tab you were on last, until you close the game. The first time
+  it opens on Sound.
+- **Down and Up** move through the options of the tab. The Sound tab is the long one and
+  has four headings: Path beacon, Sweep, Pulses and Output. **H** jumps to the next
+  heading, Shift plus H to the one before. The other tabs are short and have none.
 - **Space** switches an option on or off. **Left and Right** choose: on a switch Right
   is on and Left is off; on a sound they step through the sounds, and you hear the one
   you land on.
@@ -79,21 +86,23 @@ main menu, on the campaign map, in a scene.
 - **A change holds at once and is saved at once.** There is no save step and nothing
   to confirm. Where a change takes hold only later, the screen says so: "It takes
   effect in the next scene."
-- The last row is "Close".
+- The last row of every tab is "Close".
 
-The options, section by section:
+The options, tab by tab:
 
-- **Sound**
+- **Sound, under Path beacon**
   - Path beacon: on or off. The same switch as Ctrl plus M in a scene.
   - On course sound, Off course sound, Behind sound: which of the mod's six cue
     sounds the path beacon plays for each: the ping, the knock, the tick, the coo, the
     chime or the growl. They start as tick, tick and knock.
+- **Sound, under Sweep**
   - Hostile in a sweep, Friendly in a sweep, Neutral in a sweep, Things in a sweep:
     which of the six a sweep (Slash in a scene) plays for an enemy, for someone on your
     side, for someone on no side, and for whatever is no person. They start as growl,
     chime, coo and ping.
   - Path beacon during a sweep: on at first, and the beacon goes on sounding while a
     sweep plays. Off, it rests meanwhile.
+- **Sound, under Pulses**
   - Pulses: off at first. On, everyone near you in a scene makes their sound again and
     again, each from where they stand. Pulses have no key: this row is their switch.
     "Sound cues: pulses" says what you hear.
@@ -103,6 +112,7 @@ The options, section by section:
   - Calm pace in pulses: how long someone on your side or on no side waits from one
     sound to the next: 1 second, 1.5 seconds or 2 seconds. It starts at 2 seconds.
     Left and Right step through the three, and a change holds at once.
+- **Sound, under Output**
   - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
     sound library's ear data" is the most lifelike, and what the mod started with.
     "Headphones, the mod's own head model" is simpler: left and right differ more when
@@ -1570,7 +1580,7 @@ everyone near you makes their sound again and again, each from where they stand.
 sweep answers a key once; pulses go on while you walk and fight. They are off until
 you switch them on. Wear headphones.
 
-- **They are switched on the options screen** (Ctrl plus F11), under Sound: the row
+- **They are switched on the options screen** (Ctrl plus F11), on the Sound tab: the row
   "Pulses". They have no key. The mod remembers the choice for the next time you play.
   The first time in a session, the sound output opens, which takes about a second.
 - **The sounds are the sweep's.** The **coo** is someone on no side, the **chime**

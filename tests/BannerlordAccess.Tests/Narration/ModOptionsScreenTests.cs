@@ -20,6 +20,10 @@ namespace BannerlordAccess.Tests.Narration
     ///
     /// The rows come from the options table; a change holds at once, is spoken, and is
     /// written to the settings file by the store.
+    ///
+    /// Since round 146 the screen has tabs, as the game's own options have: the first row
+    /// names the tab that shows, Left and Right on it turn the tab, and so do Tab and Shift
+    /// plus Tab from any row. It opens on the tab that was open last in the session.
     /// </summary>
     public class ModOptionsScreenTests
     {
@@ -84,19 +88,52 @@ namespace BannerlordAccess.Tests.Narration
 
         private List<string> SpokenSince(int count) => _speech.Announced.Skip(count).Select(line => line.Text).ToList();
 
-        /// <summary>Down until the row that begins with these words is read.</summary>
+        /// <summary>
+        /// Down until the row that begins with these words is read. At a tab's last row,
+        /// Tab turns to the next tab and the walk goes on from its top.
+        /// </summary>
         private void GoTo(string rowBegins)
         {
-            for (int presses = 0; presses < 40; presses++)
+            for (int tab = 0; tab < ModOptions.Tabs.Count; tab++)
             {
-                Press(Key.Down);
-                if (LastSpoken.StartsWith(rowBegins))
+                for (int presses = 0; presses < 40; presses++)
                 {
-                    return;
+                    Press(Key.Down);
+                    if (LastSpoken.StartsWith(rowBegins))
+                    {
+                        return;
+                    }
+
+                    if (LastSpoken.StartsWith("Close"))
+                    {
+                        break;
+                    }
                 }
+
+                Press(Key.Tab);
             }
 
             Assert.Fail($"No row begins with '{rowBegins}'. The last one read: {LastSpoken}");
+        }
+
+        /// <summary>Every row of the tab that shows, from its top: Home, then Down until the last row is read again.</summary>
+        private List<string> RowsOfTheTab()
+        {
+            Press(Key.Home);
+            var read = new List<string>();
+            for (int presses = 0; presses < 40; presses++)
+            {
+                Press(Key.Down);
+                if (read.Count > 0 && read[read.Count - 1] == LastSpoken)
+                {
+                    return read;
+                }
+
+                read.Add(LastSpoken);
+            }
+
+            Assert.Fail("The tab's rows did not end. The last one read: " + LastSpoken);
+            return read;
         }
 
         // ---- opening and closing ---------------------------------------------------------------------
@@ -109,8 +146,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(_screen.IsOpen);
             Assert.True(_host.IsHeld);
             Assert.Equal(1, _host.Taken);
-            Assert.StartsWith("Bannerlord Access options. ", LastSpoken);
-            Assert.Contains("Escape closes", LastSpoken);
+            Assert.Equal(
+                "Bannerlord Access options. Sound tab, 1 of 4. Tab switches tabs. Up and Down move through the options, "
+                + "H jumps to the next heading. Space switches an option on or off. Left and Right choose. "
+                + "Period explains the option. Escape closes.",
+                LastSpoken);
         }
 
         [Fact]
@@ -119,7 +159,7 @@ namespace BannerlordAccess.Tests.Narration
             _file = "PathBeacon=true"; // written into the file by hand while the game runs
 
             Open();
-            GoTo("Path beacon");
+            GoTo("Path beacon:");
 
             Assert.Equal("Path beacon: on", LastSpoken.Split(',')[0]);
         }
@@ -377,54 +417,250 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(0, _host.Taken);
         }
 
-        // ---- the rows --------------------------------------------------------------------------------
+        // ---- the tabs and their rows -----------------------------------------------------------------
 
         [Fact]
-        public void TheRowsAreTheOptionsUnderTheirSections_ThenClose()
+        public void TheSoundTabsRowsAreTheTabRow_ItsOptionsUnderTheirHeadings_ThenClose()
+        {
+            Open();
+
+            Assert.Equal(
+                new[]
+                {
+                    "Sound tab, 1 of 4, 1 of 22",
+                    "Path beacon, heading, 2 of 22",
+                    "Path beacon: off, 3 of 22",
+                    "On course sound: tick, 4 of 22",
+                    "Off course sound: tick, 5 of 22",
+                    "Behind sound: knock, 6 of 22",
+                    "Sweep, heading, 7 of 22",
+                    "Hostile in a sweep: growl, 8 of 22",
+                    "Friendly in a sweep: chime, 9 of 22",
+                    "Neutral in a sweep: coo, 10 of 22",
+                    "Things in a sweep: ping, 11 of 22",
+                    "Path beacon during a sweep: on, 12 of 22",
+                    "Pulses, heading, 13 of 22",
+                    "Pulses: off, 14 of 22",
+                    "Hostile in pulses: on, 15 of 22",
+                    "Friendly in pulses: on, 16 of 22",
+                    "Neutral in pulses: on, 17 of 22",
+                    "Things in pulses: off, 18 of 22",
+                    "Calm pace in pulses: 2 seconds, 19 of 22",
+                    "Output, heading, 20 of 22",
+                    "Sound rendering: headphones, the sound library's ear data, 21 of 22",
+                    "Close, 22 of 22",
+                },
+                RowsOfTheTab());
+        }
+
+        [Fact]
+        public void TheOtherTabsHaveTheTabRow_TheirOptions_AndClose()
+        {
+            Open();
+
+            Press(Key.Tab);
+            Assert.Equal(
+                new[]
+                {
+                    "Scenes tab, 2 of 4, 1 of 6",
+                    "Start in first person: off, 2 of 6",
+                    "Arrow turn, one press: 15 degrees, 3 of 6",
+                    "Arrow turn, held: 60 degrees a second, 4 of 6",
+                    "Fleet key message in scenes: off, 5 of 6",
+                    "Close, 6 of 6",
+                },
+                RowsOfTheTab());
+
+            Press(Key.Tab);
+            Assert.Equal(
+                new[] { "Speech tab, 3 of 4, 1 of 3", "Board game repeats moves: off, 2 of 3", "Close, 3 of 3" },
+                RowsOfTheTab());
+
+            Press(Key.Tab);
+            Assert.Equal(
+                new[] { "Diagnostics tab, 4 of 4, 1 of 3", "Attack timing log: off, 2 of 3", "Close, 3 of 3" },
+                RowsOfTheTab());
+        }
+
+        [Fact]
+        public void EveryOptionHasItsRowOnExactlyOneTab()
         {
             Open();
             var read = new List<string>();
-            for (int i = 0; i < ModOptions.All.Count + ModOptions.Sections.Count + 1; i++)
+            foreach (string tab in ModOptions.Tabs)
             {
-                Press(Key.Down);
-                read.Add(LastSpoken);
+                List<string> rows = RowsOfTheTab();
+                Assert.StartsWith(tab + " tab, ", rows[0]);
+                read.AddRange(rows);
+                Press(Key.Tab);
             }
 
-            int total = ModOptions.All.Count + ModOptions.Sections.Count + 1;
-            Assert.Equal($"Sound, heading, 1 of {total}", read[0]);
-            Assert.Equal($"Path beacon: off, 2 of {total}", read[1]);
-            Assert.Equal($"On course sound: tick, 3 of {total}", read[2]);
-            Assert.Equal($"Off course sound: tick, 4 of {total}", read[3]);
-            Assert.Equal($"Behind sound: knock, 5 of {total}", read[4]);
-            Assert.Equal($"Hostile in a sweep: growl, 6 of {total}", read[5]);
-            Assert.Equal($"Friendly in a sweep: chime, 7 of {total}", read[6]);
-            Assert.Equal($"Neutral in a sweep: coo, 8 of {total}", read[7]);
-            Assert.Equal($"Things in a sweep: ping, 9 of {total}", read[8]);
-            Assert.Equal($"Path beacon during a sweep: on, 10 of {total}", read[9]);
-            Assert.Equal($"Pulses: off, 11 of {total}", read[10]);
-            Assert.Equal($"Hostile in pulses: on, 12 of {total}", read[11]);
-            Assert.Equal($"Friendly in pulses: on, 13 of {total}", read[12]);
-            Assert.Equal($"Neutral in pulses: on, 14 of {total}", read[13]);
-            Assert.Equal($"Things in pulses: off, 15 of {total}", read[14]);
-            Assert.Equal($"Calm pace in pulses: 2 seconds, 16 of {total}", read[15]);
-            Assert.Equal($"Sound rendering: headphones, the sound library's ear data, 17 of {total}", read[16]);
-            Assert.Equal($"Scenes, heading, 18 of {total}", read[17]);
-            Assert.Equal($"Close, {total} of {total}", read.Last());
-            Assert.Equal(ModOptions.Sections.Count, read.Count(line => line.Contains(", heading,")));
+            Assert.All(ModOptions.All, option => Assert.Single(read, row => row.StartsWith(option.Label + ": ")));
+            Assert.Equal(ModOptions.Tabs.Count, read.Count(row => row.StartsWith("Close, ")));
         }
 
         [Fact]
-        public void TheHeadingKeyStepsFromSectionToSection()
+        public void LeftAndRightOnTheTabRowTurnTheTab_AroundBothEnds_AndTheCursorStaysOnIt()
+        {
+            Open();
+            Press(Key.Down);
+            Assert.Equal("Sound tab, 1 of 4, 1 of 22", LastSpoken);
+
+            Press(Key.Right);
+            Assert.Equal("Scenes tab, 2 of 4", LastSpoken);
+            Press(Key.Right);
+            Assert.Equal("Speech tab, 3 of 4", LastSpoken);
+            Press(Key.Right);
+            Assert.Equal("Diagnostics tab, 4 of 4", LastSpoken);
+            Press(Key.Right);
+            Assert.Equal("Sound tab, 1 of 4", LastSpoken);
+            Press(Key.Left);
+            Assert.Equal("Diagnostics tab, 4 of 4", LastSpoken);
+
+            // Still on the tab row: the next row down is the tab's first.
+            Press(Key.Down);
+            Assert.Equal("Attack timing log: off, 2 of 3", LastSpoken);
+
+            // A turn changes no option and plays no sound.
+            Assert.Equal(string.Empty, _file);
+            Assert.Empty(_previews);
+        }
+
+        [Fact]
+        public void TabAndShiftTabTurnTheTabFromAnyRow_AndTheCursorThenStandsOnTheTabRow()
+        {
+            Open();
+            GoTo("Behind sound");
+            int spoken = _speech.Announced.Count;
+
+            Press(Key.Tab);
+            Assert.Equal(new[] { "Scenes tab, 2 of 4" }, SpokenSince(spoken));
+            Press(Key.Down);
+            Assert.Equal("Start in first person: off, 2 of 6", LastSpoken);
+
+            Press(Key.Tab, Key.LeftShift);
+            Assert.Equal("Sound tab, 1 of 4", LastSpoken);
+            Press(Key.Down);
+            Assert.Equal("Path beacon, heading, 2 of 22", LastSpoken);
+
+            Press(Key.Tab, Key.LeftShift);
+            Assert.Equal("Diagnostics tab, 4 of 4", LastSpoken);
+        }
+
+        [Fact]
+        public void SpaceOnTheTabRow_SaysHowToTurnIt_AndTurnsNothing()
+        {
+            Open();
+            Press(Key.Down);
+
+            Press(Key.Space);
+
+            Assert.Equal("Left and Right switch the tab.", LastSpoken);
+            Press(Key.Up);
+            Press(Key.Down);
+            Assert.Equal("Sound tab, 1 of 4, 1 of 22", LastSpoken);
+            Assert.True(_screen.IsOpen);
+        }
+
+        [Fact]
+        public void SpaceOnAHeading_SaysThatThereIsNothingToDo()
+        {
+            Open();
+            Press(Key.H);
+            Assert.StartsWith("Path beacon, heading", LastSpoken);
+
+            Press(Key.Space);
+
+            Assert.Equal("No action here.", LastSpoken);
+            Assert.Equal(string.Empty, _file);
+        }
+
+        [Fact]
+        public void AboveTheRows_TheScreenSaysItsNameAndTheTabThatShows()
+        {
+            Open();
+            Press(Key.Tab);
+            Press(Key.Tab);
+
+            Press(Key.Home);
+
+            Assert.Equal("Bannerlord Access options. Speech tab, 3 of 4", LastSpoken);
+        }
+
+        [Fact]
+        public void ItOpensAgainOnTheTabThatWasOpenLast_FromItsTop()
+        {
+            Open();
+            GoTo("Arrow turn, held");
+            Press(Key.Escape);
+            Assert.False(_screen.IsOpen);
+
+            Open();
+
+            // No word of the heading key: this tab has no headings.
+            Assert.Equal(
+                "Bannerlord Access options. Scenes tab, 2 of 4. Tab switches tabs. Up and Down move through the options. "
+                + "Space switches an option on or off. Left and Right choose. Period explains the option. Escape closes.",
+                LastSpoken);
+            Press(Key.Down);
+            Assert.Equal("Scenes tab, 2 of 4, 1 of 6", LastSpoken);
+        }
+
+        [Fact]
+        public void CloseIsTheLastRowOfEveryTab_AndClosesItFromThere()
+        {
+            Open();
+            foreach (string tab in ModOptions.Tabs)
+            {
+                Press(Key.End);
+                Assert.StartsWith("Close, ", LastSpoken);
+                Press(Key.Tab);
+            }
+
+            Press(Key.Tab); // around to Scenes
+            Press(Key.End);
+            Press(Key.Space);
+
+            Assert.False(_screen.IsOpen);
+            Assert.False(_host.IsHeld);
+        }
+
+        [Fact]
+        public void TheHeadingKeyStepsFromHeadingToHeading_InTheTabThatHasThem()
         {
             Open();
 
             Press(Key.H);
-            Assert.StartsWith("Sound, heading", LastSpoken);
+            Assert.Equal("Path beacon, heading, 2 of 22", LastSpoken);
             Press(Key.H);
-            Assert.StartsWith("Scenes, heading", LastSpoken);
+            Assert.Equal("Sweep, heading, 7 of 22", LastSpoken);
             Press(Key.H);
-            Assert.StartsWith("Speech, heading", LastSpoken);
+            Assert.Equal("Pulses, heading, 13 of 22", LastSpoken);
+            Press(Key.H);
+            Assert.Equal("Output, heading, 20 of 22", LastSpoken);
+            Press(Key.H);
+            Assert.Equal(NarrationCoordinator.NoMoreHeadings, LastSpoken);
+
+            Press(Key.H, Key.LeftShift);
+            Assert.Equal("Pulses, heading, 13 of 22", LastSpoken);
         }
+
+        [Fact]
+        public void OnATabWithoutHeadings_TheHeadingKeySaysNothing_AsOnEveryListWithoutThem()
+        {
+            Open();
+            Press(Key.Tab); // Scenes, and the cursor stands on its tab row
+            int spoken = _speech.Announced.Count;
+
+            Press(Key.H);
+            Press(Key.H, Key.LeftShift);
+
+            Assert.Empty(SpokenSince(spoken));
+            Press(Key.Down);
+            Assert.Equal("Start in first person: off, 2 of 6", LastSpoken); // and the cursor stayed where it was
+        }
+
+        // ---- the options ---------------------------------------------------------------------------
 
         [Fact]
         public void SpaceFlipsASwitch_SaysTheNewState_AndTheSettingsFileHasIt()
@@ -447,7 +683,7 @@ namespace BannerlordAccess.Tests.Narration
         public void RightSwitchesOnAndLeftSwitchesOff_AndAStateItAlreadyHasIsJustRead()
         {
             Open();
-            GoTo("Path beacon");
+            GoTo("Path beacon:");
 
             Press(Key.Right);
             Assert.Equal("Path beacon: on.", LastSpoken);
@@ -592,10 +828,7 @@ namespace BannerlordAccess.Tests.Narration
                 shown => _coordinator.OnMovieLoaded("ModOptions", shown, () => true, () => shown.IsOpen),
                 hidden => _coordinator.OnMovieReleased(hidden));
             screen.Toggle();
-            for (int i = 0; i < 2; i++)
-            {
-                Press(Key.Down);
-            }
+            GoTo("Path beacon:");
 
             Assert.StartsWith("Path beacon: off", LastSpoken);
             Press(Key.Space);
@@ -610,7 +843,7 @@ namespace BannerlordAccess.Tests.Narration
             Open();
             _store.Set(ModOptions.PathBeacon, "true");
 
-            GoTo("Path beacon");
+            GoTo("Path beacon:");
 
             Assert.StartsWith("Path beacon: on, ", LastSpoken);
         }

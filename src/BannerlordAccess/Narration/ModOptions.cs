@@ -7,7 +7,8 @@ namespace BannerlordAccess.Narration
 {
     /// <summary>
     /// The mod's options (round 110, the user's go for an options screen of the mod's
-    /// own). The list a player meets on that screen, in its order. A switch is off until
+    /// own). The list a player meets on that screen, in its order, each on its tab and,
+    /// where the tab is long, under a heading (round 146). A switch is off until
     /// the player says otherwise: nothing the mod does by itself changes with an update.
     /// A few start switched on, on the owner's word: the path beacon during a sweep
     /// (round 122), and the three kinds of people in pulses (round 143), which do
@@ -28,10 +29,17 @@ namespace BannerlordAccess.Narration
         public const string Speech = "Speech";
         public const string Diagnostics = "Diagnostics";
 
+        /// <summary>The headings inside the Sound tab, the one long tab: what a sound is for.</summary>
+        private const string BeaconHeading = "Path beacon";
+        private const string SweepHeading = "Sweep";
+        private const string PulsesHeading = "Pulses";
+        private const string OutputHeading = "Output";
+
         public const string AtTheNextStart = "the next time the game starts";
         public const string InTheNextScene = "in the next scene";
 
-        public static readonly IReadOnlyList<string> Sections = new[] { Sound, Scenes, Speech, Diagnostics };
+        /// <summary>The tabs of the options screen, in its order.</summary>
+        public static readonly IReadOnlyList<string> Tabs = new[] { Sound, Scenes, Speech, Diagnostics };
 
         private static readonly IReadOnlyList<ModOptionChoice> OffOrOn = new[]
         {
@@ -45,18 +53,19 @@ namespace BannerlordAccess.Narration
 
         public static readonly ModOption PathBeacon = Switch(
             ModSettings.PathBeaconKey, Sound, "Path beacon",
-            "A sound that plays where the walking path to the tracked target leads. Ctrl plus M switches it in a scene as well.");
+            "A sound that plays where the walking path to the tracked target leads. Ctrl plus M switches it in a scene as well.",
+            heading: BeaconHeading);
 
         public static readonly ModOption BeaconOnCourseSound = CueChoice(
-            ModSettings.BeaconOnCourseSoundKey, "On course sound", Audio.PathBeacon.OnCourseCue,
+            ModSettings.BeaconOnCourseSoundKey, BeaconHeading, "On course sound", Audio.PathBeacon.OnCourseCue,
             "What the path beacon plays while you head along the path, from straight ahead.");
 
         public static readonly ModOption BeaconOffCourseSound = CueChoice(
-            ModSettings.BeaconOffCourseSoundKey, "Off course sound", Audio.PathBeacon.OffCourseCue,
+            ModSettings.BeaconOffCourseSoundKey, BeaconHeading, "Off course sound", Audio.PathBeacon.OffCourseCue,
             "What the path beacon plays while you head away from the path, from the side the path lies on.");
 
         public static readonly ModOption BeaconBehindSound = CueChoice(
-            ModSettings.BeaconBehindSoundKey, "Behind sound", Audio.PathBeacon.BehindCue,
+            ModSettings.BeaconBehindSoundKey, BeaconHeading, "Behind sound", Audio.PathBeacon.BehindCue,
             "What the path beacon plays while the path lies behind you.");
 
         /// <summary>The sound of each kind of thing a sweep plays (round 121), in the order of the options screen.</summary>
@@ -80,7 +89,7 @@ namespace BannerlordAccess.Narration
         public static readonly ModOption BeaconDuringSweep = Switch(
             ModSettings.BeaconDuringSweepKey, Sound, "Path beacon during a sweep",
             "On, the path beacon goes on sounding while a sweep plays. Off, it rests meanwhile, so that every sound you hear is the sweep's.",
-            startsOn: true);
+            startsOn: true, heading: SweepHeading);
 
         /// <summary>The label of the row for the calm pace, which the row of pulses names.</summary>
         private const string PulsesCalmPaceLabel = "Calm pace in pulses";
@@ -94,7 +103,8 @@ namespace BannerlordAccess.Narration
             + "An enemy, someone on your side and someone on no side each have the sound they have in a sweep. "
             + "The nearest " + PulseChoice.MostThings.ToString(System.Globalization.CultureInfo.InvariantCulture)
             + " sound, and nobody farther than " + new CueCoding().FarMeters.ToString("0", System.Globalization.CultureInfo.InvariantCulture)
-            + " meters. Pulses rest while a sweep plays, in a conversation and on a screen.");
+            + " meters. Pulses rest while a sweep plays, in a conversation and on a screen.",
+            heading: PulsesHeading);
 
         /// <summary>
         /// Which kinds sound while pulses are on, in the order of the options screen: a
@@ -127,7 +137,8 @@ namespace BannerlordAccess.Narration
             "How long someone on your side or on no side waits from one sound to the next while pulses are on. "
             + "Each keeps a pace a little their own around it, so two who sound together part again. "
             + "An enemy's pace is not changed by this: it follows how near they are.",
-            Seconds(1, 1.5, PulsePace.CalmSeconds), Plain(PulsePace.CalmSeconds));
+            Seconds(1, 1.5, PulsePace.CalmSeconds), Plain(PulsePace.CalmSeconds),
+            heading: PulsesHeading);
 
         public static readonly ModOption SoundRendering = Choice(
             ModSettings.SoundRenderingKey, Sound, "Sound rendering",
@@ -141,7 +152,8 @@ namespace BannerlordAccess.Narration
                 new ModOptionChoice(Audio.SoundRendering.Stereo, "speakers, plain stereo"),
             },
             Audio.SoundRendering.Library,
-            AtTheNextStart);
+            AtTheNextStart,
+            heading: OutputHeading);
 
         public static readonly ModOption StartInFirstPerson = Switch(
             ModSettings.StartInFirstPersonKey, Scenes, "Start in first person",
@@ -191,17 +203,19 @@ namespace BannerlordAccess.Narration
             .ToArray();
 
         private static ModOption Switch(
-            string key, string section, string label, string explanation, string? takesEffect = null, bool startsOn = false)
+            string key, string tab, string label, string explanation, string? takesEffect = null, bool startsOn = false,
+            string? heading = null)
         {
             return new ModOption(
-                key, section, label, explanation, OffOrOn, startsOn ? "true" : "false", isSwitch: true, takesEffect: takesEffect);
+                key, tab, label, explanation, OffOrOn, startsOn ? "true" : "false", isSwitch: true, takesEffect: takesEffect,
+                heading: heading);
         }
 
         private static ModOption Choice(
-            string key, string section, string label, string explanation, IReadOnlyList<ModOptionChoice> choices, string defaultValue,
-            string? takesEffect = null)
+            string key, string tab, string label, string explanation, IReadOnlyList<ModOptionChoice> choices, string defaultValue,
+            string? takesEffect = null, string? heading = null)
         {
-            return new ModOption(key, section, label, explanation, choices, defaultValue, takesEffect: takesEffect);
+            return new ModOption(key, tab, label, explanation, choices, defaultValue, takesEffect: takesEffect, heading: heading);
         }
 
         /// <summary>Choices that are whole numbers of degrees, said with their unit.</summary>
@@ -227,18 +241,18 @@ namespace BannerlordAccess.Narration
 
         private static KeyValuePair<ModOption, SweepKind> SweepChoice(SweepKind kind, string key, string label, string explanation)
         {
-            return new KeyValuePair<ModOption, SweepKind>(CueChoice(key, label, kind.DefaultCue, explanation), kind);
+            return new KeyValuePair<ModOption, SweepKind>(CueChoice(key, SweepHeading, label, kind.DefaultCue, explanation), kind);
         }
 
         private static KeyValuePair<ModOption, SweepKind> PulseKind(SweepKind kind, string key, string label, string explanation)
         {
             return new KeyValuePair<ModOption, SweepKind>(
-                Switch(key, Sound, label, explanation, startsOn: Audio.Pulses.StartsOnFor(kind)), kind);
+                Switch(key, Sound, label, explanation, startsOn: Audio.Pulses.StartsOnFor(kind), heading: PulsesHeading), kind);
         }
 
-        private static ModOption CueChoice(string key, string label, string defaultCue, string explanation)
+        private static ModOption CueChoice(string key, string heading, string label, string defaultCue, string explanation)
         {
-            return new ModOption(key, Sound, label, explanation, CueChoices, defaultCue, previewsSound: true);
+            return new ModOption(key, Sound, label, explanation, CueChoices, defaultCue, previewsSound: true, heading: heading);
         }
     }
 }

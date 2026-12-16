@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -10,7 +11,11 @@ namespace BannerlordAccess.Narration
     /// little careful). The second screen of the mod's own after the hearing quiz, and
     /// the first that opens everywhere: at the main menu, on the campaign map, in a scene.
     ///
-    /// Its rows are the options table (<see cref="ModOptions"/>) under their sections.
+    /// Its rows are the options table (<see cref="ModOptions"/>), a tab at a time (round
+    /// 146, the owner's word: as the game's own options have them). The first row names the
+    /// tab that shows; Left and Right on it turn the tab, and Tab and Shift plus Tab turn it
+    /// from any row. It opens on the tab that was open last in the session.
+    ///
     /// Space switches a switch; Left and Right choose; Period explains; a change holds
     /// at once, is spoken, and is written to the settings file by the store. There is no
     /// save step and nothing to cancel: what is heard is what holds.
@@ -38,6 +43,9 @@ namespace BannerlordAccess.Narration
         private readonly Func<bool>? _isOnTop;
         private bool _open;
         private string? _soundToPlay;
+
+        /// <summary>The tab that shows, by its place in ModOptions.Tabs. It stays while the screen is closed.</summary>
+        private int _tab;
 
         /// <param name="show">Puts the screen on the mod's screen stack, as a screen of the game is put there.</param>
         /// <param name="hide">Takes it off again.</param>
@@ -84,18 +92,28 @@ namespace BannerlordAccess.Narration
         /// <summary>True while it is open and the keyboard is with it: false under a dialog of the game.</summary>
         public bool HasKeyboard => _open && _host.HasKeyboard;
 
-        /// <summary>The keys, said when the screen opens.</summary>
+        /// <summary>The keys, said when the screen opens. The heading key is named on a tab that has headings.</summary>
         public string Hint =>
-            "Up and Down move through the options, H jumps to the next section. "
+            "Tab switches tabs. Up and Down move through the options"
+            + (OptionsOfTheTab.Any(option => option.Heading != null) ? ", H jumps to the next heading. " : ". ")
             + "Space switches an option on or off. Left and Right choose. Period explains the option. Escape closes.";
+
+        /// <summary>The tab that shows, with its place: "Sound tab, 1 of 4".</summary>
+        private string TabLine => TabWords.Tab(ModOptions.Tabs[_tab], _tab + 1, ModOptions.Tabs.Count);
+
+        private IEnumerable<ModOption> OptionsOfTheTab => ModOptions.All.Where(option => option.Tab == ModOptions.Tabs[_tab]);
 
         public static ScreenDescriptor CreateDescriptor()
         {
             return new ScreenDescriptor(ScreenName)
             {
+                AnnounceBody = (viewModel, log) => (viewModel as ModOptionsScreen)?.TabLine,
                 CustomListSource = (viewModel, log) => (viewModel as ModOptionsScreen)?.CreateSource(),
                 DynamicAttachHint = (viewModel, log) => (viewModel as ModOptionsScreen)?.Hint,
                 ItemInspect = (item, log) => item is ModOption option ? Explain(option) : null,
+                TabSwitch = (viewModel, log, direction) => (viewModel as ModOptionsScreen)?.TurnTab(direction) != null,
+                TabAnnounce = (viewModel, log) => (viewModel as ModOptionsScreen)?.TabLine,
+                TabRowFirst = true,
             };
         }
 
@@ -213,25 +231,39 @@ namespace BannerlordAccess.Narration
             return PanelRow.ToSource(BuildRows);
         }
 
+        /// <summary>The tab that shows: the tab row, its options with a heading where a new one begins, and Close.</summary>
         private List<PanelRow> BuildRows()
         {
-            var rows = new List<PanelRow>();
-            foreach (string section in ModOptions.Sections)
+            var rows = new List<PanelRow>
             {
-                string heading = section;
-                rows.Add(PanelRow.Heading(() => heading));
-                foreach (ModOption option in ModOptions.All)
+                new PanelRow(() => TabLine, adjust: TurnTab, refusal: () => "Left and Right switch the tab."),
+            };
+            string? above = null;
+            foreach (ModOption option in OptionsOfTheTab)
+            {
+                if (option.Heading != null && option.Heading != above)
                 {
-                    if (option.Section == section)
-                    {
-                        rows.Add(RowFor(option));
-                    }
+                    string heading = option.Heading;
+                    rows.Add(PanelRow.Heading(() => heading));
+                    above = heading;
                 }
+
+                rows.Add(RowFor(option));
             }
 
             rows.Add(new PanelRow(() => "Close", activate: () => CloseAsked = true));
             return rows;
         }
+
+        /// <summary>The tab beside the one that shows comes up, and is named.</summary>
+        private string TurnTab(int direction)
+        {
+            _tab = Beside(_tab, direction, ModOptions.Tabs.Count);
+            return TabLine;
+        }
+
+        /// <summary>One step from a place in a row of so many; past either end it goes around.</summary>
+        private static int Beside(int place, int direction, int count) => (place + Math.Sign(direction) + count) % count;
 
         private PanelRow RowFor(ModOption option)
         {
@@ -252,13 +284,11 @@ namespace BannerlordAccess.Narration
                 item: () => option);
         }
 
-        /// <summary>The choice beside the one an option has now; past either end it goes around.</summary>
+        /// <summary>The choice beside the one an option has now.</summary>
         private string Neighbor(ModOption option, int direction)
         {
-            int count = option.Choices.Count;
             int now = Math.Max(0, option.IndexOf(_store.Get(option)));
-            int next = (((now + (direction > 0 ? 1 : -1)) % count) + count) % count;
-            return option.Choices[next].Value;
+            return option.Choices[Beside(now, direction, option.Choices.Count)].Value;
         }
 
         /// <summary>

@@ -11,12 +11,13 @@ namespace BannerlordAccess.Services
     internal sealed class ModOption
     {
         public ModOption(
-            string key, string section, string label, string explanation,
+            string key, string tab, string label, string explanation,
             IReadOnlyList<ModOptionChoice> choices, string defaultValue,
-            bool isSwitch = false, string? takesEffect = null, bool previewsSound = false)
+            bool isSwitch = false, string? takesEffect = null, bool previewsSound = false, string? heading = null)
         {
             Key = key;
-            Section = section;
+            Tab = tab;
+            Heading = heading;
             Label = label;
             Explanation = explanation;
             Choices = choices;
@@ -29,8 +30,11 @@ namespace BannerlordAccess.Services
         /// <summary>The key in the settings file.</summary>
         public string Key { get; }
 
-        /// <summary>The heading it stands under on the options screen.</summary>
-        public string Section { get; }
+        /// <summary>The tab it stands on, on the options screen.</summary>
+        public string Tab { get; }
+
+        /// <summary>The heading it stands under inside its tab. Null on a tab without headings.</summary>
+        public string? Heading { get; }
 
         public string Label { get; }
 
