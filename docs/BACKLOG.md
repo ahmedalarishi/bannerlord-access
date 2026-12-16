@@ -74,6 +74,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - Each bracket press on the map reads the quest notes of every settlement again. The first press of one session took 474 milliseconds; what share of it those reads have is not measured. [121]
 - What a village produces. The game's tooltip over a village on the map has a line for its primary production, beside the town it is bound to (read from the game's code, v1.5.7). The mod reads none of that tooltip, so the map cannot tell a player where hardwood or iron ore is sold. A key for it is the owner's to decide. [124]
 - Space beside a destination while time is paused: where the party arrives within the tick after the key, the mod reads the time once the game's time mode is Stop again, says "Paused.", and the town's menu follows. True when read, it sounds like a refusal. Seen at one town in the logs of rounds 136 and 138; older logs, with the arrival a few ticks later, said "Time flowing.". Which call of the game stops the time on the way into a town is not read yet. One cure is to say nothing once a menu has begun. [138]
+- Period right after the camera came to rest: the short line of the resting camera comes a moment later and cuts the longer answer off. Seen in a test over the key table: the short line came 0.26 seconds after the answer began, and it interrupts. The mend: once a key has asked for the spot, the short line is not said any more. Left alone in round 146, since a refactor changes nothing. [146]
 
 ## Scenes
 
