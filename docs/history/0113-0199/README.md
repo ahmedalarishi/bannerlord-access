@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 147: one pace for all, and the oddities of a log](round-0147-one-pace-for-all-and-the-oddities-of-a-log.md)
 - [Round 146: the pace answers, and a plan for the keys](round-0146-the-pace-answers-and-a-plan-for-the-keys.md)
 - [Round 145: the first session with pulses](round-0145-the-first-session-with-pulses.md)
 - [Round 144: the board check, and the pulses](round-0144-the-board-check-and-the-pulses.md)
