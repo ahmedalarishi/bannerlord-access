@@ -16,11 +16,11 @@ namespace BannerlordAccess.Hooks
     /// needs (round 135). The parts: SceneNavigation, the navigator and the arrival; SceneSounds,
     /// the path beacon, the sweep and pulses; SceneCamera; SceneOrders, the order bar; SceneInteraction,
     /// what the view comes to rest on, F, the ring of things within reach and the seats;
-    /// ScenePlayerBody, the fall, the horse, the weapons and items and the stance; and
-    /// SceneAttackTiming, the attack timing log. What else needs the scene, the combat and
-    /// focus patches and the order overlay, asks the game for this behavior and gets the parts'
-    /// answers through it. Keys and focus speech idle while a narration context (escape menu,
-    /// dialogs) is up.
+    /// ScenePlayerBody, the fall, the horse, the weapons and items and the stance;
+    /// SceneAttackTiming, the attack timing log; and SceneMode, the game's mark of the scene
+    /// for the log. What else needs the scene, the combat and focus patches and the order
+    /// overlay, asks the game for this behavior and gets the parts' answers through it. Keys
+    /// and focus speech idle while a narration context (escape menu, dialogs) is up.
     ///
     /// The keys of a scene are read by their table, Input/SceneHotkeys, which says which key
     /// means what and asks for it here through ISceneKeyActions (round 135). A new key or a
@@ -59,6 +59,9 @@ namespace BannerlordAccess.Hooks
         /// <summary>The player's own body: the fall, the horse, the weapons and items, the stance, the seated walk.</summary>
         private readonly ScenePlayerBody _body;
 
+        /// <summary>The mode the game has the scene in, written into the log at each change (round 146).</summary>
+        private readonly SceneMode _mode;
+
         /// <param name="coordinator">The narration of the game's screens: while one of them has the keys, the scene's keys rest.</param>
         /// <param name="keyPressTiming">The timing of the mod's work in a frame a key went down; one for the whole game.</param>
         /// <param name="clock">The mod's one clock.</param>
@@ -89,6 +92,7 @@ namespace BannerlordAccess.Hooks
             _sounds = new SceneSounds(() => Mission, log, clock, _narrationContextActive, _navigation, beacon, sweep, pulses);
             _interaction = new SceneInteraction(screenReader, log, _once, clock, _narrationContextActive, _navigation);
             _body = new ScenePlayerBody(() => Mission, screenReader, log, _once, _narrationContextActive, _keys);
+            _mode = new SceneMode(() => Mission, log, _once);
         }
 
         /// <summary>The path key's turn of a ridden horse in this scene; the combat patch holds it on every frame.</summary>
@@ -124,10 +128,11 @@ namespace BannerlordAccess.Hooks
         /// <summary>
         /// The scene begins, in OnBehaviorInitialize, or in the first frame where the game
         /// skipped that: the navigator is made, and the game's item and order events are
-        /// subscribed, once.
+        /// subscribed, once. The mode the scene has by then goes into the log.
         /// </summary>
         private MissionNavigator Begin(bool lateInitialization)
         {
+            _mode.Witness();
             MissionNavigator navigator = _navigation.EnsureNavigator(lateInitialization);
             _body.SubscribeItemEvents();
             _orders.SubscribeOrderEvents();
@@ -175,6 +180,16 @@ namespace BannerlordAccess.Hooks
                 // This runs every frame.
                 _once.Error("Mission navigation tick failed (further failures suppressed).", exception);
             }
+        }
+
+        /// <summary>
+        /// The game changed the scene's mode: a fight begins or ends, a conversation, a
+        /// deployment. The mode it has now goes into the log (round 146).
+        /// </summary>
+        public override void OnMissionModeChange(MissionMode oldMissionMode, bool atStart)
+        {
+            base.OnMissionModeChange(oldMissionMode, atStart);
+            _mode.Witness(atStart);
         }
 
         public override void OnMeleeHit(Agent attacker, Agent victim, bool isCanceled, AttackCollisionData collisionData)

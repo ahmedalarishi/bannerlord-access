@@ -90,6 +90,7 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 - What X and U say about a weapon's mode: `Services/WeaponModeNotice.cs`. What R says: `Services/CameraViewWords.cs`. How far and how fast Left and Right turn the player: `Services/ArrowTurn.cs`. Starting in first person: `Services/FirstPersonStart.cs`.
 - The path key on horseback: the decision is `Services/MountSteering.cs`; the game-facing half is `Hooks/RiderSteering.cs`, which holds the rider's turn key from the input postfix in `Hooks/HarmonyPatches/CombatInputPatches.cs`.
 - The battle order panel on Backspace: the words are `Services/OrderPanelWords.cs`, when they are owed `Services/OrderPanelWatch.cs`, the game-facing reader `Hooks/OrderPanelNarrator.cs`. The troop transfer popup is an overlay session in `Narration/KnownScreens.Missions.cs`.
+- The log's "Scene mode:" lines, the game's own mark of a scene: what a line says is `Services/SceneModeLine.cs`; the read of the mode, at a scene's start and whenever the game says it changed, is `Hooks/SceneMode.cs`. Nothing follows the mode yet: `docs/INPUT-SYSTEM.md`, stage five.
 
 ### Sound
 

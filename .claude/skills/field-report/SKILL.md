@@ -64,6 +64,7 @@ On the map:
 
 In a scene:
 
+- `Scene mode: <mode>. The scene is <name>.` at a scene's start, and `Scene mode: <mode>, after <mode>.` at each change, also ending "set as at the scene's start": the game's own mark of the scene, in the game's names. A fight is "Battle".
 - `F acts on the bracket target: <name>` or `F acts on the chosen interactable: <name>`: which of the two lists the F key followed.
 - `Interaction focus handed to the game's F: <name>`, also with "from the seat": the choice was given to the game. `Object used: <kind>` or `Object released: <kind>` right after it shows that the game acted.
 - `Sitting via F on <name> at <meters> m.`: the sit without aiming.

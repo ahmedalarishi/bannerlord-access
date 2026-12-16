@@ -100,5 +100,5 @@ Asked when the stage comes, with the question dialog:
 ## What only a run can settle
 
 - Stage four, by its probe: in which order the game's steps of a frame read the keys; whether the filter stays in place from the start through a load and a scene; how many key reads a frame has and what the filter costs.
-- Stage five: the game's marks through a battle, an arena round, a brawl, a hideout and a tournament. A log line at each change of a scene's mode is built for it in round 146. And whether anything beneath the game's managed code answers to the tilde with Ctrl or Alt held, such as a console.
+- Stage five: the game's marks through a battle, an arena round, a brawl, a hideout and a tournament. The log has a line for it since round 146: "Scene mode:", at a scene's start with the scene's name, and at each change with the mode before. And whether anything beneath the game's managed code answers to the tilde with Ctrl or Alt held, such as a console.
 - Stage six: a key's code and its name on another layout. Not settled by reading: whether the game's engine reads a key by its position there.
