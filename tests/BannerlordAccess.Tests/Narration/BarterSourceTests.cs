@@ -28,9 +28,10 @@ namespace BannerlordAccess.Tests.Narration
 
             public int TotalItemCount { get; set; } = 1;
 
-            public string CurrentOfferedAmountText { get; set; } = "1";
+            // The game writes an amount below ten thousand in full (CampaignUIHelper, v1.5.7).
+            public string CurrentOfferedAmountText => $"{CurrentOfferedAmount}";
 
-            public string TotalItemCountText { get; set; } = "1";
+            public string TotalItemCountText => $"{TotalItemCount}";
 
             public bool IsOffered { get; set; }
 
@@ -45,7 +46,38 @@ namespace BannerlordAccess.Tests.Narration
             [OnlyInTheFake]
             public int Removed { get; private set; }
 
-            public void ExecuteAction() => Transfers++;
+            /// <summary>The offer the thing goes into and comes out of; without one a transfer is only counted.</summary>
+            [OnlyInTheFake]
+            public List<FakeBarterItem>? Offer { get; set; }
+
+            /// <summary>
+            /// As the game's: the thing keeps its row among what its side has, and gets another
+            /// one in the offer or loses it. The amount of a stack is one again, either way
+            /// (BarterVM.OnTransferItem, read from the game's code, v1.5.7).
+            /// </summary>
+            public void ExecuteAction()
+            {
+                Transfers++;
+                if (Offer == null)
+                {
+                    return;
+                }
+
+                IsOffered = !IsOffered;
+                if (IsOffered)
+                {
+                    Offer.Add(this);
+                }
+                else
+                {
+                    Offer.Remove(this);
+                }
+
+                if (IsMultiple)
+                {
+                    CurrentOfferedAmount = 1;
+                }
+            }
 
             public void ExecuteAddOffered() => Added++;
 
@@ -96,13 +128,70 @@ namespace BannerlordAccess.Tests.Narration
             barter.LeftGoldList.Add(new FakeBarterItem("Denars")
             {
                 IsMultiple = true,
-                CurrentOfferedAmount = 1,
                 TotalItemCount = 1500,
-                CurrentOfferedAmountText = "1",
-                TotalItemCountText = "1500",
+                Offer = barter.LeftOfferList,
             });
-            barter.RightItemList.Add(new FakeBarterItem("Sumpter Horse"));
+            barter.RightItemList.Add(new FakeBarterItem("Sumpter Horse") { Offer = barter.RightOfferList });
             return barter;
+        }
+
+        // Round 147: what each side offers comes last, under a heading that stands there only
+        // while that side offers something. Held by its place alone, the cursor there slid onto
+        // another thing as soon as Space took one back, and the next Space took that one back.
+        [Fact]
+        public void AThingTakenBackFromTheOffer_LeavesAGap_AndTheNextSpaceTakesNothing()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.LeftItemList.Add(new FakeBarterItem("Grain") { Offer = barter.LeftOfferList });
+            barter.LeftGoldList[0].ExecuteAction();
+            barter.LeftItemList[0].ExecuteAction();
+            barter.RightItemList[0].ExecuteAction();
+            var navigator = new ListNavigator(KnownScreens.CreateBarterSource(barter, Log)!);
+            Assert.True(navigator.TryFocusIndex(8));
+            Assert.Equal("Denars, 1 of 1500 to offer, offered, 9 of 12", navigator.ReadCurrent());
+
+            Assert.True(navigator.Activate().Activated);
+
+            Assert.True(navigator.Activate().NothingToActivate);
+            Assert.True(barter.LeftItemList[0].IsOffered);
+            Assert.Equal("Grain, offered, 9 of 11", navigator.MoveNext());
+        }
+
+        [Fact]
+        public void WhenTheLastOfAnOfferIsTakenBack_ItsHeadingGoesToo_AndTheCursorStaysBetweenItsNeighbours()
+        {
+            foreach (bool down in new[] { true, false })
+            {
+                FakeBarter barter = SimpleDeal();
+                barter.LeftGoldList[0].ExecuteAction();
+                barter.RightItemList[0].ExecuteAction();
+                var navigator = new ListNavigator(KnownScreens.CreateBarterSource(barter, Log)!);
+                Assert.True(navigator.TryFocusIndex(6));
+
+                navigator.Activate();
+
+                Assert.Equal(
+                    down ? "Offered by Polmarc, heading, 6 of 7" : "Sumpter Horse, offered, 5 of 7",
+                    down ? navigator.MoveNext() : navigator.MovePrevious());
+            }
+        }
+
+        /// <summary>A thing keeps its row among what its side has, and the cursor keeps the row, whatever the offers below hold.</summary>
+        [Fact]
+        public void AThingPutIntoTheOffer_KeepsTheCursorOnItsOwnRow()
+        {
+            FakeBarter barter = SimpleDeal();
+            barter.RightItemList[0].ExecuteAction();
+            var navigator = new ListNavigator(KnownScreens.CreateBarterSource(barter, Log)!);
+            Assert.True(navigator.TryFocusIndex(6));
+            Assert.Equal("Sumpter Horse, offered, 7 of 7", navigator.ReadCurrent());
+
+            barter.LeftGoldList[0].ExecuteAction();
+            Assert.Equal("Sumpter Horse, offered, 9 of 9", navigator.ReadCurrent());
+
+            Assert.True(navigator.TryFocusIndex(4));
+            navigator.Activate();
+            Assert.Equal("Sumpter Horse, 5 of 7", navigator.ReadCurrent());
         }
 
         /// <summary>

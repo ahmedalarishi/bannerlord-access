@@ -551,6 +551,10 @@ namespace BannerlordAccess.Narration
                     string troopName = ReflectionAccess.ReadProperty<string>(troop, "NameText", log) ?? "troop";
                     log.Debug($"Recruit toggle: {method} on {troopName}; IsInCart now {inCartNow}.");
                 },
+                // The volunteer's own card (round 147). The game takes a chosen one out of the
+                // list at once: told by its place alone, the cursor then stood on the next
+                // volunteer, unheard, and a second Space chose that one too.
+                identities: () => Flatten().ConvertAll(entry => (object?)entry.Troop),
                 itemAt: index =>
                 {
                     var flat = Flatten();

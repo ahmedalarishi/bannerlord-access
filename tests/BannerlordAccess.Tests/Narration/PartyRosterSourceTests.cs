@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -62,11 +63,15 @@ namespace BannerlordAccess.Tests.Narration
             {
                 Name = name;
                 Number = number;
+                StringId = name.ToLowerInvariant().Replace(' ', '_');
             }
 
             public string Name { get; }
 
-            public int Number { get; }
+            /// <summary>The game's own id of the troop, of which a list has one row (PartyCharacterVM.StringId).</summary>
+            public string StringId { get; }
+
+            public int Number { get; set; }
 
             public int NumOfReadyToUpgradeTroops { get; set; }
 
@@ -86,6 +91,10 @@ namespace BannerlordAccess.Tests.Narration
             [OnlyInTheFake]
             public int Transferred { get; private set; }
 
+            /// <summary>The screen between whose lists the troop moves; without it a transfer is only counted.</summary>
+            [OnlyInTheFake]
+            public FakePartyScreen? Screen { get; set; }
+
             public void ExecuteRecruitTroop()
             {
                 // Mirrors the real VM: self-guarded on the game's readiness flag.
@@ -95,7 +104,11 @@ namespace BannerlordAccess.Tests.Narration
                 }
             }
 
-            public void ExecuteTransferSingle() => Transferred++;
+            public void ExecuteTransferSingle()
+            {
+                Transferred++;
+                Screen?.MoveOne(this);
+            }
         }
 
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyVM")]
@@ -108,6 +121,99 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakePartyRow> MainPartyTroops { get; } = new List<FakePartyRow>();
 
             public List<FakePartyRow> MainPartyPrisoners { get; } = new List<FakePartyRow>();
+
+            /// <summary>
+            /// As the game moves one of a troop: the other side's row gets one more, or a new row
+            /// opens at the end of that list, and a row left with none goes at once (TransferTroop
+            /// and ExecuteRemoveZeroCounts of PartyVM, read from the game's code, v1.5.7).
+            /// </summary>
+            [OnlyInTheFake]
+            public void MoveOne(FakePartyRow row)
+            {
+                (List<FakePartyRow> from, List<FakePartyRow> to) = new[]
+                {
+                    (OtherPartyTroops, MainPartyTroops),
+                    (MainPartyTroops, OtherPartyTroops),
+                    (OtherPartyPrisoners, MainPartyPrisoners),
+                    (MainPartyPrisoners, OtherPartyPrisoners),
+                }.Single(way => way.Item1.Contains(row));
+                FakePartyRow? there = to.Find(other => other.StringId == row.StringId);
+                if (there == null)
+                {
+                    there = new FakePartyRow(row.Name, 0) { Screen = this };
+                    to.Add(there);
+                }
+
+                there.Number++;
+                row.Number--;
+                from.RemoveAll(left => left.Number == 0);
+            }
+        }
+
+        /// <summary>A screen with troops of yours, each "name, number", that the game can move.</summary>
+        private static FakePartyScreen YourTroops(params (string Name, int Number)[] troops)
+        {
+            var screen = new FakePartyScreen();
+            screen.MainPartyTroops.AddRange(troops.Select(troop => new FakePartyRow(troop.Name, troop.Number) { Screen = screen }));
+            return screen;
+        }
+
+        // Round 147: their lists stand above yours, so the first one you give of a troop opens
+        // a row up there. Held by its place alone, the cursor slid onto the row above its own,
+        // unheard, and the next Space moved one of that troop.
+        [Fact]
+        public void WhenTheOneYouGiveOpensARowAbove_TheCursorStaysOnItsTroop()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 6), ("Imperial Recruit", 21));
+            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+            Assert.True(navigator.TryFocusIndex(1));
+            Assert.Equal("Imperial Archer, 6, 2 of 3", navigator.ReadCurrent());
+
+            navigator.Activate();
+            Assert.Equal("Imperial Archer, 5, 3 of 4", navigator.ReadCurrent());
+
+            navigator.Activate();
+            Assert.Equal("Imperial Archer, 4, 3 of 4", navigator.ReadCurrent());
+            Assert.Equal("Your troops: Main Hero, 1, 2 of 4", navigator.MovePrevious());
+            Assert.Equal("Their troops: Imperial Archer, 2, 1 of 4", navigator.MovePrevious());
+        }
+
+        // The last one of a troop takes its row away. Space then has nobody to move, where it
+        // moved one of the troop that had come up into the place.
+        [Fact]
+        public void WhenTheLastOfATroopIsGiven_TheNextSpaceMovesNobody()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 1), ("Imperial Recruit", 21));
+            FakePartyRow recruits = screen.MainPartyTroops[2];
+            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+            Assert.True(navigator.TryFocusIndex(1));
+
+            Assert.True(navigator.Activate().Activated);
+            ActivationResult again = navigator.Activate();
+
+            Assert.True(again.NothingToActivate);
+            Assert.Equal(21, recruits.Number);
+            Assert.Equal("Imperial Recruit, 21, 3 of 3", navigator.MoveNext());
+        }
+
+        // One troop can stand in all four lists, and every reset of the game's makes the rows
+        // anew (PartyVM.AfterReset, read from the game's code, v1.5.7): the cursor knows its
+        // row by the list and the game's own id of the troop.
+        [Fact]
+        public void WhenTheGameMakesTheRowsAnew_TheCursorKeepsItsTroopInItsOwnList()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Looter", 3));
+            screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 2));
+            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+            Assert.True(navigator.TryFocusIndex(2));
+            Assert.Equal("Your prisoners: Looter, 2, 3 of 3", navigator.ReadCurrent());
+
+            screen.OtherPartyTroops.Add(new FakePartyRow("Looter", 1));
+            screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 1));
+            screen.MainPartyPrisoners.Clear();
+            screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 2));
+
+            Assert.Equal("Your prisoners: Looter, 2, 5 of 5", navigator.ReadCurrent());
         }
 
         [Fact]

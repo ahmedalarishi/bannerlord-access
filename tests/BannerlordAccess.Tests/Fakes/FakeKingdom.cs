@@ -1253,6 +1253,10 @@ namespace BannerlordAccess.Tests.Fakes
         [OnlyInTheFake]
         public int Runs { get; private set; }
 
+        /// <summary>The cards of the army the party joins and leaves; without them a run is only counted.</summary>
+        [OnlyInTheFake]
+        public List<FakeArmyParty>? Army { get; set; }
+
         /// <summary>As the game's eligibility check: the party cannot join, and its hover says why.</summary>
         [OnlyInTheFake]
         public void CannotJoin(string reason)
@@ -1261,6 +1265,28 @@ namespace BannerlordAccess.Tests.Fakes
             _eligibilityReason = reason;
         }
 
-        public void ExecuteAction() => Runs++;
+        /// <summary>
+        /// As the game's: a party that joins gets a card in the army and keeps its row in the
+        /// list of parties, and one that leaves loses the card (OnAddToCart and OnRemove of
+        /// ArmyManagementVM, read from the game's code, v1.5.7).
+        /// </summary>
+        public void ExecuteAction()
+        {
+            Runs++;
+            if (Army == null)
+            {
+                return;
+            }
+
+            IsInCart = !IsInCart;
+            if (IsInCart)
+            {
+                Army.Add(this);
+            }
+            else
+            {
+                Army.Remove(this);
+            }
+        }
     }
 }

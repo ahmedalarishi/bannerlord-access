@@ -118,6 +118,13 @@ namespace BannerlordAccess.Narration
                     ReflectionAccess.InvokeParameterlessMethod(row, "ExecuteTransferSingle", log);
                     log.Debug($"Party transfer: one {name} ({flat[index].Section}).");
                 },
+                // The list, and the game's own id of the troop in it (round 147). A troop that
+                // is moved can open a row in the list above, and its last one takes its row
+                // away: told by its place alone, the cursor then stood on another troop,
+                // unheard, and the next Space moved one of those. The game makes every row
+                // anew after a reset, so the row itself would not do.
+                identities: () => Flatten().ConvertAll(entry =>
+                    (object?)(entry.Section, ReflectionAccess.ReadProperty<string>(entry.Row, "StringId", log))),
                 // The row's transfer arrow shows only while the game lets the stack move
                 // (IsTroopTransferrable, the PartyTroopTuple prefab, v1.5.7): never on the main
                 // hero's row. Where the screen has no arrow, Space has nothing to press.

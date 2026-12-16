@@ -12,6 +12,9 @@ namespace BannerlordAccess.Narration
     /// Left/Right set how many of a stack or how much gold BEFORE offering (the
     /// pending-amount spinner, clamped by the game). Enter proposes and Escape
     /// cancels, both native (both barter views, read from the game's code, v1.5.7).
+    /// Every row has an identity (round 147), its list and the game's own object, which an
+    /// offered thing has in both of its lists: taking one back shortens the offers, and the
+    /// cursor there then stood on another thing, which the next Space took back too.
     /// One small function a section since round 137 (step 8 of docs/PLAN-2026-12.md), each
     /// moved whole out of the one method that built the list before; it reads the game
     /// through the short names of <see cref="ScreenRows"/>, as the smithy does.
@@ -64,9 +67,11 @@ namespace BannerlordAccess.Narration
         // side values what they get against what they give.
         private PanelRow AppealRow()
         {
-            return new PanelRow(text: () => "Offer appeal: "
-                + $"{Number(_viewModel, "ResultBarOtherPercentage")} "
-                + "percent, higher pleases them");
+            return new PanelRow(
+                text: () => "Offer appeal: "
+                    + $"{Number(_viewModel, "ResultBarOtherPercentage")} "
+                    + "percent, higher pleases them",
+                identity: "appeal");
         }
 
         private void AddPool(List<PanelRow> rows, string label, string listProperty)
@@ -77,14 +82,14 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            rows.Add(PanelRow.Heading(() => label));
+            rows.Add(PanelRow.Heading(() => label, identity: listProperty));
             foreach (object item in items)
             {
-                rows.Add(BarterRow(item));
+                rows.Add(BarterRow(item, listProperty));
             }
         }
 
-        private PanelRow BarterRow(object item)
+        private PanelRow BarterRow(object item, string listProperty)
         {
             return new PanelRow(
                 text: () => RowText(item),
@@ -93,7 +98,8 @@ namespace BannerlordAccess.Narration
                 // Offering some things forbids others (IsCompatible — e.g. opposed
                 // diplomatic promises); the game marks them untransferable.
                 disabled: () => !Is(item, "IsItemTransferrable"),
-                item: () => item);
+                item: () => item,
+                identity: (listProperty, item));
         }
 
         private string RowText(object item)

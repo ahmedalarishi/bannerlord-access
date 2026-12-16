@@ -92,6 +92,61 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 147: the army stands above the list of parties, so a party that joins opens a
+        /// row up there. Held by its place alone, the cursor slid onto the row above its own,
+        /// and what was read after Space was another party.
+        /// </summary>
+        [Fact]
+        public void APartyThatJoins_KeepsTheCursorOnItsRow_AndThatRowIsReadAgain()
+        {
+            LeadAnArmy();
+            var navigator = new ListNavigator(Source());
+            Assert.True(navigator.TryFocusIndex(6));
+            Assert.Equal("Bryn's Party, 40 men, 0d 6hr, cost 12 influence, 7 of 9", navigator.ReadCurrent());
+
+            Assert.False(navigator.Activate().Speak);
+            Assert.Equal("Bryn's Party, 40 men, 0d 6hr, cost 12 influence, in the army, 8 of 10", navigator.ReadCurrent());
+
+            Assert.False(navigator.Activate().Speak);
+            Assert.Equal("Bryn's Party, 40 men, 0d 6hr, cost 12 influence, 7 of 9", navigator.ReadCurrent());
+        }
+
+        /// <summary>
+        /// Space on a party's card takes the party out of the army, and the card goes. What is
+        /// said is the party as it stands now, in the list of parties below; the card that
+        /// moved up into the place is neither read nor taken out by the next Space.
+        /// </summary>
+        [Fact]
+        public void APartyTakenOutAtItsCard_IsReadAsItStandsNow_AndTheNextSpaceTakesNobody()
+        {
+            (_, FakeArmyParty free) = LeadAnArmy();
+            free.ExecuteAction();
+            var navigator = new ListNavigator(Source());
+            Assert.True(navigator.TryFocusIndex(3));
+            Assert.Equal("Aldric, 64 men, Nearby, in the army, 4 of 10", navigator.ReadCurrent());
+
+            ActivationResult result = navigator.Activate();
+
+            Assert.True(result.Speak);
+            Assert.Equal("Aldric's Party, 64 men, Nearby", result.Announcement);
+            Assert.True(navigator.Activate().NothingToActivate);
+            Assert.True(free.IsInCart);
+            Assert.Equal("Bryn, 40 men, 0d 6hr, cost 12 influence, in the army, 4 of 9", navigator.MoveNext());
+        }
+
+        /// <summary>A card the game does not let go still reads as a card.</summary>
+        [Fact]
+        public void ACardThatStays_IsReadAsTheCardItIs()
+        {
+            (FakeArmyParty ally, _) = LeadAnArmy();
+            ally.Army = null;
+
+            ActivationResult result = new ListNavigator(Source()).Activate(3);
+
+            Assert.Equal("Aldric, 64 men, Nearby, in the army", result.Announcement);
+        }
+
+        /// <summary>
         /// A party in the army stays open to Space, which takes it out, though the game's check
         /// no longer finds it eligible to be called: the game takes a party out without asking
         /// that check (ArmyManagementItemVM.OnRemove, read from the game's code, v1.5.7).
@@ -211,6 +266,8 @@ namespace BannerlordAccess.Tests.Narration
             var ally = new FakeArmyParty("Aldric", 64, 0, "Nearby") { IsInCart = true, IsCostRelevant = false };
             ally.CannotJoin("Already in army.");
             var free = new FakeArmyParty("Bryn", 40, 12, "0d 6hr");
+            ally.Army = _army.PartiesInCart;
+            free.Army = _army.PartiesInCart;
             _army.PartiesInCart.Add(You());
             _army.PartiesInCart.Add(ally);
             _army.PartyList.Add(ally);

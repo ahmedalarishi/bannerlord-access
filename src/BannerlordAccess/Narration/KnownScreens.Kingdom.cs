@@ -914,56 +914,72 @@ namespace BannerlordAccess.Narration
             int Int(object? target, string property) =>
                 ReflectionAccess.ReadProperty<int>(target, property, log);
 
+            string PartyText(object item, bool armyCard)
+            {
+                // The army's own cards read the party's leader, its men, and its
+                // ships while it has any (ArmyCartItem). The cards of the parties
+                // that could join read the list's columns, in their order: Name,
+                // Strength, Distance, Cost; the Clan column is a banner
+                // (GatherArmyTuple). Read from the screen's prefabs, v1.5.7.
+                var parts = new List<string> { Text(item, armyCard ? "LeaderNameText" : "NameText") };
+                parts.Add($"{Int(item, "Strength")} men");
+                if (armyCard)
+                {
+                    AddShips(parts, Int(item, "ShipCount"));
+                }
+
+                string distance = Text(item, "DistanceText");
+                if (distance.Length > 0)
+                {
+                    parts.Add(distance);
+                }
+
+                // While the game fixes a card of the army, as your own and every
+                // party's in your siege, the card hides the cost and "In Army"
+                // (ArmyCartItem and ArmyManagementItemVM, read from the game's code
+                // and the screen's prefab, v1.5.7). The owner's ruling on Q53.
+                bool costHidden = armyCard && ReflectionAccess.ReadProperty<bool>(item, "IsTransferDisabled", log);
+                if (!costHidden && ReflectionAccess.ReadProperty<bool>(item, "IsCostRelevant", log))
+                {
+                    parts.Add($"cost {Int(item, "Cost")} influence");
+                }
+
+                if (ReflectionAccess.ReadProperty<bool>(item, "IsMainHero", log))
+                {
+                    parts.Add("your party");
+                }
+                else if (!costHidden && ReflectionAccess.ReadProperty<bool>(item, "IsInCart", log))
+                {
+                    parts.Add("in the army");
+                }
+
+                return string.Join(", ", parts);
+            }
+
+            // The card goes with the party, and the cursor is then in the gap: what is said is
+            // the party as it stands in the list of parties below (round 147).
+            string TakeOutOfTheArmy(object item)
+            {
+                ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAction", log);
+                return PartyText(item, armyCard: ReflectionAccess.ReadProperty<bool>(item, "IsInCart", log));
+            }
+
+            // Each row is told by its list and by the game's own object, which a party of the
+            // army has in both lists (round 147). A party that joins or leaves moves the rows
+            // below the army by one: told by its place alone, the cursor then stood on another
+            // party, and that one was read after Space.
             void AddPartyRows(List<PanelRow> rows, string listProperty, string header, bool armyCards)
             {
                 var parties = ReflectionAccess.ReadList(viewModel, listProperty, log);
-                rows.Add(PanelRow.Heading(() => $"{header}: {parties.Count}"));
+                rows.Add(PanelRow.Heading(() => $"{header}: {parties.Count}", identity: listProperty));
                 foreach (object party in parties)
                 {
                     object item = party;
                     rows.Add(new PanelRow(
-                        text: () =>
-                        {
-                            // The army's own cards read the party's leader, its men, and its
-                            // ships while it has any (ArmyCartItem). The cards of the parties
-                            // that could join read the list's columns, in their order: Name,
-                            // Strength, Distance, Cost; the Clan column is a banner
-                            // (GatherArmyTuple). Read from the screen's prefabs, v1.5.7.
-                            var parts = new List<string> { Text(item, armyCards ? "LeaderNameText" : "NameText") };
-                            parts.Add($"{Int(item, "Strength")} men");
-                            if (armyCards)
-                            {
-                                AddShips(parts, Int(item, "ShipCount"));
-                            }
-
-                            string distance = Text(item, "DistanceText");
-                            if (distance.Length > 0)
-                            {
-                                parts.Add(distance);
-                            }
-
-                            // While the game fixes a card of the army, as your own and every
-                            // party's in your siege, the card hides the cost and "In Army"
-                            // (ArmyCartItem and ArmyManagementItemVM, read from the game's code
-                            // and the screen's prefab, v1.5.7). The owner's ruling on Q53.
-                            bool costHidden = armyCards && ReflectionAccess.ReadProperty<bool>(item, "IsTransferDisabled", log);
-                            if (!costHidden && ReflectionAccess.ReadProperty<bool>(item, "IsCostRelevant", log))
-                            {
-                                parts.Add($"cost {Int(item, "Cost")} influence");
-                            }
-
-                            if (ReflectionAccess.ReadProperty<bool>(item, "IsMainHero", log))
-                            {
-                                parts.Add("your party");
-                            }
-                            else if (!costHidden && ReflectionAccess.ReadProperty<bool>(item, "IsInCart", log))
-                            {
-                                parts.Add("in the army");
-                            }
-
-                            return string.Join(", ", parts);
-                        },
+                        identity: (listProperty, item),
+                        text: () => PartyText(item, armyCards),
                         activate: () => ReflectionAccess.InvokeParameterlessMethod(item, "ExecuteAction", log),
+                        activateForResult: armyCards ? () => TakeOutOfTheArmy(item) : null,
                         disabled: () =>
                         {
                             if (ReflectionAccess.ReadProperty<bool>(item, "IsMainHero", log))
@@ -998,9 +1014,11 @@ namespace BannerlordAccess.Narration
                 // read from the game's code and the screen's prefab, v1.5.7).
                 var rows = new List<PanelRow>
                 {
-                    new PanelRow(text: () =>
-                        Services.LabelValue.Join(Text(viewModel, "TotalStrengthText"), $"{Int(viewModel, "TotalStrength")}")
-                        + ", " + Services.LabelValue.Join(Text(viewModel, "TotalCostText"), Text(viewModel, "TotalCostNumbersText"))),
+                    new PanelRow(
+                        text: () =>
+                            Services.LabelValue.Join(Text(viewModel, "TotalStrengthText"), $"{Int(viewModel, "TotalStrength")}")
+                            + ", " + Services.LabelValue.Join(Text(viewModel, "TotalCostText"), Text(viewModel, "TotalCostNumbersText")),
+                        identity: "totals"),
                 };
                 AddPartyRows(rows, "PartiesInCart", "In the army", armyCards: true);
                 AddPartyRows(rows, "PartyList", "Available parties", armyCards: false);
@@ -1018,14 +1036,16 @@ namespace BannerlordAccess.Narration
                             viewModel, "ExecuteBoostCohesionManual", log),
                         disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanBoostCohesion", log),
                         disabledReason: () => ReflectionAccess.ReadPropertyAsText(
-                            viewModel, "BoostCohesionHint.HintText", log)));
+                            viewModel, "BoostCohesionHint.HintText", log),
+                        identity: "boost"));
                     rows.Add(new PanelRow(
                         text: () => Text(viewModel, "DisbandArmyText"),
                         activate: () => ReflectionAccess.InvokeParameterlessMethod(
                             viewModel, "ExecuteDisbandArmy", log),
                         disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanDisbandArmy", log),
                         disabledReason: () => ReflectionAccess.ReadPropertyAsText(
-                            viewModel, "DisbandArmyHint.HintText", log)));
+                            viewModel, "DisbandArmyHint.HintText", log),
+                        identity: "disband"));
                 }
 
                 return rows;
