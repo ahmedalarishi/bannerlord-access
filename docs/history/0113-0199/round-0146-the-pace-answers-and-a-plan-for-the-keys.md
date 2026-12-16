@@ -19,6 +19,22 @@ Two notes beside them:
 - **1.** An input system. The mod's keys have become many. Later a key may have to move, or a key of the mod and a key of the game may have to change places. Some keys may have to be kept from the game for a while: a combat mode in which J, K, L and I do only the mod's work, and not the game's journal, clan and inventory. A keyboard that is not QWERTY should work too. Asked for: an outline in plan mode, clean and efficient, in the code's present style.
 - **2.** The mod's options screen is to have tabs, and to be moved through as the game's options and the appearance screen are: with Tab, and with the first row that the mod made for such screens, where Left and Right change the page. The controls need those pages too.
 
+## The owner's answers
+
+To the questions before the plan, in the assistant's words:
+
+- The pace: yes to one calm pace of two seconds for people who are no enemies, each by themselves. A test in the game decides whether it becomes one and a half seconds or one second.
+- How far the round goes: the pace, tabs for the options, and the input system's first stage on a branch of its own.
+- How a key is kept from the game: a critical reviewer was to weigh it against the code together with the assistant, and to come back with whatever is still to be asked.
+- The fight mode: by itself and by a key. The key might be the one above Tab.
+- Two people at one pace: first asked back whether the 40 millisecond rule does not cover it. After the answer, that the rule keeps two like sounds apart and moves no beat: both ways are to be heard, and the game gets "a little different each" for now.
+- A row for the calm pace on the options screen: yes.
+
+On the plan itself: agreed, and approved. Two things came with it.
+
+- A question, whether the filter asks for every key and is hard on the game. It asks for none: it is asked only where the game already asks. Its cost is reasoned to be small and is not measured; its probe measures it before any key is taken.
+- A word on the switch: Ctrl plus tilde, or a key near it, since the tilde alone is the game's. How the tilde itself works is looked into later, so that it can be made to speak.
+
 ## What the research found
 
 ### In the mod's own code
@@ -46,6 +62,22 @@ Two notes beside them:
 - Whether the engine follows the keyboard's layout when it reads and names a key. The managed code hands that to the engine. A run has to show it.
 - In which order the engine calls the game's four steps of a frame.
 
+## The review of how a key is kept from the game
+
+A helper with a critical brief read the game's code and the mod's, and weighed eight ways. The assistant weighed them apart from it. Both came to the same one.
+
+- **The way**: one filter in front of the object that the game asks for every key, with what the mod owns declared in the catalog of actions. Where moving a key is simpler, the key is moved.
+- **Rejected**: patches on the engine's key methods or on the layers' input contexts, which reach no further and cost more; one patch for each case, which cannot serve a key the game reads in many places or a key a player has moved; changing the game's bindings for a while, which the game's options screen would save; a focused layer of the mod's own, which cannot hand on a part of the keys.
+- **What the review added**: a press keeps one owner until the key is up, and a claim on a key lapses by itself when the part of the mod that acts on it stops. Without them a filter makes the two worst faults: half a key with the game, and a dead key.
+- **Checked by the assistant in the game's code**: the cheer's view keeps an edge of its own on a held key; the static input class's start method resets more than the manager; the options screen marks the bindings for saving; the tilde's game key is read in five places; a clash on the key binding tab swaps and says so.
+- **Not checked**: the review's reading that the order of a frame's steps is set beneath the managed code. The design does not rest on it: nothing may depend on that order.
+
+## What was decided
+
+- The plan, with its stages and what each asks: `docs/INPUT-SYSTEM.md`. The rulings: `docs/DECISIONS.md`, under "Keys".
+- The facts about the game's keys that will last: `docs/KEYS.md`.
+- This round builds three steps: the pace of pulses and the options' tabs on `main`, and the input system's first stage on a branch of its own, which the owner checks in the game before it is merged.
+
 ## Progress
 
-The research is done. Next: the questions that have to be asked, and the plan, put to the owner in plan mode. Nothing of this round is built yet.
+The plan is approved. Nothing of it is built yet. Next: step 1, the pace of pulses; then step 2, the tabs; then step 3 on its branch.
