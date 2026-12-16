@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
+
+namespace BannerlordAccess.Services
+{
+    /// <summary>
+    /// How the mod asks for a key (round 146): by the action of the catalog, and never by the
+    /// key. The key tables ask it many times a frame, so it looks at the action's key first,
+    /// at what is held only where that key says something, and makes nothing on the way.
+    ///
+    /// A press is for one action: of those that can be live, the one with the most held, as
+    /// <see cref="KeyChord.GoesBefore"/> says. A key that is held is another matter. The
+    /// arrows of a scene turn the view, and Ctrl with one levels it: both are held then, and
+    /// the table says what that means, so that an arrow is not let go for it and pressed anew
+    /// when Ctrl comes up.
+    /// </summary>
+    internal sealed class KeyReader
+    {
+        private readonly IInputSource _input;
+        private readonly KeyBindings _bindings;
+
+        internal KeyReader(IInputSource input, KeyBindings bindings)
+        {
+            _input = input ?? throw new ArgumentNullException(nameof(input));
+            _bindings = bindings ?? throw new ArgumentNullException(nameof(bindings));
+        }
+
+        /// <summary>What is held of Shift and Ctrl, the left or the right one.</summary>
+        internal KeyModifiers Modifiers =>
+            (_input.IsKeyDown(Key.LeftShift) || _input.IsKeyDown(Key.RightShift) ? KeyModifiers.Shift : KeyModifiers.None)
+            | (_input.IsKeyDown(Key.LeftControl) || _input.IsKeyDown(Key.RightControl) ? KeyModifiers.Ctrl : KeyModifiers.None);
+
+        /// <summary>Whether a Ctrl went down in this frame: for the log, which tells whether it reached the game at all.</summary>
+        internal bool CtrlWentDown => _input.IsKeyPressed(Key.LeftControl) || _input.IsKeyPressed(Key.RightControl);
+
+        /// <summary>Whether the action was pressed: one of its keys went down in this frame, with what belongs to it.</summary>
+        internal bool WentDown(KeyAction action) => WhichWentDown(action) >= 0;
+
+        /// <summary>Which of the action's keys went down in this frame, counted from 0 in the action's order; -1 for none.</summary>
+        internal int WhichWentDown(KeyAction action)
+        {
+            IReadOnlyList<BoundChord> chords = ChordsOf(action, KeyReads.WentDown);
+            for (int index = 0; index < chords.Count; index++)
+            {
+                if (_input.IsKeyPressed(chords[index].Chord.Key) && chords[index].Takes(Modifiers))
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
+
+        /// <summary>Whether one of the action's keys came up in this frame, whatever is held: a hand lets go of two keys in either order.</summary>
+        internal bool CameUp(KeyAction action)
+        {
+            IReadOnlyList<BoundChord> chords = ChordsOf(action, KeyReads.CameUp);
+            for (int index = 0; index < chords.Count; index++)
+            {
+                if (_input.IsKeyReleased(chords[index].Chord.Key))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Whether one of the action's keys is down, with what belongs to it.</summary>
+        internal bool IsHeld(KeyAction action)
+        {
+            IReadOnlyList<BoundChord> chords = ChordsOf(action, KeyReads.Held);
+            for (int index = 0; index < chords.Count; index++)
+            {
+                if (_input.IsKeyDown(chords[index].Chord.Key) && chords[index].Chord.IsMetBy(Modifiers))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The action's chords, for a question that its entry in the catalog names. Any other is a mistake of the table's, which its tests find.</summary>
+        private IReadOnlyList<BoundChord> ChordsOf(KeyAction action, KeyReads question)
+        {
+            if ((action.Reads & question) == 0)
+            {
+                throw new InvalidOperationException($"{action.Id} is asked for {question}, and its entry in the catalog says {action.Reads}.");
+            }
+
+            return _bindings.Of(action);
+        }
+    }
+}

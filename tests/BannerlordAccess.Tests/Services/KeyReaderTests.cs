@@ -1,0 +1,213 @@
+using System;
+using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Services
+{
+    /// <summary>
+    /// The one way a key table asks for a key (round 146): whether an action's keys went down,
+    /// came up or are held, with the rule for modifiers. What each action of the mod's does
+    /// with it is held by the key tables' own tests.
+    /// </summary>
+    public class KeyReaderTests
+    {
+        private const KeyReads AnyWay = KeyReads.WentDown | KeyReads.CameUp | KeyReads.Held;
+
+        private readonly FakeInputSource _input = new FakeInputSource();
+
+        private static KeyAction An(string id, KeyReads reads, params KeyChord[] keys) =>
+            new KeyAction(KeyPlace.Scene, id, "a sample", "A sample.", KeyOwner.Mod, reads, keys);
+
+        private KeyReader Reader(params KeyAction[] actions) => new KeyReader(_input, new KeyBindings(actions));
+
+        [Fact]
+        public void An_action_went_down_in_the_frame_in_which_one_of_its_keys_did()
+        {
+            KeyAction swing = An("Swing", AnyWay, Key.J, Key.Numpad7);
+            KeyReader keys = Reader(swing);
+
+            Assert.False(keys.WentDown(swing));
+            Assert.Equal(-1, keys.WhichWentDown(swing));
+
+            _input.Press(Key.J);
+            Assert.True(keys.WentDown(swing));
+            Assert.Equal(0, keys.WhichWentDown(swing));
+
+            _input.Press(Key.Numpad7);
+            Assert.True(keys.WentDown(swing));
+            Assert.Equal(1, keys.WhichWentDown(swing));
+
+            // Held on, it does not go down again.
+            _input.Press();
+            _input.Hold(Key.J);
+            Assert.False(keys.WentDown(swing));
+        }
+
+        /// <summary>What is held, and which of the four actions on M goes down with it.</summary>
+        [Theory]
+        [InlineData("", "Alone")]
+        [InlineData("LeftShift", "Shift")]
+        [InlineData("RightShift", "Shift")]
+        [InlineData("LeftControl", "Ctrl")]
+        [InlineData("RightControl", "Ctrl")]
+        [InlineData("LeftControl RightShift", "Both")]
+        [InlineData("RightControl LeftShift", "Both")]
+        public void Of_the_actions_on_one_key_the_one_with_the_most_held_goes_down(string held, string goesDown)
+        {
+            KeyAction[] actions =
+            {
+                An("Alone", AnyWay, Key.M),
+                An("Shift", AnyWay, KeyChord.Shift(Key.M)),
+                An("Ctrl", AnyWay, KeyChord.Ctrl(Key.M)),
+                An("Both", AnyWay, KeyChord.CtrlShift(Key.M)),
+            };
+            KeyReader keys = Reader(actions);
+
+            _input.Hold(held.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(name => (Key)Enum.Parse(typeof(Key), name)).ToArray());
+            _input.Press(Key.M);
+
+            Assert.Equal("Scene." + goesDown, Assert.Single(actions, keys.WentDown).Id);
+        }
+
+        [Fact]
+        public void With_Ctrl_and_Shift_held_and_no_action_for_both_the_one_with_Ctrl_goes_down()
+        {
+            KeyAction shift = An("Shift", AnyWay, KeyChord.Shift(Key.M));
+            KeyAction ctrl = An("Ctrl", AnyWay, KeyChord.Ctrl(Key.M));
+            KeyReader keys = Reader(shift, ctrl);
+
+            _input.Hold(Key.LeftControl, Key.LeftShift);
+            _input.Press(Key.M);
+
+            Assert.True(keys.WentDown(ctrl));
+            Assert.False(keys.WentDown(shift));
+        }
+
+        [Fact]
+        public void What_is_held_beside_a_key_changes_nothing_where_no_action_has_it()
+        {
+            KeyAction repeat = An("Repeat", AnyWay, Key.Period);
+            KeyReader keys = Reader(repeat, An("Other", AnyWay, KeyChord.Shift(Key.M)));
+
+            _input.Hold(Key.LeftControl, Key.LeftShift);
+            _input.Press(Key.Period);
+
+            Assert.True(keys.WentDown(repeat));
+        }
+
+        [Fact]
+        public void An_exact_chord_goes_down_only_with_nothing_else_held()
+        {
+            KeyAction check = An("Check", AnyWay, KeyChord.Only(Key.F11));
+            KeyReader keys = Reader(check);
+
+            _input.Press(Key.F11);
+            Assert.True(keys.WentDown(check));
+
+            foreach (Key modifier in new[] { Key.LeftShift, Key.RightShift, Key.LeftControl, Key.RightControl })
+            {
+                _input.ReleaseAll();
+                _input.Hold(modifier);
+                _input.Press(Key.F11);
+                Assert.False(keys.WentDown(check));
+            }
+        }
+
+        /// <summary>A hand lets go of Shift and its letter in either order, so a key that comes up is told whatever is held.</summary>
+        [Fact]
+        public void An_action_came_up_when_one_of_its_keys_did_whatever_is_held()
+        {
+            KeyAction options = An("Options", AnyWay, KeyChord.Ctrl(Key.F11), Key.N);
+            KeyReader keys = Reader(options, An("Quiz", AnyWay, KeyChord.CtrlShift(Key.F11)));
+
+            foreach (Key key in new[] { Key.F11, Key.N })
+            {
+                _input.Press(key);
+                Assert.False(keys.CameUp(options));
+                _input.Press();
+                Assert.True(keys.CameUp(options));
+                _input.Press();
+                Assert.False(keys.CameUp(options));
+            }
+
+            _input.Press(Key.F11);
+            _input.Press();
+            _input.Hold(Key.LeftShift, Key.LeftControl);
+            Assert.True(keys.CameUp(options));
+        }
+
+        [Fact]
+        public void An_action_is_held_as_long_as_one_of_its_keys_is_with_what_belongs_to_it()
+        {
+            KeyAction level = An("Level", AnyWay, KeyChord.Ctrl(Key.Left), KeyChord.Ctrl(Key.Up));
+            KeyAction turn = An("Turn", AnyWay, Key.Left);
+            KeyReader keys = Reader(level, turn);
+
+            Assert.False(keys.IsHeld(turn));
+
+            _input.Hold(Key.Left);
+            Assert.True(keys.IsHeld(turn));
+            Assert.False(keys.IsHeld(level));
+
+            // Two that are held do not keep each other out: an arrow turns, and with Ctrl it
+            // is for the table to say what that means.
+            _input.Hold(Key.RightControl);
+            Assert.True(keys.IsHeld(turn));
+            Assert.True(keys.IsHeld(level));
+
+            _input.ReleaseAll();
+            _input.Hold(Key.LeftControl, Key.Up);
+            Assert.True(keys.IsHeld(level));
+            Assert.False(keys.IsHeld(turn));
+        }
+
+        [Fact]
+        public void The_reader_says_what_is_held_and_when_Ctrl_goes_down()
+        {
+            KeyReader keys = Reader();
+            Assert.Equal(KeyModifiers.None, keys.Modifiers);
+            Assert.False(keys.CtrlWentDown);
+
+            _input.Press(Key.RightControl);
+            Assert.Equal(KeyModifiers.Ctrl, keys.Modifiers);
+            Assert.True(keys.CtrlWentDown);
+
+            _input.Press();
+            _input.Hold(Key.LeftControl, Key.RightShift);
+            Assert.Equal(KeyModifiers.Ctrl | KeyModifiers.Shift, keys.Modifiers);
+            Assert.False(keys.CtrlWentDown);
+
+            _input.Press(Key.LeftControl);
+            Assert.True(keys.CtrlWentDown);
+
+            _input.ReleaseAll();
+            _input.Hold(Key.LeftShift);
+            Assert.Equal(KeyModifiers.Shift, keys.Modifiers);
+        }
+
+        /// <summary>The catalog says how each key is read, and a later stage relies on it: a question it does not name is a mistake of the table's.</summary>
+        [Fact]
+        public void A_question_that_the_action_does_not_name_is_refused()
+        {
+            KeyAction down = An("Down", KeyReads.WentDown, Key.J);
+            KeyAction up = An("Up", KeyReads.CameUp, Key.K);
+            KeyAction held = An("Held", KeyReads.Held, Key.L);
+            KeyReader keys = Reader(down, up, held);
+
+            Assert.False(keys.WentDown(down));
+            Assert.Equal(-1, keys.WhichWentDown(down));
+            Assert.False(keys.CameUp(up));
+            Assert.False(keys.IsHeld(held));
+
+            Assert.Contains("Scene.Up", Assert.Throws<InvalidOperationException>(() => keys.WentDown(up)).Message);
+            Assert.Throws<InvalidOperationException>(() => keys.WhichWentDown(held));
+            Assert.Throws<InvalidOperationException>(() => keys.CameUp(down));
+            Assert.Throws<InvalidOperationException>(() => keys.CameUp(held));
+            Assert.Throws<InvalidOperationException>(() => keys.IsHeld(down));
+            Assert.Throws<InvalidOperationException>(() => keys.IsHeld(up));
+        }
+    }
+}
