@@ -310,24 +310,42 @@ namespace BannerlordAccess.Tests.Input
 
         private ASearchBar? _bar;
 
-        /// <summary>The search opened with Slash, "ab" in it, and three results. The second is under the cursor.</summary>
-        private static NavigationHotkeysEveryKeyTests InASearch(bool typedByTheGame)
+        /// <summary>What the keys of the results do, whoever takes the typing.</summary>
+        private static readonly string[] KeysOfTheResults =
+        {
+            "NumpadEnter: opens Abalytos",
+            "Home: Search. ab",
+            "Up: Abagai, Hero, 1 of 3",
+            "Right: opens Abalytos",
+            "End: Abrond, Hero, 3 of 3",
+            "Down: Abrond, Hero, 3 of 3",
+        };
+
+        /// <summary>A page of the encyclopedia, with its search still closed.</summary>
+        private static NavigationHotkeysEveryKeyTests OnAPage(bool typedByTheGame)
         {
             var test = new NavigationHotkeysEveryKeyTests { _gameGivesTheSearchBoxFocus = typedByTheGame, _bar = new ASearchBar() };
-            foreach (string name in new[] { "Abagai", "Abalytos", "Abrond" })
-            {
-                test._bar.SearchResults.Add(new AResult(name, () => test._done.Add("opens " + name)));
-            }
-
             test._registry.Register(typeof(ASearchBar).FullName!, new ScreenDescriptor("Bar") { CompanionName = "EncyclopediaBar" });
             test._registry.Register(typeof(APage).FullName!, new ScreenDescriptor("Page") { BackCompanionName = "EncyclopediaBar", BackMethod = "Back" });
             test._coordinator.OnMovieLoaded("EncyclopediaBar", test._bar);
             test._coordinator.OnMovieLoaded("EncyclopediaHeroPage", new APage());
+            return test;
+        }
+
+        /// <summary>The search opened with Slash, "ab" in it, and three results. The second is under the cursor.</summary>
+        private static NavigationHotkeysEveryKeyTests InASearch(bool typedByTheGame)
+        {
+            NavigationHotkeysEveryKeyTests test = OnAPage(typedByTheGame);
+            foreach (string name in new[] { "Abagai", "Abalytos", "Abrond" })
+            {
+                test._bar!.SearchResults.Add(new AResult(name, () => test._done.Add("opens " + name)));
+            }
+
             test.Tick(Key.Slash);
             test.Tick();
             Assert.True(test._coordinator.IsSearchOpen);
             Assert.Equal(typedByTheGame, test._coordinator.IsSearchNativeTyping);
-            test._bar.SearchText = "ab";
+            test._bar!.SearchText = "ab";
             test.Tick(); // what the game's own box holds is echoed once
             test._coordinator.MoveNext();
             test._coordinator.MoveNext();
@@ -367,15 +385,7 @@ namespace BannerlordAccess.Tests.Input
                 expected.FindIndex(line => line.StartsWith("Space:", StringComparison.Ordinal)),
                 "Period: nothing; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.");
             expected.Insert(expected.FindIndex(line => line.StartsWith("Space:", StringComparison.Ordinal)), "Slash: closes the search");
-            expected.AddRange(new[]
-            {
-                "NumpadEnter: opens Abalytos",
-                "Home: Search. ab",
-                "Up: Abagai, Hero, 1 of 3",
-                "Right: opens Abalytos",
-                "End: Abrond, Hero, 3 of 3",
-                "Down: Abrond, Hero, 3 of 3",
-            });
+            expected.AddRange(KeysOfTheResults);
 
             KeySweep.AssertEveryKey(expected, (key, held) => TappedInASearch(typedByTheGame: false, held, key));
         }
@@ -390,13 +400,7 @@ namespace BannerlordAccess.Tests.Input
                     "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.",
                     "Enter: opens Abalytos",
                     "Period: nothing; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.",
-                    "NumpadEnter: opens Abalytos",
-                    "Home: Search. ab",
-                    "Up: Abagai, Hero, 1 of 3",
-                    "Right: opens Abalytos",
-                    "End: Abrond, Hero, 3 of 3",
-                    "Down: Abrond, Hero, 3 of 3",
-                },
+                }.Concat(KeysOfTheResults),
                 (key, held) => TappedInASearch(typedByTheGame: true, held, key));
         }
 
@@ -407,11 +411,7 @@ namespace BannerlordAccess.Tests.Input
         [Fact]
         public void TheGamesSearchBoxIsAskedForTheKeyboard_OneFrameAfterSlash()
         {
-            var test = new NavigationHotkeysEveryKeyTests { _gameGivesTheSearchBoxFocus = true, _bar = new ASearchBar() };
-            test._registry.Register(typeof(ASearchBar).FullName!, new ScreenDescriptor("Bar") { CompanionName = "EncyclopediaBar" });
-            test._registry.Register(typeof(APage).FullName!, new ScreenDescriptor("Page") { BackCompanionName = "EncyclopediaBar", BackMethod = "Back" });
-            test._coordinator.OnMovieLoaded("EncyclopediaBar", test._bar);
-            test._coordinator.OnMovieLoaded("EncyclopediaHeroPage", new APage());
+            NavigationHotkeysEveryKeyTests test = OnAPage(typedByTheGame: true);
 
             test.Tick(Key.Slash);
             Assert.True(test._coordinator.IsSearchOpen);
