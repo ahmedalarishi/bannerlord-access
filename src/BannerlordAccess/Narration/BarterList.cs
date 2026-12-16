@@ -94,12 +94,28 @@ namespace BannerlordAccess.Narration
             return new PanelRow(
                 text: () => RowText(item),
                 adjust: direction => Adjust(item, direction),
-                activate: () => Run(item, "ExecuteAction"),
+                activate: () => Transfer(item),
                 // Offering some things forbids others (IsCompatible — e.g. opposed
                 // diplomatic promises); the game marks them untransferable.
                 disabled: () => !Is(item, "IsItemTransferrable"),
                 item: () => item,
                 identity: (listProperty, item));
+        }
+
+        /// <summary>
+        /// In or out of the offer. The game sets the amount of a stack back to one as the stack
+        /// goes into the offer, since its screen shows the slider only there (BarterVM and the
+        /// row's own widget, read from the game's code, v1.5.7). Here the amount is chosen
+        /// first, by the keys and the manual, so it is set again, as the slider would set it.
+        /// </summary>
+        private void Transfer(object item)
+        {
+            int chosen = Number(item, "CurrentOfferedAmount");
+            Run(item, "ExecuteAction");
+            if (chosen > 1 && Is(item, "IsOffered"))
+            {
+                Write(item, "CurrentOfferedAmount", chosen);
+            }
         }
 
         private string RowText(object item)

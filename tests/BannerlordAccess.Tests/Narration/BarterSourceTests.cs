@@ -194,6 +194,43 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Sumpter Horse, 5 of 7", navigator.ReadCurrent());
         }
 
+        // Round 147: the keys and the manual say to choose how many first, and then to offer
+        // them. The game sets the amount of a stack back to one as it goes into the offer, so
+        // Space offered one of them, whatever had been chosen, and said nothing.
+        [Theory]
+        [InlineData(1)]
+        [InlineData(500)]
+        [InlineData(1500)]
+        public void SpaceOffersAsManyAsWereChosen(int chosen)
+        {
+            FakeBarter barter = SimpleDeal();
+            FakeBarterItem denars = barter.LeftGoldList[0];
+            ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
+            denars.CurrentOfferedAmount = chosen;
+
+            new ListNavigator(source).Activate(2);
+
+            Assert.True(denars.IsOffered);
+            Assert.Equal(chosen, denars.CurrentOfferedAmount);
+            Assert.Equal($"Denars, {chosen} of 1500 to offer, offered", source.TextAt(2));
+        }
+
+        /// <summary>Taken back, a stack starts at one again, as the game leaves it.</summary>
+        [Fact]
+        public void WhatIsTakenBack_StartsAtOneAgain()
+        {
+            FakeBarter barter = SimpleDeal();
+            FakeBarterItem denars = barter.LeftGoldList[0];
+            var navigator = new ListNavigator(KnownScreens.CreateBarterSource(barter, Log)!);
+            denars.CurrentOfferedAmount = 500;
+            navigator.Activate(2);
+
+            navigator.Activate(2);
+
+            Assert.False(denars.IsOffered);
+            Assert.Equal(1, denars.CurrentOfferedAmount);
+        }
+
         /// <summary>
         /// The keys name only keys that act on a keyboard. The game's reset of the offer has none:
         /// both barter views reset on the game's Reset, a gamepad button only, and R is the
