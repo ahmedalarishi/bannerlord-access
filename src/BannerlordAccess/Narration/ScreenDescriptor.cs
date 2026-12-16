@@ -502,6 +502,9 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public string? TabChangeProperty { get; set; }
 
+        /// <summary>The property that tells a turned tab on this screen: the options host's own, or the one declared. None where no change tells it.</summary>
+        internal string? TurnedTabProperty => TabbedOptions?.TabChangeProperty ?? TabChangeProperty;
+
         /// <summary>
         /// The list begins with its tab row (round 146, the mod's own options): once Tab or
         /// Shift plus Tab has turned the tab, the cursor stands on that row, and Down reads
@@ -819,6 +822,11 @@ namespace BannerlordAccess.Narration
                 Problem("TabbedOptions, TabNextMethod and TabSwitch are exclusive tab mechanisms.");
             }
 
+            if (TabbedOptions != null && TabChangeProperty != null)
+            {
+                Problem("TabChangeProperty is dead beside TabbedOptions, which names that change itself.");
+            }
+
             if (TabShown != null && TabChangeProperty == null)
             {
                 Problem("TabShown needs TabChangeProperty, which tells that a tab has come up.");
@@ -977,7 +985,7 @@ namespace BannerlordAccess.Narration
 
     /// <summary>
     /// How to drive a tabbed options host. Defaults match the game's OptionsVM API
-    /// (verified v1.4.7: SelectNextCategory/SelectPreviousCategory/GetActiveCategory).
+    /// (SelectNextCategory, SelectPreviousCategory, GetActiveCategory, CategoryIndex; v1.5.7).
     /// The active category is narrated via OptionCategorySourceFactory when it has the
     /// grouped shape; otherwise it announces as not yet narrated.
     /// </summary>
@@ -988,6 +996,9 @@ namespace BannerlordAccess.Narration
         public string NextTabMethod { get; set; } = "SelectNextCategory";
 
         public string PreviousTabMethod { get; set; } = "SelectPreviousCategory";
+
+        /// <summary>The property whose change says that the tab turned, on whichever key: the game's Q and E turn it too.</summary>
+        public string TabChangeProperty { get; set; } = "CategoryIndex";
 
         /// <summary>Property on the category ViewModel holding its display name.</summary>
         public string CategoryNameProperty { get; set; } = "Name";

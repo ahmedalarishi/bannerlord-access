@@ -244,6 +244,7 @@ namespace BannerlordAccess.Tests.Narration
                 TabbedOptionsDescriptor tabs = descriptor.TabbedOptions;
                 CheckMethod(host, tabs.NextTabMethod, "tab method", Missing);
                 CheckMethod(host, tabs.PreviousTabMethod, "tab method", Missing);
+                CheckChange(tabs.TabChangeProperty, "tab change property");
                 MethodInfo? active = FindMethod(host, tabs.ActiveCategoryMethod);
                 if (active == null)
                 {

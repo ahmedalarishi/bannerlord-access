@@ -137,6 +137,20 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(both), p => p.Contains("TabbedOptions"));
         }
 
+        /// <summary>The options host names the change that tells a turned tab itself (round 147): a second name beside it would be read by nobody.</summary>
+        [Fact]
+        public void AnOptionsHostNamesItsOwnTabChange()
+        {
+            var twice = new ScreenDescriptor("X")
+            {
+                TabbedOptions = new TabbedOptionsDescriptor(),
+                TabAnnounce = (vm, log) => "Video",
+                TabChangeProperty = "CategoryIndex",
+            };
+
+            Assert.Contains(Problems(twice), p => p.Contains("TabChangeProperty is dead beside TabbedOptions"));
+        }
+
         /// <summary>Round 122: a function in place of the two methods, and a property that says the tab turned.</summary>
         [Fact]
         public void ATabFunctionStandsInForTheTwoMethods_AndATurnedTabNeedsItsWords()

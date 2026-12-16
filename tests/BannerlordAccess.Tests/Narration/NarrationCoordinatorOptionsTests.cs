@@ -1,4 +1,5 @@
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -85,6 +86,66 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Audio tab", _screenReader.Announced.Last().Text);
             coordinator.MoveNext();
             Assert.Equal("Volumes group. Master Volume, slider, 80, 1 of 1", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// The game's Q and E turn the tab as well, with no key of the mod's (round 147): the
+        /// screen's own tick calls the same two methods. The mod had said nothing, and had
+        /// gone on reading the rows of the tab before.
+        /// </summary>
+        [Fact]
+        public void TheGamesOwnKeys_TurnTheTabToo_AndTheNewTabIsSaidAndRead()
+        {
+            RegisterOptionsScreen();
+            var host = Host();
+            var coordinator = CreateCoordinator();
+            host.Changed = property => coordinator.OnViewModelPropertyChanged(host, property);
+            coordinator.OnMovieLoaded("Options", host);
+            coordinator.MoveNext();
+            int before = _screenReader.Announced.Count;
+
+            host.SelectNextCategory();
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal(before + 1, _screenReader.Announced.Count);
+            Assert.Equal("Audio tab", _screenReader.Announced.Last().Text);
+            Assert.Equal(AnnouncementPriority.Interrupt, _screenReader.Announced.Last().Priority);
+            coordinator.MoveNext();
+            Assert.Equal("Volumes group. Master Volume, slider, 80, 1 of 1", _screenReader.Announced.Last().Text);
+            coordinator.AdjustCurrent(-1);
+            Assert.Equal("79", _screenReader.Announced.Last().Text);
+
+            host.SelectNextCategory();
+            coordinator.Tick();
+            Assert.Contains("Keybinds tab. Not narrated yet", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>The change is reported for the mod's own key, too: the tab is still said once.</summary>
+        [Fact]
+        public void ATabTurnedWithTab_IsSaidOnce()
+        {
+            RegisterOptionsScreen();
+            var host = Host();
+            var coordinator = CreateCoordinator();
+            host.Changed = property => coordinator.OnViewModelPropertyChanged(host, property);
+            coordinator.OnMovieLoaded("Options", host);
+            int before = _screenReader.Announced.Count;
+
+            coordinator.NextTab();
+            coordinator.Tick();
+
+            Assert.Equal(before + 1, _screenReader.Announced.Count);
+            Assert.Equal("Audio tab", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>The game's changes are routed only from a screen that asks for them.</summary>
+        [Fact]
+        public void AnOptionsScreen_IsWatchedForItsTab()
+        {
+            RegisterOptionsScreen();
+
+            Assert.True(CreateCoordinator().WantsPropertyChanges(Host()));
         }
 
         [Fact]

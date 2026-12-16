@@ -66,8 +66,7 @@ namespace BannerlordAccess.Narration
             }
 
             ReflectionAccess.InvokeParameterlessMethod(context.ViewModel, methodSelector(tabs), _log);
-            RefreshTabView(context);
-            _screenReader.Announce(Sentences.Join(context.TabParts), AnnouncementPriority.Interrupt);
+            ShowTurnedTab(context, AnnouncementPriority.Interrupt);
         }
 
         private bool TurnTab(NarrationContext context, int direction)
@@ -92,13 +91,13 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>A screen's tab turned, on a key of the mod's or of the game's (TabChangeProperty). Said once the switch is done.</summary>
+        /// <summary>A screen's tab turned, on a key of the mod's or of the game's (TurnedTabProperty). Said once the switch is done.</summary>
         private void NoteTurnedTab(object viewModel, string propertyName)
         {
             foreach (NarrationContext context in _contexts)
             {
                 if (ReferenceEquals(context.ViewModel, viewModel)
-                    && string.Equals(context.Descriptor.TabChangeProperty, propertyName, StringComparison.Ordinal))
+                    && string.Equals(context.Descriptor.TurnedTabProperty, propertyName, StringComparison.Ordinal))
                 {
                     context.TurnedTab = ReferenceEquals(Top, context) ? AnnouncementPriority.Interrupt : AnnouncementPriority.High;
                 }
@@ -118,10 +117,21 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>The rows are another tab's now: the screen puts them in order, and the cursor goes to the first one, the tab row.</summary>
+        /// <summary>
+        /// The rows are another tab's now: the screen puts them in order, and the cursor goes to
+        /// the first one, the tab row. An options host has no such row: its list is made anew,
+        /// and Down then reads its first row.
+        /// </summary>
         private void ShowTurnedTab(NarrationContext context, AnnouncementPriority priority)
         {
             context.TurnedTab = null;
+            if (context.Descriptor.TabbedOptions != null)
+            {
+                RefreshTabView(context);
+                _screenReader.Announce(Sentences.Join(context.TabParts), priority);
+                return;
+            }
+
             ReflectionAccess.Guard(_log, "tab shown", false, () =>
             {
                 context.Descriptor.TabShown?.Invoke(context.ViewModel, _log);

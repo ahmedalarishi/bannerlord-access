@@ -23,7 +23,7 @@ namespace BannerlordAccess.Narration
                 && (descriptor.ReannounceOnPropertyChange.Count > 0
                     || descriptor.TextEchoProperty != null
                     || descriptor.AutoPopups != null
-                    || descriptor.TabChangeProperty != null
+                    || descriptor.TurnedTabProperty != null
                     || descriptor.OverlaySession != null);
         }
 

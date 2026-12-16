@@ -185,7 +185,7 @@ Good to know:
 
 Starting a Sandbox campaign: since game version 1.5.7, Sandbox on the main menu first opens the campaign start screen. See "Starting a Sandbox campaign" below.
 
-Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gameplay and so on). Left and Right adjust the focused setting and speak the new value. Space toggles or presses the focused item. Enter saves and closes, Escape discards and closes.
+Options screen: Tab and Shift plus Tab switch category tabs (Video, Audio, Gameplay and so on), and so do the game's own E and Q. Left and Right adjust the focused setting and speak the new value. Space toggles or presses the focused item. Enter saves and closes, Escape discards and closes.
 
 Campaign options: on the map, Escape opens the pause menu, and its Campaign Options entry opens the game's difficulty and campaign settings. Each row reads its name, its kind and its value: "Difficulty Presets, selector, Bannerlord, 3 of 4", "Auto Allocate Clan Member Perks, toggle, on", "Reset Tutorial, button".
 

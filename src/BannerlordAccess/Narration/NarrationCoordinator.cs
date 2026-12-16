@@ -127,7 +127,7 @@ namespace BannerlordAccess.Narration
             public bool SeenAvailable { get; set; }
 
             /// <summary>
-            /// Set while a turned tab (TabChangeProperty) has not been said yet: the game was
+            /// Set while a turned tab (TurnedTabProperty) has not been said yet: the game was
             /// still switching, or something lies over the screen. At once as the answer to a
             /// key, and behind what the close says when it turned under something.
             /// </summary>
