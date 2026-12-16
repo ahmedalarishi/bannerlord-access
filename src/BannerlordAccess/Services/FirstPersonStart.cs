@@ -15,6 +15,10 @@ namespace BannerlordAccess.Services
     /// switched on in the middle of a scene takes hold at the start of the next one, as
     /// its name says: it is about how a scene starts.
     ///
+    /// A scene that is there for one talk only is passed over (round 147): the game shows it in
+    /// first person by itself and puts the old view back as the talk ends. Taken for the first
+    /// scene, it had used up the switch, and the tavern after it stayed in third person.
+    ///
     /// One of these lives as long as the game runs; each scene tells it when it begins.
     /// </summary>
     internal sealed class FirstPersonStart
@@ -26,9 +30,10 @@ namespace BannerlordAccess.Services
         public bool IsWaiting => !_decidedThisScene;
 
         /// <summary>A scene begins: its start is still to be decided.</summary>
-        public void BeginScene()
+        /// <param name="forOneTalk">The scene is there for one talk only (TalkScene): the game has decided its view.</param>
+        public void BeginScene(bool forOneTalk = false)
         {
-            _decidedThisScene = false;
+            _decidedThisScene = forOneTalk;
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
@@ -261,7 +262,11 @@ namespace BannerlordAccess
                 // Both options are read as a scene begins (round 110): a change made on
                 // the options screen holds from the next scene on.
                 SettingsStore settings = root.Settings;
-                root.FirstPersonStart.BeginScene();
+
+                // The game's own behaviors are in the scene by now (MissionState.OpenNew puts
+                // them in before Mission.AfterStart calls this; read from the game's code, v1.5.7).
+                bool forOneTalk = TalkScene.IsOne(mission.MissionBehaviors.Select(behavior => behavior.GetType().FullName));
+                root.FirstPersonStart.BeginScene(forOneTalk);
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
                     root.ScreenReader, _log, root.Coordinator, _keyPressTiming, _clock,
                     root.Keys,
@@ -271,8 +276,9 @@ namespace BannerlordAccess
                     () => settings.IsOn(ModOptions.StartInFirstPerson),
                     root.ArrowTurn,
                     root.Sweep,
-                    root.Pulses));
-                _log.Info("Mission behavior attached.");
+                    root.Pulses,
+                    forOneTalk));
+                _log.Info(forOneTalk ? "Mission behavior attached. The scene is there for one talk." : "Mission behavior attached.");
             }
             catch (Exception exception)
             {

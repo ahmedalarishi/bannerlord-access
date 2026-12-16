@@ -73,12 +73,13 @@ namespace BannerlordAccess.Hooks
         /// <param name="arrowTurn">How far and how fast Left and Right turn the player: the options' two rows, read at every press.</param>
         /// <param name="sweep">The sweep of what is around the player, or none.</param>
         /// <param name="pulses">Pulses, or none.</param>
+        /// <param name="forOneTalk">The scene is there for one talk only (TalkScene): the hint of the scene's keys is not said.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming, IClock clock,
             KeyReader keys,
             bool logAttackTiming = false,
             PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
-            ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null, Pulses? pulses = null)
+            ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null, Pulses? pulses = null, bool forOneTalk = false)
         {
             _coordinator = coordinator;
             _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
@@ -88,7 +89,8 @@ namespace BannerlordAccess.Hooks
             _camera = new SceneCamera(() => Mission, screenReader, log, _once, firstPersonStart, startInFirstPerson);
             _narrationContextActive = () => _coordinator?.HasFocusedNavigation == true;
             _orders = new SceneOrders(() => Mission, screenReader, log, _coordinator, _narrationContextActive);
-            _navigation = new SceneNavigation(() => Mission, screenReader, log, clock, _coordinator, _camera, _narrationContextActive);
+            _navigation = new SceneNavigation(
+                () => Mission, screenReader, log, clock, _coordinator, _camera, _narrationContextActive, forOneTalk);
             _sounds = new SceneSounds(() => Mission, log, clock, _narrationContextActive, _navigation, beacon, sweep, pulses);
             _interaction = new SceneInteraction(screenReader, log, _once, clock, _narrationContextActive, _navigation);
             _body = new ScenePlayerBody(() => Mission, screenReader, log, _once, _narrationContextActive, _keys);

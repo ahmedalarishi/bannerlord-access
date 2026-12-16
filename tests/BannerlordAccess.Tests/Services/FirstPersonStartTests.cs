@@ -91,5 +91,23 @@ namespace BannerlordAccess.Tests.Services
             start.BeginScene();
             Assert.True(start.ShouldSwitchNow(optionOn: true, viewCanChange: true));
         }
+
+        [Fact]
+        public void ASceneForOneTalk_IsPassedOver_AndDoesNotUseUpTheSwitch()
+        {
+            // Round 147. The game shows such a scene in first person by itself and puts the old
+            // view back with the talk's end (ConversationMissionLogic, read from the game's code,
+            // v1.5.7). The tavern that came after a talk from the clan screen then stayed in third.
+            var start = new FirstPersonStart();
+            start.BeginScene();
+            Assert.True(start.IsWaiting); // left before its start was decided, as from a deployment
+
+            start.BeginScene(forOneTalk: true);
+            Assert.False(start.IsWaiting);
+            Assert.False(start.ShouldSwitchNow(optionOn: true, viewCanChange: true));
+
+            start.BeginScene();
+            Assert.True(start.ShouldSwitchNow(optionOn: true, viewCanChange: true));
+        }
     }
 }

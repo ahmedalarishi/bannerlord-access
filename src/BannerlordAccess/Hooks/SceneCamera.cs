@@ -62,11 +62,11 @@ namespace BannerlordAccess.Hooks
         /// first scene, at a moment the game's own key would act too: not during a
         /// battle's deployment, not in a cut scene, not while the camera is locked
         /// (MissionScreen.CanToggleCamera and LockCameraMovement, decompiled v1.5.7), and
-        /// with the scene itself on top. A conversation is left alone as well: the game
-        /// sets the view itself for one and puts the old one back afterwards
-        /// (ConversationMissionLogic). The switch is the game's own public setter, the
-        /// one its key uses, and it is said the way R's is: "First person view.", read
-        /// from the game a tick later.
+        /// with the scene itself on top. Not in a conversation either. A scene that is
+        /// there for one talk only never asks: the game sets the view itself for it and
+        /// puts the old one back afterwards (TalkScene, round 147). The switch is the
+        /// game's own public setter, the one its key uses, and it is said the way R's is:
+        /// "First person view.", read from the game a tick later.
         /// </summary>
         internal void StartInFirstPersonIfAsked()
         {

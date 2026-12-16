@@ -123,7 +123,8 @@ The options, tab by tab:
   - Start in first person: off at first. The game starts every session in third
     person and has no option of its own for it. With this on, the mod switches to
     first person once, as the first scene of a session begins, and says "First person
-    view." R still switches at any time.
+    view." R still switches at any time. A scene that is there for one talk only, as
+    when you talk to somebody from the clan screen, does not count as the first.
   - Arrow turn, one press: how far one press of Left or Right turns you in a scene,
     from 5 to 45 degrees. It starts at 15.
   - Arrow turn, held: how fast you turn while Left or Right is held, from 30 to 180
@@ -356,7 +357,7 @@ Enter confirms and closes (or continues to the next stage during character creat
 
 Missions are real-time 3D scenes: the training field, battles, towns. The mod gives you target-based navigation, and it is path-aware: the directions follow the same walkable routes the game's own characters use, around walls, buildings, and terrain, not just the straight line.
 
-When a mission offers navigation targets you hear "Navigation available" with a key summary. The keys:
+When a mission offers navigation targets you hear "Navigation available" with a key summary. A scene that is there for one talk only, as when you talk to somebody from the clan screen, goes straight to the talk. The keys:
 
 - Right bracket: select the next target, nearest first. When the route to it bends, the announcement gives the turn first and then the walking total, for example "Ranged Training, path: right, 40 degrees, 8 meters to the turn, 62 meters to go, 2 of 4." When the route is a straight shot, it sounds the classic way: "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4." If no walkable route exists, it says "No walkable path found" after the straight-line reading.
 - Left bracket: previous target.

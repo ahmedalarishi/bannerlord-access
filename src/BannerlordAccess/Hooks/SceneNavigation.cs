@@ -39,10 +39,12 @@ namespace BannerlordAccess.Hooks
         /// <param name="coordinator">The narration of the game's screens: the quest markers are read from one of them.</param>
         /// <param name="camera">The scene's camera, which turns the player to where the navigator says.</param>
         /// <param name="narrationContextActive">True while one of the game's screens has the keys.</param>
+        /// <param name="forOneTalk">The scene is there for one talk only (TalkScene): nobody walks in it, and the hint of its keys is not said.</param>
         internal SceneNavigation(
             Func<Mission> mission, IScreenReaderService screenReader, LogService log, IClock clock,
-            NarrationCoordinator? coordinator, SceneCamera camera, Func<bool> narrationContextActive)
+            NarrationCoordinator? coordinator, SceneCamera camera, Func<bool> narrationContextActive, bool forOneTalk)
         {
+            _hintDone = forOneTalk;
             _mission = mission ?? throw new ArgumentNullException(nameof(mission));
             _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
             _log = log ?? throw new ArgumentNullException(nameof(log));
