@@ -72,6 +72,23 @@ namespace BannerlordAccess.Tests.Input
         }
 
         [Fact]
+        public void InTheFrameAKeyActs_OnlyItsAnswerIsSaid_AndNotTheRestingCamerasLine()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f);
+            _lookup.Camera = new MapCameraPoint(20f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f);
+            Tick(hotkeys, 0.2f);
+
+            // By this frame the camera has rested long enough for its line.
+            Tick(hotkeys, 0.2f, Key.Period);
+
+            var announcement = Assert.Single(_reader.Announced);
+            Assert.Contains("Nearest settlement", announcement.Text);
+        }
+
+        [Fact]
         public void ACameraFollowingThePartyStaysQuiet()
         {
             MapLookupHotkeys hotkeys = Create();
@@ -306,7 +323,7 @@ namespace BannerlordAccess.Tests.Input
                 (key, held) => Pressed(held, key));
             KeySweep.AssertTheFirstOfTwoActs(
                 new[] { Key.Home, Key.Period, Key.G },
-                keys => Pressed(new[] { Key.LeftShift }, keys));
+                (keys, held) => Pressed(held, keys));
         }
     }
 }

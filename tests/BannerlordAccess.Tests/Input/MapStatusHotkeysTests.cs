@@ -105,7 +105,7 @@ namespace BannerlordAccess.Tests.Input
                 (key, held) => Pressed(onTheMap, inCharacterCreation, held, key));
             KeySweep.AssertTheFirstOfTwoActs(
                 new[] { Key.F1, Key.F2, Key.F3, Key.F4 },
-                keys => Pressed(onTheMap, inCharacterCreation, new Key[0], keys));
+                (keys, held) => Pressed(onTheMap, inCharacterCreation, held, keys));
         }
 
         [Fact]

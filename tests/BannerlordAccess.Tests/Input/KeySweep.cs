@@ -53,27 +53,39 @@ namespace BannerlordAccess.Tests.Input
 
         /// <summary>
         /// Holds the order in which a table looks at its keys: where two of them go down in one
-        /// frame, the one that stands first does what it does alone, and the other does nothing.
+        /// frame, the one that stands first does what it does by itself, and the other does
+        /// nothing. It holds with nothing else held, with Shift, with Ctrl and with both. A key
+        /// that does nothing with what is held is passed over.
         /// </summary>
         /// <param name="inOrder">The table's keys, the one it looks at first in front.</param>
-        /// <param name="press">Presses the given keys in one frame, at a table of its own, and says what that did.</param>
-        internal static void AssertTheFirstOfTwoActs(Key[] inOrder, Func<Key[], string> press)
+        /// <param name="press">Presses the given keys in one frame with the given modifiers held, at a table of its own, and says what that did.</param>
+        internal static void AssertTheFirstOfTwoActs(Key[] inOrder, Func<Key[], Key[], string> press)
         {
             var problems = new List<string>();
-            for (int first = 0; first < inOrder.Length; first++)
+            var doesNothing = new HashSet<Key>(inOrder);
+            foreach ((string name, Key[] held) in Modifiers.Select(with => (with.Name, with.Left)).Prepend(("nothing else", Array.Empty<Key>())))
             {
-                string alone = press(new[] { inOrder[first] });
-                Assert.NotEqual(string.Empty, alone);
-                for (int second = first + 1; second < inOrder.Length; second++)
+                string[] byItself = inOrder.Select(key => press(new[] { key }, held)).ToArray();
+                for (int first = 0; first < inOrder.Length; first++)
                 {
-                    string both = press(new[] { inOrder[second], inOrder[first] });
-                    if (both != alone)
+                    if (byItself[first].Length > 0)
                     {
-                        problems.Add($"{inOrder[first]} with {inOrder[second]}: {both}. {inOrder[first]} alone: {alone}.");
+                        doesNothing.Remove(inOrder[first]);
+                    }
+
+                    for (int second = first + 1; second < inOrder.Length; second++)
+                    {
+                        string expected = byItself[first].Length > 0 ? byItself[first] : byItself[second];
+                        string both = press(new[] { inOrder[second], inOrder[first] }, held);
+                        if (both != expected)
+                        {
+                            problems.Add($"{inOrder[first]} and {inOrder[second]}, with {name} held: {Named(both)}. Expected: {Named(expected)}.");
+                        }
                     }
                 }
             }
 
+            problems.AddRange(doesNothing.Select(key => $"{key} does nothing at this table, whatever is held: it has no place in the order."));
             Problems.AssertNone(problems);
         }
 

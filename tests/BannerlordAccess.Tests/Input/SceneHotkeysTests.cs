@@ -486,10 +486,10 @@ namespace BannerlordAccess.Tests.Input
                     Key.CloseBraces, Key.OpenBraces, Key.M, Key.Comma, Key.Period, Key.EqualsSign, Key.Slash,
                     Key.P, Key.Q, Key.B, Key.Apostrophe, Key.SemiColon,
                 },
-                keys => Pressed(new Key[0], keys));
+                (keys, held) => Pressed(held, keys));
             KeySweep.AssertTheFirstOfTwoActs(
                 new[] { Key.F, Key.X, Key.U, Key.G, Key.Z, Key.CapsLock, Key.R, Key.F1, Key.F9 },
-                keys => Pressed(new Key[0], keys));
+                (keys, held) => Pressed(held, keys));
         }
 
         [Fact]

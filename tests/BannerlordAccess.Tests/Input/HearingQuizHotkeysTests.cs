@@ -115,6 +115,21 @@ namespace BannerlordAccess.Tests.Input
             Assert.Empty(_speech.Announced);
         }
 
+        /// <summary>
+        /// The quiz itself lets a key do nothing while it is closed. The table does not even ask
+        /// for the keys of an open one then: they would be eleven more questions to the game in
+        /// every frame.
+        /// </summary>
+        [Fact]
+        public void WhileClosed_NoKeyButTheQuizsOwnIsAskedFor()
+        {
+            _keys.Tick();
+            Assert.Equal(new[] { Key.F11 }, _input.AskedFor);
+
+            Open();
+            Assert.Contains(Key.Numpad8, _input.AskedFor);
+        }
+
         [Fact]
         public void EscapeClosesAnOpenQuiz()
         {
@@ -163,10 +178,10 @@ namespace BannerlordAccess.Tests.Input
             KeySweep.AssertTheFirstOfTwoActs(
                 new[]
                 {
-                    Key.Escape, Key.Numpad0, Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4,
+                    Key.F11, Key.Escape, Key.Numpad0, Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4,
                     Key.Numpad5, Key.Numpad6, Key.Numpad7, Key.Numpad8, Key.Numpad9,
                 },
-                keys => PressedInAnOpenQuiz(new Key[0], keys));
+                (keys, held) => PressedInAnOpenQuiz(held, keys));
         }
 
         /// <summary>The keys are tapped with the given ones held, in a quiz of their own, and what is said within twenty seconds.</summary>

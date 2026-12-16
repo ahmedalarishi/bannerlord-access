@@ -148,17 +148,13 @@ namespace BannerlordAccess.Tests.Input
         [Fact]
         public void OfTwoKeysInOneFrame_TheFirstActs()
         {
-            var list = new[]
-            {
-                Key.Slash, Key.Period, Key.U, Key.Down, Key.Up, Key.Left, Key.Right, Key.Home, Key.End,
-                Key.H, Key.F1, Key.Tab, Key.Space,
-            };
-            KeySweep.AssertTheFirstOfTwoActs(list, keys => AList().Tapped(new Key[0], keys));
-
-            // With Ctrl held, the overlays' key comes before all of them.
             KeySweep.AssertTheFirstOfTwoActs(
-                new[] { Key.O }.Concat(list).ToArray(),
-                keys => AList().Tapped(new[] { Key.LeftControl }, keys));
+                new[]
+                {
+                    Key.O, Key.Slash, Key.Period, Key.U, Key.Down, Key.Up, Key.Left, Key.Right, Key.Home, Key.End,
+                    Key.H, Key.F1, Key.Tab, Key.Space,
+                },
+                (keys, held) => AList().Tapped(held, keys));
         }
 
         /// <summary>A key of the frame in which Enter comes up and acts is left alone: one press, one answer.</summary>
@@ -226,7 +222,7 @@ namespace BannerlordAccess.Tests.Input
                 (key, held) => AConversation().Tapped(held, key));
             KeySweep.AssertTheFirstOfTwoActs(
                 new[] { Key.Down, Key.Tab, Key.D1, Key.D2, Key.D3, Key.D4, Key.D5, Key.D6, Key.D7, Key.D8, Key.D9 },
-                keys => AConversation().Tapped(new Key[0], keys));
+                (keys, held) => AConversation().Tapped(held, keys));
         }
 
         // ---- a popup that the game closes ----

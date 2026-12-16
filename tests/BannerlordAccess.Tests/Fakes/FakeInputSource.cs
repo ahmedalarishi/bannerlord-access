@@ -14,6 +14,9 @@ namespace BannerlordAccess.Tests.Fakes
         private readonly HashSet<Key> _released = new HashSet<Key>();
         private readonly HashSet<Key> _held = new HashSet<Key>();
 
+        /// <summary>Every key that was asked about, whatever the question was.</summary>
+        public HashSet<Key> AskedFor { get; } = new HashSet<Key>();
+
         public void Press(params Key[] keys)
         {
             _released.Clear();
@@ -45,10 +48,22 @@ namespace BannerlordAccess.Tests.Fakes
             _released.Clear();
         }
 
-        public bool IsKeyPressed(Key key) => _pressed.Contains(key);
+        public bool IsKeyPressed(Key key)
+        {
+            AskedFor.Add(key);
+            return _pressed.Contains(key);
+        }
 
-        public bool IsKeyReleased(Key key) => _released.Contains(key);
+        public bool IsKeyReleased(Key key)
+        {
+            AskedFor.Add(key);
+            return _released.Contains(key);
+        }
 
-        public bool IsKeyDown(Key key) => _held.Contains(key) || _pressed.Contains(key);
+        public bool IsKeyDown(Key key)
+        {
+            AskedFor.Add(key);
+            return _held.Contains(key) || _pressed.Contains(key);
+        }
     }
 }

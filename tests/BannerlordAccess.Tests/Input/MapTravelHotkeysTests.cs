@@ -190,7 +190,7 @@ namespace BannerlordAccess.Tests.Input
                 (key, held) => Pressed(held, key));
             KeySweep.AssertTheFirstOfTwoActs(
                 new[] { Key.CloseBraces, Key.OpenBraces, Key.M, Key.G },
-                keys => Pressed(new Key[0], keys));
+                (keys, held) => Pressed(held, keys));
         }
     }
 }
