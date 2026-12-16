@@ -10,6 +10,7 @@ The number in brackets is the round whose record has the details.
 
 `docs/PLAN-2026-12.md` has eight steps with their state: the documents; tooling; one shared piece for the sound systems; tests for the screens no test runs; research on translation and on an unattended tour in the game; the mission behavior; wiring; the screen builders.
 
+- The input system: `docs/INPUT-SYSTEM.md` has its stages and where each stands. [146]
 - The unattended tour's next parts: the tabs of a screen, by the owner's choice; then the campaign's options and the mod's own options screen. `docs/UNATTENDED-TOUR.md` has what the first tour leaves. [131]
 - A guard that every catch logs or hands its failure on, with a list of the ones that hand it on and the log's own three, each with its reason. Round 132 looked over the 127 catches by a script once, and mended the two that were silent. [132]
 - When the root cannot be made, the start writes why and no part of the mod runs. Before round 132 each part made before the failure went on running, speech and the screens' narration too when they were made by then. Whether speech should start on its own first is open. [132]
@@ -80,6 +81,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - A key that sets the game's "Lock Target" on the chosen enemy. [107]
 - The weapon in an enemy's hand as a status; enemies beyond 75 meters; enemy formations as targets; the player's own troops apart from allies. [105]
 - The weapon wheel that a held U opens. [96]
+- The game's tilde key, the look at one's own character: what it gives a player who does not see, and how the mod can make it speak. Read so far: held, in third person, the camera moves and the character does not turn with it. The owner's word: looked into later. [146]
 - A "ground lookup" in a scene: slope, water, surface. [84]
 - "No walkable path" one to two meters from a fighter at an arena's edge: three lines in one log, and the beacon said "Reached" right after. Round 145's log has six more from one spot at an arena's edge, in a practice round: "none, the game says no, between two faces", for three of the four enemies there. The bracket list said "No walkable path found" for all four. The body's width changed nothing. In the same fight ways were found from a spot 6.2 m away, 42 seconds before; in an earlier fight in that arena, one from 1.2 m beside the spot. [129, 145]
 - That spot, read from the arena's files outside the game and not checked against the running game: it lies over no face of the floor, in a notch of the mesh at the foot of the platform's wall. The platform's nearest face is 0.04 m away on the flat and 7.03 m up; the floor's nearest is 0.46 m away. Five arenas have two such parts that no way joins, and one has seven. So the game very likely names the platform's face for the start. [145]

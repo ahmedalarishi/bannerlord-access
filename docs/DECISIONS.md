@@ -75,6 +75,10 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The mod is stable enough now to take over one of the game's own keys where that fits. Each case is still put to the owner. [122]
 - In the smithy, Enter does what Space does, on the focused row only, and the game's own Enter no longer forges. Shift plus Enter is the instant forge, the owner's own addition. In the window with the finished weapon Enter stays Done. [122]
 - The manual's key reference names W, A, S and D in a scene: the game's keys to walk, and what a press says while you sit. [140]
+- An input system is built in stages: every key of the mod's gets a name in one catalog; then keys a player can change, the game's own keys, keeping a key from the game, modes, and other keyboards. `docs/INPUT-SYSTEM.md` is the plan. Each later stage starts on the owner's word. [146]
+- A key is kept from the game by one filter in front of the object that the game asks for every key. A critical review weighed eight ways and came to it. A patch for each case stays for the smithy only, and each key that is taken is still put to the owner. [146]
+- The fight mode: while it is on, J, K, L, I and H are the fight's alone; while it is off they are the game's alone; the numpad fights in both. It switches by itself with the game's own mark of a fight, and by a key: Ctrl plus tilde, or one near it. The tilde alone stays the game's. [146]
+- The mod's options screen has tabs: a first row where Left and Right switch the tab, and Tab and Shift plus Tab from anywhere. [146]
 
 ## Wording and what is spoken
 

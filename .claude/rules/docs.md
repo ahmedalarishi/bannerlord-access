@@ -28,6 +28,7 @@ The project's documents are written for a screen reader as well as for the eye. 
 - `docs/BACKLOG.md`: what could be built.
 - `docs/KEYS.md`: what the game does with each key.
 - `docs/SOUND-ENGINE.md`: the sound plan as it stands.
+- `docs/INPUT-SYSTEM.md`: the input plan as it stands.
 - `docs/CODE-MAP.md`: where to look in the code.
 - `docs/BUILDING.md`: building, testing, deploying, releasing, for a person.
 - `PLAYING.md`: the player's manual. `README.md`: the front page.

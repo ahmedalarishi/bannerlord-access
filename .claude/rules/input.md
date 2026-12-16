@@ -6,6 +6,8 @@ paths:
 
 # Rules for keys
 
+Read `docs/INPUT-SYSTEM.md` before changing how keys are read or bound: the plan, its stages and where each stands.
+
 ## Before a new key, or a key that moves
 
 - Read `docs/KEYS.md`: what the game itself does with the key, where the player is. Read `docs/DECISIONS.md`, under "Keys": what the owner has ruled.

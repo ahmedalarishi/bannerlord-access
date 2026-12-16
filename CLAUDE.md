@@ -128,7 +128,7 @@ A skill is the file `.claude/skills/<name>/SKILL.md`.
 - **A screen**: `.claude/rules/screens.md` and the skill `add-screen`.
 - **Sound**: `docs/SOUND-ENGINE.md`, `.claude/rules/sound.md`, and for sound files the skill `listening-test`.
 - **Code that needs the running game**: `.claude/rules/game-facing.md`, and the skill `game-research` before relying on anything the game does.
-- **Keys**: `.claude/rules/input.md`. **Tests**: `.claude/rules/tests.md`. **Scripts**: `.claude/rules/tools.md`.
+- **Keys**: `docs/INPUT-SYSTEM.md`, `.claude/rules/input.md`. **Tests**: `.claude/rules/tests.md`. **Scripts**: `.claude/rules/tools.md`.
 - **Building, deploying, releasing, a game update**: `docs/BUILDING.md`, with the skills `game-update` and `release`. Only the owner starts a release.
 - **Writing or changing a document**: `.claude/rules/docs.md`.
 - **Something from an earlier round**: `.claude/rules/history.md`, then search `docs/history`. What stands there was true on its date; the code and the living documents win.
