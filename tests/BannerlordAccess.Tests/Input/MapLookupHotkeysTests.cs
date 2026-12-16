@@ -277,6 +277,23 @@ namespace BannerlordAccess.Tests.Input
             Assert.StartsWith("No open ground, east, ", Last);
         }
 
+        /// <summary>Where the party cannot be read there is no direction and no way to say: the ground is said alone, by the camera at rest and by Period.</summary>
+        [Fact]
+        public void WithoutAParty_TheGroundIsSaidAlone()
+        {
+            MapLookupHotkeys hotkeys = Create();
+            _travel.Party = null;
+            _lookup.Camera = new MapCameraPoint(2f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f);
+            _lookup.Camera = new MapCameraPoint(20f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f);
+
+            Tick(hotkeys, 0.5f);
+            Tick(hotkeys, 0.016f, Key.Period);
+
+            Assert.Equal(new[] { "Steppe", "Steppe" }, _reader.Announced.Select(line => line.Text));
+        }
+
         [Fact]
         public void NothingHappensOffTheMapOrUnderAScreen()
         {

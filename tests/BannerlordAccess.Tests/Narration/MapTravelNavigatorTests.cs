@@ -53,16 +53,23 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>
         /// Round 147: what was chosen belongs to the campaign it was chosen in. After a load the
         /// cursor had stood where it stood in the game before, and G would have set off for it.
+        /// A town stands in the first category, where the cursor begins anew; a village in another.
         /// </summary>
-        [Fact]
-        public void WhenACampaignsMapComesUp_NothingIsChosenYet()
+        [Theory]
+        [InlineData(0, "Poros")]
+        [InlineData(1, "Aegosca")]
+        public void WhenACampaignsMapComesUp_NothingIsChosenYet(int categoriesOn, string chosen)
         {
             AddTowns();
             _provider.Destinations.Add(new MapDestination("v1", "Aegosca", 0f, 5f, MapDestinationCategories.Villages));
             var navigator = CreateNavigator();
-            navigator.CycleCategoryNext();
+            for (int turn = 0; turn < categoriesOn; turn++)
+            {
+                navigator.CycleCategoryNext();
+            }
+
             navigator.CycleNext();
-            Assert.StartsWith("Aegosca", _reader.Announced.Last().Text);
+            Assert.StartsWith(chosen, _reader.Announced.Last().Text);
 
             navigator.Forget();
 
