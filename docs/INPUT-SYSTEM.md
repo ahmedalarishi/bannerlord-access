@@ -54,7 +54,7 @@ State: not started.
 
 ### Stage four: keeping a key from the game
 
-State: built in round 148. In the real game it stood in its place from loading on, at the main menu, on the development machine. A scene with it awaits the owner (F16 of `docs/FIELD-TESTS-SCENES.md`). A critical review weighed eight ways against the game's code in round 146, and this one came out of it.
+State: built in round 148, and confirmed in round 149: by the log of the owner's session it stood in its place from the start to the end, through loads, towns, battles and a raid on a hideout. A critical review weighed eight ways against the game's code in round 146, and this one came out of it.
 
 - **The filter**, `Abstractions/Adapters/FilteredInputManager.cs`, stands in front of the object the game asks for every key. For a press that the mod owns it tells the game "not pressed". Everything else passes through. `Abstractions/Adapters/GameKeyboardFilter.cs` puts it there and takes it out.
 - **The claims**, `Services/KeyClaims.cs`, say whose a press is.
@@ -66,6 +66,8 @@ State: built in round 148. In the real game it stood in its place from loading o
 - Outside its reach: letters typed into a text field, whatever the engine reads beneath the game's managed code, and another mod that asks Windows directly.
 
 What it costs, measured on the development machine at the main menu, in two starts: a question takes 0.026 and 0.025 microseconds with it, and 0.019 and 0.027 without. So the difference is no larger than the scatter of the measure itself. The game asked 33 and 32 questions in a frame there, 75 at most, over about 4000 frames each time. The log writes both for every session, and the questions of each scene apart. [148]
+
+In the owner's first session with it the game asked 404 to 586 questions a frame in scenes, 682 at most, and 77 to 334 outside them, 430 at most, at 0.025 microseconds a question. So in the busiest frame all of them took 17 microseconds, of about 20,000 that a frame there lasts. [149]
 
 Its safeguards are conditions, not extras:
 
@@ -87,9 +89,9 @@ For whoever changes it:
 
 ### Stage five: modes, the combat mode first
 
-State: built in round 148. It awaits the owner in the game (F16 to F20 of `docs/FIELD-TESTS-SCENES.md`).
+State: built in round 148, and confirmed by the owner in the game in round 149, but for its switch by hand, which was mended then and awaits them (F17 of `docs/FIELD-TESTS-SCENES.md`), and its row on the options screen (F20).
 
-- **Its keys** are declared in `Services/SceneActions.cs`. J, K, L, I and H are the fight's alone while it is on, and the game's alone while it is off. P and B are the mod's alone while it is on, and act for both while it is off. The numpad fights in both. Ctrl plus Tilde switches it, and is the mod's alone wherever a scene has the keys; the tilde alone stays the game's.
+- **Its keys** are declared in `Services/SceneActions.cs`. J, K, L, I and H are the fight's alone while it is on, and the game's alone while it is off. P and B are the mod's alone while it is on, and act for both while it is off. The numpad fights in both. Ctrl plus Tilde switches it, and is the mod's alone wherever a scene has the keys; the tilde alone stays the game's. The switch is read as a key that is held, and its table finds the press in that: the engine hides the moment the tilde goes down with the left Ctrl. [148, 149]
 - **When it is on** is `Services/CombatMode.cs`. It goes by the game's mark of the scene: on in a battle, a tournament and a duel, and in stealth, where the game fights without another mark. In the fights that have no mark, the training field and a quest's duel in an arena, it is on from end to end; `Services/SceneKind.cs` tells those scenes. A talk, a barter and a scene that is only watched leave it as it was. The deployment before a battle is no fight yet. It takes each change of the mark as the game makes it, since two can fall into one frame.
 - **By hand** it holds until a fight begins or ends, or the scene does. A discovered ambush is a fight that begins. Between a tournament's rounds the game keeps its mark, so there a switch by hand goes on holding.
 - **What is said**: "Combat mode on." and "Combat mode off.", once at each change, and only when the scene has the keys. Where no key can be kept from the game, it says so once a session.
@@ -109,10 +111,9 @@ Asked when the stage comes, with the question dialog:
 
 - Stage two: which keys stay fixed, and whether an action may have two keys.
 - Stage four, each further key that the mod would take: Ctrl plus O and the game's cheer; Enter and the event log, which the game's own option "Enable Event Log" can also switch off; whether the smithy's patch moves into the filter.
-- Stage five: another key than Ctrl plus Tilde, and only if a run shows that something else answers to it. The rest was asked and answered in round 148: `docs/DECISIONS.md`, under "Keys".
+- Stage five: another key than Ctrl plus Tilde, and only if F17 fails again. The engine has a hotkey of its own on it, for which no effect was found. The rest was asked and answered in round 148: `docs/DECISIONS.md`, under "Keys".
 
 ## What only a run can settle
 
-- Stage four: whether the filter stays in its place through a load and a scene, and how many questions the game asks in a scene. The log says both since round 148. What it costs at the main menu is settled, above.
-- Stage five: the game's marks through a battle, an arena round, a brawl, a hideout and a tournament. The log has a line for it since round 146: "Scene mode:", at a scene's start with the scene's name, and at each change with the mode before. And whether anything beneath the game's managed code answers to Ctrl plus Tilde. The game's console is on Alt plus Tilde, by what players write on the web; some guides name Ctrl plus Tilde. Not read in the game's code.
+- Stage five: the game's marks through a tournament and a prison break. The log has a line for it since round 146: "Scene mode:", at a scene's start with the scene's name, and at each change with the mode before. A battle, an arena's round, a raid on a hideout and the training field went as the code says, by the log of round 149.
 - Stage six: a key's code and its name on another layout. Not settled by reading: whether the game's engine reads a key by its position there.

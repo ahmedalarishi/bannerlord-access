@@ -139,11 +139,16 @@ namespace BannerlordAccess.Services
         /// The owner's key (round 146): the one above Tab, with Ctrl. The tilde alone stays the
         /// game's look at your own character (game key 25, read in five places), and a game key
         /// takes no notice of Ctrl: so the press is the mod's alone wherever a scene has the keys.
+        ///
+        /// It is read as a key that is held, and the table finds the press in that (round 149).
+        /// The game's engine has a hotkey of its own on the left Ctrl with the tilde, and hides
+        /// the whole keyboard in the frame the tilde goes down: nobody sees it go down, and in
+        /// the next frame it is held (read from the engine, v1.5.7). docs/KEYS.md has the rest.
         /// </summary>
         internal static readonly KeyAction ToggleCombatMode = Here.Mod(
             "ToggleCombatMode", "Combat mode",
             "Switches the combat mode on and off, until a fight begins or ends. While it is on, the game does not hear the fight's keys.",
-            TakenIn(KeyMode.Always, Ctrl(Key.Tilde)));
+            KeyReads.Held, TakenIn(KeyMode.Always, Ctrl(Key.Tilde)));
 
         // The game's own keys. The game acts on each; the mod answers where the game says
         // nothing, and hands F what the player chose.

@@ -48,6 +48,7 @@ namespace BannerlordAccess.Input
         private readonly HoldRepeatTracker _rightArrow = new HoldRepeatTracker(HoldDelaySeconds);
         private readonly HoldRepeatTracker _upArrow = new HoldRepeatTracker(HoldDelaySeconds);
         private readonly HoldRepeatTracker _downArrow = new HoldRepeatTracker(HoldDelaySeconds);
+        private readonly HoldRepeatTracker _combatMode = new HoldRepeatTracker(HoldDelaySeconds);
         private bool _verticalHoldActive;
 
         /// <param name="arrowTurn">How far and how fast Left and Right turn: the options' two rows, read at every press.</param>
@@ -87,7 +88,6 @@ namespace BannerlordAccess.Input
                 { SceneActions.NextWeapon, actions.WieldNextWeapon },
                 { SceneActions.NextInteractable, actions.NextInteractable },
                 { SceneActions.PreviousInteractable, actions.PreviousInteractable },
-                { SceneActions.ToggleCombatMode, actions.ToggleCombatMode },
             };
 
             // The game's own keys that otherwise fail in silence: F with nothing focused, the
@@ -107,7 +107,12 @@ namespace BannerlordAccess.Input
         /// <summary>The keys of a player who stands, in a frame where the scene has the keys.</summary>
         internal void Tick(float dt)
         {
-            _own.Act();
+            bool switched = CombatModeKeyWentDown();
+            if (!_own.Act() && switched)
+            {
+                _actions.ToggleCombatMode();
+            }
+
             _ofTheGame.Act();
             LookKeys(dt);
         }
@@ -121,7 +126,7 @@ namespace BannerlordAccess.Input
         /// </summary>
         internal void TickWhileDown()
         {
-            if (_keys.WentDown(SceneActions.ToggleCombatMode))
+            if (CombatModeKeyWentDown())
             {
                 _actions.ToggleCombatMode();
             }
@@ -130,6 +135,14 @@ namespace BannerlordAccess.Input
                 _actions.SayYouAreDown();
             }
         }
+
+        /// <summary>
+        /// Whether the key of the combat mode began to be held: for this one key the engine hides
+        /// the moment it goes down (the entry in the catalog has the story). Asked once in every
+        /// frame in which the scene has the keys, so that a press held through a fall is one press.
+        /// </summary>
+        private bool CombatModeKeyWentDown() =>
+            _combatMode.Update(_keys.IsHeld(SceneActions.ToggleCombatMode), dt: 0f).PressedEdge;
 
         private bool AKeyOfTheBodyWentDown()
         {

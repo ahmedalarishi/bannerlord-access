@@ -413,6 +413,47 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal("ToggleCombatMode", Done);
         }
 
+        /// <summary>
+        /// The game's engine has a hotkey of its own on the left Ctrl with the tilde, and hides
+        /// the whole keyboard in the frame the tilde goes down. So nobody sees it go down: in
+        /// the next frame it is held (read from the engine, v1.5.7, round 149).
+        /// </summary>
+        [Fact]
+        public void TheKeyOfTheCombatMode_ActsThoughNobodySawItGoDown_OnceForAPress()
+        {
+            _input.Hold(Key.LeftControl, Key.Tilde);
+            TickHeldForTenths(8);
+            Assert.Equal("ToggleCombatMode", Done);
+
+            _input.ReleaseAll();
+            TickHeld(Frame);
+            _input.Hold(Key.LeftControl, Key.Tilde);
+            TickHeld(Frame);
+            Assert.Equal("ToggleCombatMode, ToggleCombatMode", Done);
+        }
+
+        [Fact]
+        public void TheKeyOfTheCombatMode_HeldThroughAFall_ActsOnce()
+        {
+            _input.Hold(Key.LeftControl, Key.Tilde);
+            TickHeld(Frame);
+            _keys.TickWhileDown();
+            _keys.TickWhileDown();
+            TickHeld(Frame);
+
+            Assert.Equal("ToggleCombatMode", Done);
+        }
+
+        [Fact]
+        public void TheKeyOfTheCombatMode_WhileDown_ActsThoughNobodySawItGoDown()
+        {
+            _input.Hold(Key.LeftControl, Key.Tilde);
+            _keys.TickWhileDown();
+            _keys.TickWhileDown();
+
+            Assert.Equal("ToggleCombatMode", Done);
+        }
+
         [Fact]
         public void TwoKeysWhileDown_AreAnsweredOnce()
         {
