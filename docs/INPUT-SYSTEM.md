@@ -65,7 +65,7 @@ State: built in round 148. In the real game it stood in its place from loading o
 - The filter asks for no key for the game's sake. It is asked only where the game already asks, and looks into one fixed list for each question. Beside that it looks once a frame whether a claimed key that is down is up again, and at Shift and Ctrl where a claim names one.
 - Outside its reach: letters typed into a text field, whatever the engine reads beneath the game's managed code, and another mod that asks Windows directly.
 
-What it costs, measured on the development machine at the main menu: a question takes 0.026 microseconds with it and 0.019 without. The game asked 33 questions in a frame there, 75 at most, over 4004 frames. The log writes both for every session, and the questions of each scene apart. [148]
+What it costs, measured on the development machine at the main menu, in two starts: a question takes 0.026 and 0.025 microseconds with it, and 0.019 and 0.027 without. So the difference is no larger than the scatter of the measure itself. The game asked 33 and 32 questions in a frame there, 75 at most, over about 4000 frames each time. The log writes both for every session, and the questions of each scene apart. [148]
 
 Its safeguards are conditions, not extras:
 
