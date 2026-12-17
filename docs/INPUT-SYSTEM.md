@@ -15,7 +15,7 @@ What the game does with each key is `docs/KEYS.md`. The rules for a key table ar
 
 ## The stages, and where each stands
 
-After stage one the stages do not depend on each other, with one exception: the fight mode needs the stage that keeps a key from the game. The owner chooses which comes next.
+After stage one the stages do not depend on each other, with one exception: the fight mode needs the stage that keeps a key from the game. The owner chooses which comes next: after the key tour it is the fight mode, so stage four and then stage five. Keys that can be changed were chosen first and then set behind it. [147]
 
 ### Stage one: every key gets a name
 
