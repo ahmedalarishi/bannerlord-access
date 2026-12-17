@@ -40,6 +40,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsTransferable { get; set; } = true;
 
+            /// <summary>Whose the row is (ItemVM.InventorySide): by it U tells what is worn from what can be put on.</summary>
+            public InventorySide InventorySide { get; set; }
+
             /// <summary>The lock the player has put on the item, here or in the smithy: the keys that move everything leave it where it is.</summary>
             public bool IsLocked { get; set; }
 
@@ -74,6 +77,13 @@ namespace BannerlordAccess.Tests.Narration
                 Sold++;
                 Screen?.Move(StringId, Screen.RightItemListVM, Screen.LeftItemListVM);
             }
+        }
+
+        /// <summary>The sides of the screen that a row can stand on, two of the game's (InventoryLogic.InventorySide).</summary>
+        private enum InventorySide
+        {
+            OtherInventory,
+            PlayerInventory,
         }
 
         /// <summary>What the game opened the screen for (InventoryScreenHelper.InventoryMode).</summary>
@@ -286,25 +296,26 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
-        /// Round 147, the owner's choice: Space says what was done, in the word for what the
-        /// screen was opened for. One screen of the game's serves them all. Money changes hands
-        /// in a trade only. The other side of the plain inventory is a pile that is destroyed;
-        /// opened with another party of yours, the same kind of screen hands things over
-        /// (InventoryScreenHelper, read from the game's code, v1.5.7).
+        /// Rounds 147 and 149, the owner's choice: Space says what was done, and that is that a
+        /// thing moved. Nothing is bought, taken or thrown away before Enter. One screen of the
+        /// game's serves them all; the other side of the plain inventory is a pile that is
+        /// destroyed at the end, and it is named. Opened with another party of yours, the same
+        /// kind of screen has no such pile (InventoryScreenHelper, read from the game's code,
+        /// v1.5.7).
         /// </summary>
         [Theory]
-        [InlineData("Trade", true, "Bought one Grain.", "Sold one Grain.")]
-        [InlineData("Loot", false, "Took one Grain.", "Gave one Grain.")]
-        [InlineData("Stash", false, "Took one Grain.", "Gave one Grain.")]
-        [InlineData("Warehouse", false, "Took one Grain.", "Gave one Grain.")]
-        [InlineData("Default", false, "Took one Grain.", "Discarded one Grain.")]
-        [InlineData("Default", true, "Took one Grain.", "Gave one Grain.")]
-        public void SpaceSaysWhatItDid(string usage, bool withAnotherParty, string toYou, string fromYou)
+        [InlineData("Trade", true, "Moved one Grain.")]
+        [InlineData("Loot", false, "Moved one Grain.")]
+        [InlineData("Stash", false, "Moved one Grain.")]
+        [InlineData("Warehouse", false, "Moved one Grain.")]
+        [InlineData("Default", false, "Moved one Grain to the discard pile.")]
+        [InlineData("Default", true, "Moved one Grain.")]
+        public void SpaceSaysWhatItDid(string usage, bool withAnotherParty, string fromYou)
         {
             FakeTrade trade = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty);
             ListSource source = KnownScreens.CreateTradeSource(trade, Log)!;
 
-            Assert.Equal(toYou, Space(source, 4));
+            Assert.Equal("Moved one Grain.", Space(source, 4));
             Assert.Equal(fromYou, Space(source, 6));
         }
 
@@ -316,9 +327,9 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = KnownScreens.CreateTradeSource(trade, Log)!;
 
             trade.AtOnce = 5;
-            Assert.Equal("Bought 5 Grain.", Space(source, 4));
+            Assert.Equal("Moved 5 Grain.", Space(source, 4));
             trade.AtOnce = 100;
-            Assert.Equal("Bought 35 Grain.", Space(source, 4));
+            Assert.Equal("Moved 35 Grain.", Space(source, 4));
             Assert.Empty(trade.LeftItemListVM);
 
             trade.AtOnce = 0;
@@ -341,9 +352,23 @@ namespace BannerlordAccess.Tests.Narration
             }
 
             trade.AtOnce = int.MaxValue;
-            Assert.Equal(new[] { "Bought 40 Grain." }, play.SaidAt(Key.Space, Key.LeftControl));
+            Assert.Equal(new[] { "Moved 40 Grain." }, play.SaidAt(Key.Space, Key.LeftControl));
 
             Assert.Empty(trade.LeftItemListVM);
+        }
+
+        /// <summary>A thing is put on from your own side. Moving it there buys nothing yet, and on most of these screens nothing is ever bought.</summary>
+        [Fact]
+        public void EquippingFromTheirSide_SaysToMoveItFirst()
+        {
+            FakeTrade trade = GrainOnBothSides(InventoryMode.Trade, withAnotherParty: true);
+            var play = new ScreenInPlay(Descriptor(), trade, Log);
+            foreach (string row in new[] { "Filter", "Equipment set", "Equipping", "Parasemnos", "Grain" })
+            {
+                Assert.StartsWith(row, Assert.Single(play.SaidAt(Key.Down)));
+            }
+
+            Assert.Equal(new[] { "Move it to your side first, then equip it from your items." }, play.SaidAt(Key.U));
         }
 
         private static ScreenDescriptor Descriptor()
@@ -351,6 +376,20 @@ namespace BannerlordAccess.Tests.Narration
             var registry = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(registry);
             return registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM")!;
+        }
+
+        /// <summary>The words that open the screen claim no purchase at Space either, and say the same whatever it was opened for.</summary>
+        [Theory]
+        [InlineData("Trade", true)]
+        [InlineData("Loot", false)]
+        [InlineData("Default", false)]
+        public void TheOpeningWords_SaySpaceMovesOne(string usage, bool withAnotherParty)
+        {
+            var screen = new FakeTrade((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty);
+
+            string opening = Descriptor().DynamicAttachHint!(screen, Log)!;
+
+            Assert.Contains("Space moves one to the other side. Right takes one, Left gives one back. ", opening);
         }
 
         private const string PileWarning =
@@ -403,20 +442,20 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>
         /// Round 147, the owner's choice: A takes everything from the other side and D gives
-        /// everything, and the game says nothing at it. The word is the one for what the screen
-        /// was opened for, as at Space.
+        /// everything, and the game says nothing at it. The words are those of the party screen,
+        /// and they claim no purchase (round 149).
         /// </summary>
         [Theory]
-        [InlineData("Trade", true, "All items bought.", "All items sold.")]
-        [InlineData("Loot", false, "All items taken.", "All items given.")]
-        [InlineData("Default", false, "All items taken.", "All items discarded.")]
-        [InlineData("Default", true, "All items taken.", "All items given.")]
-        public void TheGamesKeysThatMoveEverything_SayWhatTheyMoved(string usage, bool withAnotherParty, string toYou, string fromYou)
+        [InlineData("Trade", true, "All items given.")]
+        [InlineData("Loot", false, "All items given.")]
+        [InlineData("Default", false, "All items moved to the discard pile.")]
+        [InlineData("Default", true, "All items given.")]
+        public void TheGamesKeysThatMoveEverything_SayWhatTheyMoved(string usage, bool withAnotherParty, string fromYou)
         {
             FakeTrade trade = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty);
             var play = new ScreenInPlay(Descriptor(), trade, Log);
 
-            Assert.Equal(new[] { toYou }, play.SaidAtTheGames("ExecuteBuyAllItems"));
+            Assert.Equal(new[] { "All items taken." }, play.SaidAtTheGames("ExecuteBuyAllItems"));
             Assert.Equal(new[] { "Nothing moved." }, play.SaidAtTheGames("ExecuteBuyAllItems"));
             Assert.Equal(new[] { fromYou }, play.SaidAtTheGames("ExecuteSellAllItems"));
         }
@@ -430,10 +469,10 @@ namespace BannerlordAccess.Tests.Narration
             trade.RightItemListVM.Add(new FakeTradeItem("Family Banner", 0, 1) { Screen = trade, IsTransferable = false });
             var play = new ScreenInPlay(Descriptor(), trade, Log);
 
-            Assert.Equal(new[] { "3 items sold, 1 left." }, play.SaidAtTheGames("ExecuteSellAllItems"));
+            Assert.Equal(new[] { "3 items given, 1 left." }, play.SaidAtTheGames("ExecuteSellAllItems"));
 
             trade.Fits = 12;
-            Assert.Equal(new[] { "12 items bought, 31 left." }, play.SaidAtTheGames("ExecuteBuyAllItems"));
+            Assert.Equal(new[] { "12 items taken, 31 left." }, play.SaidAtTheGames("ExecuteBuyAllItems"));
         }
 
         /// <summary>The game moves what its filter shows, and leaves the rest without a word: "all" is then all of that.</summary>
@@ -521,7 +560,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Filter: Everything, 1 of 6", source.TextAt(0));
             Assert.Equal("Equipment set: battle", source.TextAt(1));
             Assert.Equal("Equipping: Polmarc", source.TextAt(2));
-            Assert.Equal("Parasemnos: 1 goods", source.TextAt(3));
+            Assert.Equal("Parasemnos: 1 item", source.TextAt(3));
             Assert.Equal("Grain, cost 12, stock 40", source.TextAt(4));
             Assert.Equal("Your items: 2", source.TextAt(5));
             Assert.Equal("Grain, price 12, you have 3", source.TextAt(6));
@@ -535,6 +574,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.Heading, source.MarksAt!(8));
             Assert.Equal(RowMarks.None, source.MarksAt!(0));
             Assert.Equal(RowMarks.None, source.MarksAt!(4));
+        }
+
+        /// <summary>The pile and the loot sell nothing, so the heading counts items, and one is one (a log of round 149 had "Loot: 1 goods").</summary>
+        [Theory]
+        [InlineData(0, "Loot: 0 items")]
+        [InlineData(1, "Loot: 1 item")]
+        [InlineData(2, "Loot: 2 items")]
+        public void TheOtherSidesHeading_CountsItems(int kinds, string expected)
+        {
+            var trade = new FakeTrade(InventoryMode.Loot, withAnotherParty: false) { LeftInventoryOwnerName = "Loot" };
+            for (int kind = 0; kind < kinds; kind++)
+            {
+                trade.LeftItemListVM.Add(new FakeTradeItem("Grain " + kind, 12, 4));
+            }
+
+            Assert.Equal(expected, KnownScreens.CreateTradeSource(trade, Log)!.TextAt(3));
         }
 
         [Fact]
@@ -600,7 +655,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(1, trade.RightItemListVM[0].Bought);
 
             // The bow is yours alone: nothing to buy back.
-            Assert.Equal("They have none to sell.", source.AdjustAt!(7, +1));
+            Assert.Equal("They have none.", source.AdjustAt!(7, +1));
             Assert.Equal(0, trade.RightItemListVM[1].Bought);
         }
 

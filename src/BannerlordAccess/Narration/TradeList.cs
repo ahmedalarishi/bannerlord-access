@@ -8,8 +8,9 @@ namespace BannerlordAccess.Narration
     /// <summary>
     /// Trade v2 (user design): both sides in one list — their goods, then your
     /// items. Space transfers one in the row's own direction (buy theirs, sell
-    /// yours) and says what was done (round 147); Right always moves one TOWARD
-    /// you, Left always gives one back, and both read the row again.
+    /// yours) and says that it moved, since nothing is bought before Enter (rounds
+    /// 147 and 149); Right always moves one TOWARD you, Left always gives one back,
+    /// and both read the row again.
     /// The game's own SellItem/BuyItem redirect across sides by item element
     /// (decompile-verified: a sell invoked on a merchant row sells from the
     /// player's stock, clamped to what is owned) — rows the other side has none
@@ -149,7 +150,7 @@ namespace BannerlordAccess.Narration
             var theirs = VisibleItems("LeftItemListVM");
             string owner = Text(_viewModel, "LeftInventoryOwnerName");
             rows.Add(PanelRow.Heading(
-                () => $"{(owner.Length > 0 ? owner : "Their goods")}: {theirs.Count} goods",
+                () => $"{(owner.Length > 0 ? owner : "Their goods")}: {theirs.Count} {(theirs.Count == 1 ? "item" : "items")}",
                 identity: "theirs"));
             foreach (object item in theirs)
             {
@@ -216,11 +217,11 @@ namespace BannerlordAccess.Narration
         {
             int moved = Gone(
                 () => Number(item, "ItemCount"), () => Run(item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle"));
-            return MoveWords.Did(Verb(theirSide).Did, moved, Text(item, "ItemDescription"));
+            return MoveWords.Did("Moved", moved, Text(item, "ItemDescription"), to: GoesToThePile(theirSide) ? InventoryPurpose.DiscardPile : null);
         }
 
-        private (string Did, string Done) Verb(bool theirSide) =>
-            theirSide ? InventoryPurpose.Taken(_viewModel, Log) : InventoryPurpose.Given(_viewModel, Log);
+        /// <summary>Whether what leaves this side lands on the pile that is destroyed.</summary>
+        private bool GoesToThePile(bool theirSide) => !theirSide && InventoryPurpose.IsDiscardPile(_viewModel, Log);
 
         /// <summary>
         /// The game moves everything that one side shows, as much of it as there is room or gold
@@ -234,8 +235,8 @@ namespace BannerlordAccess.Narration
             {
                 int left = OnOffer(theirSide);
                 int filter = FilterIndex();
-                return MoveWords.Many(
-                    "item", Verb(theirSide).Done, before - left, left, When(filter > 0, $"Filter: {Filters[filter].Label}."));
+                string done = GoesToThePile(theirSide) ? "moved to " + InventoryPurpose.DiscardPile : theirSide ? "taken" : "given";
+                return MoveWords.Many("item", done, before - left, left, When(filter > 0, $"Filter: {Filters[filter].Label}."));
             };
         }
 
@@ -261,7 +262,7 @@ namespace BannerlordAccess.Narration
         {
             if (!theirSide && !SideHas("LeftItemListVM", Text(item, "ItemDescription")))
             {
-                return "They have none to sell.";
+                return "They have none.";
             }
 
             Run(item, "ExecuteBuySingle");

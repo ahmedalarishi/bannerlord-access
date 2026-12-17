@@ -26,6 +26,14 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal("Nothing moved.", MoveWords.Did("Moved", 0, "Imperial Archer"));
             Assert.Equal("Nothing moved.", MoveWords.Did("Offered", 0, "Sumpter Horse", onlyOne: true));
+            Assert.Equal("Nothing moved.", MoveWords.Did("Moved", 0, "Grain", to: "the discard pile"));
+        }
+
+        /// <summary>Where a thing goes is said only where that matters.</summary>
+        [Fact]
+        public void WhereItWent_IsNamedBehindIt()
+        {
+            Assert.Equal("Moved 5 Grain to the discard pile.", MoveWords.Did("Moved", 5, "Grain", to: "the discard pile"));
         }
 
         /// <summary>

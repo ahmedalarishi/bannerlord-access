@@ -167,7 +167,7 @@ Good to know:
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Where Enter is the game's own Done, the game can have that button greyed out. Enter then does nothing, and the mod says the game's reason, such as "You don't have enough money." You meet it when you recruit, on the party screen, when you manage an army, in the Manage Troops popup, in a vote of your kingdom, at a random event and on the clan screen's cards.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes). Nothing is behind a heading, and Space says so there: "No action here."
-- Where Space moves a thing to another list, it says what it did: "Moved one Imperial Archer." on the party screen, "Bought one Grain." in a trade, "Offered Sumpter Horse." at the barter table, "Chose one Imperial Recruit." when you recruit. How many are left you hear with the arrow keys. When the last one goes, its row leaves with it, as it does in an army. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
+- Where Space moves a thing to another list, it says what it did: "Moved one Imperial Archer." on the party screen, "Moved one Grain." in a trade, "Offered Sumpter Horse." at the barter table, "Chose one Imperial Recruit." when you recruit. How many are left you hear with the arrow keys. When the last one goes, its row leaves with it, as it does in an army. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
 - Escape: the game's own back or cancel.
 - Ctrl plus Period: open the encyclopedia page of the focused person or troop,
   where one exists. It works on the arena leaderboard's champions, your clan's
@@ -606,22 +606,21 @@ average you have seen); with the Appraiser or Whole Seller perk, your own rows a
 loss" (the price here against what you paid). Without those perks the game shows no
 colour and nothing extra is spoken.
 
-- Space transfers one in the row's own direction: it buys one from a merchant row and
-  sells one from your row. It says what it did: "Bought one Grain.", "Sold one Grain."
-  Where no money changes hands, the words are "Took" and "Gave". In the inventory that
-  you open on the map it is "Discarded": its other side is a pile, and what lies there
+- Space moves one to the other side: from a merchant row to yours, and from your row to
+  theirs. It says what it did: "Moved one Grain." Nothing is bought or sold yet. Enter
+  does that, for all you moved. In the inventory that you open on the map the words are
+  "Moved one Grain to the discard pile.": its other side is a pile, and what lies there
   when you confirm is destroyed.
-- Right always moves one item toward you: buy one on their row, or buy back on your
-  row when they stock that item. It reads the row again, with the new number.
-- Left always gives one back: sell one from your row, or return one you just bought
-  when you press it on their row. If the other side is out, or you have none to give,
-  the row says so instead.
+- Right always moves one item toward you, from their row, or from your own row when they
+  stock that item too. It reads the row again, with the new number.
+- Left always gives one back, from your row, or on their row one that you took. If the
+  other side is out, or you have none to give, the row says so instead.
 - With Shift held, Space, Left and Right move five, or as many as there are. With Ctrl
-  held they move the whole stack: "Bought 40 Grain." These are the game's own modifiers.
+  held they move the whole stack: "Moved 40 Grain." These are the game's own modifiers.
 - A and D are the game's own keys for everything at once. A takes all of the other side's
   goods, until your party can carry no more. D gives all of yours, until the town has no
   gold left. Where there was no room or no gold to begin with, the game moves everything
-  all the same. You hear what went: "All items bought.", or "12 items sold, 3 left." What
+  all the same. You hear what went: "All items taken.", or "12 items given, 3 left." What
   you wear stays, and so does a weapon that you locked in the smithy. Only what the filter
   shows is moved, and with a filter on you hear its name: "All items taken. Filter:
   Armors." Nothing is final before Enter.

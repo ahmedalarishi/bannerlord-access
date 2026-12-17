@@ -10,17 +10,20 @@ namespace BannerlordAccess.Services
         private const string NothingMoved = "Nothing moved.";
 
         /// <summary>
-        /// "Moved one Imperial Archer.", "Bought 5 Grain.", and by the name alone where there is
-        /// only one such thing: "Moved Gudra." Where nothing went, nothing is claimed.
+        /// "Moved one Imperial Archer.", "Moved 5 Grain to the discard pile.", and by the name
+        /// alone where there is only one such thing: "Moved Gudra." Where nothing went, nothing
+        /// is claimed.
         /// </summary>
-        public static string Did(string verb, int count, string name, bool onlyOne = false)
+        /// <param name="to">Where it went, for a place that matters; null elsewhere.</param>
+        public static string Did(string verb, int count, string name, bool onlyOne = false, string? to = null)
         {
             if (count <= 0)
             {
                 return NothingMoved;
             }
 
-            return onlyOne ? $"{verb} {name}." : $"{verb} {HowMany(count)} {name}.";
+            string what = onlyOne ? name : $"{HowMany(count)} {name}";
+            return to == null ? $"{verb} {what}." : $"{verb} {what} to {to}.";
         }
 
         /// <summary>

@@ -67,9 +67,11 @@ namespace BannerlordAccess.Narration
                         // Confirm runs ExecuteCompleteTranstactions (keeps purchases),
                         // Exit runs ExecuteResetAndCompleteTranstactions (reverts them).
                         // Loot and stash use the same screen without money changing
-                        // hands (IsTrading false) — the verbs adapt; the plain map
-                        // inventory's left side is the DISCARD pile, which destroys
-                        // what lands there (field round 58).
+                        // hands (IsTrading false); the plain map inventory's left side
+                        // is the DISCARD pile, which destroys what lands there (field
+                        // round 58). Space moves in all of them, and buys nothing
+                        // before Enter (round 149).
+                        const string Moving = "Space moves one to the other side. Right takes one, Left gives one back. ";
                         bool trading = ReflectionAccess.ReadProperty<bool>(viewModel, "IsTrading", log);
                         string leftName = ReflectionAccess.ReadProperty<string>(
                             viewModel, "LeftInventoryOwnerName", log) ?? string.Empty;
@@ -83,11 +85,10 @@ namespace BannerlordAccess.Narration
                         if (!trading)
                         {
                             string warning = discardPile
-                                ? "Careful: their side here is the discard pile; what you leave "
+                                ? $"Careful: their side here is {InventoryPurpose.DiscardPile}; what you leave "
                                     + "on it is destroyed when you confirm. "
                                 : string.Empty;
-                            return $"{place}Up and down browse. Space takes one from their side or "
-                                + $"moves one there from yours. Right takes one, Left gives one back. "
+                            return $"{place}Up and down browse. {Moving}"
                                 + $"{warning}Period reads an item's stats. U equips or unequips "
                                 + "on the character in the Equipping row. "
                                 + "Enter confirms, Escape cancels.";
@@ -95,7 +96,7 @@ namespace BannerlordAccess.Narration
 
                         int gold = ReflectionAccess.ReadProperty<int>(viewModel, "RightInventoryOwnerGold", log);
                         return $"{place}Your gold: {gold}. Up and down browse their goods and your items. "
-                            + "Space buys or sells one. Right takes one, Left gives one back. "
+                            + Moving
                             + "Period reads an item's stats. U equips or unequips "
                             + "on the character in the Equipping row. "
                             + "Enter completes the trade, Escape cancels it.";
@@ -146,7 +147,7 @@ namespace BannerlordAccess.Narration
                             return $"Equipped {name}.";
                         }
 
-                        return "Buy it first, then equip it from your items.";
+                        return "Move it to your side first, then equip it from your items.";
                     },
                     SuppressEnterActivation = true, // the game's own Confirm completes the trade
                     BulkMoves = TradeList.BulkMoves,
