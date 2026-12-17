@@ -279,7 +279,7 @@ namespace BannerlordAccess.Narration
             return new PanelRow(
                 text,
                 adjust: direction => Change(option, Neighbor(option, direction)),
-                refusal: () => "Left and Right change it.",
+                refusal: () => ListNavigator.ArrowsChangeIt,
                 item: () => option);
         }
 

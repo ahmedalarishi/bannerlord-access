@@ -366,6 +366,7 @@ How the rows work:
 - Sliders: each reads its own name and value both ways, "Nose Width: 40 percent, medium". Left and Right adjust; changes apply immediately. Eye color is the one exception: the game implements it as a nameless color gradient with no swatches anywhere in its data, so it honestly reads as a percent position along that gradient.
 - Pickers (Voice, Skin Type, Eyebrow Type, Teeth Type): "option 2 of 5" with Left and Right. On the Voice row, Space plays the current voice sample. The separate Voice Pitch slider is a true percentage.
 - Styles (hair, beard, tattoo): the game gives them no names, so they read as honest positions, "Hair style: 3 of 12"; Left and Right try the previous or next style.
+- Space does nothing on these rows, except on the Voice row, and says so: "Left and Right change it."
 
 At the end of every category come the screen's buttons, in its order: Randomize, Randomize All, Reset, Reset All, Undo, Redo, and Change Clothing. Space presses them. Randomize and Reset act on the category you are in, Randomize All and Reset All on every category, and the two resets ask first, with Yes and No. The screen shows Randomize All and Reset All only where every category is open: a barber opens Hair alone. Change Clothing dresses the figure, and takes the clothes off again. While the figure is dressed, it reads "Change Clothing, selected", as the button's look shows.
 

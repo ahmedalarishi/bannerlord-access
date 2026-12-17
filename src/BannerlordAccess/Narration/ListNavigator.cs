@@ -15,6 +15,9 @@ namespace BannerlordAccess.Narration
         /// <summary>What Space says on a row with nothing behind it: a heading, and a row of a screen that says so (round 89).</summary>
         internal const string NoActionHere = "No action here.";
 
+        /// <summary>What Space says on a row whose value Left and Right change, where it does nothing itself.</summary>
+        internal const string ArrowsChangeIt = "Left and Right change it.";
+
         /// <summary>The marks the heading key stops at: a heading row, or the first row of a section.</summary>
         private const RowMarks HeadingStops = RowMarks.Heading | RowMarks.SectionStart;
 

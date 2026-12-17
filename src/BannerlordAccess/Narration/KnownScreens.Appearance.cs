@@ -89,6 +89,8 @@ namespace BannerlordAccess.Narration
                 return DescribeProperty(item, forceDiscrete);
             }
 
+            string ArrowsChangeIt() => ListNavigator.ArrowsChangeIt;
+
             // The game's names of its sliders end in a colon of their own ("Eye Size:").
             PanelRow SliderRow(object item, Action? activate = null, bool forceDiscrete = false)
             {
@@ -99,6 +101,7 @@ namespace BannerlordAccess.Narration
                     adjust: direction => AdjustProperty(item, direction, forceDiscrete),
                     activate: activate,
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsEnabled", log),
+                    refusal: activate == null ? ArrowsChangeIt : null,
                     marks: RowMarks.Scale);
             }
 
@@ -161,6 +164,7 @@ namespace BannerlordAccess.Narration
                             selector, direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem", log);
                         return SelectorText(label, selectorProperty, paletteField);
                     },
+                    refusal: ArrowsChangeIt,
                     marks: RowMarks.Scale);
             }
 
@@ -211,6 +215,7 @@ namespace BannerlordAccess.Narration
                         ReflectionAccess.InvokeParameterlessMethod(items[target], "ExecuteAction", log);
                         return GridText(label, listProperty);
                     },
+                    refusal: ArrowsChangeIt,
                     marks: RowMarks.Scale);
             }
 
@@ -245,17 +250,31 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            // A button that is a toggle says "selected" while it is on, as its look shows.
-            PanelRow ButtonRow(string hint, string english, string method, string? enabledProperty = null, string? onProperty = null)
+            PanelRow ButtonRow(string hint, string english, string method, string? enabledProperty = null)
             {
                 return new PanelRow(
-                    text: () => onProperty != null && ReflectionAccess.ReadProperty<bool>(viewModel, onProperty, log)
-                        ? $"{FaceGenHintWord(viewModel, hint, english, log)}, {Services.RowWords.Selected()}"
-                        : FaceGenHintWord(viewModel, hint, english, log),
+                    text: () => FaceGenHintWord(viewModel, hint, english, log),
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log),
                     disabled: enabledProperty == null
                         ? null
                         : () => !ReflectionAccess.ReadProperty<bool>(viewModel, enabledProperty, log));
+            }
+
+            // A button that is a toggle says "selected" while it is on, as its look shows, and
+            // reads again as Space switches it.
+            PanelRow ToggleRow(string hint, string english, string method, string onProperty)
+            {
+                string ToggleText() => ReflectionAccess.ReadProperty<bool>(viewModel, onProperty, log)
+                    ? $"{FaceGenHintWord(viewModel, hint, english, log)}, {Services.RowWords.Selected()}"
+                    : FaceGenHintWord(viewModel, hint, english, log);
+
+                return new PanelRow(
+                    text: ToggleText,
+                    activateForResult: () =>
+                    {
+                        ReflectionAccess.InvokeParameterlessMethod(viewModel, method, log);
+                        return ToggleText();
+                    });
             }
 
             List<PanelRow> BuildRows()
@@ -278,7 +297,8 @@ namespace BannerlordAccess.Narration
                         return ReflectionAccess.ReadProperty<int>(viewModel, "Tab", log) == tab
                             ? ComposeFaceGenTab(viewModel, log)
                             : null;
-                    }));
+                    },
+                    refusal: () => "Left and Right switch the category."));
 
                 // Each category's rows as its layout file shows them (FaceGenBody.xml and the
                 // others, game version 1.5.7), in its order: a picker or a color first, then the
@@ -302,7 +322,8 @@ namespace BannerlordAccess.Narration
                                     ReflectionAccess.WriteProperty(viewModel, "SelectedGender", current == 0 ? 1 : 0, log);
                                     return ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0
                                         ? "female" : "male";
-                                }));
+                                },
+                                refusal: ArrowsChangeIt));
                         }
 
                         if (ReflectionAccess.ReadProperty<bool>(viewModel, "CanChangeRace", log))
@@ -369,7 +390,7 @@ namespace BannerlordAccess.Narration
                 rows.Add(ButtonRow("RedoHint", "Redo", "ExecuteRedo", "IsRedoEnabled"));
                 // Change Clothing is a toggle whose look shows the figure dressed (its IsSelected
                 // bound to IsDressed, FaceGen prefab, v1.5.7). The owner's ruling on Q47.
-                rows.Add(ButtonRow("ClothHint", "Change Clothing", "ExecuteChangeClothing", onProperty: "IsDressed"));
+                rows.Add(ToggleRow("ClothHint", "Change Clothing", "ExecuteChangeClothing", "IsDressed"));
                 return rows;
             }
 

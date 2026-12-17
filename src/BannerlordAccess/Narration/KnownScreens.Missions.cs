@@ -236,7 +236,7 @@ namespace BannerlordAccess.Narration
             {
                 var rows = new List<PanelRow>
                 {
-                    new PanelRow(Amount, adjust: AdjustAmount, refusal: () => "Left and Right change it.", marks: RowMarks.Scale),
+                    new PanelRow(Amount, adjust: AdjustAmount, refusal: () => ListNavigator.ArrowsChangeIt, marks: RowMarks.Scale),
                 };
                 foreach (object each in ReflectionAccess.ReadList(Controller(), "TransferTargetList", log))
                 {

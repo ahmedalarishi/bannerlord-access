@@ -698,16 +698,16 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(source.IsDisabledAt(6));
             Assert.True(source.IsDisabledAt(7));
             Assert.All(new[] { 0, 1, 2, 3, 4, 5, 8 }, index => Assert.False(source.IsDisabledAt(index)));
+            var navigator = new ListNavigator(source);
+            Assert.All(Enumerable.Range(2, 5), index => Assert.True(navigator.Activate(index).Activated));
+            Assert.False(navigator.Activate(7).Activated);
 
             face.IsUndoEnabled = false;
             face.IsRedoEnabled = true;
             Assert.True(source.IsDisabledAt(6));
             Assert.False(source.IsDisabledAt(7));
-
-            foreach (int index in Enumerable.Range(2, 7))
-            {
-                source.ActivateAt(index);
-            }
+            Assert.False(navigator.Activate(6).Activated);
+            Assert.All(new[] { 7, 8 }, index => Assert.True(navigator.Activate(index).Activated));
 
             Assert.Equal(
                 new[] { "randomize the category", "randomize all", "reset the category", "reset all", "undo", "redo", "change clothing" },
@@ -730,11 +730,63 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Change Clothing", undressed[8]);
 
             // Only the toggle says so: every other row reads as it did.
-            source.ActivateAt(8);
+            var navigator = new ListNavigator(source);
+            navigator.Activate(8);
             Assert.Equal(undressed.Take(8).Append("Change Clothing, selected"), Rows(source));
 
-            source.ActivateAt(8);
+            navigator.Activate(8);
             Assert.Equal(undressed, Rows(source));
+        }
+
+        /// <summary>Round 149, from a session's log: Space gave a click, and the next key was the one that reads the row again.</summary>
+        [Fact]
+        public void Change_Clothing_says_its_new_state_as_Space_changes_it()
+        {
+            FakeFaceGen face = Full();
+            face.Tab = 3;
+            var navigator = new ListNavigator(Screen(face));
+
+            ActivationResult on = navigator.Activate(8);
+            Assert.True(on.Speak);
+            Assert.Equal("Change Clothing, selected", on.Announcement);
+
+            ActivationResult off = navigator.Activate(8);
+            Assert.True(off.Speak);
+            Assert.Equal("Change Clothing", off.Announcement);
+        }
+
+        /// <summary>
+        /// Round 149, from a session's log: Space on a slider gave the click of a button, and
+        /// nothing happened. Every row that Left and Right change says so now, in each category.
+        /// The voice is the one that Space does something on: it plays the sample.
+        /// </summary>
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        [InlineData(4)]
+        [InlineData(5)]
+        [InlineData(6)]
+        public void Space_on_a_row_that_Left_and_Right_change_says_so(int tab)
+        {
+            FakeFaceGen face = Full();
+            face.Tab = tab;
+            ListSource source = Screen(face);
+            var navigator = new ListNavigator(source);
+            string[] rows = Rows(source);
+            int buttons = Array.IndexOf(rows, "Randomize");
+            Assert.True(buttons > 1);
+
+            ActivationResult category = navigator.Activate(0);
+            Assert.Equal((false, "Left and Right switch the category."), (category.Activated, category.Announcement));
+            foreach (int row in Enumerable.Range(1, buttons - 1).Where(row => !rows[row].StartsWith("Voice:", StringComparison.Ordinal)))
+            {
+                ActivationResult result = navigator.Activate(row);
+                Assert.Equal((rows[row], false, "Left and Right change it."), (rows[row], result.Activated, result.Announcement));
+            }
+
+            Assert.Empty(face.Pressed);
         }
 
         [Fact]

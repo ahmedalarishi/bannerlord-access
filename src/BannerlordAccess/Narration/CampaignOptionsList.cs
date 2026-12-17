@@ -129,7 +129,7 @@ namespace BannerlordAccess.Narration
                     : null,
                 activationRefusalAt: index =>
                     Is(OptionAt(index), TypedOptionRow.Slider) || Is(OptionAt(index), TypedOptionRow.Selector)
-                        ? "Left and Right change it."
+                        ? ListNavigator.ArrowsChangeIt
                         : null,
                 // A row reads the game's choice, so a walk through a selector's choices
                 // starts from it wherever the cursor lands.
