@@ -86,7 +86,7 @@ namespace BannerlordAccess.Narration
         /// <param name="volunteer">The volunteer's card.</param>
         /// <param name="first">The notable whose first volunteer this is; null on every other row. The row names them, and is a stop for the heading key.</param>
         private PanelRow VolunteerRow(object volunteer, object? first) => new PanelRow(
-            () => first == null ? VolunteerText(volunteer) : $"From {Text(first, "Owner.TitleText")}: {VolunteerText(volunteer)}",
+            () => first == null ? VolunteerText(volunteer) : $"From {Text(first, "Owner.NameText")}: {VolunteerText(volunteer)}",
             disabled: () => !Is(volunteer, "CanBeRecruited"),
             item: () => volunteer,
             activateForResult: () => MoveWords.Did(

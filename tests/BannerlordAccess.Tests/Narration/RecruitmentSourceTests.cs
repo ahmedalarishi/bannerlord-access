@@ -66,12 +66,12 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor(Family + "RecruitVolunteerVM")]
         private sealed class FakeNotable
         {
-            public FakeNotable(FakeRecruitment screen, string title, params string[] volunteers)
+            public FakeNotable(FakeRecruitment screen, string name, params string[] volunteers)
             {
-                Owner = new FakeNotablesCard(title);
-                foreach (string name in volunteers)
+                Owner = new FakeNotablesCard(name);
+                foreach (string volunteer in volunteers)
                 {
-                    Troops.Add(new FakeVolunteer(screen, this, name, Troops.Count));
+                    Troops.Add(new FakeVolunteer(screen, this, volunteer, Troops.Count));
                 }
             }
 
@@ -80,15 +80,21 @@ namespace BannerlordAccess.Tests.Narration
             public List<FakeVolunteer> Troops { get; } = new List<FakeVolunteer>();
         }
 
+        /// <summary>
+        /// The notable's portrait with the name under it. The game keeps their trade too, shows it
+        /// nowhere on this screen, and has none for a headman or an artisan (round 149).
+        /// </summary>
         [StandsFor(Family + "RecruitVolunteerOwnerVM")]
         private sealed class FakeNotablesCard
         {
-            public FakeNotablesCard(string title)
+            public FakeNotablesCard(string name)
             {
-                TitleText = title;
+                NameText = name;
             }
 
-            public string TitleText { get; }
+            public string NameText { get; }
+
+            public string? TitleText => null;
         }
 
         /// <summary>
@@ -164,8 +170,8 @@ namespace BannerlordAccess.Tests.Narration
         private static FakeRecruitment TwoNotables()
         {
             var screen = new FakeRecruitment();
-            screen.VolunteerList.Add(new FakeNotable(screen, "Merchant", "Imperial Recruit", "Imperial Archer"));
-            screen.VolunteerList.Add(new FakeNotable(screen, "Headman", "Imperial Infantryman"));
+            screen.VolunteerList.Add(new FakeNotable(screen, "Bryn the Smith", "Imperial Recruit", "Imperial Archer"));
+            screen.VolunteerList.Add(new FakeNotable(screen, "Tavis", "Imperial Infantryman"));
             return screen;
         }
 
@@ -195,9 +201,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 new[]
                 {
-                    "From Merchant: Imperial Recruit, Level: 6, cost 20",
+                    "From Bryn the Smith: Imperial Recruit, Level: 6, cost 20",
                     "Imperial Archer, Level: 6, cost 20",
-                    "From Headman: Imperial Infantryman, Level: 6, cost 20",
+                    "From Tavis: Imperial Infantryman, Level: 6, cost 20",
                 }.Concat(NumbersWithNobodyChosen).Concat(new[] { "Recruit All (3)" }),
                 Rows(Source(TwoNotables())));
         }
@@ -208,12 +214,12 @@ namespace BannerlordAccess.Tests.Narration
             FakeRecruitment screen = TwoNotables();
             ListSource source = Source(screen);
             Press(source, "Imperial Archer, Level: 6, cost 20");
-            Press(source, "From Merchant: Imperial Recruit, Level: 6, cost 20");
+            Press(source, "From Bryn the Smith: Imperial Recruit, Level: 6, cost 20");
 
             Assert.Equal(
                 new[]
                 {
-                    "From Headman: Imperial Infantryman, Level: 6, cost 20",
+                    "From Tavis: Imperial Infantryman, Level: 6, cost 20",
                     "Chosen",
                     "Imperial Archer, Level: 6",
                     "Imperial Recruit, Level: 6",
@@ -374,13 +380,13 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeRecruitment screen = TwoNotables();
             var navigator = new ListNavigator(Source(screen));
-            Assert.Equal("From Merchant: Imperial Recruit, Level: 6, cost 20, 1 of 9", navigator.MoveNext());
+            Assert.Equal("From Bryn the Smith: Imperial Recruit, Level: 6, cost 20, 1 of 9", navigator.MoveNext());
 
             Assert.True(navigator.Activate().Activated);
 
             Assert.True(navigator.Activate().NothingToActivate);
             Assert.Single(screen.TroopsInCart);
-            Assert.Equal("From Merchant: Imperial Archer, Level: 6, cost 20, 1 of 10", navigator.MoveNext());
+            Assert.Equal("From Bryn the Smith: Imperial Archer, Level: 6, cost 20, 1 of 10", navigator.MoveNext());
         }
 
         /// <summary>The same for a chosen one who is given back: a row opens among the volunteers above, and the next Space gives nobody back.</summary>
@@ -389,8 +395,8 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeRecruitment screen = TwoNotables();
             ListSource source = Source(screen);
-            Press(source, "From Merchant: Imperial Recruit, Level: 6, cost 20");
-            Press(source, "From Merchant: Imperial Archer, Level: 6, cost 20");
+            Press(source, "From Bryn the Smith: Imperial Recruit, Level: 6, cost 20");
+            Press(source, "From Bryn the Smith: Imperial Archer, Level: 6, cost 20");
             var navigator = new ListNavigator(source);
             Assert.True(navigator.TryFocusIndex(System.Array.IndexOf(Rows(source), "Imperial Recruit, Level: 6")));
 

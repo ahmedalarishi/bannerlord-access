@@ -766,9 +766,9 @@ L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.
 "Recruit troops" in the menu of a village or a town opens the volunteers that its notables
 have for you. One list holds everything, and H jumps from part to part:
 
-- The volunteers, notable by notable: "From Merchant: Imperial Recruit, Level: 6, cost 20".
-  One who "needs more relation" does not come with you before their notable likes you
-  better.
+- The volunteers, notable by notable, each by the name under their portrait: "From Bryn the
+  Smith: Imperial Recruit, Level: 6, cost 20". One who "needs more relation" does not come
+  with you before their notable likes you better.
 - Those you chose, under the heading "Chosen". It is there once you have chosen somebody.
   The screen shows them in a column of their own that has no title, so the word is the
   mod's.
