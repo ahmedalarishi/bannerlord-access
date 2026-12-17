@@ -1,4 +1,5 @@
 using TaleWorlds.Core;
+using TaleWorlds.MountAndBlade;
 using TaleWorlds.ScreenSystem;
 
 namespace BannerlordAccess.Abstractions.Adapters
@@ -21,6 +22,8 @@ namespace BannerlordAccess.Abstractions.Adapters
 
         public bool IsAtMainMenu =>
             GameStateManager.Current?.ActiveState?.GetType().Name == MainMenuStateName;
+
+        public bool IsInScene => Mission.Current != null;
 
         /// <summary>The campaign map screen when it is the top screen, as an object (its type stays unreferenced); null otherwise.</summary>
         internal static object? TopMapScreen()

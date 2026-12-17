@@ -514,8 +514,7 @@ namespace BannerlordAccess
         /// interrupts navigation speech; identical rapid repeats collapse in the dedup window
         /// (mashing a refused panel key speaks the refusal once).
         /// </summary>
-        /// <param name="inScene">A scene of the game is running.</param>
-        internal void OnMessage(string? text, bool inScene)
+        internal void OnMessage(string? text)
         {
             try
             {
@@ -535,7 +534,7 @@ namespace BannerlordAccess
                 // In a scene U is the weapon mode key the mod answers itself, and also the
                 // game's fleet panel key; its refusal after every press is left unspoken
                 // there (round 98; SpeakFleetRefusalInScenes in settings.txt brings it back).
-                if (SceneMessageMutes.IsMuted(text, inScene, _speakFleetRefusalInScenes, _game.FindText))
+                if (SceneMessageMutes.IsMuted(text, _location.IsInScene, _speakFleetRefusalInScenes, _game.FindText))
                 {
                     _log.Debug($"Message log line left unspoken (the fleet key's refusal in a scene): {text}");
                     return;

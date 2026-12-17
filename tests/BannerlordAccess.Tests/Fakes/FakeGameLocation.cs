@@ -10,5 +10,7 @@ namespace BannerlordAccess.Tests.Fakes
         public bool IsInCharacterCreation { get; set; }
 
         public bool IsAtMainMenu { get; set; }
+
+        public bool IsInScene { get; set; }
     }
 }

@@ -483,7 +483,7 @@ namespace BannerlordAccess.Tests
         {
             Root.BeforeInitialScreen();
 
-            Root.OnMessage("Your relation with the town rose.", inScene: false);
+            Root.OnMessage("Your relation with the town rose.");
 
             Assert.Contains(_speech.Spoken, line => line.Text == "Your relation with the town rose." && !line.Interrupt);
         }
@@ -493,11 +493,13 @@ namespace BannerlordAccess.Tests
         {
             Root.BeforeInitialScreen();
 
-            Root.OnMessage(FleetRefusal, inScene: true);
+            _location.IsInScene = true;
+            Root.OnMessage(FleetRefusal);
 
             Assert.DoesNotContain(FleetRefusal, Spoken);
 
-            Root.OnMessage(FleetRefusal, inScene: false);
+            _location.IsInScene = false;
+            Root.OnMessage(FleetRefusal);
 
             Assert.Contains(FleetRefusal, Spoken);
         }
@@ -506,9 +508,10 @@ namespace BannerlordAccess.Tests
         public void The_setting_brings_the_fleet_keys_refusal_back_from_the_start()
         {
             _file.Set(ModSettings.SpeakFleetRefusalInScenesKey, "true");
+            _location.IsInScene = true;
             Root.BeforeInitialScreen();
 
-            Root.OnMessage(FleetRefusal, inScene: true);
+            Root.OnMessage(FleetRefusal);
 
             Assert.Contains(FleetRefusal, Spoken);
         }
@@ -516,10 +519,11 @@ namespace BannerlordAccess.Tests
         [Fact]
         public void The_setting_brings_the_fleet_keys_refusal_back_when_it_changes()
         {
+            _location.IsInScene = true;
             Root.BeforeInitialScreen();
 
             Root.Settings.Set(ModOptions.FleetRefusalInScenes, "true");
-            Root.OnMessage(FleetRefusal, inScene: true);
+            Root.OnMessage(FleetRefusal);
 
             Assert.Contains(FleetRefusal, Spoken);
         }

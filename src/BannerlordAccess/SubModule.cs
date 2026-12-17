@@ -309,10 +309,10 @@ namespace BannerlordAccess
             _root?.Tick(dt);
         }
 
-        /// <summary>A line of the game's message log, handed to the root with whether a scene runs.</summary>
+        /// <summary>A line of the game's message log, handed to the root.</summary>
         private void OnInformationMessage(TaleWorlds.Library.InformationMessage message)
         {
-            _root?.OnMessage(message?.Information, Mission.Current != null);
+            _root?.OnMessage(message?.Information);
         }
 
         protected override void OnSubModuleUnloaded()
