@@ -42,10 +42,10 @@ namespace BannerlordAccess.Narration
             // Narrative/background stages of character creation — same interaction pattern
             // as the culture stage (verified: SelectionList/ActionText/IsSelected/
             // DescriptionText/ExecuteSelect; the stage views map Enter/Escape natively).
-            // ONE ViewModel hosts every story step, swapping Title/Description/SelectionList
-            // in place via RefreshMenu — the property-change subscription re-announces each
-            // step ("Early Childhood...", "Adolescence...") as it swaps in. Selecting a
-            // choice reads its story text and its skill effects.
+            // ONE ViewModel hosts every story step: RefreshMenu fills SelectionList anew, then
+            // sets Title, then Description, and the change of the two re-announces the step
+            // ("Early Childhood...", "Adolescence..."), read from the first answer on. Selecting
+            // a choice reads its story text and its skill effects.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationNarrativeStageVM",
                 new ScreenDescriptor("Character creation")
@@ -53,6 +53,8 @@ namespace BannerlordAccess.Narration
                     AnnounceProperties = new[] { "Title", "Description" },
                     AttachHint = "Up and down browse, Space selects, Enter continues, Escape goes back.",
                     ReannounceOnPropertyChange = new[] { "Title", "Description" },
+                    SpeaksOncePerFrame = true,
+                    ReannounceRestartsList = true,
                     ListPropertyName = "SelectionList",
                     ItemTextProperty = "ActionText",
                     ItemSelectedProperty = "IsSelected",

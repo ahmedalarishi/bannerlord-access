@@ -164,9 +164,19 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// Property names that, when changed on the live ViewModel, re-announce the screen —
         /// for screens that swap content in place on one ViewModel (the narrative stage hosts
-        /// every story step via RefreshMenu). Dedup absorbs multi-property refresh storms.
+        /// every story step via RefreshMenu). Where the game sets several of them in one go, the
+        /// screen declares SpeaksOncePerFrame too.
         /// </summary>
         public IReadOnlyList<string> ReannounceOnPropertyChange { get; set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// The game sets the declared properties one after another inside one update of its own,
+        /// each with its change event: at the first event the others still hold what they held
+        /// before. A step of character creation was said with the question of the one before. So
+        /// a declared change is only noted, and the screen or the overlay speaks at the frame's
+        /// upkeep, once, when all of them are set.
+        /// </summary>
+        public bool SpeaksOncePerFrame { get; set; }
 
         /// <summary>
         /// A declared change swaps the WHOLE screen in place (v1.5.7's campaign start
@@ -176,6 +186,14 @@ namespace BannerlordAccess.Narration
         /// Requires ReannounceOnPropertyChange.
         /// </summary>
         public bool ReannounceRestartsScreen { get; set; }
+
+        /// <summary>
+        /// A declared change brings another list in the place of the last one (the steps of the
+        /// story in character creation): browsing starts again before its first row, instead of
+        /// in the middle of rows the player has not heard. ReannounceRestartsScreen does this and
+        /// more.
+        /// </summary>
+        public bool ReannounceRestartsList { get; set; }
 
         /// <summary>
         /// When the screen speaks its own name (rounds 90-91). The player never left the
@@ -584,16 +602,6 @@ namespace BannerlordAccess.Narration
         public bool OverlayQuietOnRepeat { get; set; }
 
         /// <summary>
-        /// The overlay speaks once a frame (round 129, the practice fight's panel). The game
-        /// sets such an overlay's properties one after another inside one update of its own,
-        /// each with its change event: at the first event the others still hold what they
-        /// held before. So a declared change is only noted, and the overlay is composed at
-        /// the frame's upkeep (NarrationCoordinator.SpeakOverlaysThatChanged), once, when
-        /// all of them are set.
-        /// </summary>
-        public bool OverlaySpeaksOncePerFrame { get; set; }
-
-        /// <summary>
         /// In place of the composers: the overlay is a panel of lines that the game changes one
         /// by one (the arena's counts, a raid's objective). Its lines as they stand now, in the
         /// panel's order, or null while the game hides it. The engine says the lines that
@@ -820,16 +828,14 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            if (OverlaySpeaksOncePerFrame)
+            if (SpeaksOncePerFrame && ReannounceOnPropertyChange.Count == 0)
             {
-                if (!IsOverlay)
-                {
-                    Problem("OverlaySpeaksOncePerFrame needs IsOverlay; only an overlay speaks on its own.");
-                }
-                else if (ReannounceOnPropertyChange.Count == 0 || OverlayComposer == null)
-                {
-                    Problem("OverlaySpeaksOncePerFrame waits for a declared change and then asks the composer: it needs ReannounceOnPropertyChange and OverlayComposer.");
-                }
+                Problem("SpeaksOncePerFrame waits for a declared change: it needs ReannounceOnPropertyChange.");
+            }
+
+            if (SpeaksOncePerFrame && IsOverlay && OverlayComposer == null)
+            {
+                Problem("SpeaksOncePerFrame on an overlay asks the composer: it needs OverlayComposer.");
             }
 
             if (OverlayLines == null)
@@ -958,6 +964,24 @@ namespace BannerlordAccess.Narration
             if (ReannounceRestartsScreen && ReannounceOnPropertyChange.Count == 0)
             {
                 Problem("ReannounceRestartsScreen needs ReannounceOnPropertyChange; no change would ever restart the screen.");
+            }
+
+            if (ReannounceRestartsList)
+            {
+                if (ReannounceOnPropertyChange.Count == 0)
+                {
+                    Problem("ReannounceRestartsList needs ReannounceOnPropertyChange; no change would ever bring another list.");
+                }
+
+                if (!hasList)
+                {
+                    Problem("ReannounceRestartsList needs a list to go back to the start of.");
+                }
+
+                if (ReannounceRestartsScreen)
+                {
+                    Problem("ReannounceRestartsList is part of ReannounceRestartsScreen; one of the two is enough.");
+                }
             }
 
             if (ScreenNameSpeech == ScreenNameSpeech.NotOnChanges && ReannounceOnPropertyChange.Count == 0)

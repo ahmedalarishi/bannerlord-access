@@ -49,7 +49,7 @@ namespace BannerlordAccess.Narration
         /// A property changed on a live ViewModel (routed from the typed
         /// PropertyChangedWithValue events by the game-facing layer). If it belongs to the
         /// top context and is declared in ReannounceOnPropertyChange, the screen re-announces
-        /// with live content; the dedup window absorbs multi-property refresh storms.
+        /// with live content.
         /// </summary>
         public void OnViewModelPropertyChanged(object? viewModel, string? propertyName)
         {
@@ -75,7 +75,7 @@ namespace BannerlordAccess.Narration
 
                 if (IsDeclaredChange(overlay.Descriptor, propertyName) && !ThePanelWentAway(overlay, propertyName))
                 {
-                    if (overlay.Descriptor.OverlaySpeaksOncePerFrame || overlay.Panel != null)
+                    if (overlay.Descriptor.SpeaksOncePerFrame || overlay.Panel != null)
                     {
                         // The game may be in the middle of its own update: the overlay is
                         // composed at the frame's upkeep, when everything is set.
@@ -120,7 +120,7 @@ namespace BannerlordAccess.Narration
                     && IsAutoPopupOf(autoPopupHost, currentTop)
                     && IsDeclaredChange(currentTop.Descriptor, propertyName))
                 {
-                    AnnounceChangedContent(currentTop);
+                    SayTheChangeInItsTime(currentTop);
                     return;
                 }
             }
@@ -140,20 +140,54 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            if (IsDeclaredChange(context.Descriptor, propertyName) && context.Descriptor.ReannounceRestartsScreen)
+            if (IsDeclaredChange(context.Descriptor, propertyName))
             {
-                // The whole screen swapped in place: browsing restarts at the top (a fresh
-                // navigator stands on the header) and the new content's hint is news.
-                if (context.Source != null)
-                {
-                    context.Navigator = new ListNavigator(context.Source);
-                }
+                SayTheChangeInItsTime(context);
+            }
+        }
 
-                _screenReader.Announce(Sentences.Join(BuildAttachParts(context)), AnnouncementPriority.High);
-                return;
+        /// <summary>A declared change of a screen: said now, or at the frame's upkeep where the screen speaks once a frame.</summary>
+        private void SayTheChangeInItsTime(NarrationContext context)
+        {
+            if (context.Descriptor.SpeaksOncePerFrame)
+            {
+                context.ChangeIsDue = true;
+            }
+            else
+            {
+                SayTheChange(context);
+            }
+        }
+
+        /// <summary>
+        /// The upkeep's part for a screen that speaks once a frame (SpeaksOncePerFrame): what
+        /// changed on it is said now, when the game has set all of it. Where something came up
+        /// over the screen in the meantime, it waits until the screen is in front again.
+        /// </summary>
+        private void SayWhatChanged()
+        {
+            NarrationContext? top = Top;
+            if (top != null && top.ChangeIsDue && top.IsAvailable())
+            {
+                SayTheChange(top);
+            }
+        }
+
+        private void SayTheChange(NarrationContext context)
+        {
+            context.ChangeIsDue = false;
+            ScreenDescriptor descriptor = context.Descriptor;
+            if ((descriptor.ReannounceRestartsList || descriptor.ReannounceRestartsScreen) && context.Source != null)
+            {
+                context.Navigator = new ListNavigator(context.Source); // a fresh one stands before the first row
             }
 
-            if (IsDeclaredChange(context.Descriptor, propertyName))
+            if (descriptor.ReannounceRestartsScreen)
+            {
+                // The whole screen was swapped in place: the new content's hint is news.
+                _screenReader.Announce(Sentences.Join(BuildAttachParts(context)), AnnouncementPriority.High);
+            }
+            else
             {
                 AnnounceChangedContent(context);
             }

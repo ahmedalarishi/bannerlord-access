@@ -573,7 +573,7 @@ namespace BannerlordAccess.Tests.Input
             _registry.Register(typeof(FakeNotice).FullName!, new ScreenDescriptor("Panel")
             {
                 IsOverlay = true,
-                OverlaySpeaksOncePerFrame = true,
+                SpeaksOncePerFrame = true,
                 ReannounceOnPropertyChange = new[] { "IsShown" },
                 OverlayComposer = (vm, log) => ((FakeNotice)vm).IsShown ? "Panel is up." : null,
             });

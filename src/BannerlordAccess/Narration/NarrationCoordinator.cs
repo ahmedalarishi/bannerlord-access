@@ -112,6 +112,9 @@ namespace BannerlordAccess.Narration
             /// </summary>
             public bool IntroductionPending { get; set; }
 
+            /// <summary>A declared change that waits for the frame's upkeep (SpeaksOncePerFrame).</summary>
+            public bool ChangeIsDue { get; set; }
+
             /// <summary>
             /// The player has been told this screen is in charge, and it has not been
             /// covered or buried since (round 94): a screen back in charge without this
@@ -181,7 +184,7 @@ namespace BannerlordAccess.Narration
 
             /// <summary>
             /// A declared property that changed since the overlay was last composed, for an
-            /// overlay that speaks once a frame (OverlaySpeaksOncePerFrame, OverlayLines); null when none did.
+            /// overlay that speaks once a frame (SpeaksOncePerFrame, OverlayLines); null when none did.
             /// </summary>
             public string? ChangedSinceComposed { get; set; }
         }
@@ -406,6 +409,7 @@ namespace BannerlordAccess.Narration
             LetGoOfTheListLeft();
             SayTheWayBack();
             AnnounceScreenBackInCharge();
+            SayWhatChanged();
             SayTurnedTab();
             SayWhatHappened();
             FinishTextEcho();

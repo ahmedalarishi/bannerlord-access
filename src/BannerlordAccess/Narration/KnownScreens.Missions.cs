@@ -892,7 +892,7 @@ namespace BannerlordAccess.Narration
                     IsOverlay = true,
                     ReannounceOnPropertyChange = new[] { "IsOver", "ShowScoreboard", "BattleResult" },
                     OverlayShownProperty = "ShowScoreboard",
-                    OverlaySpeaksOncePerFrame = true,
+                    SpeaksOncePerFrame = true,
                     OverlayComposer = ComposeScoreboard,
                 });
 
@@ -937,7 +937,7 @@ namespace BannerlordAccess.Narration
                     // the deployment's end they stand, and every battle has one, seen or not: the
                     // game then loads its bar anew, or only takes its mark off the radial menu.
                     ReannounceOnPropertyChange = new[] { "IsDeployment" },
-                    OverlaySpeaksOncePerFrame = true,
+                    SpeaksOncePerFrame = true,
                     OverlayComposer = (viewModel, log) => ComposeOrderSets(viewModel, log, readOrderPanel, askedFor: false),
                     OverlayReview = (viewModel, log) => ComposeOrderSets(viewModel, log, readOrderPanel, askedFor: true),
                     // The order "Transfer" opens a popup inside this same movie: a slider for

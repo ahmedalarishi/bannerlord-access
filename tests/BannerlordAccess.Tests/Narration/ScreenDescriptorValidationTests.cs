@@ -455,6 +455,27 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void RestartingTheListOnAChangeNeedsDeclaredChangesAndAList_AndIsPartOfRestartingTheScreen()
+        {
+            var descriptor = ListScreen();
+            descriptor.ReannounceRestartsList = true;
+            Assert.Contains(Problems(descriptor), p => p.Contains("ReannounceRestartsList") && p.Contains("ReannounceOnPropertyChange"));
+
+            descriptor.ReannounceOnPropertyChange = new[] { "Title" };
+            Assert.Empty(Problems(descriptor));
+
+            descriptor.ReannounceRestartsScreen = true;
+            Assert.Contains(Problems(descriptor), p => p.Contains("ReannounceRestartsList") && p.Contains("ReannounceRestartsScreen"));
+
+            var withoutAList = new ScreenDescriptor("Page")
+            {
+                ReannounceOnPropertyChange = new[] { "Title" },
+                ReannounceRestartsList = true,
+            };
+            Assert.Contains(Problems(withoutAList), p => p.Contains("ReannounceRestartsList") && p.Contains("list"));
+        }
+
+        [Fact]
         public void OmittingTheNameOnChangesNeedsDeclaredChanges_AndContradictsARestart()
         {
             var descriptor = ListScreen();
@@ -717,16 +738,18 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void SpeakingOncePerFrameIsAnOverlayOption_AndNeedsAChangeAndAComposerForIt()
+        public void SpeakingOncePerFrameNeedsAChangeToWaitFor_AndOnAnOverlayAComposerForIt()
         {
             var screen = ListScreen();
-            screen.OverlaySpeaksOncePerFrame = true;
-            Assert.Contains(Problems(screen), p => p.Contains("OverlaySpeaksOncePerFrame needs IsOverlay"));
+            screen.SpeaksOncePerFrame = true;
+            Assert.Contains(Problems(screen), p => p.Contains("SpeaksOncePerFrame") && p.Contains("ReannounceOnPropertyChange"));
+            screen.ReannounceOnPropertyChange = new[] { "Title" };
+            Assert.Empty(Problems(screen));
 
             var nothingToWaitFor = new ScreenDescriptor("Panel")
             {
                 IsOverlay = true,
-                OverlaySpeaksOncePerFrame = true,
+                SpeaksOncePerFrame = true,
                 OverlayComposer = (viewModel, log) => null,
             };
             Assert.Contains(Problems(nothingToWaitFor), p => p.Contains("ReannounceOnPropertyChange"));
@@ -734,16 +757,16 @@ namespace BannerlordAccess.Tests.Narration
             var nothingToSay = new ScreenDescriptor("Panel")
             {
                 IsOverlay = true,
-                OverlaySpeaksOncePerFrame = true,
+                SpeaksOncePerFrame = true,
                 ReannounceOnPropertyChange = new[] { "Text" },
                 OverlaySession = ("IsOpen", ListScreen()),
             };
-            Assert.Contains(Problems(nothingToSay), p => p.Contains("OverlaySpeaksOncePerFrame") && p.Contains("OverlayComposer"));
+            Assert.Contains(Problems(nothingToSay), p => p.Contains("SpeaksOncePerFrame") && p.Contains("OverlayComposer"));
 
             var whole = new ScreenDescriptor("Panel")
             {
                 IsOverlay = true,
-                OverlaySpeaksOncePerFrame = true,
+                SpeaksOncePerFrame = true,
                 ReannounceOnPropertyChange = new[] { "Text" },
                 OverlayComposer = (viewModel, log) => null,
             };

@@ -1,4 +1,5 @@
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -267,6 +268,82 @@ namespace BannerlordAccess.Tests.Narration
 
             coordinator.MoveNext();
             Assert.Equal("General, 1 of 3", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>A screen whose parts the game sets one after another, and whose list is another one after that.</summary>
+        private (FakeCultureStage Stage, NarrationCoordinator Coordinator) AStepThatSpeaksOncePerFrame()
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Story")
+            {
+                AnnounceProperties = new[] { "Title", "Description" },
+                AttachHint = "Space chooses.",
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ReannounceOnPropertyChange = new[] { "Title", "Description" },
+                ReannounceRestartsList = true,
+                SpeaksOncePerFrame = true,
+            });
+            var stage = new FakeCultureStage { Title = "Family", Description = "You were born to..." };
+            stage.Cultures.Add(new FakeCulture("Merchants", string.Empty));
+            stage.Cultures.Add(new FakeCulture("Farmers", string.Empty));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("Story", stage);
+            coordinator.Tick();
+            _screenReader.Announced.Clear();
+            return (stage, coordinator);
+        }
+
+        [Fact]
+        public void AScreenThatSpeaksOncePerFrame_SaysItsChangesTogetherAtTheUpkeep_WithoutTheHint()
+        {
+            var (stage, coordinator) = AStepThatSpeaksOncePerFrame();
+
+            stage.Title = "Childhood";
+            coordinator.OnViewModelPropertyChanged(stage, "Title");
+            stage.Description = "You were noted for...";
+            coordinator.OnViewModelPropertyChanged(stage, "Description");
+            Assert.Empty(_screenReader.Announced);
+
+            coordinator.Tick();
+            coordinator.Tick();
+
+            Assert.Equal(
+                ("Story. Childhood. You were noted for...", AnnouncementPriority.High), _screenReader.Announced.Single());
+        }
+
+        [Fact]
+        public void AChangeThatBringsAnotherList_PutsTheCursorBeforeItsFirstRow()
+        {
+            var (stage, coordinator) = AStepThatSpeaksOncePerFrame();
+            coordinator.MoveNext();
+            coordinator.MoveNext();
+
+            stage.Title = "Childhood";
+            coordinator.OnViewModelPropertyChanged(stage, "Title");
+            coordinator.Tick();
+            coordinator.MoveNext();
+
+            Assert.Equal("Merchants, 1 of 2", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>What lies over a screen owns the speech: a change is said once the screen is in front again, and not under a popup.</summary>
+        [Fact]
+        public void AChangeUnderAPopupThatCameInTheSameFrame_WaitsForTheWayBack()
+        {
+            var (stage, coordinator) = AStepThatSpeaksOncePerFrame();
+            _registry.Register(typeof(FakeMenuViewModel).FullName!, new ScreenDescriptor("Dialog"));
+            var dialog = new FakeMenuViewModel();
+
+            stage.Title = "Childhood";
+            coordinator.OnViewModelPropertyChanged(stage, "Title");
+            coordinator.OnMovieLoaded("Dialog", dialog);
+            coordinator.Tick();
+            Assert.DoesNotContain(_screenReader.Announced, line => line.Text.Contains("Childhood"));
+
+            coordinator.OnMovieReleased(dialog);
+            coordinator.Tick();
+            coordinator.Tick();
+            Assert.Single(_screenReader.Announced, line => line.Text.Contains("Childhood"));
         }
 
         [Fact]

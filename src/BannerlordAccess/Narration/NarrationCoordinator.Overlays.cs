@@ -81,7 +81,7 @@ namespace BannerlordAccess.Narration
             }
             else if (IsDeclaredChange(session.Descriptor, propertyName))
             {
-                AnnounceChangedContent(session);
+                SayTheChangeInItsTime(session);
             }
 
             return true;
@@ -282,7 +282,7 @@ namespace BannerlordAccess.Narration
         /// <summary>
         /// The frame's upkeep for overlays, with or without a screen up (the key table calls
         /// it every frame): an overlay that speaks once a frame
-        /// (ScreenDescriptor.OverlaySpeaksOncePerFrame, OverlayLines) is composed now if one of
+        /// (ScreenDescriptor.SpeaksOncePerFrame, OverlayLines) is composed now if one of
         /// its declared properties changed, whatever their number.
         /// </summary>
         public void SpeakOverlaysThatChanged()

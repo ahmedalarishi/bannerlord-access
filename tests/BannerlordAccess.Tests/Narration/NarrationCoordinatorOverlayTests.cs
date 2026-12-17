@@ -391,7 +391,7 @@ namespace BannerlordAccess.Tests.Narration
             _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Panel")
             {
                 IsOverlay = true,
-                OverlaySpeaksOncePerFrame = true,
+                SpeaksOncePerFrame = true,
                 ReannounceOnPropertyChange = new[] { "NoticeContentText", "CloseCalls" },
                 OverlayComposer = (vm, log) =>
                 {
