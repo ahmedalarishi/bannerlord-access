@@ -44,6 +44,7 @@ Only the ones this round touched:
 
 - Under their own numbers, in their order.
 - For each: what was done, what was verified and how, and what could not be verified here.
+- Which field tests left the list, each with what it was and what cleared it: the owner's word or the log.
 - What now awaits them in the game, by the ids of the field-test list.
 - A choice that needs their opinion is asked with the question dialog, one proposal first. Never "this or that?" in running text.
 - Short sentences, headings, lists. No tables.
