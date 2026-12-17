@@ -27,9 +27,12 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>What is held of Shift and Ctrl, the left or the right one.</summary>
-        internal KeyModifiers Modifiers =>
-            (_input.IsKeyDown(Key.LeftShift) || _input.IsKeyDown(Key.RightShift) ? KeyModifiers.Shift : KeyModifiers.None)
-            | (_input.IsKeyDown(Key.LeftControl) || _input.IsKeyDown(Key.RightControl) ? KeyModifiers.Ctrl : KeyModifiers.None);
+        internal KeyModifiers Modifiers => ModifiersOn(_input);
+
+        /// <summary>What is held of Shift and Ctrl on a keyboard.</summary>
+        internal static KeyModifiers ModifiersOn(IInputSource keyboard) =>
+            (keyboard.IsKeyDown(Key.LeftShift) || keyboard.IsKeyDown(Key.RightShift) ? KeyModifiers.Shift : KeyModifiers.None)
+            | (keyboard.IsKeyDown(Key.LeftControl) || keyboard.IsKeyDown(Key.RightControl) ? KeyModifiers.Ctrl : KeyModifiers.None);
 
         /// <summary>Whether a Ctrl went down in this frame: for the log, which tells whether it reached the game at all.</summary>
         internal bool CtrlWentDown => _input.IsKeyPressed(Key.LeftControl) || _input.IsKeyPressed(Key.RightControl);

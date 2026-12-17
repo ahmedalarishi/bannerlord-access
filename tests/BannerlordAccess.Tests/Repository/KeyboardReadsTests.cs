@@ -104,6 +104,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             [Services + "KeyNames.cs"] = "says each key's word",
             [Services + "KeyReader.cs"] = "reads Ctrl and Shift, which are held with a key and are no action by themselves",
+            [Services + "KeyClaims.cs"] = "names the keys that are never taken from the game",
             ["src/BannerlordAccess/Input/SearchTyping.cs"] = "the letters typed into the encyclopedia's search are letters, and no action",
         };
 

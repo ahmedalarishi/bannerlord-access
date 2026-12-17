@@ -1,0 +1,447 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Services
+{
+    /// <summary>
+    /// Whose a key press is, the mod's or the game's (round 148): what the game is told of a
+    /// key that the mod claims, and the safeguards that the input plan calls conditions. The
+    /// filter in front of the game's keyboard only asks this class. So here the game is a few
+    /// questions, asked in the ways the game's own code asks them.
+    /// </summary>
+    public class KeyClaimsTests
+    {
+        private readonly FakeInputSource _keyboard = new FakeInputSource();
+        private readonly FakeLogSink _sink = new FakeLogSink();
+
+        private KeyClaims ClaimsOn(params KeyChord[] chords) => new KeyClaims(_keyboard, chords, new LogService(_sink));
+
+        /// <summary>The game asks whether a key went down, is down or came up, and is told what the filter hands back.</summary>
+        private bool GameSeesPress(KeyClaims claims, Key key) => claims.Tell(key, _keyboard.IsKeyPressed(key));
+
+        private bool GameSeesDown(KeyClaims claims, Key key) => claims.Tell(key, _keyboard.IsKeyDown(key));
+
+        private bool GameSeesRelease(KeyClaims claims, Key key) => claims.Tell(key, _keyboard.IsKeyReleased(key));
+
+        /// <summary>A frame: the keys named go down in it, those of the frame before come up.</summary>
+        private void Frame(KeyClaims claims, params Key[] pressed)
+        {
+            _keyboard.Press(pressed);
+            claims.NextFrame();
+        }
+
+        // ---- what the game is told ----
+
+        [Fact]
+        public void A_key_that_is_not_down_is_not_down_for_the_game_either()
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+            claims.Claim(Key.J);
+
+            Assert.False(claims.Tell(Key.J, keyboardSays: false));
+            Assert.False(claims.Tell(Key.W, keyboardSays: false));
+        }
+
+        [Fact]
+        public void A_claimed_press_is_kept_from_the_game_from_the_first_question_to_the_last()
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+            claims.Claim(Key.J);
+
+            Frame(claims, Key.J);
+            Assert.False(GameSeesPress(claims, Key.J));
+            Assert.False(GameSeesDown(claims, Key.J));
+
+            claims.Claim(Key.J);
+            Frame(claims);
+            Assert.False(GameSeesRelease(claims, Key.J));
+        }
+
+        [Fact]
+        public void A_press_that_nobody_claims_is_the_games()
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+
+            Frame(claims, Key.J);
+            Assert.True(GameSeesPress(claims, Key.J));
+            Assert.True(GameSeesDown(claims, Key.J));
+
+            Frame(claims);
+            Assert.True(GameSeesRelease(claims, Key.J));
+        }
+
+        [Fact]
+        public void A_claim_on_one_key_takes_no_other()
+        {
+            KeyClaims claims = ClaimsOn(Key.J, Key.K);
+            claims.Claim(Key.J);
+
+            Frame(claims, Key.J, Key.K, Key.W);
+
+            Assert.False(GameSeesPress(claims, Key.J));
+            Assert.True(GameSeesPress(claims, Key.K));
+            Assert.True(GameSeesPress(claims, Key.W));
+        }
+
+        /// <summary>The game's list of keys has codes the mod has no name for, the mouse and the controller among them, and one below zero.</summary>
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(56)]
+        [InlineData(224)]
+        [InlineData(255)]
+        [InlineData(256)]
+        [InlineData(100000)]
+        public void A_key_the_mod_has_no_name_for_is_the_games(int code)
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+
+            Assert.True(claims.Tell((Key)code, keyboardSays: true));
+            Assert.False(claims.Tell((Key)code, keyboardSays: false));
+            Assert.Empty(_sink.Entries);
+        }
+
+        [Fact]
+        public void A_claim_on_a_key_that_was_not_named_at_the_start_is_nothing()
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+            claims.Claim(Key.K);
+
+            Frame(claims, Key.K);
+
+            Assert.True(GameSeesPress(claims, Key.K));
+            Assert.Empty(_sink.Entries);
+        }
+
+        // ---- a press has one owner until the key is up ----
+
+        [Fact]
+        public void A_press_that_the_game_saw_stays_the_games_when_the_key_is_claimed_while_it_is_held()
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+            Frame(claims, Key.J);
+            Assert.True(GameSeesPress(claims, Key.J));
+
+            _keyboard.Hold(Key.J);
+            for (int frame = 0; frame < 5; frame++)
+            {
+                claims.Claim(Key.J);
+                Frame(claims);
+                Assert.True(GameSeesDown(claims, Key.J));
+            }
+
+            // The next press is the mod's.
+            _keyboard.ReleaseAll();
+            claims.Claim(Key.J);
+            Frame(claims);
+            claims.Claim(Key.J);
+            Frame(claims, Key.J);
+            Assert.False(GameSeesPress(claims, Key.J));
+        }
+
+        [Fact]
+        public void A_press_of_the_mods_stays_the_mods_when_the_claim_ends_while_the_key_is_held()
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+            claims.Claim(Key.J);
+            Frame(claims, Key.J);
+            Assert.False(GameSeesPress(claims, Key.J));
+
+            // Nobody renews the claim any more, and the key stays down.
+            _keyboard.Hold(Key.J);
+            for (int frame = 0; frame < 3 * KeyClaims.FramesAClaimHolds; frame++)
+            {
+                Frame(claims);
+                Assert.False(GameSeesDown(claims, Key.J));
+            }
+
+            // Once it is up, the next press is the game's.
+            _keyboard.ReleaseAll();
+            Frame(claims);
+            Frame(claims, Key.J);
+            Assert.True(GameSeesPress(claims, Key.J));
+        }
+
+        [Fact]
+        public void The_frame_in_which_the_key_comes_up_belongs_to_the_press()
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+            claims.Claim(Key.J);
+            Frame(claims, Key.J);
+            Assert.False(GameSeesDown(claims, Key.J));
+
+            for (int frame = 0; frame < 2 * KeyClaims.FramesAClaimHolds; frame++)
+            {
+                _keyboard.Hold(Key.J);
+                Frame(claims);
+            }
+
+            // It comes up long after the claim has lapsed: the game, which saw no press, sees no release.
+            _keyboard.ReleaseAll();
+            _keyboard.Press(Key.J);
+            _keyboard.Press();
+            claims.NextFrame();
+            Assert.False(GameSeesRelease(claims, Key.J));
+        }
+
+        // ---- a claim lapses by itself ----
+
+        [Fact]
+        public void A_claim_that_is_renewed_in_every_frame_holds()
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+            for (int frame = 0; frame < 50; frame++)
+            {
+                claims.Claim(Key.J);
+                Frame(claims);
+            }
+
+            Frame(claims, Key.J);
+            Assert.False(GameSeesPress(claims, Key.J));
+        }
+
+        [Fact]
+        public void A_claim_that_nobody_renews_is_over_after_a_few_frames()
+        {
+            for (int silent = 0; silent < 8; silent++)
+            {
+                KeyClaims claims = ClaimsOn(Key.J);
+                claims.Claim(Key.J);
+                for (int frame = 0; frame < silent; frame++)
+                {
+                    Frame(claims);
+                }
+
+                _keyboard.Press(Key.J);
+                Assert.Equal(silent > KeyClaims.FramesAClaimHolds, GameSeesPress(claims, Key.J));
+            }
+
+            Assert.InRange(KeyClaims.FramesAClaimHolds, 2, 5);
+        }
+
+        // ---- what is held with it ----
+
+        [Fact]
+        public void A_claim_with_Ctrl_takes_the_press_only_while_Ctrl_is_held()
+        {
+            KeyClaims claims = ClaimsOn(KeyChord.Ctrl(Key.Minus));
+            claims.Claim(KeyChord.Ctrl(Key.Minus));
+            Frame(claims, Key.Minus);
+            Assert.True(GameSeesPress(claims, Key.Minus));
+
+            foreach (Key control in new[] { Key.LeftControl, Key.RightControl })
+            {
+                _keyboard.ReleaseAll();
+                Frame(claims);
+                claims.Claim(KeyChord.Ctrl(Key.Minus));
+                _keyboard.Hold(control);
+                Frame(claims, Key.Minus);
+                Assert.False(GameSeesPress(claims, Key.Minus));
+            }
+        }
+
+        [Fact]
+        public void A_Ctrl_that_is_let_go_before_its_key_leaves_no_half_key_with_the_game()
+        {
+            KeyClaims claims = ClaimsOn(KeyChord.Ctrl(Key.Minus));
+            claims.Claim(KeyChord.Ctrl(Key.Minus));
+            _keyboard.Hold(Key.LeftControl);
+            Frame(claims, Key.Minus);
+            Assert.False(GameSeesDown(claims, Key.Minus));
+
+            _keyboard.ReleaseAll();
+            _keyboard.Hold(Key.Minus);
+            claims.Claim(KeyChord.Ctrl(Key.Minus));
+            Frame(claims);
+            Assert.False(GameSeesDown(claims, Key.Minus));
+        }
+
+        [Fact]
+        public void A_key_by_itself_is_claimed_whatever_is_held_with_it()
+        {
+            // The game's own keys take no notice of Shift and Ctrl: Shift plus J opens its journal as J does.
+            foreach (Key held in new[] { Key.LeftShift, Key.RightShift, Key.LeftControl, Key.RightControl })
+            {
+                _keyboard.ReleaseAll();
+                KeyClaims claims = ClaimsOn(Key.J);
+                claims.Claim(Key.J);
+                _keyboard.Hold(held);
+                Frame(claims, Key.J);
+
+                Assert.False(GameSeesPress(claims, Key.J));
+                Assert.True(GameSeesDown(claims, held));
+            }
+        }
+
+        [Fact]
+        public void Two_claims_on_one_key_each_have_their_own_time()
+        {
+            KeyClaims claims = ClaimsOn(KeyChord.Ctrl(Key.M), KeyChord.Shift(Key.M));
+            claims.Claim(KeyChord.Shift(Key.M));
+
+            _keyboard.Hold(Key.LeftControl);
+            Frame(claims, Key.M);
+            Assert.True(GameSeesPress(claims, Key.M));
+
+            _keyboard.ReleaseAll();
+            Frame(claims);
+            claims.Claim(KeyChord.Shift(Key.M));
+            _keyboard.Hold(Key.LeftShift);
+            Frame(claims, Key.M);
+            Assert.False(GameSeesPress(claims, Key.M));
+        }
+
+        // ---- the keys that are never taken ----
+
+        [Theory]
+        [InlineData(Key.Escape)]
+        [InlineData(Key.LeftShift)]
+        [InlineData(Key.RightShift)]
+        [InlineData(Key.LeftControl)]
+        [InlineData(Key.RightControl)]
+        [InlineData(Key.F11)]
+        public void The_way_out_the_modifiers_and_the_way_to_the_options_are_never_taken(Key key)
+        {
+            Assert.Contains(key.ToString(), Assert.Throws<ArgumentException>(() => ClaimsOn(Key.J, key)).Message);
+            Assert.Throws<ArgumentException>(() => ClaimsOn(KeyChord.CtrlShift(key)));
+        }
+
+        // ---- what it reads itself ----
+
+        [Fact]
+        public void It_reads_no_key_itself_but_the_claimed_ones_that_are_down()
+        {
+            // The keyboard is asked by the game; what is asked beyond that is what the filter costs.
+            KeyClaims claims = ClaimsOn(Key.J, KeyChord.Ctrl(Key.Minus));
+            claims.Claim(Key.J);
+            claims.Claim(KeyChord.Ctrl(Key.Minus));
+            claims.NextFrame();
+            Assert.True(claims.Tell(Key.W, keyboardSays: true));
+            Assert.False(claims.Tell(Key.J, keyboardSays: false));
+            claims.NextFrame();
+            Assert.Empty(_keyboard.AskedFor);
+
+            // A press of J: no Ctrl is looked at for it, and afterwards whether it is up again.
+            _keyboard.Press(Key.J);
+            Assert.False(claims.Tell(Key.J, keyboardSays: true));
+            Assert.Empty(_keyboard.AskedFor);
+            claims.NextFrame();
+            Assert.Equal(new[] { Key.J }, _keyboard.AskedFor);
+
+            // Up again, and nothing is asked any more.
+            _keyboard.ReleaseAll();
+            claims.NextFrame();
+            _keyboard.AskedFor.Clear();
+            claims.NextFrame();
+            Assert.Empty(_keyboard.AskedFor);
+        }
+
+        // ---- a fault ----
+
+        /// <summary>A keyboard that fails when it is asked: the filter's own reads, not the game's.</summary>
+        private sealed class BrokenKeyboard : IInputSource
+        {
+            public bool IsKeyPressed(Key key) => throw new InvalidOperationException("planted");
+
+            public bool IsKeyReleased(Key key) => throw new InvalidOperationException("planted");
+
+            public bool IsKeyDown(Key key) => throw new InvalidOperationException("planted");
+        }
+
+        [Fact]
+        public void A_fault_lets_everything_through_from_then_on_and_is_logged_once()
+        {
+            var claims = new KeyClaims(new BrokenKeyboard(), new KeyChord[] { Key.J, KeyChord.Ctrl(Key.Minus) }, new LogService(_sink));
+            claims.Claim(Key.J);
+            Assert.False(claims.Tell(Key.J, keyboardSays: true));
+            Assert.False(claims.IsBroken);
+
+            // The frame's own look at J fails.
+            claims.NextFrame();
+
+            Assert.True(claims.IsBroken);
+            claims.Claim(Key.J);
+            Assert.True(claims.Tell(Key.J, keyboardSays: true));
+            Assert.False(claims.Tell(Key.J, keyboardSays: false));
+            claims.NextFrame();
+            Assert.StartsWith(
+                "The filter in front of the game's keys failed. From now on it keeps nothing from the game, and every key acts as it does without it.",
+                Assert.Single(_sink.Entries).Message);
+            Assert.Contains("planted", _sink.Entries[0].Message);
+            Assert.Equal(LogLevel.Error, _sink.Entries[0].Level);
+        }
+
+        [Fact]
+        public void A_fault_in_a_question_of_the_games_answers_that_question_as_the_keyboard_does()
+        {
+            var claims = new KeyClaims(new BrokenKeyboard(), new[] { KeyChord.Ctrl(Key.Minus) }, new LogService(_sink));
+            claims.Claim(KeyChord.Ctrl(Key.Minus));
+
+            // Whether Ctrl is held cannot be read.
+            Assert.True(claims.Tell(Key.Minus, keyboardSays: true));
+            Assert.True(claims.IsBroken);
+        }
+
+        // ---- what is counted ----
+
+        [Fact]
+        public void It_counts_the_frames_the_games_questions_and_the_presses_it_kept()
+        {
+            KeyClaims claims = ClaimsOn(Key.J, Key.K);
+
+            // Three frames with two, five and one question.
+            foreach (int questions in new[] { 2, 5, 1 })
+            {
+                for (int question = 0; question < questions; question++)
+                {
+                    claims.Tell(Key.W, keyboardSays: question == 0);
+                }
+
+                claims.NextFrame();
+            }
+
+            // Two presses of J and one of K, each asked about more than once.
+            foreach (Key key in new[] { Key.J, Key.K, Key.J })
+            {
+                claims.Claim(key);
+                _keyboard.Press(key);
+                Assert.False(GameSeesPress(claims, key));
+                Assert.False(GameSeesDown(claims, key));
+                claims.NextFrame();
+                _keyboard.ReleaseAll();
+                claims.NextFrame();
+            }
+
+            KeyTally tally = claims.TakeTally();
+            Assert.Equal(9, tally.Frames);
+            Assert.Equal(14, tally.Questions);
+            Assert.Equal(5, tally.MostInAFrame);
+            Assert.Equal(new[] { (Key.J, 2), (Key.K, 1) }, tally.Kept);
+
+            // Taken, it begins anew.
+            KeyTally next = claims.TakeTally();
+            Assert.Equal(0, next.Frames);
+            Assert.Equal(0, next.Questions);
+            Assert.Equal(0, next.MostInAFrame);
+            Assert.Empty(next.Kept);
+        }
+
+        [Fact]
+        public void Every_frame_is_counted_for_whoever_watches_whether_the_game_still_asks()
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+            long before = claims.Frames;
+
+            claims.NextFrame();
+            claims.NextFrame();
+
+            Assert.Equal(before + 2, claims.Frames);
+            claims.TakeTally();
+            Assert.Equal(before + 2, claims.Frames);
+        }
+    }
+}
