@@ -188,11 +188,40 @@ namespace BannerlordAccess.Tests.Narration
             var vm = new FakeMenuViewModel();
             vm.MenuOptions.Add(new FakeMenuOption("Culture") { SecondaryText = "Vlandia" });
             vm.MenuOptions.Add(new FakeMenuOption("Age") { SecondaryText = string.Empty });
+            // As the game has it on the last stage of character creation (round 149: "Culture:: Vlandia").
+            vm.MenuOptions.Add(new FakeMenuOption("Culture:") { SecondaryText = "Vlandia" });
 
             var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
 
             Assert.Equal("Culture: Vlandia", source.TextAt(0));
             Assert.Equal("Age", source.TextAt(1)); // empty secondary adds nothing
+            Assert.Equal("Culture: Vlandia", source.TextAt(2));
+        }
+
+        /// <summary>Round 149, from a log: every choice of character creation that was taken read "your way with people., selected".</summary>
+        [Fact]
+        public void ATextThatIsASentence_LosesItsPeriod_BeforeWhatFollowsIt()
+        {
+            var descriptor = new ScreenDescriptor("Childhood")
+            {
+                ListPropertyName = "MenuOptions",
+                ItemTextProperty = "NameText",
+                ItemTextExtraParts = new[] { ("group", "SecondaryText", false) },
+                ItemSelectedProperty = "IsFavorite",
+                ItemFlagSuffixes = new[] { ("IsHidden", "new") },
+            };
+            var vm = new FakeMenuViewModel();
+            vm.MenuOptions.Add(new FakeMenuOption("your way with people.") { IsFavorite = true });
+            vm.MenuOptions.Add(new FakeMenuOption("your leadership skills.") { IsHidden = true });
+            vm.MenuOptions.Add(new FakeMenuOption("your brawn.") { SecondaryText = "body" });
+            vm.MenuOptions.Add(new FakeMenuOption("your attention to detail."));
+
+            var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
+
+            Assert.Equal("your way with people, selected", source.TextAt(0));
+            Assert.Equal("your leadership skills, new", source.TextAt(1));
+            Assert.Equal("your brawn, group body", source.TextAt(2));
+            Assert.Equal("your attention to detail.", source.TextAt(3));
         }
 
         [Fact]

@@ -73,7 +73,14 @@ namespace BannerlordAccess.Narration
                 {
                     object? item = ItemAt(index);
                     string? text = ReflectionAccess.ReadProperty<string>(item, descriptor.ItemTextProperty, log);
-                    string composed = string.IsNullOrEmpty(text) ? ShortWords.Unnamed() : text!;
+                    string named = string.IsNullOrEmpty(text) ? ShortWords.Unnamed() : text!;
+                    if (descriptor.ItemTextSecondaryProperty != null)
+                    {
+                        named = LabelValue.Join(
+                            named, ReflectionAccess.ReadProperty<string>(item, descriptor.ItemTextSecondaryProperty, log));
+                    }
+
+                    string rest = string.Empty;
                     if (descriptor.ItemTextExtraParts != null)
                     {
                         foreach ((string label, string property, bool skipWhenZero) in descriptor.ItemTextExtraParts)
@@ -84,24 +91,14 @@ namespace BannerlordAccess.Narration
                                 continue;
                             }
 
-                            composed += string.IsNullOrEmpty(label) ? $", {value}" : $", {label} {value}";
-                        }
-                    }
-
-                    if (descriptor.ItemTextSecondaryProperty != null)
-                    {
-                        string? secondary = ReflectionAccess.ReadProperty<string>(
-                            item, descriptor.ItemTextSecondaryProperty, log);
-                        if (!string.IsNullOrEmpty(secondary))
-                        {
-                            composed += $": {secondary}";
+                            rest += string.IsNullOrEmpty(label) ? $", {value}" : $", {label} {value}";
                         }
                     }
 
                     if (descriptor.ItemSelectedProperty != null
                         && ReflectionAccess.ReadProperty<bool>(item, descriptor.ItemSelectedProperty, log))
                     {
-                        composed += ", " + RowWords.Selected();
+                        rest += ", " + RowWords.Selected();
                     }
 
                     if (descriptor.ItemFlagSuffixes != null)
@@ -110,12 +107,12 @@ namespace BannerlordAccess.Narration
                         {
                             if (ReflectionAccess.ReadProperty<bool>(item, property, log))
                             {
-                                composed += $", {word}";
+                                rest += $", {word}";
                             }
                         }
                     }
 
-                    return composed;
+                    return Sentences.GoOn(named, rest);
                 }),
                 isDisabledAt: index => Guard(log, "disabled flag", false, () =>
                 {

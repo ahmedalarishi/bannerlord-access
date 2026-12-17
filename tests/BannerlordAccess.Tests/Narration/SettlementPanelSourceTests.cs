@@ -777,7 +777,8 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal("Prosperity 5400 (+3)", source.TextAt(6));
             Assert.Equal("Prosperity: 5400. Granary: +2. Governor: +1. Expected Change: +3", source.AdjustAt!(6, 1));
-            Assert.Equal("Walls Level 2", TextSanitizer.Sanitize(source.AdjustAt!(1, 1)));
+            // Two lines on the screen, so two sentences (round 149).
+            Assert.Equal("Walls. Level 2", TextSanitizer.Sanitize(source.AdjustAt!(1, 1)));
             Assert.Null(source.AdjustAt!(6, -1));
 
             // The game gives the shipyard no tooltip.

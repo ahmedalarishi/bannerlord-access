@@ -446,7 +446,7 @@ namespace BannerlordAccess.Narration
             string? details = _source.DetailsAt?.Invoke(absoluteIndex);
             string rest = string.IsNullOrWhiteSpace(details) ? string.Empty : $", {details!.Trim()}";
             // The game's texts come as they are, sometimes with a space at the end.
-            string row = $"{text}{DescribeMarks(absoluteIndex)}{disabled}{rest}".TrimEnd();
+            string row = Sentences.GoOn(text, $"{DescribeMarks(absoluteIndex)}{disabled}{rest}").TrimEnd();
 
             // A row that is a sentence keeps its own ending, and its position stands by
             // itself after it: a comma there gave "maintained., 1 of 2" (round 129).

@@ -12,6 +12,13 @@ namespace BannerlordAccess.Services
     /// </summary>
     public static class Sentences
     {
+        /// <summary>
+        /// A text and what goes on behind it after a comma, such as ", selected". The text's own
+        /// period goes then: "your way with people., selected" was heard (round 149).
+        /// </summary>
+        public static string GoOn(string text, string rest) =>
+            rest.Length == 0 ? text : SentenceMarks.TrimFullStops(text, ' ') + rest;
+
         public static string Join(IReadOnlyList<string> pieces)
         {
             var line = new StringBuilder();

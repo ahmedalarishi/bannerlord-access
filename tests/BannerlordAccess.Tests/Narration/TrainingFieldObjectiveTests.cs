@@ -24,7 +24,7 @@ namespace BannerlordAccess.Tests.Narration
             public string? CurrentObjectiveExplanationText { get; set; } = "Enter a training area.";
         }
 
-        private const string TheWayOut = "You can leave the training field by holding tab You can return at any time from the campaign map.";
+        private const string TheWayOut = "You can leave the training field by holding tab. You can return at any time from the campaign map.";
 
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly FakeObjectives _panel = new FakeObjectives();

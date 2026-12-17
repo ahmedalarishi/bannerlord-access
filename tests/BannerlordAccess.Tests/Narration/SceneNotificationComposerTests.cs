@@ -46,6 +46,16 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void ATitleThatAsks_KeepsItsMark_AndGetsNoPeriodBehindIt()
+        {
+            var vm = new FakeSceneNotification { IsShown = true, TitleText = "Will you follow them?" };
+
+            Assert.Equal(
+                "Notice. Will you follow them? Press Enter to continue.",
+                KnownScreens.ComposeSceneNotification(vm, _log));
+        }
+
+        [Fact]
         public void TitlelessNotification_FallsBackToItsOtherTexts()
         {
             var vm = new FakeSceneNotification

@@ -18,10 +18,14 @@ namespace BannerlordAccess.Narration
         {
             bool okShown = ReflectionAccess.ReadProperty<bool>(viewModel, "IsButtonOkShown", log);
             bool cancelShown = ReflectionAccess.ReadProperty<bool>(viewModel, "IsButtonCancelShown", log);
-            string? okLabel = ReflectionAccess.ReadProperty<string>(viewModel, "ButtonOkLabel", log);
-            string? cancelLabel = ReflectionAccess.ReadProperty<string>(viewModel, "ButtonCancelLabel", log);
-            string ok = string.IsNullOrEmpty(okLabel) ? "confirm" : okLabel!;
-            string cancel = string.IsNullOrEmpty(cancelLabel) ? "cancel" : cancelLabel!;
+            string Button(string property, string unnamed)
+            {
+                string? label = ReflectionAccess.ReadProperty<string>(viewModel, property, log);
+                return string.IsNullOrEmpty(label) ? unnamed : Services.SentenceMarks.TrimFullStops(label!, ' ');
+            }
+
+            string ok = Button("ButtonOkLabel", "confirm");
+            string cancel = Button("ButtonCancelLabel", "cancel");
             if (okShown && cancelShown)
             {
                 return $"Press Enter for {ok}, or Escape for {cancel}.";

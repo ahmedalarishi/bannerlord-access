@@ -190,7 +190,7 @@ namespace BannerlordAccess.Narration
                 }
             }
 
-            return parts.Count == 0 ? null : string.Join(". ", parts);
+            return parts.Count == 0 ? null : Sentences.Join(parts);
         }
     }
 }

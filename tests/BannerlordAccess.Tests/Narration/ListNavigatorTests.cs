@@ -288,6 +288,28 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Attack, disabled, 1 of 1", navigator.MoveNext());
         }
 
+        /// <summary>
+        /// Round 149, from a log: "Send in your troops., disabled: ..." in an encounter's menu. A
+        /// row's own period goes where its state or its details come after it.
+        /// </summary>
+        [Fact]
+        public void ARowThatIsASentence_LosesItsPeriod_BeforeWhatFollowsIt()
+        {
+            var items = new List<Item>
+            {
+                new Item { Text = "Send in your troops.", Disabled = true, DisabledReason = "Not during the tutorial." },
+                new Item { Text = "Hold the line.", Disabled = true },
+                new Item { Text = "Attack! ", Disabled = true },
+                new Item { Text = "Break out." },
+            };
+            var navigator = CreateNavigatorWithDetails(items, new Dictionary<int, string> { [3] = "Some may fall." });
+
+            Assert.Equal("Send in your troops, disabled: Not during the tutorial, 1 of 4", navigator.MoveNext());
+            Assert.Equal("Hold the line, disabled, 2 of 4", navigator.MoveNext());
+            Assert.Equal("Attack!, disabled, 3 of 4", navigator.MoveNext());
+            Assert.Equal("Break out, Some may fall. 4 of 4", navigator.MoveNext());
+        }
+
         private static ListNavigator CreateNavigatorWithDetails(List<Item> items, Dictionary<int, string> details)
         {
             return new ListNavigator(new ListSource(

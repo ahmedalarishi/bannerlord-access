@@ -35,7 +35,7 @@ namespace BannerlordAccess.Narration
                 string? value = ReflectionAccess.ReadProperty<string>(viewModel, property, log);
                 if (!string.IsNullOrWhiteSpace(value))
                 {
-                    parts.Add(Services.SentenceMarks.TrimFullStops(value!, ' '));
+                    parts.Add(value!);
                 }
             }
 
@@ -45,7 +45,7 @@ namespace BannerlordAccess.Narration
             }
 
             parts.Add("Press Enter to continue.");
-            return string.Join(". ", parts);
+            return Services.Sentences.Join(parts);
         }
 
         /// <summary>
@@ -112,7 +112,7 @@ namespace BannerlordAccess.Narration
                     parts.Add(step!);
                 }
 
-                return parts.Count > 1 ? string.Join(". ", parts) : null;
+                return parts.Count > 1 ? Services.Sentences.Join(parts) : null;
             }
 
             return null;

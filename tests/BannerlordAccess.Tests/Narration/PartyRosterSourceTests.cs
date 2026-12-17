@@ -781,6 +781,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(screen.MainPartyTroops);
         }
 
+        [Fact]
+        public void PeriodReadsWhatEachPathCosts_ASentenceEach()
+        {
+            var screen = new FakePartyScreen();
+            FakePartyRow row = TroopWithPaths(screen, "Imperial Recruit", 8, "Imperial Infantryman", "Imperial Archer");
+            row.Upgrades[0].Hint = new FakeBasicTooltip(() => "Required gold: 25.");
+            row.Upgrades[1].Hint = new FakeBasicTooltip(() => "Ready?");
+
+            Assert.Equal("Path 1: Required gold: 25. Path 2: Ready?", PartyUpgrades.Costs(row, Log));
+        }
+
         /// <summary>
         /// Round 147: a path can be open while the gold or the horse for it is missing. The
         /// game's button then does nothing, and the mod said "Upgraded one." all the same. Now
