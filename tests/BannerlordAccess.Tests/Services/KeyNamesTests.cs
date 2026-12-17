@@ -19,6 +19,8 @@ namespace BannerlordAccess.Tests.Services
         [InlineData(Key.RightControl, "Ctrl")]
         [InlineData(Key.LeftShift, "Shift")]
         [InlineData(Key.RightShift, "Shift")]
+        [InlineData(Key.LeftAlt, "Alt")]
+        [InlineData(Key.RightAlt, "Alt")]
         [InlineData(Key.D0, "0")]
         [InlineData(Key.D7, "7")]
         [InlineData(Key.Numpad0, "Numpad 0")]
@@ -45,7 +47,7 @@ namespace BannerlordAccess.Tests.Services
                 .OrderBy(line => line, StringComparer.Ordinal)
                 .ToArray();
 
-            Assert.Equal(new[] { "Ctrl: LeftControl, RightControl", "Shift: LeftShift, RightShift" }, shared);
+            Assert.Equal(new[] { "Alt: LeftAlt, RightAlt", "Ctrl: LeftControl, RightControl", "Shift: LeftShift, RightShift" }, shared);
         }
     }
 }

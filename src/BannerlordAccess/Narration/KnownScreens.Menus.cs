@@ -545,6 +545,11 @@ namespace BannerlordAccess.Narration
                     TextEchoProperty = "InputText",
                     TextEchoObfuscatedProperty = "IsInputObfuscated",
                     TextEchoValidationProperty = "DoneButtonDisabledReasonHint.HintText",
+                    // The same dialog is the window of the mod's own console (round 149).
+                    StandIns = new (Func<object, Services.LogService, bool>, ScreenDescriptor)[]
+                    {
+                        (ConsoleWindow.IsIn, ConsoleWindow.Declaration),
+                    },
                     DynamicAttachHint = (viewModel, log) =>
                     {
                         const string typing = "Type to edit; typing is echoed. Up arrow re-reads the text.";

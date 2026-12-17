@@ -185,6 +185,14 @@ namespace BannerlordAccess.Narration
             ModSettings.SpeakFleetRefusalInScenesKey, Scenes, "Fleet key message in scenes",
             "The game answers the U key in a scene with a line about the fleet menu. Off, the mod leaves that line unspoken.");
 
+        /// <summary>The mod's console in the place of the engine's silent window (round 149).</summary>
+        public static readonly ModOption SpeakingConsole = Switch(
+            ModSettings.SpeakingConsoleKey, Speech, "Speaking console",
+            "Alt plus Tilde opens a console of the mod's own, for the game's commands, and it reads their answers. "
+            + "Off, the same keys open the game's own window. No screen reader can read that one, "
+            + "and while it is open the game hears no key.",
+            startsOn: true);
+
         public static readonly ModOption BoardGameRepeatsMoves = Switch(
             ModSettings.BoardGameRepeatsMovesKey, Speech, "Board game repeats moves",
             "On, the game's own move messages are read in a board game and your move is said again in the turn line, as it was at first.",
@@ -206,7 +214,7 @@ namespace BannerlordAccess.Narration
                 PulsesCalmPace,
                 SoundRendering,
                 CombatMode, StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
-                BoardGameRepeatsMoves,
+                SpeakingConsole, BoardGameRepeatsMoves,
                 AttackTimingLog,
             })
             .ToArray();

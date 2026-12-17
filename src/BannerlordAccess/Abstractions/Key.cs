@@ -40,6 +40,10 @@ namespace BannerlordAccess.Abstractions
         RightControl = (int)TaleWorlds.InputSystem.InputKey.RightControl,
         LeftShift = (int)TaleWorlds.InputSystem.InputKey.LeftShift,
         RightShift = (int)TaleWorlds.InputSystem.InputKey.RightShift,
+
+        // Windows' and the engine's. The mod only looks whether one is held (round 149).
+        LeftAlt = (int)TaleWorlds.InputSystem.InputKey.LeftAlt,
+        RightAlt = (int)TaleWorlds.InputSystem.InputKey.RightAlt,
         A = (int)TaleWorlds.InputSystem.InputKey.A,
         B = (int)TaleWorlds.InputSystem.InputKey.B,
         C = (int)TaleWorlds.InputSystem.InputKey.C,

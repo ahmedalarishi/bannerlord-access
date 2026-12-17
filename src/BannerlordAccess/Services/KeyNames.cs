@@ -6,7 +6,7 @@ namespace BannerlordAccess.Services
     /// <summary>
     /// The word a key is said with (round 146), which is the manual's: a sign by its name, a
     /// letter and a digit by themselves, a key of the numpad with "Numpad" before it. The
-    /// left and the right Ctrl have one word, and so have the two Shifts.
+    /// left and the right Ctrl have one word, and so have the two Shifts and the two Alts.
     /// </summary>
     internal static class KeyNames
     {
@@ -21,6 +21,7 @@ namespace BannerlordAccess.Services
             Key.CloseBraces => "right bracket",
             Key.LeftControl or Key.RightControl => "Ctrl",
             Key.LeftShift or Key.RightShift => "Shift",
+            Key.LeftAlt or Key.RightAlt => "Alt",
             _ => OfMember(key.ToString()),
         };
 

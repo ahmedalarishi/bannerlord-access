@@ -40,6 +40,7 @@ namespace BannerlordAccess.Tests.Repository
         {
             [Adapter] = "the seam's adapter: the one place where the mod's reads reach the game",
             ["src/BannerlordAccess/Abstractions/Adapters/FilteredInputManager.cs"] = "the filter itself: it hands the game's own questions on, and reads nothing for the mod",
+            ["src/BannerlordAccess/Abstractions/Adapters/EngineConsoleAdapter.cs"] = "asks Windows past the engine, which hides every key from the game while its console is open",
             ["src/BannerlordAccess/Abstractions/Adapters/GameKeyboardFilter.cs"] = "asks about one key some thousand times as the filter comes, to tell the log what a question costs",
         };
 
@@ -107,6 +108,7 @@ namespace BannerlordAccess.Tests.Repository
             [Services + "KeyNames.cs"] = "says each key's word",
             [Services + "KeyReader.cs"] = "reads Ctrl and Shift, which are held with a key and are no action by themselves",
             [Services + "KeyClaims.cs"] = "names the keys that are never taken from the game",
+            [Services + "EngineConsoleWatch.cs"] = "Alt plus Tilde is the engine's own key, and it hides it from the game: the watch asks Windows for the two",
             ["src/BannerlordAccess/Input/SearchTyping.cs"] = "the letters typed into the encyclopedia's search are letters, and no action",
         };
 

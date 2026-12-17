@@ -1,0 +1,23 @@
+namespace BannerlordAccess.Services
+{
+    /// <summary>
+    /// Why a screen of the mod's own does not open now, said in its place: something else has
+    /// the keyboard, or is about to. One wording for all of them.
+    /// </summary>
+    internal static class ScreenRefusals
+    {
+        internal const string ADialogIsUp = "A dialog of the game has the keyboard. Close it first.";
+        internal const string AStoryNoticeIsUp = "A story notice is up. Enter closes it.";
+        internal const string TheQuizIsOpen = "Close the hearing quiz first.";
+        internal const string TheOptionsAreOpen = "Close the options first.";
+        internal const string TheConsoleIsOpen = "Close the console first.";
+
+        /// <summary>The game did not let it open, and the log says what is known of it.</summary>
+        /// <param name="screen">With its article: "The options".</param>
+        internal static string CannotOpenNow(string screen) => $"{screen} cannot open right now.";
+
+        /// <summary>A load would stand still behind a screen that pauses the game.</summary>
+        /// <param name="screen">With its article: "The options".</param>
+        internal static string TheGameIsLoading(string screen) => $"{screen} cannot open while the game is loading.";
+    }
+}

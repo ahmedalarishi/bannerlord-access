@@ -42,7 +42,7 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 
 ### Keys
 
-- Which key does what: the catalog, `Services/KeyActions.cs`, with a class for each place: `Services/AnywhereActions.cs`, `Services/ScreenActions.cs`, `Services/SmithyActions.cs`, `Services/MapActions.cs`, `Services/SceneActions.cs`, `Services/QuizActions.cs`. Why a key is what it is stands above its entry. The manual's key reference is held to it by `tests/BannerlordAccess.Tests/Repository/KeyReferenceTests.cs`. [146]
+- Which key does what: the catalog, `Services/KeyActions.cs`, with a class for each place: `Services/AnywhereActions.cs`, `Services/ScreenActions.cs`, `Services/SmithyActions.cs`, `Services/MapActions.cs`, `Services/SceneActions.cs`, `Services/QuizActions.cs`, `Services/ConsoleActions.cs`. Why a key is what it is stands above its entry. The manual's key reference is held to it by `tests/BannerlordAccess.Tests/Repository/KeyReferenceTests.cs`. [146]
 - Two actions on one key, told apart by Shift or Ctrl: `Services/KeyBindings.cs` works out which one a press is for, and `Services/KeyReader.cs` asks the keyboard. The word a key is said with: `Services/KeyNames.cs`. [146]
 - A key that is the mod's alone for a while: its chord names the mode, in the catalog. Whose a press is: `Services/KeyClaims.cs`. Whether a key can be kept from the game at all: `Services/KeyFilterKeeper.cs`. The place in front of the game's keyboard: `Abstractions/Adapters/GameKeyboardFilter.cs`. `docs/INPUT-SYSTEM.md`, stage four, has how they work together. [148]
 - The combat mode comes on or goes off at the wrong moment, or says so at the wrong one: `Services/CombatMode.cs`. The game's mark that it follows is handed to it by `Hooks/SceneMode.cs`. [148]
@@ -132,6 +132,8 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 ### Options and settings
 
 - A behavior the player can switch: one entry in the table `Narration/ModOptions.cs`, which names its tab and, on a tab that has headings, its heading. The options screen shows it, `Services/SettingsStore.cs` hands it out and tells of a change, and `ModRoot.OnSettingChanged` is where a piece of the mod takes a new value while the game runs. The achievements switch is not in the table: it belongs to the setup program and lives in `Services/ModSettings.cs` alone.
+- The mod's console says or does something wrong: the window is `Narration/ConsoleWindow.cs`, over the game's dialog for a text; what it keeps, and what Tab goes through, is `Services/ConsoleSession.cs`, its words `Services/ConsoleWords.cs`, its keys `Input/ConsoleHotkeys.cs`. It does not come up, or the engine's silent window stays: `Services/EngineConsoleWatch.cs`, which asks Windows for the keys through `Abstractions/Adapters/EngineConsoleAdapter.cs`. What a command answers, and what the engine offers for a typed text: `Abstractions/Adapters/ConsoleGameAdapter.cs`. [149]
+- A screen of the mod's own does not open: why, in one place for all of them, is `Services/ScreenRefusals.cs`. [149]
 - The options screen on Ctrl plus F11 says or does something wrong: its tabs, rows and lines are `Narration/ModOptionsScreen.cs`, its keys `Input/ModOptionsHotkeys.cs`. The keyboard and the pause are the modal host seam: `Hooks/GameModalHost.cs` in the game, `FakeModalHost` in the tests.
 
 ### Tools, releases, updates

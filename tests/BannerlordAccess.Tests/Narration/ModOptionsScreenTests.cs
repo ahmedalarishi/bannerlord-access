@@ -475,7 +475,13 @@ namespace BannerlordAccess.Tests.Narration
 
             Press(Key.Tab);
             Assert.Equal(
-                new[] { "Speech tab, 3 of 4, 1 of 3", "Board game repeats moves: off, 2 of 3", "Close, 3 of 3" },
+                new[]
+                {
+                    "Speech tab, 3 of 4, 1 of 4",
+                    "Speaking console: on, 2 of 4",
+                    "Board game repeats moves: off, 3 of 4",
+                    "Close, 4 of 4",
+                },
                 RowsOfTheTab());
 
             Press(Key.Tab);

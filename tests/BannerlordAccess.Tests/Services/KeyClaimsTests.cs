@@ -303,6 +303,8 @@ namespace BannerlordAccess.Tests.Services
         [InlineData(Key.RightShift)]
         [InlineData(Key.LeftControl)]
         [InlineData(Key.RightControl)]
+        [InlineData(Key.LeftAlt)]
+        [InlineData(Key.RightAlt)]
         [InlineData(Key.F11)]
         public void The_way_out_the_modifiers_and_the_way_to_the_options_are_never_taken(Key key)
         {

@@ -360,9 +360,17 @@ is the check that the mod's own keyboard layer works in the real game and that t
 has its keys back when the screen closes. It changes no setting. What it cannot reach
 is the pause on the campaign map and in a scene: that part is checked by playing.
 
-`-Quiz` and `-Options` go in two starts. The mod's options screen does not open over its
-hearing quiz, so the options check cannot pass beside the quiz, and the script refuses
-the pair before it starts the game. `-SoundCheck` goes with either.
+`tools\smoke-start.ps1 -Console` opens the mod's console without a key press: over the
+main menu it comes up in the game's dialog, goes into a group of commands, completes
+another command, runs one that names the runtime and one that nobody knows, and closes.
+The log has the answers. It is the check that the dialog speaks as the console, that the
+engine still hands out its commands group by group, and that commands are answered, which
+a game update could change. It runs nothing that changes the game. What it cannot reach is the key, Alt plus Tilde, and the engine's own
+window: that part is checked by playing.
+
+`-Quiz`, `-Options` and `-Console` go in a start each. None of the mod's screens opens
+over another, so their checks cannot pass beside each other, and the script refuses two
+of them before it starts the game. `-SoundCheck` goes with any of them.
 
 `tools\smoke-start.ps1 -PlayersLogFolder <folder>` names no folder to the mod, so the
 log goes where a player's does, and reads the log in the folder that is named. It is the

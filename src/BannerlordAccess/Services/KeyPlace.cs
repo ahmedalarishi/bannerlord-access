@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace BannerlordAccess.Services
 {
     /// <summary>
-    /// A place where keys work (round 146): the six of the manual's "Every key, by where you
+    /// A place where keys work (round 146): those of the manual's "Every key, by where you
     /// are", under the manual's own headings. A place lies within another where the other's
     /// keys work too: the smithy is a screen. One chord can belong to two actions only where
     /// their places never meet, as M does on the map and in a scene.
@@ -17,8 +17,11 @@ namespace BannerlordAccess.Services
         internal static readonly KeyPlace Scene = new KeyPlace("Scene", "In a scene", Anywhere);
         internal static readonly KeyPlace Quiz = new KeyPlace("Quiz", "In the hearing quiz", Screen);
 
+        /// <summary>Not within the screens: their keys are typed there, or are the console's own (round 149).</summary>
+        internal static readonly KeyPlace Console = new KeyPlace("Console", "In the console", Anywhere);
+
         /// <summary>The places in the manual's order.</summary>
-        internal static readonly IReadOnlyList<KeyPlace> All = new[] { Anywhere, Screen, Smithy, Map, Scene, Quiz };
+        internal static readonly IReadOnlyList<KeyPlace> All = new[] { Anywhere, Screen, Smithy, Map, Scene, Quiz, Console };
 
         private readonly KeyPlace? _within;
 

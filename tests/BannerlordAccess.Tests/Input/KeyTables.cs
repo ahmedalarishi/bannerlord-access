@@ -56,6 +56,9 @@ namespace BannerlordAccess.Tests.Input
 
         internal static HearingQuizHotkeys HearingQuiz(IInputSource input, HearingQuiz quiz) => new HearingQuizHotkeys(Keys(input), quiz);
 
+        internal static ConsoleHotkeys Console(IInputSource input, ConsoleWindow console, Func<bool>? isAltHeld = null) =>
+            new ConsoleHotkeys(Keys(input), console, isAltHeld ?? (() => false));
+
         internal static SoundCheckHotkeys SoundCheck(IInputSource input, Action runSoundCheck) => new SoundCheckHotkeys(Keys(input), runSoundCheck);
     }
 }

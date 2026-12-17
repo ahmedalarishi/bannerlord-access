@@ -136,7 +136,7 @@ namespace BannerlordAccess.Narration
             if (!_host.TryTake(out string? refusal))
             {
                 _log.Info("The options screen did not open: " + (refusal ?? "the keyboard could not be taken") + ".");
-                _speech.Announce(refusal ?? "The options cannot open right now.", AnnouncementPriority.Interrupt);
+                _speech.Announce(refusal ?? ScreenRefusals.CannotOpenNow("The options"), AnnouncementPriority.Interrupt);
                 return;
             }
 

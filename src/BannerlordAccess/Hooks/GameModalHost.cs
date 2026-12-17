@@ -91,7 +91,7 @@ namespace BannerlordAccess.Hooks
                 // idle by the pause, and the load would stand still until the screen closed.
                 if (ScreenManager.TopScreen == null || TaleWorlds.Engine.LoadingWindow.IsLoadingWindowActive)
                 {
-                    refusal = "The options cannot open while the game is loading.";
+                    refusal = ScreenRefusals.TheGameIsLoading("The options");
                     return false;
                 }
 
@@ -108,7 +108,7 @@ namespace BannerlordAccess.Hooks
                     string keptBy = ScreenManager.FocusedLayer?.Name ?? "nothing";
                     Remove(holder);
                     _log.Info($"The keyboard could not be taken: the game's layer '{keptBy}' keeps it.");
-                    refusal = "A dialog of the game has the keyboard. Close it first.";
+                    refusal = ScreenRefusals.ADialogIsUp;
                     return false;
                 }
 
@@ -128,7 +128,7 @@ namespace BannerlordAccess.Hooks
                 }
 
                 Release();
-                refusal = "The options cannot open right now.";
+                refusal = ScreenRefusals.CannotOpenNow("The options");
                 return false;
             }
         }

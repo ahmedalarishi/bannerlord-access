@@ -84,6 +84,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - A switch of the combat mode by hand holds until a fight begins or ends, or until the scene ends, and the key can be pressed again at any time. [148]
 - By the same rules, and the assistant's choice within them: a talk, a barter and a scene that is only watched leave the combat mode as it was; the deployment before a battle is no fight yet; an ambush that is discovered is a fight that begins; after a fall the fight's keys say that you are down while the mode is on, and Ctrl plus Tilde still works. Not asked one by one. [148]
 - The combat mode starts switched on. A row on the options screen puts the keys back as they were. The filter came in one build with it, and measures itself there. [148]
+- Alt plus Tilde opens a console of the mod's own, which speaks, in the place of the engine's silent window. The keys are that window's: Enter runs, Tab completes, Up and Down bring back earlier commands; PageUp and PageDown read the answers. A row of the options screen gives the engine's window back. The owner's choice. The assistant's within it, and easily undone: a group of commands is said as one and Enter goes into it, five lines of a long answer, and the game paused meanwhile. [149]
 - The mod's options screen has tabs: a first row where Left and Right switch the tab, and Tab and Shift plus Tab from anywhere. They are Sound, Scenes, Speech and Diagnostics. The screen opens on the tab used last in the session, the first time on Sound. [146]
 
 ## Wording and what is spoken

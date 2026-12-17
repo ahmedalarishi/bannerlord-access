@@ -34,6 +34,8 @@ namespace BannerlordAccess.Tests
         private readonly FakeKeyPressTiming _timing = new FakeKeyPressTiming();
         private readonly FakeGameActions _game = new FakeGameActions();
         private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
+        private readonly FakeEngineConsole _engineConsole = new FakeEngineConsole();
+        private readonly FakeConsoleGame _console;
         private readonly Dictionary<string, string> _variables = new Dictionary<string, string>();
         private readonly List<string> _renderings = new List<string>();
         private ModSettings _file = new ModSettings();
@@ -43,6 +45,7 @@ namespace BannerlordAccess.Tests
         public ModRootTests()
         {
             _game.Texts[SceneMessageMutes.FleetRefusalTextId] = FleetRefusal;
+            _console = new FakeConsoleGame(() => Root.Coordinator);
         }
 
         public void Dispose() => _root?.Dispose();
@@ -73,6 +76,8 @@ namespace BannerlordAccess.Tests
             new FakeItemPopup(),
             new FakeSmithyGame(),
             new KnownScreens.NoGame(),
+            _engineConsole,
+            _console,
             name => _variables.TryGetValue(name, out string? value) ? value : null,
             runElsewhere: work => work());
 
@@ -838,6 +843,236 @@ namespace BannerlordAccess.Tests
             Root.Settings.Set(ModOptions.CombatMode, "true");
             NextFrame();
             Assert.NotNull(_filter.Judge);
+        }
+
+        // ---- the console ----
+
+        /// <summary>The narration knows the fake of the game's dialog for a text as it knows the game's own, and speech is ready.</summary>
+        private void BeforeTheConsolesKey()
+        {
+            Root.Catalog.Register(
+                typeof(FakeTextDialog).FullName!,
+                Root.Catalog.Find("TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.TextQueryPopUpVM")!);
+            Root.BeforeInitialScreen();
+            NextFrame();
+        }
+
+        /// <summary>Alt plus Tilde, held until it is sure what that did. The engine's window opens and shuts with it, and hides the keys while it is open.</summary>
+        private void PressTheConsolesKey()
+        {
+            _engineConsole.Frame(Key.LeftAlt, Key.Tilde);
+            for (int frame = 0; frame < EngineConsoleWatch.FramesToBeSure; frame++)
+            {
+                NextFrame();
+            }
+
+            _engineConsole.Frame();
+            NextFrame();
+        }
+
+        [Fact]
+        public void The_consoles_key_brings_up_the_mods_console_in_the_place_of_the_engines_window()
+        {
+            BeforeTheConsolesKey();
+
+            PressTheConsolesKey();
+
+            Assert.False(_engineConsole.IsOpen);
+            Assert.Equal("Console. " + ConsoleWords.Usage, Spoken.Last());
+
+            _console.Type("campaign.show");
+            _input.Press(Key.Enter);
+            NextFrame();
+            _input.Press();
+            NextFrame();
+
+            Assert.Equal(new[] { "campaign.show" }, _console.Ran);
+
+            PressTheConsolesKey();
+
+            Assert.Null(_console.Window);
+            Assert.False(_engineConsole.IsOpen);
+            Assert.Equal(ConsoleWords.Closed, Spoken.Last());
+        }
+
+        /// <summary>Alt plus Tab leaves the game for another window: its Tab completes nothing.</summary>
+        [Fact]
+        public void With_Alt_held_the_consoles_keys_rest()
+        {
+            BeforeTheConsolesKey();
+            PressTheConsolesKey();
+            _console.Type("campaign.s");
+            NextFrame();
+
+            _engineConsole.Frame(Key.LeftAlt);
+            _input.Hold(Key.LeftAlt);
+            _input.Press(Key.Tab);
+            NextFrame();
+            Assert.Equal("campaign.s", _console.Window!.InputText);
+
+            _engineConsole.Frame();
+            _input.ReleaseAll();
+            _input.Press(Key.Tab);
+            NextFrame();
+            Assert.Equal("campaign.show", _console.Window.InputText);
+        }
+
+        [Theory]
+        [InlineData("a load", "The console cannot open while the game is loading.")]
+        [InlineData("the options", "Close the options first.")]
+        [InlineData("the quiz", "Close the hearing quiz first.")]
+        [InlineData("a story notice", "A story notice is up. Enter closes it.")]
+        public void Where_something_is_in_the_way_the_console_stays_closed_and_says_what(string inTheWay, string said)
+        {
+            _location.IsAtMainMenu = true;
+            BeforeTheConsolesKey();
+            switch (inTheWay)
+            {
+                case "a load":
+                    _screens.IsLoading = true;
+                    break;
+                case "the options":
+                    PressTheOptionsKey();
+                    Assert.True(_modalHost.IsHeld);
+                    break;
+                case "the quiz":
+                    _input.Hold(Key.LeftControl, Key.LeftShift);
+                    _input.Press(Key.F11);
+                    NextFrame();
+                    break;
+                default:
+                    Root.Catalog.Register(typeof(FakeStoryNotice).FullName!, new ScreenDescriptor("Notice")
+                    {
+                        IsOverlay = true,
+                        OverlayModalProperty = "IsShown",
+                        OverlayActivateMethod = "ExecuteClose",
+                        OverlayComposer = (viewModel, log) => "Notice.",
+                    });
+                    Root.Coordinator.OnMovieLoaded("SceneNotification", new FakeStoryNotice());
+                    break;
+            }
+
+            _input.ReleaseAll();
+            PressTheConsolesKey();
+
+            Assert.Equal(said, Spoken.Last());
+            Assert.Null(_console.Window);
+            Assert.False(_engineConsole.IsOpen);
+        }
+
+        private sealed class FakeMenu
+        {
+        }
+
+        private sealed class FakeStoryNotice
+        {
+            public bool IsShown => true;
+
+            public void ExecuteClose()
+            {
+            }
+        }
+
+        /// <summary>The check start's own way to the console: once the main menu is narrated and its load is over, without a key.</summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void The_consoles_check_runs_by_itself_when_the_start_asks_for_it(bool asked)
+        {
+            if (asked)
+            {
+                _variables[ModRoot.ConsoleAtStartVariable] = "1";
+            }
+
+            _screens.IsLoading = true;
+            BeforeTheConsolesKey();
+            for (int frame = 0; frame < 5; frame++)
+            {
+                NextFrame();
+            }
+
+            Root.Catalog.Register(typeof(FakeMenu).FullName!, new ScreenDescriptor("Main menu"));
+            Root.Coordinator.OnMovieLoaded("InitialScreen", new FakeMenu());
+            NextFrame();
+            Assert.Empty(_console.Ran);
+            Assert.Null(_console.Window);
+
+            _screens.IsLoading = false;
+            for (int frame = 0; frame < 10; frame++)
+            {
+                NextFrame();
+            }
+
+            Assert.Equal(asked ? 2 : 0, _console.Ran.Count);
+            Assert.Null(_console.Window);
+        }
+
+        /// <summary>The quiz would come up over the console, and its answers would be typed into the field.</summary>
+        [Fact]
+        public void The_quizs_keys_rest_while_the_console_is_up()
+        {
+            _location.IsAtMainMenu = true;
+            BeforeTheConsolesKey();
+            PressTheConsolesKey();
+            int spoken = Spoken.Count;
+
+            _input.Hold(Key.LeftControl, Key.LeftShift);
+            _input.Press(Key.F11);
+            NextFrame();
+
+            Assert.Equal(0, _device.OpenCalls);
+            Assert.Equal(spoken, Spoken.Count);
+        }
+
+        /// <summary>The console is a dialog of the game's, and to the player it is the mod's: the options name it.</summary>
+        [Fact]
+        public void The_options_do_not_open_over_the_console_and_say_so()
+        {
+            BeforeTheConsolesKey();
+            PressTheConsolesKey();
+
+            PressTheOptionsKey();
+
+            Assert.Equal("Close the console first.", Spoken.Last());
+            Assert.False(_modalHost.IsHeld);
+            Assert.NotNull(_console.Window);
+        }
+
+        /// <summary>Off equals before: the key is the engine's alone, and the mod does not even look at it.</summary>
+        [Fact]
+        public void Switched_off_in_the_settings_the_engines_window_is_left_alone()
+        {
+            _file.Set(ModSettings.SpeakingConsoleKey, "false");
+            BeforeTheConsolesKey();
+            int spoken = Spoken.Count;
+
+            PressTheConsolesKey();
+
+            Assert.True(_engineConsole.IsOpen);
+            Assert.Equal(0, _engineConsole.Switched);
+            Assert.Null(_console.Window);
+            Assert.Equal(spoken, Spoken.Count);
+        }
+
+        [Fact]
+        public void The_row_of_the_console_gives_the_engines_window_back_and_takes_it_again_at_once()
+        {
+            BeforeTheConsolesKey();
+            Root.Settings.Set(ModOptions.SpeakingConsole, "false");
+
+            PressTheConsolesKey();
+            Assert.True(_engineConsole.IsOpen);
+            Assert.Null(_console.Window);
+
+            PressTheConsolesKey();
+            Assert.False(_engineConsole.IsOpen);
+            Root.Settings.Set(ModOptions.SpeakingConsole, "true");
+            NextFrame(); // Windows still tells of the keys that were tapped while nobody asked
+            NextFrame();
+
+            PressTheConsolesKey();
+            Assert.False(_engineConsole.IsOpen);
+            Assert.NotNull(_console.Window);
         }
 
         // ---- the end ----

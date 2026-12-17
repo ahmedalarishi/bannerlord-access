@@ -38,6 +38,13 @@ namespace BannerlordAccess
         /// </summary>
         internal const string OptionsAtStartVariable = "BANNERLORDACCESS_OPTIONS";
 
+        /// <summary>
+        /// Set to 1 by <c>tools\smoke-start.ps1 -Console</c> for the game it starts: the mod's
+        /// console then opens by itself at the main menu, completes and runs a few commands
+        /// that change nothing, and closes (round 149). Read once at load.
+        /// </summary>
+        internal const string ConsoleAtStartVariable = "BANNERLORDACCESS_CONSOLE";
+
         /// <summary>The log's line of a start without the combat mode, where no filter comes by intent. The check start looks for it.</summary>
         internal const string CombatModeOffLine = "The combat mode is switched off (" + ModSettings.CombatModeKey + " in settings.txt).";
 
@@ -63,6 +70,10 @@ namespace BannerlordAccess
         private readonly HearingQuizHotkeys _hearingQuizHotkeys;
         private readonly ModOptionsScreen _modOptions;
         private readonly ModOptionsHotkeys _modOptionsHotkeys;
+        private readonly EngineConsoleWatch _engineConsoleWatch;
+        private readonly ConsoleWindow _console;
+        private readonly ConsoleHotkeys _consoleHotkeys;
+        private readonly ConsoleCheck _consoleCheck;
         private readonly bool _soundCheckAtStart;
 
         /// <summary>
@@ -73,6 +84,7 @@ namespace BannerlordAccess
         private bool _soundOutputAtMainMenuSaid;
         private bool _quizAtStart;
         private bool _optionsAtStart;
+        private bool _consoleAtStart;
         private DateTime _optionsCheckCloseAt;
         private string? _optionsCheckKeyboardBefore;
 
@@ -116,6 +128,8 @@ namespace BannerlordAccess
             IItemPopup itemPopup,
             ISmithyGame smithy,
             IBoardGame boardGame,
+            IEngineConsole engineConsole,
+            IConsoleGame consoleGame,
             Func<string, string?> readVariable,
             Action<Action>? runElsewhere = null)
         {
@@ -342,10 +356,24 @@ namespace BannerlordAccess
                 _soundCheck.EnsureOpen,
                 // A newly chosen sound, once, five meters straight ahead.
                 cue => cueSounds.Play(cue, Audio.Placement.Place(0f, 0f, 5f, cueSounds.Coding)),
-                () => _hearingQuiz.IsOpen ? "Close the hearing quiz first." : null,
+                () => _hearingQuiz.IsOpen ? ScreenRefusals.TheQuizIsOpen
+                    : _console!.IsUp ? ScreenRefusals.TheConsoleIsOpen
+                    : null,
                 () => _modOptions == null || coordinator.IsOnTop(_modOptions));
             _modOptionsHotkeys = new ModOptionsHotkeys(Keys, _modOptions);
+
+            // The console (round 149): Alt plus Tilde, the game's own key for it. The engine
+            // opens its silent window for that key and hides the keys from the game. The watch
+            // notices both, shuts that window, and the mod's console comes up instead.
+            _engineConsoleWatch = new EngineConsoleWatch(engineConsole, input, _log)
+            {
+                IsWanted = store.IsOn(ModOptions.SpeakingConsole),
+            };
+            _console = new ConsoleWindow(consoleGame, coordinator, _screenReader, _log, InTheConsolesWay);
+            _consoleHotkeys = new ConsoleHotkeys(Keys, _console, () => _engineConsoleWatch.IsAltHeld);
+            _consoleCheck = new ConsoleCheck(_console, coordinator, screens, clock, _log);
             _optionsAtStart = readVariable(OptionsAtStartVariable) == "1";
+            _consoleAtStart = readVariable(ConsoleAtStartVariable) == "1";
             _soundCheckAtStart = readVariable(SoundCheckAtStartVariable) == "1";
             _quizAtStart = readVariable(QuizAtStartVariable) == "1";
         }
@@ -475,9 +503,9 @@ namespace BannerlordAccess
                 }
 
                 // After the screen keys: an Escape or a numpad digit is the quiz's own.
-                // The quiz does not open over the options screen, as the options screen
-                // does not open over the quiz.
-                if (!_modOptions.IsOpen)
+                // The quiz does not open over the options screen or the console, as neither
+                // of them opens over the quiz.
+                if (!_modOptions.IsOpen && !_console.IsUp)
                 {
                     _hearingQuizHotkeys.Tick();
                 }
@@ -485,11 +513,8 @@ namespace BannerlordAccess
                 _hearingQuiz.Tick();
 
                 // The options screen: its own keys, and the keyboard kept while it is open.
-                if (_optionsAtStart && _speechInitialized && Coordinator.HasFocusedNavigation && !_screens.IsLoading)
+                if (_optionsAtStart && IsTheMainMenuReady)
                 {
-                    // The main menu is up and narrated, and the loading screen that was
-                    // still over it for a moment is gone (the options do not open during
-                    // a load): the unattended check may open over it.
                     _optionsAtStart = false;
                     RunOptionsCheck();
                 }
@@ -497,6 +522,22 @@ namespace BannerlordAccess
                 _modOptionsHotkeys.Tick();
                 _modOptions.Tick();
                 FinishOptionsCheck();
+
+                // The console: the key that the engine hides, then its own keys while it is up.
+                if (_engineConsoleWatch.Tick(_console.IsUp))
+                {
+                    _console.Toggle();
+                }
+
+                _consoleHotkeys.Tick(dt);
+                if (_consoleAtStart && IsTheMainMenuReady)
+                {
+                    _consoleAtStart = false;
+                    _log.Info("The console asked for at start (" + ConsoleAtStartVariable + ").");
+                    _consoleCheck.Start();
+                }
+
+                _consoleCheck.Tick();
                 _keyPressTiming.Finish(keysStarted, "on " + _screens.TopScreenName);
                 TickTour();
             }
@@ -631,6 +672,21 @@ namespace BannerlordAccess
             }
         }
 
+        /// <summary>
+        /// The main menu is up and narrated, and the loading screen that was still over it for a
+        /// moment is gone, during which no screen of the mod's opens: a check that a start asks
+        /// for may open its screen.
+        /// </summary>
+        private bool IsTheMainMenuReady => _speechInitialized && Coordinator.HasFocusedNavigation && !_screens.IsLoading;
+
+        /// <summary>Why the console cannot open now, as a sentence, or null. A dialog of the game's it asks about itself.</summary>
+        private string? InTheConsolesWay() =>
+            _screens.IsLoading ? ScreenRefusals.TheGameIsLoading("The console")
+            : _modOptions.IsOpen ? ScreenRefusals.TheOptionsAreOpen
+            : _hearingQuiz.IsOpen ? ScreenRefusals.TheQuizIsOpen
+            : Coordinator.IsModalOverlayShowing ? ScreenRefusals.AStoryNoticeIsUp
+            : null;
+
         /// <summary>The path beacon's three sounds, as the settings have them now: at the start, and at a change of one.</summary>
         private void UseBeaconSounds() => PathBeacon.UseSounds(
             Settings.Get(ModOptions.BeaconOnCourseSound),
@@ -670,6 +726,10 @@ namespace BannerlordAccess
             else if (option == ModOptions.CombatMode)
             {
                 _keyFilter.IsWanted = store.IsOn(ModOptions.CombatMode);
+            }
+            else if (option == ModOptions.SpeakingConsole)
+            {
+                _engineConsoleWatch.IsWanted = store.IsOn(ModOptions.SpeakingConsole);
             }
             else if (option == ModOptions.FleetRefusalInScenes)
             {

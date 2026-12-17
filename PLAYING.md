@@ -138,6 +138,10 @@ The options, tab by tab:
   - Fleet key message in scenes: off at first. On, the game's line about the fleet
     menu is spoken again when U is pressed in a scene.
 - **Speech**
+  - Speaking console: on at first. Alt plus Tilde opens a console of the mod's own, for
+    the game's commands, and the mod reads their answers. Off, the same keys open the
+    game's own window, which no screen reader can read. A change holds at once. "The
+    game's console" says more.
   - Board game repeats moves: off at first. A change takes hold the next time the game
     starts.
 - **Diagnostics**
@@ -147,8 +151,8 @@ The options, tab by tab:
 Good to know:
 
 - While a dialog of the game is open, the options do not open: "A dialog of the game
-  has the keyboard. Close it first." They do not open during a loading screen or while
-  the hearing quiz is open either, and each time the mod says why.
+  has the keyboard. Close it first." They do not open during a loading screen either, nor
+  while the hearing quiz or the console is open, and each time the mod says why.
 - If the screen ever seems stuck, Ctrl plus F11 or Escape closes it, and the game has
   its keys back.
 - The Steam achievements switch is not on this screen. It stays in the setup program,
@@ -1796,6 +1800,56 @@ headphones, and switch NumLock on.
 - Sounds in the quiz are five meters away and level with you. Height, distance, and the
   two ways of rendering for headphones come in later forms of the quiz.
 
+## The game's console
+
+The game has a console: a window for typed commands. Many of them are cheats, such as gold
+for your character. **Alt plus Tilde** opens it. Use the left Alt; Tilde is the key above
+Tab. No screen reader can read the game's own window, and while it is open the game hears
+no key. So the mod opens a console of its own in its place. The commands are the same, and
+so are the keys.
+
+- You hear "Console", and then how it works. Type a command. Your typing is spoken, as in
+  every text dialog.
+- **Enter** runs the command, and the mod reads the answer. The field is then empty for the
+  next command.
+- **Tab** completes what you typed, and says the place among all that fit:
+  "config.cheat_mode, 1 of 1". Tab again goes on to the next, and Shift plus Tab goes
+  back. What you typed may stand anywhere in the name.
+- The commands stand in groups, such as "campaign" and "mission". A command begins with
+  its group and a period. So Tab brings the groups first: "campaign, group, 1 of 1".
+  **Enter** on a group goes into it, to the first of its commands. Tab does that too where
+  no other group fits. Or type on: `campaign.gold`, then Tab, finds the command for gold.
+- With nothing typed, Tab goes through all the groups, and the few commands outside one. The
+  command `help` lists every command there is, a line each.
+- **Up** brings back the commands you ran before, the latest first. **Down** goes the other
+  way, and in the end back to what you were typing. Pressed once more there, it reads that
+  line.
+- **PageUp and PageDown** read the answers line by line, with each command above its
+  answer. Of a long answer you hear the first five lines, and then how much is left: "2
+  more lines. PageDown reads on."
+- All of these but Enter go on while you hold them. When you let go, you hear where you
+  have arrived.
+- **Escape**, or Alt plus Tilde again, closes it: "Console closed." Your commands and their
+  answers are still there the next time, until you close the game.
+- The game stands still while the console is open.
+- It does not open during a loading screen, nor while a dialog of the game, a story notice,
+  the mod's options or the hearing quiz is open. The mod says which it is.
+
+Good to know:
+
+- Most campaign commands want a campaign that is running, and the game's cheat mode. Without
+  these they answer "Campaign was not started." or "Cheat mode is disabled!" The command
+  `config.cheat_mode 1` switches the cheat mode on, and `config.cheat_mode 0` off.
+- **Cheat mode ends a campaign's achievements for good.** As soon as it is on in a campaign,
+  the game notes that and saves it with the campaign. No achievement can be earned there any
+  more, not even after you have switched it off again. The achievements switch in the mod's
+  setup program changes nothing about that. So try commands in a campaign that you can do
+  without.
+- With the cheat mode on, many campaign commands say how they are written when you type help
+  behind them, for example `campaign.add_gold_to_hero help`.
+- You want the game's own window back? Switch off "Speaking console" on the Speech tab of
+  the mod's options.
+
 ## Troubleshooting
 
 Everything the mod does is logged to the file `BannerlordAccess.log`, one fresh file per session. The session before it is kept beside it as `BannerlordAccess.prev.log`.
@@ -1859,6 +1913,7 @@ A short reference. Each key is described in full in the section that deals with 
 - F11: the sound check.
 - Ctrl plus F11: the mod's options.
 - Ctrl plus Shift plus F11, at the main menu: the hearing quiz.
+- Alt plus Tilde: the game's own keys for its console. The mod's console comes up in its place.
 - Ctrl plus O: reads the objectives and hints that are showing, in a battle the formation cards, and in an arena's practice round its panel.
 
 ### On any menu or screen
@@ -1920,3 +1975,11 @@ A short reference. Each key is described in full in the section that deals with 
 - Numpad 8, 9, 6, 3, 2, 1, 4 and 7: where the sound came from, as on a compass with 8 ahead.
 - Numpad 5: plays the sound. Numpad 0: a sound you cannot place.
 - Escape, or Ctrl plus Shift plus F11: closes the quiz.
+
+### In the console
+
+- Enter: runs the command that is typed, and on a group goes into it.
+- Tab and Shift plus Tab: the next and the previous group or command that fits what is typed.
+- Up and Down: the commands from before, and back to the line you are typing.
+- PageUp and PageDown: the answers, line by line.
+- Escape, or Alt plus Tilde: the game's own keys, and the console closes.

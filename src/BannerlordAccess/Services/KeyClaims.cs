@@ -20,7 +20,7 @@ namespace BannerlordAccess.Services
     ///  - A claim lapses by itself after a few frames. The part of the mod that acts on the
     ///    key renews it in every frame; if that part stops, for whatever reason, the game has
     ///    its key back.
-    ///  - Escape, Shift, Ctrl and F11, the way to the mod's options, are never taken. Alt, the
+    ///  - Escape, Shift, Ctrl, Alt and F11, the way to the mod's options, are never taken. The
     ///    mouse and the controller have no name in <see cref="Key"/>, so nothing can claim them.
     ///  - A fault in here lets everything through from then on, and is logged.
     ///
@@ -42,7 +42,7 @@ namespace BannerlordAccess.Services
 
         private static readonly Key[] NeverTaken =
         {
-            Key.Escape, Key.LeftShift, Key.RightShift, Key.LeftControl, Key.RightControl, Key.F11,
+            Key.Escape, Key.LeftShift, Key.RightShift, Key.LeftControl, Key.RightControl, Key.LeftAlt, Key.RightAlt, Key.F11,
         };
 
         private readonly IInputSource _keyboard;

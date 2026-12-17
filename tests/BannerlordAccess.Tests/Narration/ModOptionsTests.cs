@@ -157,8 +157,8 @@ namespace BannerlordAccess.Tests.Narration
             List<ModOption> switches = ModOptions.All.Where(option => option.IsSwitch).ToList();
 
             // On the owner's word: the beacon during a sweep (round 122), the three kinds of
-            // people once pulses are on (round 143), and the combat mode (round 148). Pulses
-            // themselves are off.
+            // people once pulses are on (round 143), the combat mode (round 148), and the
+            // console that speaks (round 149). Pulses themselves are off.
             string[] startOn = switches.Where(option => option.DefaultValue == "true").Select(option => option.Key).ToArray();
 
             Assert.NotEmpty(switches);
@@ -168,7 +168,7 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.Equal(new[] { "off", "on" }, option.Choices.Select(choice => choice.Words));
                 Assert.Contains(option.DefaultValue, new[] { "false", "true" });
             });
-            Assert.Equal(new[] { "PathBeaconDuringSweep", "PulsesHostile", "PulsesFriendly", "PulsesNeutral", "CombatMode" }, startOn);
+            Assert.Equal(new[] { "PathBeaconDuringSweep", "PulsesHostile", "PulsesFriendly", "PulsesNeutral", "CombatMode", "SpeakingConsole" }, startOn);
         }
 
         [Fact]
@@ -191,6 +191,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.All(taken, key => Assert.Matches(@"\b" + key + @"\b", option.Explanation));
             Assert.Contains(SceneActions.ToggleCombatMode.Defaults.Single().Spoken, option.Explanation, StringComparison.Ordinal);
             Assert.Contains("# CombatMode:", new ModSettings().Serialize());
+        }
+
+        /// <summary>The owner's word of round 149: a row gives the game's own window back.</summary>
+        [Fact]
+        public void TheSpeakingConsoleIsASwitch_On_AndItsRowNamesItsKey()
+        {
+            ModOption option = ModOptions.SpeakingConsole;
+
+            Assert.Equal("SpeakingConsole", option.Key);
+            Assert.Equal("Speaking console", option.Label);
+            Assert.Equal(ModOptions.Speech, option.Tab);
+            Assert.True(option.IsSwitch);
+            Assert.Equal("true", option.DefaultValue);
+            Assert.Null(option.TakesEffect); // the next press of the key
+            Assert.Contains("Alt plus Tilde", option.Explanation, StringComparison.Ordinal);
+            Assert.Contains("# SpeakingConsole:", new ModSettings().Serialize());
         }
 
         [Fact]
@@ -399,6 +415,7 @@ namespace BannerlordAccess.Tests.Narration
                 ModOptions.PulseKinds.Select(kind => kind.Key.Key));
             Assert.Equal(ModSettings.PulsesCalmSecondsKey, ModOptions.PulsesCalmPace.Key);
             Assert.Equal(ModSettings.CombatModeKey, ModOptions.CombatMode.Key);
+            Assert.Equal(ModSettings.SpeakingConsoleKey, ModOptions.SpeakingConsole.Key);
             Assert.Equal(ModSettings.StartInFirstPersonKey, ModOptions.StartInFirstPerson.Key);
             Assert.Equal(ModSettings.SpeakFleetRefusalInScenesKey, ModOptions.FleetRefusalInScenes.Key);
             Assert.Equal(ModSettings.BoardGameRepeatsMovesKey, ModOptions.BoardGameRepeatsMoves.Key);

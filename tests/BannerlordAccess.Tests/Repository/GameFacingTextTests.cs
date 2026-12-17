@@ -31,7 +31,7 @@ namespace BannerlordAccess.Tests.Repository
         /// in the scene's code and are not spoken: a comment after a line of code, and the
         /// label of a summary for the log. When a sentence moves out, lower it here.
         /// </summary>
-        private const int SentencesLeft = 16;
+        private const int SentencesLeft = 15;
 
         private static readonly string Root = GitRepository.FindRoot(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The tests are not running inside the repository.");

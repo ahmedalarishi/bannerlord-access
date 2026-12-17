@@ -75,8 +75,22 @@ menu, takes the keyboard from the game, closes after two seconds and gives the k
 back, and this script waits for the log to say so. It proves that the mod's own layer
 gets the keyboard in the real game and that the game's layer has it again afterwards.
 No setting is changed. Exit code 0 then also needs the log to say that the keyboard is
-back where it was. Not together with -Quiz: the mod's options screen does not open over
-its hearing quiz, so this check cannot pass beside that one. The script refuses the pair.
+back where it was.
+
+.PARAMETER Console
+Also opens the mod's console without a key press: the game is started with the variable
+BANNERLORDACCESS_CONSOLE set, the console then opens by itself over the main menu in the
+game's dialog, goes into a group of commands, completes one, runs two that change
+nothing, and closes, and this
+script waits for the log to say so. It proves that the dialog speaks as the console and
+gets the keyboard, that the engine hands out its commands, and that both of them are
+answered. What it cannot reach is the key, Alt plus Tilde: the engine reads that one from
+Windows. Exit code 0 then also needs the answers in the log, and the keyboard back where
+it was.
+
+-Quiz, -Options and -Console each want a start of their own: none of the mod's screens
+opens over another, so their checks cannot pass beside each other. The script refuses
+two of them.
 
 .PARAMETER Tour
 Runs the mod's unattended tour (round 131, docs/UNATTENDED-TOUR.md). Ask the owner first:
@@ -87,7 +101,7 @@ The mod speaks nothing, refuses every save, opens each screen reached from the m
 its rows, and closes it the way Escape does. This script waits for the log's last line of
 the tour, closes the game through its window, and holds the game's files against what
 they were. Exit code 0 then also needs "Tour done:" in the log and the game's files as
-they were. In a start of its own: not with -SoundCheck, -Quiz, -Options or
+they were. In a start of its own: not with -SoundCheck, -Quiz, -Options, -Console or
 -PlayersLogFolder.
 
 .PARAMETER TourSeconds
@@ -116,21 +130,22 @@ param(
     [switch]$SoundCheck,
     [switch]$Quiz,
     [switch]$Options,
+    [switch]$Console,
     [switch]$Tour,
     [int]$TourSeconds = 480,
     [string]$PlayersLogFolder
 )
 
 $ErrorActionPreference = "Stop"
-if ($Quiz -and $Options) {
-    # Both ask for a screen of the mod's own at the main menu, and the mod opens neither
-    # over the other. Said here, before the game is started for nothing.
-    throw "Ask for -Quiz and -Options in two starts: the options screen does not open over the hearing quiz, so the options check cannot pass beside it."
+if (@(@($Quiz, $Options, $Console) | Where-Object { $_ }).Count -gt 1) {
+    # Each asks for a screen of the mod's own at the main menu, and the mod opens none of
+    # them over another. Said here, before the game is started for nothing.
+    throw "Ask for -Quiz, -Options and -Console each in a start of its own: none of the mod's screens opens over another, so their checks cannot pass beside each other."
 }
-if ($Tour -and ($SoundCheck -or $Quiz -or $Options -or $PlayersLogFolder)) {
+if ($Tour -and ($SoundCheck -or $Quiz -or $Options -or $Console -or $PlayersLogFolder)) {
     # The tour continues a save past the main menu, and its log goes into the check
     # start's own folder: it is a start of its own.
-    throw "Ask for -Tour in a start of its own: not with -SoundCheck, -Quiz, -Options or -PlayersLogFolder."
+    throw "Ask for -Tour in a start of its own: not with -SoundCheck, -Quiz, -Options, -Console or -PlayersLogFolder."
 }
 
 . (Join-Path $PSScriptRoot "Find-Bannerlord.ps1")
@@ -254,6 +269,7 @@ else { $env:BANNERLORDACCESS_LOGS = $ownLogFolder }
 if ($SoundCheck) { $env:BANNERLORDACCESS_SOUNDCHECK = "1" }
 if ($Quiz) { $env:BANNERLORDACCESS_QUIZ = "1" }
 if ($Options) { $env:BANNERLORDACCESS_OPTIONS = "1" }
+if ($Console) { $env:BANNERLORDACCESS_CONSOLE = "1" }
 if ($Tour) { $env:BANNERLORDACCESS_TOUR = "1" }
 try {
     & (Join-Path $PSScriptRoot "run-bannerlord.ps1") -GameDir $GameDir -ContinueGame:$Tour | Out-Null
@@ -263,6 +279,7 @@ finally {
     Remove-Item Env:\BANNERLORDACCESS_SOUNDCHECK -ErrorAction SilentlyContinue
     Remove-Item Env:\BANNERLORDACCESS_QUIZ -ErrorAction SilentlyContinue
     Remove-Item Env:\BANNERLORDACCESS_OPTIONS -ErrorAction SilentlyContinue
+    Remove-Item Env:\BANNERLORDACCESS_CONSOLE -ErrorAction SilentlyContinue
     Remove-Item Env:\BANNERLORDACCESS_TOUR -ErrorAction SilentlyContinue
 }
 
@@ -343,6 +360,26 @@ if ($Options -and $reachedMenu) {
     }
     Write-Host ("Options screen: " + $(if ($optionsOk) { "opened with the keyboard, closed, and the keyboard is back where it was." } else { "the check did not pass; see the log lines below." }))
     $Show = @($Show) + 'Options' + 'keyboard'
+}
+
+# The console, when asked for: wait for the log to say that it closed again, or that
+# something is NOT as it should be. The case counts: "the engine is not paused" is right.
+$consoleOk = $false
+if ($Console -and $reachedMenu) {
+    $consoleDeadline = (Get-Date).AddSeconds(40)
+    while ((Get-Date) -lt $consoleDeadline) {
+        $text = Get-Content -LiteralPath $log -Raw
+        if ($text -cmatch 'Console check: .*\bNOT\b') { break }
+        if ($text -match 'Console check: closed; ') {
+            # One answer of the game's managed code, one of the engine, one command completed,
+            # and one group of commands gone into: its first command is said after its name.
+            $consoleOk = $text -match 'Spoke \[\w+\]: \.NET' -and $text -match 'Spoke \[\w+\]: Unknown command' -and $text -match 'Spoke \[\w+\]: config\.cheat_mode, 1 of ' -and $text -match '(?s)Spoke \[\w+\]: (\w+), group, 1 of \d+\r?\n.*Spoke \[\w+\]: \1\.\w+, 1 of '
+            break
+        }
+        Start-Sleep -Seconds 1
+    }
+    Write-Host ("The mod's console: " + $(if ($consoleOk) { "opened, went into a group of commands, completed, had its commands answered, closed, and the keyboard is back where it was." } else { "the check did not pass; see the log lines below." }))
+    $Show = @($Show) + '[Cc]onsole' + 'Spoke \[\w+\]: (\.NET|Unknown command|\S+, (group, )?1 of )'
 }
 
 # The tour, when asked for: wait for the log's last line of it, which says that it went
@@ -427,5 +464,5 @@ else {
     }
 }
 
-if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
+if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options) -and ($consoleOk -or -not $Console) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
 exit 1

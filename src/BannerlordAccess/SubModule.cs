@@ -142,6 +142,8 @@ namespace BannerlordAccess
                     new Abstractions.Adapters.ItemPopupAdapter(_log),
                     new Abstractions.Adapters.SmithyGameAdapter(_log),
                     new Abstractions.Adapters.BoardGameAdapter(_log),
+                    new Abstractions.Adapters.EngineConsoleAdapter(),
+                    new Abstractions.Adapters.ConsoleGameAdapter(_log),
                     Environment.GetEnvironmentVariable);
                 _root = root;
                 _soundWatchdogTimer = new System.Threading.Timer(_ => root.CheckSoundWatchdog(), null, 100, 100);
