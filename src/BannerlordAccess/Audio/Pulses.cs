@@ -12,11 +12,11 @@ namespace BannerlordAccess.Audio
     /// Pulses (round 144, the rest of step 3 of the sound engine): each thing near the
     /// player repeats its kind's sound by itself, from where it is, for as long as pulses
     /// are switched on. The nearer a thing, the higher and the louder its sound: the
-    /// codes every cue has (<see cref="CueCoding"/>). An enemy and a thing also repeat
-    /// faster the nearer they are. People who are no enemies keep a calm pace since
-    /// round 145, the same for all of them, and since round 146 each by themselves
-    /// (<see cref="PulsePace"/>). A sweep answers a key once; pulses keep saying who is
-    /// where while the player walks and fights.
+    /// codes every cue has (<see cref="CueCoding"/>). An enemy also repeats faster the
+    /// nearer they are. People who are no enemies keep a calm pace since round 145, and
+    /// things since round 149, the same for all of them, and since round 146 each by
+    /// itself (<see cref="PulsePace"/>). A sweep answers a key once; pulses keep saying
+    /// who is where while the player walks and fights.
     ///
     /// The kinds and their sounds are the sweep's (<see cref="SweepKind"/>), so a sound
     /// learned there means the same here. Each kind has a switch of its own
@@ -152,8 +152,8 @@ namespace BannerlordAccess.Audio
         public bool IsOn { get; private set; }
 
         /// <summary>
-        /// The pace of each kind (round 145): people who are no enemies keep a calm
-        /// pace, and the rest goes by the distance. Asked at every look and at every
+        /// The pace of each kind (round 145): whatever is no enemy keeps a calm pace,
+        /// and an enemy goes by the distance. Asked at every look and at every
         /// sound, so another pace holds from the next beat of each thing. The options
         /// screen's row for the calm pace sets it (round 146).
         /// </summary>

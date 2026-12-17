@@ -211,7 +211,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains("farther than " + new CueCoding().FarMeters.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " meters", option.Explanation, StringComparison.Ordinal);
 
             // Round 146: whoever is no enemy keeps a calm pace by themselves, no longer one
-            // after the other. How long it is, is the row's that follows the kinds.
+            // after the other. How long it is, is the row's that follows the kinds. Since
+            // round 149 a thing keeps it too, and the words for an enemy are the enemy's alone.
+            Assert.Contains("People on your side, people on no side and things keep a calm pace", option.Explanation, StringComparison.Ordinal);
             Assert.Contains("each by themselves", option.Explanation, StringComparison.Ordinal);
             Assert.Contains("The row " + ModOptions.PulsesCalmPace.Label, option.Explanation, StringComparison.Ordinal);
             Assert.DoesNotContain("one after the other", option.Explanation, StringComparison.Ordinal);
@@ -253,7 +255,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TheCalmPaceOfPulsesIsARowOfSeconds_AndStartsAsTheModsOwn()
         {
             // Round 146, the owner's word: a row for the calm pace, with two seconds, one
-            // and a half, and one. It starts at two.
+            // and a half, and one. It started at two, and since round 149 at one and a half.
             ModOption option = ModOptions.PulsesCalmPace;
 
             Assert.Equal("PulsesCalmSeconds", option.Key);
@@ -267,7 +269,7 @@ namespace BannerlordAccess.Tests.Narration
             // From short to long, so that Right always means more, as on the rows of the arrow turn.
             Assert.Equal(new[] { "1", "1.5", "2" }, option.Choices.Select(choice => choice.Value));
             Assert.Equal(new[] { "1 second", "1.5 seconds", "2 seconds" }, option.Choices.Select(choice => choice.Words));
-            Assert.Equal("2", option.DefaultValue);
+            Assert.Equal("1.5", option.DefaultValue);
 
             // What the row stores is what pulses read: each choice gives the pace it names,
             // and the one the row starts with is the mod's own.
@@ -280,8 +282,8 @@ namespace BannerlordAccess.Tests.Narration
 
             // It says whom it is for, that it is the same for all of them (round 147), and
             // that an enemy's pace is not its to change.
-            Assert.Contains("on your side or on no side", option.Explanation, StringComparison.Ordinal);
-            Assert.Contains("the same for everyone", option.Explanation, StringComparison.Ordinal);
+            Assert.Contains("on your side or on no side, or a thing,", option.Explanation, StringComparison.Ordinal);
+            Assert.Contains("the same for all of them", option.Explanation, StringComparison.Ordinal);
             Assert.DoesNotContain("their own", option.Explanation, StringComparison.Ordinal);
             Assert.Contains("enemy", option.Explanation, StringComparison.Ordinal);
             Assert.Contains("# PulsesCalmSeconds:", new ModSettings().Serialize());

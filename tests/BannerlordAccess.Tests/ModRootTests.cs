@@ -227,9 +227,9 @@ namespace BannerlordAccess.Tests
         public void The_calm_pace_of_pulses_is_set_from_the_file_and_follows_a_change_at_once()
         {
             // Round 146: the options screen's row for it.
-            _file.Set(ModSettings.PulsesCalmSecondsKey, "1.5");
+            _file.Set(ModSettings.PulsesCalmSecondsKey, "2");
 
-            Assert.Equal(1.5, PaceOfSomeone(Root.Pulses.Pace));
+            Assert.Equal(2.0, PaceOfSomeone(Root.Pulses.Pace));
 
             Root.Settings.Set(ModOptions.PulsesCalmPace, "1");
 
@@ -237,13 +237,13 @@ namespace BannerlordAccess.Tests
             Assert.True(Root.Pulses.Pace.KeepsOnePace(SweepKind.Friendly));
             Assert.Equal(0.3, Root.Pulses.Pace.SecondsFor(SweepKind.Hostile, 0.3)); // an enemy's pace is not the row's
 
-            Root.Settings.Set(ModOptions.PulsesCalmPace, "2");
+            Root.Settings.Set(ModOptions.PulsesCalmPace, "1.5");
 
-            Assert.Equal(2.0, PaceOfSomeone(Root.Pulses.Pace));
+            Assert.Equal(1.5, PaceOfSomeone(Root.Pulses.Pace));
         }
 
         [Theory]
-        [InlineData("1.5", "Pulses keep a calm pace of 1.5 seconds (PulsesCalmSeconds in settings.txt).")]
+        [InlineData("2", "Pulses keep a calm pace of 2 seconds (PulsesCalmSeconds in settings.txt).")]
         [InlineData("1", "Pulses keep a calm pace of 1 second (PulsesCalmSeconds in settings.txt).")]
         public void A_calm_pace_of_the_file_that_is_not_the_mods_own_is_said_in_the_log_at_the_start(string stored, string line)
         {
@@ -257,7 +257,7 @@ namespace BannerlordAccess.Tests
 
         [Theory]
         [InlineData(null)]
-        [InlineData("2")]
+        [InlineData("1.5")]
         public void The_mods_own_calm_pace_needs_no_line_at_the_start(string? stored)
         {
             if (stored != null)

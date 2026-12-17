@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
@@ -10,8 +11,8 @@ namespace BannerlordAccess.Tests.Audio
     /// <summary>
     /// The pace of a pulse by what kind of thing it is (round 145, the owner's word after
     /// the first session with pulses): people who are no enemies need no pace that speeds
-    /// up as they come near. They keep a calm pace, and only an enemy and a thing go by
-    /// how near they are.
+    /// up as they come near. They keep a calm pace. Since round 149 a thing keeps it too, by
+    /// the owner's word, and only an enemy goes by how near they are.
     ///
     /// Round 147, by the owner's ear: everybody who keeps it keeps exactly the same. Round
     /// 146 had given each person a pace a little their own, and played the two against
@@ -24,7 +25,8 @@ namespace BannerlordAccess.Tests.Audio
         [Theory]
         [InlineData(NavTargetCategories.Friendly)]
         [InlineData(NavTargetCategories.Neutral)]
-        public void Whoever_is_no_enemy_keeps_exactly_the_calm_pace_however_near_they_are(string category)
+        [InlineData(AThing)]
+        public void Whoever_and_whatever_is_no_enemy_keeps_exactly_the_calm_pace_however_near(string category)
         {
             SweepKind kind = SweepKind.Of(category);
 
@@ -33,23 +35,19 @@ namespace BannerlordAccess.Tests.Audio
             Assert.Equal(PulsePace.CalmSeconds, PulsePace.Calm.SecondsFor(kind, 1.0));
         }
 
-        [Theory]
-        [InlineData(NavTargetCategories.Hostile)]
-        [InlineData(AThing)]
-        public void An_enemy_and_a_thing_go_by_how_near_they_are(string category)
+        [Fact]
+        public void An_enemy_alone_goes_by_how_near_they_are()
         {
-            SweepKind kind = SweepKind.Of(category);
-
-            Assert.False(PulsePace.Calm.KeepsOnePace(kind));
-            Assert.Equal(0.16, PulsePace.Calm.SecondsFor(kind, 0.16));
-            Assert.Equal(1.0, PulsePace.Calm.SecondsFor(kind, 1.0));
+            Assert.Equal(new[] { SweepKind.Hostile }, SweepKind.All.Where(kind => !PulsePace.Calm.KeepsOnePace(kind)));
+            Assert.Equal(0.16, PulsePace.Calm.SecondsFor(SweepKind.Hostile, 0.16));
+            Assert.Equal(1.0, PulsePace.Calm.SecondsFor(SweepKind.Hostile, 1.0));
         }
 
         [Fact]
-        public void The_calm_pace_the_mod_starts_with_is_two_seconds()
+        public void The_calm_pace_the_mod_starts_with_is_one_and_a_half_seconds()
         {
-            // The owner's word of round 146: about once in two seconds, each by themselves.
-            Assert.Equal(2.0, PulsePace.CalmSeconds);
+            // Two until round 149. The owner set the row to this one, played with it, and it stays.
+            Assert.Equal(1.5, PulsePace.CalmSeconds);
         }
 
         [Theory]
@@ -63,6 +61,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Assert.Equal(seconds, pace.SecondsFor(SweepKind.Neutral, 0.3));
             Assert.Equal(seconds, pace.SecondsFor(SweepKind.Friendly, 0.3));
+            Assert.Equal(seconds, pace.SecondsFor(SweepKind.Thing, 0.3));
             Assert.Equal(0.16, pace.SecondsFor(SweepKind.Hostile, 0.16));
         }
 
@@ -108,10 +107,10 @@ namespace BannerlordAccess.Tests.Audio
             {
                 Thread.CurrentThread.CurrentCulture = new CultureInfo(culture);
 
-                // Read by the computer's own rules, "1.5" would be no number there, or
-                // fifteen, and the row would leave two seconds without a word.
-                Assert.Equal(1.5, PulsePace.FromSetting("1.5").SecondsFor(SweepKind.Neutral, 0.3));
-                Assert.Same(PulsePace.Calm, PulsePace.FromSetting("1,5"));
+                // Read by the computer's own rules, "1.25" would be no number there, or a
+                // hundred and twenty-five, and the mod's own pace would stay without a word.
+                Assert.Equal(1.25, PulsePace.FromSetting("1.25").SecondsFor(SweepKind.Neutral, 0.3));
+                Assert.Same(PulsePace.Calm, PulsePace.FromSetting("1,25"));
             }
             finally
             {

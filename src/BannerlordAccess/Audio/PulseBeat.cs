@@ -31,8 +31,8 @@ namespace BannerlordAccess.Audio
         public double PeriodSeconds { get; }
 
         /// <summary>
-        /// Its pace is the same wherever it is (round 145): the calm pace of someone who
-        /// is no enemy. The beat asks for one thing only: whether a thing is of the other
+        /// Its pace is the same wherever it is (round 145): the calm pace of whatever is
+        /// no enemy. The beat asks for one thing only: whether a thing is of the other
         /// sort of pace now, and so starts afresh.
         /// </summary>
         public bool KeepsOnePace { get; }
@@ -57,7 +57,7 @@ namespace BannerlordAccess.Audio
     ///    double, since all of them keep the same pace (<see cref="PulsePace"/>).
     ///  - A thing whose pace is of the other sort now starts afresh, like a new one:
     ///    someone who turns into an enemy by its share of the pace of the distance,
-    ///    and not on a calm beat that may be two seconds away; someone who is an enemy
+    ///    and not on a calm beat that may be far away; someone who is an enemy
     ///    no longer by its share of its calm pace, and not wherever its last beat left it.
     ///  - Two sounds of one kind are never closer than <see cref="Apart"/>: two like
     ///    sounds at once merge into one in the middle. The one that was due first goes

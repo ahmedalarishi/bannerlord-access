@@ -446,7 +446,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Friendly in pulses: on, 16 of 22",
                     "Neutral in pulses: on, 17 of 22",
                     "Things in pulses: off, 18 of 22",
-                    "Calm pace in pulses: 2 seconds, 19 of 22",
+                    "Calm pace in pulses: 1.5 seconds, 19 of 22",
                     "Output, heading, 20 of 22",
                     "Sound rendering: headphones, the sound library's ear data, 21 of 22",
                     "Close, 22 of 22",

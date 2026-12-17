@@ -200,23 +200,24 @@ namespace BannerlordAccess.Tests.Audio
             Assert.False(enemy.KeepsOnePace);
         }
 
-        /// <summary>Round 145: people who are no enemies keep a calm pace, wherever they stand. Round 147: all the very same.</summary>
+        /// <summary>Round 145: people who are no enemies keep a calm pace, wherever they stand. Round 147: all the very same. Round 149: things too.</summary>
         [Theory]
         [InlineData(1)]
         [InlineData(10.954)]
         [InlineData(60)]
-        public void Someone_who_is_no_enemy_has_the_calm_pace_at_any_distance_and_is_marked_so(double meters)
+        public void Whoever_and_whatever_is_no_enemy_has_the_calm_pace_at_any_distance_and_is_marked_so(double meters)
         {
             Put("townsman", meters, SweepKind.Neutral, degrees: 20);
             Put("friend", meters, SweepKind.Friendly, degrees: -20);
+            Put("door", meters, SweepKind.Thing, degrees: 70);
 
             List<PulseThing> chosen = Chosen();
 
-            Assert.Equal(2, chosen.Count);
-            Assert.All(chosen, person =>
+            Assert.Equal(3, chosen.Count);
+            Assert.All(chosen, one =>
             {
-                Assert.Equal(PulsePace.CalmSeconds, person.PeriodSeconds);
-                Assert.True(person.KeepsOnePace);
+                Assert.Equal(PulsePace.CalmSeconds, one.PeriodSeconds);
+                Assert.True(one.KeepsOnePace);
             });
         }
 

@@ -36,7 +36,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q17.** Warning sounds were planned to follow sight: nothing for a foe straight behind. In the recorded fights blows came from behind too. Keep the rule, or warn for those too? [104]
 - **Q18.** A balance setting for left and right: wanted? Windows has one for the whole device; one for the cues alone would go through the mod's own ear data. [102]
 - **Q19.** While riding in third person, the camera stays where it was while the horse turns, and the game hears from the camera. Should the view follow the horse? [109]
-- **Q74.** Things in pulses, such as doors, seats and horses, still repeat faster the nearer they are, as enemies do. The owner's word of round 145 named people on your side and on no side. Should things keep a calm pace too? They are silent until their row is switched on. [145]
 - **Q75.** The sound output can open at the main menu, and stays off until the slow opening is understood. Once it is on for good: a row on the options screen, or no row, and on whenever a sound cue is on? [145]
 - **Q76.** The townspeople's sound seemed wide to the owner, as if it ran into the others. Round 145 changed how often it sounds, not the sound. If it still seems wide after the files of round 145: a shorter sound, a softer one, or another one? New files would offer them. [145]
 

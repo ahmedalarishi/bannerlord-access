@@ -1375,14 +1375,17 @@ namespace BannerlordAccess.Tests.Audio
             // By the distance he would be four times as fast beside the listener as far away.
             Assert.True(PaceAt(Auditions.PulseFarMeters) > 4 * PaceAt(Auditions.PulseNearMeters));
 
-            // How near he is, is in the sound itself: on the way each one is louder and
-            // higher than the one before it.
-            Assert.True(walk.Sounds.Count >= 4, $"{walk.Sounds.Count} sounds on the way");
+            // How near he is, is in the sound itself: on the way each one is louder than the
+            // one before it, and none is lower. Far out, what he walks from one sound to the
+            // next can be less than a step of the pitch; by the end it is many.
+            Assert.True(walk.Sounds.Count >= 6, $"{walk.Sounds.Count} sounds on the way");
             for (int i = 1; i < walk.Sounds.Count; i++)
             {
                 Assert.True(walk.Sounds[i].Where.Gain > walk.Sounds[i - 1].Where.Gain, $"sound {i} is no louder than the one before it");
-                Assert.True(LoweringOf(walk.Sounds[i]) < LoweringOf(walk.Sounds[i - 1]), $"sound {i} is no higher than the one before it");
+                Assert.True(LoweringOf(walk.Sounds[i]) <= LoweringOf(walk.Sounds[i - 1]), $"sound {i} is lower than the one before it");
             }
+
+            Assert.True(LoweringOf(walk.Sounds[0]) - LoweringOf(walk.Sounds.Last()) >= 5, "he is hardly higher at the end of the way");
 
             // And beside the listener he is far louder and higher than thirty meters away.
             Assert.True(near.Sounds[0].Where.Gain > 2 * far.Sounds[0].Where.Gain);

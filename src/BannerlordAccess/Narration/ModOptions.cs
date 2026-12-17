@@ -98,7 +98,7 @@ namespace BannerlordAccess.Narration
         public static readonly ModOption Pulses = Switch(
             ModSettings.PulsesKey, Sound, "Pulses",
             "Everyone near you makes their sound again and again, each from where they stand. The nearer someone is, the higher and the louder. "
-            + "An enemy also repeats faster the nearer they are. People on your side and people on no side keep a calm pace however near they are, "
+            + "An enemy also repeats faster the nearer they are. People on your side, people on no side and things keep a calm pace however near they are, "
             + "each by themselves. The row " + PulsesCalmPaceLabel + " sets how long it is. "
             + "An enemy, someone on your side and someone on no side each have the sound they have in a sweep. "
             + "The nearest " + PulseChoice.MostThings.ToString(System.Globalization.CultureInfo.InvariantCulture)
@@ -128,16 +128,16 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>
-        /// The calm pace of pulses (round 146, the owner's word): how long someone who
-        /// is no enemy waits from one sound to the next. Two seconds as the mod starts,
-        /// and the two shorter ones the owner named to try in the game. It holds at once.
+        /// The calm pace of pulses (round 146, the owner's word): how long whatever is no
+        /// enemy waits from one sound to the next. One and a half seconds as the mod starts,
+        /// the one of the three that the owner kept after playing (round 149). It holds at once.
         /// </summary>
         public static readonly ModOption PulsesCalmPace = Choice(
             ModSettings.PulsesCalmSecondsKey, Sound, PulsesCalmPaceLabel,
-            "How long someone on your side or on no side waits from one sound to the next while pulses are on. "
-            + "It is the same for everyone, however near they are. "
+            "How long someone on your side or on no side, or a thing, waits from one sound to the next while pulses are on. "
+            + "It is the same for all of them, however near they are. "
             + "An enemy's pace is not changed by this: it follows how near they are.",
-            Seconds(1, 1.5, PulsePace.CalmSeconds), Plain(PulsePace.CalmSeconds),
+            Seconds(1, PulsePace.CalmSeconds, 2), Plain(PulsePace.CalmSeconds),
             heading: PulsesHeading);
 
         public static readonly ModOption SoundRendering = Choice(

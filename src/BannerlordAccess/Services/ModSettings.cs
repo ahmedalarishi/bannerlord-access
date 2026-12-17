@@ -87,9 +87,9 @@ namespace BannerlordAccess.Services
         public const string PulsesThingsKey = "PulsesThings";
 
         /// <summary>
-        /// From one sound to the next for someone who is no enemy while pulses are on, in
-        /// seconds (round 146, the owner's word): 1, 1.5 or 2. Left out, 2. The same for
-        /// all of them.
+        /// From one sound to the next for whatever is no enemy while pulses are on, in
+        /// seconds (round 146, the owner's word): 1, 1.5 or 2. Left out, 1.5 (round 149).
+        /// The same for all of them.
         /// </summary>
         public const string PulsesCalmSecondsKey = "PulsesCalmSeconds";
 
@@ -273,11 +273,11 @@ namespace BannerlordAccess.Services
                 + ", the sound a sweep plays for an enemy, someone on your side, someone on no side, and a thing (Slash in a scene).");
             builder.AppendLine("# PathBeaconDuringSweep: false has the path beacon rest while a sweep plays. Otherwise it goes on sounding.");
             builder.AppendLine("# Pulses: true has everyone near you make their sound again and again in a scene. "
-                + "An enemy repeats faster the nearer they are; everyone else keeps a calm pace.");
+                + "An enemy repeats faster the nearer they are; everyone and everything else keeps a calm pace.");
             builder.AppendLine("# PulsesHostile, PulsesFriendly, PulsesNeutral, PulsesThings: which kinds sound while pulses are on. "
                 + "Left out, enemies, people on your side and people on no side do, and things do not.");
-            builder.AppendLine("# PulsesCalmSeconds: 1, 1.5 or 2, the seconds from one sound to the next for someone who is no enemy. "
-                + "Left out, 2.");
+            builder.AppendLine("# PulsesCalmSeconds: 1, 1.5 or 2, the seconds from one sound to the next for whatever is no enemy. "
+                + "Left out, 1.5.");
             builder.AppendLine("# SoundRendering: Library (headphones, the sound library's ear data), HeadModel (headphones, the mod's own) or Stereo (speakers). Read when the game starts.");
             builder.AppendLine("# CombatMode: false has J, K, L, I, H, P and B act for the mod and for the game at once in every scene. "
                 + "Otherwise the mod has them for itself in a fight.");

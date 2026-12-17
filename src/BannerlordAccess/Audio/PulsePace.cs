@@ -15,7 +15,8 @@ namespace BannerlordAccess.Audio
     /// So people who are no enemies keep a calm pace, wherever they stand. How near they
     /// are is still in their sound: the nearer the higher and the louder, the codes
     /// every cue has. An enemy goes by the distance as before: an enemy who comes closer
-    /// is what a pace has to say. A thing does too; nobody has asked otherwise.
+    /// is what a pace has to say. A thing keeps the calm pace too since round 149, by the
+    /// owner's word. Until then a seat beside the player said itself six times a second.
     ///
     /// Everybody who keeps it keeps the very same, and each goes around by themselves
     /// (<see cref="PulseBeat"/>): they take no turns, as round 145 had them do. So two
@@ -30,13 +31,14 @@ namespace BannerlordAccess.Audio
     internal sealed class PulsePace
     {
         /// <summary>
-        /// From one sound to the next, for someone who is no enemy. The owner's word of
-        /// round 146, from the listening file that played one townsman at this pace. A
-        /// row of the options screen offers shorter ones.
+        /// From one sound to the next, for whatever is no enemy. The owner's word of round
+        /// 149, after a session with the options screen's row at it. Round 146 had started
+        /// with two seconds, from a listening file that played one townsman. The row offers
+        /// that one still, and a shorter one.
         /// </summary>
-        public const double CalmSeconds = 2.0;
+        public const double CalmSeconds = 1.5;
 
-        /// <summary>The mod's own: people who are no enemies keep the calm pace.</summary>
+        /// <summary>The mod's own: whatever is no enemy keeps the calm pace.</summary>
         public static readonly PulsePace Calm = new PulsePace(CalmSeconds);
 
         /// <summary>As until round 145: every kind goes by how near it is.</summary>
@@ -44,7 +46,7 @@ namespace BannerlordAccess.Audio
 
         private readonly double? _calmSeconds;
 
-        /// <param name="calmSeconds">From one sound to the next for people who are no enemies. Null: they go by the distance, like everything else.</param>
+        /// <param name="calmSeconds">From one sound to the next for whatever is no enemy. Null: it goes by the distance, as an enemy does.</param>
         public PulsePace(double? calmSeconds)
         {
             if (calmSeconds is double seconds && !(seconds > 0 && seconds < double.PositiveInfinity))
@@ -67,10 +69,10 @@ namespace BannerlordAccess.Audio
                 : Calm;
         }
 
-        /// <summary>Whether a kind's pace is the same wherever its things are: the people who are no enemies.</summary>
+        /// <summary>Whether a kind's pace is the same wherever its things are: all but an enemy's.</summary>
         public bool KeepsOnePace(SweepKind kind)
         {
-            return _calmSeconds.HasValue && (kind == SweepKind.Friendly || kind == SweepKind.Neutral);
+            return _calmSeconds.HasValue && kind != SweepKind.Hostile;
         }
 
         /// <summary>From one sound of a thing to its next.</summary>

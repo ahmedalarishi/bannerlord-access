@@ -239,8 +239,8 @@ namespace BannerlordAccess.Tests.Audio
 
             // The first look is in the first frame. The first sound comes after this
             // person's share of the pace, and not at once as until round 146; then one
-            // every two seconds. Worked out apart from the mod's code: the first after 1.341.
-            Assert.InRange(FirstBeat("one"), 1.340, 1.342);
+            // every one and a half seconds. Worked out apart from the mod's code: the first after 1.006.
+            Assert.InRange(FirstBeat("one"), 1.005, 1.007);
             Assert.Equal(4, Times.Count);
             for (int sound = 0; sound < Times.Count; sound++)
             {
@@ -260,7 +260,26 @@ namespace BannerlordAccess.Tests.Audio
             Run(pulses, 2 * PulsePace.CalmSeconds - 0.5);
 
             Assert.Equal(2, Cues.Count(cue => cue == CueSounds.CooName));
-            Assert.InRange(Cues.Count(cue => cue == CueSounds.GrowlName), 19, 22); // every 0.16 seconds, for three and a half
+            Assert.InRange(Cues.Count(cue => cue == CueSounds.GrowlName), 13, 16); // every 0.16 seconds, for two and a half
+        }
+
+        /// <summary>Round 149: a seat or a door right beside the player said itself six times a second, and a town is full of them.</summary>
+        [Fact]
+        public void A_thing_sounds_at_the_calm_pace_however_near_it_is()
+        {
+            _pace = PulsePace.Calm;
+            Put("one", 2, SweepKind.Thing);
+            Pulses pulses = Sounding();
+            pulses.SetOn(SweepKind.Thing, true);
+
+            Run(pulses, 4 * PulsePace.CalmSeconds);
+
+            Assert.Equal(4, Times.Count);
+            Assert.All(Cues, cue => Assert.Equal(CueSounds.PingName, cue));
+            for (int sound = 1; sound < Times.Count; sound++)
+            {
+                AssertGap(PulsePace.CalmSeconds, Times[sound] - Times[sound - 1]);
+            }
         }
 
         [Fact]
@@ -275,7 +294,7 @@ namespace BannerlordAccess.Tests.Audio
 
             Run(pulses, 3 * PulsePace.CalmSeconds);
 
-            // Everyone three times in six seconds, each by their own beat.
+            // Everyone three times in four and a half seconds, each by their own beat.
             Assert.Equal(12, Times.Count);
             foreach ((string id, int degrees) in new[] { ("left", -90), ("ahead", 0), ("right", 90), ("behind", 180) })
             {
@@ -285,12 +304,12 @@ namespace BannerlordAccess.Tests.Audio
             }
 
             // Not nearest first and a quarter of a bar apart, as round 145 played them: in
-            // the order their own beats fall, at 0.505, 1.073, 1.376 and 1.473 seconds. And
+            // the order their own beats fall, at 0.379, 0.805, 1.032 and 1.105 seconds. And
             // since everybody keeps the same pace, in that order at every round.
             Assert.Equal(new[] { 0, 90, -90, 180, 0, 90, -90, 180, 0, 90, -90, 180 }, Heard);
         }
 
-        /// <summary>Two townspeople whose shares are nearly the same: 2 milliseconds of a round of two seconds apart.</summary>
+        /// <summary>Two townspeople whose shares are nearly the same: less than 2 milliseconds of a round apart.</summary>
         private void PutTwoWhoBeginTogether()
         {
             Put("agent:3", 3, SweepKind.Neutral, degrees: -90);
@@ -353,7 +372,7 @@ namespace BannerlordAccess.Tests.Audio
             pulses.Pace = PulsePace.ByDistance;
             Run(pulses, 1.5);
 
-            // Not on the calm beat, which was due two seconds after his first sound. The
+            // Not on the calm beat, which was due one and a half seconds after his first sound. The
             // next look gives him a fresh start within his new period, and from then on
             // he sounds every 0.16 seconds.
             double changed = 1.0;

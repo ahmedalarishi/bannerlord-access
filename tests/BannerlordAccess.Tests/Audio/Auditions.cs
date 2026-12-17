@@ -288,11 +288,12 @@ namespace BannerlordAccess.Tests.Audio
 
         /// <summary>
         /// With the sweep: when its key is pressed, and how long the scene goes on after
-        /// its line. The key comes two frames after the townsman's third coo began, so a
+        /// its line. The key comes two frames after the townsman's fourth coo began, so a
         /// pulse is still sounding at the key: the case the quiet before a sweep is for.
-        /// His beat is his own since round 146, and a test holds that the key still meets his coo.
+        /// His beat is his own since round 146, and a test holds that the key still meets his
+        /// coo. It moved with the calm pace in round 149, from his third coo at two seconds.
         /// </summary>
-        public const double PulsesSweepPressAt = 4.28, PulsesAfterSweep = 4.0;
+        public const double PulsesSweepPressAt = 4.71, PulsesAfterSweep = 4.0;
 
         // Three groups of four, with an enemy ahead, with none, and with one behind, in the order the scene plays them.
 

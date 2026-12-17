@@ -109,9 +109,9 @@ The options, tab by tab:
   - Hostile in pulses, Friendly in pulses, Neutral in pulses, Things in pulses: which
     kinds sound while pulses are on. The three kinds of people are on at first, and
     things are off.
-  - Calm pace in pulses: how long someone on your side or on no side waits from one
-    sound to the next: 1 second, 1.5 seconds or 2 seconds. It starts at 2 seconds.
-    Left and Right step through the three, and a change holds at once.
+  - Calm pace in pulses: how long someone on your side or on no side, or a thing, waits
+    from one sound to the next: 1 second, 1.5 seconds or 2 seconds. It starts at 1.5
+    seconds. Left and Right step through the three, and a change holds at once.
 - **Sound, under Output**
   - Sound rendering: how the mod's sounds are placed around you. "Headphones, the
     sound library's ear data" is the most lifelike, and what the mod started with.
@@ -1703,15 +1703,15 @@ you switch them on. Wear headphones.
 - **An enemy also repeats faster the nearer they are**: about once a second at sixty
   meters, six times a second at two meters. So an enemy who comes closer is heard
   coming.
-- **People on your side and people on no side keep a calm pace**: each of them about
-  once in two seconds, however near they stand. So a companion who walks behind you,
+- **People on your side and people on no side keep a calm pace**: each of them once in
+  one and a half seconds, however near they stand. So a companion who walks behind you,
   and the people of a tavern, stay in the background.
 - **That pace is the same for all of them**, and each begins at a moment of their own.
   They take no turns with each other. Where you stand still among the same few people,
   you hear a round that comes back the same. Two who happen to sound close together do
   so each time.
 - **How long the calm pace is, you choose** on the options screen, with the row "Calm
-  pace in pulses": 1 second, 1.5 seconds or 2 seconds. It starts at 2 seconds, and a
+  pace in pulses": 1 second, 1.5 seconds or 2 seconds. It starts at 1.5 seconds, and a
   change holds at once. An enemy's pace is not changed by it.
 - **Someone who becomes an enemy is heard as one at once.** When you join a round in an
   arena, each fighter near you growls right away, and from then on by the distance.
@@ -1725,7 +1725,7 @@ you switch them on. Wear headphones.
   "Friendly in pulses", "Neutral in pulses" and "Things in pulses". The three kinds of
   people are on at first. Things are off: doors, seats, items and horses, and a town
   has many of them. In a busy town you can switch neutral people off and keep the rest.
-  A thing, once switched on, repeats faster the nearer it is, as an enemy does.
+  A thing, once switched on, keeps the calm pace as well, however near it is.
 - **Among several enemies, their sounds never run into each other**: two sounds of one
   kind are at least a twenty-fifth of a second apart. With several enemies close to
   you, each one's sound then repeats more slowly than its distance alone would have

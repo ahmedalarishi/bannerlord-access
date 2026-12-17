@@ -161,7 +161,7 @@ namespace BannerlordAccess.Tests.Services
             Assert.Contains("PulsesThings=true", text);
             Assert.Contains("# Pulses:", text);
             Assert.Contains("# PulsesHostile, PulsesFriendly, PulsesNeutral, PulsesThings:", text);
-            Assert.Contains("# PulsesCalmSeconds: 1, 1.5 or 2", text);
+            Assert.Contains("# PulsesCalmSeconds: 1, 1.5 or 2, the seconds from one sound to the next for whatever is no enemy. Left out, 1.5.", text);
             Assert.DoesNotContain("their own", text); // round 147: the calm pace is the same for everyone
             Assert.Equal("true", ModSettings.Parse(text).Get(ModSettings.PulsesKey));
             Assert.Equal("true", ModSettings.Parse(text).Get(ModSettings.PulsesThingsKey));
