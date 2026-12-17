@@ -273,7 +273,7 @@ namespace BannerlordAccess
                 string?[] behaviors = mission.MissionBehaviors.Select(behavior => behavior.GetType().FullName).ToArray();
                 bool forOneTalk = SceneKind.OneTalk.Is(behaviors);
                 root.FirstPersonStart.BeginScene(forOneTalk);
-                root.CombatMode.BeginScene(SceneKind.TrainingField.Is(behaviors));
+                root.CombatMode.BeginScene(SceneKind.UnmarkedFight.Is(behaviors));
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
                     root.ScreenReader, _log, root.Coordinator, _keyPressTiming, _clock,
                     _keyboard, root.Keys, root.CombatMode,

@@ -10,9 +10,10 @@ namespace BannerlordAccess.Services
     /// a key.
     ///
     /// By itself it goes with the game's mark of the scene. It is on in a fight, and in stealth,
-    /// where the game fights without another mark; and on the training field always, which has
-    /// no mark. A talk, a barter and a scene that is only watched come in between: they leave it
-    /// as it was. A battle's deployment is no fight yet.
+    /// where the game fights without another mark; and from end to end in the few fights that
+    /// the game does not mark at all, which SceneKind tells. A talk, a barter and a scene that
+    /// is only watched come in between: they leave it as it was. A battle's deployment is no
+    /// fight yet.
     ///
     /// The player can switch it by hand, and that holds until a fight begins or ends, or the
     /// scene does. Between the rounds of a tournament the game keeps its mark, so there it goes
@@ -35,7 +36,7 @@ namespace BannerlordAccess.Services
         private readonly KeyModes _modes;
         private readonly IScreenReaderService _screenReader;
 
-        private bool _isTrainingField;
+        private bool _isUnmarkedFight;
         private Stretch _stretch;
 
         /// <summary>The player's own switch, for as long as it holds. None: the mode goes by the stretch.</summary>
@@ -66,10 +67,10 @@ namespace BannerlordAccess.Services
         private bool IsOn => _byHand ?? _stretch != Stretch.NoFight;
 
         /// <summary>A scene begins, without the mode until its first frame says otherwise.</summary>
-        /// <param name="isTrainingField">The scene is the tutorial's training field (SceneKind): a fight from end to end, whatever its mark.</param>
-        internal void BeginScene(bool isTrainingField)
+        /// <param name="isUnmarkedFight">The scene is a fight from end to end that the game does not mark as one (SceneKind).</param>
+        internal void BeginScene(bool isUnmarkedFight)
         {
-            _isTrainingField = isTrainingField;
+            _isUnmarkedFight = isUnmarkedFight;
             _stretch = Stretch.NoFight;
             _byHand = null;
             _inPhotoMode = false;
@@ -78,7 +79,7 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>The scene ends, and the mode with it, without a word.</summary>
-        internal void EndScene() => BeginScene(isTrainingField: false);
+        internal void EndScene() => BeginScene(isUnmarkedFight: false);
 
         /// <summary>The game has just changed its mark of the scene. Nothing is said yet: the next frame that has the keys does that.</summary>
         /// <param name="mark">The mark as it is now.</param>
@@ -139,7 +140,7 @@ namespace BannerlordAccess.Services
                 case SceneMark.Stealth:
                     return Stretch.Stealth;
                 default:
-                    return _isTrainingField ? Stretch.Fight : Stretch.NoFight;
+                    return _isUnmarkedFight ? Stretch.Fight : Stretch.NoFight;
             }
         }
 

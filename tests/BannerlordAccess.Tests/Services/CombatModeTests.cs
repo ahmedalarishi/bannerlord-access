@@ -29,7 +29,7 @@ namespace BannerlordAccess.Tests.Services
         public CombatModeTests()
         {
             _mode = new CombatMode(_modes, _screenReader);
-            _mode.BeginScene(isTrainingField: false);
+            _mode.BeginScene(isUnmarkedFight: false);
         }
 
         /// <summary>Whether the fight has its keys for itself.</summary>
@@ -154,11 +154,11 @@ namespace BannerlordAccess.Tests.Services
             Assert.True(IsOn);
         }
 
-        /// <summary>The tutorial's field has no mark of a fight: its scene stays as a town's is.</summary>
+        /// <summary>The tutorial's field and a duel in an arena have no mark of a fight: their scene stays as a town's is.</summary>
         [Fact]
-        public void On_the_training_field_it_is_on_from_the_start_and_only_there()
+        public void In_a_fight_that_the_game_does_not_mark_it_is_on_from_the_start_and_only_there()
         {
-            _mode.BeginScene(isTrainingField: true);
+            _mode.BeginScene(isUnmarkedFight: true);
 
             Assert.Equal(On, Frame(SceneMark.StartUp));
             Assert.True(IsOn);
@@ -166,7 +166,7 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(string.Empty, Frame(SceneMark.StartUp));
             Assert.True(IsOn);
 
-            _mode.BeginScene(isTrainingField: false);
+            _mode.BeginScene(isUnmarkedFight: false);
             Assert.Equal(string.Empty, Frame(SceneMark.StartUp));
             Assert.False(IsOn);
         }
@@ -246,9 +246,9 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
-        public void On_the_training_field_a_switch_by_hand_holds_as_well()
+        public void In_a_fight_that_the_game_does_not_mark_a_switch_by_hand_holds_as_well()
         {
-            _mode.BeginScene(isTrainingField: true);
+            _mode.BeginScene(isUnmarkedFight: true);
             Frame(SceneMark.StartUp);
             SwitchByHand();
 
@@ -269,7 +269,7 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(string.Empty, Said());
             Assert.False(IsOn);
 
-            _mode.BeginScene(isTrainingField: false);
+            _mode.BeginScene(isUnmarkedFight: false);
             Assert.Equal(string.Empty, Frame(SceneMark.StartUp));
             Assert.False(IsOn);
         }
@@ -281,7 +281,7 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(On, Frame(SceneMark.Battle));
             SwitchByHand();
 
-            _mode.BeginScene(isTrainingField: false);
+            _mode.BeginScene(isUnmarkedFight: false);
             Assert.False(IsOn);
             Assert.Equal(On, Frame(SceneMark.Battle));
             Assert.True(IsOn);
@@ -319,7 +319,7 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(string.Empty, Frame(SceneMark.Battle));
             Assert.True(IsOn);
 
-            _mode.BeginScene(isTrainingField: false);
+            _mode.BeginScene(isUnmarkedFight: false);
             Assert.Equal(string.Empty, Frame(SceneMark.Battle, inPhotoMode: true));
             Assert.Equal(On, Frame(SceneMark.Battle));
         }
@@ -359,7 +359,7 @@ namespace BannerlordAccess.Tests.Services
             // Once a session, not once a fight; the key says it every time.
             Frame(SceneMark.StartUp);
             Assert.Equal(string.Empty, Frame(SceneMark.Battle));
-            _mode.BeginScene(isTrainingField: false);
+            _mode.BeginScene(isUnmarkedFight: false);
             Assert.Equal(string.Empty, Frame(SceneMark.Battle));
             Assert.Equal("Interrupt: " + NotAvailable, SwitchByHand());
             Assert.Equal("Interrupt: " + NotAvailable, SwitchByHand());

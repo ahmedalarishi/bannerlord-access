@@ -720,7 +720,7 @@ namespace BannerlordAccess.Tests
         {
             Root.BeforeInitialScreen();
             NextFrame();
-            Root.CombatMode.BeginScene(isTrainingField: false);
+            Root.CombatMode.BeginScene(isUnmarkedFight: false);
             FightingFrame();
 
             _input.Press(Key.J);
@@ -738,7 +738,7 @@ namespace BannerlordAccess.Tests
             _filter.CannotBePutIn = true;
             Root.BeforeInitialScreen();
             NextFrame();
-            Root.CombatMode.BeginScene(isTrainingField: false);
+            Root.CombatMode.BeginScene(isUnmarkedFight: false);
 
             _input.Press(Key.J);
 
@@ -753,7 +753,7 @@ namespace BannerlordAccess.Tests
             _file.Set(ModSettings.CombatModeKey, "false");
             Root.BeforeInitialScreen();
             NextFrame();
-            Root.CombatMode.BeginScene(isTrainingField: false);
+            Root.CombatMode.BeginScene(isUnmarkedFight: false);
             int spoken = Spoken.Count;
 
             _input.Press(Key.J);
