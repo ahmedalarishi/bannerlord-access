@@ -11,51 +11,51 @@ namespace BannerlordAccess.Narration
     public static partial class KnownScreens
     {
         /// <summary>
-        /// What each practice fight's panel showed at the look before, to tell what changed
-        /// (PanelLinesWatch). A visit to an arena has its own view model.
+        /// The panel of the arena's practice fight (movie 'ArenaPracticeFight'; the view model
+        /// and its prefab read from the game, v1.5.7). Three lines in the game's words, at the
+        /// top left while the player fights: the opponents the player has beaten, the opponents
+        /// remaining, and what was earned. None while the panel is hidden: the game goes on
+        /// setting the lines then, and they count the arena's show fights. What was earned is
+        /// not said at its changes (the owner's choice, round 129): the arena master says it
+        /// when the round is over, in the game's words.
         /// </summary>
-        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, PanelLinesWatch>
-            PracticePanelWatches = new System.Runtime.CompilerServices.ConditionalWeakTable<object, PanelLinesWatch>();
+        private static IReadOnlyList<PanelLine>? PracticePanelLines(object viewModel, LogService log) =>
+            !ReflectionAccess.ReadProperty<bool>(viewModel, "IsPlayerPracticing", log)
+                ? null
+                : new[]
+                {
+                    new PanelLine(ReflectionAccess.ReadProperty<string>(viewModel, "OpponentsBeatenText", log)),
+                    new PanelLine(ReflectionAccess.ReadProperty<string>(viewModel, "OpponentsRemainingText", log)),
+                    new PanelLine(ReflectionAccess.ReadProperty<string>(viewModel, "PrizeText", log), onlyWithTheWhole: true),
+                };
 
         /// <summary>
-        /// The panel of the arena's practice fight, whole, for the review on Ctrl plus O
-        /// (movie 'ArenaPracticeFight'; the view model and its prefab read from the game,
-        /// v1.5.7). Three lines in the game's words, at the top left while the player
-        /// fights: the opponents the player has beaten, the opponents remaining, and what
-        /// was earned. Nothing while the panel is hidden: the game goes on setting the
-        /// lines then, and they count the arena's show fights.
+        /// The objective at the top left of a raid on a hideout and of a prison break (movie
+        /// 'MissionObjectives'; the view model and its prefab read from the game, v1.5.7): its
+        /// title, its text, and where it is counted how far it is, which the screen shows as a
+        /// bar and "3/12". None while there is no objective: the game leaves the words of the
+        /// last one where they are.
         /// </summary>
-        private static string? ComposePracticePanel(object viewModel, LogService log)
+        private static IReadOnlyList<PanelLine>? MissionObjectiveLines(object viewModel, LogService log)
         {
-            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsPlayerPracticing", log))
+            if (!ReflectionAccess.ReadProperty<bool>(viewModel, "IsEnabled", log))
             {
                 return null;
             }
 
-            return PanelLinesWatch.Whole(new[]
+            int Number(string property) => ReflectionAccess.ReadProperty<int>(viewModel, property, log);
+            return new[]
             {
-                ReflectionAccess.ReadProperty<string>(viewModel, "OpponentsBeatenText", log),
-                ReflectionAccess.ReadProperty<string>(viewModel, "OpponentsRemainingText", log),
-                ReflectionAccess.ReadProperty<string>(viewModel, "PrizeText", log),
-            });
+                Objective(ReflectionAccess.ReadProperty<string>(viewModel, "Title", log)),
+                new PanelLine(ReflectionAccess.ReadProperty<string>(viewModel, "Description", log)),
+                new PanelLine(ReflectionAccess.ReadProperty<bool>(viewModel, "HasProgress", log)
+                    ? $"{Number("CurrentProgress")} of {Number("RequiredProgress")}"
+                    : null),
+            };
         }
 
-        /// <summary>
-        /// What changed on the practice fight's panel: each of the two counts that differs
-        /// from the look before (the owner's choice, round 129). What was earned is not said
-        /// at its changes: the arena master says it when the round is over, in the game's
-        /// words, and the review reads it at any time.
-        /// </summary>
-        private static string? ComposePracticePanelChange(object viewModel, LogService log)
-        {
-            return PracticePanelWatches.GetOrCreateValue(viewModel).Look(
-                ReflectionAccess.ReadProperty<bool>(viewModel, "IsPlayerPracticing", log),
-                new[]
-                {
-                    ReflectionAccess.ReadProperty<string>(viewModel, "OpponentsBeatenText", log),
-                    ReflectionAccess.ReadProperty<string>(viewModel, "OpponentsRemainingText", log),
-                });
-        }
+        /// <summary>The line of a panel that says what to do, with the word for what it is.</summary>
+        private static PanelLine Objective(string? text) => new PanelLine(string.IsNullOrEmpty(text) ? null : "Objective. " + text);
 
         /// <summary>
         /// The battle scoreboard: silent until the player holds Tab (live snapshot) or the
@@ -885,22 +885,31 @@ namespace BannerlordAccess.Narration
                     OverlayComposer = ComposeScoreboard,
                 });
 
-            // The arena's practice fight (movie 'ArenaPracticeFight'): a panel of three
-            // lines while the player fights. An overlay: a count is said when it changes,
-            // and Ctrl+O reads the whole panel. The game sets the flag and the lines one
-            // after another in one update, so the overlay speaks once a frame; the flag is
-            // declared so that the frame in which the panel comes up is looked at too, and
-            // the counts of that frame are where the round starts. It has no key of its
-            // own: in the arena the game's Tab asks whether to give up the fight.
+            // The arena's practice fight: a count is said when it changes, and Ctrl+O reads the
+            // whole panel. The flag is declared so that the frame in which the panel comes up is
+            // looked at too: the counts of that frame are where the round starts. It has no key
+            // of its own: in the arena the game's Tab asks whether to give up the fight.
             registry.Register(
                 "SandBox.ViewModelCollection.Missions.MissionArenaPracticeFightVM",
                 new ScreenDescriptor("Practice fight")
                 {
                     IsOverlay = true,
                     ReannounceOnPropertyChange = new[] { "IsPlayerPracticing", "OpponentsBeatenText", "OpponentsRemainingText" },
-                    OverlaySpeaksOncePerFrame = true,
-                    OverlayAttachComposer = ComposePracticePanel,
-                    OverlayComposer = ComposePracticePanelChange,
+                    OverlayLines = PracticePanelLines,
+                });
+
+            // What to do in a raid on a hideout and in a prison break.
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.Missions.Objective.MissionObjectiveVM",
+                new ScreenDescriptor("Mission objective")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[]
+                    {
+                        "IsEnabled", "Title", "Description", "HasProgress", "CurrentProgress", "RequiredProgress",
+                    },
+                    OverlayLines = MissionObjectiveLines,
+                    OverlayLinesSaidAtFirst = true,
                 });
 
             // The battle order UI (movies 'OrderBar'/'OrderRadial', both binding

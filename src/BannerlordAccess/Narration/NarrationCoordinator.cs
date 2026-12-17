@@ -158,6 +158,7 @@ namespace BannerlordAccess.Narration
                 ViewModel = viewModel;
                 Descriptor = descriptor;
                 IsAlive = isAlive;
+                Panel = descriptor.OverlayLines == null ? null : new PanelLinesWatch(descriptor.OverlayLinesSaidAtFirst);
             }
 
             public object ViewModel { get; }
@@ -165,6 +166,9 @@ namespace BannerlordAccess.Narration
             public ScreenDescriptor Descriptor { get; }
 
             public Func<bool> IsAlive { get; }
+
+            /// <summary>The watch over a panel of lines (OverlayLines); null for an overlay with composers.</summary>
+            public PanelLinesWatch? Panel { get; }
 
             /// <summary>The text this overlay last spoke on its own (OverlayQuietOnRepeat).</summary>
             public string? LastSpokenText { get; set; }
@@ -180,7 +184,7 @@ namespace BannerlordAccess.Narration
 
             /// <summary>
             /// A declared property that changed since the overlay was last composed, for an
-            /// overlay that speaks once a frame (OverlaySpeaksOncePerFrame); null when none did.
+            /// overlay that speaks once a frame (OverlaySpeaksOncePerFrame, OverlayLines); null when none did.
             /// </summary>
             public string? ChangedSinceComposed { get; set; }
         }

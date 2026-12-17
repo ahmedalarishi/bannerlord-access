@@ -24,6 +24,8 @@ namespace BannerlordAccess.Tests.Narration
             public string? CurrentObjectiveExplanationText { get; set; } = "Enter a training area.";
         }
 
+        private const string TheWayOut = "You can leave the training field by holding tab You can return at any time from the campaign map.";
+
         private readonly FakeScreenReader _reader = new FakeScreenReader();
         private readonly FakeObjectives _panel = new FakeObjectives();
         private readonly NarrationCoordinator _coordinator;
@@ -43,6 +45,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _panel.CurrentObjectiveExplanationText = text;
             _coordinator.OnViewModelPropertyChanged(_panel, "CurrentObjectiveExplanationText");
+            _coordinator.SpeakOverlaysThatChanged();
         }
 
         [Fact]
@@ -50,7 +53,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _coordinator.OnMovieLoaded("TrainingFieldObjectives", _panel);
 
-            Assert.Equal("Objective. Enter a training area. " + _panel.LeaveAnyTimeText, LastSaid);
+            Assert.Equal("Objective. Enter a training area. " + TheWayOut, LastSaid);
         }
 
         [Fact]
@@ -69,7 +72,21 @@ namespace BannerlordAccess.Tests.Narration
             TheObjectiveBecomes("Defend from left.");
             _coordinator.AnnounceOverlays();
 
-            Assert.Equal("Objective. Defend from left. " + _panel.LeaveAnyTimeText, LastSaid);
+            Assert.Equal("Objective. Defend from left. " + TheWayOut, LastSaid);
+        }
+
+        /// <summary>From a game: the trainer's next objective comes with the parry, and the parry's key is still down.</summary>
+        [Fact]
+        public void An_objective_that_a_held_key_cut_off_is_said_again_when_the_key_is_up()
+        {
+            _coordinator.OnMovieLoaded("TrainingFieldObjectives", _panel);
+            _coordinator.SayAgainWhatAKeyCutOff(null);
+            TheObjectiveBecomes("Defend from left.");
+            _coordinator.SayAgainWhatAKeyCutOff(1f);
+            _reader.Announced.Clear();
+            _coordinator.SayAgainWhatAKeyCutOff(null);
+
+            Assert.Equal("Objective. Defend from left.", LastSaid);
         }
 
         [Fact]
@@ -77,7 +94,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             _panel.CurrentObjectiveExplanationText = null;
             _coordinator.OnMovieLoaded("TrainingFieldObjectives", _panel);
-            Assert.Equal(_panel.LeaveAnyTimeText, LastSaid);
+            Assert.Equal(TheWayOut, LastSaid);
 
             _reader.Announced.Clear();
             _coordinator.OnMovieLoaded("TrainingFieldObjectives", new FakeObjectives { LeaveAnyTimeText = null, CurrentObjectiveExplanationText = string.Empty });

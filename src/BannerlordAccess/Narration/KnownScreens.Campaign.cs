@@ -118,25 +118,6 @@ namespace BannerlordAccess.Narration
             return null;
         }
 
-        private static string? ComposeTrainingField(object viewModel, Services.LogService log, bool withTheWayOut)
-        {
-            var pieces = new List<string>();
-            string? objective = ReflectionAccess.ReadProperty<string>(viewModel, "CurrentObjectiveExplanationText", log);
-            if (!string.IsNullOrEmpty(objective))
-            {
-                pieces.Add("Objective");
-                pieces.Add(objective!);
-            }
-
-            string? wayOut = withTheWayOut ? ReflectionAccess.ReadProperty<string>(viewModel, "LeaveAnyTimeText", log) : null;
-            if (!string.IsNullOrEmpty(wayOut))
-            {
-                pieces.Add(wayOut!);
-            }
-
-            return pieces.Count > 0 ? Services.Sentences.Join(pieces) : null;
-        }
-
         /// <summary>
         /// The "Manage Troops" popup a game menu opens when only part of the party may
         /// come along — a hideout assault takes a handful, and the game pre-selects the
@@ -382,10 +363,13 @@ namespace BannerlordAccess.Narration
                 {
                     IsOverlay = true,
                     ReannounceOnPropertyChange = new[] { "CurrentObjectiveExplanationText" },
-                    // A change: the new objective alone. As the panel comes up, and at the
-                    // objectives' key: the objective, then how to leave, which never changes.
-                    OverlayComposer = (viewModel, log) => ComposeTrainingField(viewModel, log, withTheWayOut: false),
-                    OverlayAttachComposer = (viewModel, log) => ComposeTrainingField(viewModel, log, withTheWayOut: true),
+                    OverlayLines = (viewModel, log) => new[]
+                    {
+                        Objective(ReflectionAccess.ReadProperty<string>(viewModel, "CurrentObjectiveExplanationText", log)),
+                        // How to leave. It never changes.
+                        new Services.PanelLine(ReflectionAccess.ReadProperty<string>(viewModel, "LeaveAnyTimeText", log)),
+                    },
+                    OverlayLinesSaidAtFirst = true,
                 });
 
             // Tutorial hint panels (SandBox): a host VM with nine positional TutorialItemVM

@@ -578,6 +578,8 @@ After defeating the raider parties and rescuing the traveller, the story reveals
 
 Before attacking, make sure your party has at least four members; F2 reads your party size. With fewer, the Attack option is disabled and says why. Recruit in the village if needed.
 
+In a raid on a hideout the game shows at the top left what to do next. The mod says it as it comes: "Objective. Locate the Main Camp. Sneak your way through the sentries." Where a camp has to be cleared, it says how many have fallen each time one does: "3 of 12". Ctrl plus O reads the whole of it. The same goes for a prison break.
+
 At the hideout, the arrival menu offers Attack and Leave. Attack starts a normal mission: use the mission navigation and combat keys, with your brother and troops fighting beside you. The assault ends in a conversation with Radagos himself. Choose by number: duel him one on one, or send your men in together. Losing here is safe by design; the story rescues you, heals everyone, and lets you attack again once you are ready.
 
 After the victory conversations, a chest menu continues the story, your brother asks you to choose a family name (a text dialog with typing echoed), and then the banner editor opens. It is a visual design screen, so just press Enter to accept the default banner and continue. The campaign proper begins there.

@@ -1,3 +1,4 @@
+using System.Linq;
 using BannerlordAccess.Services;
 using Xunit;
 
@@ -9,103 +10,124 @@ namespace BannerlordAccess.Tests.Services
     /// </summary>
     public class PanelLinesWatchTests
     {
-        private readonly PanelLinesWatch _watch = new PanelLinesWatch();
+        private readonly PanelLinesWatch _watch = new PanelLinesWatch(saysWhatItShowsAtFirst: false);
 
-        private static string[] Counts(int beaten, int remaining) =>
-            new[] { $"Beaten opponent: {beaten}", $"Remaining opponent: {remaining}" };
+        private static PanelLine[] Lines(params string?[] texts) => texts.Select(text => new PanelLine(text)).ToArray();
+
+        private static PanelLine[] Counts(int beaten, int remaining) =>
+            Lines($"Beaten opponent: {beaten}", $"Remaining opponent: {remaining}");
 
         [Fact]
         public void TheFirstLookAtAPanelThatCameUp_SaysNothing()
         {
-            Assert.Null(_watch.Look(shown: true, Counts(0, 30)));
+            Assert.Null(_watch.Look(Counts(0, 30)));
+        }
+
+        [Fact]
+        public void APanelThatSaysWhatItShowsAtFirst_IsSaidWhole_EachTimeItComesUp()
+        {
+            var watch = new PanelLinesWatch(saysWhatItShowsAtFirst: true);
+
+            Assert.Equal("Objective. Locate the Main Camp. Sneak.", watch.Look(Lines("Objective. Locate the Main Camp", "Sneak.")));
+            Assert.Null(watch.Look(Lines("Objective. Locate the Main Camp", "Sneak.")));
+
+            Assert.Null(watch.Look(null));
+            Assert.Equal("Objective. Locate the Main Camp. Sneak.", watch.Look(Lines("Objective. Locate the Main Camp", "Sneak.")));
         }
 
         [Fact]
         public void ALineThatChanged_IsSaid_AndTheOtherIsNot()
         {
-            _watch.Look(shown: true, Counts(0, 30));
+            _watch.Look(Counts(0, 30));
 
-            Assert.Equal("Remaining opponent: 29", _watch.Look(shown: true, Counts(0, 29)));
+            Assert.Equal("Remaining opponent: 29", _watch.Look(Counts(0, 29)));
         }
 
         [Fact]
         public void TwoLinesThatChangedSinceTheLastLook_AreOneLine_InThePanelsOrder()
         {
-            _watch.Look(shown: true, Counts(0, 29));
+            _watch.Look(Counts(0, 29));
 
-            Assert.Equal(
-                "Beaten opponent: 1. Remaining opponent: 28",
-                _watch.Look(shown: true, Counts(1, 28)));
+            Assert.Equal("Beaten opponent: 1. Remaining opponent: 28", _watch.Look(Counts(1, 28)));
         }
 
         [Fact]
         public void NothingChanged_SaysNothing_AndAChangeAfterThatIsStillSaid()
         {
-            _watch.Look(shown: true, Counts(2, 20));
+            _watch.Look(Counts(2, 20));
 
-            Assert.Null(_watch.Look(shown: true, Counts(2, 20)));
-            Assert.Equal("Remaining opponent: 19", _watch.Look(shown: true, Counts(2, 19)));
+            Assert.Null(_watch.Look(Counts(2, 20)));
+            Assert.Equal("Remaining opponent: 19", _watch.Look(Counts(2, 19)));
         }
 
         [Fact]
         public void AChangeIsSaidOnce()
         {
-            _watch.Look(shown: true, Counts(2, 20));
-            _watch.Look(shown: true, Counts(3, 19));
+            _watch.Look(Counts(2, 20));
+            _watch.Look(Counts(3, 19));
 
-            Assert.Null(_watch.Look(shown: true, Counts(3, 19)));
+            Assert.Null(_watch.Look(Counts(3, 19)));
         }
 
         [Fact]
-        public void AHiddenPanel_SaysNothing_WhateverTheGameDoesToItsLines()
+        public void ALineThatOnlyTheWholePanelReads_IsNotSaidWhenItChanges()
         {
-            _watch.Look(shown: true, Counts(4, 11));
+            static PanelLine[] WithPrize(int beaten, int earned) => new[]
+            {
+                new PanelLine($"Beaten opponent: {beaten}"),
+                new PanelLine($"Earned: {earned}", onlyWithTheWhole: true),
+            };
 
-            Assert.Null(_watch.Look(shown: false, Counts(4, 11)));
-            Assert.Null(_watch.Look(shown: false, Counts(0, 30)));
-            Assert.Null(_watch.Look(shown: false, Counts(0, 24)));
+            _watch.Look(WithPrize(2, 0));
+
+            Assert.Equal("Beaten opponent: 3", _watch.Look(WithPrize(3, 5)));
+            Assert.Null(_watch.Look(WithPrize(3, 10)));
+            Assert.Equal("Beaten opponent: 3. Earned: 10", PanelLinesWatch.Whole(WithPrize(3, 10)));
+        }
+
+        [Fact]
+        public void AHiddenPanel_SaysNothing()
+        {
+            _watch.Look(Counts(4, 11));
+
+            Assert.Null(_watch.Look(null));
+            Assert.Null(_watch.Look(null));
         }
 
         [Fact]
         public void APanelThatComesUpAgain_StartsFromWhatItShowsThen()
         {
-            // The round before ended on 4 and 11. The game changed the hidden lines since;
-            // none of that is a change of the new round.
-            _watch.Look(shown: true, Counts(4, 11));
-            _watch.Look(shown: false, Counts(0, 24));
+            _watch.Look(Counts(4, 11));
+            _watch.Look(null);
 
-            Assert.Null(_watch.Look(shown: true, Counts(0, 30)));
-            Assert.Equal("Remaining opponent: 29", _watch.Look(shown: true, Counts(0, 29)));
+            Assert.Null(_watch.Look(Counts(0, 30)));
+            Assert.Equal("Remaining opponent: 29", _watch.Look(Counts(0, 29)));
         }
 
         [Fact]
         public void ALineTheGameEmptied_IsNotSaid_AndIsSaidWhenItIsBack()
         {
-            _watch.Look(shown: true, Counts(1, 28));
+            _watch.Look(Counts(1, 28));
 
-            Assert.Null(_watch.Look(shown: true, new[] { "Beaten opponent: 1", null }));
-            Assert.Equal(
-                "Remaining opponent: 27",
-                _watch.Look(shown: true, new[] { "Beaten opponent: 1", "Remaining opponent: 27" }));
+            Assert.Null(_watch.Look(Lines("Beaten opponent: 1", null)));
+            Assert.Equal("Remaining opponent: 27", _watch.Look(Counts(1, 27)));
         }
 
         [Fact]
         public void ALineThePanelDidNotHaveBefore_IsSaid()
         {
-            _watch.Look(shown: true, new[] { "Beaten opponent: 1" });
+            _watch.Look(Lines("Beaten opponent: 1"));
 
-            Assert.Equal("Remaining opponent: 27", _watch.Look(shown: true, Counts(1, 27)));
+            Assert.Equal("Remaining opponent: 27", _watch.Look(Counts(1, 27)));
         }
 
         [Fact]
         public void TheGamesMarkupIsNoPartOfALine_AndAChangeOfMarkupAloneIsNoChange()
         {
-            _watch.Look(shown: true, new[] { "Earned: 5<img src=\"General\\Icons\\Coin@2x\" extend=\"6\">" });
+            _watch.Look(Lines("Earned: 5<img src=\"General\\Icons\\Coin@2x\" extend=\"6\">"));
 
-            Assert.Null(_watch.Look(shown: true, new[] { "Earned: 5<img src=\"General\\Icons\\Coin@2x\" extend=\"8\">" }));
-            Assert.Equal(
-                "Earned: 10",
-                _watch.Look(shown: true, new[] { "Earned: 10<img src=\"General\\Icons\\Coin@2x\" extend=\"8\">" }));
+            Assert.Null(_watch.Look(Lines("Earned: 5<img src=\"General\\Icons\\Coin@2x\" extend=\"8\">")));
+            Assert.Equal("Earned: 10", _watch.Look(Lines("Earned: 10<img src=\"General\\Icons\\Coin@2x\" extend=\"8\">")));
         }
 
         [Fact]
@@ -113,32 +135,62 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal(
                 "Beaten opponent: 3. Remaining opponent: 20. Earned: 5",
-                PanelLinesWatch.Whole(new[]
-                {
+                PanelLinesWatch.Whole(Lines(
                     "Beaten opponent: 3",
                     "Remaining opponent: 20",
-                    "Earned: 5<img src=\"General\\Icons\\Coin@2x\" extend=\"6\">",
-                }));
+                    "Earned: 5<img src=\"General\\Icons\\Coin@2x\" extend=\"6\">")));
         }
 
         [Fact]
-        public void TheWholePanel_LeavesOutALineThatIsEmpty_AndIsNothingWhenAllAre()
+        public void TheWholePanel_LeavesOutALineThatIsEmpty_AndIsNothingWhenAllAreOrItIsHidden()
         {
-            Assert.Equal(
-                "Beaten opponent: 3. Earned: 5",
-                PanelLinesWatch.Whole(new[] { "Beaten opponent: 3", "  ", "Earned: 5" }));
-            Assert.Null(PanelLinesWatch.Whole(new string?[] { null, string.Empty }));
-            Assert.Null(PanelLinesWatch.Whole(new string?[0]));
+            Assert.Equal("Beaten opponent: 3. Earned: 5", PanelLinesWatch.Whole(Lines("Beaten opponent: 3", "  ", "Earned: 5")));
+            Assert.Null(PanelLinesWatch.Whole(Lines(null, string.Empty)));
+            Assert.Null(PanelLinesWatch.Whole(Lines()));
+            Assert.Null(PanelLinesWatch.Whole(null));
         }
 
         [Fact]
         public void ReadingTheWholePanel_DoesNotCountAsALook()
         {
             // The review on Ctrl plus O may come between two looks: a change is still said after it.
-            _watch.Look(shown: true, Counts(1, 28));
+            _watch.Look(Counts(1, 28));
             PanelLinesWatch.Whole(Counts(1, 27));
 
-            Assert.Equal("Remaining opponent: 27", _watch.Look(shown: true, Counts(1, 27)));
+            Assert.Equal("Remaining opponent: 27", _watch.Look(Counts(1, 27)));
+        }
+
+        /// <summary>
+        /// Round 149: what was said while a key was held was cut off by the screen reader. The
+        /// lines that were named since are said together, as they stand by then.
+        /// </summary>
+        [Fact]
+        public void WhatWasNotHeard_IsEveryLineNamedSince_AsItStandsNow()
+        {
+            _watch.Look(Counts(0, 30));
+            _watch.Look(Counts(1, 29));
+            _watch.Look(Counts(1, 28), lastWordsMayBeUnheard: true);
+
+            Assert.Equal("Beaten opponent: 1. Remaining opponent: 27", _watch.Unheard(Counts(1, 27)));
+        }
+
+        [Fact]
+        public void WhatWasHeard_IsNotSaidAgainWithTheNext()
+        {
+            _watch.Look(Counts(0, 30));
+            _watch.Look(Counts(1, 29));
+            _watch.Look(Counts(1, 28), lastWordsMayBeUnheard: false);
+
+            Assert.Equal("Remaining opponent: 28", _watch.Unheard(Counts(1, 28)));
+        }
+
+        [Fact]
+        public void OfAPanelThatIsGoneByThen_NothingIsSaid()
+        {
+            _watch.Look(Counts(0, 30));
+            _watch.Look(Counts(1, 29));
+
+            Assert.Null(_watch.Unheard(null));
         }
     }
 }

@@ -645,6 +645,40 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void APanelOfLinesIsAnOverlayOption_NeedsAChange_AndTakesThePlaceOfTheComposers()
+        {
+            static ScreenDescriptor Panel() => new ScreenDescriptor("Panel")
+            {
+                IsOverlay = true,
+                ReannounceOnPropertyChange = new[] { "Text" },
+                OverlayLines = (viewModel, log) => null,
+                OverlayLinesSaidAtFirst = true,
+            };
+            Assert.Empty(Problems(Panel()));
+
+            var screen = ListScreen();
+            screen.OverlayLines = (viewModel, log) => null;
+            Assert.Contains(Problems(screen), p => p.Contains("Overlay options need IsOverlay"));
+
+            ScreenDescriptor nothingToWaitFor = Panel();
+            nothingToWaitFor.ReannounceOnPropertyChange = new string[0];
+            Assert.Contains(Problems(nothingToWaitFor), p => p.Contains("OverlayLines") && p.Contains("ReannounceOnPropertyChange"));
+
+            ScreenDescriptor withAComposer = Panel();
+            withAComposer.OverlayComposer = (viewModel, log) => null;
+            Assert.Contains(Problems(withAComposer), p => p.Contains("OverlayLines") && p.Contains("OverlayComposer"));
+
+            ScreenDescriptor withAnotherForTheStart = Panel();
+            withAnotherForTheStart.OverlayAttachComposer = (viewModel, log) => null;
+            Assert.Contains(Problems(withAnotherForTheStart), p => p.Contains("OverlayLines") && p.Contains("OverlayAttachComposer"));
+
+            ScreenDescriptor noLines = Panel();
+            noLines.OverlayLines = null;
+            noLines.OverlayComposer = (viewModel, log) => null;
+            Assert.Contains(Problems(noLines), p => p.Contains("OverlayLinesSaidAtFirst needs OverlayLines"));
+        }
+
+        [Fact]
         public void SpeakingOncePerFrameIsAnOverlayOption_AndNeedsAChangeAndAComposerForIt()
         {
             var screen = ListScreen();

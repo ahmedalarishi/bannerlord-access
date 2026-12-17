@@ -587,6 +587,17 @@ namespace BannerlordAccess.Narration
         public bool OverlaySpeaksOncePerFrame { get; set; }
 
         /// <summary>
+        /// In place of the composers: the overlay is a panel of lines that the game changes one
+        /// by one (the arena's counts, a raid's objective). Its lines as they stand now, in the
+        /// panel's order, or null while the game hides it. The engine says the lines that
+        /// changed, once a frame, and the review reads the whole panel (Services/PanelLinesWatch).
+        /// </summary>
+        public Func<object, LogService, IReadOnlyList<PanelLine>?>? OverlayLines { get; set; }
+
+        /// <summary>The panel of lines is said whole as it comes up. Without it, what it shows then is where its counts start.</summary>
+        public bool OverlayLinesSaidAtFirst { get; set; }
+
+        /// <summary>
         /// The name of the screen this one is a side panel of (the people panel beside a
         /// settlement's menu). A panel attaches BELOW the current top context without
         /// announcing, so the screen keeps the arrows. Slash moves between the two, and so
@@ -700,7 +711,8 @@ namespace BannerlordAccess.Narration
                     || AnnounceProperties.Count > 0 || AttachHint != null || DynamicAttachHint != null
                     || ActivateMethod != null || ReannounceOnPropertyChange.Count > 0
                     || TextEchoProperty != null || BackCompanionName != null || AutoPopups != null
-                    || TabNextMethod != null || TabSwitch != null || OverlayComposer != null || OverlayAttachComposer != null
+                    || TabNextMethod != null || TabSwitch != null
+                    || OverlayComposer != null || OverlayAttachComposer != null || OverlayLines != null
                     || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
                     || BulkMoves.Count > 0)
                 {
@@ -772,7 +784,7 @@ namespace BannerlordAccess.Narration
             }
 
             if (!IsOverlay
-                && (OverlayComposer != null || OverlayAttachComposer != null
+                && (OverlayComposer != null || OverlayAttachComposer != null || OverlayLines != null
                     || OverlayModalProperty != null || OverlayActivateMethod != null))
             {
                 Problem("Overlay options need IsOverlay.");
@@ -800,11 +812,31 @@ namespace BannerlordAccess.Narration
                 }
             }
 
+            if (OverlayLines == null)
+            {
+                if (OverlayLinesSaidAtFirst)
+                {
+                    Problem("OverlayLinesSaidAtFirst needs OverlayLines.");
+                }
+            }
+            else
+            {
+                if (OverlayComposer != null || OverlayAttachComposer != null)
+                {
+                    Problem("OverlayLines take the place of OverlayComposer and OverlayAttachComposer.");
+                }
+
+                if (ReannounceOnPropertyChange.Count == 0)
+                {
+                    Problem("OverlayLines wait for a declared change: they need ReannounceOnPropertyChange.");
+                }
+            }
+
             if (IsOverlay)
             {
-                if (OverlayComposer == null && OverlayAttachComposer == null && OverlaySession == null)
+                if (OverlayComposer == null && OverlayAttachComposer == null && OverlayLines == null && OverlaySession == null)
                 {
-                    Problem("An overlay with no composer can never speak (OverlayComposer, OverlayAttachComposer, or an OverlaySession).");
+                    Problem("An overlay with no composer can never speak (OverlayComposer, OverlayAttachComposer, OverlayLines, or an OverlaySession).");
                 }
 
                 if (SessionClosedAnnouncement != null)

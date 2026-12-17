@@ -10,15 +10,13 @@ namespace BannerlordAccess.Narration
         /// <summary>The shortest of the four waits before the first repeat that Windows offers.</summary>
         internal const float FirstRepeatSeconds = 0.25f;
 
-        private bool _isWatched;
         private bool _isCutOff;
 
+        /// <summary>Whether a line was said and may still be cut off, or is already: no frame without a key has passed since.</summary>
+        internal bool IsOpen { get; private set; }
+
         /// <summary>The line was said just now.</summary>
-        internal void Said()
-        {
-            _isWatched = true;
-            _isCutOff = false;
-        }
+        internal void Said() => IsOpen = true;
 
         /// <summary>Asked once a frame. True once: the line was cut off, and no key is down any more.</summary>
         /// <param name="heldFor">How long the key that repeats has been down, in seconds; null while none is.</param>
@@ -26,12 +24,12 @@ namespace BannerlordAccess.Narration
         {
             if (heldFor != null)
             {
-                _isCutOff |= _isWatched && heldFor >= FirstRepeatSeconds;
+                _isCutOff |= IsOpen && heldFor >= FirstRepeatSeconds;
                 return false;
             }
 
             bool due = _isCutOff;
-            _isWatched = false;
+            IsOpen = false;
             _isCutOff = false;
             return due;
         }

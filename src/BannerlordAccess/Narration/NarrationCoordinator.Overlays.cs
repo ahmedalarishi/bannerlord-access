@@ -236,7 +236,9 @@ namespace BannerlordAccess.Narration
             OverlayEntry overlay, string changedProperty, Func<object, LogService, string?>? preferredComposer = null)
         {
             Func<object, LogService, string?>? composer = preferredComposer ?? overlay.Descriptor.OverlayComposer;
-            string? text = Compose(overlay, composer);
+            string? text = overlay.Panel == null
+                ? Compose(overlay, composer)
+                : overlay.Panel.Look(LinesOf(overlay), lastWordsMayBeUnheard: overlay.Line.IsOpen);
             if (!string.IsNullOrEmpty(text))
             {
                 if (overlay.Descriptor.OverlayQuietOnRepeat
@@ -267,11 +269,24 @@ namespace BannerlordAccess.Narration
                 ? null
                 : ReflectionAccess.Guard<string?>(_log, "overlay composition", null, () => composer(overlay.ViewModel, _log));
 
+        private IReadOnlyList<PanelLine>? LinesOf(OverlayEntry overlay) =>
+            ReflectionAccess.Guard<IReadOnlyList<PanelLine>?>(
+                _log, "overlay lines", null, () => overlay.Descriptor.OverlayLines!(overlay.ViewModel, _log));
+
+        private string? WholeOf(OverlayEntry overlay) => overlay.Panel == null
+            ? Compose(overlay, overlay.Descriptor.OverlayAttachComposer ?? overlay.Descriptor.OverlayComposer)
+            : PanelLinesWatch.Whole(LinesOf(overlay));
+
+        /// <summary>What a held key cut off, read anew: the last line of an overlay with a composer, every line that came meanwhile of a panel.</summary>
+        private string? UnheardOf(OverlayEntry overlay) => overlay.Panel == null
+            ? Compose(overlay, overlay.LastComposer)
+            : overlay.Panel.Unheard(LinesOf(overlay));
+
         /// <summary>
         /// The frame's upkeep for overlays, with or without a screen up (the key table calls
         /// it every frame): an overlay that speaks once a frame
-        /// (ScreenDescriptor.OverlaySpeaksOncePerFrame) is composed now if one of its
-        /// declared properties changed, whatever their number.
+        /// (ScreenDescriptor.OverlaySpeaksOncePerFrame, OverlayLines) is composed now if one of
+        /// its declared properties changed, whatever their number.
         /// </summary>
         public void SpeakOverlaysThatChanged()
         {
@@ -327,17 +342,16 @@ namespace BannerlordAccess.Narration
             }
 
             PurgeDeadContexts();
-            string text = InOneLine(cutOff.Where(_overlays.Contains), overlay => overlay.LastComposer);
+            string text = InOneLine(cutOff.Where(_overlays.Contains).Select(UnheardOf));
             if (text.Length > 0)
             {
                 _screenReader.Announce(text, AnnouncementPriority.Again);
             }
         }
 
-        /// <summary>What these overlays say now. One line for all, as a second would cut off the first.</summary>
-        private string InOneLine(IEnumerable<OverlayEntry> overlays, Func<OverlayEntry, Func<object, LogService, string?>?> composer) =>
-            Sentences.Join(overlays.Select(overlay => Compose(overlay, composer(overlay)))
-                .Where(text => !string.IsNullOrEmpty(text)).Select(text => text!).ToList());
+        /// <summary>What several overlays say at once. One line for all, as a second would cut off the first.</summary>
+        private static string InOneLine(IEnumerable<string?> texts) =>
+            Sentences.Join(texts.Where(text => !string.IsNullOrEmpty(text)).Select(text => text!).ToList());
 
         /// <summary>
         /// On-demand review of every live overlay's full state (objectives, hints) — bound
@@ -348,9 +362,7 @@ namespace BannerlordAccess.Narration
         public void AnnounceOverlays()
         {
             PurgeDeadContexts();
-            string text = InOneLine(
-                _overlays.OrderByDescending(overlay => overlay.SpokeAs),
-                overlay => overlay.Descriptor.OverlayAttachComposer ?? overlay.Descriptor.OverlayComposer);
+            string text = InOneLine(_overlays.OrderByDescending(overlay => overlay.SpokeAs).Select(WholeOf));
             _screenReader.Announce(text.Length > 0 ? text : "No objectives.", AnnouncementPriority.Interrupt);
         }
 

@@ -234,6 +234,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Beaten opponent: 1. Remaining opponent: 28" }, Said());
         }
 
+        /// <summary>
+        /// Round 149: in a fight a key is down nearly all the time, and the screen reader
+        /// breaks off the counts that come meanwhile. They are said together once it is up.
+        /// </summary>
+        [Fact]
+        public void TheCountsAHeldKeyCutOff_AreSaidAgainTogether_WhenItIsUp()
+        {
+            Frame(practicing: true, beaten: 0, remaining: 30, earned: 0);
+            Frame(practicing: true, beaten: 1, remaining: 29, earned: 0);
+            _coordinator.SayAgainWhatAKeyCutOff(2f);
+            Frame(practicing: true, beaten: 1, remaining: 28, earned: 0);
+            _coordinator.SayAgainWhatAKeyCutOff(3f);
+            _reader.Announced.Clear();
+
+            _coordinator.SayAgainWhatAKeyCutOff(null);
+            Assert.Equal(("Beaten opponent: 1. Remaining opponent: 28", AnnouncementPriority.Again), _reader.Announced.Single());
+
+            // Heard by now: the next one that is cut off is said again by itself.
+            Frame(practicing: true, beaten: 1, remaining: 27, earned: 0);
+            _coordinator.SayAgainWhatAKeyCutOff(2f);
+            _coordinator.SayAgainWhatAKeyCutOff(null);
+            Assert.Equal("Remaining opponent: 27", _reader.Announced.Last().Text);
+        }
+
+        [Fact]
+        public void ACountThatWasCutOff_IsNotLost_WhenTheNextOneComesAsTheKeyGoesUp()
+        {
+            Frame(practicing: true, beaten: 0, remaining: 30, earned: 0);
+            Frame(practicing: true, beaten: 1, remaining: 29, earned: 0);
+            _coordinator.SayAgainWhatAKeyCutOff(2f);
+            Frame(practicing: true, beaten: 1, remaining: 28, earned: 0);
+            _coordinator.SayAgainWhatAKeyCutOff(null);
+
+            Assert.Equal("Beaten opponent: 1. Remaining opponent: 28", _reader.Announced.Last().Text);
+        }
+
         [Fact]
         public void EveryPanelCountsForItself()
         {
