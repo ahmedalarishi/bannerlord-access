@@ -64,7 +64,7 @@ namespace BannerlordAccess.Hooks
         /// (MissionScreen.CanToggleCamera and LockCameraMovement, decompiled v1.5.7), and
         /// with the scene itself on top. Not in a conversation either. A scene that is
         /// there for one talk only never asks: the game sets the view itself for it and
-        /// puts the old one back afterwards (TalkScene, round 147). The switch is the
+        /// puts the old one back afterwards (SceneKind, round 147). The switch is the
         /// game's own public setter, the one its key uses, and it is said the way R's is:
         /// "First person view.", read from the game a tick later.
         /// </summary>

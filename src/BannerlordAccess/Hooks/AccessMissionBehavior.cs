@@ -74,7 +74,7 @@ namespace BannerlordAccess.Hooks
         /// <param name="arrowTurn">How far and how fast Left and Right turn the player: the options' two rows, read at every press.</param>
         /// <param name="sweep">The sweep of what is around the player, or none.</param>
         /// <param name="pulses">Pulses, or none.</param>
-        /// <param name="forOneTalk">The scene is there for one talk only (TalkScene): the hint of the scene's keys is not said.</param>
+        /// <param name="forOneTalk">The scene is there for one talk only (SceneKind): the hint of the scene's keys is not said.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming, IClock clock,
             IInputSource keyboard, KeyReader keys,

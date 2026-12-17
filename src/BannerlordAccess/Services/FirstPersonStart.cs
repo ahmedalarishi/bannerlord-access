@@ -30,7 +30,7 @@ namespace BannerlordAccess.Services
         public bool IsWaiting => !_decidedThisScene;
 
         /// <summary>A scene begins: its start is still to be decided.</summary>
-        /// <param name="forOneTalk">The scene is there for one talk only (TalkScene): the game has decided its view.</param>
+        /// <param name="forOneTalk">The scene is there for one talk only (SceneKind): the game has decided its view.</param>
         public void BeginScene(bool forOneTalk = false)
         {
             _decidedThisScene = forOneTalk;
