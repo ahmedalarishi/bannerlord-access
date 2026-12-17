@@ -26,6 +26,9 @@ namespace BannerlordAccess.Services
         /// <summary>The action's chords, in the order in which the action has them.</summary>
         internal IReadOnlyList<BoundChord> Of(KeyAction action) => _bound[action];
 
+        /// <summary>Every chord that names a mode: the ones that the mod can have for itself.</summary>
+        internal IEnumerable<KeyChord> OfAMode => _bound.Values.SelectMany(chords => chords).Select(bound => bound.Chord).Where(chord => chord.Mode != null);
+
         /// <summary>The chords of other actions on the same key that go before this one, where both actions can be live at once.</summary>
         private static IReadOnlyList<KeyChord> RivalsOf(KeyAction action, KeyChord chord, IReadOnlyList<KeyAction> actions) => actions
             .Where(other => other != action && other.Place.Overlaps(action.Place))
@@ -47,12 +50,12 @@ namespace BannerlordAccess.Services
 
         internal IReadOnlyList<KeyChord> Rivals { get; }
 
-        /// <summary>Whether a press of the chord's key is for it, with what is held.</summary>
-        internal bool Takes(KeyModifiers held)
+        /// <summary>Whether a press of the chord's key is for it, with what is held. A chord of another action that rests now keeps no press from it.</summary>
+        internal bool Takes(KeyModifiers held, KeyModes modes)
         {
             for (int index = 0; index < Rivals.Count; index++)
             {
-                if (Rivals[index].IsMetBy(held))
+                if (Rivals[index].IsMetBy(held) && modes.IsLive(Rivals[index]))
                 {
                     return false;
                 }

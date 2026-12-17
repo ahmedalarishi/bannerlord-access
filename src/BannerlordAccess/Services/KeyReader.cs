@@ -14,16 +14,30 @@ namespace BannerlordAccess.Services
     /// arrows of a scene turn the view, and Ctrl with one levels it: both are held then, and
     /// the table says what that means, so that an arrow is not let go for it and pressed anew
     /// when Ctrl comes up.
+    ///
+    /// A chord can name a mode (round 148), in which its key is the mod's alone. A chord that
+    /// rests now is passed over. For one whose key the mod has for itself now, the question is
+    /// also the claim on that key (<see cref="KeyClaims"/>): a table asks for an action in every
+    /// frame in which it acts on it, and in no other. So no list says where a key is taken, and
+    /// a table that stops asking gives the key back without a word.
     /// </summary>
     internal sealed class KeyReader
     {
         private readonly IInputSource _input;
         private readonly KeyBindings _bindings;
+        private readonly KeyModes _modes;
+        private readonly KeyClaims? _claims;
 
-        internal KeyReader(IInputSource input, KeyBindings bindings)
+        /// <param name="input">The keyboard, beneath whatever stands between it and the game.</param>
+        /// <param name="bindings">The chords each action has.</param>
+        /// <param name="modes">Which modes are on. Left out, none is in use, and every chord acts.</param>
+        /// <param name="claims">Where a key that the mod has for itself is claimed. Left out, none is.</param>
+        internal KeyReader(IInputSource input, KeyBindings bindings, KeyModes? modes = null, KeyClaims? claims = null)
         {
             _input = input ?? throw new ArgumentNullException(nameof(input));
             _bindings = bindings ?? throw new ArgumentNullException(nameof(bindings));
+            _modes = modes ?? new KeyModes();
+            _claims = claims;
         }
 
         /// <summary>What is held of Shift and Ctrl, the left or the right one.</summary>
@@ -46,7 +60,7 @@ namespace BannerlordAccess.Services
             IReadOnlyList<BoundChord> chords = ChordsOf(action, KeyReads.WentDown);
             for (int index = 0; index < chords.Count; index++)
             {
-                if (_input.IsKeyPressed(chords[index].Chord.Key) && chords[index].Takes(Modifiers))
+                if (Acts(chords[index].Chord) && _input.IsKeyPressed(chords[index].Chord.Key) && chords[index].Takes(Modifiers, _modes))
                 {
                     return index;
                 }
@@ -61,7 +75,7 @@ namespace BannerlordAccess.Services
             IReadOnlyList<BoundChord> chords = ChordsOf(action, KeyReads.CameUp);
             for (int index = 0; index < chords.Count; index++)
             {
-                if (_input.IsKeyReleased(chords[index].Chord.Key))
+                if (Acts(chords[index].Chord) && _input.IsKeyReleased(chords[index].Chord.Key))
                 {
                     return true;
                 }
@@ -76,13 +90,24 @@ namespace BannerlordAccess.Services
             IReadOnlyList<BoundChord> chords = ChordsOf(action, KeyReads.Held);
             for (int index = 0; index < chords.Count; index++)
             {
-                if (_input.IsKeyDown(chords[index].Chord.Key) && chords[index].Chord.IsMetBy(Modifiers))
+                if (Acts(chords[index].Chord) && _input.IsKeyDown(chords[index].Chord.Key) && chords[index].Chord.IsMetBy(Modifiers))
                 {
                     return true;
                 }
             }
 
             return false;
+        }
+
+        /// <summary>Whether the chord acts now. One whose key the mod has for itself now is claimed anew with the question.</summary>
+        private bool Acts(KeyChord chord)
+        {
+            if (_modes.IsTaken(chord))
+            {
+                _claims?.Claim(chord);
+            }
+
+            return _modes.IsLive(chord);
         }
 
         /// <summary>The action's chords, for a question that its entry in the catalog names. Any other is a mistake of the table's, which its tests find.</summary>

@@ -8,14 +8,20 @@ namespace BannerlordAccess.Services
     /// modifiers, whatever else is held: M acts with Shift down as it does alone, unless
     /// another action has Shift plus M. An exact chord wants nothing else held; F11 is one,
     /// the sound check's, so that Shift plus F11 stays nobody's.
+    ///
+    /// A chord can name a mode (round 148). While that mode is on, its key is the mod's alone:
+    /// the game does not see the press. <see cref="KeyModes"/> knows which modes are on.
     /// </summary>
     internal readonly struct KeyChord
     {
-        internal KeyChord(Key key, KeyModifiers modifiers = KeyModifiers.None, bool isExact = false)
+        internal KeyChord(
+            Key key, KeyModifiers modifiers = KeyModifiers.None, bool isExact = false, KeyMode? mode = null, bool restsOutsideItsMode = false)
         {
             Key = key;
             Modifiers = modifiers;
             IsExact = isExact;
+            Mode = mode;
+            RestsOutsideItsMode = restsOutsideItsMode;
         }
 
         internal Key Key { get; }
@@ -23,6 +29,12 @@ namespace BannerlordAccess.Services
         internal KeyModifiers Modifiers { get; }
 
         internal bool IsExact { get; }
+
+        /// <summary>The mode in which the key is the mod's alone; none for a key that the mod and the game always both see.</summary>
+        internal KeyMode? Mode { get; }
+
+        /// <summary>Whether the chord does nothing while its mode is off: the key is then the game's alone.</summary>
+        internal bool RestsOutsideItsMode { get; }
 
         /// <summary>The chord as it is said, in the manual's words: "Ctrl plus Shift plus F11".</summary>
         internal string Spoken => Joined(" plus ", KeyNames.Of(Key));
@@ -39,6 +51,13 @@ namespace BannerlordAccess.Services
 
         /// <summary>The key with nothing else held.</summary>
         internal static KeyChord Only(Key key) => new KeyChord(key, KeyModifiers.None, isExact: true);
+
+        /// <summary>The chord as the mod's alone while the mode is on. It acts while the mode is off too, beside the game.</summary>
+        internal static KeyChord TakenIn(KeyMode mode, KeyChord chord) => new KeyChord(chord.Key, chord.Modifiers, chord.IsExact, mode);
+
+        /// <summary>The chord as the mod's alone while the mode is on, and as nothing of the mod's while it is off.</summary>
+        internal static KeyChord OnlyIn(KeyMode mode, KeyChord chord) =>
+            new KeyChord(chord.Key, chord.Modifiers, chord.IsExact, mode, restsOutsideItsMode: true);
 
         internal bool IsMetBy(KeyModifiers held) => (held & Modifiers) == Modifiers && (!IsExact || held == Modifiers);
 

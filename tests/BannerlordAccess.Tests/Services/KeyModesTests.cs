@@ -1,0 +1,68 @@
+using System;
+using BannerlordAccess.Abstractions;
+using BannerlordAccess.Services;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Services
+{
+    /// <summary>
+    /// Which modes are on now, and what that makes of a chord (round 148): whether it acts, and
+    /// whether its key is the mod's alone. While the modes are not in use, for either reason,
+    /// every key acts as it did before there were any.
+    /// </summary>
+    public class KeyModesTests
+    {
+        private static readonly KeyChord Plain = Key.M;
+        private static readonly KeyChord Shared = KeyChord.TakenIn(KeyMode.Combat, Key.P);
+        private static readonly KeyChord Letter = KeyChord.OnlyIn(KeyMode.Combat, Key.J);
+        private static readonly KeyChord Switch = KeyChord.TakenIn(KeyMode.Always, KeyChord.Ctrl(Key.N));
+
+        private readonly KeyModes _modes = new KeyModes();
+
+        /// <summary>What the modes make of the four kinds of chord, in their order: "acts" or "rests", and "alone" where the key is the mod's alone.</summary>
+        private string Now => string.Join(", ", Word(Plain), Word(Shared), Word(Letter), Word(Switch));
+
+        private string Word(KeyChord chord) => (_modes.IsLive(chord) ? "acts" : "rests") + (_modes.IsTaken(chord) ? " alone" : string.Empty);
+
+        [Fact]
+        public void Until_the_modes_are_in_use_every_chord_acts_and_no_key_is_taken()
+        {
+            Assert.Equal("SwitchedOff", _modes.Use.ToString());
+            Assert.Equal("acts, acts, acts, acts", Now);
+
+            _modes.Set(KeyMode.Combat, on: true);
+            Assert.Equal("acts, acts, acts, acts", Now);
+        }
+
+        [Theory]
+        [InlineData("SwitchedOff")]
+        [InlineData("NotAvailable")]
+        public void Modes_that_are_switched_off_or_not_available_change_nothing(string use)
+        {
+            _modes.Set(KeyMode.Combat, on: true);
+            _modes.Use = KeyModeUse.InUse;
+            _modes.Use = (KeyModeUse)Enum.Parse(typeof(KeyModeUse), use);
+
+            Assert.Equal("acts, acts, acts, acts", Now);
+        }
+
+        [Fact]
+        public void A_chord_of_a_mode_rests_while_the_mode_is_off_and_is_the_mods_alone_while_it_is_on()
+        {
+            _modes.Use = KeyModeUse.InUse;
+            Assert.Equal("acts, acts, rests, acts alone", Now);
+
+            _modes.Set(KeyMode.Combat, on: true);
+            Assert.Equal("acts, acts alone, acts alone, acts alone", Now);
+
+            _modes.Set(KeyMode.Combat, on: false);
+            Assert.Equal("acts, acts, rests, acts alone", Now);
+        }
+
+        [Fact]
+        public void A_key_that_is_always_the_mods_needs_no_mode_and_none_can_be_switched_for_it()
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => _modes.Set(KeyMode.Always, on: false));
+        }
+    }
+}

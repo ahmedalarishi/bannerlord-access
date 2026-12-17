@@ -188,6 +188,122 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(KeyModifiers.Shift, keys.Modifiers);
         }
 
+        // ---- the modes ----
+
+        /// <summary>A reader with modes in use, over the actions of a scene with a fight, and the claims that the game is held to.</summary>
+        private (KeyReader Keys, KeyModes Modes, KeyClaims Claims) WithModes(params KeyAction[] actions)
+        {
+            var bindings = new KeyBindings(actions);
+            var modes = new KeyModes { Use = KeyModeUse.InUse };
+            var claims = new KeyClaims(_input, bindings.OfAMode, new LogService(new FakeLogSink()));
+            return (new KeyReader(_input, bindings, modes, claims), modes, claims);
+        }
+
+        /// <summary>Whether the game would see the key go down now.</summary>
+        private bool GameSees(KeyClaims claims, Key key) => claims.Tell(key, _input.IsKeyPressed(key));
+
+        [Fact]
+        public void A_key_that_rests_outside_its_mode_is_passed_over_there_by_every_question()
+        {
+            KeyAction swing = An("Swing", AnyWay, Key.Numpad7, KeyChord.OnlyIn(KeyMode.Combat, Key.J));
+            (KeyReader keys, KeyModes modes, _) = WithModes(swing);
+
+            _input.Press(Key.J);
+            Assert.Equal((false, false), (keys.WentDown(swing), keys.IsHeld(swing)));
+            modes.Set(KeyMode.Combat, on: true);
+            Assert.Equal((true, true), (keys.WentDown(swing), keys.IsHeld(swing)));
+            Assert.Equal(1, keys.WhichWentDown(swing));
+
+            _input.Press();
+            Assert.True(keys.CameUp(swing));
+            modes.Set(KeyMode.Combat, on: false);
+            Assert.False(keys.CameUp(swing));
+
+            // The action's other key names no mode, and acts in both.
+            _input.Press(Key.Numpad7);
+            Assert.Equal(0, keys.WhichWentDown(swing));
+            modes.Set(KeyMode.Combat, on: true);
+            Assert.Equal(0, keys.WhichWentDown(swing));
+        }
+
+        /// <summary>To ask for an action is to say that it acts here: so a key that the mod has for itself is claimed by the question, and by nothing else.</summary>
+        [Fact]
+        public void Asking_for_an_action_keeps_the_keys_of_its_mode_from_the_game()
+        {
+            KeyAction swing = An("Swing", AnyWay, KeyChord.OnlyIn(KeyMode.Combat, Key.J), Key.Numpad7);
+            KeyAction pickUp = An("PickUp", AnyWay, KeyChord.TakenIn(KeyMode.Combat, Key.P));
+
+            foreach (Func<KeyReader, KeyAction, bool> ask in new Func<KeyReader, KeyAction, bool>[]
+            {
+                (reader, action) => reader.WentDown(action),
+                (reader, action) => reader.CameUp(action),
+                (reader, action) => reader.IsHeld(action),
+            })
+            {
+                (KeyReader keys, KeyModes modes, KeyClaims claims) = WithModes(swing, pickUp);
+                modes.Set(KeyMode.Combat, on: true);
+                ask(keys, swing);
+
+                _input.Press(Key.J, Key.Numpad7, Key.P);
+                Assert.Equal((false, true, true), (GameSees(claims, Key.J), GameSees(claims, Key.Numpad7), GameSees(claims, Key.P)));
+                _input.ReleaseAll();
+            }
+        }
+
+        [Fact]
+        public void Outside_its_mode_no_key_is_kept_from_the_game()
+        {
+            KeyAction swing = An("Swing", AnyWay, KeyChord.OnlyIn(KeyMode.Combat, Key.J));
+            KeyAction pickUp = An("PickUp", AnyWay, KeyChord.TakenIn(KeyMode.Combat, Key.P));
+            KeyAction mode = An("Mode", AnyWay, KeyChord.TakenIn(KeyMode.Always, KeyChord.Ctrl(Key.N)));
+            (KeyReader keys, KeyModes modes, KeyClaims claims) = WithModes(swing, pickUp, mode);
+
+            void AskAll()
+            {
+                foreach (KeyAction action in new[] { swing, pickUp, mode })
+                {
+                    keys.WentDown(action);
+                }
+            }
+
+            AskAll();
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.J, Key.P, Key.N);
+
+            // Only the one that is the mod's without a mode.
+            Assert.Equal((true, true, false), (GameSees(claims, Key.J), GameSees(claims, Key.P), GameSees(claims, Key.N)));
+
+            // With the modes not in use, not that one either.
+            _input.ReleaseAll();
+            claims.NextFrame();
+            modes.Use = KeyModeUse.NotAvailable;
+            modes.Set(KeyMode.Combat, on: true);
+            for (int frame = 0; frame <= KeyClaims.FramesAClaimHolds; frame++)
+            {
+                claims.NextFrame();
+                AskAll();
+            }
+
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.J, Key.P, Key.N);
+            Assert.Equal((true, true, true), (GameSees(claims, Key.J), GameSees(claims, Key.P), GameSees(claims, Key.N)));
+        }
+
+        [Fact]
+        public void A_chord_that_rests_keeps_no_press_from_another_action()
+        {
+            KeyAction alone = An("Alone", AnyWay, Key.M);
+            KeyAction inTheFight = An("InTheFight", AnyWay, KeyChord.OnlyIn(KeyMode.Combat, KeyChord.Shift(Key.M)));
+            (KeyReader keys, KeyModes modes, _) = WithModes(alone, inTheFight);
+
+            _input.Hold(Key.LeftShift);
+            _input.Press(Key.M);
+            Assert.Equal((true, false), (keys.WentDown(alone), keys.WentDown(inTheFight)));
+
+            modes.Set(KeyMode.Combat, on: true);
+            Assert.Equal((false, true), (keys.WentDown(alone), keys.WentDown(inTheFight)));
+        }
+
         /// <summary>The catalog says how each key is read, and a later stage relies on it: a question it does not name is a mistake of the table's.</summary>
         [Fact]
         public void A_question_that_the_action_does_not_name_is_refused()

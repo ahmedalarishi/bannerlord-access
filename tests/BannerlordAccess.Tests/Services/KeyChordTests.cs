@@ -41,6 +41,24 @@ namespace BannerlordAccess.Tests.Services
 
         private static (Key Key, KeyModifiers Modifiers, bool IsExact) Parts(KeyChord chord) => (chord.Key, chord.Modifiers, chord.IsExact);
 
+        [Fact]
+        public void A_chord_can_name_the_mode_in_which_its_key_is_the_mods_alone()
+        {
+            KeyChord plain = KeyChord.Shift(Key.M);
+            KeyChord taken = KeyChord.TakenIn(KeyMode.Combat, KeyChord.Shift(Key.M));
+            KeyChord only = KeyChord.OnlyIn(KeyMode.Combat, KeyChord.Only(Key.J));
+
+            Assert.Equal((null, false), (plain.Mode, plain.RestsOutsideItsMode));
+            Assert.Equal((KeyMode.Combat, false), (taken.Mode!.Value, taken.RestsOutsideItsMode));
+            Assert.Equal((KeyMode.Combat, true), (only.Mode!.Value, only.RestsOutsideItsMode));
+
+            // The rest of the chord stays as it was, and so do its two forms.
+            Assert.Equal((Key.M, KeyModifiers.Shift, false), Parts(taken));
+            Assert.Equal((Key.J, KeyModifiers.None, true), Parts(only));
+            Assert.Equal("Shift+M", taken.ToString());
+            Assert.Equal("Shift plus M", taken.Spoken);
+        }
+
         /// <summary>The modifiers of a chord, what is held, whether the chord is met, and whether it is when it is exact.</summary>
         [Theory]
         [InlineData("", "", true, true)]

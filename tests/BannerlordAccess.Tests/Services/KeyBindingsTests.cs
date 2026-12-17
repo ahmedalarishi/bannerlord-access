@@ -70,6 +70,17 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(new[] { "M", "Shift+M" }, Of(new KeyBindings(new[] { both }), both));
         }
 
+        /// <summary>For the claims (KeyClaims), which watch these keys and no other.</summary>
+        [Fact]
+        public void The_chords_that_name_a_mode_are_known_whichever_action_has_them()
+        {
+            KeyAction swing = An(KeyPlace.Scene, "Swing", KeyChord.OnlyIn(KeyMode.Combat, Key.J), Key.Numpad7);
+            KeyAction walk = An(KeyPlace.Scene, "Walk", Key.W);
+            KeyAction mode = An(KeyPlace.Scene, "Mode", KeyChord.TakenIn(KeyMode.Always, KeyChord.Ctrl(Key.N)));
+
+            Assert.Equal(new[] { "J", "Ctrl+N" }, new KeyBindings(new[] { swing, walk, mode }).OfAMode.Select(chord => chord.ToString()));
+        }
+
         [Fact]
         public void An_action_that_the_bindings_were_not_made_for_is_refused()
         {
