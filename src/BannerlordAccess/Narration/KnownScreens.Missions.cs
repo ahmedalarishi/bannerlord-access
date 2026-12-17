@@ -231,7 +231,9 @@ namespace BannerlordAccess.Narration
             }
 
             // The numbers that the formation's card in the popup prints: one for each kind, with
-            // the player among them. CurrentMemberCount leaves the player out and is on no screen.
+            // the player among them. The game lists a kind only while it has troops
+            // (OrderTroopItemVM.SetFormationClassFromFormation, v1.5.7). CurrentMemberCount
+            // leaves the player out and is on no screen.
             string Contents(object target)
             {
                 var kinds = new List<string>();
@@ -239,10 +241,7 @@ namespace BannerlordAccess.Narration
                 {
                     string? word = Services.OrderPanelWords.KindWord(ReflectionAccess.ReadProperty<int>(kind, "FormationClassValue", log));
                     int count = ReflectionAccess.ReadProperty<int>(kind, "TroopCount", log);
-                    if (count > 0)
-                    {
-                        kinds.Add(word == null ? $"{count} troops" : $"{word} {count}");
-                    }
+                    kinds.Add(word == null ? $"{count} troops" : $"{word} {count}");
                 }
 
                 return kinds.Count > 0 ? string.Join(", ", kinds) : "empty";
