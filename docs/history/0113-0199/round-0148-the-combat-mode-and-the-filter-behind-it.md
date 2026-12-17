@@ -34,7 +34,7 @@ In the order it was built, tests first.
 
 ### Chosen by the assistant, and easily undone
 
-- A talk, a barter and a scene that is only watched leave the mode as it was. The deployment before a battle is no fight yet. An ambush that is discovered is a new fight, so a switch by hand ends there. Between a tournament's rounds the game keeps its mark, so there it goes on.
+- A talk, a barter and a scene that is only watched leave the mode as it was. So a round begun out of the talk after a round brings no new word: it was said last as on. The deployment before a battle is no fight yet. An ambush that is discovered is a new fight, so a switch by hand ends there. Between a tournament's rounds the game keeps its mark, so there it goes on.
 - After a fall the fight's keys say "You are down. The battle continues." while the mode is on, as the other keys of the body do. Ctrl plus Tilde still works then.
 - In the game's photo mode the mode rests.
 - The words: "Combat mode on.", "Combat mode off.", "Combat mode is switched off in the mod's options.", and "Combat mode is not available: the game hears the fight's keys as well.", which is said once a session where it would have come on.
@@ -65,7 +65,7 @@ On the development machine:
 - Each rule was seen failing first, by its own tests.
 - 66 breaks on purpose in a scratch clone. 65 were caught by a test, and one did not compile: two marks with one number.
 - Each commit was built and tested by itself. The whole suite: 5337 tests pass.
-- The commits were compared with each other, and the privacy scan found nothing open.
+- The commits were compared with each other. One repeat was real, the same broken keyboard in two classes of tests, and it is one fake now. The privacy scan found nothing open.
 - Two check starts with the finished code. With the mode on, the filter stood in its place from loading on. With the mode off in the settings, the filter was left out, and the log said so. Neither had a warning. The settings file was put back as it was.
 
 By the owner: nothing yet.
