@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using Xunit;
@@ -17,6 +18,7 @@ namespace BannerlordAccess.Tests.Narration
     {
         private readonly MetadataLoadContext _context;
         private readonly List<Assembly> _assemblies = new List<Assembly>();
+        private Assembly? _mod;
 
         public GameMetadata()
         {
@@ -55,6 +57,14 @@ namespace BannerlordAccess.Tests.Narration
 
         /// <summary>The game's assemblies, not the framework's.</summary>
         public IReadOnlyList<Assembly> Assemblies => _assemblies;
+
+        /// <summary>The mod's own library, opened the same way: a type of the mod's that is built on one of the game's cannot be run here, and can be read.</summary>
+        public Assembly Mod => _mod ??= _context.LoadFromAssemblyPath(typeof(ModRoot).Assembly.Location);
+
+        /// <summary>A type of the game's by its full name; the test fails where the game has none.</summary>
+        public Type Find(string fullName) =>
+            _assemblies.Select(assembly => assembly.GetType(fullName)).FirstOrDefault(type => type != null)
+            ?? throw new Xunit.Sdk.XunitException($"The game has no type {fullName}.");
 
         public void Dispose() => _context.Dispose();
     }

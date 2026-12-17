@@ -35,8 +35,8 @@ namespace BannerlordAccess
         /// <summary>The one clock (round 132): everything that waits or counts time is handed it.</summary>
         private readonly IClock _clock = new SystemClock();
 
-        /// <summary>The game's keyboard behind its seam: everything that reads a key is handed it.</summary>
-        private readonly IInputSource _keyboard = new Abstractions.Adapters.GameInputSource();
+        /// <summary>The game's keyboard behind its seam: everything that reads a key is handed it, and the filter in front of the game's keyboard tells it where to read.</summary>
+        private readonly Abstractions.Adapters.GameInputSource _keyboard = new Abstractions.Adapters.GameInputSource();
 
         /// <summary>The timing of the mod's work in a frame a key went down (round 115): one for the whole game, handed to the root and to each scene.</summary>
         private Hooks.KeyPressTiming? _keyPressTiming;
@@ -127,6 +127,7 @@ namespace BannerlordAccess
                     () => ModSettings.Load(settingsPath),
                     current => current.Save(settingsPath),
                     _keyboard,
+                    new Abstractions.Adapters.GameKeyboardFilter(_keyboard),
                     new Abstractions.Adapters.GameLocation(),
                     new Abstractions.Adapters.CampaignStatusAdapter(_log),
                     new Abstractions.Adapters.MapTravelAdapter(_log),

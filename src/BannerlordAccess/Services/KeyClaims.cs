@@ -28,7 +28,7 @@ namespace BannerlordAccess.Services
     /// those are handed on at once. The keyboard itself is asked only whether a claimed key
     /// that is down is up again, once a frame, and for Shift and Ctrl where a claim names one.
     /// </summary>
-    internal sealed class KeyClaims
+    internal sealed class KeyClaims : IKeyJudge
     {
         /// <summary>
         /// How many frames a claim holds without being renewed. The game reads some keys before
@@ -114,7 +114,7 @@ namespace BannerlordAccess.Services
         /// What the game is told of a key: what the keyboard says, unless the press is the
         /// mod's. The same for every question, whether it went down, is down or came up.
         /// </summary>
-        internal bool Tell(Key key, bool keyboardSays)
+        public bool Tell(Key key, bool keyboardSays)
         {
             _questionsInThisFrame++;
             if (!keyboardSays || IsBroken)
@@ -145,7 +145,7 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>The game has read its keyboard anew: a frame begins. A press is over once its key is up and the frame of its release has passed.</summary>
-        internal void NextFrame()
+        public void NextFrame()
         {
             Frames++;
             _framesCounted++;

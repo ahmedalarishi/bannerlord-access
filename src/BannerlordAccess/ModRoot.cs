@@ -45,6 +45,7 @@ namespace BannerlordAccess
         private readonly IKeyPressTiming _keyPressTiming;
         private readonly IGameActions _game;
         private readonly IGameLocation _location;
+        private readonly KeyFilterKeeper _keyFilter;
         private readonly SpeechController _speechController;
         private readonly ScreenReaderService _screenReader;
         private readonly NavigationHotkeys _hotkeys;
@@ -84,6 +85,8 @@ namespace BannerlordAccess
         /// <param name="speech">The machine's speech: the screen reader's library, or silence.</param>
         /// <param name="loadSettings">Reads the settings file as it is now. It may throw.</param>
         /// <param name="saveSettings">Writes the settings file. It may throw.</param>
+        /// <param name="input">The keyboard, as the mod reads it.</param>
+        /// <param name="keyboardFilter">The place in front of the game's keyboard, where the mod's filter is put in the first frame.</param>
         /// <param name="makeSoundDevice">Makes the sound device, which opens nothing yet, for the rendering the settings name.</param>
         /// <param name="readVariable">Reads a variable of the process's environment: the checks a start asks for.</param>
         /// <param name="runElsewhere">Where the sound device is opened. Left out, on a thread of its own; the tests pass their own.</param>
@@ -95,6 +98,7 @@ namespace BannerlordAccess
             Func<ModSettings> loadSettings,
             Action<ModSettings> saveSettings,
             IInputSource input,
+            IKeyboardFilter keyboardFilter,
             IGameLocation location,
             ICampaignStatusProvider campaignStatus,
             IMapTravelProvider mapTravel,
@@ -118,7 +122,15 @@ namespace BannerlordAccess
             _keyPressTiming = keyPressTiming ?? throw new ArgumentNullException(nameof(keyPressTiming));
             _game = game ?? throw new ArgumentNullException(nameof(game));
             _location = location ?? throw new ArgumentNullException(nameof(location));
-            Keys = new KeyReader(input, new KeyBindings(KeyActions.All));
+
+            // The keys (rounds 146 and 148): one reader for all the key tables, and the filter
+            // that keeps from the game the presses the mod claims. Of the catalog's keys none
+            // is claimed yet.
+            var bindings = new KeyBindings(KeyActions.All);
+            var modes = new KeyModes();
+            var claims = new KeyClaims(input, bindings.OfAMode, _log);
+            Keys = new KeyReader(input, bindings, modes, claims);
+            _keyFilter = new KeyFilterKeeper(keyboardFilter, claims, modes, _log) { IsWanted = true };
 
             // The settings file first: it decides the behaviors a player can switch.
             // Two things are read once here and hold until the game closes: the board
@@ -407,11 +419,12 @@ namespace BannerlordAccess
         /// <summary>The unattended tour (round 131), over the game the start hands in with the tour's belt on.</summary>
         internal void StartTour(ITourGame game) => _tour = new TourCourse(TourStops.All, game, Coordinator, _clock, _log);
 
-        /// <summary>One frame of the game: the keys of the mod's parts, timed, then the tour.</summary>
+        /// <summary>One frame of the game: the filter in its place, the keys of the mod's parts, timed, then the tour.</summary>
         internal void Tick(float dt)
         {
             try
             {
+                _keyFilter.Tick(_location.IsInScene);
                 if (_screenPopPending)
                 {
                     _screenPopPending = false;
@@ -569,10 +582,15 @@ namespace BannerlordAccess
         }
 
         /// <summary>
-        /// The sound device is closed before the process goes: an open device at exit is a
-        /// way to hang, and a hang brings the game's safe mode question at the next start.
+        /// The filter leaves the game's keyboard, and the sound device is closed before the
+        /// process goes: an open device at exit is a way to hang, and a hang brings the
+        /// game's safe mode question at the next start.
         /// </summary>
-        public void Dispose() => _soundCheck.Dispose();
+        public void Dispose()
+        {
+            _keyFilter.Close();
+            _soundCheck.Dispose();
+        }
 
         /// <summary>
         /// One frame of the unattended tour, when the check start asked for one (round 131).

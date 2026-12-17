@@ -39,6 +39,8 @@ namespace BannerlordAccess.Tests.Repository
         private static readonly IReadOnlyDictionary<string, string> Kept = new Dictionary<string, string>
         {
             [Adapter] = "the seam's adapter: the one place where the mod's reads reach the game",
+            ["src/BannerlordAccess/Abstractions/Adapters/FilteredInputManager.cs"] = "the filter itself: it hands the game's own questions on, and reads nothing for the mod",
+            ["src/BannerlordAccess/Abstractions/Adapters/GameKeyboardFilter.cs"] = "asks about one key some thousand times as the filter comes, to tell the log what a question costs",
         };
 
         private static readonly Regex GameKeyboard = new Regex(

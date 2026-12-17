@@ -25,6 +25,7 @@ namespace BannerlordAccess.Tests
         private readonly FakeClock _clock = new FakeClock();
         private readonly FakeSpeechProvider _speech = new FakeSpeechProvider();
         private readonly FakeInputSource _input = new FakeInputSource();
+        private readonly FakeKeyboardFilter _filter = new FakeKeyboardFilter();
         private readonly FakeGameLocation _location = new FakeGameLocation();
         private readonly FakeAudioDevice _device = new FakeAudioDevice();
         private readonly FakeModalHost _modalHost = new FakeModalHost();
@@ -53,6 +54,7 @@ namespace BannerlordAccess.Tests
             () => _unreadable == null ? _file : throw _unreadable,
             saved => _file = saved,
             _input,
+            _filter,
             _location,
             new FakeCampaignStatus(),
             _travel,
@@ -78,7 +80,6 @@ namespace BannerlordAccess.Tests
         private List<string> Logged(LogLevel level) =>
             _sink.Entries.Where(entry => entry.Level == level).Select(entry => entry.Message).ToList();
 
-        /// <summary>One frame, a second after the last: past the time in which a repeated line is left unsaid.</summary>
         /// <summary>Ctrl plus F11, the options screen's key, and the frame it is read in.</summary>
         private void PressTheOptionsKey()
         {
@@ -87,9 +88,11 @@ namespace BannerlordAccess.Tests
             NextFrame();
         }
 
+        /// <summary>One frame, a second after the last: past the time in which a repeated line is left unsaid. The game reads its keyboard in it before the mod's turn comes.</summary>
         private void NextFrame()
         {
             _clock.Advance(TimeSpan.FromSeconds(1));
+            _filter.Frame();
             Root.Tick(Frame);
         }
 
@@ -642,6 +645,60 @@ namespace BannerlordAccess.Tests
 
             Assert.Single(Spoken, line => line == AwayFromTheMenu);
             Assert.True(_modalHost.IsHeld);
+        }
+
+        // ---- the filter in front of the game's keys ----
+
+        [Fact]
+        public void The_filter_is_put_in_front_of_the_games_keys_in_the_first_frame_and_taken_out_at_the_end()
+        {
+            // Not as the mod loads: the game may have no keyboard by then.
+            _ = Root;
+            Assert.Equal(0, _filter.TimesPutIn);
+
+            NextFrame();
+            Assert.NotNull(_filter.Judge);
+
+            NextFrame();
+            Assert.Contains(Logged(LogLevel.Info), line => line.StartsWith("The filter in front of the game's keys is in place.", StringComparison.Ordinal));
+
+            Root.Dispose();
+            Assert.Null(_filter.Judge);
+        }
+
+        [Fact]
+        public void The_mods_own_keys_work_where_the_filter_cannot_be_put_in()
+        {
+            _filter.CannotBePutIn = true;
+            Root.BeforeInitialScreen();
+
+            PressTheOptionsKey();
+
+            Assert.True(_modalHost.IsHeld);
+            Assert.Single(Logged(LogLevel.Error));
+        }
+
+        [Fact]
+        public void What_the_game_asks_in_a_scene_is_counted_apart()
+        {
+            for (int frame = 0; frame < 5; frame++)
+            {
+                NextFrame();
+            }
+
+            _location.IsInScene = true;
+            for (int frame = 0; frame < 5; frame++)
+            {
+                NextFrame();
+            }
+
+            Root.Dispose();
+
+            Assert.Equal(
+                new[] { "outside a scene", "in a scene" },
+                Logged(LogLevel.Info)
+                    .Where(line => line.StartsWith("What the game asked of its keys, ", StringComparison.Ordinal))
+                    .Select(line => line.Split(',', ':')[1].Trim()));
         }
 
         // ---- the end ----
