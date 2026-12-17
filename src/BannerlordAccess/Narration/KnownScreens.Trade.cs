@@ -45,9 +45,8 @@ namespace BannerlordAccess.Narration
 
             // Inventory / trade (movie 'Inventory'), v2: BOTH sides in one list — their
             // goods first, then your items (selling, the user's ask). Space transfers one
-            // in the row's own direction; Right moves one toward you, Left gives one back
-            // (per-item undo). Transfers are immediate; the counts on the re-read are the
-            // receipt. Category filters remain future work.
+            // in the row's own direction and says what it did; Right moves one toward you,
+            // Left gives one back (per-item undo), and reads the row with its new number.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM",
                 new ScreenDescriptor("Inventory")
@@ -73,12 +72,13 @@ namespace BannerlordAccess.Narration
                         bool trading = ReflectionAccess.ReadProperty<bool>(viewModel, "IsTrading", log);
                         string leftName = ReflectionAccess.ReadProperty<string>(
                             viewModel, "LeftInventoryOwnerName", log) ?? string.Empty;
-                        bool discardPile = leftName.IndexOf(
-                            "discard", StringComparison.OrdinalIgnoreCase) >= 0;
-                        // The place or partner leads the hint; the discard pile is not
+                        bool discardPile = InventoryPurpose.IsDiscardPile(viewModel, log);
+                        // The place or partner leads the hint; the empty discard pile is not
                         // worth naming as a location (field round 63) — its warning says
-                        // everything.
-                        string place = !discardPile && leftName.Length > 0 ? $"{leftName}. " : string.Empty;
+                        // everything. Where goods were given to you they lie on it already,
+                        // and the game names those: "Salvaged Goods".
+                        bool nothingToName = discardPile && ReflectionAccess.ReadList(viewModel, "LeftItemListVM", log).Count == 0;
+                        string place = !nothingToName && leftName.Length > 0 ? $"{leftName}. " : string.Empty;
                         if (!trading)
                         {
                             string warning = discardPile

@@ -331,6 +331,54 @@ namespace BannerlordAccess.Tests.Narration
             return registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM")!;
         }
 
+        private const string PileWarning =
+            "Careful: their side here is the discard pile; what you leave on it is destroyed when you confirm. ";
+
+        /// <summary>
+        /// Round 147: the pile was known by the English word in its name. With the game in German
+        /// the opening words began with "Ablegen." and warned of nothing.
+        /// </summary>
+        [Theory]
+        [InlineData("Discard")]
+        [InlineData("Ablegen")]
+        public void ThePileThatIsDestroyed_IsWarnedOf_InEveryLanguage(string name)
+        {
+            var screen = new FakeTrade(InventoryMode.Default, withAnotherParty: false) { LeftInventoryOwnerName = name };
+
+            string opening = Descriptor().DynamicAttachHint!(screen, Log)!;
+
+            Assert.StartsWith("Up and down browse. ", opening);
+            Assert.Contains(PileWarning, opening);
+        }
+
+        /// <summary>Goods that were given to you lie on the same pile: the game names them, and what you leave there is gone as well.</summary>
+        [Fact]
+        public void GoodsGivenToYou_AreNamed_AndWarnedOfToo()
+        {
+            var screen = new FakeTrade(InventoryMode.Default, withAnotherParty: false) { LeftInventoryOwnerName = "Salvaged Goods" };
+            screen.LeftItemListVM.Add(new FakeTradeItem("Grain", 12, 4));
+
+            string opening = Descriptor().DynamicAttachHint!(screen, Log)!;
+
+            Assert.StartsWith("Salvaged Goods. Up and down browse. ", opening);
+            Assert.Contains(PileWarning, opening);
+        }
+
+        [Theory]
+        [InlineData("Loot", false)]
+        [InlineData("Stash", false)]
+        [InlineData("Default", true)]
+        [InlineData("Trade", true)]
+        public void WhereTheOtherSideIsNoPile_ItIsNamed_AndNothingIsWarnedOf(string usage, bool withAnotherParty)
+        {
+            var screen = new FakeTrade((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty);
+
+            string opening = Descriptor().DynamicAttachHint!(screen, Log)!;
+
+            Assert.StartsWith("Parasemnos. ", opening);
+            Assert.DoesNotContain("Careful", opening);
+        }
+
         /// <summary>
         /// Round 147, the owner's choice: A takes everything from the other side and D gives
         /// everything, and the game says nothing at it. The word is the one for what the screen

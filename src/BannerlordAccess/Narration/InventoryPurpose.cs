@@ -26,7 +26,7 @@ namespace BannerlordAccess.Narration
         /// either, and its own button says "Discard" there too, but the things change hands
         /// (InventoryScreenHelper and InventoryLogic.Initialize, v1.5.7).
         /// </summary>
-        private static bool IsDiscardPile(object viewModel, LogService log) =>
+        internal static bool IsDiscardPile(object viewModel, LogService log) =>
             ReflectionAccess.ReadPropertyAsText(viewModel, "_usageType", log) == "Default"
                 && ReflectionAccess.ReadProperty<object>(viewModel, "_inventoryLogic.OtherParty", log) == null;
 
