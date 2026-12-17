@@ -58,10 +58,11 @@ namespace BannerlordAccess.Narration
         private static PanelLine Objective(string? text) => new PanelLine(string.IsNullOrEmpty(text) ? null : "Objective. " + text);
 
         /// <summary>
-        /// The battle scoreboard: silent until the player holds Tab (live snapshot) or the
-        /// battle ends (result plus both sides' numbers). Sides are labeled by
-        /// IsPlayerSide, and the numbers come from each side's Score stats VM
-        /// (Remaining/Dead/Wounded, decompile-verified).
+        /// The battle scoreboard: the numbers of both sides while the game shows the board, and
+        /// the battle's end with its result, whether the board is up or not. What the battle
+        /// earned is read with the board, where the screen has it. Enter leaves the battle only
+        /// while the board is up (MissionGauntletBattleScore, v1.5.7): without it, Enter opens the
+        /// game's event log, so the end names the key that brings the board.
         /// </summary>
         private static string? ComposeScoreboard(object viewModel, Services.LogService log)
         {
@@ -73,26 +74,35 @@ namespace BannerlordAccess.Narration
             }
 
             var parts = new List<string>();
+            void Add(string? text)
+            {
+                if (!string.IsNullOrWhiteSpace(text))
+                {
+                    parts.Add(text!);
+                }
+            }
+
             if (isOver)
             {
-                string? result = ReflectionAccess.ReadProperty<string>(viewModel, "BattleResult", log);
-                if (!string.IsNullOrWhiteSpace(result))
+                Add("Battle over.");
+                Add(ReflectionAccess.ReadProperty<string>(viewModel, "BattleResult", log));
+                if (shown)
                 {
-                    parts.Add($"Battle over. {result}");
+                    foreach (object earned in ReflectionAccess.ReadList(viewModel, "BattleResults", log))
+                    {
+                        Add(ReflectionAccess.ReadProperty<string>(earned, "Text", log));
+                    }
                 }
             }
 
             AppendScoreboardSide(parts, viewModel, "Defenders", log);
             AppendScoreboardSide(parts, viewModel, "Attackers", log);
-            if (isOver && parts.Count > 0)
+            if (isOver)
             {
-                // Both scoreboard views map Confirm to ExecuteQuitAction once the battle
-                // is over (decompile-verified), and without this line
-                // nothing says so.
-                parts.Add("Press Enter to continue");
+                Add(shown ? "Press Enter to continue." : "Press Tab for the results, then Enter to continue.");
             }
 
-            return parts.Count == 0 ? null : string.Join(". ", parts) + ".";
+            return parts.Count == 0 ? null : Sentences.Join(parts);
         }
 
         private static void AppendScoreboardSide(
@@ -116,7 +126,7 @@ namespace BannerlordAccess.Narration
             int remaining = ReflectionAccess.ReadProperty<int>(score, "Remaining", log);
             int dead = ReflectionAccess.ReadProperty<int>(score, "Dead", log);
             int wounded = ReflectionAccess.ReadProperty<int>(score, "Wounded", log);
-            parts.Add($"{label}: {remaining} remaining, {dead} dead, {wounded} wounded");
+            parts.Add($"{label}: {remaining} remaining, {dead} dead, {wounded} wounded.");
         }
 
         /// <summary>
@@ -882,6 +892,8 @@ namespace BannerlordAccess.Narration
                 {
                     IsOverlay = true,
                     ReannounceOnPropertyChange = new[] { "IsOver", "ShowScoreboard", "BattleResult" },
+                    OverlayShownProperty = "ShowScoreboard",
+                    OverlaySpeaksOncePerFrame = true,
                     OverlayComposer = ComposeScoreboard,
                 });
 

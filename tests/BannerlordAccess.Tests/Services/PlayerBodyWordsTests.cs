@@ -92,7 +92,8 @@ namespace BannerlordAccess.Tests.Services
         public void The_keys_answers_are_their_own_words()
         {
             Assert.Equal("Nothing to drop.", PlayerBodyWords.NothingToDrop);
-            Assert.Equal("You are down. The battle continues.", PlayerBodyWords.YouAreDown);
+            Assert.Equal("You are down. The battle continues.", PlayerBodyWords.YouAreDown(battleIsOver: false));
+            Assert.Equal("You are down. The battle is over.", PlayerBodyWords.YouAreDown(battleIsOver: true));
             Assert.Equal("Nothing in reach.", PlayerBodyWords.NothingInReach);
             Assert.Equal("Pickup failed.", PlayerBodyWords.PickupFailed);
             Assert.Equal("No weapons carried.", PlayerBodyWords.NoWeaponsCarried);

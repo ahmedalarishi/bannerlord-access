@@ -101,6 +101,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - Siege deployment in the order of battle. [88]
 - The screens that pass unspoken: the countdown for leaving the battlefield, the health and ammunition readout, the kill feed, the leave prompt, the spectator controls after falling. [69]
 - One overlay speaks once a frame, the practice fight's panel. Every other overlay still speaks at each change event, and leaves a burst of changes to the scheduler's window for repeats. Whether all of them should wait for the frame is not looked into. [129]
+- The scoreboard is read in totals: for each side who remains, who died and who is wounded. The board also counts who fled and who can be upgraded, and has the same numbers for every party and every troop. [149]
 - Formation filters on the deployment screen; formations as navigation targets. [67]
 - If F12 shows the line of Charge heard twice: leave the game's own line of an order unspoken where the mod says it, for Move, Charge and Engage. [134]
 

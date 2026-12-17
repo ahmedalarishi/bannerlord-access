@@ -332,7 +332,7 @@ namespace BannerlordAccess.Hooks
 
         internal void SayYouAreDown()
         {
-            _screenReader.Announce(PlayerBodyWords.YouAreDown, AnnouncementPriority.Normal);
+            _screenReader.Announce(PlayerBodyWords.YouAreDown(battleIsOver: Mission.IsMissionEnding), AnnouncementPriority.Normal);
         }
 
         /// <summary>

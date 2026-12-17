@@ -698,7 +698,8 @@ When you meet a party on the map, the conversation is the live surface: browse i
 answers with the arrows and choose with the number keys, exactly like any other
 conversation. The encounter's side panel, who is attacking and who is defending, is
 one press of Slash away. After sending your troops to fight without you, the battle
-results read out and end with "Press Enter to continue"; Enter dismisses them.
+results read out, with what you earned, and end with "Press Enter to continue"; Enter
+dismisses them.
 
 In settlement menus, a side panel holds the settlement's name, its numbers, its people
 and the parties there: press Slash to move between the menu and the settlement panel,
@@ -1152,11 +1153,15 @@ In missions without an order interface (the training field, town visits), the fu
 keys announce "No battle orders here."
 
 Holding Tab reads the scoreboard: your side and the enemy side with remaining, dead,
-and wounded counts. When the battle ends, the result announces itself the same way.
+and wounded counts. When the battle ends, the result announces itself the same way, and
+the line ends with the two keys that take you on: Tab opens the board and reads it again,
+with what the battle earned you, such as "You gained 2 renown." Then Enter leaves. Enter
+without the board opens the game's event log instead.
 
 If you fall in battle, the mod announces it, including who struck you down. Your
 formation orders keep working while your troops fight on; personal action keys answer
-"You are down. The battle continues."
+"You are down. The battle continues.", and "You are down. The battle is over." after its
+end.
 
 ## The party screen
 

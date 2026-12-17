@@ -16,8 +16,9 @@ namespace BannerlordAccess.Services
         /// <summary>G with empty hands.</summary>
         public const string NothingToDrop = "Nothing to drop.";
 
-        /// <summary>A key of the body pressed after the player's fall; the orders and the arrows keep working.</summary>
-        public const string YouAreDown = "You are down. The battle continues.";
+        /// <summary>A key of the body pressed after the player's fall; the orders and the arrows keep working while the battle goes on.</summary>
+        public static string YouAreDown(bool battleIsOver) =>
+            battleIsOver ? "You are down. The battle is over." : "You are down. The battle continues.";
 
         /// <summary>P with nothing on the ground within reach.</summary>
         public const string NothingInReach = "Nothing in reach.";

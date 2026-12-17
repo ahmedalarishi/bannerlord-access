@@ -618,6 +618,26 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void TheFlagOfAPanelThatComesAndGoesIsAnOverlayOption_AndOneOfTheChangesItSpeaksOn()
+        {
+            ScreenDescriptor Board(params string[] changes) => new ScreenDescriptor("Board")
+            {
+                IsOverlay = true,
+                ReannounceOnPropertyChange = changes,
+                OverlayShownProperty = "IsShown",
+                OverlayComposer = (viewModel, log) => null,
+            };
+            Assert.Empty(Problems(Board("IsOver", "IsShown")));
+            Assert.Contains(
+                Problems(Board("IsOver")), p => p.Contains("OverlayShownProperty") && p.Contains("ReannounceOnPropertyChange"));
+
+            ScreenDescriptor screen = ListScreen();
+            screen.ReannounceOnPropertyChange = new[] { "IsShown" };
+            screen.OverlayShownProperty = "IsShown";
+            Assert.Contains(Problems(screen), p => p.Contains("OverlayShownProperty needs IsOverlay"));
+        }
+
+        [Fact]
         public void NestedPopupDescriptorsAreValidatedToo()
         {
             var host = ListScreen();

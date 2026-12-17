@@ -73,7 +73,7 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                if (IsDeclaredChange(overlay.Descriptor, propertyName))
+                if (IsDeclaredChange(overlay.Descriptor, propertyName) && !ThePanelWentAway(overlay, propertyName))
                 {
                     if (overlay.Descriptor.OverlaySpeaksOncePerFrame || overlay.Panel != null)
                     {
@@ -330,6 +330,10 @@ namespace BannerlordAccess.Narration
 
             return false;
         }
+
+        private bool ThePanelWentAway(OverlayEntry overlay, string propertyName) =>
+            propertyName == overlay.Descriptor.OverlayShownProperty
+            && !ReflectionAccess.ReadProperty<bool>(overlay.ViewModel, propertyName, _log);
 
         private static bool IsDeclaredChange(ScreenDescriptor descriptor, string propertyName)
         {

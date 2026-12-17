@@ -569,6 +569,13 @@ namespace BannerlordAccess.Narration
         public string? OverlayActivateMethod { get; set; }
 
         /// <summary>
+        /// The flag under which the game shows the overlay's panel, where the overlay speaks of
+        /// something else too while the panel is hidden (the scoreboard, at a battle's end). Its
+        /// fall is passed over: that the panel goes away is no news.
+        /// </summary>
+        public string? OverlayShownProperty { get; set; }
+
+        /// <summary>
         /// The overlay stays quiet when a change composes the same text it last spoke
         /// (round 89, the tutorial hints: the game hides a hint on every screen change and
         /// shows it again on return — "Overburdened" spoke seven times in four minutes). A
@@ -798,6 +805,19 @@ namespace BannerlordAccess.Narration
             if (!IsOverlay && OverlayQuietOnRepeat)
             {
                 Problem("OverlayQuietOnRepeat needs IsOverlay; only an overlay speaks on its own.");
+            }
+
+            if (OverlayShownProperty != null)
+            {
+                if (!IsOverlay)
+                {
+                    Problem("OverlayShownProperty needs IsOverlay; only an overlay speaks on its own.");
+                }
+
+                if (!ReannounceOnPropertyChange.Contains(OverlayShownProperty))
+                {
+                    Problem("OverlayShownProperty is one of the changes the overlay speaks on: it stands in ReannounceOnPropertyChange too.");
+                }
             }
 
             if (OverlaySpeaksOncePerFrame)
