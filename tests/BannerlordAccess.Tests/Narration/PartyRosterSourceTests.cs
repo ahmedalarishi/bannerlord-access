@@ -404,7 +404,7 @@ namespace BannerlordAccess.Tests.Narration
                 NumOfRecruitablePrisoners = 3,
             };
 
-            string? announced = KnownScreens.PartyAlternateAction(row, Log);
+            string? announced = PartyUpgrades.UpgradeOrRecruit(row, Log);
 
             Assert.Equal("Recruited one Bushwacker.", announced);
             Assert.Equal(1, row.Recruited);
@@ -420,7 +420,7 @@ namespace BannerlordAccess.Tests.Narration
                 NumOfRecruitablePrisoners = 0,
             };
 
-            string? announced = KnownScreens.PartyAlternateAction(row, Log);
+            string? announced = PartyUpgrades.UpgradeOrRecruit(row, Log);
 
             Assert.Equal("None recruitable yet.", announced);
             Assert.Equal(0, row.Recruited);
@@ -433,7 +433,7 @@ namespace BannerlordAccess.Tests.Narration
             var target = new FakeUpgradeTarget("Imperial Infantryman");
             row.Upgrades.Add(target);
 
-            string? announced = KnownScreens.PartyAlternateAction(row, Log);
+            string? announced = PartyUpgrades.UpgradeOrRecruit(row, Log);
 
             Assert.Equal("Upgraded one.", announced);
             Assert.Equal(1, target.Upgraded);
@@ -460,7 +460,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Path 2 of 2: Imperial Archer", source.AdjustAt!(0, +1));
             Assert.Equal(0, second.Upgraded);
 
-            Assert.Equal("Upgraded one to Imperial Archer.", KnownScreens.PartyAlternateAction(row, Log));
+            Assert.Equal("Upgraded one to Imperial Archer.", PartyUpgrades.UpgradeOrRecruit(row, Log));
             Assert.Equal(1, second.Upgraded);
             Assert.Equal(0, first.Upgraded);
         }
@@ -473,7 +473,7 @@ namespace BannerlordAccess.Tests.Narration
             row.Upgrades.Add(first);
             row.Upgrades.Add(new FakeUpgradeTarget("Imperial Archer"));
 
-            string? announced = KnownScreens.PartyAlternateAction(row, Log);
+            string? announced = PartyUpgrades.UpgradeOrRecruit(row, Log);
 
             Assert.Equal(
                 "This troop has 2 upgrade paths. "
