@@ -51,6 +51,11 @@ The part of `docs/FIELD-TESTS.md` for the places you walk in: a town, a tavern a
 
 ## A fight
 
+- **F16.** The combat mode by itself. The quickest place is an arena's practice round. Expect "Combat mode on." as the round begins, and "Combat mode off." when the talk with the arena's master after it is over. In the round J, L, I, K and H fight, and no "Can't access ... right now!" comes. Before it and after that talk J opens your quests and swings nothing. P picks up and B takes the next weapon, in the round also without such a line. Log: at the scene's end "What the game asked of its keys, in a scene:", with the keys that were kept from the game. [148]
+- **F17.** The combat mode by hand. In a tavern or a town, Ctrl plus Tilde, the key above Tab. Expect "Combat mode on.", and J opens nothing; the same keys again, "Combat mode off.", and J opens your quests. To tell me: does anything else answer to Ctrl plus Tilde, such as a window or a line you did not expect? In an arena's round the same keys switch it off; the next round switches it on by itself, also when you begin it out of the talk with the arena's master. [148]
+- **F18.** A battle with your own troops. Expect no word about the combat mode while you deploy, and "Combat mode on." as the battle begins. [148]
+- **F19.** After a fall in a battle: J, or another key of the fight. Expect "You are down. The battle continues." [148]
+- **F20.** In a fight, Ctrl plus F11, Scenes tab, "Combat mode" to off, then close the screen. Expect J to swing and the game's "Can't access" line with it, as before this round. Ctrl plus Tilde: "Combat mode is switched off in the mod's options." Switch it on again: "Combat mode on." once the screen is closed. [148]
 - **F1.** A bracket press on an enemy on a horse, and on one that runs away. Expect "mounted" in the first line and "fleeing" in the second. [105]
 - **F2.** In a battle with archers and a captain, Backspace. Expect a card for each formation, with "ammunition" on the archers' card and "captain" with a name. [111]
 - **F5.** In a battle, Ctrl plus O without opening the panel. Expect "Battle orders.", the cards and the order groups. [111]

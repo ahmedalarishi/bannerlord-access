@@ -10,12 +10,12 @@ What the game does with each key is `docs/KEYS.md`. The rules for a key table ar
 2. **Keys are bound by position**, as the game binds its own. What follows the keyboard's layout is a key's spoken name. [146]
 3. **The mod never changes the game's own bindings.** A player moves a key of the game's on the game's own screen, which the mod makes speak. The game's options screen saves every binding, so a binding changed for a while would land in the player's file. [146]
 4. **A key is kept from the game by one filter**, put in front of the one object the game asks for every key, and driven by what the catalog declares. A patch for each case stays for the smithy only. [146]
-5. **A mode is declared**: a named set of actions that is live, with the keys it takes from the game while it is on. The fight mode is the first. [146]
+5. **A mode is declared**: a chord of the catalog names the mode in which its key is the mod's alone. No other list says which keys a mode has. The combat mode is the first. [146, 148]
 6. **Each key that is taken from the game is put to the owner first.** [122, 146]
 
 ## The stages, and where each stands
 
-After stage one the stages do not depend on each other, with one exception: the fight mode needs the stage that keeps a key from the game. The owner chooses which comes next: after the key tour it is the fight mode, so stage four and then stage five. Keys that can be changed were chosen first and then set behind it. [147]
+After stage one the stages do not depend on each other, with one exception: the combat mode needs the stage that keeps a key from the game. The owner chooses which comes next. Stages four and five are built, in round 148. Keys that can be changed, stage two, were chosen before them and then set behind them. [147, 148]
 
 ### Stage one: every key gets a name
 
@@ -54,39 +54,48 @@ State: not started.
 
 ### Stage four: keeping a key from the game
 
-State: not started. A critical review weighed eight ways against the game's code in round 146, and this one came out of it.
+State: built in round 148. In the real game it stood in its place from loading on, at the main menu, on the development machine. A scene with it awaits the owner (F16 of `docs/FIELD-TESTS-SCENES.md`). A critical review weighed eight ways against the game's code in round 146, and this one came out of it.
 
-- The filter stands in front of the object the game asks for every key. For a press that the mod owns it tells the game "not pressed". Everything else passes through.
-- What the mod owns comes from the catalog: an action is declared as the mod's alone or as shared with the game, for its place and its mode.
+- **The filter**, `Abstractions/Adapters/FilteredInputManager.cs`, stands in front of the object the game asks for every key. For a press that the mod owns it tells the game "not pressed". Everything else passes through. `Abstractions/Adapters/GameKeyboardFilter.cs` puts it there and takes it out.
+- **The claims**, `Services/KeyClaims.cs`, say whose a press is.
+- **What the mod owns comes from the catalog.** A chord that names a mode is the mod's alone in it: `TakenIn` for a key that acts outside the mode too, beside the game, and `OnlyIn` for one that is the game's alone there. `Services/KeyModes.cs` knows which modes are on.
+- **The question is the claim.** A key table asks for an action in every frame in which it acts on it. `Services/KeyReader.cs` renews the claim with that question, so a table that stops asking gives the key back without a word.
+- **The keeper**, `Services/KeyFilterKeeper.cs`, puts the filter in with the first frame, watches that the game asks it, and tells the modes whether a key can be kept at all.
 - Where moving a key is simpler than taking it, the key is moved.
-- The filter asks for no key itself. It is asked only where the game already asks, and looks into one fixed list for each question.
+- The filter asks for no key for the game's sake. It is asked only where the game already asks, and looks into one fixed list for each question. Beside that it looks once a frame whether a claimed key that is down is up again, and at Shift and Ctrl where a claim names one.
 - Outside its reach: letters typed into a text field, whatever the engine reads beneath the game's managed code, and another mod that asks Windows directly.
+
+What it costs, measured on the development machine at the main menu: a question takes 0.026 microseconds with it and 0.019 without. The game asked 33 questions in a frame there, 75 at most, over 4004 frames. The log writes both for every session, and the questions of each scene apart. [148]
 
 Its safeguards are conditions, not extras:
 
 - **Off equals today.** Switched off, failed, or not in place after a game update: every key acts as it does without the filter, and the mod says so once.
 - **A press has one owner** from when the key goes down until it is up. A mode that changes while a key is held, or a Ctrl let go before its letter, leaves no half key with the game. The game's cheer keeps an edge of its own on a held key, so this is needed.
-- **A claim on a key lapses by itself.** The part of the mod that acts on the key renews the claim in every frame. If that part stops, the game has the key back within a few frames. This is the guard against a dead key.
+- **A claim on a key lapses by itself.** The part of the mod that acts on the key renews the claim in every frame. If that part stops, the game has the key back after three frames. This is the guard against a dead key.
 - **Some keys are never taken**: Escape, Shift, Ctrl and Alt, the mouse, and the way to the mod's options.
 - **A fault inside the filter** makes it pass everything through from then on, logged once and said once.
-- **The mod's own keys are read beneath the filter.**
+- **The mod's own keys are read beneath the filter.** No file but the seam's adapters reads the game's keyboard, and a test holds that.
 - **The check start** looks for the filter's line in the log, and a test holds the game's names the filter relies on.
 
-Its own steps: first the filter as a probe that takes nothing, behind a switch under Diagnostics; then its first real use.
+The plan had a step before the first use: the filter alone, as a probe that takes nothing. By the owner's word both came in one build, and the filter measures itself there. [148]
 
-For whoever builds it:
+For whoever changes it:
 
-- The filter is written into the private field of the game's static input class that holds the input manager. It never goes through that class's own start method, which resets more than the manager. It is installed in one small method that alone names the filter's type, under its own catch. The game's interface for the manager has 37 members.
-- Who owns a press, the claims and their lapse, and the keys that are never taken are one pure class with offline tests. The filter's read path holds fixed arrays only.
-- `Hooks/KeyPressTiming.cs` and `Hooks/OrderPanelNarrator.cs` read the game's static input themselves. Behind a filter they would see what the game sees, so they move to the seam.
+- The filter is written into the private field of the game's static input class that holds the input manager. It never goes through that class's own start method, which resets more than the manager. The game's interface for the manager has 37 members.
+- The place is not fought for. Where another mod stands there, or a new version of the game asks elsewhere, the keeper finds that the game does not ask the filter. Then the modes are not available, and the log names what stands there.
+- The order in which a frame's steps read the keys is set beneath the game's managed code and cannot be read. Nothing may rest on it: that is why a claim reaches into the next frames.
 
-### Stage five: modes, the fight mode first
+### Stage five: modes, the combat mode first
 
-State: not started. It needs stage four.
+State: built in round 148. It awaits the owner in the game (F16 to F20 of `docs/FIELD-TESTS-SCENES.md`).
 
-- The mod's fight keys have no mode today: they act in every scene. The fight mode gives them one.
-- It switches on by itself when the game marks the scene as a fight, and off when the mark goes. A key switches it by hand as well: Ctrl plus tilde, or a key near it. The tilde alone stays the game's. A short word says each change.
-- While it is on, J, K, L, I and H are the fight's alone. While it is off, those letters are the game's alone. The numpad fights in both.
+- **Its keys** are declared in `Services/SceneActions.cs`. J, K, L, I and H are the fight's alone while it is on, and the game's alone while it is off. P and B are the mod's alone while it is on, and act for both while it is off. The numpad fights in both. Ctrl plus Tilde switches it, and is the mod's alone wherever a scene has the keys; the tilde alone stays the game's.
+- **When it is on** is `Services/CombatMode.cs`. It goes by the game's mark of the scene: on in a battle, a tournament and a duel, and in stealth, where the game fights without another mark. In the fights that have no mark, the training field and a quest's duel in an arena, it is on from end to end; `Services/SceneKind.cs` tells those scenes. A talk, a barter and a scene that is only watched leave it as it was. The deployment before a battle is no fight yet. It takes each change of the mark as the game makes it, since two can fall into one frame.
+- **By hand** it holds until a fight begins or ends, or the scene does. A discovered ambush is a fight that begins. Between a tournament's rounds the game keeps its mark, so there a switch by hand goes on holding.
+- **What is said**: "Combat mode on." and "Combat mode off.", once at each change, and only when the scene has the keys. Where no key can be kept from the game, it says so once a session.
+- **After a fall** the fight's keys say that you are down, where the mod has them for itself: the game would say nothing to them.
+- **Off on the options screen** there is neither mode nor filter.
+- In the game's photo mode it rests, since that mode has keys of its own, H and B among them.
 
 ### Stage six: other keyboards
 
@@ -99,11 +108,11 @@ State: not started.
 Asked when the stage comes, with the question dialog:
 
 - Stage two: which keys stay fixed, and whether an action may have two keys.
-- Stage four: the name of its switch and whether it starts on. Then each key: Ctrl plus O and the game's cheer; Enter and the event log, which the game's own option "Enable Event Log" can also switch off; whether the smithy's patch moves into the filter.
-- Stage five: the words at each change, which marks of the game switch the mode on, how long a switch by hand holds, and whether the mode takes the five letters or all panel keys. Another key than Ctrl plus tilde is proposed only if a run shows that something else answers to it.
+- Stage four, each further key that the mod would take: Ctrl plus O and the game's cheer; Enter and the event log, which the game's own option "Enable Event Log" can also switch off; whether the smithy's patch moves into the filter.
+- Stage five: another key than Ctrl plus Tilde, and only if a run shows that something else answers to it. The rest was asked and answered in round 148: `docs/DECISIONS.md`, under "Keys".
 
 ## What only a run can settle
 
-- Stage four, by its probe: in which order the game's steps of a frame read the keys; whether the filter stays in place from the start through a load and a scene; how many key reads a frame has and what the filter costs.
-- Stage five: the game's marks through a battle, an arena round, a brawl, a hideout and a tournament. The log has a line for it since round 146: "Scene mode:", at a scene's start with the scene's name, and at each change with the mode before. And whether anything beneath the game's managed code answers to the tilde with Ctrl or Alt held, such as a console.
+- Stage four: whether the filter stays in its place through a load and a scene, and how many questions the game asks in a scene. The log says both since round 148. What it costs at the main menu is settled, above.
+- Stage five: the game's marks through a battle, an arena round, a brawl, a hideout and a tournament. The log has a line for it since round 146: "Scene mode:", at a scene's start with the scene's name, and at each change with the mode before. And whether anything beneath the game's managed code answers to Ctrl plus Tilde. The game's console is on Alt plus Tilde, by what players write on the web; some guides name Ctrl plus Tilde. Not read in the game's code.
 - Stage six: a key's code and its name on another layout. Not settled by reading: whether the game's engine reads a key by its position there.

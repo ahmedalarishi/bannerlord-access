@@ -65,7 +65,11 @@ On the map:
 
 In a scene:
 
-- `Scene mode: <mode>. The scene is <name>.` at a scene's start, and `Scene mode: <mode>, after <mode>.` at each change, also ending "set as at the scene's start": the game's own mark of the scene, in the game's names. A fight is "Battle".
+- `Scene mode: <mode>. The scene is <name>.` at a scene's start, and `Scene mode: <mode>, after <mode>.` at each change, also ending "set as at the scene's start": the game's own mark of the scene, in the game's names. A fight is "Battle". The combat mode follows it: `Spoke [High]: Combat mode on.` is the mode by itself, `Spoke [Interrupt]` the player's key.
+- `The filter in front of the game's keys is in place. One question takes <n> microseconds without it and <n> with it.`: once at the start, and again whenever the row "Combat mode" was switched on.
+- `What the game asked of its keys, in a scene: <n> questions a frame, <n> at most, over <n> frames. Kept from it: <key> <presses>, ...`: at the end of each scene, and the same for the time outside one. "none" where no key was kept.
+- `The combat mode is switched off (CombatMode in settings.txt).`: at the start, where the player switched it off. No filter stands there then.
+- `The game does not ask the filter in front of its keys: ...`: a warning. Every key acts as it did before the filter, and the line names what stands there.
 - `F acts on the bracket target: <name>` or `F acts on the chosen interactable: <name>`: which of the two lists the F key followed.
 - `Interaction focus handed to the game's F: <name>`, also with "from the seat": the choice was given to the game. `Object used: <kind>` or `Object released: <kind>` right after it shows that the game acted.
 - `Sitting via F on <name> at <meters> m.`: the sit without aiming.

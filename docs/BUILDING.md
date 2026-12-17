@@ -304,8 +304,11 @@ powershell -ExecutionPolicy Bypass -File tools\smoke-start.ps1
 
 Starts the game with the mod, waits until the mod's log says "Main menu", prints how many
 warnings and errors the log holds, and closes the game. Exit code 0 means the main menu was
-reached, the log is clean and names nothing private, and the game closed by itself.
-`-Show 'Runtime:'` also prints the log lines that match a pattern.
+reached, the log is clean and names nothing private, the filter stood in front of the
+game's keys, and the game closed by itself. It prints what that filter costs. Where
+the mod's settings switch the combat mode off, the filter is left out on purpose, and
+the log's line for that will do. `-Show 'Runtime:'` also prints the log lines that match a
+pattern.
 
 It exists because both of its steps have gone wrong by hand:
 
@@ -482,6 +485,9 @@ The game updates itself through Steam. What to do then, in this order:
      `docs/KEYS.md` up to date. To find who reads a newly bound key, search the game's
      libraries as two-byte text: compiled text literals are UTF-16, and a plain search
      finds only declarations.
+   - Go through the scenes the new version opens, each `MissionState.OpenNew`, and the
+     marks it gives them, each `SetMissionMode`. A fight without the mark of one goes into
+     `src/BannerlordAccess/Services/SceneKind.cs`, or the combat mode stays off in it.
    - Hold the game's official modules against the load order in
      `src/BannerlordAccess.Setup/Core/LaunchCommand.cs` and `tools/run-bannerlord.ps1`.
 4. Prove that a checker finds a planted hit before trusting its clean result.
