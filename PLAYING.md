@@ -379,7 +379,7 @@ Enter goes on to the next step, and Escape goes back to the one before.
 
 Missions are real-time 3D scenes: the training field, battles, towns. The mod gives you target-based navigation, and it is path-aware: the directions follow the same walkable routes the game's own characters use, around walls, buildings, and terrain, not just the straight line.
 
-When a mission offers navigation targets you hear "Navigation available" with a key summary. A scene that is there for one talk only, as when you talk to somebody from the clan screen, goes straight to the talk. The keys:
+When a mission offers navigation targets you hear "Navigation available" with a key summary. A scene that is there for one talk only, as when you talk to somebody from the clan screen, goes straight to the talk. Where a walk through a scene begins with a talk, you hear the line when the talk is over. The keys:
 
 - Right bracket: select the next target, nearest first. When the route to it bends, the announcement gives the turn first and then the walking total, for example "Ranged Training, path: right, 40 degrees, 8 meters to the turn, 62 meters to go, 2 of 4." When the route is a straight shot, it sounds the classic way: "Ranged Training, slightly right, 12 degrees, 40 meters, 2 of 4." If no walkable route exists, it says "No walkable path found" after the straight-line reading.
 - Left bracket: previous target.

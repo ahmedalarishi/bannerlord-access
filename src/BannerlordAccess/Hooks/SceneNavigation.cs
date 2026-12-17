@@ -18,7 +18,6 @@ namespace BannerlordAccess.Hooks
     internal sealed class SceneNavigation
     {
         private const float ArrivalCheckIntervalSeconds = 0.5f;
-        private const float HintWindowSeconds = 5f;
 
         private readonly Func<Mission> _mission;
         private readonly IScreenReaderService _screenReader;
@@ -26,11 +25,10 @@ namespace BannerlordAccess.Hooks
         private readonly NarrationCoordinator? _coordinator;
         private readonly SceneCamera _camera;
         private readonly Func<bool> _narrationContextActive;
+        private readonly SceneKeyHint _keyHint;
 
         private MissionNavigator? _navigator;
         private float _arrivalTimer;
-        private float _hintElapsed;
-        private bool _hintDone;
 
         /// <param name="mission">The scene's mission, as the behavior has it at the moment of asking.</param>
         /// <param name="screenReader">The one way to speech.</param>
@@ -44,13 +42,13 @@ namespace BannerlordAccess.Hooks
             Func<Mission> mission, IScreenReaderService screenReader, LogService log, IClock clock,
             NarrationCoordinator? coordinator, SceneCamera camera, Func<bool> narrationContextActive, bool forOneTalk)
         {
-            _hintDone = forOneTalk;
             _mission = mission ?? throw new ArgumentNullException(nameof(mission));
             _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _coordinator = coordinator;
             _camera = camera ?? throw new ArgumentNullException(nameof(camera));
             _narrationContextActive = narrationContextActive ?? throw new ArgumentNullException(nameof(narrationContextActive));
+            _keyHint = new SceneKeyHint(log, forOneTalk);
             Steering = new RiderSteering(log, clock);
         }
 
@@ -141,27 +139,11 @@ namespace BannerlordAccess.Hooks
             return _navigator;
         }
 
+        /// <summary>The scene's keys, said once when the player can use them (SceneKeyHint).</summary>
         internal void AnnounceKeyHintOnce(float dt, MissionNavigator navigator)
         {
-            if (_hintDone)
+            if (_keyHint.IsDue(dt, _narrationContextActive(), () => navigator.HasTargets))
             {
-                return;
-            }
-
-            // Scene objects can finish initializing slightly after the player spawns;
-            // probe for a short window, then stay silent in missions without targets.
-            _hintElapsed += dt;
-            if (_hintElapsed > HintWindowSeconds)
-            {
-                _hintDone = true;
-                _log.Debug("Nav probe: no targets found within the hint window "
-                    + $"(context gate {(_narrationContextActive() ? "closed" : "open")}).");
-                return;
-            }
-
-            if (navigator.HasTargets)
-            {
-                _hintDone = true;
                 _screenReader.Announce(SceneKeyHint.Line, AnnouncementPriority.High);
             }
         }
