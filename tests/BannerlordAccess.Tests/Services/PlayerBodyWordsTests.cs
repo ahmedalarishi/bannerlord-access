@@ -46,11 +46,12 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Wielding Practice Sword.", PlayerBodyWords.Wielding("Practice Sword"));
         }
 
+        /// <summary>It is no empty hand, as the mod said until round 149.</summary>
         [Theory]
         [MemberData(nameof(NoName))]
-        public void Nothing_drawn_is_empty_hands(string? name)
+        public void A_weapon_without_a_name_is_a_weapon(string? name)
         {
-            Assert.Equal("Hands empty.", PlayerBodyWords.Wielding(name));
+            Assert.Equal("Wielding weapon.", PlayerBodyWords.Wielding(name));
         }
 
         // ---- items picked up and dropped ----

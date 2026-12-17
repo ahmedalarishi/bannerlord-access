@@ -13,6 +13,9 @@ namespace BannerlordAccess.Services
         /// <summary>The horse left, by a dismount or a throw: the game says nothing of either.</summary>
         public const string Dismounted = "Dismounted.";
 
+        /// <summary>The main hand holds nothing any more.</summary>
+        public const string HandsEmpty = "Hands empty.";
+
         /// <summary>G with empty hands.</summary>
         public const string NothingToDrop = "Nothing to drop.";
 
@@ -39,9 +42,9 @@ namespace BannerlordAccess.Services
         public static string Mounted(string? mount) =>
             string.IsNullOrWhiteSpace(mount) ? "Mounted." : $"Mounted {mount}.";
 
-        /// <summary>The main hand after a change: the weapon by its name, or the hands empty.</summary>
+        /// <summary>The weapon that came into the main hand, by its name where the game gives one.</summary>
         public static string Wielding(string? name) =>
-            string.IsNullOrWhiteSpace(name) ? "Hands empty." : $"Wielding {name}.";
+            $"Wielding {(string.IsNullOrWhiteSpace(name) ? "weapon" : name)}.";
 
         /// <summary>An item picked up or dropped, by its name, else "item".</summary>
         /// <param name="verb"><see cref="PickedUp"/> or <see cref="Dropped"/>.</param>

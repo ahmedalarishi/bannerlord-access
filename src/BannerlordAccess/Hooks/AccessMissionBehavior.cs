@@ -168,7 +168,7 @@ namespace BannerlordAccess.Hooks
                 _navigation.AnnounceKeyHintOnce(dt, navigator);
                 _body.AnnouncePendingStance();
                 _camera.AnnouncePendingView();
-                _body.AnnounceWeaponModeChange(Agent.Main);
+                _body.AnnounceWeaponInHand(Agent.Main, dt);
                 _navigation.AnnounceHorseTurn();
                 _orders.Tick();
                 if (!_narrationContextActive())
@@ -274,7 +274,6 @@ namespace BannerlordAccess.Hooks
             _orders.Unsubscribe();
             Steering.Reset();
             _sounds.End();
-            _body.UnsubscribeWieldChanges();
             base.OnRemoveBehavior();
         }
 

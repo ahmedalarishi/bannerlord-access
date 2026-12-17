@@ -29,9 +29,13 @@ namespace BannerlordAccess.Hooks
         private readonly SceneHotkeys _keys;
 
         private bool _itemEventsSubscribed;
-        private Agent? _wieldSubscribedAgent;
+
+        /// <summary>The body the player controls, or controlled last: the game names none any more once it has fallen.</summary>
+        private Agent? _ownBody;
+
         private bool _stanceAnnouncePending;
         private readonly SeatedMoveNotice _seatedMoveNotice = new SeatedMoveNotice();
+        private readonly MainHandNotice _mainHand = new MainHandNotice();
         private readonly WeaponModeNotice _weaponMode = new WeaponModeNotice();
 
         /// <param name="mission">The scene's mission, as the behavior has it at the moment of asking.</param>
@@ -53,7 +57,7 @@ namespace BannerlordAccess.Hooks
         }
 
         /// <summary>The player's character has been in this scene. Before that the scene still loads or is being deployed, and nobody is down.</summary>
-        internal bool WasHere => _wieldSubscribedAgent != null;
+        internal bool WasHere => _ownBody != null;
 
         private Mission Mission => _mission();
 
@@ -63,7 +67,7 @@ namespace BannerlordAccess.Hooks
             try
             {
                 bool isPlayer = affectedAgent != null
-                    && (affectedAgent.IsMainAgent || ReferenceEquals(affectedAgent, _wieldSubscribedAgent));
+                    && (affectedAgent.IsMainAgent || ReferenceEquals(affectedAgent, _ownBody));
                 if (!isPlayer)
                 {
                     return;
@@ -111,51 +115,11 @@ namespace BannerlordAccess.Hooks
             }
         }
 
+        /// <summary>The player controls a body: the scene's first, another one, as in every round of an arena, or after a talk the one they had.</summary>
         internal void OnAgentControllerSetToPlayer(Agent agent)
         {
-            try
-            {
-                UnsubscribeWieldChanges();
-                _weaponMode.Forget(); // another body's weapon is not the last one's
-                if (agent != null)
-                {
-                    _wieldSubscribedAgent = agent;
-                    agent.OnMainAgentWieldedItemChange += HandleWieldChange;
-                }
-            }
-            catch (Exception exception)
-            {
-                _log.Error("Wield-change subscription failed.", exception);
-            }
-        }
-
-        internal void UnsubscribeWieldChanges()
-        {
-            if (_wieldSubscribedAgent != null)
-            {
-                _wieldSubscribedAgent.OnMainAgentWieldedItemChange -= HandleWieldChange;
-                _wieldSubscribedAgent = null;
-            }
-        }
-
-        private void HandleWieldChange()
-        {
-            try
-            {
-                Agent? agent = Agent.Main;
-                if (agent == null || !agent.IsActive())
-                {
-                    return;
-                }
-
-                string? name = agent.WieldedWeapon.Item?.Name?.ToString();
-                _log.Debug($"Wield change: {(string.IsNullOrWhiteSpace(name) ? "hands empty" : name)}.");
-                _screenReader.Announce(PlayerBodyWords.Wielding(name), AnnouncementPriority.Normal);
-            }
-            catch (Exception exception)
-            {
-                _once.Error("Wield narration failed (further failures suppressed).", exception);
-            }
+            _ownBody = agent;
+            _weaponMode.Forget(); // another body's weapon is not the last one's
         }
 
         /// <summary>Once, as the scene's navigator is made: the game's item events, which this scene then answers.</summary>
@@ -243,25 +207,35 @@ namespace BannerlordAccess.Hooks
         }
 
         /// <summary>
-        /// A weapon's mode (round 96). X switches the weapon in hand to its other way of
-        /// being used, and so does a short press of U (the game's ToggleWeaponMode and
-        /// EquipmentSwitch keys: MissionMainAgentController raises ToggleAlternativeWeapon
-        /// on X, and the weapon wheel's view requests the same on a U released within 0.3
-        /// seconds; decompile-verified v1.5.7). The engine then moves the weapon's
-        /// CurrentUsageIndex and shows a change of grip, with no text anywhere. Looked at
-        /// every tick, the change is spoken when it happens, whatever caused it, as the
-        /// new usage's class name: the "Class" line of the game's own item tooltip
-        /// (str_inventory_weapon), so a long sword reads "Two Handed Sword mode." and a
-        /// javelin "One Handed Polearm mode.".
+        /// The weapon in the main hand, looked at in every frame: which one it is (round 149),
+        /// and its mode (round 96). Each change is spoken when it happens, whatever caused it.
+        ///
+        /// X switches the weapon in hand to its other way of being used, and so does a short
+        /// press of U (the game's ToggleWeaponMode and EquipmentSwitch keys:
+        /// MissionMainAgentController raises ToggleAlternativeWeapon on X, and the weapon
+        /// wheel's view requests the same on a U released within 0.3 seconds;
+        /// decompile-verified v1.5.7). The engine then moves the weapon's CurrentUsageIndex
+        /// and shows a change of grip, with no text anywhere. It is spoken as the new usage's
+        /// class name: the "Class" line of the game's own item tooltip (str_inventory_weapon),
+        /// so a long sword reads "Two Handed Sword mode." and a javelin "One Handed Polearm
+        /// mode.".
         /// </summary>
-        internal void AnnounceWeaponModeChange(Agent player)
+        internal void AnnounceWeaponInHand(Agent player, float seconds)
         {
             MissionWeapon weapon = player.WieldedWeapon;
             bool hasWeapon = !weapon.IsEmpty;
+            int slot = (int)player.GetPrimaryWieldedItemIndex();
+            ItemObject? item = hasWeapon ? weapon.Item : null;
+            string? held = _mainHand.Look(seconds, player, hasWeapon, slot, item, () => item?.Name?.ToString());
+            if (held != null)
+            {
+                _screenReader.Announce(held, AnnouncementPriority.Normal);
+            }
+
             string? line = _weaponMode.Observe(
                 hasWeapon,
-                (int)player.GetPrimaryWieldedItemIndex(),
-                hasWeapon ? weapon.Item : null,
+                slot,
+                item,
                 hasWeapon ? weapon.CurrentUsageIndex : 0,
                 () => DescribeWeaponMode(weapon));
             if (line != null)
@@ -301,7 +275,7 @@ namespace BannerlordAccess.Hooks
         /// <summary>X or U with empty hands, or with a weapon that has one mode only.</summary>
         internal void WeaponModeKey()
         {
-            // With another mode to go to, the change itself speaks (AnnounceWeaponModeChange).
+            // With another mode to go to, the change itself speaks (AnnounceWeaponInHand).
             Agent? player = Agent.Main;
             if (player != null)
             {
@@ -395,7 +369,7 @@ namespace BannerlordAccess.Hooks
         /// <summary>
         /// Draw the next carried weapon (B) — the game's own scroll-wheel cycle. Needed
         /// because Numpad 1-4 belong to NVDA's review commands on a screen-reader setup.
-        /// The wield-change event announces the result.
+        /// What comes into the hand is said as it does (AnnounceWeaponInHand).
         /// </summary>
         internal void WieldNextWeapon()
         {
