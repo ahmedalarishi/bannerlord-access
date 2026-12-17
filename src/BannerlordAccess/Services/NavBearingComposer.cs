@@ -37,7 +37,20 @@ namespace BannerlordAccess.Services
             return angle <= -180.0 ? angle + 360.0 : angle;
         }
 
+        /// <summary>The same angle in whole degrees, as it is spoken.</summary>
+        public static int WholeDegrees(float facingX, float facingY, float toX, float toY) =>
+            (int)Math.Round(SignedAngleDegrees(facingX, facingY, toX, toY), MidpointRounding.AwayFromZero);
+
+        /// <summary>A direction with its degrees: "behind you to the left, 140 degrees".</summary>
         public static string DescribeDirection(int signedDegrees)
+        {
+            int magnitude = Math.Abs(signedDegrees);
+            string words = DirectionWords(signedDegrees);
+            return magnitude <= StraightAheadMaxDegrees ? words : $"{words}, {magnitude} degrees";
+        }
+
+        /// <summary>The direction alone: "behind you to the left".</summary>
+        public static string DirectionWords(int signedDegrees)
         {
             int magnitude = Math.Abs(signedDegrees);
             if (magnitude <= StraightAheadMaxDegrees)
@@ -48,20 +61,15 @@ namespace BannerlordAccess.Services
             string side = signedDegrees > 0 ? "right" : "left";
             if (magnitude <= SlightMaxDegrees)
             {
-                return $"slightly {side}, {magnitude} degrees";
+                return $"slightly {side}";
             }
 
             if (magnitude <= SideMaxDegrees)
             {
-                return $"{side}, {magnitude} degrees";
+                return side;
             }
 
-            if (magnitude <= BehindSideMaxDegrees)
-            {
-                return $"behind you to the {side}, {magnitude} degrees";
-            }
-
-            return $"behind you, {magnitude} degrees";
+            return magnitude <= BehindSideMaxDegrees ? $"behind you to the {side}" : "behind you";
         }
 
         public static string DescribeDistance(float meters)
@@ -82,8 +90,7 @@ namespace BannerlordAccess.Services
             float dx = targetX - playerX;
             float dy = targetY - playerY;
             float dz = targetZ - playerZ;
-            int signedDegrees = (int)Math.Round(
-                SignedAngleDegrees(facingX, facingY, dx, dy), MidpointRounding.AwayFromZero);
+            int signedDegrees = WholeDegrees(facingX, facingY, dx, dy);
             float distance = (float)Math.Sqrt((double)dx * dx + (double)dy * dy + (double)dz * dz);
 
             var builder = new StringBuilder();

@@ -404,6 +404,17 @@ When a mission offers navigation targets you hear "Navigation available" with a 
 
 Directions are relative to where you face: "straight ahead", "slightly left, 10 degrees", "right, 90 degrees", "behind you". Distances are in meters, and when a route bends they are true walking distances, not straight-line ones. Targets above or below you are called out.
 
+### The edge of an area
+
+A battle, a town and a village each have an edge, and you can walk across it. The game then gives you ten seconds to come back. After that it takes you out of the scene, and out of a battle.
+
+- One step outside you hear at once: "You are leaving the area! 10 seconds. Back: behind you to the left, 3 meters." That is the game's warning with its countdown, and the way to the nearest point of the edge. The game draws the edge as a wall; the way back tells you what a sighted player sees there.
+- Then the last seconds are counted: "5", "4", "3", "2", "1". The count waits until what is being said is over, so it does not cut off an answer you asked for.
+- "Back inside." tells you that you made it.
+- Ctrl plus O reads the warning again, with the seconds that are left and the way back from where you stand now.
+
+Let go of W to hear it: NVDA stops speaking at every repeat of a key you hold. The warning is said again when the key is up, as it stands by then. "Troubleshooting" has the setting of NVDA's that helps.
+
 ## Missions: looking around
 
 - Arrow keys: turn the view in steps, 15 degrees horizontally and 5 vertically. Hold an arrow to keep turning smoothly, 60 degrees a second to the sides.
@@ -1865,7 +1876,7 @@ A second file is not meant to be sent: `OpenALSoft.log`, the sound library's own
 
 Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
 
-Speech that breaks off while you hold a key: Windows repeats a key that is held, and NVDA takes every repeat for a new press and stops speaking. So what the mod says by itself while you walk with W or block with H may end after its first sound. An objective, a hint, a piece of event news, a battle's result or an arena's count is said once more when you let go of the key, if it still stands. Everything else that comes in such a moment, such as "Reached" or a hit you take, is not.
+Speech that breaks off while you hold a key: Windows repeats a key that is held, and NVDA takes every repeat for a new press and stops speaking. So what the mod says by itself while you walk with W or block with H may end after its first sound. An objective, a hint, a piece of event news, a battle's result, an arena's count or the warning at the edge of an area is said once more when you let go of the key, if it still stands. Everything else that comes in such a moment, such as "Reached" or a hit you take, is not.
 
 NVDA has a setting that helps with all of it: the checkbox "Speech interrupt for typed characters" in its Keyboard settings, which NVDA plus Ctrl plus K opens. It is on when NVDA is new. Switched off, letters, digits and Space no longer stop speech. Ctrl still does, and so do the arrows. To switch it off for the game alone, make a configuration profile first: with the game in front press NVDA plus Ctrl plus P, choose New, and have the new profile used for the current application. What you change in NVDA's settings right after you were in the game then goes into that profile.
 
@@ -1915,7 +1926,7 @@ A short reference. Each key is described in full in the section that deals with 
 - Ctrl plus F11: the mod's options.
 - Ctrl plus Shift plus F11, at the main menu: the hearing quiz.
 - Alt plus Tilde: the game's own keys for its console. The mod's console comes up in its place.
-- Ctrl plus O: reads the objectives and hints that are showing, in a battle the formation cards, and in an arena's practice round its panel.
+- Ctrl plus O: reads the objectives and hints that are showing, in a battle the formation cards, in an arena's practice round its panel, and outside the edge of an area the way back.
 
 ### On any menu or screen
 

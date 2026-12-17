@@ -628,6 +628,18 @@ namespace BannerlordAccess.Narration
         public bool OverlayLinesSaidAtFirst { get; set; }
 
         /// <summary>
+        /// What is said as the game takes the panel of lines away, where that is news: the player
+        /// is back inside the scene's area. Null, or a null answer, for nothing.
+        /// </summary>
+        public Func<object, LogService, string?>? OverlayLinesGone { get; set; }
+
+        /// <summary>
+        /// There is a clock on the panel of lines: what is said as it comes up and as it goes cuts
+        /// off what is being said. A line of it that changes waits its turn, as every overlay does.
+        /// </summary>
+        public bool OverlayLinesCutIn { get; set; }
+
+        /// <summary>
         /// The name of the screen this one is a side panel of (the people panel beside a
         /// settlement's menu). A panel attaches BELOW the current top context without
         /// announcing, so the screen keeps the arrows. Slash moves between the two, and so
@@ -873,6 +885,16 @@ namespace BannerlordAccess.Narration
                 if (OverlayLinesSaidAtFirst)
                 {
                     Problem("OverlayLinesSaidAtFirst needs OverlayLines.");
+                }
+
+                if (OverlayLinesGone != null)
+                {
+                    Problem("OverlayLinesGone needs OverlayLines.");
+                }
+
+                if (OverlayLinesCutIn)
+                {
+                    Problem("OverlayLinesCutIn needs OverlayLines.");
                 }
             }
             else

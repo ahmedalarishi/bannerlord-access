@@ -34,7 +34,8 @@ namespace BannerlordAccess.Narration
         /// reads its board and makes its moves through <paramref name="boardGame"/> (round
         /// 142). In a scene, the order overlay reads the order panel through
         /// <paramref name="readOrderPanel"/>, which asks the game's scene for the mod's
-        /// behavior in it; without one it reads the panel's sets alone.
+        /// behavior in it; without one it reads the panel's sets alone. The warning at the edge
+        /// of a scene's area asks <paramref name="readAreaEdge"/> for the way back.
         /// </summary>
         internal static void RegisterAll(
             ScreenDescriptorRegistry registry,
@@ -42,7 +43,8 @@ namespace BannerlordAccess.Narration
             IItemPopup itemPopup,
             ISmithyGame smithy,
             IBoardGame boardGame,
-            System.Func<OrderPanel?>? readOrderPanel = null)
+            System.Func<OrderPanel?>? readOrderPanel = null,
+            System.Func<AreaEdge?>? readAreaEdge = null)
         {
             RegisterMenus(registry);
             RegisterCharacterCreation(registry);
@@ -55,7 +57,7 @@ namespace BannerlordAccess.Narration
             RegisterEncyclopedia(registry);
             RegisterCharacterSheet(registry);
             RegisterParty(registry);
-            RegisterMissions(registry, settings, boardGame, readOrderPanel);
+            RegisterMissions(registry, settings, boardGame, readOrderPanel, readAreaEdge);
             RegisterCampaign(registry);
             RegisterKingdom(registry);
             RegisterSmithy(registry, smithy);

@@ -22,6 +22,19 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Theory]
+        [InlineData(12.4, 12)]
+        [InlineData(12.6, 13)]
+        [InlineData(-12.6, -13)]
+        public void AnAngleIsSpokenInTheNearestWholeDegrees(double degrees, int expected)
+        {
+            double radians = degrees * System.Math.PI / 180.0;
+            float east = (float)System.Math.Sin(radians);
+            float north = (float)System.Math.Cos(radians);
+
+            Assert.Equal(expected, NavBearingComposer.WholeDegrees(0f, 1f, east, north));
+        }
+
+        [Theory]
         [InlineData(0, "straight ahead")]
         [InlineData(2, "straight ahead")]
         [InlineData(-2, "straight ahead")]
@@ -39,6 +52,17 @@ namespace BannerlordAccess.Tests.Services
         public void DirectionWordsFollowDegreeBands(int signedDegrees, string expected)
         {
             Assert.Equal(expected, NavBearingComposer.DescribeDirection(signedDegrees));
+        }
+
+        [Theory]
+        [InlineData(0, "straight ahead")]
+        [InlineData(-12, "slightly left")]
+        [InlineData(90, "right")]
+        [InlineData(-121, "behind you to the left")]
+        [InlineData(180, "behind you")]
+        public void ADirectionCanBeSaidWithoutItsDegrees(int signedDegrees, string expected)
+        {
+            Assert.Equal(expected, NavBearingComposer.DirectionWords(signedDegrees));
         }
 
         [Theory]

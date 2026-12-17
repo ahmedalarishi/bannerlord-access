@@ -234,9 +234,7 @@ namespace BannerlordAccess.Narration
 
         private void AnnounceOverlay(OverlayEntry overlay, string changedProperty)
         {
-            string? text = overlay.Panel == null
-                ? Compose(overlay, overlay.Descriptor.OverlayComposer)
-                : overlay.Panel.Look(LinesOf(overlay), lastWordsMayBeUnheard: overlay.Line.IsOpen);
+            string? text = NewsOf(overlay, out AnnouncementPriority priority);
             if (!string.IsNullOrEmpty(text))
             {
                 if (overlay.Descriptor.OverlayQuietOnRepeat
@@ -246,16 +244,42 @@ namespace BannerlordAccess.Narration
                     return;
                 }
 
-                // Normal priority: overlays inform without cutting off active navigation speech.
                 overlay.LastSpokenText = text;
                 overlay.SpokeAs = ++_overlayLines;
                 overlay.Line.Said();
-                _screenReader.Announce(text!, AnnouncementPriority.Normal);
+                _screenReader.Announce(text!, priority);
             }
             else
             {
                 _log.Debug($"Overlay '{overlay.Descriptor.ScreenName}' stayed silent on '{changedProperty}' (composer returned empty).");
             }
+        }
+
+        /// <summary>
+        /// What an overlay has to say at a change. It informs without cutting off what is being
+        /// said; only a panel with a clock on it cuts in, as it comes up and as it goes.
+        /// </summary>
+        private string? NewsOf(OverlayEntry overlay, out AnnouncementPriority priority)
+        {
+            priority = AnnouncementPriority.Normal;
+            if (overlay.Panel == null)
+            {
+                return Compose(overlay, overlay.Descriptor.OverlayComposer);
+            }
+
+            bool wasUp = overlay.Panel.IsUp;
+            string? news = overlay.Panel.Look(LinesOf(overlay), lastWordsMayBeUnheard: overlay.Line.IsOpen);
+            if (overlay.Panel.IsUp == wasUp)
+            {
+                return news;
+            }
+
+            if (overlay.Descriptor.OverlayLinesCutIn)
+            {
+                priority = AnnouncementPriority.Interrupt;
+            }
+
+            return wasUp ? Compose(overlay, overlay.Descriptor.OverlayLinesGone) : news;
         }
 
         /// <summary>How many lines the overlays have spoken on their own so far.</summary>
@@ -274,10 +298,21 @@ namespace BannerlordAccess.Narration
             ? Compose(overlay, overlay.Descriptor.OverlayReview ?? overlay.Descriptor.OverlayComposer)
             : PanelLinesWatch.Whole(LinesOf(overlay));
 
-        /// <summary>What a held key cut off, read anew: the last line of an overlay with a composer, every line that came meanwhile of a panel.</summary>
-        private string? UnheardOf(OverlayEntry overlay) => overlay.Panel == null
-            ? Compose(overlay, overlay.Descriptor.OverlayComposer)
-            : overlay.Panel.Unheard(LinesOf(overlay));
+        /// <summary>
+        /// What a held key cut off, read anew: the last line of an overlay with a composer, every
+        /// line that came meanwhile of a panel, and of one that is gone what there is to say of that.
+        /// </summary>
+        private string? UnheardOf(OverlayEntry overlay)
+        {
+            if (overlay.Panel == null)
+            {
+                return Compose(overlay, overlay.Descriptor.OverlayComposer);
+            }
+
+            return overlay.Panel.IsUp
+                ? overlay.Panel.Unheard(LinesOf(overlay))
+                : Compose(overlay, overlay.Descriptor.OverlayLinesGone);
+        }
 
         /// <summary>
         /// The frame's upkeep for overlays, with or without a screen up (the key table calls

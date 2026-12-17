@@ -54,6 +54,29 @@ namespace BannerlordAccess.Narration
             };
         }
 
+        /// <summary>
+        /// The warning at the edge of a scene's area (movie 'BoundaryCrossing'; the view model, its
+        /// prefab and the handler behind it read from the game, v1.5.7): the game's words, the
+        /// seconds it still waits, and the way back. None while the player is inside: the game
+        /// leaves the words and the seconds of the last time where they are.
+        /// </summary>
+        private static IReadOnlyList<PanelLine>? AreaEdgeLines(object viewModel, LogService log, Func<AreaEdge?>? readAreaEdge) =>
+            !ReflectionAccess.ReadProperty<bool>(viewModel, "Show", log)
+                ? null
+                : new[]
+                {
+                    new PanelLine(ReflectionAccess.ReadProperty<string>(viewModel, "WarningText", log)),
+                    AreaEdgeWords.Countdown(ReflectionAccess.ReadProperty<int>(viewModel, "Countdown", log)),
+                    new PanelLine(AreaEdgeWords.WayBack(EdgeNow(readAreaEdge, log)), onlyWithTheWhole: true),
+                };
+
+        /// <summary>The game takes the window away when the player is back, and also when they fall outside or the scene ends.</summary>
+        private static string? AreaEdgeGone(LogService log, Func<AreaEdge?>? readAreaEdge) =>
+            EdgeNow(readAreaEdge, log)?.IsInside == true ? AreaEdgeWords.BackInside : null;
+
+        private static AreaEdge? EdgeNow(Func<AreaEdge?>? readAreaEdge, LogService log) =>
+            ReflectionAccess.Guard<AreaEdge?>(log, "edge of the area", null, () => readAreaEdge?.Invoke());
+
         /// <summary>The line of a panel that says what to do, with the word for what it is.</summary>
         private static PanelLine Objective(string? text) => new PanelLine(string.IsNullOrEmpty(text) ? null : "Objective. " + text);
 
@@ -776,7 +799,8 @@ namespace BannerlordAccess.Narration
         /// <summary>Mission surfaces: battle deployment, the tournament lobby, board games, the scoreboard, battle orders, and name markers.</summary>
         /// <param name="boardGame">The board game's side of the game: its board, and its moves (round 142).</param>
         private static void RegisterMissions(
-            ScreenDescriptorRegistry registry, ModSettings settings, IBoardGame boardGame, Func<OrderPanel?>? readOrderPanel)
+            ScreenDescriptorRegistry registry, ModSettings settings, IBoardGame boardGame,
+            Func<OrderPanel?>? readOrderPanel, Func<AreaEdge?>? readAreaEdge)
         {
             // The mission name markers (movie 'NameMarker': the Alt-hold labels over
             // people, doors, workshops and alleys, quest icons included — decompile-
@@ -916,6 +940,19 @@ namespace BannerlordAccess.Narration
                     },
                     OverlayLines = MissionObjectiveLines,
                     OverlayLinesSaidAtFirst = true,
+                });
+
+            // Outside the scene's area: ten seconds to come back in.
+            registry.Register(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.BoundaryCrossingVM",
+                new ScreenDescriptor("Edge of the area")
+                {
+                    IsOverlay = true,
+                    ReannounceOnPropertyChange = new[] { "Show", "Countdown" },
+                    OverlayLines = (viewModel, log) => AreaEdgeLines(viewModel, log, readAreaEdge),
+                    OverlayLinesSaidAtFirst = true,
+                    OverlayLinesGone = (viewModel, log) => AreaEdgeGone(log, readAreaEdge),
+                    OverlayLinesCutIn = true,
                 });
 
             // The battle order UI (movies 'OrderBar'/'OrderRadial', both binding

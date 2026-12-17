@@ -260,8 +260,7 @@ namespace BannerlordAccess.Narration
             NavPlayerState player = pose.Value;
             float dx = entry.X!.Value - player.X;
             float dy = entry.Y!.Value - player.Y;
-            int degrees = (int)Math.Round(
-                NavBearingComposer.SignedAngleDegrees(player.HeadingX, player.HeadingY, dx, dy), MidpointRounding.AwayFromZero);
+            int degrees = NavBearingComposer.WholeDegrees(player.HeadingX, player.HeadingY, dx, dy);
             float meters = (float)Math.Sqrt((double)dx * dx + (double)dy * dy);
             return $"{line}, {NavBearingComposer.DescribeDirection(degrees)}, {NavBearingComposer.DescribeDistance(meters)}";
         }

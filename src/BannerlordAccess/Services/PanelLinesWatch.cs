@@ -32,6 +32,9 @@ namespace BannerlordAccess.Services
         /// <param name="saysWhatItShowsAtFirst">Whether the panel is said whole as it comes up.</param>
         public PanelLinesWatch(bool saysWhatItShowsAtFirst) => _saysWhatItShowsAtFirst = saysWhatItShowsAtFirst;
 
+        /// <summary>Whether the panel was up at the last look.</summary>
+        public bool IsUp => _shownBefore != null;
+
         /// <param name="lines">The panel's lines as the game has them now, in the panel's order; null while it is hidden.</param>
         /// <param name="lastWordsMayBeUnheard">Whether what was said of the panel last may have been cut off by a held key.</param>
         /// <returns>The lines that are news, a sentence each, or null when there is nothing to say.</returns>
@@ -58,7 +61,7 @@ namespace BannerlordAccess.Services
 
             int[] news = Enumerable.Range(0, now.Length).Where(IsNews).ToArray();
             _said.UnionWith(news);
-            return Joined(news.Select(i => now[i]));
+            return Joined(news.Select(i => before == null ? now[i] : AsAChange(lines[i], now[i])));
         }
 
         /// <summary>
@@ -70,6 +73,10 @@ namespace BannerlordAccess.Services
 
         /// <summary>The whole panel as one spoken line, a sentence a line; null when it is hidden or shows nothing.</summary>
         public static string? Whole(IReadOnlyList<PanelLine>? lines) => lines == null ? null : Joined(WithoutMarkup(lines));
+
+        /// <summary>A line that changed, in the words it has for that. One the game emptied has none.</summary>
+        private static string AsAChange(PanelLine line, string now) =>
+            line.AsAChange == null || now.Length == 0 ? now : TextSanitizer.Sanitize(line.AsAChange);
 
         private static string? Joined(IEnumerable<string> lines)
         {

@@ -128,14 +128,19 @@ namespace BannerlordAccess.Tests.Narration
         /// The warnings the builder wrote so far, taken out of the log, for a test whose case is
         /// one the builder has to warn about. A warning left in the log still fails the test.
         /// </summary>
-        protected string[] TakeWarnings()
+        protected string[] TakeWarnings() => Take(LogLevel.Warning);
+
+        /// <summary>The errors it wrote so far, taken out the same way: for a test in which a read fails.</summary>
+        protected string[] TakeErrors() => Take(LogLevel.Error);
+
+        private string[] Take(LogLevel level)
         {
-            string[] warnings = _sink.Entries
-                .Where(entry => entry.Level == LogLevel.Warning)
+            string[] lines = _sink.Entries
+                .Where(entry => entry.Level == level)
                 .Select(entry => entry.Message)
                 .ToArray();
-            _sink.Entries.RemoveAll(entry => entry.Level == LogLevel.Warning);
-            return warnings;
+            _sink.Entries.RemoveAll(entry => entry.Level == level);
+            return lines;
         }
 
         public void Dispose()

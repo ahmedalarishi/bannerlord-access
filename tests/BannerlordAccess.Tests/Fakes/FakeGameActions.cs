@@ -18,6 +18,9 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>The order panel of the scene; null outside one.</summary>
         public OrderPanel? OrderPanel { get; set; }
 
+        /// <summary>Where the player stands to the edge of the scene's area; null where there is no player in one.</summary>
+        public AreaEdge? AreaEdge { get; set; }
+
         public bool SearchFieldFocused { get; private set; }
 
         public void PlayClick() => Sounds.Add("click");
@@ -39,6 +42,8 @@ namespace BannerlordAccess.Tests.Fakes
         }
 
         public OrderPanel? ReadOrderPanel() => OrderPanel;
+
+        public AreaEdge? ReadAreaEdge() => AreaEdge;
 
         public string? FindText(string id) => Texts.TryGetValue(id, out string? text) ? text : null;
     }

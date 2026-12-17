@@ -85,6 +85,25 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Beaten opponent: 3. Earned: 10", PanelLinesWatch.Whole(WithPrize(3, 10)));
         }
 
+        /// <summary>A countdown, round 149: "5 seconds" in the whole, and "5" as it counts down.</summary>
+        [Fact]
+        public void ALineWithAShorterWordForItsChange_SaysThatAsItChanges_AndItselfInTheWhole()
+        {
+            static PanelLine[] Left(int seconds) => new[]
+            {
+                new PanelLine("Leaving!"),
+                new PanelLine(seconds > 0 ? $"{seconds} seconds" : null, asAChange: $"{seconds}<b>"),
+            };
+
+            var watch = new PanelLinesWatch(saysWhatItShowsAtFirst: true);
+            Assert.Equal("Leaving! 5 seconds", watch.Look(Left(5)));
+            Assert.Equal("4", watch.Look(Left(4), lastWordsMayBeUnheard: true));
+            Assert.Null(watch.Look(Left(4), lastWordsMayBeUnheard: true));
+            Assert.Equal("Leaving! 4 seconds", watch.Unheard(Left(4)));
+            Assert.Equal("Leaving! 4 seconds", PanelLinesWatch.Whole(Left(4)));
+            Assert.Null(watch.Look(Left(0)));
+        }
+
         [Fact]
         public void AHiddenPanel_SaysNothing()
         {

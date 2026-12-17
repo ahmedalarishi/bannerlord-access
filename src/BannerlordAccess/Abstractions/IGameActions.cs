@@ -3,8 +3,8 @@ namespace BannerlordAccess.Abstractions
     /// <summary>
     /// What the mod's parts ask of the game besides its screens and keys (round 132): an
     /// interface sound of the game's, the encyclopedia's search box and its links, the order
-    /// panel of the running scene, and a text of the game's by its id. The game's side does
-    /// each through the game's own calls; the tests record them.
+    /// panel of the running scene and the edge of its area, and a text of the game's by its id.
+    /// The game's side does each through the game's own calls; the tests record them.
     /// </summary>
     public interface IGameActions
     {
@@ -25,6 +25,9 @@ namespace BannerlordAccess.Abstractions
 
         /// <summary>The order panel of the running scene, as the mod's behavior in it reads it; null outside a scene.</summary>
         OrderPanel? ReadOrderPanel();
+
+        /// <summary>Where the player stands to the edge of the running scene's area; null where there is no player in a scene.</summary>
+        AreaEdge? ReadAreaEdge();
 
         /// <summary>The current text of one of the game's texts by its id; null where the game has none.</summary>
         string? FindText(string id);

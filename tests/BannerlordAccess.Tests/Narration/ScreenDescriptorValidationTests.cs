@@ -736,6 +736,8 @@ namespace BannerlordAccess.Tests.Narration
                 ReannounceOnPropertyChange = new[] { "Text" },
                 OverlayLines = (viewModel, log) => null,
                 OverlayLinesSaidAtFirst = true,
+                OverlayLinesGone = (viewModel, log) => null,
+                OverlayLinesCutIn = true,
             };
             Assert.Empty(Problems(Panel()));
 
@@ -759,6 +761,8 @@ namespace BannerlordAccess.Tests.Narration
             noLines.OverlayLines = null;
             noLines.OverlayComposer = (viewModel, log) => null;
             Assert.Contains(Problems(noLines), p => p.Contains("OverlayLinesSaidAtFirst needs OverlayLines"));
+            Assert.Contains(Problems(noLines), p => p.Contains("OverlayLinesGone needs OverlayLines"));
+            Assert.Contains(Problems(noLines), p => p.Contains("OverlayLinesCutIn needs OverlayLines"));
         }
 
         [Fact]

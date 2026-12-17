@@ -107,13 +107,9 @@ namespace BannerlordAccess.Services
         }
 
         private static string DirectionTo(
-            float playerX, float playerY, float facingX, float facingY, float cornerX, float cornerY)
-        {
-            int signedDegrees = (int)Math.Round(
-                NavBearingComposer.SignedAngleDegrees(facingX, facingY, cornerX - playerX, cornerY - playerY),
-                MidpointRounding.AwayFromZero);
-            return NavBearingComposer.DescribeDirection(signedDegrees);
-        }
+            float playerX, float playerY, float facingX, float facingY, float cornerX, float cornerY) =>
+            NavBearingComposer.DescribeDirection(
+                NavBearingComposer.WholeDegrees(facingX, facingY, cornerX - playerX, cornerY - playerY));
 
         private static float Distance(float x0, float y0, float x1, float y1)
         {

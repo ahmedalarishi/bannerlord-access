@@ -1,6 +1,7 @@
 using System;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
+using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
 
 namespace BannerlordAccess.Hooks
@@ -9,7 +10,7 @@ namespace BannerlordAccess.Hooks
     /// What the mod's parts ask of the game besides its screens and keys, behind the
     /// <see cref="IGameActions"/> seam (round 132; the start did each itself before): the
     /// game's interface sounds, the encyclopedia's search box and its links, the order panel of
-    /// the running scene, and the game's texts by their ids.
+    /// the running scene and the edge of its area, and the game's texts by their ids.
     /// </summary>
     internal sealed class GameActions : IGameActions
     {
@@ -118,6 +119,32 @@ namespace BannerlordAccess.Hooks
         /// </summary>
         public OrderPanel? ReadOrderPanel()
             => Mission.Current?.GetMissionBehavior<AccessMissionBehavior>()?.ReadOrderPanel();
+
+        /// <summary>
+        /// The player's place and the scene's edge, asked as the game's own handler asks them
+        /// (MissionBoundaryCrossingHandler, v1.5.7; for a player on a ship it asks the ship's
+        /// place, and the mod knows no ships yet). The nearest point of the edge is the
+        /// engine's answer: the game puts whatever may not lie outside, such as a formation's
+        /// place, onto that point.
+        /// </summary>
+        public AreaEdge? ReadAreaEdge()
+        {
+            Mission? mission = Mission.Current;
+            if (mission == null || !(SceneNavigation.ReadPlayerState() is NavPlayerState player))
+            {
+                return null;
+            }
+
+            var here = new Vec2(player.X, player.Y);
+            if (mission.IsPositionInsideBoundaries(here))
+            {
+                return AreaEdge.Inside;
+            }
+
+            Vec2 edge = mission.GetClosestBoundaryPosition(here);
+            _log.Debug(FormattableString.Invariant($"Outside the area at {here.x:F1}, {here.y:F1}. The nearest point of its edge: {edge.x:F1}, {edge.y:F1}."));
+            return AreaEdge.Outside(edge.x - here.x, edge.y - here.y, player.HeadingX, player.HeadingY);
+        }
 
         /// <summary>The current text of a game text id, the way the game composes its own messages; null when absent.</summary>
         public string? FindText(string id) => TaleWorlds.Core.GameTexts.FindText(id)?.ToString();

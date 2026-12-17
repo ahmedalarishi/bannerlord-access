@@ -845,6 +845,66 @@ namespace BannerlordAccess.Tests
             Assert.NotNull(_filter.Judge);
         }
 
+        // ---- what an overlay asks the scene ----
+
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.BoundaryCrossingVM")]
+        private sealed class FakeEdgeWindow
+        {
+            public bool Show { get; set; }
+
+            public string WarningText { get; set; } = "You are leaving the area!";
+
+            public int Countdown { get; set; } = 10;
+        }
+
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderVM")]
+        private sealed class FakeOrderBar
+        {
+            public FakeTroopController TroopController { get; } = new FakeTroopController();
+        }
+
+        [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderTroopControllerVM")]
+        private sealed class FakeTroopController
+        {
+            public bool IsTransferActive { get; set; }
+        }
+
+        private void TheGameLoads(string screen, object viewModel)
+        {
+            Root.Catalog.Register(viewModel.GetType().FullName!, Root.Catalog.Find(screen)!);
+            Root.BeforeInitialScreen();
+            Root.Coordinator.OnMovieLoaded("a scene's part", viewModel);
+            NextFrame();
+        }
+
+        [Fact]
+        public void The_way_back_over_the_edge_of_an_area_is_asked_of_the_scene()
+        {
+            var window = new FakeEdgeWindow();
+            TheGameLoads("TaleWorlds.MountAndBlade.ViewModelCollection.BoundaryCrossingVM", window);
+            _game.AreaEdge = AreaEdge.Outside(0f, -3f, headingX: 0f, headingY: 1f);
+
+            window.Show = true;
+            Root.Coordinator.OnViewModelPropertyChanged(window, "Show");
+            NextFrame();
+
+            Assert.Equal("You are leaving the area! 10 seconds. Back: behind you, 3 meters", Spoken.Last());
+            Assert.Empty(Logged(LogLevel.Warning));
+        }
+
+        [Fact]
+        public void The_formations_of_the_battle_orders_are_asked_of_the_scene()
+        {
+            _game.OrderPanel = new OrderPanel(
+                new[] { new FormationCard("1", new[] { ("Infantry", 5) }, 5, morale: 60, ammunitionPercent: null, captain: null, selected: true) },
+                new[] { ("F1", "Movement") });
+
+            TheGameLoads("TaleWorlds.MountAndBlade.ViewModelCollection.Order.MissionOrderVM", new FakeOrderBar());
+
+            Assert.StartsWith("Battle orders. 1: Infantry 5, morale 60. F1 Movement.", Spoken.Last());
+            Assert.Empty(Logged(LogLevel.Warning));
+        }
+
         // ---- the console ----
 
         /// <summary>The narration knows the fake of the game's dialog for a text as it knows the game's own, and speech is ready.</summary>
