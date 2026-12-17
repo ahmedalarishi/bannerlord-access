@@ -51,6 +51,7 @@ namespace BannerlordAccess
         private readonly KeyFilterKeeper _keyFilter;
         private readonly SpeechController _speechController;
         private readonly ScreenReaderService _screenReader;
+        private readonly RepeatingKey _repeatingKey;
         private readonly NavigationHotkeys _hotkeys;
         private readonly MapStatusHotkeys _mapStatusHotkeys;
         private readonly MapTravelNavigator _travelNavigator;
@@ -134,6 +135,7 @@ namespace BannerlordAccess
             var claims = new KeyClaims(input, bindings.OfAMode, _log);
             Keys = new KeyReader(input, bindings, modes, claims);
             _keyFilter = new KeyFilterKeeper(keyboardFilter, claims, modes, _log);
+            _repeatingKey = new RepeatingKey(input);
 
             // The settings file first: it decides the behaviors a player can switch.
             // Two things are read once here and hold until the game closes: the board
@@ -459,6 +461,8 @@ namespace BannerlordAccess
                 _mapStatusHotkeys.Tick();
                 _mapTravelHotkeys.Tick();
                 _mapLookupHotkeys.Tick(dt);
+                _repeatingKey.Tick(dt);
+                Coordinator.SayAgainWhatAKeyCutOff(_repeatingKey.HeldFor);
                 _soundCheckHotkeys.Tick();
                 _soundCheck.Tick();
                 OpenSoundOutputAtTheMainMenu();

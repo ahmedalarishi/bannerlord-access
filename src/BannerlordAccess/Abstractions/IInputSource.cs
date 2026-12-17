@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace BannerlordAccess.Abstractions
 {
     /// <summary>
@@ -9,6 +11,9 @@ namespace BannerlordAccess.Abstractions
     /// </summary>
     public interface IInputSource
     {
+        /// <summary>Every key of the keyboard, also those the mod has no name for. No button of the mouse.</summary>
+        IReadOnlyList<Key> Keyboard { get; }
+
         bool IsKeyPressed(Key key);
 
         bool IsKeyReleased(Key key);

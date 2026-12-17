@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Tests.Fakes
@@ -11,6 +12,8 @@ namespace BannerlordAccess.Tests.Fakes
     {
         /// <summary>What the failure says, so that a test can look for it in the log.</summary>
         public const string Fault = "planted";
+
+        public IReadOnlyList<Key> Keyboard { get; } = new[] { Key.A };
 
         public bool IsKeyPressed(Key key) => throw new InvalidOperationException(Fault);
 

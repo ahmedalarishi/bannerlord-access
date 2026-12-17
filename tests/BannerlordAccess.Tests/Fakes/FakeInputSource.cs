@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 
 namespace BannerlordAccess.Tests.Fakes
@@ -13,6 +15,8 @@ namespace BannerlordAccess.Tests.Fakes
         private readonly HashSet<Key> _pressed = new HashSet<Key>();
         private readonly HashSet<Key> _released = new HashSet<Key>();
         private readonly HashSet<Key> _held = new HashSet<Key>();
+
+        public IReadOnlyList<Key> Keyboard { get; } = Enum.GetValues(typeof(Key)).Cast<Key>().ToArray();
 
         /// <summary>Every key that was asked about, whatever the question was.</summary>
         public HashSet<Key> AskedFor { get; } = new HashSet<Key>();

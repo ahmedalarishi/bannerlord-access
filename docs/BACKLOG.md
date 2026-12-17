@@ -64,6 +64,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - How a direction is worded: the word with exact degrees as today, or another style. [2026-07-17]
 - What Space says after it moved something: what was done, as today, or nothing, as before round 147. [147]
 - How long an arrow is held before it goes on, and how many steps a second it then takes: half a second and ten today. [149]
+- Whether an objective, a hint and the like are said again after a held key cut them off. With NVDA's "Speech interrupt for typed characters" switched off nothing is cut off under a letter, and the second time is one too many. [149]
 
 ## The campaign map
 
@@ -137,6 +138,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 
 ## Screen readers and languages
 
+- What the mod says by itself under a held key is cut off at the key's next repeat (read from NVDA's source). Only the overlays' lines are said again: the arrival at a target while W is held, what the player's body does and the game's message log are not. One rule for all of them would be to say again, as the key comes up, what came in the last two seconds or so. The manual names NVDA's setting that helps. [149]
 - Screen readers that Tolk does not know (ZDSR, BoyPCReader, PC-Talker): a speech provider of the mod's own behind `ISpeechProvider`, or a move to a library that knows them. Needs someone who runs one. [104]
 - Translation of the mod's words. `docs/TRANSLATION.md` has the research, the proposal and the size of the work. In every language of the game's: the words a row is built from, and the words of an option, such as "selector" and "on", since round 131, German since round 130; the words of a tab, such as "Audio tab", since round 132; the short words after a row's own, such as ", locked" and ", you", the names in place of one the game does not give, and the tutorial's trainers, since round 137. [129, 130, 131, 132, 137]
 - The translation's fifth family, in every language of the game's since round 139: a perk's states, a share's lock, a locked troop's reason, more names in place of the game's, and the scene's "you". [139]

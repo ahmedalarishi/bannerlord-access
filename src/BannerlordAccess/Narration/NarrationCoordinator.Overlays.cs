@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -235,10 +236,7 @@ namespace BannerlordAccess.Narration
             OverlayEntry overlay, string changedProperty, Func<object, LogService, string?>? preferredComposer = null)
         {
             Func<object, LogService, string?>? composer = preferredComposer ?? overlay.Descriptor.OverlayComposer;
-            string? text = composer != null
-                ? ReflectionAccess.Guard<string?>(_log, "overlay composition", null,
-                    () => composer(overlay.ViewModel, _log))
-                : null;
+            string? text = Compose(overlay, composer);
             if (!string.IsNullOrEmpty(text))
             {
                 if (overlay.Descriptor.OverlayQuietOnRepeat
@@ -250,6 +248,8 @@ namespace BannerlordAccess.Narration
 
                 // Normal priority: overlays inform without cutting off active navigation speech.
                 overlay.LastSpokenText = text;
+                overlay.LastComposer = composer;
+                overlay.Line.Said();
                 _screenReader.Announce(text!, AnnouncementPriority.Normal);
             }
             else
@@ -257,6 +257,11 @@ namespace BannerlordAccess.Narration
                 _log.Debug($"Overlay '{overlay.Descriptor.ScreenName}' stayed silent on '{changedProperty}' (composer returned empty).");
             }
         }
+
+        private string? Compose(OverlayEntry overlay, Func<object, LogService, string?>? composer) =>
+            composer == null
+                ? null
+                : ReflectionAccess.Guard<string?>(_log, "overlay composition", null, () => composer(overlay.ViewModel, _log));
 
         /// <summary>
         /// The frame's upkeep for overlays, with or without a screen up (the key table calls
@@ -294,6 +299,41 @@ namespace BannerlordAccess.Narration
                 }
             }
         }
+
+        /// <summary>
+        /// What an overlay said by itself while a key was held was cut off by the screen reader
+        /// (RepeatingKey). It is said once more when that key is up, read anew. Called every
+        /// frame, after the keys.
+        /// </summary>
+        /// <param name="heldFor">How long the key that repeats has been down, in seconds; null while none is.</param>
+        public void SayAgainWhatAKeyCutOff(float? heldFor)
+        {
+            List<OverlayEntry>? cutOff = null;
+            foreach (OverlayEntry overlay in _overlays)
+            {
+                if (overlay.Line.IsDueAgain(heldFor))
+                {
+                    (cutOff ??= new List<OverlayEntry>()).Add(overlay);
+                }
+            }
+
+            if (cutOff == null)
+            {
+                return;
+            }
+
+            PurgeDeadContexts();
+            string text = InOneLine(cutOff.Where(_overlays.Contains), overlay => overlay.LastComposer);
+            if (text.Length > 0)
+            {
+                _screenReader.Announce(text, AnnouncementPriority.Again);
+            }
+        }
+
+        /// <summary>What these overlays say now. One line for all, as a second would cut off the first.</summary>
+        private string InOneLine(IEnumerable<OverlayEntry> overlays, Func<OverlayEntry, Func<object, LogService, string?>?> composer) =>
+            Sentences.Join(overlays.Select(overlay => Compose(overlay, composer(overlay)))
+                .Where(text => !string.IsNullOrEmpty(text)).Select(text => text!).ToList());
 
         /// <summary>
         /// On-demand review of every live overlay's full state (objectives, hints) — bound

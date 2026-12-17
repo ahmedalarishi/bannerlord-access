@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
@@ -57,6 +58,8 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
         /// <summary>The keyboard while the way is closed: no key is down, none goes down or comes up.</summary>
         private sealed class NoKeyDown : IInputSource
         {
+            public IReadOnlyList<Key> Keyboard => Array.Empty<Key>();
+
             public bool IsKeyPressed(Key key) => false;
 
             public bool IsKeyReleased(Key key) => false;

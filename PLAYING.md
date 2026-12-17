@@ -494,7 +494,7 @@ The trainers: the game calls all five of them Training Master, so the lists read
 
 For archery: after selecting the bow training, navigate to "Shooting position". Standing there activates the targets, which appear as "Target" entries in your target list. Cycle to one, press Comma to face it, arc your aim up a degree or two with Shift plus Up, hold an attack key to draw, release to shoot. Hits and broken targets are audible in game.
 
-For melee defense objectives like "defend from the left": make sure the Auto block setting is on, then hold H while the trainer attacks.
+For melee defense objectives like "defend from the left": make sure the Auto block setting is on, then hold H while the trainer attacks. The next objective comes as you parry, with H still down, and your screen reader may cut it off. Let go of H, and the mod says it once more.
 
 ## Campaign map
 
@@ -1793,6 +1793,10 @@ It does hold every line the mod spoke, and with them the names in your game. It 
 A second file is not meant to be sent: `OpenALSoft.log`, the sound library's own log, inside the game folder under `Modules\BannerlordAccess\Logs`. It names your sound devices, and it holds a path that spells out the name of your Windows account.
 
 Total silence at the main menu usually means the module did not load; check that Harmony is installed and that you launched through the run script. If speech worked and then stopped in a specific screen, the log records exactly which screen appeared and what the mod decided about it.
+
+Speech that breaks off while you hold a key: Windows repeats a key that is held, and NVDA takes every repeat for a new press and stops speaking. So what the mod says by itself while you walk with W or block with H may end after its first sound. An objective, a hint, a piece of event news, a battle's result or an arena's count is said once more when you let go of the key, if it still stands. Everything else that comes in such a moment, such as "Reached" or a hit you take, is not.
+
+NVDA has a setting that helps with all of it: the checkbox "Speech interrupt for typed characters" in its Keyboard settings, which NVDA plus Ctrl plus K opens. It is on when NVDA is new. Switched off, letters, digits and Space no longer stop speech. Ctrl still does, and so do the arrows. To switch it off for the game alone, make a configuration profile first: with the game in front press NVDA plus Ctrl plus P, choose New, and have the new profile used for the current application. What you change in NVDA's settings right after you were in the game then goes into that profile.
 
 If the game seems to hang at its start, before any speech: after it was closed by force or shut down unexpectedly, the game first asks "Game shut down unexpectedly on previous session. Would you like to enable safe mode?" and loads nothing until it has an answer. The question is a standard Windows dialog named "Safe Mode", with the buttons Yes and No. Bring it to the front with Alt plus Tab if it is not there. For a normal start, choose No: the arrow keys move between the two buttons, and Enter presses the one you are on.
 

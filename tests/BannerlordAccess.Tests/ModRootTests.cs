@@ -97,6 +97,39 @@ namespace BannerlordAccess.Tests
             Root.Tick(Frame);
         }
 
+        /// <summary>Round 149: a line that came by itself under a held key was cut off, and is said again when the key is up.</summary>
+        [Fact]
+        public void A_line_under_a_held_key_is_said_again_when_the_key_is_up()
+        {
+            var objective = new FakeNoticeViewModel { NoticeContentText = "Go to trainer." };
+            Root.Catalog.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Objective")
+            {
+                IsOverlay = true,
+                ReannounceOnPropertyChange = new[] { "NoticeContentText" },
+                OverlayComposer = (viewModel, log) => "Objective. " + ((FakeNoticeViewModel)viewModel).NoticeContentText,
+            });
+            Root.BeforeInitialScreen();
+            Root.Coordinator.OnMovieLoaded("objectives", objective);
+            _input.Press(Key.H);
+            NextFrame();
+            _input.Hold(Key.H);
+            for (int frame = 0; frame < 20; frame++)
+            {
+                _input.Press();
+                NextFrame();
+            }
+
+            objective.NoticeContentText = "Defend from left.";
+            Root.Coordinator.OnViewModelPropertyChanged(objective, "NoticeContentText");
+            NextFrame();
+            Assert.Equal(1, Spoken.Count(line => line == "Objective. Defend from left."));
+
+            _input.ReleaseAll();
+            NextFrame();
+            NextFrame();
+            Assert.Equal(2, Spoken.Count(line => line == "Objective. Defend from left."));
+        }
+
         /// <summary>Round 149: an arrow goes on by the time it is held, and the length of a frame is the game's to say.</summary>
         [Fact]
         public void A_held_arrow_is_told_how_long_the_frames_take()

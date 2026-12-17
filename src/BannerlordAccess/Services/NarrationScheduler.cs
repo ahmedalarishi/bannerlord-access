@@ -23,7 +23,7 @@ namespace BannerlordAccess.Services
 
         public bool ShouldAnnounce(string text, AnnouncementPriority priority)
         {
-            if (priority != AnnouncementPriority.Interrupt
+            if (priority != AnnouncementPriority.Interrupt && priority != AnnouncementPriority.Again
                 && text == _lastSpokenText
                 && _clock.UtcNow - _lastSpokenAtUtc < _dedupWindow)
             {

@@ -1,3 +1,6 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using TaleWorlds.InputSystem;
 
 namespace BannerlordAccess.Abstractions.Adapters
@@ -12,13 +15,17 @@ namespace BannerlordAccess.Abstractions.Adapters
     /// </summary>
     public sealed class GameInputSource : IInputSource
     {
+        /// <summary>The game numbers the keyboard's keys first, then the controller and the mouse, from its left stick on.</summary>
+        private static readonly IReadOnlyList<Key> KeyboardKeys = Enum.GetValues(typeof(InputKey)).Cast<InputKey>()
+            .Where(key => key > InputKey.Invalid && key < InputKey.ControllerLStick).Distinct().Select(Of).ToArray();
+
         private IInputManager? _beneathTheFilter;
 
         /// <summary>
         /// The object the game itself asks, or the one beneath the filter. While the game's
         /// on-screen keyboard is up the game's answer stands, which is no key at all.
         /// </summary>
-        private IInputManager Keyboard =>
+        private IInputManager Manager =>
             _beneathTheFilter == null || TaleWorlds.InputSystem.Input.IsOnScreenKeyboardActive
                 ? TaleWorlds.InputSystem.Input.InputManager
                 : _beneathTheFilter;
@@ -29,10 +36,12 @@ namespace BannerlordAccess.Abstractions.Adapters
         /// <summary>The filter was put in front of this keyboard; none when it was taken away.</summary>
         internal void ReadBeneath(IInputManager? keyboard) => _beneathTheFilter = keyboard;
 
-        public bool IsKeyPressed(Key key) => Keyboard.IsKeyPressed((InputKey)(int)key);
+        public IReadOnlyList<Key> Keyboard => KeyboardKeys;
 
-        public bool IsKeyReleased(Key key) => Keyboard.IsKeyReleased((InputKey)(int)key);
+        public bool IsKeyPressed(Key key) => Manager.IsKeyPressed((InputKey)(int)key);
 
-        public bool IsKeyDown(Key key) => Keyboard.IsKeyDown((InputKey)(int)key);
+        public bool IsKeyReleased(Key key) => Manager.IsKeyReleased((InputKey)(int)key);
+
+        public bool IsKeyDown(Key key) => Manager.IsKeyDown((InputKey)(int)key);
     }
 }

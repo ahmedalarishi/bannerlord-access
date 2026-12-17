@@ -56,6 +56,16 @@ namespace BannerlordAccess.Tests.Services
             Assert.True(scheduler.ShouldAnnounce("Campaign", AnnouncementPriority.Interrupt));
         }
 
+        /// <summary>Round 149: what a held key cut off is said again, however short a while ago it was.</summary>
+        [Fact]
+        public void ALineThatIsSaidAgain_BypassesDedup()
+        {
+            var scheduler = CreateScheduler();
+            scheduler.ShouldAnnounce("Campaign", AnnouncementPriority.Normal);
+            Assert.True(scheduler.ShouldAnnounce("Campaign", AnnouncementPriority.Again));
+            Assert.False(scheduler.ShouldAnnounce("Campaign", AnnouncementPriority.High));
+        }
+
         [Fact]
         public void Reset_ClearsDedupMemory()
         {

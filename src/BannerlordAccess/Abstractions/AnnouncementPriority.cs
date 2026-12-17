@@ -1,18 +1,21 @@
 namespace BannerlordAccess.Abstractions
 {
-    /// <summary>How urgent a spoken line is: whether it cuts off speech, waits its turn, or may be dropped.</summary>
+    /// <summary>How a spoken line stands to the one before it: whether it cuts that off, and whether it may be dropped.</summary>
     public enum AnnouncementPriority
     {
-        /// <summary>Cuts off in-progress speech and bypasses dedup (e.g. explicit user navigation).</summary>
+        /// <summary>Cuts off what is being said, and is said also when the same words were just spoken: an answer to a key.</summary>
         Interrupt,
 
-        /// <summary>Queued behind current speech but never suppressed.</summary>
+        /// <summary>
+        /// Waits behind what is being said: a screen that opens or changes. The same words within
+        /// half a second are dropped, as a screen tells each of its changes by itself.
+        /// </summary>
         High,
 
-        /// <summary>Default: queued, subject to dedup and rate rules.</summary>
+        /// <summary>The default: waits and is dropped as High is.</summary>
         Normal,
 
-        /// <summary>Ambient information; first to be suppressed under load.</summary>
-        Low,
+        /// <summary>Waits behind what is being said, and is said also when the same words were just spoken: a line that was cut off.</summary>
+        Again,
     }
 }
