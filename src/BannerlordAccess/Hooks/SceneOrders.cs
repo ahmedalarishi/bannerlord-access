@@ -50,11 +50,11 @@ namespace BannerlordAccess.Hooks
         private Mission Mission => _mission();
 
         /// <summary>
-        /// The order panel described live, for the catalog's order overlay (Ctrl plus O):
+        /// The order panel as it stands now, for the catalog's order overlay (Ctrl plus O):
         /// none before this scene's order events are subscribed, and none after its end
         /// (round 111). The catalog asks the game's scene for this behavior (round 132).
         /// </summary>
-        internal string? DescribeOrderPanel() => _orderEventsSubscribed ? _orderPanel.Describe(Mission) : null;
+        internal OrderPanel? ReadOrderPanel() => _orderEventsSubscribed ? _orderPanel.Read(Mission) : null;
 
         /// <summary>Once, as the scene's navigator is made: the game's order events, which this scene then answers.</summary>
         internal void SubscribeOrderEvents()

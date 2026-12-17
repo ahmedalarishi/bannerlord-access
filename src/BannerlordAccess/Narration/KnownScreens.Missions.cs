@@ -130,22 +130,21 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// The battle order bar's set list with their function keys, read live: "Battle
-        /// orders. F1 Movement, F2 Facing, ... F9 goes back." Spoken once when the order
-        /// UI arrives and again on Ctrl+O review; opening a set and executing orders
-        /// announce through the order system's own static events (see the mission
-        /// behavior), not through this composer.
+        /// The battle order panel as a whole: the formations' cards, then the order sets with
+        /// their keys. Opening a set and executing orders announce through the order system's own
+        /// static events (see the mission behavior), not through this composer. Without troops
+        /// the panel is no news, and only <paramref name="askedFor"/> is it read.
         /// </summary>
-        private static string? ComposeOrderSets(object viewModel, Services.LogService log, System.Func<string?>? describeOrderPanel)
+        private static string? ComposeOrderSets(object viewModel, LogService log, Func<OrderPanel?>? readOrderPanel, bool askedFor)
         {
             // In a mission the order panel's own reader answers: the formation cards read
             // live, then the sets with their real keys (round 111). Without it (no
             // mission behavior of the mod's, or a failed read) the sets alone are read.
             // The reader is handed over at registration (round 132).
-            string? live = ReflectionAccess.Guard<string?>(log, "order panel overview", null, () => describeOrderPanel?.Invoke());
-            if (!string.IsNullOrWhiteSpace(live))
+            OrderPanel? panel = ReflectionAccess.Guard<OrderPanel?>(log, "order panel overview", null, () => readOrderPanel?.Invoke());
+            if (panel != null)
             {
-                return live;
+                return panel.Cards.Count > 0 || askedFor ? OrderPanelWords.Overview(panel.Cards, panel.Sets) : null;
             }
 
             if (!(ReflectionAccess.ReadProperty<object>(viewModel, "OrderSets", log)
@@ -782,7 +781,7 @@ namespace BannerlordAccess.Narration
         /// <summary>Mission surfaces: battle deployment, the tournament lobby, board games, the scoreboard, battle orders, and name markers.</summary>
         /// <param name="boardGame">The board game's side of the game: its board, and its moves (round 142).</param>
         private static void RegisterMissions(
-            ScreenDescriptorRegistry registry, ModSettings settings, IBoardGame boardGame, System.Func<string?>? describeOrderPanel)
+            ScreenDescriptorRegistry registry, ModSettings settings, IBoardGame boardGame, Func<OrderPanel?>? readOrderPanel)
         {
             // The mission name markers (movie 'NameMarker': the Alt-hold labels over
             // people, doors, workshops and alleys, quest icons included — decompile-
@@ -934,7 +933,13 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor(OrdersOverlayName)
                 {
                     IsOverlay = true,
-                    OverlayComposer = (viewModel, log) => ComposeOrderSets(viewModel, log, describeOrderPanel),
+                    // The game loads the panel as the scene comes up, with no troop in it yet. At
+                    // the deployment's end they stand, and every battle has one, seen or not: the
+                    // game then loads its bar anew, or only takes its mark off the radial menu.
+                    ReannounceOnPropertyChange = new[] { "IsDeployment" },
+                    OverlaySpeaksOncePerFrame = true,
+                    OverlayComposer = (viewModel, log) => ComposeOrderSets(viewModel, log, readOrderPanel, askedFor: false),
+                    OverlayReview = (viewModel, log) => ComposeOrderSets(viewModel, log, readOrderPanel, askedFor: true),
                     // The order "Transfer" opens a popup inside this same movie: a slider for
                     // how many troops go, and the formations to send them to. Its flag is on
                     // the troop controller, a child view model, whose changes are routed here.

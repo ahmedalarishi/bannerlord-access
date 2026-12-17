@@ -116,8 +116,8 @@ namespace BannerlordAccess.Hooks
         /// The order panel as the mod's behavior in the running scene reads it, for the
         /// order overlay; null outside a scene (round 132: asked of the game's scene).
         /// </summary>
-        public string? DescribeOrderPanel()
-            => Mission.Current?.GetMissionBehavior<AccessMissionBehavior>()?.DescribeOrderPanel();
+        public OrderPanel? ReadOrderPanel()
+            => Mission.Current?.GetMissionBehavior<AccessMissionBehavior>()?.ReadOrderPanel();
 
         /// <summary>The current text of a game text id, the way the game composes its own messages; null when absent.</summary>
         public string? FindText(string id) => TaleWorlds.Core.GameTexts.FindText(id)?.ToString();

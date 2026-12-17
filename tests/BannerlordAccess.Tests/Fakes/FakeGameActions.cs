@@ -15,8 +15,8 @@ namespace BannerlordAccess.Tests.Fakes
         /// <summary>Every encyclopedia link asked to open.</summary>
         public readonly List<string> Links = new List<string>();
 
-        /// <summary>What the order panel says; null outside a scene.</summary>
-        public string? OrderPanel { get; set; }
+        /// <summary>The order panel of the scene; null outside one.</summary>
+        public OrderPanel? OrderPanel { get; set; }
 
         public bool SearchFieldFocused { get; private set; }
 
@@ -38,7 +38,7 @@ namespace BannerlordAccess.Tests.Fakes
             return null;
         }
 
-        public string? DescribeOrderPanel() => OrderPanel;
+        public OrderPanel? ReadOrderPanel() => OrderPanel;
 
         public string? FindText(string id) => Texts.TryGetValue(id, out string? text) ? text : null;
     }

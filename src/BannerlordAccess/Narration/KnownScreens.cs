@@ -33,7 +33,7 @@ namespace BannerlordAccess.Narration
         /// weapon's name go through <paramref name="smithy"/> (round 139). The board game
         /// reads its board and makes its moves through <paramref name="boardGame"/> (round
         /// 142). In a scene, the order overlay reads the order panel through
-        /// <paramref name="describeOrderPanel"/>, which asks the game's scene for the mod's
+        /// <paramref name="readOrderPanel"/>, which asks the game's scene for the mod's
         /// behavior in it; without one it reads the panel's sets alone.
         /// </summary>
         internal static void RegisterAll(
@@ -42,7 +42,7 @@ namespace BannerlordAccess.Narration
             IItemPopup itemPopup,
             ISmithyGame smithy,
             IBoardGame boardGame,
-            System.Func<string?>? describeOrderPanel = null)
+            System.Func<OrderPanel?>? readOrderPanel = null)
         {
             RegisterMenus(registry);
             RegisterCharacterCreation(registry);
@@ -55,7 +55,7 @@ namespace BannerlordAccess.Narration
             RegisterEncyclopedia(registry);
             RegisterCharacterSheet(registry);
             RegisterParty(registry);
-            RegisterMissions(registry, settings, boardGame, describeOrderPanel);
+            RegisterMissions(registry, settings, boardGame, readOrderPanel);
             RegisterCampaign(registry);
             RegisterKingdom(registry);
             RegisterSmithy(registry, smithy);

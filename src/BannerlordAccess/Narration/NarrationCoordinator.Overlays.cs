@@ -232,12 +232,10 @@ namespace BannerlordAccess.Narration
             return null;
         }
 
-        private void AnnounceOverlay(
-            OverlayEntry overlay, string changedProperty, Func<object, LogService, string?>? preferredComposer = null)
+        private void AnnounceOverlay(OverlayEntry overlay, string changedProperty)
         {
-            Func<object, LogService, string?>? composer = preferredComposer ?? overlay.Descriptor.OverlayComposer;
             string? text = overlay.Panel == null
-                ? Compose(overlay, composer)
+                ? Compose(overlay, overlay.Descriptor.OverlayComposer)
                 : overlay.Panel.Look(LinesOf(overlay), lastWordsMayBeUnheard: overlay.Line.IsOpen);
             if (!string.IsNullOrEmpty(text))
             {
@@ -251,7 +249,6 @@ namespace BannerlordAccess.Narration
                 // Normal priority: overlays inform without cutting off active navigation speech.
                 overlay.LastSpokenText = text;
                 overlay.SpokeAs = ++_overlayLines;
-                overlay.LastComposer = composer;
                 overlay.Line.Said();
                 _screenReader.Announce(text!, AnnouncementPriority.Normal);
             }
@@ -274,12 +271,12 @@ namespace BannerlordAccess.Narration
                 _log, "overlay lines", null, () => overlay.Descriptor.OverlayLines!(overlay.ViewModel, _log));
 
         private string? WholeOf(OverlayEntry overlay) => overlay.Panel == null
-            ? Compose(overlay, overlay.Descriptor.OverlayAttachComposer ?? overlay.Descriptor.OverlayComposer)
+            ? Compose(overlay, overlay.Descriptor.OverlayReview ?? overlay.Descriptor.OverlayComposer)
             : PanelLinesWatch.Whole(LinesOf(overlay));
 
         /// <summary>What a held key cut off, read anew: the last line of an overlay with a composer, every line that came meanwhile of a panel.</summary>
         private string? UnheardOf(OverlayEntry overlay) => overlay.Panel == null
-            ? Compose(overlay, overlay.LastComposer)
+            ? Compose(overlay, overlay.Descriptor.OverlayComposer)
             : overlay.Panel.Unheard(LinesOf(overlay));
 
         /// <summary>

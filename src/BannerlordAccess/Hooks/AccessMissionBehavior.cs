@@ -110,7 +110,7 @@ namespace BannerlordAccess.Hooks
         /// The order panel described live, for the catalog's order overlay (Ctrl plus O):
         /// the order bar's answer. The catalog asks the game's scene for this behavior (round 132).
         /// </summary>
-        internal string? DescribeOrderPanel() => _orders.DescribeOrderPanel();
+        internal OrderPanel? ReadOrderPanel() => _orders.ReadOrderPanel();
 
         /// <summary>
         /// The focus prefix's read on the F press: the interaction's live choice, consumed, or

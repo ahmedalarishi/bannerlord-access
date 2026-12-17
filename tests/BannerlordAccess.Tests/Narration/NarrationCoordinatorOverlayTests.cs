@@ -90,28 +90,36 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(_screenReader.Announced);
         }
 
+        /// <summary>What only Ctrl plus O reads is never said by the overlay itself, not as it comes up and not at a change.</summary>
         [Fact]
-        public void OverlayAttachComposer_TakesPrecedenceAtAttach_ChangesUseTheRegularComposer()
+        public void OverlayReview_IsReadOnDemand_AndNeverSaidByItself()
         {
-            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Objective")
+            RegisterPanelWithAReview();
+            var overlay = new FakeNoticeViewModel { NoticeContentText = "" };
+            var coordinator = CreateCoordinator();
+
+            coordinator.OnMovieLoaded("OrderBar", overlay);
+            coordinator.OnViewModelPropertyChanged(overlay, "NoticeContentText");
+            Assert.Empty(_screenReader.Announced);
+
+            coordinator.AnnounceOverlays();
+            Assert.Equal("Orders. No troops.", _screenReader.Announced.Last().Text);
+
+            overlay.NoticeContentText = "Infantry 11.";
+            coordinator.OnViewModelPropertyChanged(overlay, "NoticeContentText");
+            Assert.Equal("Orders. Infantry 11.", _screenReader.Announced.Last().Text);
+        }
+
+        private void RegisterPanelWithAReview()
+        {
+            string Troops(object viewModel) => ((FakeNoticeViewModel)viewModel).NoticeContentText;
+            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Orders")
             {
                 IsOverlay = true,
                 ReannounceOnPropertyChange = new[] { "NoticeContentText" },
-                OverlayAttachComposer = (vm, log) =>
-                    $"Training field. Hold Tab to leave. {(vm as FakeNoticeViewModel)?.NoticeContentText}",
-                OverlayComposer = (vm, log) => $"Objective. {(vm as FakeNoticeViewModel)?.NoticeContentText}",
+                OverlayComposer = (vm, log) => Troops(vm).Length == 0 ? null : "Orders. " + Troops(vm),
+                OverlayReview = (vm, log) => "Orders. " + (Troops(vm).Length == 0 ? "No troops." : Troops(vm)),
             });
-            var overlay = new FakeNoticeViewModel { NoticeContentText = "Choose a weapon." };
-            var coordinator = CreateCoordinator();
-
-            coordinator.OnMovieLoaded("TrainingFieldObjectives", overlay);
-            Assert.Equal(
-                "Training field. Hold Tab to leave. Choose a weapon.",
-                _screenReader.Announced.Last().Text);
-
-            overlay.NoticeContentText = "Go to the archery range.";
-            coordinator.OnViewModelPropertyChanged(overlay, "NoticeContentText");
-            Assert.Equal("Objective. Go to the archery range.", _screenReader.Announced.Last().Text);
         }
 
         [Fact]
@@ -224,14 +232,7 @@ namespace BannerlordAccess.Tests.Narration
         [Fact]
         public void AnnounceOverlays_ReadsLiveOverlayState_OnDemand()
         {
-            _registry.Register(typeof(FakeNoticeViewModel).FullName!, new ScreenDescriptor("Objective")
-            {
-                IsOverlay = true,
-                ReannounceOnPropertyChange = new[] { "NoticeContentText" },
-                OverlayAttachComposer = (vm, log) =>
-                    $"Training field. Hold Tab to leave. {(vm as FakeNoticeViewModel)?.NoticeContentText}",
-                OverlayComposer = (vm, log) => $"Objective. {(vm as FakeNoticeViewModel)?.NoticeContentText}",
-            });
+            RegisterObjectiveOverlay();
             var overlay = new FakeNoticeViewModel { NoticeContentText = "Choose a weapon." };
             var coordinator = CreateCoordinator();
             coordinator.OnMovieLoaded("TrainingFieldObjectives", overlay);
@@ -240,7 +241,7 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.AnnounceOverlays();
 
             var last = _screenReader.Announced.Last();
-            Assert.Equal("Training field. Hold Tab to leave. Go to the archery range.", last.Text);
+            Assert.Equal("Objective. Go to the archery range.", last.Text);
             Assert.Equal(AnnouncementPriority.Interrupt, last.Priority);
         }
 

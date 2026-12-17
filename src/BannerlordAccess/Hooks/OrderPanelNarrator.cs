@@ -161,19 +161,19 @@ namespace BannerlordAccess.Hooks
             }
         }
 
-        /// <summary>The cards and the sets on demand, live, whether the panel is open or not; null where there is no panel.</summary>
-        public string? Describe(Mission? mission)
+        /// <summary>The cards and the sets as they stand now, whether the panel is open or not; null where there is no panel.</summary>
+        public OrderPanel? Read(Mission? mission)
         {
             try
             {
                 MissionOrderVM? panel = _panel();
                 return panel == null || mission == null
                     ? null
-                    : OrderPanelWords.Overview(ReadCards(mission), ReadSets(panel));
+                    : new OrderPanel(ReadCards(mission), ReadSets(panel));
             }
             catch (Exception exception)
             {
-                _once.Error("Describing the order panel failed (further failures suppressed).", exception);
+                _once.Error("Reading the order panel for its overview failed (further failures suppressed).", exception);
                 return null;
             }
         }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 using Xunit;
 

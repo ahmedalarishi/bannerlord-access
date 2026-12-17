@@ -546,17 +546,17 @@ namespace BannerlordAccess.Narration
         public bool IsOverlay { get; set; }
 
         /// <summary>
-        /// Builds the overlay's announcement from live ViewModel state on each declared
-        /// property change; return null or empty to stay silent.
+        /// Builds the overlay's announcement from live ViewModel state, as it comes up and on
+        /// each declared property change; return null or empty to stay silent.
         /// </summary>
         public Func<object, LogService, string?>? OverlayComposer { get; set; }
 
         /// <summary>
-        /// Builds the overlay's announcement at attach time — for panels that arrive with
-        /// static context text worth hearing once (the training field's leave instruction).
-        /// Falls back to OverlayComposer when null.
+        /// What the key for the objectives (Ctrl plus O) reads of the overlay, where that is more
+        /// than it says by itself: the battle orders are read without troops too, and are said
+        /// only with them. OverlayComposer where this is null.
         /// </summary>
-        public Func<object, LogService, string?>? OverlayAttachComposer { get; set; }
+        public Func<object, LogService, string?>? OverlayReview { get; set; }
 
         /// <summary>
         /// A boolean property that marks this overlay as currently modal (a full-screen
@@ -719,7 +719,7 @@ namespace BannerlordAccess.Narration
                     || ActivateMethod != null || ReannounceOnPropertyChange.Count > 0
                     || TextEchoProperty != null || BackCompanionName != null || AutoPopups != null
                     || TabNextMethod != null || TabSwitch != null
-                    || OverlayComposer != null || OverlayAttachComposer != null || OverlayLines != null
+                    || OverlayComposer != null || OverlayReview != null || OverlayLines != null
                     || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
                     || BulkMoves.Count > 0)
                 {
@@ -791,7 +791,7 @@ namespace BannerlordAccess.Narration
             }
 
             if (!IsOverlay
-                && (OverlayComposer != null || OverlayAttachComposer != null || OverlayLines != null
+                && (OverlayComposer != null || OverlayReview != null || OverlayLines != null
                     || OverlayModalProperty != null || OverlayActivateMethod != null))
             {
                 Problem("Overlay options need IsOverlay.");
@@ -841,9 +841,9 @@ namespace BannerlordAccess.Narration
             }
             else
             {
-                if (OverlayComposer != null || OverlayAttachComposer != null)
+                if (OverlayComposer != null || OverlayReview != null)
                 {
-                    Problem("OverlayLines take the place of OverlayComposer and OverlayAttachComposer.");
+                    Problem("OverlayLines take the place of OverlayComposer and OverlayReview.");
                 }
 
                 if (ReannounceOnPropertyChange.Count == 0)
@@ -854,9 +854,13 @@ namespace BannerlordAccess.Narration
 
             if (IsOverlay)
             {
-                if (OverlayComposer == null && OverlayAttachComposer == null && OverlayLines == null && OverlaySession == null)
+                if (OverlayReview != null && OverlayComposer == null)
                 {
-                    Problem("An overlay with no composer can never speak (OverlayComposer, OverlayAttachComposer, OverlayLines, or an OverlaySession).");
+                    Problem("OverlayReview stands beside what the overlay says by itself: it needs OverlayComposer.");
+                }
+                else if (OverlayComposer == null && OverlayLines == null && OverlaySession == null)
+                {
+                    Problem("An overlay with no composer can never speak (OverlayComposer, OverlayLines, or an OverlaySession).");
                 }
 
                 if (SessionClosedAnnouncement != null)

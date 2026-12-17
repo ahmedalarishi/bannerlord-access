@@ -37,7 +37,7 @@ namespace BannerlordAccess.Tests.Narration
             ReannounceOnPropertyChange = new[] { "NoticeContentText" },
             OverlayQuietOnRepeat = true,
             OverlayComposer = (viewModel, log) => Text(viewModel, "Objective. "),
-            OverlayAttachComposer = (viewModel, log) => Text(viewModel, "Training field. Objective. "),
+            OverlayReview = (viewModel, log) => Text(viewModel, "Read by its key. Objective. "),
         };
 
         private static string? Text(object viewModel, string before)
@@ -171,13 +171,14 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Objective. Defend from left. Hint. Hold the key." }, Said);
         }
 
+        /// <summary>It says again what it said by itself, and not what the key for the objectives would read of it.</summary>
         [Fact]
         public void One_that_came_up_under_a_held_key_says_again_what_it_said_then()
         {
             _coordinator.OnMovieLoaded("objectives", new FakeNoticeViewModel { NoticeContentText = "Enter a training area." });
             Frames(1f, null);
 
-            Assert.Equal(new[] { "Training field. Objective. Enter a training area.", "Training field. Objective. Enter a training area." }, Said);
+            Assert.Equal(new[] { "Objective. Enter a training area.", "Objective. Enter a training area." }, Said);
         }
     }
 }

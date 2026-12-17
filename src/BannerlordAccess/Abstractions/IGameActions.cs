@@ -24,7 +24,7 @@ namespace BannerlordAccess.Abstractions
         string? OpenEncyclopediaLink(string link);
 
         /// <summary>The order panel of the running scene, as the mod's behavior in it reads it; null outside a scene.</summary>
-        string? DescribeOrderPanel();
+        OrderPanel? ReadOrderPanel();
 
         /// <summary>The current text of one of the game's texts by its id; null where the game has none.</summary>
         string? FindText(string id);

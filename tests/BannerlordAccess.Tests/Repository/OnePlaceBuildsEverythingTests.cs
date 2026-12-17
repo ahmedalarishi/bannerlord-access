@@ -89,7 +89,7 @@ namespace BannerlordAccess.Tests.Repository
         [Theory]
         [InlineData("                FileLogSink? sink = FileLogSink.TryCreate(folder, _outputCost, out string? failure);")]
         [InlineData("            // _coordinator = new NarrationCoordinator( was made here before round 132.")]
-        [InlineData("                KnownScreens.RegisterAll(registry, settings, DescribeOrderPanel);")]
+        [InlineData("                KnownScreens.RegisterAll(registry, settings, ReadOrderPanel);")]
         [InlineData("            string renewed = \"new SoundCheck(\";")]
         public void Anything_else_is_not(string line)
         {

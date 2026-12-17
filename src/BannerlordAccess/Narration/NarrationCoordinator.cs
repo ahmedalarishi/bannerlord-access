@@ -176,9 +176,6 @@ namespace BannerlordAccess.Narration
             /// <summary>Which of all the lines that overlays spoke on their own that was, counted up; 0 before the first.</summary>
             public int SpokeAs { get; set; }
 
-            /// <summary>What composed that text: asked anew where a held key cut it off.</summary>
-            public Func<object, LogService, string?>? LastComposer { get; set; }
-
             /// <summary>Whether a held key cut that text off.</summary>
             public LineUnderAKey Line { get; } = new LineUnderAKey();
 
@@ -632,7 +629,7 @@ namespace BannerlordAccess.Narration
                 _log.Info($"Overlay narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}').");
                 // Describe the initial state when the panel arrives with content (empty
                 // composers keep boot-time hosts silent).
-                AnnounceOverlay(entry, "attach", entry.Descriptor.OverlayAttachComposer);
+                AnnounceOverlay(entry, "attach");
                 TryOpenOverlaySession(entry); // its flag may already be up
                 return; // Overlays never own the stack; afterwards they speak only on changes.
             }

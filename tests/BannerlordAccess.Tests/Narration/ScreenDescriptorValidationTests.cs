@@ -688,14 +688,32 @@ namespace BannerlordAccess.Tests.Narration
             withAComposer.OverlayComposer = (viewModel, log) => null;
             Assert.Contains(Problems(withAComposer), p => p.Contains("OverlayLines") && p.Contains("OverlayComposer"));
 
-            ScreenDescriptor withAnotherForTheStart = Panel();
-            withAnotherForTheStart.OverlayAttachComposer = (viewModel, log) => null;
-            Assert.Contains(Problems(withAnotherForTheStart), p => p.Contains("OverlayLines") && p.Contains("OverlayAttachComposer"));
+            ScreenDescriptor withAnotherForTheKey = Panel();
+            withAnotherForTheKey.OverlayReview = (viewModel, log) => null;
+            Assert.Contains(Problems(withAnotherForTheKey), p => p.Contains("OverlayLines") && p.Contains("OverlayReview"));
 
             ScreenDescriptor noLines = Panel();
             noLines.OverlayLines = null;
             noLines.OverlayComposer = (viewModel, log) => null;
             Assert.Contains(Problems(noLines), p => p.Contains("OverlayLinesSaidAtFirst needs OverlayLines"));
+        }
+
+        [Fact]
+        public void WhatTheKeyForTheObjectivesReadsIsAnOverlayOption_BesideWhatTheOverlaySaysItself()
+        {
+            var screen = ListScreen();
+            screen.OverlayReview = (viewModel, log) => null;
+            Assert.Contains(Problems(screen), p => p.Contains("Overlay options need IsOverlay"));
+
+            var silent = new ScreenDescriptor("Panel")
+            {
+                IsOverlay = true,
+                OverlayReview = (viewModel, log) => null,
+            };
+            Assert.Contains(Problems(silent), p => p.Contains("OverlayReview") && p.Contains("OverlayComposer"));
+
+            silent.OverlayComposer = (viewModel, log) => null;
+            Assert.Empty(Problems(silent));
         }
 
         [Fact]
@@ -718,9 +736,9 @@ namespace BannerlordAccess.Tests.Narration
                 IsOverlay = true,
                 OverlaySpeaksOncePerFrame = true,
                 ReannounceOnPropertyChange = new[] { "Text" },
-                OverlayAttachComposer = (viewModel, log) => null,
+                OverlaySession = ("IsOpen", ListScreen()),
             };
-            Assert.Contains(Problems(nothingToSay), p => p.Contains("OverlayComposer"));
+            Assert.Contains(Problems(nothingToSay), p => p.Contains("OverlaySpeaksOncePerFrame") && p.Contains("OverlayComposer"));
 
             var whole = new ScreenDescriptor("Panel")
             {
