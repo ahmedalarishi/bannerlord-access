@@ -225,7 +225,10 @@ namespace BannerlordAccess.Narration
 
             List<PanelRow> Rows()
             {
-                var rows = new List<PanelRow> { new PanelRow(Amount, adjust: AdjustAmount, refusal: () => "Left and Right change it.") };
+                var rows = new List<PanelRow>
+                {
+                    new PanelRow(Amount, adjust: AdjustAmount, refusal: () => "Left and Right change it.", marks: RowMarks.Scale),
+                };
                 foreach (object each in ReflectionAccess.ReadList(Controller(), "TransferTargetList", log))
                 {
                     object target = each;
@@ -369,7 +372,8 @@ namespace BannerlordAccess.Narration
                                 ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteBet", log);
                             }
                         },
-                        disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "IsBetButtonEnabled", log)));
+                        disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "IsBetButtonEnabled", log),
+                        marks: RowMarks.Scale));
                 }
 
                 void ActionRow(string labelProperty, string method, Func<bool>? disabled = null)
@@ -651,7 +655,8 @@ namespace BannerlordAccess.Narration
                         ReflectionAccess.WriteProperty(classVm, "IsLocked", locked, log);
                         return StateWords.ShareLockedOrUnlocked(locked);
                     },
-                    item: () => classVm);
+                    item: () => classVm,
+                    marks: RowMarks.Scale);
             }
 
             PanelRow HeroRow(object hero)

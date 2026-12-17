@@ -161,6 +161,7 @@ namespace BannerlordAccess.Narration
                     () => $"{kind} size: {SizeText(Size(kind))}",
                     adjust: direction => ChangeSize(kind, direction),
                     refusal: () => "Left and Right change the size.",
+                    marks: RowMarks.Scale,
                     identity: kind + " size"));
             }
         }

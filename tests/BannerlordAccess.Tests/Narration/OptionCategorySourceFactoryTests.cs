@@ -1,3 +1,4 @@
+using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -59,6 +60,19 @@ namespace BannerlordAccess.Tests.Narration
         {
             var source = OptionCategorySourceFactory.TryCreate(AudioLikeCategory(), _log)!;
             Assert.Equal("81", source.AdjustAt(1, +1));
+        }
+
+        /// <summary>Held, Left and Right go on along a slider (round 149). A switch would flicker, and a selector goes round.</summary>
+        [Fact]
+        public void ASlider_IsAScale_AndStaysTheStartOfItsGroup()
+        {
+            FakeGroupedCategory category = AudioLikeCategory();
+            category.Groups[0].Options.Add(new StringOptionDataVM { Name = "Sound Device" });
+            ListSource list = OptionCategorySourceFactory.TryCreate(category, _log)!.List;
+
+            Assert.Equal(
+                new[] { RowMarks.None, RowMarks.SectionStart | RowMarks.Scale, RowMarks.Scale, RowMarks.None },
+                new[] { 0, 1, 2, 3 }.Select(list.MarksAt!));
         }
 
         [Fact]

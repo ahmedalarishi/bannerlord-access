@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
@@ -573,7 +574,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(8));
             Assert.Equal(RowMarks.None, source.MarksAt!(0));
-            Assert.Equal(RowMarks.None, source.MarksAt!(4));
+            Assert.Equal(RowMarks.Scale, source.MarksAt!(4)); // their grain, and no heading
         }
 
         /// <summary>The pile and the loot sell nothing, so the heading counts items, and one is one (a log of round 149 had "Loot: 1 goods").</summary>
@@ -628,6 +629,17 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.NotNull(source.AdjustAt!(4, -1));
             Assert.Equal(1, trade.LeftItemListVM[0].Sold);
+        }
+
+        /// <summary>Held, they go on (round 149, the owner's wish). The filter, the set and who is equipped are a press each.</summary>
+        [Fact]
+        public void TheGoodsOfBothSidesGoOnWhileHeld_AndNoOtherRow()
+        {
+            ListSource source = KnownScreens.CreateTradeSource(TradeWithGrainBothSides(), Log)!;
+
+            Assert.Equal(
+                new[] { 4, 6, 7 }.Select(row => Spoken(source)[row]),
+                RowsThatGoOn(source));
         }
 
         [Fact]

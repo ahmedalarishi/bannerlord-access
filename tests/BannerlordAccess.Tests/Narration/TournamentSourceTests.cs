@@ -170,6 +170,11 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void TheBetGoesOnWhileHeld() => Assert.Equal(
+            new[] { "Bet: 0 of 150 denars, odds 3 : 1, possible winnings 0" },
+            RowsThatGoOn(KnownScreens.CreateTournamentSource(ArenaWithTwoTeams(), Log)!));
+
+        [Fact]
         public void TheBetRow_NeverPlacesAZeroWager()
         {
             var tournament = ArenaWithTwoTeams();

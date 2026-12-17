@@ -1222,6 +1222,19 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// The limit is a slider on the screen: held, Left and Right go on along it (round 149).
+        /// On every other row of the panel Left goes back, which is a press.
+        /// </summary>
+        [Fact]
+        public void TheWageLimitGoesOnWhileHeld_AndNoOtherRowOfItsPanel()
+        {
+            ListSource source = KnownScreens.CreateClanSource(Garrison().Clan, Log)!;
+            Open(source, "Garrison of Galend");
+
+            Assert.Equal(new[] { Spoken(source)[IndexOf(source, "Current Limit")] }, RowsThatGoOn(source));
+        }
+
+        /// <summary>
         /// The game greys the wage limit's slider and its Unlimited box out while the
         /// party's actions are locked (both bound to the wage item's IsEnabled, v1.5.7).
         /// On this row Left and Right move the limit, so while it is locked both say why

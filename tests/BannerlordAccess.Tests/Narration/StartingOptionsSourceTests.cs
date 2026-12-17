@@ -379,6 +379,16 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void ASliderGoesOnWhileHeld_AndNoOtherOption()
+        {
+            ListSource source = KnownScreens.CreateStartingOptionsSource(Advanced().Item1, Log)!;
+
+            Assert.Equal(Spoken(source).Where(row => row.Contains(", slider, ")), RowsThatGoOn(source));
+            Assert.NotEmpty(RowsThatGoOn(source));
+            Assert.Empty(RowsThatGoOn(KnownScreens.CreateStartingOptionsSource(new FakeStartingOptions(), Log)!));
+        }
+
+        [Fact]
         public void SpaceTogglesAToggle_AndPicksARandomSeed()
         {
             var (host, fastMode, seed, _, _, _) = Advanced();

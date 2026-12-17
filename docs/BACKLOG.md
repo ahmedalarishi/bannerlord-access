@@ -63,6 +63,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - The loading line: off, the start of a load, or its start and its end. [96]
 - How a direction is worded: the word with exact degrees as today, or another style. [2026-07-17]
 - What Space says after it moved something: what was done, as today, or nothing, as before round 147. [147]
+- How long an arrow is held before it goes on, and how many steps a second it then takes: half a second and ten today. [149]
 
 ## The campaign map
 

@@ -97,6 +97,33 @@ namespace BannerlordAccess.Tests
             Root.Tick(Frame);
         }
 
+        /// <summary>Round 149: an arrow goes on by the time it is held, and the length of a frame is the game's to say.</summary>
+        [Fact]
+        public void A_held_arrow_is_told_how_long_the_frames_take()
+        {
+            Root.BeforeInitialScreen();
+            PressTheOptionsKey();
+            _input.ReleaseAll();
+            _input.Press(Key.Down);
+            NextFrame();
+            int afterThePress = Spoken.Count;
+
+            _input.Hold(Key.Down);
+            _input.Press();
+            for (float held = 0f; held < 0.45f; held += Frame)
+            {
+                NextFrame();
+            }
+
+            Assert.Equal(afterThePress, Spoken.Count);
+            for (float held = 0f; held < 0.1f; held += Frame)
+            {
+                NextFrame();
+            }
+
+            Assert.Equal(afterThePress + 1, Spoken.Count);
+        }
+
         // ---- the settings ----
 
         [Fact]

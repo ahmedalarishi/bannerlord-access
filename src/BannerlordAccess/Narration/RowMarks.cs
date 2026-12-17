@@ -32,5 +32,13 @@ namespace BannerlordAccess.Narration
         /// plus Enter presses it from any row of the list (round 122, the user's wish).
         /// </summary>
         MainAction = 8,
+
+        /// <summary>
+        /// Left and Right move along a scale here, such as an amount, a slider or one of many
+        /// looks: they go on while they are held (round 149). Without the mark a press is one
+        /// step, as on a switch, which would flicker, on a tab, and where a key opens something.
+        /// No word is said for it.
+        /// </summary>
+        Scale = 16,
     }
 }

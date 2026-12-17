@@ -160,7 +160,8 @@ Good to know:
 ## Menus and screens
 
 - Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
-- The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered.
+- Hold an arrow, and it goes on: after half a second, ten steps a second, until you let go or come to the end. Up and Down go through the rows. Left and Right go on where a row holds an amount, a slider or one of many looks: the goods of a trade, the gold of a barter, a bet, a volume, a hair style. When you let go, the row you came to is read once more, because NVDA breaks off what it says each time a held key repeats. A switch, a tab, a choice of a few, and whatever opens something take one step a press.
+- The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered. Up that is held stops at the first item.
 - Home: jump straight to that text line from anywhere in the list and hear it again. End: jump to the last item.
 - H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the recruiting screen (Chosen), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, the advanced options of the campaign start screen, and the Sound tab of the mod's own options. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops, 47 of 60: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable and the numbers on the recruiting screen, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
@@ -615,6 +616,8 @@ colour and nothing extra is spoken.
   stock that item too. It reads the row again, with the new number.
 - Left always gives one back, from your row, or on their row one that you took. If the
   other side is out, or you have none to give, the row says so instead.
+- Hold Left or Right, and one item after the other goes, ten a second, until you let go or
+  there are no more. Then the row is read again.
 - With Shift held, Space, Left and Right move five, or as many as there are. With Ctrl
   held they move the whole stack: "Moved 40 Grain." These are the game's own modifiers.
 - A and D are the game's own keys for everything at once. A takes all of the other side's
@@ -1840,11 +1843,11 @@ A short reference. Each key is described in full in the section that deals with 
 
 ### On any menu or screen
 
-- Down and Up: the next and the previous row. Up from the first row reads the screen's own text.
+- Down and Up: the next and the previous row, and on while held. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
 - Enter: activates the row. Where a section says so, it is the game's own confirm.
 - Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and the second action is on U alone.
-- Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there.
+- Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there. An amount or a slider goes on while the key is held.
 - Tab and Shift plus Tab: the next and the previous tab or category. On a settlement's menu Tab is the game's own "leave".
 - H and Shift plus H: the next and the previous heading.
 - Period: details of the row. Ctrl plus Period: the encyclopedia page of the person or troop on the row.

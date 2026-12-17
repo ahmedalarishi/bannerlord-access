@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -311,6 +313,16 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("1 of 1500 to offer", source.AdjustAt!(2, +1));
             Assert.Equal(1, barter.LeftGoldList[0].Added);
             Assert.Null(source.AdjustAt!(4, +1)); // singles have no amount spinner
+        }
+
+        /// <summary>Held, Left and Right go on along an amount (round 149); a single thing has none.</summary>
+        [Fact]
+        public void TheAmountOfAStackGoesOnWhileHeld()
+        {
+            ListSource source = KnownScreens.CreateBarterSource(SimpleDeal(), Log)!;
+
+            Assert.Equal(Spoken(source).Where(row => row.EndsWith(" to offer", StringComparison.Ordinal)), RowsThatGoOn(source));
+            Assert.NotEmpty(RowsThatGoOn(source));
         }
 
         [Fact]

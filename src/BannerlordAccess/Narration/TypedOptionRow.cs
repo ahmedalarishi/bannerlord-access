@@ -52,6 +52,10 @@ namespace BannerlordAccess.Narration
         /// <summary>The game's number for what kind of row it is.</summary>
         public int KindOf(object? option) => ReflectionAccess.ReadProperty<int>(option, "OptionType", _log);
 
+        /// <summary>A slider goes on while Left or Right is held. A switch would flicker, and the choices of a selector go round.</summary>
+        public RowMarks MarksOf(object? option) =>
+            option != null && KindOf(option) == Slider ? RowMarks.Scale : RowMarks.None;
+
         /// <summary>The value as the screen shows it: "on", "1.5", "Realistic". Null for a kind this does not read.</summary>
         public string? Value(object option)
         {

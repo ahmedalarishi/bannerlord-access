@@ -97,8 +97,13 @@ namespace BannerlordAccess.Narration
                     return entry != null && !ReflectionAccess.ReadProperty<bool>(entry.Value.Item, "IsEnabled", log);
                 }),
                 isHiddenAt: _ => false,
-                marksAt: index => ReflectionAccess.Guard(log, "option group mark", RowMarks.None, () =>
-                    EntryAt(index)?.GroupHeader != null ? RowMarks.SectionStart : RowMarks.None),
+                marksAt: index => ReflectionAccess.Guard(log, "option marks", RowMarks.None, () =>
+                {
+                    var entry = EntryAt(index);
+                    return entry == null
+                        ? RowMarks.None
+                        : OptionItemReader.MarksOf(entry.Value.Item) | (entry.Value.GroupHeader != null ? RowMarks.SectionStart : RowMarks.None);
+                }),
                 activateAt: index => ReflectionAccess.Guard<object?>(log, "option activation", null, () =>
                 {
                     var entry = EntryAt(index);

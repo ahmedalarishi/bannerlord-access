@@ -95,6 +95,7 @@ namespace BannerlordAccess.Narration
 
         public void MoveNext()
         {
+            _arrowStep = null;
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
             if (context == null)
@@ -108,10 +109,12 @@ namespace BannerlordAccess.Narration
             }
 
             AnnounceMoveResult(context, navigator => navigator.MoveNext());
+            _arrowStep = new ArrowStep(context, said: null);
         }
 
         public void MovePrevious()
         {
+            _arrowStep = null;
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
             if (context == null)
@@ -138,6 +141,7 @@ namespace BannerlordAccess.Narration
             }
 
             AnnounceMoveResult(context, navigator => navigator.MovePrevious());
+            _arrowStep = new ArrowStep(context, said: null);
         }
 
         /// <summary>
@@ -269,6 +273,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public void AdjustCurrent(int direction, int magnitude = 1)
         {
+            _arrowStep = null;
             PurgeDeadContexts();
             NarrationContext? context = AvailableTop();
             if (context == null)
@@ -292,31 +297,51 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            StepValue(context, direction, magnitude);
+        }
+
+        /// <summary>One step of the value under the cursor, or through a list's levels, and the words for what it came to.</summary>
+        /// <param name="saidBefore">For an arrow that is held: what its last step said. The same again is the end of the scale, and is not said.</param>
+        /// <returns>Whether a held arrow can go on from here.</returns>
+        private bool StepValue(NarrationContext context, int direction, int magnitude, string? saidBefore = null)
+        {
             if (context.AdjustAt == null || context.Navigator == null)
             {
-                return;
+                return false;
             }
 
             // Drilling out of a group needs no focused item; value adjustment does.
             if (context.Navigator.CurrentIndex < 0 && !context.Descriptor.AdjustRebuildsList)
             {
-                return;
+                return false;
             }
+
+            // Asked before the step: Right can open a list that begins with an amount.
+            bool onAScale = context.Navigator.IsOnAScale;
 
             // Only screens that OPT IN see magnified steps (round 66: barter gold in
             // hundreds and thousands) — everywhere else Shift/Ctrl leave Left/Right
             // exactly as they were.
             int step = context.Descriptor.AdjustMagnitudes ? direction * magnitude : direction;
             string? newValueText = context.AdjustAt(context.Navigator.CurrentIndex, step);
-            if (newValueText != null)
+            if (newValueText == null)
             {
-                if (context.Descriptor.AdjustRebuildsList && context.Source != null)
-                {
-                    newValueText = RestartBrowsing(context, context.Navigator.CurrentIndex, newValueText) ?? newValueText;
-                }
-
-                _screenReader.Announce(newValueText, AnnouncementPriority.Interrupt);
+                return false;
             }
+
+            if (context.Descriptor.AdjustRebuildsList && context.Source != null)
+            {
+                newValueText = RestartBrowsing(context, context.Navigator.CurrentIndex, newValueText) ?? newValueText;
+            }
+
+            _arrowStep = onAScale ? new ArrowStep(context, newValueText) : null;
+            if (newValueText == saidBefore)
+            {
+                return false;
+            }
+
+            _screenReader.Announce(newValueText, AnnouncementPriority.Interrupt);
+            return onAScale;
         }
 
         /// <summary>

@@ -207,9 +207,9 @@ namespace BannerlordAccess.Narration
                     }
 
                     var rows = Rows();
-                    return index >= 0 && index < rows.Count && rows[index].Option == null
-                        ? RowMarks.Heading
-                        : RowMarks.None;
+                    return index < 0 || index >= rows.Count ? RowMarks.None
+                        : rows[index].Option == null ? RowMarks.Heading
+                        : typed.MarksOf(rows[index].Option);
                 },
                 activateAt: Activate,
                 itemAt: index =>

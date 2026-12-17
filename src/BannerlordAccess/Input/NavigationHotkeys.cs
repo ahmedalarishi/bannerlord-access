@@ -35,19 +35,19 @@ namespace BannerlordAccess.Input
             _keys = keys ?? throw new ArgumentNullException(nameof(keys));
             _typing = typing ?? throw new ArgumentNullException(nameof(typing));
             _log = log;
-            _onTheScreen = new FirstPressed(keys)
+            _onTheScreen = new FirstPressed(keys, coordinator.ArrowIsOver)
             {
                 { ScreenActions.EncyclopediaPage, coordinator.OpenEncyclopediaForCurrentItem },
                 { ScreenActions.Details, coordinator.InspectCurrentItem },
                 { ScreenActions.SecondActionByLetter, SecondActionByLetter },
-                { ScreenActions.NextRow, coordinator.MoveNext },
-                { ScreenActions.PreviousRow, coordinator.MovePrevious },
-                { ScreenActions.StepBack, () => coordinator.AdjustCurrent(-1, Step) },
-                { ScreenActions.BigStepBack, () => coordinator.AdjustCurrent(-1, BigStep) },
-                { ScreenActions.BiggestStepBack, () => coordinator.AdjustCurrent(-1, BiggestStep) },
-                { ScreenActions.StepForward, () => coordinator.AdjustCurrent(+1, Step) },
-                { ScreenActions.BigStepForward, () => coordinator.AdjustCurrent(+1, BigStep) },
-                { ScreenActions.BiggestStepForward, () => coordinator.AdjustCurrent(+1, BiggestStep) },
+                { ScreenActions.NextRow, coordinator.MoveNext, () => coordinator.GoOnMoving(+1) },
+                { ScreenActions.PreviousRow, coordinator.MovePrevious, () => coordinator.GoOnMoving(-1) },
+                { ScreenActions.StepBack, () => coordinator.AdjustCurrent(-1, Step), () => coordinator.GoOnAdjusting(-1, Step) },
+                { ScreenActions.BigStepBack, () => coordinator.AdjustCurrent(-1, BigStep), () => coordinator.GoOnAdjusting(-1, BigStep) },
+                { ScreenActions.BiggestStepBack, () => coordinator.AdjustCurrent(-1, BiggestStep), () => coordinator.GoOnAdjusting(-1, BiggestStep) },
+                { ScreenActions.StepForward, () => coordinator.AdjustCurrent(+1, Step), () => coordinator.GoOnAdjusting(+1, Step) },
+                { ScreenActions.BigStepForward, () => coordinator.AdjustCurrent(+1, BigStep), () => coordinator.GoOnAdjusting(+1, BigStep) },
+                { ScreenActions.BiggestStepForward, () => coordinator.AdjustCurrent(+1, BiggestStep), () => coordinator.GoOnAdjusting(+1, BiggestStep) },
                 { ScreenActions.ScreenText, coordinator.FocusHeader },
                 { ScreenActions.LastRow, coordinator.FocusLast },
                 // On a screen without headings the coordinator does nothing at all, so an "h"
@@ -66,7 +66,8 @@ namespace BannerlordAccess.Input
             };
         }
 
-        public void Tick()
+        /// <param name="dt">How long the frame took, in seconds.</param>
+        public void Tick(float dt)
         {
             // An overlay that speaks once a frame speaks here (round 129): this call comes
             // every frame, and such an overlay floats over a scene, where no screen is up.
@@ -74,12 +75,25 @@ namespace BannerlordAccess.Input
 
             LogModifierDiagnostics();
 
+            if (IsTheFrameSpent())
+            {
+                _onTheScreen.GiveWay();
+            }
+            else
+            {
+                _onTheScreen.Act(dt);
+            }
+        }
+
+        /// <summary>Whether a key was answered that the table looks at before those of the list, or no screen is up.</summary>
+        private bool IsTheFrameSpent()
+        {
             // The objectives and hints answer everywhere, also in a mission where no screen
             // is up.
             if (_keys.WentDown(AnywhereActions.Objectives))
             {
                 _coordinator.AnnounceOverlays();
-                return;
+                return true;
             }
 
             // The confirm key (round 96): the mod acts when it comes up, on what it went down
@@ -102,17 +116,18 @@ namespace BannerlordAccess.Input
             bool mainRow = _keys.WentDown(SmithyActions.MainRow);
             if (mainRow || _keys.WentDown(ScreenActions.Confirm))
             {
+                _onTheScreen.GiveWay();
                 _coordinator.NoteEnterPressed(mainRow);
             }
 
             if (_keys.CameUp(ScreenActions.Confirm) && _coordinator.NoteEnterReleased())
             {
-                return;
+                return true;
             }
 
             if (!_coordinator.HasActiveNavigation)
             {
-                return;
+                return true;
             }
 
             // Upkeep every frame: a popup the game closed on a key's release is noticed
@@ -121,18 +136,16 @@ namespace BannerlordAccess.Input
 
             if (_coordinator.IsSearchOpen)
             {
-                if (TypeIntoTheSearch())
-                {
-                    return;
-                }
-            }
-            else if (_keys.WentDown(ScreenActions.NextPanel))
-            {
-                OpenTheSearchOrTheNextPanel();
-                return;
+                return TypeIntoTheSearch();
             }
 
-            _onTheScreen.Act();
+            if (_keys.WentDown(ScreenActions.NextPanel))
+            {
+                OpenTheSearchOrTheNextPanel();
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>

@@ -394,7 +394,8 @@ namespace BannerlordAccess.Narration
                     return Text();
                 },
                 disabled: Locked,
-                disabledReason: lockedReason);
+                disabledReason: lockedReason,
+                marks: RowMarks.Scale);
         }
 
         /// <summary>

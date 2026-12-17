@@ -185,7 +185,8 @@ namespace BannerlordAccess.Narration
                     activateForResult: () => Change(+1),
                     disabled: Locked,
                     disabledReason: Services.StateWords.TroopLocked,
-                    item: () => troop);
+                    item: () => troop,
+                    marks: RowMarks.Scale);
             }
 
             List<PanelRow> Rows()

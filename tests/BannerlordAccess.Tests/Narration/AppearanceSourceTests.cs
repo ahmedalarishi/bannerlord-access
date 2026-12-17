@@ -516,6 +516,24 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(0f, nose.Value);
         }
 
+        /// <summary>
+        /// Round 149: the sliders, the pickers, the colors and the styles go on while the key is
+        /// held. The category turns a press at a time, and so does the gender.
+        /// </summary>
+        [Fact]
+        public void Every_row_of_looks_goes_on_while_held_but_not_the_category_the_gender_or_a_button()
+        {
+            FakeFaceGen face = Full();
+            ListSource source = Screen(face);
+            for (int tab = 0; tab < 7; tab++)
+            {
+                face.Tab = tab;
+                string[] looks = Spoken(source).Skip(1).TakeWhile(row => row != Buttons[0]).Where(row => row != "Gender: male").ToArray();
+                Assert.NotEmpty(looks);
+                Assert.Equal(looks, RowsThatGoOn(source));
+            }
+        }
+
         [Fact]
         public void A_slider_the_game_marks_as_stepped_reads_and_moves_as_options()
         {

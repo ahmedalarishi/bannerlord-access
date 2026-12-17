@@ -100,7 +100,8 @@ namespace BannerlordAccess.Narration
                 // diplomatic promises); the game marks them untransferable.
                 disabled: () => !Is(item, "IsItemTransferrable"),
                 item: () => item,
-                identity: (listProperty, item));
+                identity: (listProperty, item),
+                marks: Is(item, "IsMultiple") ? RowMarks.Scale : RowMarks.None);
         }
 
         /// <summary>

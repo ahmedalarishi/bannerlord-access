@@ -30,6 +30,10 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>A slider goes on while Left or Right is held. A switch would flicker, and the game's own selector goes round its choices.</summary>
+        public static RowMarks MarksOf(object item) =>
+            item.GetType().Name == NumericTypeName ? RowMarks.Scale : RowMarks.None;
+
         public static string DescribeValue(object item, LogService log)
         {
             switch (item.GetType().Name)

@@ -68,6 +68,20 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>
+        /// Whether the list has a row that way of the cursor's, down (+1) or up (-1): for an
+        /// arrow that is held (round 149). None at the header, and where the cursor's row is gone.
+        /// </summary>
+        public bool HasRowBeside(int direction)
+        {
+            List<int> visible = GetVisibleIndices();
+            int position = visible.IndexOf(FindCurrent());
+            return position >= 0 && position + direction >= 0 && position + direction < visible.Count;
+        }
+
+        /// <summary>Whether Left and Right move along a scale on the cursor's row (RowMarks.Scale).</summary>
+        public bool IsOnAScale => IsMarked(FindCurrent(), RowMarks.Scale);
+
         public string MoveNext() => Move(+1);
 
         public string MovePrevious() => Move(-1);

@@ -206,6 +206,18 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 149: held, Left and Right go on along a size. A piece is read card by card, and the tier chooses among six.
+        /// </summary>
+        [Fact]
+        public void TheSizesGoOnWhileHeld_AndNoOtherRow()
+        {
+            ListSource source = Source();
+
+            Assert.Equal(Spoken(source).Where(row => row.Contains(" size: ")), RowsThatGoOn(source));
+            Assert.NotEmpty(RowsThatGoOn(source));
+        }
+
+        /// <summary>
         /// The card "None" has no slider on the screen, and so no size row here. The game sets
         /// each piece that is put on to its normal size: for an empty place that is nothing to say.
         /// </summary>

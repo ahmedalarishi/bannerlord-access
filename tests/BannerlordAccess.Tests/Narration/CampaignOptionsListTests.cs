@@ -318,6 +318,10 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void A_slider_goes_on_while_held_and_no_other_option() =>
+            Assert.Equal(new[] { "Auto Save Interval, slider, 1.0" }, RowsThatGoOn(Source()));
+
+        [Fact]
         public void A_change_that_moves_one_other_row_names_that_row_with_its_new_value()
         {
             ListSource source = Source();

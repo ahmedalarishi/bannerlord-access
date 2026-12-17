@@ -455,7 +455,7 @@ namespace BannerlordAccess
                 }
 
                 long keysStarted = _keyPressTiming.Start();
-                _hotkeys.Tick();
+                _hotkeys.Tick(dt);
                 _mapStatusHotkeys.Tick();
                 _mapTravelHotkeys.Tick();
                 _mapLookupHotkeys.Tick(dt);

@@ -161,6 +161,9 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void TheAmountGoesOnWhileHeld() => Assert.Equal(new[] { "Amount: 20 of 20" }, RowsThatGoOn(Source()));
+
+        [Fact]
         public void RightAddsToTheAmount_NeverAboveAllOfThem()
         {
             _panel.TroopController.TransferValue = 5;

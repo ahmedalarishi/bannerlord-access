@@ -111,6 +111,7 @@ namespace BannerlordAccess.Narration
                 textAt: index => OptionAt(index) is object option ? TextOf(option) : string.Empty,
                 isDisabledAt: index => IsDisabled(OptionAt(index)),
                 isHiddenAt: _ => false,
+                marksAt: index => typed.MarksOf(OptionAt(index)),
                 activateAt: index =>
                 {
                     object? option = OptionAt(index);

@@ -197,6 +197,15 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(15, selection.Total);
         }
 
+        /// <summary>The stacks of troops, and not the row that clears the choice.</summary>
+        [Fact]
+        public void EveryStackGoesOnWhileHeld()
+        {
+            ListSource source = KnownScreens.CreateTroopSelectionSource(HideoutAssault(), Log)!;
+
+            Assert.Equal(Spoken(source).Skip(1), RowsThatGoOn(source));
+        }
+
         [Fact]
         public void AFullStackAndAnEmptyStackSaySo()
         {

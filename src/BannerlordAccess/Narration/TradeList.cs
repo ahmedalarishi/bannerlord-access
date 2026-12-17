@@ -206,7 +206,8 @@ namespace BannerlordAccess.Narration
                 // gate refuses non-set items silently (IsItemEquipmentPossible
                 // no-ops), so claiming "Equipped" was a lie. A null result falls
                 // through to the descriptor's equip handling.
-                alternate: theirSide ? null : () => RefuseTheWrongSet(item));
+                alternate: theirSide ? null : () => RefuseTheWrongSet(item),
+                marks: RowMarks.Scale);
         }
 
         /// <summary>

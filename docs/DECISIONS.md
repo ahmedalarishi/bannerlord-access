@@ -67,6 +67,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Ctrl plus Space is the alternate action, and so is U. U stays the game's on screens inside a mission. [70] On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, as the game's Ctrl does with the mouse, and the alternate action is on U alone. [147]
 - M snaps onto the path, Comma faces the target, Period repeats the directions. [47]
 - Right arrow means "open a submenu". It is never used to step through things inside a text. [98]
+- An arrow that is held goes on: through the rows, and along an amount or a slider, also in a trade. The owner's wish. The assistant's, and easily undone: the pace, which rows take one step a press, Up that stops at the first row, and the row read again on letting go. [149]
 - Equals tracks the chosen target. Shift plus Backspace was refused: Backspace is the game's order key in battles. [109, 110]
 - The options screen is on Ctrl plus F11, the sound check on F11. [111]
 - The hearing quiz is on Ctrl plus Shift plus F11, the owner's choice; Shift plus F11, its key since round 111, does nothing. [120]

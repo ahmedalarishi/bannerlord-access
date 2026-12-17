@@ -49,7 +49,7 @@ namespace BannerlordAccess.Tests.Input
         private void Tick(params Key[] keys)
         {
             _input.Press(keys);
-            _keys.Tick();
+            _keys.Tick(1f / 60f);
         }
 
         /// <summary>The keys are tapped with the given ones held. What was done, then what was said.</summary>

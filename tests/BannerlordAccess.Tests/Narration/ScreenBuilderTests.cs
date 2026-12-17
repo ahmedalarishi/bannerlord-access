@@ -40,6 +40,17 @@ namespace BannerlordAccess.Tests.Narration
         protected static RowMarks[] Marks(ListSource source) =>
             Enumerable.Range(0, source.Count()).Select(index => source.MarksAt!(index)).ToArray();
 
+        /// <summary>The rows on which Left and Right go on while they are held (round 149): amounts and sliders.</summary>
+        protected static string[] RowsThatGoOn(ListSource source)
+        {
+            string[] rows = Spoken(source);
+            return Marks(source)
+                .Select((marks, index) => (marks, index))
+                .Where(row => (row.marks & RowMarks.Scale) != 0)
+                .Select(row => rows[row.index])
+                .ToArray();
+        }
+
         /// <summary>
         /// The cursor follows its row by the row's identity (PanelRow.Identity). Where one row
         /// of a list has one, every row has, the headings and the buttons too, and no two may be
@@ -98,7 +109,7 @@ namespace BannerlordAccess.Tests.Narration
                 var keyboard = new FakeInputSource();
                 keyboard.Hold(held);
                 keyboard.Press(key);
-                KeyTables.Navigation(Keys, keyboard).Tick();
+                KeyTables.Navigation(Keys, keyboard).Tick(1f / 60f);
             });
 
             /// <summary>

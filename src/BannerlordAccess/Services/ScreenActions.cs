@@ -12,17 +12,25 @@ namespace BannerlordAccess.Services
     {
         private static readonly KeyActionList Here = new KeyActionList(KeyPlace.Screen);
 
+        /// <summary>The arrows act as they go down, and go on while they are held (round 149, the owner's wish).</summary>
+        private const KeyReads AndGoesOn = KeyReads.WentDown | KeyReads.Held;
+
         internal static readonly KeyAction NextRow = Here.Mod(
-            "NextRow", "Next row", "Goes to the row below.", Key.Down);
+            "NextRow", "Next row", "Goes to the row below, and on while the key is held.", AndGoesOn, Key.Down);
 
         internal static readonly KeyAction PreviousRow = Here.Mod(
-            "PreviousRow", "Previous row", "Goes to the row above. From the first row it reads the screen's own text.", Key.Up);
+            "PreviousRow", "Previous row",
+            "Goes to the row above, and on while the key is held. From the first row it reads the screen's own text.", AndGoesOn, Key.Up);
 
         internal static readonly KeyAction StepBack = Here.Mod(
-            "StepBack", "Step back", "Takes the choice before, or lowers a value. It also closes a group or a row's panel.", Key.Left);
+            "StepBack", "Step back",
+            "Takes the choice before, or lowers a value, an amount or a slider on while the key is held. It also closes a group or a row's panel.",
+            AndGoesOn, Key.Left);
 
         internal static readonly KeyAction StepForward = Here.Mod(
-            "StepForward", "Step forward", "Takes the next choice, or raises a value. It also opens a group or a row's panel.", Key.Right);
+            "StepForward", "Step forward",
+            "Takes the next choice, or raises a value, an amount or a slider on while the key is held. It also opens a group or a row's panel.",
+            AndGoesOn, Key.Right);
 
         // With Shift and with Ctrl the step is bigger on the screens that count an amount
         // (round 66, the user's design for the gold of a barter). On every other screen it
@@ -30,22 +38,22 @@ namespace BannerlordAccess.Services
         internal static readonly KeyAction BigStepBack = Here.Mod(
             "BigStepBack", "Big step back",
             "Where a row holds an amount, a bigger step down: a hundred in a barter, ten in a transfer of troops, all the way in the smithy.",
-            Shift(Key.Left));
+            AndGoesOn, Shift(Key.Left));
 
         internal static readonly KeyAction BigStepForward = Here.Mod(
             "BigStepForward", "Big step forward",
             "Where a row holds an amount, a bigger step up: a hundred in a barter, ten in a transfer of troops, all the way in the smithy.",
-            Shift(Key.Right));
+            AndGoesOn, Shift(Key.Right));
 
         internal static readonly KeyAction BiggestStepBack = Here.Mod(
             "BiggestStepBack", "Biggest step back",
             "Where a row holds an amount, the biggest step down: a thousand in a barter, all the way in a transfer of troops and in the smithy.",
-            Ctrl(Key.Left));
+            AndGoesOn, Ctrl(Key.Left));
 
         internal static readonly KeyAction BiggestStepForward = Here.Mod(
             "BiggestStepForward", "Biggest step forward",
             "Where a row holds an amount, the biggest step up: a thousand in a barter, all the way in a transfer of troops and in the smithy.",
-            Ctrl(Key.Right));
+            AndGoesOn, Ctrl(Key.Right));
 
         internal static readonly KeyAction ScreenText = Here.Mod(
             "ScreenText", "The screen's own text", "Goes above the first row and reads what stands there: a title, a question, an article.", Key.Home);

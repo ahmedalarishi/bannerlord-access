@@ -98,7 +98,8 @@ namespace BannerlordAccess.Narration
                         DescribeProperty(item, forceDiscrete)),
                     adjust: direction => AdjustProperty(item, direction, forceDiscrete),
                     activate: activate,
-                    disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsEnabled", log));
+                    disabled: () => !ReflectionAccess.ReadProperty<bool>(item, "IsEnabled", log),
+                    marks: RowMarks.Scale);
             }
 
             uint[] ReadPalette(string paletteField)
@@ -159,7 +160,8 @@ namespace BannerlordAccess.Narration
                         ReflectionAccess.InvokeParameterlessMethod(
                             selector, direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem", log);
                         return SelectorText(label, selectorProperty, paletteField);
-                    });
+                    },
+                    marks: RowMarks.Scale);
             }
 
             string GridText(string label, string listProperty)
@@ -208,7 +210,8 @@ namespace BannerlordAccess.Narration
                         int target = Math.Max(0, Math.Min(items.Count - 1, selected < 0 ? 0 : selected + direction));
                         ReflectionAccess.InvokeParameterlessMethod(items[target], "ExecuteAction", log);
                         return GridText(label, listProperty);
-                    });
+                    },
+                    marks: RowMarks.Scale);
             }
 
             void AddSliders(List<PanelRow> rows, string listProperty)

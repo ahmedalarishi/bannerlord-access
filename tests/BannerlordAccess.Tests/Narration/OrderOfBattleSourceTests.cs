@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -244,7 +245,7 @@ namespace BannerlordAccess.Tests.Narration
             // Round 95: a formation heads its share rows (a stop for the heading key,
             // read as before), and the hero pool has a heading of its own.
             Assert.Equal(RowMarks.SectionStart, source.MarksAt!(2));
-            Assert.Equal(RowMarks.None, source.MarksAt!(3));
+            Assert.Equal(RowMarks.Scale, source.MarksAt!(3)); // a share, and no heading
             Assert.Equal(RowMarks.SectionStart, source.MarksAt!(4));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(5));
             Assert.Equal(RowMarks.None, source.MarksAt!(6));
@@ -355,6 +356,16 @@ namespace BannerlordAccess.Tests.Narration
             // Adjust results stay short: the state, without the hint.
             Assert.Equal("Infantry: 65 percent, 12 of 30 troops", source.AdjustAt!(3, +1));
             Assert.Equal(65, formation.Classes[0].Weight);
+        }
+
+        /// <summary>Round 149: a share goes on while the key is held. A formation's class goes round its choices, a press each.</summary>
+        [Fact]
+        public void TheSharesGoOnWhileHeld_AndNoOtherRow()
+        {
+            ListSource source = KnownScreens.CreateOrderOfBattleSource(TwoFormationsTwoHeroes(), Log)!;
+
+            Assert.Equal(Spoken(source).Where(row => row.Contains(" percent, ")), RowsThatGoOn(source));
+            Assert.NotEmpty(RowsThatGoOn(source));
         }
 
         [Fact]

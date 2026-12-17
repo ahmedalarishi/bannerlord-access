@@ -87,7 +87,7 @@ namespace BannerlordAccess.Tests.Input
         private void Tick(NavigationHotkeys hotkeys, params Key[] keys)
         {
             _input.Press(keys);
-            hotkeys.Tick();
+            hotkeys.Tick(1f / 60f);
         }
 
         /// <summary>A tapped key: down in one frame, up in the next.</summary>

@@ -67,7 +67,7 @@ namespace BannerlordAccess.Tests.Narration
         /// <summary>One frame of the game: the screen keys, then the options screen's own.</summary>
         private void Frame()
         {
-            _keys.Tick();
+            _keys.Tick(1f / 60f);
             _optionKeys.Tick();
             _screen.Tick();
         }
