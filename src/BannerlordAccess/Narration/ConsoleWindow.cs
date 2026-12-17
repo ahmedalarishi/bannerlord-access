@@ -61,6 +61,10 @@ namespace BannerlordAccess.Narration
 
         private object? Window => _narration.InFront(Declaration);
 
+        /// <summary>What stands in the field; null while the console is not up.</summary>
+        private string? InTheField =>
+            Window is { } window ? ReflectionAccess.ReadProperty<string>(window, Field, _log) ?? string.Empty : null;
+
         /// <summary>Whether a dialog for a text that comes up is the console: its text is then the mod's own.</summary>
         internal static bool IsIn(object dialog, LogService log) =>
             ReflectionAccess.ReadProperty<string>(dialog, Label, log) == ConsoleWords.Usage;
@@ -96,13 +100,12 @@ namespace BannerlordAccess.Narration
         /// </summary>
         internal void Run()
         {
-            object? window = Window;
-            if (window == null)
+            string? command = InTheField?.Trim();
+            if (command == null)
             {
                 return;
             }
 
-            string command = TextIn(window).Trim();
             if (command.Length == 0)
             {
                 Say(ConsoleWords.NothingTyped);
@@ -133,13 +136,12 @@ namespace BannerlordAccess.Narration
         /// <returns>Whether there was one.</returns>
         internal bool OtherCommand(int direction, bool goesOn = false)
         {
-            object? window = Window;
-            if (window == null)
+            string? inTheField = InTheField;
+            if (inTheField == null)
             {
                 return false;
             }
 
-            string inTheField = TextIn(window);
             string? command = _session.OtherCommand(direction, inTheField);
             if (command != null)
             {
@@ -182,13 +184,12 @@ namespace BannerlordAccess.Narration
         /// <returns>Whether there is another one to go on to.</returns>
         internal bool Complete(int direction)
         {
-            object? window = Window;
-            if (window == null)
+            string? inTheField = InTheField;
+            if (inTheField == null)
             {
                 return false;
             }
 
-            string inTheField = TextIn(window);
             (string Command, int Place, int Count)? found = _session.Complete(direction, inTheField, _game.WhatFits);
             if (found == null)
             {
@@ -245,8 +246,6 @@ namespace BannerlordAccess.Narration
 
         private static string NameOf(string command) => command.Split(' ')[0];
 
-        private string TextIn(object window) => ReflectionAccess.ReadProperty<string>(window, Field, _log) ?? string.Empty;
-
         /// <summary>Says a line, and shows it in the window, where that is still up. The game takes the signs of its markup out of both, so they are brackets here.</summary>
         /// <param name="line">What is said.</param>
         /// <param name="priority">How it stands to what is being said.</param>
@@ -254,8 +253,7 @@ namespace BannerlordAccess.Narration
         private void Say(string line, AnnouncementPriority priority = AnnouncementPriority.Interrupt, string? shownAfter = null)
         {
             _saidLast = WithoutMarkup(line);
-            object? window = Window;
-            if (window != null)
+            if (Window is { } window)
             {
                 string shown = shownAfter == null ? _saidLast : Sentences.Join(new[] { WithoutMarkup(shownAfter), _saidLast });
                 ReflectionAccess.WriteProperty(window, Label, shown, _log);
