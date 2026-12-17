@@ -506,7 +506,8 @@ On the map, these status keys are always available:
 - F4: your character's level, attributes, and top skills. Also works during character creation.
 - F5: the game's own quicksave, an instant save with no menu. It appears in
   Saved Games like any other save.
-- Ctrl plus O: re-read current objectives and tutorial hints anywhere. The game hides
+- Ctrl plus O: re-read current objectives and tutorial hints anywhere, all in one line,
+  the one that came last first. The game hides
   a tutorial hint on every screen change and shows it again when you return; the mod
   speaks a hint once and stays quiet while the same hint comes back, until a different
   hint has been spoken. Ctrl plus O always reads the current one.

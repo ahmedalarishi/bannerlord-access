@@ -244,6 +244,35 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(AnnouncementPriority.Interrupt, last.Priority);
         }
 
+        /// <summary>
+        /// Round 149, from a log: each was an answer by itself, so the second cut off the first,
+        /// eight times in one session. What spoke last is what the key is mostly pressed for.
+        /// </summary>
+        [Fact]
+        public void AnnounceOverlays_SaysAllInOneLine_TheOneThatSpokeLastFirst()
+        {
+            RegisterObjectiveOverlay();
+            _registry.Register(typeof(FakeMenuViewModel).FullName!, new ScreenDescriptor("Hint")
+            {
+                IsOverlay = true,
+                OverlayComposer = (vm, log) => "Hint. Movement.",
+            });
+            var objective = new FakeNoticeViewModel { NoticeContentText = "Go to trainer." };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("TrainingFieldObjectives", objective);
+            coordinator.OnMovieLoaded("TutorialScreen", new FakeMenuViewModel());
+            _screenReader.Announced.Clear();
+
+            coordinator.AnnounceOverlays();
+            Assert.Equal(new[] { ("Hint. Movement. Objective. Go to trainer.", AnnouncementPriority.Interrupt) }, _screenReader.Announced);
+
+            objective.NoticeContentText = "Defend from left.";
+            coordinator.OnViewModelPropertyChanged(objective, "NoticeContentText");
+            _screenReader.Announced.Clear();
+            coordinator.AnnounceOverlays();
+            Assert.Equal(new[] { ("Objective. Defend from left. Hint. Movement.", AnnouncementPriority.Interrupt) }, _screenReader.Announced);
+        }
+
         [Fact]
         public void AnnounceOverlays_WithNothingToReport_SaysSo()
         {

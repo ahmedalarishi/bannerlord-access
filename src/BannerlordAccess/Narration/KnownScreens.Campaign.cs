@@ -118,6 +118,25 @@ namespace BannerlordAccess.Narration
             return null;
         }
 
+        private static string? ComposeTrainingField(object viewModel, Services.LogService log, bool withTheWayOut)
+        {
+            var pieces = new List<string>();
+            string? objective = ReflectionAccess.ReadProperty<string>(viewModel, "CurrentObjectiveExplanationText", log);
+            if (!string.IsNullOrEmpty(objective))
+            {
+                pieces.Add("Objective");
+                pieces.Add(objective!);
+            }
+
+            string? wayOut = withTheWayOut ? ReflectionAccess.ReadProperty<string>(viewModel, "LeaveAnyTimeText", log) : null;
+            if (!string.IsNullOrEmpty(wayOut))
+            {
+                pieces.Add(wayOut!);
+            }
+
+            return pieces.Count > 0 ? Services.Sentences.Join(pieces) : null;
+        }
+
         /// <summary>
         /// The "Manage Troops" popup a game menu opens when only part of the party may
         /// come along — a hideout assault takes a handful, and the game pre-selects the
@@ -363,32 +382,10 @@ namespace BannerlordAccess.Narration
                 {
                     IsOverlay = true,
                     ReannounceOnPropertyChange = new[] { "CurrentObjectiveExplanationText" },
-                    // Attach: the panel's static context (the hold-Tab-to-leave instruction)
-                    // plus the first objective. Changes: just the new objective.
-                    OverlayAttachComposer = (viewModel, log) =>
-                    {
-                        string? leave = ReflectionAccess.ReadProperty<string>(viewModel, "LeaveAnyTimeText", log);
-                        string? objective = ReflectionAccess.ReadProperty<string>(
-                            viewModel, "CurrentObjectiveExplanationText", log);
-                        var parts = new System.Collections.Generic.List<string> { "Training field" };
-                        if (!string.IsNullOrEmpty(leave))
-                        {
-                            parts.Add(leave!);
-                        }
-
-                        if (!string.IsNullOrEmpty(objective))
-                        {
-                            parts.Add($"Objective. {objective}");
-                        }
-
-                        return parts.Count > 1 ? string.Join(". ", parts) : null;
-                    },
-                    OverlayComposer = (viewModel, log) =>
-                    {
-                        string? text = ReflectionAccess.ReadProperty<string>(
-                            viewModel, "CurrentObjectiveExplanationText", log);
-                        return string.IsNullOrEmpty(text) ? null : $"Objective. {text}";
-                    },
+                    // A change: the new objective alone. As the panel comes up, and at the
+                    // objectives' key: the objective, then how to leave, which never changes.
+                    OverlayComposer = (viewModel, log) => ComposeTrainingField(viewModel, log, withTheWayOut: false),
+                    OverlayAttachComposer = (viewModel, log) => ComposeTrainingField(viewModel, log, withTheWayOut: true),
                 });
 
             // Tutorial hint panels (SandBox): a host VM with nine positional TutorialItemVM

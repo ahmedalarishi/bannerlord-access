@@ -169,6 +169,9 @@ namespace BannerlordAccess.Narration
             /// <summary>The text this overlay last spoke on its own (OverlayQuietOnRepeat).</summary>
             public string? LastSpokenText { get; set; }
 
+            /// <summary>Which of all the lines that overlays spoke on their own that was, counted up; 0 before the first.</summary>
+            public int SpokeAs { get; set; }
+
             /// <summary>What composed that text: asked anew where a held key cut it off.</summary>
             public Func<object, LogService, string?>? LastComposer { get; set; }
 

@@ -248,6 +248,7 @@ namespace BannerlordAccess.Narration
 
                 // Normal priority: overlays inform without cutting off active navigation speech.
                 overlay.LastSpokenText = text;
+                overlay.SpokeAs = ++_overlayLines;
                 overlay.LastComposer = composer;
                 overlay.Line.Said();
                 _screenReader.Announce(text!, AnnouncementPriority.Normal);
@@ -257,6 +258,9 @@ namespace BannerlordAccess.Narration
                 _log.Debug($"Overlay '{overlay.Descriptor.ScreenName}' stayed silent on '{changedProperty}' (composer returned empty).");
             }
         }
+
+        /// <summary>How many lines the overlays have spoken on their own so far.</summary>
+        private int _overlayLines;
 
         private string? Compose(OverlayEntry overlay, Func<object, LogService, string?>? composer) =>
             composer == null
@@ -337,32 +341,17 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// On-demand review of every live overlay's full state (objectives, hints) — bound
-        /// to a hotkey. Speaks "No objectives." when nothing composes, so the key always
+        /// to a hotkey. The one that spoke last comes first: it is what the key is mostly
+        /// pressed for. Speaks "No objectives." when nothing composes, so the key always
         /// gives feedback.
         /// </summary>
         public void AnnounceOverlays()
         {
             PurgeDeadContexts();
-            bool announcedAny = false;
-            foreach (OverlayEntry overlay in _overlays)
-            {
-                Func<object, LogService, string?>? composer =
-                    overlay.Descriptor.OverlayAttachComposer ?? overlay.Descriptor.OverlayComposer;
-                string? text = composer == null
-                    ? null
-                    : ReflectionAccess.Guard<string?>(_log, "overlay review composition", null,
-                        () => composer(overlay.ViewModel, _log));
-                if (!string.IsNullOrEmpty(text))
-                {
-                    _screenReader.Announce(text!, AnnouncementPriority.Interrupt);
-                    announcedAny = true;
-                }
-            }
-
-            if (!announcedAny)
-            {
-                _screenReader.Announce("No objectives.", AnnouncementPriority.Interrupt);
-            }
+            string text = InOneLine(
+                _overlays.OrderByDescending(overlay => overlay.SpokeAs),
+                overlay => overlay.Descriptor.OverlayAttachComposer ?? overlay.Descriptor.OverlayComposer);
+            _screenReader.Announce(text.Length > 0 ? text : "No objectives.", AnnouncementPriority.Interrupt);
         }
 
         /// <summary>
