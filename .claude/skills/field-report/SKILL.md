@@ -80,6 +80,7 @@ In a scene:
 - `Way to <name> from <x>, <y>: <n> points, <meters> m, first ... For a body of <radius> m: ...`: a measurement at each press of M, until it is settled why a walk stopped at a fence. "the same" means that the body's width changes nothing. The points are the game's own, to a centimeter.
 - Where such a way is "none", the line names which of the game's answers left none: no mesh at the start or at the target, or what the game's search returned. Since round 145 it goes on with where each of the two faces lies, the island it is on and its middle's height above or below the body, and with what the game answers from the body's own place as the game keeps it.
 - `Turning the horse toward (<x>, <y>).` and `Horse turn ended: <how>`.
+- `Outside the area at <x>, <y>. The nearest point of its edge: <x>, <y>.`: once a second while the game's countdown runs. The player's next places should come nearer to that point when they follow the way back.
 - `Switched to first person at the start of the session's first scene`.
 
 How fast:
@@ -109,5 +110,8 @@ A screen of the mod's own:
 
 - `The keyboard is taken from the game's layer '<name>' ...` and `The keyboard is given back; the game's layer '<name>' has it.` stand around every opening. The two layers should be the same one.
 - `The keyboard could not be taken: ...`: a dialog of the game was up.
+- `The console's key was pressed. ...`: Alt plus Tilde. What follows says whether the engine's own window came up and was shut again, or was shut by the press. `The keys were hidden from the game. ...` is the same without the key.
+- `The keys stay hidden from the game, whether the engine's console window is open or shut. ...`: a warning. The engine's window is left alone until the game sees a key.
+- `Console command: <command>`: every command that was run in the mod's console; its answer follows as spoken. `The game brought up no dialog for the console.` where it did not open. `Console check: ...` is a check start's.
 - `Something of the game's came up over the options screen`: the game brought up a screen of its own, and the mod's closed.
 - `Option changed on the options screen: <key>=<value>.`

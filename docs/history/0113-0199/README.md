@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 149: the first session with the combat mode](round-0149-the-first-session-with-the-combat-mode.md)
 - [Round 148: the combat mode, and the filter behind it](round-0148-the-combat-mode-and-the-filter-behind-it.md)
 - [Round 147: one pace for all, and the oddities of a log](round-0147-one-pace-for-all-and-the-oddities-of-a-log.md)
 - [Round 146: the pace answers, and a plan for the keys](round-0146-the-pace-answers-and-a-plan-for-the-keys.md)
