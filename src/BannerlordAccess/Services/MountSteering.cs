@@ -43,22 +43,33 @@ namespace BannerlordAccess.Services
 
         public bool Active { get; private set; }
 
-        /// <summary>Asks for a turn toward a direction on the ground (east, north). A direction of no length is no turn.</summary>
-        public void Begin(float towardX, float towardY, DateTime now)
+        /// <summary>
+        /// Asks for a turn toward a direction on the ground (east, north). A direction of no length
+        /// is no turn, and neither is one the horse heads in already.
+        /// </summary>
+        /// <param name="headingX">Where the mount is heading: east part.</param>
+        /// <param name="headingY">Where the mount is heading: north part.</param>
+        /// <returns>True when there is something to turn, and the turn has begun.</returns>
+        public bool Begin(float towardX, float towardY, float headingX, float headingY, DateTime now)
         {
             _viewWaits = false;
             double length = Math.Sqrt((double)towardX * towardX + (double)towardY * towardY);
             if (!(length > 0.001))
             {
                 Active = false;
-                return;
+                return false;
             }
 
             _towardX = (float)(towardX / length);
             _towardY = (float)(towardY / length);
             _since = now;
-            Active = true;
+            Active = Math.Abs(DegreesToGo(headingX, headingY)) > DoneWithinDegrees;
+            return Active;
         }
+
+        /// <summary>How far the horse has still to turn: positive is to the right of its heading, the measure the spoken directions use.</summary>
+        private double DegreesToGo(float headingX, float headingY) =>
+            NavBearingComposer.SignedAngleDegrees(headingX, headingY, _towardX, _towardY);
 
         public void Cancel()
         {
@@ -106,7 +117,7 @@ namespace BannerlordAccess.Services
                 return Steer.None;
             }
 
-            double degrees = NavBearingComposer.SignedAngleDegrees(headingX, headingY, _towardX, _towardY);
+            double degrees = DegreesToGo(headingX, headingY);
             if (Math.Abs(degrees) <= DoneWithinDegrees)
             {
                 Active = false;
@@ -122,8 +133,7 @@ namespace BannerlordAccess.Services
                 return Steer.None;
             }
 
-            // Positive is to the right of the heading (the same measure the spoken
-            // directions use); the short way around is its sign.
+            // The short way around is the sign.
             return degrees > 0 ? Steer.Right : Steer.Left;
         }
     }

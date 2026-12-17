@@ -39,7 +39,7 @@ namespace BannerlordAccess.Hooks
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         }
 
-        /// <summary>Asks for the ridden horse to be turned toward a direction on the ground. False when the player is on foot.</summary>
+        /// <summary>Asks for the ridden horse to be turned toward a direction on the ground. False when it heads there already, and when the player is on foot.</summary>
         public bool Begin(float towardX, float towardY)
         {
             Agent? rider = Agent.Main;
@@ -49,9 +49,10 @@ namespace BannerlordAccess.Hooks
                 return false;
             }
 
-            _session.Begin(towardX, towardY, _clock.UtcNow);
-            _log.Debug($"Turning the horse toward ({towardX:F2}, {towardY:F2}).");
-            return _session.Active;
+            Vec2 heading = rider.MountAgent.GetMovementDirection();
+            bool turning = _session.Begin(towardX, towardY, heading.x, heading.y, _clock.UtcNow);
+            _log.Debug($"{(turning ? "Turning the horse toward" : "The horse heads already toward")} ({towardX:F2}, {towardY:F2}).");
+            return turning;
         }
 
         /// <summary>Every frame, after the game has built the rider's input: holds the turn while one is under way.</summary>
