@@ -147,6 +147,7 @@ namespace BannerlordAccess.Narration
                         return "Buy it first, then equip it from your items.";
                     },
                     SuppressEnterActivation = true, // the game's own Confirm completes the trade
+                    BulkMoves = TradeList.BulkMoves,
                 });
         }
     }

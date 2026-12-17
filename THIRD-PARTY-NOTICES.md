@@ -111,7 +111,7 @@ The MIT license:
 
 ## Used to build and test, never distributed
 
-- Harmony as a compile-time reference (the `Lib.Harmony` package, MIT).
+- Harmony (the `Lib.Harmony` package, MIT): a compile-time reference, and run by the tests.
 - The game's interfaces as reference assemblies (the `Bannerlord.ReferenceAssemblies`
   packages of the BUTR Team): compiled against, never copied into a release.
 - xunit (Apache License 2.0), Microsoft.NET.Test.Sdk, System.Reflection.MetadataLoadContext

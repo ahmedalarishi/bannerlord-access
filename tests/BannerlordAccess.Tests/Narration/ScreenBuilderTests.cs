@@ -90,6 +90,17 @@ namespace BannerlordAccess.Tests.Narration
                 Keys.NoteEnterPressed();
                 Keys.NoteEnterReleased();
             });
+
+            /// <summary>
+            /// Everything said while the game runs a method of the view model's, for its own key
+            /// or button, with the patch over it (Hooks/HarmonyPatches/BulkMovePatch.cs).
+            /// </summary>
+            public string[] SaidAtTheGames(string method) => Said(() =>
+            {
+                Action? sayWhatMoved = Keys.WatchBulkMove(_viewModel, method);
+                _viewModel.GetType().GetMethod(method)!.Invoke(_viewModel, null);
+                sayWhatMoved?.Invoke();
+            });
         }
 
         /// <summary>

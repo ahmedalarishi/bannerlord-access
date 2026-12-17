@@ -281,6 +281,31 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(companion), p => p.Contains("CompanionName"));
         }
 
+        /// <summary>
+        /// Round 147: what one of the game's methods moved is said over the screen it belongs to.
+        /// An overlay and a companion are none, and of two watches on one method only the first
+        /// would ever be asked.
+        /// </summary>
+        [Fact]
+        public void ABulkMove_NeedsAScreen_AndIsDeclaredOnce()
+        {
+            var giveAll = new BulkMove("ExecuteGiveAll", (viewModel, log) => () => "All given.");
+            ScreenDescriptor screen = ListScreen();
+            screen.BulkMoves = new[] { giveAll };
+            ScreenDescriptor twice = ListScreen();
+            twice.BulkMoves = new[] { giveAll, giveAll };
+            var overlay = new ScreenDescriptor("X")
+            {
+                IsOverlay = true, OverlayComposer = (vm, log) => null, BulkMoves = new[] { giveAll },
+            };
+            var companion = new ScreenDescriptor("Bar") { CompanionName = "Bar", BulkMoves = new[] { giveAll } };
+
+            Assert.Empty(Problems(screen));
+            Assert.Contains(Problems(twice), p => p.Contains("BulkMoves") && p.Contains("ExecuteGiveAll"));
+            Assert.Contains(Problems(overlay), p => p.Contains("BulkMoves") && p.Contains("overlay"));
+            Assert.Contains(Problems(companion), p => p.Contains("CompanionName"));
+        }
+
         /// <summary>The game says it one way or the other: that the button can be pressed, or that it cannot.</summary>
         [Fact]
         public void ADoneButton_HasOneFlag()

@@ -587,6 +587,16 @@ colour and nothing extra is spoken.
   the row says so instead.
 - With Shift held, Space, Left and Right move five, or as many as there are. With Ctrl
   held, Left and Right move the whole stack. These are the game's own modifiers.
+- A and D are the game's own keys for everything at once. A takes all of the other side's
+  goods, until your party can carry no more. D gives all of yours, until the town has no
+  gold left. Where there was no room or no gold to begin with, the game moves everything
+  all the same. You hear what went: "All items bought.", or "12 items sold, 3 left." What
+  you wear stays, and so does a weapon that you locked in the smithy. Only what the filter
+  shows is moved, and with a filter on you hear its name: "All items taken. Filter:
+  Armors." Nothing is final before Enter.
+- Careful with D in the inventory that you open on the map: it puts all you own on the
+  pile that is destroyed. Enter asks once more: "You are discarding items. Are you sure?"
+  It does not ask when a perk of yours turns weapons or armor on that pile into experience.
 - When the last one goes, its row leaves the list, as it leaves the screen, and the
   item now stands on the other side. You stay where the row was: Left and Right do
   nothing there, Space says "Nothing focused", and Up or Down go on from that place.
@@ -641,6 +651,12 @@ row and press Right until their name announces, then browse to any item you own 
 press U. Party inventory is shared, so there is no separate "give" step; equipping
 it on them is the whole action. Check the result under "Equipped" below your items.
 
+You can also trade by talking: merchants meeting you in town scenes (the weaponsmith,
+a caravan leader) offer "Let me see what you have for sale", which opens the same
+trading screen, read the same way.
+
+## Meeting a party, and the panel of a settlement
+
 When you meet a party on the map, the conversation is the live surface: browse its
 answers with the arrows and choose with the number keys, exactly like any other
 conversation. The encounter's side panel, who is attacking and who is defending, is
@@ -694,10 +710,6 @@ example: "Ector, Merchant in Pravend, quest available: Army of Poachers".
 
 The game's own panel keys on the campaign map: I inventory, C character, P party,
 L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.
-
-You can also trade by talking: merchants meeting you in town scenes (the weaponsmith,
-a caravan leader) offer "Let me see what you have for sale", which opens the same
-trading screen, read the same way.
 
 ## Bartering: proposals and deals
 
@@ -1101,6 +1113,15 @@ shows no transfer arrow, and Space there says "No action here." Enter confirms a
 Escape cancels. When the game will not let you finish, as when your upgrades cost more
 gold than you have, Enter says its reason. The "leave them behind?" confirmation reads
 itself.
+
+Four keys of the game's move everybody at once, and the mod says who went. Q takes all
+troops from the other side, and E gives all of yours. A and D do the same with the
+prisoners. They move as many as there is room for: "All troops taken. Yours: 47.", or
+"15 troops taken, 3 left. Yours: 60." You yourself always stay.
+
+Careful with E on the screen that you open with P. The other side there is the troops you
+let go. E sends your whole party away: "All troops given. Yours: 1." Enter then lets them
+go for good, without asking. Q takes them back, and Escape cancels everything.
 
 U upgrades or recruits, as described below. The game's modifiers count for it too: U
 takes one, Shift plus U up to five, and Ctrl plus U all that are ready. Ctrl plus Space
@@ -1765,6 +1786,7 @@ A short reference. Each key is described in full in the section that deals with 
 - Slash: moves between a screen's panels. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
 - 1 to 9: choose that answer in a conversation.
 - Escape: the game's own "back" or "cancel".
+- A and D in a trade, and Q, E, A and D on the party screen: the game's own keys for everything at once. The mod says what they moved.
 
 ### In the smithy
 

@@ -39,6 +39,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsTransferable { get; set; } = true;
 
+            /// <summary>The lock the player has put on the item, here or in the smithy: the keys that move everything leave it where it is.</summary>
+            public bool IsLocked { get; set; }
+
             /// <summary>Set by the game's filters: the row is not shown (ItemVM.IsFiltered).</summary>
             public bool IsFiltered { get; set; }
 
@@ -133,7 +136,33 @@ namespace BannerlordAccess.Tests.Narration
             /// (SPInventoryVM.AfterTransfer and ExecuteRemoveZeroCounts, v1.5.7).
             /// </summary>
             [OnlyInTheFake]
-            public void Move(string item, List<FakeTradeItem> from, List<FakeTradeItem> to)
+            public void Move(string item, List<FakeTradeItem> from, List<FakeTradeItem> to) => Move(item, from, to, AtOnce);
+
+            /// <summary>How many the keys that move everything find room or gold for.</summary>
+            [OnlyInTheFake]
+            public int Fits { get; set; } = int.MaxValue;
+
+            public void ExecuteBuyAllItems() => MoveAll(LeftItemListVM, RightItemListVM);
+
+            public void ExecuteSellAllItems() => MoveAll(RightItemListVM, LeftItemListVM);
+
+            /// <summary>
+            /// As the game moves everything: what the filter shows, what may go and is not
+            /// locked, as much of it as there is room or gold for (SPInventoryVM.TransferAll,
+            /// read from the game's code, v1.5.7).
+            /// </summary>
+            private void MoveAll(List<FakeTradeItem> from, List<FakeTradeItem> to)
+            {
+                int room = Fits;
+                foreach (FakeTradeItem row in from.FindAll(row => !row.IsFiltered && !row.IsLocked && row.IsTransferable))
+                {
+                    int going = Math.Min(room, row.ItemCount);
+                    Move(row.StringId, from, to, going);
+                    room -= going;
+                }
+            }
+
+            private void Move(string item, List<FakeTradeItem> from, List<FakeTradeItem> to, int most)
             {
                 FakeTradeItem? here = from.Find(row => row.StringId == item);
                 if (here == null)
@@ -148,13 +177,15 @@ namespace BannerlordAccess.Tests.Narration
                     to.Add(there);
                 }
 
-                int going = Math.Min(AtOnce, here.ItemCount);
+                int going = Math.Min(most, here.ItemCount);
                 here.ItemCount -= going;
                 there.ItemCount += going;
                 from.RemoveAll(row => row.ItemCount == 0);
             }
 
             public string LeftInventoryOwnerName { get; set; } = "Parasemnos";
+
+            public int RightInventoryOwnerGold { get; set; } = 1000;
 
             public string CurrentCharacterName { get; set; } = "Polmarc";
 
@@ -291,6 +322,62 @@ namespace BannerlordAccess.Tests.Narration
 
             trade.AtOnce = 0;
             Assert.Equal("Nothing moved.", Space(source, 5));
+        }
+
+        private static ScreenDescriptor Descriptor()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            return registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM")!;
+        }
+
+        /// <summary>
+        /// Round 147, the owner's choice: A takes everything from the other side and D gives
+        /// everything, and the game says nothing at it. The word is the one for what the screen
+        /// was opened for, as at Space.
+        /// </summary>
+        [Theory]
+        [InlineData("Trade", true, "All items bought.", "All items sold.")]
+        [InlineData("Loot", false, "All items taken.", "All items given.")]
+        [InlineData("Default", false, "All items taken.", "All items discarded.")]
+        [InlineData("Default", true, "All items taken.", "All items given.")]
+        public void TheGamesKeysThatMoveEverything_SayWhatTheyMoved(string usage, bool withAnotherParty, string toYou, string fromYou)
+        {
+            FakeTrade trade = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty);
+            var play = new ScreenInPlay(Descriptor(), trade, Log);
+
+            Assert.Equal(new[] { toYou }, play.SaidAtTheGames("ExecuteBuyAllItems"));
+            Assert.Equal(new[] { "Nothing moved." }, play.SaidAtTheGames("ExecuteBuyAllItems"));
+            Assert.Equal(new[] { fromYou }, play.SaidAtTheGames("ExecuteSellAllItems"));
+        }
+
+        /// <summary>Items are counted one by one, as the rows count them. What stays and could go by hand is counted too, and what cannot go at all is not.</summary>
+        [Fact]
+        public void WhereSomeItemsStayThatCouldGo_BothNumbersAreSaid()
+        {
+            FakeTrade trade = GrainOnBothSides(InventoryMode.Trade, withAnotherParty: true);
+            trade.RightItemListVM.Add(new FakeTradeItem("Hunting Bow", 190, 1) { Screen = trade, IsLocked = true });
+            trade.RightItemListVM.Add(new FakeTradeItem("Family Banner", 0, 1) { Screen = trade, IsTransferable = false });
+            var play = new ScreenInPlay(Descriptor(), trade, Log);
+
+            Assert.Equal(new[] { "3 items sold, 1 left." }, play.SaidAtTheGames("ExecuteSellAllItems"));
+
+            trade.Fits = 12;
+            Assert.Equal(new[] { "12 items bought, 31 left." }, play.SaidAtTheGames("ExecuteBuyAllItems"));
+        }
+
+        /// <summary>The game moves what its filter shows, and leaves the rest without a word: "all" is then all of that.</summary>
+        [Fact]
+        public void UnderAFilter_TheFilterIsNamed()
+        {
+            FakeTrade trade = GrainOnBothSides(InventoryMode.Loot, withAnotherParty: false);
+            trade.LeftItemListVM[0].IsFiltered = true;
+            trade.LeftItemListVM.Add(new FakeTradeItem("Hunting Bow", 190, 1) { Screen = trade });
+            trade.ExecuteFilterShieldsAndRanged();
+            var play = new ScreenInPlay(Descriptor(), trade, Log);
+
+            Assert.Equal(new[] { "All items taken. Filter: Shields and ranged." }, play.SaidAtTheGames("ExecuteBuyAllItems"));
+            Assert.Equal(40, Assert.Single(trade.LeftItemListVM).ItemCount);
         }
 
         /// <summary>40 of theirs and 3 of yours, which the game can move.</summary>

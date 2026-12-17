@@ -10,12 +10,15 @@ namespace BannerlordAccess.Narration
     /// </summary>
     internal static class InventoryPurpose
     {
-        /// <summary>What was done with a thing that came to you.</summary>
-        internal static string Taken(object viewModel, LogService log) => IsTrade(viewModel, log) ? "Bought" : "Took";
+        /// <summary>What you did with a thing that came to you, and what was done with it: "Took", "taken".</summary>
+        internal static (string Did, string Done) Taken(object viewModel, LogService log) =>
+            IsTrade(viewModel, log) ? ("Bought", "bought") : ("Took", "taken");
 
-        /// <summary>What was done with a thing that went to the other side.</summary>
-        internal static string Given(object viewModel, LogService log) =>
-            IsTrade(viewModel, log) ? "Sold" : IsDiscardPile(viewModel, log) ? "Discarded" : "Gave";
+        /// <summary>What you did with a thing that went to the other side, and what was done with it: "Gave", "given".</summary>
+        internal static (string Did, string Done) Given(object viewModel, LogService log) =>
+            IsTrade(viewModel, log) ? ("Sold", "sold")
+            : IsDiscardPile(viewModel, log) ? ("Discarded", "discarded")
+            : ("Gave", "given");
 
         /// <summary>
         /// The other side is nobody's, and what lies there at the end is gone. The game names no

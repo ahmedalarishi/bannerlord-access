@@ -62,6 +62,7 @@ namespace BannerlordAccess.Tests.Narration
                     HintProperty = "NoSuchHint",
                     TextProperty = "NoSuchText",
                 },
+                BulkMoves = new[] { new BulkMove("NoSuchMove", (viewModel, log) => () => string.Empty) },
                 AutoPopups = new[]
                 {
                     ("MenuOptions", "Count", new ScreenDescriptor("Probe popup") { PopupOpensOnChangeOf = "NoSuchContent" }),
@@ -76,7 +77,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(problems, p => p.Contains("NoSuchPopup"));
             Assert.Contains(problems, p => p.Contains("NoSuchHint"));
             Assert.Contains(problems, p => p.Contains("NoSuchText"));
-            Assert.Equal(8, problems.Count);
+            Assert.Contains(problems, p => p.Contains("NoSuchMove"));
+            Assert.Equal(9, problems.Count);
         }
 
         [Fact]
@@ -254,6 +256,10 @@ namespace BannerlordAccess.Tests.Narration
             CheckMethod(host, descriptor.OverlayActivateMethod, "overlay method", Missing);
             CheckMethod(host, descriptor.TabNextMethod, "tab method", Missing);
             CheckMethod(host, descriptor.TabPreviousMethod, "tab method", Missing);
+            foreach (BulkMove move in descriptor.BulkMoves)
+            {
+                CheckMethod(host, move.Method, "bulk move", Missing);
+            }
 
             if (descriptor.TabbedOptions != null)
             {

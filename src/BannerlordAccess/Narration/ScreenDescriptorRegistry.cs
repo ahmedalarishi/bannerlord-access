@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace BannerlordAccess.Narration
 {
@@ -37,6 +38,10 @@ namespace BannerlordAccess.Narration
 
         /// <summary>Every registered ViewModel type name — for tests that guard the catalog.</summary>
         internal IReadOnlyCollection<string> RegisteredTypeNames => _descriptorsByTypeFullName.Keys;
+
+        /// <summary>Every method that a registered screen declares as a bulk move, with the view model it is on.</summary>
+        internal IEnumerable<(string ViewModel, string Method)> BulkMoves =>
+            _descriptorsByTypeFullName.SelectMany(screen => screen.Value.BulkMoves.Select(move => (screen.Key, move.Method)));
 
         /// <summary>The descriptor registered under exactly this type name, or null (no base-type walk).</summary>
         internal ScreenDescriptor? Find(string viewModelTypeFullName)

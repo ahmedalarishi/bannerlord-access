@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -52,6 +53,13 @@ namespace BannerlordAccess.Narration
             ("CharacterWeapon2Slot", "Weapon 2"), ("CharacterWeapon3Slot", "Weapon 3"),
             ("CharacterWeapon4Slot", "Weapon 4"), ("CharacterBannerSlot", "Banner"),
             ("CharacterMountSlot", "Mount"), ("CharacterMountArmorSlot", "Mount armor"),
+        };
+
+        /// <summary>The game's two buttons that move everything, which A and D press too.</summary>
+        internal static readonly BulkMove[] BulkMoves =
+        {
+            new BulkMove("ExecuteBuyAllItems", (viewModel, log) => new TradeList(viewModel, log).WatchAll(theirSide: true)),
+            new BulkMove("ExecuteSellAllItems", (viewModel, log) => new TradeList(viewModel, log).WatchAll(theirSide: false)),
         };
 
         private readonly object _viewModel;
@@ -210,9 +218,33 @@ namespace BannerlordAccess.Narration
         {
             int moved = Gone(
                 () => Number(item, "ItemCount"), () => Run(item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle"));
-            string done = theirSide ? InventoryPurpose.Taken(_viewModel, Log) : InventoryPurpose.Given(_viewModel, Log);
-            return MoveWords.Did(done, moved, Text(item, "ItemDescription"));
+            return MoveWords.Did(Verb(theirSide).Did, moved, Text(item, "ItemDescription"));
         }
+
+        private (string Did, string Done) Verb(bool theirSide) =>
+            theirSide ? InventoryPurpose.Taken(_viewModel, Log) : InventoryPurpose.Given(_viewModel, Log);
+
+        /// <summary>
+        /// The game moves everything that one side shows, as much of it as there is room or gold
+        /// for (SPInventoryVM.TransferAll, v1.5.7). What its filter hides it leaves without a
+        /// word, so a filter is named.
+        /// </summary>
+        private Func<string> WatchAll(bool theirSide)
+        {
+            int before = OnOffer(theirSide);
+            return () =>
+            {
+                int left = OnOffer(theirSide);
+                int filter = FilterIndex();
+                return MoveWords.Many(
+                    "item", Verb(theirSide).Done, before - left, left, When(filter > 0, $"Filter: {Filters[filter].Label}."));
+            };
+        }
+
+        /// <summary>How many things a side shows that may go, counted as its rows count them. What is locked may, by hand.</summary>
+        private int OnOffer(bool theirSide) =>
+            VisibleItems(theirSide ? "LeftItemListVM" : "RightItemListVM")
+                .Where(item => Is(item, "IsTransferable")).Sum(item => Number(item, "ItemCount"));
 
         private string ItemText(object item, bool theirSide)
         {

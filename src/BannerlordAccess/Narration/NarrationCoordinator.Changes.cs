@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Services;
 
@@ -7,6 +8,7 @@ namespace BannerlordAccess.Narration
 {
     /// <summary>
     /// Property-change routing: which ViewModels the movie patches subscribe, re-announcing declared changes, overlay changes, auto popups, and typed-text echo.
+    /// And what the game's own moves of everything moved (BulkMove).
     /// </summary>
     public sealed partial class NarrationCoordinator
     {
@@ -155,6 +157,35 @@ namespace BannerlordAccess.Narration
             {
                 AnnounceChangedContent(context);
             }
+        }
+
+        /// <summary>
+        /// The game is about to run a method of a screen's view model (BulkMovePatch). Where the
+        /// screen declares it as a bulk move, the screen is looked at now, and what comes back
+        /// says, once the game is done, what was moved: at once, as every answer to a key. Null
+        /// where there is nothing to say.
+        /// </summary>
+        internal Action? WatchBulkMove(object viewModel, string method)
+        {
+            BulkMove? move = _contexts.Find(context => ReferenceEquals(context.ViewModel, viewModel))
+                ?.Descriptor.BulkMoves.FirstOrDefault(declared => declared.Method == method);
+            string what = $"bulk move '{method}'";
+            Func<string>? whatMoved = move == null
+                ? null
+                : ReflectionAccess.Guard<Func<string>?>(_log, what, null, () => move.Watch(viewModel, _log));
+            if (whatMoved == null)
+            {
+                return null;
+            }
+
+            return () =>
+            {
+                string? text = ReflectionAccess.Guard<string?>(_log, what, null, whatMoved);
+                if (text != null)
+                {
+                    _screenReader.Announce(text, AnnouncementPriority.Interrupt);
+                }
+            };
         }
 
         /// <summary>

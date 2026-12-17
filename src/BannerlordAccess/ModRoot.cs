@@ -153,6 +153,7 @@ namespace BannerlordAccess
             // of the catalog that is checked against the game's assemblies.
             registry.Register(typeof(HearingQuiz).FullName!, HearingQuiz.CreateDescriptor());
             registry.Register(typeof(ModOptionsScreen).FullName!, ModOptionsScreen.CreateDescriptor());
+            Catalog = registry;
 
             _speechController = new SpeechController(speech, _log, outputCost);
             var scheduler = new NarrationScheduler(_clock, TimeSpan.FromMilliseconds(500));
@@ -339,6 +340,9 @@ namespace BannerlordAccess
 
         /// <summary>The narration of the game's screens.</summary>
         internal NarrationCoordinator Coordinator { get; }
+
+        /// <summary>The screens the mod narrates, each with its declaration.</summary>
+        internal ScreenDescriptorRegistry Catalog { get; }
 
         /// <summary>The path beacon, for the scenes.</summary>
         internal Audio.PathBeacon PathBeacon { get; }

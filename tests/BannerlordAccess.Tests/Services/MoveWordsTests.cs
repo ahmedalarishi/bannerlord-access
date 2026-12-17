@@ -28,6 +28,28 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Nothing moved.", MoveWords.Did("Offered", 0, "Sumpter Horse", onlyOne: true));
         }
 
+        /// <summary>
+        /// A key that moves everything: where nothing is left that could go, no number is needed,
+        /// and where something is, both are said.
+        /// </summary>
+        [Theory]
+        [InlineData(15, 0, "All troops given.")]
+        [InlineData(1, 0, "All troops given.")]
+        [InlineData(15, 3, "15 troops given, 3 left.")]
+        [InlineData(1, 1, "One troop given, 1 left.")]
+        public void EverythingMoved_OrHowMuchOfIt(int count, int left, string expected)
+        {
+            Assert.Equal(expected, MoveWords.Many("troop", "given", count, left));
+        }
+
+        [Fact]
+        public void WhatIsWorthKnowingNext_ComesBehind_ButNotWhereNothingWent()
+        {
+            Assert.Equal("All troops given. Yours: 1.", MoveWords.Many("troop", "given", 15, 0, "Yours: 1."));
+            Assert.Equal("Nothing moved.", MoveWords.Many("troop", "given", 0, 3, "Yours: 4."));
+            Assert.Equal("Nothing moved.", MoveWords.Many("troop", "given", 0, 0, "Yours: 1."));
+        }
+
         [Theory]
         [InlineData(1, "Imperial Archer", "Upgraded one to Imperial Archer.")]
         [InlineData(5, "Imperial Archer", "Upgraded 5 to Imperial Archer.")]

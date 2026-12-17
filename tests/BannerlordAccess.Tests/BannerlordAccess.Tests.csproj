@@ -25,6 +25,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The patch over the game's methods that move everything is put on by the library itself
+         (BulkMovePatchTests), in the mod's own version of it. In the game the Harmony module
+         brings it. -->
+    <PackageReference Include="Lib.Harmony" Version="$(HarmonyVersion)" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The catalog contract test inspects the game's reference assemblies (metadata only,
          pinned to the same GameVersion as the mod) through MetadataLoadContext: every
          property, field, and method name a registration declares must exist on the real

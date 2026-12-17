@@ -41,6 +41,15 @@ namespace BannerlordAccess.Narration
             ("Your prisoners", "MainPartyPrisoners", PrisonersShown, "PartyScreenLogic.RightPartyPrisonersSizeLimit"),
         };
 
+        /// <summary>The screen's four buttons that move everybody, which Q, E, A and D press too.</summary>
+        internal static readonly BulkMove[] BulkMoves =
+        {
+            MoveOfAll("ExecuteTransferAllOtherTroops", "troop", "taken", "OtherPartyTroops", yours: "MainPartyTroops"),
+            MoveOfAll("ExecuteTransferAllMainTroops", "troop", "given", "MainPartyTroops", yours: "MainPartyTroops"),
+            MoveOfAll("ExecuteTransferAllOtherPrisoners", "prisoner", "taken", "OtherPartyPrisoners", yours: "MainPartyPrisoners"),
+            MoveOfAll("ExecuteTransferAllMainPrisoners", "prisoner", "given", "MainPartyPrisoners", yours: "MainPartyPrisoners"),
+        };
+
         private readonly object _viewModel;
 
         internal PartyList(object viewModel, LogService log)
@@ -63,6 +72,30 @@ namespace BannerlordAccess.Narration
 
             return rows;
         }
+
+        private static BulkMove MoveOfAll(string method, string whom, string done, string from, string yours) =>
+            new BulkMove(method, (viewModel, log) => new PartyList(viewModel, log).WatchAll(whom, done, from, yours));
+
+        /// <summary>
+        /// The game moves everybody of one list, as many as the other side has room for
+        /// (PartyScreenLogic.TransferAllTroops, v1.5.7). How many are yours then is said with
+        /// it: on the screen opened from the map, E sends your whole party away, and Enter lets
+        /// it go without asking.
+        /// </summary>
+        private Func<string> WatchAll(string whom, string done, string from, string yours)
+        {
+            int before = Movable(from);
+            return () =>
+            {
+                int left = Movable(from);
+                return MoveWords.Many(
+                    whom, done, before - left, left, $"Yours: {List(_viewModel, yours).Sum(troop => Number(troop, "Number"))}.");
+            };
+        }
+
+        /// <summary>How many of a list may go. The player never may; whoever is locked may, by hand.</summary>
+        private int Movable(string property) =>
+            List(_viewModel, property).Where(troop => Is(troop, "IsTroopTransferrable")).Sum(troop => Number(troop, "Number"));
 
         private void AddRoster(List<PanelRow> rows, string label, string property, string limit)
         {

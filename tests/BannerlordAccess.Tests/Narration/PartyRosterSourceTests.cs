@@ -91,6 +91,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public int WoundedCount { get; set; }
 
+            /// <summary>The lock the player has put on the row: the keys that move everybody leave it where it is.</summary>
+            public bool IsLocked { get; set; }
+
             public bool IsHero { get; set; }
 
             public bool IsHeroWounded { get; set; }
@@ -206,7 +209,9 @@ namespace BannerlordAccess.Tests.Narration
             /// and ExecuteRemoveZeroCounts of PartyVM, read from the game's code, v1.5.7).
             /// </summary>
             [OnlyInTheFake]
-            public void Move(FakePartyRow row)
+            public void Move(FakePartyRow row) => Move(row, AtOnce);
+
+            private void Move(FakePartyRow row, int most)
             {
                 (List<FakePartyRow> from, List<FakePartyRow> to) = new[]
                 {
@@ -222,10 +227,44 @@ namespace BannerlordAccess.Tests.Narration
                     to.Add(there);
                 }
 
-                int going = Math.Min(AtOnce, row.Number);
+                int going = Math.Min(most, row.Number);
                 there.Number += going;
                 row.Number -= going;
                 from.RemoveAll(left => left.Number == 0);
+            }
+
+            // The screen's four buttons that move everybody, and Q, E, A and D.
+            public void ExecuteTransferAllOtherTroops() =>
+                MoveAll(OtherPartyTroops, MainPartyTroops, PartyScreenLogic.RightPartyMembersSizeLimit);
+
+            public void ExecuteTransferAllMainTroops() =>
+                MoveAll(MainPartyTroops, OtherPartyTroops, PartyScreenLogic.LeftPartyMembersSizeLimit);
+
+            public void ExecuteTransferAllOtherPrisoners() =>
+                MoveAll(OtherPartyPrisoners, MainPartyPrisoners, PartyScreenLogic.RightPartyPrisonersSizeLimit);
+
+            public void ExecuteTransferAllMainPrisoners() =>
+                MoveAll(MainPartyPrisoners, OtherPartyPrisoners, PartyScreenLogic.LeftPartyPrisonersSizeLimit);
+
+            /// <summary>
+            /// As the game moves everybody: those that may go and are not locked, as many as the
+            /// other side has room for, and all of them where it has no room left or no limit
+            /// (PartyScreenLogic.TransferAllTroops, read from the game's code, v1.5.7).
+            /// </summary>
+            private void MoveAll(List<FakePartyRow> from, List<FakePartyRow> to, int limit)
+            {
+                int room = limit - to.Sum(row => row.Number);
+                if (room <= 0)
+                {
+                    room = from.Sum(row => row.Number);
+                }
+
+                foreach (FakePartyRow row in from.Where(row => row.IsTroopTransferrable && !row.IsLocked).ToList())
+                {
+                    int going = Math.Min(room, row.Number);
+                    Move(row, going);
+                    room -= going;
+                }
             }
         }
 
@@ -301,6 +340,42 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(navigator.TryFocusIndex(1));
 
             Assert.Equal("Moved Gudra.", Space(navigator));
+        }
+
+        /// <summary>
+        /// Round 147, the owner's choice: Q and A take everybody, E and D give everybody, and
+        /// the game says nothing at it. On the screen opened from the map, E sends all your
+        /// troops away. The player is in the list and stays.
+        /// </summary>
+        [Fact]
+        public void TheGamesKeysThatMoveEverybody_SayWhatTheyMoved()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 8), ("Imperial Recruit", 3));
+            screen.MainPartyTroops[0].IsTroopTransferrable = false;
+            screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 5) { Screen = screen });
+            screen.MainPartyPrisoners.Add(new FakePartyRow("Sea Raider", 2) { Screen = screen });
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+
+            Assert.Equal(new[] { "All troops given. Yours: 1." }, play.SaidAtTheGames("ExecuteTransferAllMainTroops"));
+            Assert.Equal(new[] { "All troops taken. Yours: 12." }, play.SaidAtTheGames("ExecuteTransferAllOtherTroops"));
+            Assert.Equal(new[] { "All prisoners taken. Yours: 7." }, play.SaidAtTheGames("ExecuteTransferAllOtherPrisoners"));
+            Assert.Equal(new[] { "All prisoners given. Yours: 0." }, play.SaidAtTheGames("ExecuteTransferAllMainPrisoners"));
+        }
+
+        /// <summary>Those who stay and could go by hand are counted too: there was no room for them, or they are locked.</summary>
+        [Fact]
+        public void WhereSomeStayWhoCouldGo_BothNumbersAreSaid()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 4));
+            screen.MainPartyTroops[0].IsTroopTransferrable = false;
+            screen.PartyScreenLogic.RightPartyMembersSizeLimit = 10;
+            screen.OtherPartyTroops.Add(new FakePartyRow("Looter", 8) { Screen = screen });
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+
+            Assert.Equal(new[] { "5 troops taken, 3 left. Yours: 10." }, play.SaidAtTheGames("ExecuteTransferAllOtherTroops"));
+
+            screen.MainPartyTroops[1].IsLocked = true;
+            Assert.Equal(new[] { "5 troops given, 4 left. Yours: 5." }, play.SaidAtTheGames("ExecuteTransferAllMainTroops"));
         }
 
         /// <summary>The same troop can stand in all four lists; only the one it was taken from is counted.</summary>

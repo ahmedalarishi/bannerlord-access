@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
@@ -262,6 +263,13 @@ namespace BannerlordAccess.Narration
         /// as the key goes down. Needs SuppressEnterActivation.
         /// </summary>
         public DoneButton? DoneButton { get; set; }
+
+        /// <summary>
+        /// The game's methods on this screen that move many things at once, for its own keys and
+        /// buttons (round 147, the owner's choice): what each of them moved is said once the
+        /// game is done.
+        /// </summary>
+        public IReadOnlyList<BulkMove> BulkMoves { get; set; } = Array.Empty<BulkMove>();
 
         /// <summary>
         /// Enter presses the window's main row (RowMarks.MainAction) wherever the cursor is,
@@ -676,7 +684,8 @@ namespace BannerlordAccess.Narration
                     || ActivateMethod != null || ReannounceOnPropertyChange.Count > 0
                     || TextEchoProperty != null || BackCompanionName != null || AutoPopups != null
                     || TabNextMethod != null || TabSwitch != null || OverlayComposer != null || OverlayAttachComposer != null
-                    || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null)
+                    || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
+                    || BulkMoves.Count > 0)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
@@ -805,6 +814,16 @@ namespace BannerlordAccess.Narration
                 {
                     Problem("ScreenSummary is dead on an overlay; F1 asks the screen that owns the keys.");
                 }
+
+                if (BulkMoves.Count > 0)
+                {
+                    Problem("BulkMoves are dead on an overlay; what the game moved is said for the screens on the stack.");
+                }
+            }
+
+            foreach (string twice in BulkMoves.GroupBy(move => move.Method).Where(same => same.Count() > 1).Select(same => same.Key))
+            {
+                Problem($"BulkMoves names '{twice}' more than once; only the first is asked.");
             }
 
             if ((TabNextMethod == null) != (TabPreviousMethod == null))

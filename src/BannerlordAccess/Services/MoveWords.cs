@@ -23,6 +23,26 @@ namespace BannerlordAccess.Services
             return onlyOne ? $"{verb} {name}." : $"{verb} {HowMany(count)} {name}.";
         }
 
+        /// <summary>
+        /// What a key that moves everything moved: "All troops given." Where something is left
+        /// that could go, both numbers: "15 troops given, 3 left." And what is worth knowing
+        /// next, behind it, a sentence of its own.
+        /// </summary>
+        /// <param name="thing">What was moved, one of it: "troop".</param>
+        /// <param name="done">What was done with it: "given".</param>
+        public static string Many(string thing, string done, int count, int left, string? then = null)
+        {
+            if (count <= 0)
+            {
+                return NothingMoved;
+            }
+
+            string moved = left == 0
+                ? $"All {thing}s {done}."
+                : $"{(count == 1 ? $"One {thing}" : $"{count} {thing}s")} {done}, {left} left.";
+            return then == null ? moved : $"{moved} {then}";
+        }
+
         /// <summary>"Upgraded one to Imperial Archer."; without what they became where the troop has one way to go.</summary>
         public static string Upgraded(int count, string? to) =>
             to == null ? $"Upgraded {HowMany(count)}." : $"Upgraded {HowMany(count)} to {to}.";

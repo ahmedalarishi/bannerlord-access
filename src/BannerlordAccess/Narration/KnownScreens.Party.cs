@@ -35,6 +35,7 @@ namespace BannerlordAccess.Narration
                     ItemEncyclopediaLink = PartyUpgrades.EncyclopediaLink,
                     ItemInspect = PartyUpgrades.Costs,
                     SuppressEnterActivation = true,
+                    BulkMoves = PartyList.BulkMoves,
                     DoneButton = new DoneButton
                     {
                         DisabledProperty = "IsDoneDisabled", CoveredProperty = "IsAnyPopUpOpen", TextProperty = "DoneLbl",
