@@ -38,6 +38,9 @@ namespace BannerlordAccess
         /// </summary>
         internal const string OptionsAtStartVariable = "BANNERLORDACCESS_OPTIONS";
 
+        /// <summary>The log's line of a start without the combat mode, where no filter comes by intent. The check start looks for it.</summary>
+        internal const string CombatModeOffLine = "The combat mode is switched off (" + ModSettings.CombatModeKey + " in settings.txt).";
+
         private readonly LogService _log;
         private readonly IClock _clock;
         private readonly IModalHost _modalHost;
@@ -130,7 +133,7 @@ namespace BannerlordAccess
             var modes = new KeyModes();
             var claims = new KeyClaims(input, bindings.OfAMode, _log);
             Keys = new KeyReader(input, bindings, modes, claims);
-            _keyFilter = new KeyFilterKeeper(keyboardFilter, claims, modes, _log) { IsWanted = true };
+            _keyFilter = new KeyFilterKeeper(keyboardFilter, claims, modes, _log);
 
             // The settings file first: it decides the behaviors a player can switch.
             // Two things are read once here and hold until the game closes: the board
@@ -154,6 +157,12 @@ namespace BannerlordAccess
             Settings = store;
             _speakFleetRefusalInScenes = store.IsOn(ModOptions.FleetRefusalInScenes);
             ArrowTurn.Use(store.Get(ModOptions.ArrowTurnStep), store.Get(ModOptions.ArrowTurnRate));
+            _keyFilter.IsWanted = store.IsOn(ModOptions.CombatMode);
+            if (!_keyFilter.IsWanted)
+            {
+                _log.Info(CombatModeOffLine);
+            }
+
             if (store.IsOn(ModOptions.AttackTimingLog))
             {
                 _log.Info("Attack timing is being logged (LogAttackTiming in settings.txt).");
@@ -653,6 +662,10 @@ namespace BannerlordAccess
             else if (option == ModOptions.PulsesCalmPace)
             {
                 Pulses.Pace = Audio.PulsePace.FromSetting(store.Get(ModOptions.PulsesCalmPace));
+            }
+            else if (option == ModOptions.CombatMode)
+            {
+                _keyFilter.IsWanted = store.IsOn(ModOptions.CombatMode);
             }
             else if (option == ModOptions.FleetRefusalInScenes)
             {

@@ -31,11 +31,12 @@ Two things this script exists for (round 98):
   * The mod keeps some keys from the game, with a filter in front of the object that the
     game asks for its keys (round 148). After a game update the filter may find no place:
     every key then acts as it does without it. So this script looks for the mod's line that
-    the filter is in place, and prints what it costs.
+    the filter is in place, and prints what it costs. Where the mod's settings switch the
+    combat mode off, the filter is left out on purpose, and the log's line for that will do.
 
-Exit code 0: the main menu was reached, the filter stood in front of the game's keys, the
-log holds no warning or error and names nothing private, and the game closed by itself.
-1 otherwise.
+Exit code 0: the main menu was reached, the filter stood in front of the game's keys or
+was switched off, the log holds no warning or error and names nothing private, and the
+game closed by itself. 1 otherwise.
 
 With -Tour, the game continues the latest save, and the mod's unattended tour opens the
 screens reached from the map and walks their rows into the log (round 131). Every run that
@@ -389,7 +390,7 @@ if ($Tour) {
 
 $warnings = 0
 $private = 0
-$filterInPlace = $false
+$filterAsWanted = $false
 if (-not $log) {
     Write-Host "Log: no log of a new session in $logPlace."
 }
@@ -403,8 +404,10 @@ else {
     # costs is printed below: how long one question takes, and how many the game asks.
     $text = $lines -join "`n"
     $filterInPlace = $text.Contains('The filter in front of the game''s keys is in place.')
+    $filterSwitchedOff = $text.Contains('The combat mode is switched off (CombatMode in settings.txt).')
+    $filterAsWanted = $filterInPlace -or $filterSwitchedOff
     $Show = @($Show) + 'The filter in front of the game''s keys is in place.' + 'What the game asked of its keys,'
-    Write-Host ("The filter in front of the game's keys: " + $(if ($filterInPlace) { "in place." } else { "NOT in place. No key can be kept from the game." }))
+    Write-Host ("The filter in front of the game's keys: " + $(if ($filterInPlace) { "in place." } elseif ($filterSwitchedOff) { "left out, because the settings switch the combat mode off." } else { "NOT in place. No key can be kept from the game." }))
 
     # What the log must never hold (round 127). The sound library lists the machine's
     # sound devices in its own log, which lies in the game's folder wherever the mod's
@@ -424,5 +427,5 @@ else {
     }
 }
 
-if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterInPlace -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
+if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
 exit 1

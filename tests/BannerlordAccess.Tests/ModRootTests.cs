@@ -746,6 +746,40 @@ namespace BannerlordAccess.Tests
             Assert.Contains(CombatMode.NotAvailableLine, Spoken);
         }
 
+        /// <summary>Off equals today: the filter never stands there, and the letters fight beside the game without a word.</summary>
+        [Fact]
+        public void Switched_off_in_the_settings_the_filter_is_not_put_in_and_the_keys_act_as_before_it()
+        {
+            _file.Set(ModSettings.CombatModeKey, "false");
+            Root.BeforeInitialScreen();
+            NextFrame();
+            Root.CombatMode.BeginScene(isTrainingField: false);
+            int spoken = Spoken.Count;
+
+            _input.Press(Key.J);
+
+            Assert.Equal(CombatKeys.SwingLeft, FightingFrame());
+            Assert.Equal(0, _filter.TimesPutIn);
+            Assert.Equal(spoken, Spoken.Count);
+            Assert.Contains(ModRoot.CombatModeOffLine, Logged(LogLevel.Info));
+        }
+
+        [Fact]
+        public void The_row_of_the_combat_mode_takes_the_filter_out_and_puts_it_back_at_once()
+        {
+            NextFrame();
+            Assert.NotNull(_filter.Judge);
+            Assert.DoesNotContain(ModRoot.CombatModeOffLine, Logged(LogLevel.Info));
+
+            Root.Settings.Set(ModOptions.CombatMode, "false");
+            NextFrame();
+            Assert.Null(_filter.Judge);
+
+            Root.Settings.Set(ModOptions.CombatMode, "true");
+            NextFrame();
+            Assert.NotNull(_filter.Judge);
+        }
+
         // ---- the end ----
 
         [Fact]

@@ -11,9 +11,9 @@ namespace BannerlordAccess.Narration
     /// where the tab is long, under a heading (round 146). A switch is off until
     /// the player says otherwise: nothing the mod does by itself changes with an update.
     /// A few start switched on, on the owner's word: the path beacon during a sweep
-    /// (round 122), and the three kinds of people in pulses (round 143), which do
-    /// nothing while pulses themselves are off. A row that is no switch starts as the
-    /// mod behaves without it.
+    /// (round 122), the three kinds of people in pulses (round 143), which do nothing
+    /// while pulses themselves are off, and the combat mode (round 148). A row that is
+    /// no switch starts as the mod behaves without it.
     ///
     /// Not here on purpose: the Steam achievements switch. It is a decision with a
     /// warning attached, and the setup program asks about it before it is made.
@@ -155,6 +155,15 @@ namespace BannerlordAccess.Narration
             AtTheNextStart,
             heading: OutputHeading);
 
+        /// <summary>The combat mode (round 148). Which keys it takes is declared in Services/SceneActions; a test holds these words to that.</summary>
+        public static readonly ModOption CombatMode = Switch(
+            ModSettings.CombatModeKey, Scenes, "Combat mode",
+            "In a fight J, K, L, I and H are the fight's alone, and so are P and B: the game does not hear them. "
+            + "Outside a fight J, K, L, I and H are the game's alone. "
+            + "The mode comes and goes by itself with a fight, and Ctrl plus Tilde switches it by hand in a scene. "
+            + "Off, there is no such mode: these keys act for the mod and for the game at once, in every scene.",
+            startsOn: true);
+
         public static readonly ModOption StartInFirstPerson = Switch(
             ModSettings.StartInFirstPersonKey, Scenes, "Start in first person",
             "The game starts every session in third person, where it hears from the camera behind your character. "
@@ -196,7 +205,7 @@ namespace BannerlordAccess.Narration
             {
                 PulsesCalmPace,
                 SoundRendering,
-                StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
+                CombatMode, StartInFirstPerson, ArrowTurnStep, ArrowTurnRate, FleetRefusalInScenes,
                 BoardGameRepeatsMoves,
                 AttackTimingLog,
             })

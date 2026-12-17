@@ -156,8 +156,9 @@ namespace BannerlordAccess.Tests.Narration
         {
             List<ModOption> switches = ModOptions.All.Where(option => option.IsSwitch).ToList();
 
-            // On the owner's word: the beacon during a sweep (round 122), and the three
-            // kinds of people once pulses are on (round 143). Pulses themselves are off.
+            // On the owner's word: the beacon during a sweep (round 122), the three kinds of
+            // people once pulses are on (round 143), and the combat mode (round 148). Pulses
+            // themselves are off.
             string[] startOn = switches.Where(option => option.DefaultValue == "true").Select(option => option.Key).ToArray();
 
             Assert.NotEmpty(switches);
@@ -167,7 +168,29 @@ namespace BannerlordAccess.Tests.Narration
                 Assert.Equal(new[] { "off", "on" }, option.Choices.Select(choice => choice.Words));
                 Assert.Contains(option.DefaultValue, new[] { "false", "true" });
             });
-            Assert.Equal(new[] { "PathBeaconDuringSweep", "PulsesHostile", "PulsesFriendly", "PulsesNeutral" }, startOn);
+            Assert.Equal(new[] { "PathBeaconDuringSweep", "PulsesHostile", "PulsesFriendly", "PulsesNeutral", "CombatMode" }, startOn);
+        }
+
+        [Fact]
+        public void TheCombatModeIsASwitch_On_AndItsRowNamesEveryKeyThatItTakes()
+        {
+            ModOption option = ModOptions.CombatMode;
+
+            Assert.Equal("CombatMode", option.Key);
+            Assert.Equal("Combat mode", option.Label);
+            Assert.Equal(ModOptions.Scenes, option.Tab);
+            Assert.True(option.IsSwitch);
+            Assert.Equal("true", option.DefaultValue);
+            Assert.Null(option.TakesEffect); // the keys change at once
+            Assert.Same(option, ModOptions.All.First(each => each.Tab == ModOptions.Scenes));
+
+            // A key that the catalog gives to the mode is named here too, or the player is not told of it.
+            string[] taken = KeyActions.All.SelectMany(action => action.Defaults)
+                .Where(chord => chord.Mode == KeyMode.Combat).Select(chord => chord.Spoken).ToArray();
+            Assert.Equal(new[] { "B", "H", "I", "J", "K", "L", "P" }, taken.OrderBy(key => key, StringComparer.Ordinal));
+            Assert.All(taken, key => Assert.Matches(@"\b" + key + @"\b", option.Explanation));
+            Assert.Contains(SceneActions.ToggleCombatMode.Defaults.Single().Spoken, option.Explanation, StringComparison.Ordinal);
+            Assert.Contains("# CombatMode:", new ModSettings().Serialize());
         }
 
         [Fact]
@@ -373,6 +396,7 @@ namespace BannerlordAccess.Tests.Narration
                 new[] { ModSettings.PulsesHostileKey, ModSettings.PulsesFriendlyKey, ModSettings.PulsesNeutralKey, ModSettings.PulsesThingsKey },
                 ModOptions.PulseKinds.Select(kind => kind.Key.Key));
             Assert.Equal(ModSettings.PulsesCalmSecondsKey, ModOptions.PulsesCalmPace.Key);
+            Assert.Equal(ModSettings.CombatModeKey, ModOptions.CombatMode.Key);
             Assert.Equal(ModSettings.StartInFirstPersonKey, ModOptions.StartInFirstPerson.Key);
             Assert.Equal(ModSettings.SpeakFleetRefusalInScenesKey, ModOptions.FleetRefusalInScenes.Key);
             Assert.Equal(ModSettings.BoardGameRepeatsMovesKey, ModOptions.BoardGameRepeatsMoves.Key);

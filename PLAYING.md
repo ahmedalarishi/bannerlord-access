@@ -120,6 +120,11 @@ The options, tab by tab:
     change takes hold the next time the game starts. F11 then says which one is on:
     "binaural", "binaural with the mod's own head model" or "stereo".
 - **Scenes**
+  - Combat mode: on at first. In a fight the game does not hear J, K, L, I, H, P and B,
+    so that they fight, pick up and change weapons, and open no panel. Outside a fight
+    J, K, L, I and H are the game's alone. Off, there is no such mode: these keys act
+    for the mod and for the game at once, in every scene. A change holds at once. "The
+    combat mode" says more.
   - Start in first person: off at first. The game starts every session in third
     person and has no option of its own for it. With this on, the mod switches to
     first person once, as the first scene of a session begins, and says "First person
@@ -451,6 +456,8 @@ It goes by itself, and you hear "Combat mode on." and "Combat mode off." It is o
 Ctrl plus Tilde switches it by hand, in any scene. Tilde is the key above Tab. What you set stays until a fight begins or ends, or until you leave the scene. After that it goes by itself again. So you can look into your quests in the middle of a raid: Ctrl plus Tilde, then J. Press Ctrl plus Tilde again before you fight on. In a battle and in an arena's round the game opens none of its panels, whatever the mode: there it only says that you can't access it.
 
 After a fall the keys of the fight say "You are down. The battle continues.", as the other keys of your body do. Ctrl plus Tilde still works then.
+
+You can do without the mode: switch off "Combat mode" on the Scenes tab of the mod's options screen (Ctrl plus F11). Then the letters fight in every scene, and the game hears all seven keys as well. Ctrl plus Tilde then only says "Combat mode is switched off in the mod's options."
 
 Where the mod cannot keep a key from the game, for example after an update of the game, it says so once: "Combat mode is not available: the game hears the fight's keys as well." All your keys still work. They then act for the mod and for the game at once.
 

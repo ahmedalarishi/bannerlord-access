@@ -34,6 +34,13 @@ namespace BannerlordAccess.Services
         public const string StartInFirstPersonKey = "StartInFirstPerson";
 
         /// <summary>
+        /// "false" has the mod keep no key from the game: the fight's letters, P and B act
+        /// for both at once in every scene, as they did before there was a combat mode
+        /// (round 148). Left out, the mode is there and goes with the fight: the owner's word.
+        /// </summary>
+        public const string CombatModeKey = "CombatMode";
+
+        /// <summary>
         /// Which of the mod's cue sounds the path beacon plays on course, off course and
         /// behind (round 110), by its name (<see cref="CueSoundNames"/>). Left out, the
         /// beacon's own.
@@ -272,6 +279,8 @@ namespace BannerlordAccess.Services
             builder.AppendLine("# PulsesCalmSeconds: 1, 1.5 or 2, the seconds from one sound to the next for someone who is no enemy. "
                 + "Left out, 2.");
             builder.AppendLine("# SoundRendering: Library (headphones, the sound library's ear data), HeadModel (headphones, the mod's own) or Stereo (speakers). Read when the game starts.");
+            builder.AppendLine("# CombatMode: false has J, K, L, I, H, P and B act for the mod and for the game at once in every scene. "
+                + "Otherwise the mod has them for itself in a fight.");
             builder.AppendLine("# StartInFirstPerson: true switches to first person in the first scene of a session.");
             builder.AppendLine("# ArrowTurnStepDegrees, ArrowTurnDegreesPerSecond: how far one press of Left or Right turns you in a scene, and how fast it turns you while held.");
             builder.AppendLine("# The mod's options screen (Ctrl plus F11 in the game) changes these lines; a hand edit works too.");
