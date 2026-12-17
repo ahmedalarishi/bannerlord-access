@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -329,6 +330,27 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Moved 2 Imperial Archer.", Space(navigator));
 
             Assert.Equal(8, Assert.Single(screen.OtherPartyTroops).Number);
+        }
+
+        /// <summary>
+        /// Round 147, the owner's choice: with Ctrl held Space moves the whole stack, as the
+        /// game's own click does. Ctrl plus Space was the second key for U until then, and
+        /// upgraded everybody who was ready.
+        /// </summary>
+        [Fact]
+        public void CtrlSpaceMovesTheWholeStack_AndUUpgrades()
+        {
+            var screen = new FakePartyScreen();
+            FakePartyRow recruits = TroopWithPaths(screen, "Imperial Recruit", 8, "Imperial Infantryman");
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+            play.SaidAt(Key.End);
+
+            Assert.Equal(new[] { "Upgraded one." }, play.SaidAt(Key.U));
+            screen.AtOnce = int.MaxValue;
+            Assert.Equal(new[] { "Moved 7 Imperial Recruit." }, play.SaidAt(Key.Space, Key.LeftControl));
+
+            Assert.Equal(1, Assert.Single(recruits.Upgrades).Upgraded);
+            Assert.Empty(screen.MainPartyTroops);
         }
 
         [Fact]

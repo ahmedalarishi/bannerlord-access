@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -322,6 +323,27 @@ namespace BannerlordAccess.Tests.Narration
 
             trade.AtOnce = 0;
             Assert.Equal("Nothing moved.", Space(source, 5));
+        }
+
+        /// <summary>
+        /// Round 147, the owner's choice: with Ctrl held Space moves the whole stack, as the
+        /// game's own click does. Ctrl plus Space was the second key for U until then, and put
+        /// the thing on.
+        /// </summary>
+        [Fact]
+        public void CtrlSpaceMovesTheWholeStack()
+        {
+            FakeTrade trade = GrainOnBothSides(InventoryMode.Trade, withAnotherParty: true);
+            var play = new ScreenInPlay(Descriptor(), trade, Log);
+            foreach (string row in new[] { "Filter", "Equipment set", "Equipping", "Parasemnos", "Grain" })
+            {
+                Assert.StartsWith(row, Assert.Single(play.SaidAt(Key.Down)));
+            }
+
+            trade.AtOnce = int.MaxValue;
+            Assert.Equal(new[] { "Bought 40 Grain." }, play.SaidAt(Key.Space, Key.LeftControl));
+
+            Assert.Empty(trade.LeftItemListVM);
         }
 
         private static ScreenDescriptor Descriptor()
@@ -794,6 +816,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Same(cap, source.ItemAt!(9));
             Assert.Equal("Cape: empty", source.TextAt(10));
             Assert.Null(source.ItemAt!(10));
+        }
+
+        /// <summary>
+        /// Round 147: a row that Space moves nothing of says so. Ctrl plus Space took a worn
+        /// thing off until then, so a slot that holds one names the key that still does.
+        /// </summary>
+        [Fact]
+        public void WhereSpaceMovesNothing_TheRowSaysSo()
+        {
+            var trade = TradeWithGrainBothSides();
+            trade.CharacterHelmSlot = new FakeTradeItem("Leather Cap", 30, 1);
+            var navigator = new ListNavigator(KnownScreens.CreateTradeSource(trade, Log)!);
+
+            Assert.All(
+                new[] { 0, 1, 2, 3, 5, 8, 10 },
+                row => Assert.Equal("No action here.", navigator.Activate(row).Announcement));
+            Assert.Equal("U unequips it.", navigator.Activate(9).Announcement);
         }
 
         [Fact]

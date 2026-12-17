@@ -250,6 +250,16 @@ namespace BannerlordAccess.Narration
             }
         }
 
+        /// <summary>True while the screen that owns the keys moves a whole stack at Ctrl plus Space; its second action is on U alone.</summary>
+        public bool CtrlSpaceMovesTheStack
+        {
+            get
+            {
+                PurgeDeadContexts();
+                return AvailableTop()?.Descriptor.CtrlSpaceMovesTheStack == true;
+            }
+        }
+
         /// <summary>
         /// Number key: activate the item at a one-based visible position — how conversation
         /// answers are chosen, since Space and Enter are the game's continue keys there.

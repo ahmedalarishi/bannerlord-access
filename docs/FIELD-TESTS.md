@@ -41,7 +41,7 @@ None at the moment. When there are some, they lie in `dist\sound-auditions\liste
 - **T11.** Recruiting, in a village: Space on a volunteer, then Space again. Expect the second press to say "Nothing focused" and to choose nobody; Down goes on to the next one. Before, the second press chose the next one unheard. [147]
 - **T12.** Recruiting: Space on a volunteer. Expect "Chose one Imperial Recruit.", and after the volunteers the heading "Chosen" with the same one under it. Space there: "Gave back one Imperial Recruit." The numbers below follow each press, as in "Total Cost: 40", "Party size: 49 of 60" and "Wages: 120 (+4)". Then A, the game's key for everybody: "5 volunteers chosen. Total Cost: 140." Escape leaves without them, after the game's question. [147]
 - **T13.** Recruiting: choose volunteers who cost more than you have, then Enter. Expect the game's reason, "You don't have enough money." [147]
-- **T14.** A trade: Space on a row of the merchant's, then on one of yours. Expect "Bought one Grain." and "Sold one Grain."; with Shift held, "Bought 5 Grain." Then A with a filter on: "All items bought. Filter: Mounts.", or both numbers where some are left, as in "12 items bought, 3 left." D the same with yours. Escape puts everything back. [147]
+- **T14.** A trade: Space on a row of the merchant's, then on one of yours. Expect "Bought one Grain." and "Sold one Grain."; with Shift held, "Bought 5 Grain.", and with Ctrl held the whole stack, "Bought 40 Grain." Space on a thing you wear: "U unequips it." Then A with a filter on: "All items bought. Filter: Mounts.", or both numbers where some are left, as in "12 items bought, 3 left." D the same with yours. Escape puts everything back. [147]
 
 ## In the smithy
 
@@ -55,7 +55,7 @@ The smithy's other items need materials. They stand in `docs/FIELD-TESTS-SPECIAL
 - **P3.** Clan screen, a party's panel: Space on a switch, such as "Allow raiding villages: on"; Left, Right and Space on the wage limit. [90]
 - **P6.** Clan screen, Space on a family member who is not selected. Expect: the talk goes to that person. [88]
 - **P8.** On the party screen, H lands on the first entry of each roster. On the character sheet, H between its headings is in round 141's log. [95, 141]
-- **P9.** Party screen, Ctrl plus Space on a troop that can be upgraded. Expect what U does, for all that are ready, as in "Upgraded 5."; nobody moves to the other side. The manual said until round 147 that the whole stack moves; it does not. Log: a "Space pressed: ctrl=" line says whether the game saw the Control key. [86, 147]
+- **P9.** Party screen, Ctrl plus Space on a troop of which there are several, also one that can be upgraded. Expect the whole stack to go, "Moved 23 Imperial Archer.", and nobody to be upgraded: that is on U alone since round 147. Escape drops it all. Log: a "Space pressed: ctrl=" line says whether the game saw the Control key. [86, 147]
 - **P10.** Party screen, Ctrl plus Period on a prisoner. Expect the troop's page, or a spoken reason why not. Log: an "Encyclopedia link" line names the cause when no page opens. [87]
 - **P11.** A troop's encyclopedia page. Expect rows "Upgrades to" and "Upgrades from"; Enter opens them. [87]
 - **P13.** An encyclopedia page's bookmark row; a list entry that reads ", bookmarked". [68]

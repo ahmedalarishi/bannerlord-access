@@ -64,7 +64,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The mission's letter keys stay as they are for now. A later "combat mode" may reshape them. [90]
 - The status keys are F1 to F4, on the map and in character creation. They are not taken over in scenes. [86, 91]
 - Shift plus G is the map click. [86]
-- Ctrl plus Space is the alternate action everywhere. U stays the game's on screens inside a mission. [70]
+- Ctrl plus Space is the alternate action, and so is U. U stays the game's on screens inside a mission. [70] On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, as the game's Ctrl does with the mouse, and the alternate action is on U alone. [147]
 - M snaps onto the path, Comma faces the target, Period repeats the directions. [47]
 - Right arrow means "open a submenu". It is never used to step through things inside a text. [98]
 - Equals tracks the chosen target. Shift plus Backspace was refused: Backspace is the game's order key in battles. [109, 110]

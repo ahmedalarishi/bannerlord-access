@@ -91,6 +91,7 @@ namespace BannerlordAccess.Narration
                     Run(_viewModel, Filters[target].Method);
                     return $"Filter: {Filters[FilterIndex()].Label}";
                 },
+                refusal: () => NoActionHere,
                 identity: "filter");
         }
 
@@ -114,6 +115,7 @@ namespace BannerlordAccess.Narration
                     Run(_viewModel, method);
                     return $"Equipment set: {EquipmentSetName()}";
                 },
+                refusal: () => NoActionHere,
                 identity: "set");
         }
 
@@ -138,6 +140,7 @@ namespace BannerlordAccess.Narration
                     Run(selector, direction > 0 ? "ExecuteSelectNextItem" : "ExecuteSelectPreviousItem");
                     return null;
                 },
+                refusal: () => NoActionHere,
                 identity: "equipping");
         }
 
@@ -176,18 +179,13 @@ namespace BannerlordAccess.Narration
 
         private PanelRow SlotRow(string slot, string slotLabel)
         {
+            string Worn() => Text(_viewModel, $"{slot}.ItemDescription");
             return new PanelRow(
-                text: () =>
-                {
-                    string item = Text(_viewModel, $"{slot}.ItemDescription");
-                    return $"{slotLabel}: {(item.Length > 0 ? item : "empty")}";
-                },
+                text: () => $"{slotLabel}: {(Worn().Length > 0 ? Worn() : "empty")}",
                 // U unequips and Period reads stats through the slot's own item VM.
-                item: () =>
-                {
-                    object? slotItem = Read(_viewModel, slot);
-                    return Text(slotItem, "ItemDescription").Length == 0 ? null : slotItem;
-                },
+                item: () => Worn().Length > 0 ? Read(_viewModel, slot) : null,
+                // Ctrl plus Space was a second key for U here until round 147.
+                refusal: () => Worn().Length > 0 ? "U unequips it." : NoActionHere,
                 identity: "slot:" + slotLabel);
         }
 

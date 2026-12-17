@@ -47,6 +47,7 @@ namespace BannerlordAccess.Narration
             // goods first, then your items (selling, the user's ask). Space transfers one
             // in the row's own direction and says what it did; Right moves one toward you,
             // Left gives one back (per-item undo), and reads the row with its new number.
+            // Each of them moves five with Shift and the whole stack with Ctrl.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM",
                 new ScreenDescriptor("Inventory")
@@ -100,6 +101,7 @@ namespace BannerlordAccess.Narration
                             + "Enter completes the trade, Escape cancels it.";
                     },
                     CustomListSource = CreateTradeSource,
+                    CtrlSpaceMovesTheStack = true,
                     // Period: the sighted hover popup, read through its seam (round 137):
                     // the game's own stat generator (armor, damage, speed, reach,
                     // requirements) via the boxed EquipmentElement, then the popup's trade

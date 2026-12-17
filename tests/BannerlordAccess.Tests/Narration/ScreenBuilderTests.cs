@@ -4,6 +4,7 @@ using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
+using BannerlordAccess.Tests.Input;
 using BannerlordAccess.Tests.Repository;
 using Xunit;
 
@@ -89,6 +90,15 @@ namespace BannerlordAccess.Tests.Narration
             {
                 Keys.NoteEnterPressed();
                 Keys.NoteEnterReleased();
+            });
+
+            /// <summary>Everything said at a key, pressed while others are held, through the mod's own key table.</summary>
+            public string[] SaidAt(Key key, params Key[] held) => Said(() =>
+            {
+                var keyboard = new FakeInputSource();
+                keyboard.Hold(held);
+                keyboard.Press(key);
+                KeyTables.Navigation(Keys, keyboard).Tick();
             });
 
             /// <summary>

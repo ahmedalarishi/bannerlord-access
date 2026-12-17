@@ -296,9 +296,16 @@ namespace BannerlordAccess.Narration
         /// MissionSingleplayerViewHandler polls the campaign panel keys every tick and U
         /// is the fleet key, answered with "Can't access fleet menu right now!" (field
         /// round 70, the deployment screen). Ctrl+Space stays the alternate action
-        /// everywhere.
+        /// there.
         /// </summary>
         public bool SuppressBareAlternateAction { get; set; }
+
+        /// <summary>
+        /// Space moves things here, and the game reads Ctrl as it reads Shift: with Ctrl held
+        /// the whole stack goes (round 147, the owner's choice). So Ctrl plus Space is the same
+        /// press as Space alone, and the row's second action is on U only.
+        /// </summary>
+        public bool CtrlSpaceMovesTheStack { get; set; }
 
         /// <summary>
         /// An overlay that becomes a screen of its own while one of its flags is up
@@ -673,7 +680,7 @@ namespace BannerlordAccess.Narration
                 || ItemEncyclopediaMethod != null || ItemEncyclopediaLinkProperty != null
                 || ItemEncyclopediaLink != null || DigitItemActivation || RightActivatesItem
                 || AnnounceCurrentAfterActivate || AdjustRebuildsList || ActivateRebuildsList || AdjustMagnitudes
-                || EnterPressesMainRow || ActivateAnnounceScreenProperties.Count > 0
+                || EnterPressesMainRow || CtrlSpaceMovesTheStack || ActivateAnnounceScreenProperties.Count > 0
                 || ActivationPopupProperty != null || ActivationPopupDescriptor != null;
 
             if (CompanionName != null)
@@ -722,6 +729,11 @@ namespace BannerlordAccess.Narration
             if (ItemDisabledProperty != null && ItemEnabledProperty != null)
             {
                 Problem("ItemDisabledProperty and ItemEnabledProperty contradict each other.");
+            }
+
+            if (CtrlSpaceMovesTheStack && SuppressBareAlternateAction)
+            {
+                Problem("CtrlSpaceMovesTheStack and SuppressBareAlternateAction together leave the row's second action without a key.");
             }
 
             if (ItemDetailProperties.Count > 0 && ItemSelectedProperty == null)

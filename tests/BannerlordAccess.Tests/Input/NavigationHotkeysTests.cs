@@ -154,6 +154,27 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(new[] { 0 }, _activated);
         }
 
+        /// <summary>
+        /// Round 147, the owner's choice: where a stack can be moved, the game reads Ctrl as it
+        /// reads Shift, so Ctrl plus Space is the same press as Space alone. The second action
+        /// is on the letter then.
+        /// </summary>
+        [Fact]
+        public void WhereAStackCanBeMoved_CtrlSpaceIsSpace_AndUIsTheSecondAction()
+        {
+            NavigationHotkeys hotkeys = OpenListScreen(d => d.CtrlSpaceMovesTheStack = true);
+            Tick(hotkeys, Key.Down);
+
+            Tick(hotkeys, Key.U);
+            Assert.Equal(new[] { 0 }, _alternated);
+            Assert.Empty(_activated);
+
+            _input.Hold(Key.LeftControl);
+            Tick(hotkeys, Key.Space);
+            Assert.Equal(new[] { 0 }, _activated);
+            Assert.Equal(new[] { 0 }, _alternated);
+        }
+
         [Fact]
         public void UIsTheAlternateAction_UnlessTheScreenLeavesItToTheGame()
         {

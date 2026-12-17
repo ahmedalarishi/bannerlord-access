@@ -173,12 +173,15 @@ Good to know:
   or villagers have none, so the key only clicks.
   This is the sighted "click the name" affordance made into a key.
 - Ctrl plus Space, or U: the screen's alternate action on the focused item, where
-  one exists. It equips or unequips on the inventory, upgrades or recruits on the
-  party screen, locks a weapon on the smithy's Smelt tab, and adds hero troops or
+  one exists. It locks a weapon on the smithy's Smelt tab, and adds hero troops or
   removes a captain on the deployment
   screen. Use Ctrl plus Space on the deployment screen: inside missions U is the
   game's fleet key, and the game answers it with "Can't access fleet menu right
   now!".
+- On the party screen, in the inventory and in a trade the alternate action is on U
+  alone: it upgrades or recruits, and it equips or unequips. Space moves things there,
+  and the game's own modifiers count for it: Shift plus Space moves five, and Ctrl plus
+  Space the whole stack.
 
 Starting a Sandbox campaign: since game version 1.5.7, Sandbox on the main menu first opens the campaign start screen. See "Starting a Sandbox campaign" below.
 
@@ -586,7 +589,7 @@ colour and nothing extra is spoken.
   when you press it on their row. If the other side is out, or you have none to give,
   the row says so instead.
 - With Shift held, Space, Left and Right move five, or as many as there are. With Ctrl
-  held, Left and Right move the whole stack. These are the game's own modifiers.
+  held they move the whole stack: "Bought 40 Grain." These are the game's own modifiers.
 - A and D are the game's own keys for everything at once. A takes all of the other side's
   goods, until your party can carry no more. D gives all of yours, until the town has no
   gold left. Where there was no room or no gold to begin with, the game moves everything
@@ -641,7 +644,8 @@ Two more keys work on any focused item in this screen:
   leads, not promises.
 - U equips the focused item from your items list, and unequips it from an equipped
   slot, always on the character shown in the Equipping row. The game routes it to
-  the right slot on its own, exactly like a double click. On a merchant's item it
+  the right slot on its own, exactly like a double click. Space on a slot moves
+  nothing, and says so: "U unequips it." On a merchant's item U
   reminds you to buy it first, and if the selected character lacks the skill for an
   item (a horse needing more Riding, a war bow needing more Bow), it says "This
   character cannot use it" instead of failing silently.
@@ -1134,7 +1138,8 @@ where you give troops to a garrison, and no troops where you only sell prisoners
 
 Space moves one member of the focused stack to the other side and says who went: "Moved
 one Imperial Archer." A hero goes by name: "Moved Gudra." With Shift held it moves five,
-the game's own modifier, or as many as there are: "Moved 5 Imperial Archer." How many are
+or as many as there are: "Moved 5 Imperial Archer." With Ctrl held it moves the whole
+stack. These are the game's own modifiers. How many are
 left you hear with the arrow keys. A row the game will not move, such as your own hero,
 shows no transfer arrow, and Space there says "No action here." Enter confirms and closes,
 Escape cancels. When the game will not let you finish, as when your upgrades cost more
@@ -1151,9 +1156,7 @@ let go. E sends your whole party away: "All troops given. Yours: 1." Enter then 
 go for good, without asking. Q takes them back, and Escape cancels everything.
 
 U upgrades or recruits, as described below. The game's modifiers count for it too: U
-takes one, Shift plus U up to five, and Ctrl plus U all that are ready. Ctrl plus Space
-is the second key for U, so on this screen it does what Ctrl plus U does. It moves nobody
-to the other side.
+takes one, Shift plus U up to five, and Ctrl plus U all that are ready.
 
 Troop rows tell you everything without extra key presses. Wounded troops are counted
 after the number, as in "Imperial Archer, 5, 2 wounded", and a wounded hero's row says
@@ -1809,7 +1812,7 @@ A short reference. Each key is described in full in the section that deals with 
 - Down and Up: the next and the previous row. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
 - Enter: activates the row. Where a section says so, it is the game's own confirm.
-- Space: activates or switches the row. Ctrl plus Space, or U: the row's second action.
+- Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and the second action is on U alone.
 - Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there.
 - Tab and Shift plus Tab: the next and the previous tab or category. On a settlement's menu Tab is the game's own "leave".
 - H and Shift plus H: the next and the previous heading.

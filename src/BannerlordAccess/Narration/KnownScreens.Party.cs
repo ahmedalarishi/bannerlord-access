@@ -17,8 +17,9 @@ namespace BannerlordAccess.Narration
             // The party screen (movie 'PartyScreen'): troop and prisoner management,
             // including the post-battle "take prisoners and rescued troops" flow. All
             // four rosters browse as one list with section labels; Space moves one of
-            // the focused stack across. U upgrades one of the focused troop (or
-            // recruits a recruitable prisoner); Period reads the upgrade paths.
+            // the focused stack across, five with Shift and all of it with Ctrl. U
+            // upgrades one of the focused troop (or recruits a recruitable prisoner),
+            // with the same two modifiers; Period reads the upgrade paths.
             // Enter (Done) and Escape (Cancel) stay native — the leave-behind
             // confirmation dialog already narrates.
             registry.Register(
@@ -35,6 +36,7 @@ namespace BannerlordAccess.Narration
                     ItemEncyclopediaLink = PartyUpgrades.EncyclopediaLink,
                     ItemInspect = PartyUpgrades.Costs,
                     SuppressEnterActivation = true,
+                    CtrlSpaceMovesTheStack = true,
                     BulkMoves = PartyList.BulkMoves,
                     DoneButton = new DoneButton
                     {

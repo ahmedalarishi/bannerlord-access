@@ -252,6 +252,26 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 147: where Ctrl plus Space moves a whole stack there are rows to move, and the
+        /// second action is left with one key, the letter, which the game must not have.
+        /// </summary>
+        [Fact]
+        public void AStackThatCtrlSpaceMoves_NeedsAList_AndLeavesTheSecondActionItsLetter()
+        {
+            ScreenDescriptor list = ListScreen();
+            list.CtrlSpaceMovesTheStack = true;
+            ScreenDescriptor withoutTheLetter = ListScreen();
+            withoutTheLetter.CtrlSpaceMovesTheStack = true;
+            withoutTheLetter.SuppressBareAlternateAction = true;
+            var withoutAList = new ScreenDescriptor("X") { CtrlSpaceMovesTheStack = true };
+
+            Assert.Empty(Problems(list));
+            Assert.Contains(
+                Problems(withoutTheLetter), p => p.Contains("CtrlSpaceMovesTheStack") && p.Contains("SuppressBareAlternateAction"));
+            Assert.Contains(Problems(withoutAList), p => p.Contains("has no list"));
+        }
+
+        /// <summary>
         /// Round 147: the Done button is what the game's own Enter presses. Where Enter is the
         /// mod's there is none to speak of, and an overlay and a companion have no Enter.
         /// </summary>

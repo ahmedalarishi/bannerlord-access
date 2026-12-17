@@ -57,7 +57,7 @@ namespace BannerlordAccess.Input
                 { SmithyActions.Summary, coordinator.ReadSummary },
                 { ScreenActions.NextTab, coordinator.NextTab },
                 { ScreenActions.PreviousTab, coordinator.PreviousTab },
-                { ScreenActions.SecondAction, coordinator.AlternateActivateCurrentItem },
+                { ScreenActions.SecondAction, SecondActionOrTheWholeStack },
                 { ScreenActions.Activate, Activate },
                 { ScreenActions.Answer, key => coordinator.ActivateItemAtPosition(key + 1) },
                 // Back stays the game's everywhere (the mod only listens); a popup that says
@@ -205,6 +205,19 @@ namespace BannerlordAccess.Input
         private void SecondActionByLetter()
         {
             if (!_coordinator.BareAlternateActionSuppressed)
+            {
+                _coordinator.AlternateActivateCurrentItem();
+            }
+        }
+
+        /// <summary>Where Space moves things, the Ctrl that is held with it is the game's, which moves the whole stack for it (round 147).</summary>
+        private void SecondActionOrTheWholeStack()
+        {
+            if (_coordinator.CtrlSpaceMovesTheStack)
+            {
+                _coordinator.ActivateCurrentItem();
+            }
+            else
             {
                 _coordinator.AlternateActivateCurrentItem();
             }

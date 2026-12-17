@@ -62,14 +62,19 @@ namespace BannerlordAccess.Services
             "Activate", "Activate the row", "Activates the row, or switches it.",
             KeyReads.WentDown | KeyReads.Held, Key.Space);
 
-        /// <summary>The user's choice in round 70: the one that works on every screen, also where U is the game's.</summary>
+        /// <summary>
+        /// The user's choice in round 70: the one that works also where U is the game's. And in
+        /// round 147: where Space moves things, the game's own Ctrl counts for it.
+        /// </summary>
         internal static readonly KeyAction SecondAction = Here.Mod(
-            "SecondAction", "Second action", "Does the row's second action, where it has one, such as putting on a thing you carry.", Ctrl(Key.Space));
+            "SecondAction", "Second action",
+            "Does the row's second action, where it has one, such as locking a weapon in the smithy. On the party screen and in a trade it moves the whole stack.",
+            Ctrl(Key.Space));
 
         /// <summary>U is bound on no panel of the game's, but in a campaign's scene it is the fleet key (round 70).</summary>
         internal static readonly KeyAction SecondActionByLetter = Here.Mod(
             "SecondActionByLetter", "Second action, by a letter",
-            "Does the row's second action as well. On a screen that comes up in a scene the letter stays the game's.", Key.U);
+            "Does the row's second action, such as putting on a thing you carry. On a screen that comes up in a scene the letter stays the game's.", Key.U);
 
         /// <summary>What the mouse shows over a row.</summary>
         internal static readonly KeyAction Details = Here.Mod(
