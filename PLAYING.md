@@ -1770,6 +1770,10 @@ If the game seems to hang at its start, before any speech: after it was closed b
   the per-argument chances and the last verdict are.
 - The clan screen's remaining extras: renaming the clan and the banner button, the
   party troop lists behind each troop type, and sorting the lists.
+- On the party screen: what your changes do to your gold, morale, influence and horses,
+  and the two popups that list everybody you can upgrade or recruit.
+- On the party screen and in a trade: the padlock that keeps a troop or an item back
+  from the game's keys for everything. In the smithy you can lock a weapon.
 - Spectator controls after falling in battle.
 - Riding: mounting and dismounting are spoken and can be done from the nearby list,
   and the game's own keys steer the horse, but nothing else about being on

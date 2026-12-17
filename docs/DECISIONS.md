@@ -117,6 +117,11 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - The campaign options: after a change, the other options it moved are said after the new value, though the screen shows them without a word. One is named with its new value, as in "Difficulty Presets: Custom"; more are counted, as in "8 other options changed". [133]
 - The tutorial's five trainers, all Training Master in the game, are read in the lists by a word of the mod's own: Melee trainer, Ranged trainer, Mounted trainer, and in advanced melee the game's words from its objectives, Rookie trainer and Veteran trainer. Naming the training area a person stands in was offered and not chosen. [134]
 - "Commanding:" counts as the game's cards count: without the player, and without a formation that holds only the player. [134]
+- Space that moves a thing, on the party screen, in a trade, at the barter table and in recruiting, is followed by what was done, as in "Moved one Imperial Archer." How many are left is read with the arrow keys. Proposed and not chosen: the row as it then stands, as in "Imperial Archer, 4". [147]
+- A key or a button of the game's that moves everything at once is followed by what was moved and, on the party screen, how many are yours then: "All troops given. Yours: 1." The keys stay the game's. [147]
+- Recruiting reads those you chose, under the heading "Chosen", and then the screen's numbers and its Recruit All button. The screen's column has no title, so the word is the mod's. [147]
+- The party screen reads its numbers: each list's size, its limit and its wounded, and the wounded of each troop. [147]
+- Where the game's Done is grey and Enter does nothing, the mod says the game's reason. [147]
 - A perk's two effects stay as the game's text has them, also where the first ends without a stop and the two run together, as in 8 of the game's perks. Offered and not chosen: a period where the game's text has a blank line, and each effect's role as the tooltip shows it. [141, 142]
 
 ## Design

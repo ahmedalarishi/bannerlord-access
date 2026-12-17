@@ -49,6 +49,7 @@ What was said and done:
 
 - `Spoke [<priority>]: <text>`: every line the mod spoke.
 - `Activated '<screen>' row: <text>`: every row that was activated.
+- `The game's moves of everything: <n> of <m> are watched.`: at the start. Fewer than all means that the game no longer has one of these methods, and a warning names it. What such a key moved is then not said.
 - `No descriptor for <type> (movie '<name>')`: a screen of the game that the mod does not know.
 - `Message log line left unspoken`: a line of the game's message log that the mod kept quiet, because a screen says it itself or because it is the fleet key's refusal in a scene.
 - `What Enter went down on is gone or covered; nothing activated.`

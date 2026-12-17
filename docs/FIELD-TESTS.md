@@ -27,6 +27,7 @@ None at the moment. When there are some, they lie in `dist\sound-auditions\liste
 - **M10.** An encounter on the map. Expect its menu to start straight with its description, without the word "Menu". [94]
 - **M14.** Choose a destination with a bracket, load a game from the pause menu, then press G on the map. Expect "No destination selected." [147]
 - **M15.** Let the camera come to rest on a town's walls, with W, A, S and D. Expect "No open ground", then its direction and its way, where it said "Off the map." before. Period adds the nearest settlement. [147]
+- **M16.** A random event while you travel: Enter before you chose an option. Expect the game's reason, "You must select an option". Before, Enter did nothing and said nothing. [147]
 
 ## A town or village menu
 
@@ -38,6 +39,9 @@ None at the moment. When there are some, they lie in `dist\sound-auditions\liste
 - **T10.** A trade, since round 137 moved Period's reading behind a seam: Period on a trade good, such as grain, once you have seen other markets; and U on an item of yours with the Equipment set row on civilian. Expect after the stats "Trade rumors:" and the game's lines, where it has any; and "Equipped" with the item's name, or that it "cannot go in the civilian set". [137, 138]
 
 - **T11.** Recruiting, in a village: Space on a volunteer, then Space again. Expect the second press to say "Nothing focused" and to choose nobody; Down goes on to the next one. Before, the second press chose the next one unheard. [147]
+- **T12.** Recruiting: Space on a volunteer. Expect "Chose one Imperial Recruit.", and after the volunteers the heading "Chosen" with the same one under it. Space there: "Gave back one Imperial Recruit." The numbers below follow each press, as in "Total Cost: 40", "Party size: 49 of 60" and "Wages: 120 (+4)". Then A, the game's key for everybody: "5 volunteers chosen. Total Cost: 140." Escape leaves without them, after the game's question. [147]
+- **T13.** Recruiting: choose volunteers who cost more than you have, then Enter. Expect the game's reason, "You don't have enough money." [147]
+- **T14.** A trade: Space on a row of the merchant's, then on one of yours. Expect "Bought one Grain." and "Sold one Grain."; with Shift held, "Bought 5 Grain." Then A with a filter on: "All items bought. Filter: Mounts.", or both numbers where some are left, as in "12 items bought, 3 left." D the same with yours. Escape puts everything back. [147]
 
 ## In the smithy
 
@@ -51,7 +55,7 @@ The smithy's other items need materials. They stand in `docs/FIELD-TESTS-SPECIAL
 - **P3.** Clan screen, a party's panel: Space on a switch, such as "Allow raiding villages: on"; Left, Right and Space on the wage limit. [90]
 - **P6.** Clan screen, Space on a family member who is not selected. Expect: the talk goes to that person. [88]
 - **P8.** On the party screen, H lands on the first entry of each roster. On the character sheet, H between its headings is in round 141's log. [95, 141]
-- **P9.** Party screen, Ctrl plus Space on a troop. Expect: the whole stack moves. Log: a "Space pressed: ctrl=" line says whether the game saw the Control key. [86]
+- **P9.** Party screen, Ctrl plus Space on a troop that can be upgraded. Expect what U does, for all that are ready, as in "Upgraded 5."; nobody moves to the other side. The manual said until round 147 that the whole stack moves; it does not. Log: a "Space pressed: ctrl=" line says whether the game saw the Control key. [86, 147]
 - **P10.** Party screen, Ctrl plus Period on a prisoner. Expect the troop's page, or a spoken reason why not. Log: an "Encyclopedia link" line names the cause when no page opens. [87]
 - **P11.** A troop's encyclopedia page. Expect rows "Upgrades to" and "Upgrades from"; Enter opens them. [87]
 - **P13.** An encyclopedia page's bookmark row; a list entry that reads ", bookmarked". [68]
@@ -59,6 +63,11 @@ The smithy's other items need materials. They stand in `docs/FIELD-TESTS-SPECIAL
 - **P29.** Character sheet, the row below the hero. Expect the level beside the hero's name, the one F4 and the saved game name, then the bar's numbers, as in "Level: 5, XP 18592/19650". Before round 141 it said the next level. [141]
 - **P30.** The encyclopedia, opened over another screen: Enter on a person's clan, then Left. Expect each page at once, and nothing of the screen beneath between two pages. Escape then names the screen you come back to. [147]
 - **P31.** Party screen: Space on a prisoner or a troop of which there is one, then Space again. Expect the second press to say "Nothing focused" and to move nobody; Up and Down go on from there. [147]
+- **P33.** The inventory, I on the map: Space on a thing of yours. Expect "Discarded one Grain."; Space on it on the other side, "Took one Grain." Leave with Escape, which puts everything back. [147]
+- **P34.** Party screen, its numbers. Expect on the first row of each list how many are in it, as in "Your troops, 47 of 60, 2 wounded: Polmarc, 1"; an empty list that has room as a heading, "Your prisoners, 0 of 10"; on a troop's row its wounded, "Imperial Archer, 5, 2 wounded"; on a wounded hero's, "wounded". [147]
+- **P35.** Party screen: Space on a troop, "Moved one Imperial Archer."; with Shift held, "Moved 5 Imperial Archer."; on a companion the name alone. U on a troop that is ready: "Upgraded one.", or "Upgraded one to Imperial Archer." where it had two paths. U on a prisoner who is recruitable now: "Recruited one Looter." Escape drops it all. [147]
+- **P36.** Party screen from the map, with prisoners: D, then A. Expect "All prisoners given. Yours: 0.", then "All prisoners taken. Yours: 5." E and Q do the same with your troops. Leave with Escape: Enter after E lets them go for good, without asking. Log: at the start "The game's moves of everything: 7 of 7 are watched." [147]
+- **P37.** Party screen: upgrade for more gold than you have, then Enter. Expect the game's reason, "Insufficient funds!" Escape drops it all. [147]
 - **P18.** The appearance screen, V on the map: Space on Reset. Expect it to ask first, with Yes and No. [117]
 - **P19.** The appearance screen, V on the map, the Hair category. Expect its color first, then the styles, and no "Flip Hair". [117]
 - **P32.** The appearance screen, V on the map: E and Q, the game's keys for its categories. Expect the new category, said once, and Down to read it from its top. [147]
