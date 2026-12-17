@@ -150,6 +150,7 @@ namespace BannerlordAccess.Tests.Repository
 
         [Theory]
         [InlineData("docs/FIELD-TESTS.md", DocumentRules.OwnerReadLimit)]
+        [InlineData("docs/FIELD-TESTS-SCENES.md", DocumentRules.OwnerReadLimit)]
         [InlineData("docs/FIELD-TESTS-SPECIAL.md", DocumentRules.OwnerReadLimit)]
         [InlineData("docs/OPEN-QUESTIONS.md", DocumentRules.OwnerReadLimit)]
         [InlineData("docs/STATUS.md", DocumentRules.OwnerReadLimit)]

@@ -17,7 +17,7 @@ namespace BannerlordAccess.Tests.Narration
     /// muted messages. Every line is pinned over fakes held to the game's types. The board has
     /// been in the field since round 87. Since round 117 the controls follow the screen's column,
     /// the owner's answer to Q38; they are not yet confirmed by ear: B2, B3, B7 and B8 of
-    /// docs/FIELD-TESTS.md.
+    /// docs/FIELD-TESTS-SCENES.md.
     /// </summary>
     public class BoardGameScreenTests : ScreenBuilderTests
     {

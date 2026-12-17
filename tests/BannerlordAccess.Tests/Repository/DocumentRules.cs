@@ -50,7 +50,10 @@ namespace BannerlordAccess.Tests.Repository
         public const int AlwaysLoadedCharacters = 20000;
 
         private static readonly string[] OwnerRead =
-            { "docs/STATUS.md", "docs/FIELD-TESTS.md", "docs/FIELD-TESTS-SPECIAL.md", "docs/OPEN-QUESTIONS.md" };
+        {
+            "docs/STATUS.md", "docs/FIELD-TESTS.md", "docs/FIELD-TESTS-SCENES.md", "docs/FIELD-TESTS-SPECIAL.md",
+            "docs/OPEN-QUESTIONS.md",
+        };
 
         // Searched, never read whole. A limit on its size would press someone to trim what players need.
         private static readonly string[] Searched = { "PLAYING.md" };

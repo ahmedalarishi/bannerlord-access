@@ -1,6 +1,6 @@
 # What needs something special first
 
-The second part of `docs/FIELD-TESTS.md`: the items that wait for something a sitting cannot simply walk to, such as a kingdom, a tournament, a siege, a published release or the materials for a smithy. The same rules hold: an item leaves when the owner confirms it or a log shows it, and the number in brackets is the round that built it.
+The part of `docs/FIELD-TESTS.md` for the items that wait for something a sitting cannot simply walk to, such as a kingdom, a tournament, a siege, a published release or the materials for a smithy. The same rules hold: an item leaves when the owner confirms it or a log shows it, and the number in brackets is the round that built it.
 
 - **X21.** The game set to Deutsch: the row words a log has not shown yet. Expect a closed row "deaktiviert" with the game's reason, as on the campaign start screen's Type row; the chosen one "ausgewählt"; a heading "Überschrift", as in a trade. The place in German and the way back to English were shown in round 130. Log: no line that begins "The game's text engine" or "The language of the game's texts". [129, 130]
 - **X22.** The game set to Deutsch: the words of an option. On the options screen expect after an option's name "Umschalter", "Schieberegler", "Auswahl" or "Schaltfläche", a switch "ein" or "aus", and a group's first row "Name Gruppe."; on the campaign start screen "Zahl" on the seed; the event log's Combat Log "ein" or "aus". Back in English, "toggle", "on" and the rest as before. Log: no line that begins "The game's text engine". [131]
