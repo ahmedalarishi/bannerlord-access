@@ -32,7 +32,6 @@ namespace BannerlordAccess.Narration
                         + "Ctrl and Period opens the previewed troop's encyclopedia page. "
                         + "Enter confirms, Escape cancels.",
                     CustomListSource = CreatePartyRosterSource,
-                    ItemAlternateAction = PartyUpgrades.UpgradeOrRecruit,
                     ItemEncyclopediaLink = PartyUpgrades.EncyclopediaLink,
                     ItemInspect = PartyUpgrades.Costs,
                     SuppressEnterActivation = true,

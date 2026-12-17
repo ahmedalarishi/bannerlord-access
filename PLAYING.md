@@ -161,7 +161,8 @@ Good to know:
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Where Enter is the game's own Done, the game can have that button greyed out. Enter then does nothing, and the mod says the game's reason, such as "You don't have enough money." You meet it when you recruit, on the party screen, when you manage an army, in the Manage Troops popup, in a vote of your kingdom, at a random event and on the clan screen's cards.
-- Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes). Nothing is behind a heading, and Space says so there: "No action here." Where Space moves a thing to another list, as on the party screen, in recruiting, in an army or at the barter table, its row leaves with it. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
+- Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes). Nothing is behind a heading, and Space says so there: "No action here."
+- Where Space moves a thing to another list, it says what it did: "Moved one Imperial Archer." on the party screen, "Bought one Grain." in a trade, "Offered Sumpter Horse." at the barter table. How many are left you hear with the arrow keys. When the last one goes, its row leaves with it, as it does in recruiting and in an army. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
 - Escape: the game's own back or cancel.
 - Ctrl plus Period: open the encyclopedia page of the focused person or troop,
   where one exists. It works on the arena leaderboard's champions, your clan's
@@ -552,7 +553,7 @@ After the victory conversations, a chest menu continues the story, your brother 
 
 Some missions take only part of your party. Attacking a hideout, for instance, lets a handful of troops in, and the game opens a "Manage Troops" popup before the assault. It announces the crew so far against the limit, for example "Chosen crew 15 of 15", and lists your troop stacks as "Imperial Archer, 6 of 6" (chosen of available). The game pre-selects your strongest troops, which is why pressing Enter straight away has always worked; now you can hear that choice and change it.
 
-- Right or Space adds one of the focused troop, Left removes one, and every change re-reads the row and the crew total. Hold Shift for five at a time, or Ctrl for the whole stack, the game's own modifiers.
+- Right or Space adds one of the focused troop, Left removes one, and every change re-reads the row and the crew total. Hold Shift for five at a time, or Ctrl with Left and Right for the whole stack, the game's own modifiers.
 - Wounded troops cannot come, and a stack that cannot be changed (you yourself, for one) reads as locked.
 - The first row, "Clear Selection", takes out every troop that can be changed, so you can build the crew from scratch. A locked stack, such as you yourself, stays.
 - Ctrl plus Period opens the focused troop's encyclopedia page.
@@ -575,21 +576,24 @@ loss" (the price here against what you paid). Without those perks the game shows
 colour and nothing extra is spoken.
 
 - Space transfers one in the row's own direction: it buys one from a merchant row and
-  sells one from your row.
+  sells one from your row. It says what it did: "Bought one Grain.", "Sold one Grain."
+  Where no money changes hands, the words are "Took" and "Gave". In the inventory that
+  you open on the map it is "Discarded": its other side is a pile, and what lies there
+  when you confirm is destroyed.
 - Right always moves one item toward you: buy one on their row, or buy back on your
-  row when they stock that item.
+  row when they stock that item. It reads the row again, with the new number.
 - Left always gives one back: sell one from your row, or return one you just bought
   when you press it on their row. If the other side is out, or you have none to give,
   the row says so instead.
+- With Shift held, Space, Left and Right move five, or as many as there are. With Ctrl
+  held, Left and Right move the whole stack. These are the game's own modifiers.
 - When the last one goes, its row leaves the list, as it leaves the screen, and the
   item now stands on the other side. You stay where the row was: Left and Right do
   nothing there, Space says "Nothing focused", and Up or Down go on from that place.
 
-The counts on the re-read are your receipt. Important: Enter completes the trade and
-keeps everything; Escape cancels and reverts it all. The opening announcement tells
-you the merchant's name and your gold. Looting and your town stash use the same
-screen without money: there the verbs become take and store, and Enter simply
-confirms.
+Important: Enter completes the trade and keeps everything; Escape cancels and reverts
+it all. The opening announcement tells you the merchant's name and your gold. Looting
+and your town stash use the same screen without money, and Enter simply confirms.
 
 Three control rows sit at the very top of the list:
 
@@ -706,7 +710,8 @@ The list starts with the offer appeal: how favorably the other side values what
 they would get against what they would give, recalculated on every change; higher
 means they are more likely to accept. Then come both sides' offerable things
 grouped by owner and category, and finally what each side has already put on the
-table ("Offered by..."). Press Space on anything to move it in or out of the offer.
+table ("Offered by..."). Press Space on anything to move it in or out of the offer. It
+says what it did: "Offered Sumpter Horse.", "Took back 500 Denars."
 For gold and stacks, press Left and Right first to choose how much or how many:
 bare arrows step by one, Shift steps by hundreds, and Ctrl by thousands. Then press
 Space to offer that amount. An amount that is already offered is changed the same
@@ -1088,16 +1093,19 @@ number alone. An empty roster that has room in it is a heading: "Your prisoners,
 10". A roster that the screen does not show is not read either: there are no prisoners
 where you give troops to a garrison, and no troops where you only sell prisoners.
 
-Space moves one member of the focused stack to the other side; the game's own modifiers
-apply, so Shift plus Space moves five and Ctrl plus Space moves the whole stack. A row
-the game will not move, such as your own hero, shows no transfer arrow, and Space there
-says "No action here." Enter confirms and closes, Escape cancels. When the game will not let you
-finish, as when your upgrades cost more gold than you have, Enter says its reason. The
-"leave them behind?" confirmation reads itself.
+Space moves one member of the focused stack to the other side and says who went: "Moved
+one Imperial Archer." A hero goes by name: "Moved Gudra." With Shift held it moves five,
+the game's own modifier, or as many as there are: "Moved 5 Imperial Archer." How many are
+left you hear with the arrow keys. A row the game will not move, such as your own hero,
+shows no transfer arrow, and Space there says "No action here." Enter confirms and closes,
+Escape cancels. When the game will not let you finish, as when your upgrades cost more
+gold than you have, Enter says its reason. The "leave them behind?" confirmation reads
+itself.
 
-Because Ctrl and Shift change what a transfer does on this screen, use U here for the
-upgrade and recruit actions described below rather than Ctrl plus Space; U is free on
-the party screen, which is not inside a mission.
+U upgrades or recruits, as described below. The game's modifiers count for it too: U
+takes one, Shift plus U up to five, and Ctrl plus U all that are ready. Ctrl plus Space
+is the second key for U, so on this screen it does what Ctrl plus U does. It moves nobody
+to the other side.
 
 Troop rows tell you everything without extra key presses. Wounded troops are counted
 after the number, as in "Imperial Archer, 5, 2 wounded", and a wounded hero's row says
@@ -1124,7 +1132,9 @@ Upgrading is a browse-then-commit flow, so you can compare paths before spending
   items or perks.
 - U upgrades one troop along the previewed path and confirms it by name:
   "Upgraded one to Imperial Archer." On a troop with a single path, U upgrades
-  directly, no preview needed.
+  directly, no preview needed: "Upgraded one." With Shift or Ctrl it says how many
+  went: "Upgraded 5 to Imperial Archer." Where the experience, the gold or the horse is
+  missing, nobody is upgraded, and you hear what the path costs, as with Period.
 
 Prisoners are different by game rule: they can never be upgraded while captive,
 which is why their paths always read unavailable. Recruit them into your party

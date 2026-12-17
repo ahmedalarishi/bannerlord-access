@@ -1,0 +1,32 @@
+namespace BannerlordAccess.Services
+{
+    /// <summary>
+    /// What a press moved, in one short sentence: what was done, how many, and of what
+    /// (round 147, the owner's choice). The number is what the screen lost, never what the key
+    /// asked for. The game has no plural of a troop's name, so none is made up here.
+    /// </summary>
+    public static class MoveWords
+    {
+        private const string NothingMoved = "Nothing moved.";
+
+        /// <summary>
+        /// "Moved one Imperial Archer.", "Bought 5 Grain.", and by the name alone where there is
+        /// only one such thing: "Moved Gudra." Where nothing went, nothing is claimed.
+        /// </summary>
+        public static string Did(string verb, int count, string name, bool onlyOne = false)
+        {
+            if (count <= 0)
+            {
+                return NothingMoved;
+            }
+
+            return onlyOne ? $"{verb} {name}." : $"{verb} {HowMany(count)} {name}.";
+        }
+
+        /// <summary>"Upgraded one to Imperial Archer."; without what they became where the troop has one way to go.</summary>
+        public static string Upgraded(int count, string? to) =>
+            to == null ? $"Upgraded {HowMany(count)}." : $"Upgraded {HowMany(count)} to {to}.";
+
+        private static string HowMany(int count) => count == 1 ? "one" : $"{count}";
+    }
+}

@@ -10,9 +10,9 @@ namespace BannerlordAccess.Narration
     /// its size, which is a stop for the heading key (round 95). Space moves one member of the focused
     /// stack to the other side via the row's own ExecuteTransferSingle — the post-battle
     /// "take prisoners and rescued troops" flow — where the row shows its transfer arrow, and
-    /// says "No action here." where it does not. Rows carry their upgrade targets by name and
-    /// prisoners their real readiness counter (field round 59): the game's
-    /// IsRecruitablePrisoner only means "is a prisoner stack" — actual readiness is
+    /// says "No action here." where it does not. It says what was moved (round 147). Rows carry
+    /// their upgrade targets by name and prisoners their real readiness counter (field round 59):
+    /// the game's IsRecruitablePrisoner only means "is a prisoner stack" — actual readiness is
     /// IsTroopRecruitable + NumOfRecruitablePrisoners (decompile-verified v1.4.8).
     /// Every row has an identity (round 147), the list and the game's own id of the troop in
     /// it. A troop that is moved can open a row in the list above, and its last one takes its
@@ -57,15 +57,16 @@ namespace BannerlordAccess.Narration
             {
                 if (Is(_viewModel, shown))
                 {
-                    AddRoster(rows, label, List(_viewModel, property), limit);
+                    AddRoster(rows, label, property, limit);
                 }
             }
 
             return rows;
         }
 
-        private void AddRoster(List<PanelRow> rows, string label, List<object> troops, string limit)
+        private void AddRoster(List<PanelRow> rows, string label, string property, string limit)
         {
+            List<object> troops = List(_viewModel, property);
             string Named() => $"{label}, {Size(troops, Number(_viewModel, limit))}";
 
             // The screen keeps the heading over an empty roster. It is worth a row while it
@@ -78,7 +79,7 @@ namespace BannerlordAccess.Narration
             int first = rows.Count;
             foreach (object troop in troops)
             {
-                rows.Add(TroopRow(troop, label, rows.Count == first ? Named : null));
+                rows.Add(TroopRow(troop, label, property, rows.Count == first ? Named : null));
             }
 
             StartSection(rows, first);
@@ -96,27 +97,37 @@ namespace BannerlordAccess.Narration
             return Listed(limit > 0 ? $"{all} of {limit}" : $"{all}", When(wounded > 0, $"{wounded} wounded"));
         }
 
-        private PanelRow TroopRow(object troop, string roster, Func<string>? opening)
+        private PanelRow TroopRow(object troop, string roster, string property, Func<string>? opening)
         {
+            string id = Text(troop, "StringId");
+            int StillThere() => HowMany(property, id);
             return new PanelRow(
                 text: () => opening == null ? TroopText(troop) : $"{opening()}: {TroopText(troop)}",
                 // Left/Right PREVIEW the troop's upgrade paths without committing
                 // (round 63, user design — the old immediate upgrade made
                 // comparing paths impossible). U commits to the previewed path.
                 adjust: direction => PartyUpgrades.Preview(troop, direction, Log),
-                activate: () =>
+                activateForResult: () =>
                 {
-                    string name = Text(troop, "Name");
-                    Run(troop, "ExecuteTransferSingle");
-                    Log.Debug($"Party transfer: one {name} ({roster}).");
+                    int moved = Gone(StillThere, () => Run(troop, "ExecuteTransferSingle"));
+                    return MoveWords.Did("Moved", moved, Text(troop, "Name"), onlyOne: Is(troop, "IsHero"));
                 },
+                alternate: () => PartyUpgrades.UpgradeOrRecruit(troop, StillThere, Log),
                 item: () => troop,
                 // The row's transfer arrow shows only while the game lets the stack move
                 // (IsTroopTransferrable, the PartyTroopTuple prefab, v1.5.7): never on the main
                 // hero's row. Where the screen has no arrow, Space has nothing to press.
                 refusal: () => Is(troop, "IsTroopTransferrable") ? null : NoActionHere,
-                identity: (roster, Text(troop, "StringId")));
+                identity: (roster, id));
         }
+
+        /// <summary>
+        /// How many of a troop a list of the game's holds now. Its row would not do: when the
+        /// last ones are upgraded or recruited, the game takes the row away with its old number
+        /// on it (PartyVM.UpgradeTroop and RecruitTroop, v1.5.7).
+        /// </summary>
+        private int HowMany(string property, string id) =>
+            List(_viewModel, property).Where(troop => Text(troop, "StringId") == id).Sum(troop => Number(troop, "Number"));
 
         private string TroopText(object troop)
         {

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
@@ -54,9 +55,38 @@ namespace BannerlordAccess.Tests.Narration
             [OnlyInTheFake]
             public int Sold { get; private set; }
 
-            public void ExecuteBuySingle() => Bought++;
+            /// <summary>The screen between whose sides the item moves; without it a press is only counted.</summary>
+            [OnlyInTheFake]
+            public FakeTrade? Screen { get; set; }
 
-            public void ExecuteSellSingle() => Sold++;
+            public void ExecuteBuySingle()
+            {
+                Bought++;
+                Screen?.Move(StringId, Screen.LeftItemListVM, Screen.RightItemListVM);
+            }
+
+            public void ExecuteSellSingle()
+            {
+                Sold++;
+                Screen?.Move(StringId, Screen.RightItemListVM, Screen.LeftItemListVM);
+            }
+        }
+
+        /// <summary>What the game opened the screen for (InventoryScreenHelper.InventoryMode).</summary>
+        private enum InventoryMode
+        {
+            Default,
+            Trade,
+            Loot,
+            Stash,
+            Warehouse,
+        }
+
+        /// <summary>The goods behind the screen: whose the other side is, where it is a party's or a market's.</summary>
+        [StandsFor("TaleWorlds.CampaignSystem.Inventory.InventoryLogic")]
+        private sealed class FakeInventoryLogic
+        {
+            public object? OtherParty { get; set; }
         }
 
         [StandsFor("TaleWorlds.Core.ViewModelCollection.Selector.SelectorVM`1")]
@@ -78,6 +108,52 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Inventory.SPInventoryVM")]
         private sealed class FakeTrade
         {
+#pragma warning disable IDE0052 // read by name, like the game's private fields
+            private readonly InventoryMode _usageType;
+            private readonly FakeInventoryLogic _inventoryLogic;
+#pragma warning restore IDE0052
+
+            public FakeTrade(InventoryMode usage = InventoryMode.Trade, bool withAnotherParty = true)
+            {
+                _usageType = usage;
+                _inventoryLogic = new FakeInventoryLogic { OtherParty = withAnotherParty ? new object() : null };
+                IsTrading = usage == InventoryMode.Trade;
+            }
+
+            /// <summary>Money changes hands here.</summary>
+            public bool IsTrading { get; }
+
+            /// <summary>How many go at one press: the game takes five while Shift is held, and all of them while Ctrl is.</summary>
+            [OnlyInTheFake]
+            public int AtOnce { get; set; } = 1;
+
+            /// <summary>
+            /// As the game moves some of an item: both rows have their new numbers at once, or a
+            /// new row opens at the end of the list, and a row left with none goes
+            /// (SPInventoryVM.AfterTransfer and ExecuteRemoveZeroCounts, v1.5.7).
+            /// </summary>
+            [OnlyInTheFake]
+            public void Move(string item, List<FakeTradeItem> from, List<FakeTradeItem> to)
+            {
+                FakeTradeItem? here = from.Find(row => row.StringId == item);
+                if (here == null)
+                {
+                    return;
+                }
+
+                FakeTradeItem? there = to.Find(row => row.StringId == item);
+                if (there == null)
+                {
+                    there = new FakeTradeItem(here.ItemDescription, here.ItemCost, 0) { Screen = this };
+                    to.Add(there);
+                }
+
+                int going = Math.Min(AtOnce, here.ItemCount);
+                here.ItemCount -= going;
+                there.ItemCount += going;
+                from.RemoveAll(row => row.ItemCount == 0);
+            }
+
             public string LeftInventoryOwnerName { get; set; } = "Parasemnos";
 
             public string CurrentCharacterName { get; set; } = "Polmarc";
@@ -175,6 +251,63 @@ namespace BannerlordAccess.Tests.Narration
             }
 
             private static FakeTradeItem NothingWorn() => new FakeTradeItem(string.Empty, 0, 0);
+        }
+
+        /// <summary>
+        /// Round 147, the owner's choice: Space says what was done, in the word for what the
+        /// screen was opened for. One screen of the game's serves them all. Money changes hands
+        /// in a trade only. The other side of the plain inventory is a pile that is destroyed;
+        /// opened with another party of yours, the same kind of screen hands things over
+        /// (InventoryScreenHelper, read from the game's code, v1.5.7).
+        /// </summary>
+        [Theory]
+        [InlineData("Trade", true, "Bought one Grain.", "Sold one Grain.")]
+        [InlineData("Loot", false, "Took one Grain.", "Gave one Grain.")]
+        [InlineData("Stash", false, "Took one Grain.", "Gave one Grain.")]
+        [InlineData("Warehouse", false, "Took one Grain.", "Gave one Grain.")]
+        [InlineData("Default", false, "Took one Grain.", "Discarded one Grain.")]
+        [InlineData("Default", true, "Took one Grain.", "Gave one Grain.")]
+        public void SpaceSaysWhatItDid(string usage, bool withAnotherParty, string toYou, string fromYou)
+        {
+            FakeTrade trade = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty);
+            ListSource source = KnownScreens.CreateTradeSource(trade, Log)!;
+
+            Assert.Equal(toYou, Space(source, 4));
+            Assert.Equal(fromYou, Space(source, 6));
+        }
+
+        /// <summary>The number is what the row lost, whatever the key asked for, and its last ones are counted too.</summary>
+        [Fact]
+        public void SpaceSaysHowManyWent()
+        {
+            FakeTrade trade = GrainOnBothSides(InventoryMode.Trade, withAnotherParty: true);
+            ListSource source = KnownScreens.CreateTradeSource(trade, Log)!;
+
+            trade.AtOnce = 5;
+            Assert.Equal("Bought 5 Grain.", Space(source, 4));
+            trade.AtOnce = 100;
+            Assert.Equal("Bought 35 Grain.", Space(source, 4));
+            Assert.Empty(trade.LeftItemListVM);
+
+            trade.AtOnce = 0;
+            Assert.Equal("Nothing moved.", Space(source, 5));
+        }
+
+        /// <summary>40 of theirs and 3 of yours, which the game can move.</summary>
+        private static FakeTrade GrainOnBothSides(InventoryMode usage, bool withAnotherParty)
+        {
+            var trade = new FakeTrade(usage, withAnotherParty);
+            trade.LeftItemListVM.Add(new FakeTradeItem("Grain", 12, 40) { Screen = trade });
+            trade.RightItemListVM.Add(new FakeTradeItem("Grain", 12, 3) { Screen = trade });
+            return trade;
+        }
+
+        /// <summary>What a press of Space on a row says.</summary>
+        private static string Space(ListSource source, int row)
+        {
+            ActivationResult result = new ListNavigator(source).Activate(row);
+            Assert.True(result.Speak);
+            return result.Announcement;
         }
 
         private static FakeTrade TradeWithGrainBothSides()
@@ -302,7 +435,7 @@ namespace BannerlordAccess.Tests.Narration
             var trade = TradeWithGrainBothSides();
             var source = KnownScreens.CreateTradeSource(trade, Log)!;
 
-            source.ActivateAt(6); // Space on your grain: sell one
+            new ListNavigator(source).Activate(6); // Space on your grain: sell one
             Assert.Equal(1, trade.RightItemListVM[0].Sold);
             Assert.NotNull(source.AdjustAt!(6, -1)); // Left: sell one more
             Assert.Equal(2, trade.RightItemListVM[0].Sold);

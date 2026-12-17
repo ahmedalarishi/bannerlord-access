@@ -43,6 +43,18 @@ namespace BannerlordAccess.Narration
         protected void Write(object? target, string property, object? value) =>
             ReflectionAccess.WriteProperty(target, property, value, Log);
 
+        /// <summary>
+        /// How many went away with a press, counted on the screen before it and after it. What
+        /// the key asked for is not the answer: with Shift or Ctrl held the game moves more than
+        /// one, never more than there are, and it may move none and say nothing.
+        /// </summary>
+        internal static int Gone(Func<int> count, Action press)
+        {
+            int before = count();
+            press();
+            return before - count();
+        }
+
         /// <summary>The parts of a row behind one another, the empty ones left out.</summary>
         protected static string Listed(params string?[] parts) =>
             string.Join(", ", parts.Where(part => !string.IsNullOrEmpty(part)));

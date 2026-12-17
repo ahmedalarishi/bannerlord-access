@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using BannerlordAccess.Narration;
@@ -43,12 +44,27 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsAvailable { get; set; } = true;
 
+            /// <summary>The gold or the horse for it is missing, though the troop has the experience.</summary>
+            public bool IsInsufficient { get; set; }
+
             public object? Hint { get; set; }
+
+            /// <summary>The row the path belongs to, which loses those that go along it.</summary>
+            [OnlyInTheFake]
+            public FakePartyRow? Of { get; set; }
 
             [OnlyInTheFake]
             public int Upgraded { get; private set; }
 
-            public void ExecuteUpgrade() => Upgraded++;
+            /// <summary>As the game's: without the experience, the gold or the horse a press does nothing, and says nothing.</summary>
+            public void ExecuteUpgrade()
+            {
+                if (IsAvailable && !IsInsufficient)
+                {
+                    Upgraded++;
+                    Of?.Screen?.TakeOut(Of, Of.NumOfReadyToUpgradeTroops);
+                }
+            }
         }
 
         /// <summary>
@@ -109,13 +125,14 @@ namespace BannerlordAccess.Tests.Narration
                 if (IsTroopRecruitable)
                 {
                     Recruited++;
+                    Screen?.TakeOut(this, NumOfRecruitablePrisoners);
                 }
             }
 
             public void ExecuteTransferSingle()
             {
                 Transferred++;
-                Screen?.MoveOne(this);
+                Screen?.Move(this);
             }
         }
 
@@ -160,13 +177,36 @@ namespace BannerlordAccess.Tests.Narration
             /// <summary>The screen's own two popups, for upgrading and for recruiting prisoners, close on Enter themselves.</summary>
             public bool IsAnyPopUpOpen { get; set; }
 
+            /// <summary>How many go at one press: the game takes five while Shift is held, and all of them while Ctrl is.</summary>
+            [OnlyInTheFake]
+            public int AtOnce { get; set; } = 1;
+
             /// <summary>
-            /// As the game moves one of a troop: the other side's row gets one more, or a new row
-            /// opens at the end of that list, and a row left with none goes at once (TransferTroop
+            /// As the game upgrades or recruits some of a troop: the row has fewer then, and the
+            /// last ones take it out of its list, with its old number still on it
+            /// (PartyVM.UpgradeTroop and RecruitTroop, read from the game's code, v1.5.7).
+            /// </summary>
+            [OnlyInTheFake]
+            public void TakeOut(FakePartyRow row, int ready)
+            {
+                int going = Math.Min(AtOnce, ready);
+                if (going < row.Number)
+                {
+                    row.Number -= going;
+                    return;
+                }
+
+                MainPartyTroops.Remove(row);
+                MainPartyPrisoners.Remove(row);
+            }
+
+            /// <summary>
+            /// As the game moves some of a troop: the other side's row gets as many more, or a new
+            /// row opens at the end of that list, and a row left with none goes at once (TransferTroop
             /// and ExecuteRemoveZeroCounts of PartyVM, read from the game's code, v1.5.7).
             /// </summary>
             [OnlyInTheFake]
-            public void MoveOne(FakePartyRow row)
+            public void Move(FakePartyRow row)
             {
                 (List<FakePartyRow> from, List<FakePartyRow> to) = new[]
                 {
@@ -182,8 +222,9 @@ namespace BannerlordAccess.Tests.Narration
                     to.Add(there);
                 }
 
-                there.Number++;
-                row.Number--;
+                int going = Math.Min(AtOnce, row.Number);
+                there.Number += going;
+                row.Number -= going;
                 from.RemoveAll(left => left.Number == 0);
             }
         }
@@ -194,6 +235,14 @@ namespace BannerlordAccess.Tests.Narration
             var screen = new FakePartyScreen();
             screen.MainPartyTroops.AddRange(troops.Select(troop => new FakePartyRow(troop.Name, troop.Number) { Screen = screen }));
             return screen;
+        }
+
+        /// <summary>What a press of Space on the cursor's row says.</summary>
+        private static string Space(ListNavigator navigator)
+        {
+            ActivationResult result = navigator.Activate();
+            Assert.True(result.Speak);
+            return result.Announcement;
         }
 
         private static ScreenDescriptor Descriptor()
@@ -221,6 +270,66 @@ namespace BannerlordAccess.Tests.Narration
 
             screen.IsAnyPopUpOpen = true;
             Assert.Empty(play.SaidAtEnter());
+        }
+
+        /// <summary>
+        /// Round 147, the owner's choice: Space says what was moved. The number is what the
+        /// screen lost, whatever the key asked for: with Shift held the game moves five, and
+        /// fewer where there are fewer.
+        /// </summary>
+        [Fact]
+        public void SpaceSaysHowManyItMoved_AndOfWhat()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 8));
+            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+            Assert.True(navigator.TryFocusIndex(1));
+
+            Assert.Equal("Moved one Imperial Archer.", Space(navigator));
+            screen.AtOnce = 5;
+            Assert.Equal("Moved 5 Imperial Archer.", Space(navigator));
+            Assert.Equal("Moved 2 Imperial Archer.", Space(navigator));
+
+            Assert.Equal(8, Assert.Single(screen.OtherPartyTroops).Number);
+        }
+
+        [Fact]
+        public void AHeroIsMovedByName()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Gudra", 1));
+            screen.MainPartyTroops[1].IsHero = true;
+            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+            Assert.True(navigator.TryFocusIndex(1));
+
+            Assert.Equal("Moved Gudra.", Space(navigator));
+        }
+
+        /// <summary>The same troop can stand in all four lists; only the one it was taken from is counted.</summary>
+        [Fact]
+        public void OnlyTheListTheTroopLeftIsCounted()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Looter", 3));
+            screen.OtherPartyTroops.Add(new FakePartyRow("Looter", 2) { Screen = screen });
+            screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 4) { Screen = screen });
+            screen.AtOnce = 5;
+            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+
+            Assert.True(navigator.TryFocusIndex(2));
+            Assert.Equal("Looter, 3, 3 of 4", navigator.ReadCurrent());
+            Assert.Equal("Moved 3 Looter.", Space(navigator));
+
+            Assert.Equal("Your prisoners, 4: Looter, 4, 3 of 3", navigator.MoveNext());
+            Assert.Equal("Moved 4 Looter.", Space(navigator));
+        }
+
+        [Fact]
+        public void WhereTheGameMovesNobody_SpaceDoesNotClaimIt()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 8));
+            screen.AtOnce = 0;
+            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+            Assert.True(navigator.TryFocusIndex(1));
+
+            Assert.Equal("Nothing moved.", Space(navigator));
         }
 
         // Round 147: their lists stand above yours, so the first one you give of a troop opens
@@ -498,7 +607,7 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
             Assert.Null(source.ActivationRefusalAt!(0));
-            source.ActivateAt(0);
+            new ListNavigator(source).Activate(0);
             Assert.Equal(1, recruits.Transferred);
         }
 
@@ -521,49 +630,90 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(0, hero.Transferred);
         }
 
+        /// <summary>Recruiting too says how many went, and Shift and Ctrl hold for it as they do for a transfer.</summary>
         [Fact]
-        public void AlternateActionRecruitsOneWhenReady()
+        public void URecruitsThePrisonersWhoAreReady_AndSaysHowMany()
         {
+            var screen = new FakePartyScreen();
             var row = new FakePartyRow("Bushwacker", 5)
             {
                 IsRecruitablePrisoner = true,
                 IsTroopRecruitable = true,
                 NumOfRecruitablePrisoners = 3,
+                Screen = screen,
             };
+            screen.MainPartyPrisoners.Add(row);
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
-            string? announced = PartyUpgrades.UpgradeOrRecruit(row, Log);
+            Assert.Equal("Recruited one Bushwacker.", source.AlternateAt!(0));
+            Assert.Equal(4, row.Number);
 
-            Assert.Equal("Recruited one Bushwacker.", announced);
-            Assert.Equal(1, row.Recruited);
+            screen.AtOnce = 5;
+            Assert.Equal("Recruited 3 Bushwacker.", source.AlternateAt!(0));
+            Assert.Equal(1, row.Number);
         }
 
         [Fact]
-        public void AlternateActionRefusesHonestlyWhenNoneAreReady()
+        public void URefusesHonestlyWhenNoPrisonerIsReady()
         {
-            var row = new FakePartyRow("Freebooter", 2)
-            {
-                IsRecruitablePrisoner = true,
-                IsTroopRecruitable = false,
-                NumOfRecruitablePrisoners = 0,
-            };
+            var screen = new FakePartyScreen();
+            var row = new FakePartyRow("Freebooter", 2) { IsRecruitablePrisoner = true, Screen = screen };
+            screen.MainPartyPrisoners.Add(row);
 
-            string? announced = PartyUpgrades.UpgradeOrRecruit(row, Log);
-
-            Assert.Equal("None recruitable yet.", announced);
+            Assert.Equal("None recruitable yet.", KnownScreens.CreatePartyRosterSource(screen, Log)!.AlternateAt!(0));
             Assert.Equal(0, row.Recruited);
         }
 
+        /// <summary>
+        /// The row of a troop leaves with its last one, and the game does not lower its number
+        /// first. Who went is counted in the list, so the last ones are counted as well.
+        /// </summary>
         [Fact]
-        public void AlternateActionUpgradesAlongTheSinglePath()
+        public void UUpgradesAlongTheSinglePath_AndCountsTheLastOnesToo()
         {
-            var row = new FakePartyRow("Imperial Recruit", 21) { NumOfReadyToUpgradeTroops = 8 };
-            var target = new FakeUpgradeTarget("Imperial Infantryman");
-            row.Upgrades.Add(target);
+            var screen = new FakePartyScreen();
+            FakePartyRow row = TroopWithPaths(screen, "Imperial Recruit", 8, "Imperial Infantryman");
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
-            string? announced = PartyUpgrades.UpgradeOrRecruit(row, Log);
+            Assert.Equal("Upgraded one.", source.AlternateAt!(0));
+            Assert.Equal(7, row.Number);
 
-            Assert.Equal("Upgraded one.", announced);
-            Assert.Equal(1, target.Upgraded);
+            screen.AtOnce = 100;
+            row.NumOfReadyToUpgradeTroops = 7;
+            Assert.Equal("Upgraded 7.", source.AlternateAt!(0));
+            Assert.Empty(screen.MainPartyTroops);
+        }
+
+        /// <summary>
+        /// Round 147: a path can be open while the gold or the horse for it is missing. The
+        /// game's button then does nothing, and the mod said "Upgraded one." all the same. Now
+        /// the button's own tooltip says why (UpgradeTargetVM.ExecuteUpgrade, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void AnUpgradeThatCannotBePaid_SaysTheGamesReason()
+        {
+            var screen = new FakePartyScreen();
+            FakePartyRow row = TroopWithPaths(screen, "Imperial Recruit", 8, "Imperial Infantryman");
+            row.Upgrades[0].IsInsufficient = true;
+            row.Upgrades[0].Hint = new FakeBasicTooltip(() => "Required gold: 25");
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+
+            Assert.Equal("Required gold: 25", source.AlternateAt!(0));
+
+            row.Upgrades[0].IsInsufficient = false;
+            row.Upgrades[0].IsAvailable = false;
+            row.Upgrades[0].Hint = null;
+            Assert.Equal("This upgrade is not available.", source.AlternateAt!(0));
+            Assert.Equal(0, row.Upgrades[0].Upgraded);
+        }
+
+        /// <summary>A troop of yours that can be upgraded, every one of them, along these paths.</summary>
+        private static FakePartyRow TroopWithPaths(FakePartyScreen screen, string name, int number, params string[] paths)
+        {
+            var row = new FakePartyRow(name, number) { NumOfReadyToUpgradeTroops = number, Screen = screen };
+            row.Upgrades.AddRange(paths.Select(path => new FakeUpgradeTarget(path) { Of = row }));
+            screen.MainPartyTroops.Add(row);
+            return row;
         }
 
         // Round 63, user design: Left/Right PREVIEW the paths without buying; U
@@ -573,12 +723,9 @@ namespace BannerlordAccess.Tests.Narration
         public void LeftRightPreviewPathsWithoutUpgrading_AndUCommitsToThePreview()
         {
             var screen = new FakePartyScreen();
-            var row = new FakePartyRow("Imperial Infantryman", 7) { NumOfReadyToUpgradeTroops = 7 };
-            var first = new FakeUpgradeTarget("Imperial Trained Infantryman");
-            var second = new FakeUpgradeTarget("Imperial Archer");
-            row.Upgrades.Add(first);
-            row.Upgrades.Add(second);
-            screen.MainPartyTroops.Add(row);
+            FakePartyRow row = TroopWithPaths(screen, "Imperial Infantryman", 7, "Imperial Trained Infantryman", "Imperial Archer");
+            FakeUpgradeTarget first = row.Upgrades[0];
+            FakeUpgradeTarget second = row.Upgrades[1];
             var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
             Assert.Equal("Path 1 of 2: Imperial Trained Infantryman", source.AdjustAt!(0, +1));
@@ -587,26 +734,33 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Path 2 of 2: Imperial Archer", source.AdjustAt!(0, +1));
             Assert.Equal(0, second.Upgraded);
 
-            Assert.Equal("Upgraded one to Imperial Archer.", PartyUpgrades.UpgradeOrRecruit(row, Log));
+            Assert.Equal("Upgraded one to Imperial Archer.", source.AlternateAt!(0));
             Assert.Equal(1, second.Upgraded);
             Assert.Equal(0, first.Upgraded);
+
+            screen.AtOnce = 5;
+            Assert.Equal("Upgraded 5 to Imperial Archer.", source.AlternateAt!(0));
         }
 
         [Fact]
         public void UOnAMultiPathTroopWithoutAPreview_GuidesInsteadOfGuessing()
         {
-            var row = new FakePartyRow("Imperial Infantryman", 7) { NumOfReadyToUpgradeTroops = 7 };
-            var first = new FakeUpgradeTarget("Imperial Trained Infantryman");
-            row.Upgrades.Add(first);
-            row.Upgrades.Add(new FakeUpgradeTarget("Imperial Archer"));
-
-            string? announced = PartyUpgrades.UpgradeOrRecruit(row, Log);
+            var screen = new FakePartyScreen();
+            FakePartyRow row = TroopWithPaths(screen, "Imperial Infantryman", 7, "Imperial Trained Infantryman", "Imperial Archer");
 
             Assert.Equal(
                 "This troop has 2 upgrade paths. "
                 + "Left and Right preview them, then U upgrades along the previewed path.",
-                announced);
-            Assert.Equal(0, first.Upgraded);
+                KnownScreens.CreatePartyRosterSource(screen, Log)!.AlternateAt!(0));
+            Assert.Equal(0, row.Upgrades[0].Upgraded);
+        }
+
+        [Fact]
+        public void UOnATroopWithNowhereToGo_SaysSo()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1));
+
+            Assert.Equal("No upgrades for this troop.", KnownScreens.CreatePartyRosterSource(screen, Log)!.AlternateAt!(0));
         }
     }
 }

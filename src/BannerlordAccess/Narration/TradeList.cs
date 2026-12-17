@@ -7,7 +7,8 @@ namespace BannerlordAccess.Narration
     /// <summary>
     /// Trade v2 (user design): both sides in one list — their goods, then your
     /// items. Space transfers one in the row's own direction (buy theirs, sell
-    /// yours); Right always moves one TOWARD you, Left always gives one back.
+    /// yours) and says what was done (round 147); Right always moves one TOWARD
+    /// you, Left always gives one back, and both read the row again.
     /// The game's own SellItem/BuyItem redirect across sides by item element
     /// (decompile-verified: a sell invoked on a merchant row sells from the
     /// player's stock, clamped to what is owned) — rows the other side has none
@@ -191,7 +192,7 @@ namespace BannerlordAccess.Narration
                 // and the same item can stand on both sides.
                 identity: (theirSide ? "theirs:" : "yours:") + Text(item, "StringId"),
                 adjust: direction => direction > 0 ? TransferTowardYou(item, theirSide) : TransferAway(item, theirSide),
-                activate: () => Run(item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle"),
+                activateForResult: () => Transfer(item, theirSide),
                 disabled: () => !Is(item, "IsTransferable"),
                 item: () => item,
                 // U pre-check with HOST context (round 66): the game's own equip
@@ -199,6 +200,18 @@ namespace BannerlordAccess.Narration
                 // no-ops), so claiming "Equipped" was a lie. A null result falls
                 // through to the descriptor's equip handling.
                 alternate: theirSide ? null : () => RefuseTheWrongSet(item));
+        }
+
+        /// <summary>
+        /// The number is the row's own, before and after: the game writes the new one into it,
+        /// a zero too, before it takes the row away (SPInventoryVM.AfterTransfer, v1.5.7).
+        /// </summary>
+        private string Transfer(object item, bool theirSide)
+        {
+            int moved = Gone(
+                () => Number(item, "ItemCount"), () => Run(item, theirSide ? "ExecuteBuySingle" : "ExecuteSellSingle"));
+            string done = theirSide ? InventoryPurpose.Taken(_viewModel, Log) : InventoryPurpose.Given(_viewModel, Log);
+            return MoveWords.Did(done, moved, Text(item, "ItemDescription"));
         }
 
         private string ItemText(object item, bool theirSide)

@@ -8,7 +8,8 @@ namespace BannerlordAccess.Narration
     /// Barter (movie 'BarterScreen', scene and map conversations alike — the deal
     /// table behind "I have a proposal..."): both sides' offerable things flatten
     /// into one list by owner and category, the current offer tables last. Space
-    /// moves the focused thing in or out of the offer (the game's own transfer);
+    /// moves the focused thing in or out of the offer (the game's own transfer),
+    /// and says what was done (round 147);
     /// Left/Right set how many of a stack or how much gold BEFORE offering (the
     /// pending-amount spinner, clamped by the game). Enter proposes and Escape
     /// cancels, both native (both barter views, read from the game's code, v1.5.7).
@@ -94,7 +95,7 @@ namespace BannerlordAccess.Narration
             return new PanelRow(
                 text: () => RowText(item),
                 adjust: direction => Adjust(item, direction),
-                activate: () => Transfer(item),
+                activateForResult: () => Transfer(item),
                 // Offering some things forbids others (IsCompatible — e.g. opposed
                 // diplomatic promises); the game marks them untransferable.
                 disabled: () => !Is(item, "IsItemTransferrable"),
@@ -108,14 +109,22 @@ namespace BannerlordAccess.Narration
         /// row's own widget, read from the game's code, v1.5.7). Here the amount is chosen
         /// first, by the keys and the manual, so it is set again, as the slider would set it.
         /// </summary>
-        private void Transfer(object item)
+        private string Transfer(object item)
         {
-            int chosen = Number(item, "CurrentOfferedAmount");
+            bool wasOffered = Is(item, "IsOffered");
+            int amount = Number(item, "CurrentOfferedAmount");
             Run(item, "ExecuteAction");
-            if (chosen > 1 && Is(item, "IsOffered"))
+            bool offered = Is(item, "IsOffered");
+            if (offered && !wasOffered && amount > 1)
             {
-                Write(item, "CurrentOfferedAmount", chosen);
+                Write(item, "CurrentOfferedAmount", amount);
             }
+
+            return MoveWords.Did(
+                offered ? "Offered" : "Took back",
+                offered == wasOffered ? 0 : amount,
+                Text(item, "ItemLbl"),
+                onlyOne: !Is(item, "IsMultiple"));
         }
 
         private string RowText(object item)

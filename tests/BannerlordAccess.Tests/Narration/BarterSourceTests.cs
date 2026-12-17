@@ -218,27 +218,49 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
             denars.CurrentOfferedAmount = chosen;
 
-            new ListNavigator(source).Activate(2);
+            Assert.Equal(chosen == 1 ? "Offered one Denars." : $"Offered {chosen} Denars.", Space(source, 2));
 
             Assert.True(denars.IsOffered);
             Assert.Equal(chosen, denars.CurrentOfferedAmount);
             Assert.Equal($"Denars, {chosen} of 1500 to offer, offered", source.TextAt(2));
         }
 
-        /// <summary>Taken back, a stack starts at one again, as the game leaves it.</summary>
+        /// <summary>Taken back, a stack starts at one again, as the game leaves it. What is said is how many lay on the table.</summary>
         [Fact]
         public void WhatIsTakenBack_StartsAtOneAgain()
         {
             FakeBarter barter = SimpleDeal();
             FakeBarterItem denars = barter.LeftGoldList[0];
-            var navigator = new ListNavigator(KnownScreens.CreateBarterSource(barter, Log)!);
+            ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
             denars.CurrentOfferedAmount = 500;
-            navigator.Activate(2);
+            Space(source, 2);
 
-            navigator.Activate(2);
+            Assert.Equal("Took back 500 Denars.", Space(source, 2));
 
             Assert.False(denars.IsOffered);
             Assert.Equal(1, denars.CurrentOfferedAmount);
+        }
+
+        /// <summary>Round 147, the owner's choice: Space says what was done. A thing there is one of goes by its name.</summary>
+        [Fact]
+        public void SpaceSaysWhatWasOffered_AndWhatWasTakenBack()
+        {
+            FakeBarter barter = SimpleDeal();
+            ListSource source = KnownScreens.CreateBarterSource(barter, Log)!;
+
+            Assert.Equal("Offered Sumpter Horse.", Space(source, 4));
+            Assert.Equal("Took back Sumpter Horse.", Space(source, 4));
+
+            barter.RightItemList[0].Offer = null;
+            Assert.Equal("Nothing moved.", Space(source, 4));
+        }
+
+        /// <summary>What a press of Space on a row says.</summary>
+        private static string Space(ListSource source, int row)
+        {
+            ActivationResult result = new ListNavigator(source).Activate(row);
+            Assert.True(result.Speak);
+            return result.Announcement;
         }
 
         /// <summary>
@@ -283,7 +305,7 @@ namespace BannerlordAccess.Tests.Narration
             var barter = SimpleDeal();
             var source = KnownScreens.CreateBarterSource(barter, Log)!;
 
-            source.ActivateAt(4); // Space on the horse: into the offer
+            Space(source, 4); // on the horse: into the offer
             Assert.Equal(1, barter.RightItemList[0].Transfers);
 
             Assert.Equal("1 of 1500 to offer", source.AdjustAt!(2, +1));

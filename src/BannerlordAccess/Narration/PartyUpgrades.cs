@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using BannerlordAccess.Services;
 
@@ -85,28 +86,22 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// U on a party row: recruit one from a prisoner stack when the game's own
-        /// readiness gate allows it (ExecuteRecruitTroop self-guards on
-        /// IsTroopRecruitable — announcing success past a silent refusal was field
-        /// round 59's lie), or upgrade one along a single path; two-path troops are
-        /// directed to Left/Right.
+        /// U on a party row: recruit from a prisoner stack, or upgrade along a single path;
+        /// two-path troops are directed to Left/Right. The game takes one, or more while Shift
+        /// or Ctrl is held, and both its buttons do nothing, in silence, where it does not let
+        /// them. So what went is counted, and where nobody did the reason is said (round 147;
+        /// announcing success past a silent refusal was field round 59's lie already).
         /// </summary>
-        internal static string? UpgradeOrRecruit(object row, LogService log)
+        /// <param name="stillThere">How many of the troop its list holds at the moment.</param>
+        internal static string UpgradeOrRecruit(object row, Func<int> stillThere, LogService log)
         {
             if (ReflectionAccess.ReadProperty<bool>(row, "IsRecruitablePrisoner", log))
             {
-                string name = ReflectionAccess.ReadProperty<string>(row, "Name", log) ?? "prisoner";
-                bool ready = ReflectionAccess.ReadProperty<bool>(row, "IsTroopRecruitable", log)
-                    && ReflectionAccess.ReadProperty<int>(row, "NumOfRecruitablePrisoners", log) > 0;
-                if (!ready)
-                {
-                    log.Debug($"Recruit refused for {name}: not recruitable yet.");
-                    return "None recruitable yet.";
-                }
-
-                ReflectionAccess.InvokeParameterlessMethod(row, "ExecuteRecruitTroop", log);
-                log.Debug($"Recruited one {name} via ExecuteRecruitTroop.");
-                return $"Recruited one {name}.";
+                int recruited = ScreenRows.Gone(
+                    stillThere, () => ReflectionAccess.InvokeParameterlessMethod(row, "ExecuteRecruitTroop", log));
+                return recruited > 0
+                    ? MoveWords.Did("Recruited", recruited, ReflectionAccess.ReadProperty<string>(row, "Name", log) ?? "prisoner")
+                    : "None recruitable yet.";
             }
 
             var targets = ReflectionAccess.ReadList(row, "Upgrades", log);
@@ -117,7 +112,7 @@ namespace BannerlordAccess.Narration
 
             if (targets.Count == 1)
             {
-                return UpgradeAlong(targets[0], log);
+                return UpgradeAlong(targets[0], named: false, stillThere, log);
             }
 
             // Multi-path troops commit to the PREVIEWED path (round 63): Left/Right
@@ -129,31 +124,26 @@ namespace BannerlordAccess.Narration
                     + "Left and Right preview them, then U upgrades along the previewed path.";
             }
 
-            string? result = UpgradeAlong(targets[preview], log);
-            if (result == "Upgraded one.")
-            {
-                string? name = ReflectionAccess.ReadPropertyAsText(
-                    targets[preview], "_upgradeTarget.Name", log);
-                if (name != null)
-                {
-                    return $"Upgraded one to {name}.";
-                }
-            }
-
-            return result;
+            return UpgradeAlong(targets[preview], named: true, stillThere, log);
         }
 
-        /// <summary>Upgrades one troop along the given target path, honestly refusing with the game's reason.</summary>
-        private static string? UpgradeAlong(object target, LogService log)
+        /// <summary>
+        /// Presses the button of one path. Nobody goes while the experience, the gold or the
+        /// horse is missing (UpgradeTargetVM.ExecuteUpgrade, v1.5.7): its tooltip says which.
+        /// </summary>
+        /// <param name="named">Says what they became, where the troop had more than one way to go.</param>
+        private static string UpgradeAlong(object target, bool named, Func<int> stillThere, LogService log)
         {
-            if (!ReflectionAccess.ReadProperty<bool>(target, "IsAvailable", log))
+            int upgraded = ScreenRows.Gone(
+                stillThere, () => ReflectionAccess.InvokeParameterlessMethod(target, "ExecuteUpgrade", log));
+            if (upgraded <= 0)
             {
                 object? hint = ReflectionAccess.ReadProperty<object>(target, "Hint", log);
                 return TooltipReader.ReadBasicTooltip(hint, log) ?? "This upgrade is not available.";
             }
 
-            ReflectionAccess.InvokeParameterlessMethod(target, "ExecuteUpgrade", log);
-            return "Upgraded one.";
+            return MoveWords.Upgraded(
+                upgraded, named ? ReflectionAccess.ReadPropertyAsText(target, "_upgradeTarget.Name", log) : null);
         }
 
         /// <summary>
