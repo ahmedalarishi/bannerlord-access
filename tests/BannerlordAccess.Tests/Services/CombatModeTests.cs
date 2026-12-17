@@ -42,6 +42,13 @@ namespace BannerlordAccess.Tests.Services
             return Said();
         }
 
+        /// <summary>An arena's round ends, or a brawl, and the game begins the talk after it in the same go: no frame shows the mark between the two.</summary>
+        private void TheFightEndsInATalk()
+        {
+            _mode.MarkChanged(SceneMark.StartUp);
+            _mode.MarkChanged(SceneMark.Conversation);
+        }
+
         private string SwitchByHand()
         {
             _mode.Toggle();
@@ -125,6 +132,20 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void A_fight_that_ends_is_seen_although_a_talk_begins_in_the_same_go()
+        {
+            Frame(SceneMark.Battle);
+
+            TheFightEndsInATalk();
+
+            Assert.Equal(string.Empty, Said());
+            Assert.False(IsOn);
+            Assert.Equal(string.Empty, Frame(SceneMark.Conversation, keysAreLive: false));
+            Assert.False(IsOn);
+            Assert.Equal(Off, Frame(SceneMark.StartUp));
+        }
+
+        [Fact]
         public void An_ambush_that_is_discovered_goes_on_in_it_without_a_word()
         {
             Assert.Equal(On, Frame(SceneMark.Stealth));
@@ -166,6 +187,21 @@ namespace BannerlordAccess.Tests.Services
 
             Assert.Equal(string.Empty, Frame(SceneMark.StartUp)); // the fight ends; it was off already
             Assert.False(IsOn);
+            Assert.Equal(On, Frame(SceneMark.Battle));
+            Assert.True(IsOn);
+        }
+
+        /// <summary>The next round can begin out of the talk that follows the last one.</summary>
+        [Fact]
+        public void From_one_round_of_an_arena_to_the_next_a_switch_by_hand_does_not_hold()
+        {
+            Frame(SceneMark.Battle);
+            Assert.Equal(OffByHand, SwitchByHand());
+
+            TheFightEndsInATalk();
+            Frame(SceneMark.Conversation, keysAreLive: false);
+            _mode.MarkChanged(SceneMark.Battle);
+
             Assert.Equal(On, Frame(SceneMark.Battle));
             Assert.True(IsOn);
         }

@@ -16,7 +16,9 @@ namespace BannerlordAccess.Services
     ///
     /// The player can switch it by hand, and that holds until a fight begins or ends, or the
     /// scene does. Between the rounds of a tournament the game keeps its mark, so there it goes
-    /// on holding. An ambush that is discovered is a fight that begins.
+    /// on holding. An ambush that is discovered is a fight that begins. A fight may end and a talk
+    /// begin in one go, as after an arena's round; so each change of the mark is taken as the game
+    /// makes it, and not only the mark that a frame finds.
     ///
     /// Each change is said once, and only when the scene has the keys: the word for a change
     /// under a screen of the game waits until that screen is gone.
@@ -78,11 +80,9 @@ namespace BannerlordAccess.Services
         /// <summary>The scene ends, and the mode with it, without a word.</summary>
         internal void EndScene() => BeginScene(isTrainingField: false);
 
-        /// <summary>One frame of the scene, before its keys are read.</summary>
-        /// <param name="mark">The game's mark of the scene, as it is in this frame.</param>
-        /// <param name="inPhotoMode">The game's photo mode is up.</param>
-        /// <param name="keysAreLive">The scene has the keys in this frame: what changed is said now.</param>
-        internal void Follow(SceneMark mark, bool inPhotoMode, bool keysAreLive)
+        /// <summary>The game has just changed its mark of the scene. Nothing is said yet: the next frame that has the keys does that.</summary>
+        /// <param name="mark">The mark as it is now.</param>
+        internal void MarkChanged(SceneMark mark)
         {
             Stretch stretch = StretchOf(mark);
             if (stretch != _stretch)
@@ -91,6 +91,16 @@ namespace BannerlordAccess.Services
                 _byHand = null;
             }
 
+            Apply();
+        }
+
+        /// <summary>One frame of the scene, before its keys are read.</summary>
+        /// <param name="mark">The game's mark of the scene, as it is in this frame: the mark that a scene begins with is told by no change.</param>
+        /// <param name="inPhotoMode">The game's photo mode is up.</param>
+        /// <param name="keysAreLive">The scene has the keys in this frame: what changed is said now.</param>
+        internal void Follow(SceneMark mark, bool inPhotoMode, bool keysAreLive)
+        {
+            MarkChanged(mark);
             _inPhotoMode = inPhotoMode;
             Apply();
             if (keysAreLive && !inPhotoMode)

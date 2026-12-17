@@ -191,12 +191,13 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>
         /// The game changed the scene's mode: a fight begins or ends, a conversation, a
-        /// deployment. The mode it has now goes into the log (round 146).
+        /// deployment. The mode it has now goes into the log (round 146), and to the combat
+        /// mode (round 148).
         /// </summary>
         public override void OnMissionModeChange(MissionMode oldMissionMode, bool atStart)
         {
             base.OnMissionModeChange(oldMissionMode, atStart);
-            _mode.Witness(atStart);
+            _mode.Changed(atStart);
         }
 
         public override void OnMeleeHit(Agent attacker, Agent victim, bool isCanceled, AttackCollisionData collisionData)

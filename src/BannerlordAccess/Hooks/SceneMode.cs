@@ -9,7 +9,8 @@ namespace BannerlordAccess.Hooks
 {
     /// <summary>
     /// The game's mark of a scene, its mode: written into the log at the scene's start and at
-    /// every change (round 146), and handed to the combat mode in every frame (round 148).
+    /// every change (round 146), and handed to the combat mode at every change and in every
+    /// frame (round 148).
     /// What a line of the log says is decided by Services/SceneModeLine, and what follows the
     /// mark by Services/CombatMode. A part of the scene's behavior, which hands it the frame,
     /// the game's word of a change, and the key of the combat mode.
@@ -18,7 +19,9 @@ namespace BannerlordAccess.Hooks
     /// every mission behavior through OnMissionModeChange, with the mode before and its own
     /// word that the change is made as at a start. It tells nobody when the mode stays the
     /// same, or when the mission is over. A mode that was set before this behavior joined
-    /// the scene is read when the scene begins here.
+    /// the scene is read when the scene begins here. The mode can change twice inside one
+    /// frame: at the end of an arena's round ArenaPracticeFightMissionController sets StartUp
+    /// and begins the talk with the arena's master in one go.
     /// </summary>
     internal sealed class SceneMode
     {
@@ -62,6 +65,25 @@ namespace BannerlordAccess.Hooks
             }
         }
 
+        /// <summary>The game says the scene's mode changed: for the log, and for the combat mode, which would miss a change that no frame shows.</summary>
+        /// <param name="atStart">The game's own word with a change: it is made as at the scene's start.</param>
+        internal void Changed(bool atStart)
+        {
+            Witness(atStart);
+            try
+            {
+                Mission mission = _mission();
+                if (mission != null)
+                {
+                    _combatMode.MarkChanged((SceneMark)(int)mission.Mode);
+                }
+            }
+            catch (Exception exception)
+            {
+                _once.Error("The combat mode could not take the change of the scene's mark (further failures suppressed).", exception);
+            }
+        }
+
         /// <summary>The player's key for the combat mode.</summary>
         internal void ToggleCombatMode() => _combatMode.Toggle();
 
@@ -70,7 +92,7 @@ namespace BannerlordAccess.Hooks
 
         /// <summary>
         /// The scene's mode as it is at this moment goes into the log, unless the last line
-        /// named it. Called as the scene begins, and whenever the game says the mode changed.
+        /// named it.
         /// </summary>
         /// <param name="atStart">The game's own word with a change: it is made as at the scene's start.</param>
         internal void Witness(bool atStart = false)
