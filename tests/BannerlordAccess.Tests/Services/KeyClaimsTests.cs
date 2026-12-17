@@ -342,20 +342,10 @@ namespace BannerlordAccess.Tests.Services
 
         // ---- a fault ----
 
-        /// <summary>A keyboard that fails when it is asked: the filter's own reads, not the game's.</summary>
-        private sealed class BrokenKeyboard : IInputSource
-        {
-            public bool IsKeyPressed(Key key) => throw new InvalidOperationException("planted");
-
-            public bool IsKeyReleased(Key key) => throw new InvalidOperationException("planted");
-
-            public bool IsKeyDown(Key key) => throw new InvalidOperationException("planted");
-        }
-
         [Fact]
         public void A_fault_lets_everything_through_from_then_on_and_is_logged_once()
         {
-            var claims = new KeyClaims(new BrokenKeyboard(), new KeyChord[] { Key.J, KeyChord.Ctrl(Key.Minus) }, new LogService(_sink));
+            var claims = new KeyClaims(new FakeBrokenKeyboard(), new KeyChord[] { Key.J, KeyChord.Ctrl(Key.Minus) }, new LogService(_sink));
             claims.Claim(Key.J);
             Assert.False(claims.Tell(Key.J, keyboardSays: true));
             Assert.False(claims.IsBroken);
@@ -371,14 +361,14 @@ namespace BannerlordAccess.Tests.Services
             Assert.StartsWith(
                 "The filter in front of the game's keys failed. From now on it keeps nothing from the game, and every key acts as it does without it.",
                 Assert.Single(_sink.Entries).Message);
-            Assert.Contains("planted", _sink.Entries[0].Message);
+            Assert.Contains(FakeBrokenKeyboard.Fault, _sink.Entries[0].Message);
             Assert.Equal(LogLevel.Error, _sink.Entries[0].Level);
         }
 
         [Fact]
         public void A_fault_in_a_question_of_the_games_answers_that_question_as_the_keyboard_does()
         {
-            var claims = new KeyClaims(new BrokenKeyboard(), new[] { KeyChord.Ctrl(Key.Minus) }, new LogService(_sink));
+            var claims = new KeyClaims(new FakeBrokenKeyboard(), new[] { KeyChord.Ctrl(Key.Minus) }, new LogService(_sink));
             claims.Claim(KeyChord.Ctrl(Key.Minus));
 
             // Whether Ctrl is held cannot be read.

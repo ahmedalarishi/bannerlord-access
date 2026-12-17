@@ -199,21 +199,11 @@ namespace BannerlordAccess.Tests.Services
             Assert.Single(Logged(LogLevel.Warning));
         }
 
-        /// <summary>A keyboard that fails when it is asked: the claims then let everything through.</summary>
-        private sealed class BrokenKeyboard : IInputSource
-        {
-            public bool IsKeyPressed(Key key) => throw new InvalidOperationException("planted");
-
-            public bool IsKeyReleased(Key key) => throw new InvalidOperationException("planted");
-
-            public bool IsKeyDown(Key key) => throw new InvalidOperationException("planted");
-        }
-
         [Fact]
         public void After_a_fault_in_the_claims_the_filter_is_taken_out_and_the_modes_are_not_available()
         {
             var log = new LogService(_sink);
-            var claims = new KeyClaims(new BrokenKeyboard(), new[] { Letter }, log);
+            var claims = new KeyClaims(new FakeBrokenKeyboard(), new[] { Letter }, log);
             var keeper = new KeyFilterKeeper(_filter, claims, _modes, log) { IsWanted = true };
             for (int frame = 0; frame < 3; frame++)
             {
