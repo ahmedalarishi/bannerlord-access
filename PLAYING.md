@@ -157,7 +157,7 @@ Good to know:
 - Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
 - The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered.
 - Home: jump straight to that text line from anywhere in the list and hear it again. End: jump to the last item.
-- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, the advanced options of the campaign start screen, and the Sound tab of the mod's own options. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable in the recruitment list, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
+- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, the advanced options of the campaign start screen, and the Sound tab of the mod's own options. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops, 47 of 60: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable in the recruitment list, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Where Enter is the game's own Done, the game can have that button greyed out. Enter then does nothing, and the mod says the game's reason, such as "You don't have enough money." You meet it when you recruit, on the party screen, when you manage an army, in the Manage Troops popup, in a vote of your kingdom, at a random event and on the clan screen's cards.
@@ -1081,11 +1081,17 @@ formation orders keep working while your troops fight on; personal action keys a
 
 The party screen (P on the map, and automatically after battles for prisoners and
 rescued troops) reads all four rosters as one list: their troops, their prisoners, your
-troops, your prisoners, each section announced as you reach it. Space moves one member
-of the focused stack to the other side; the game's own modifiers apply, so Shift plus
-Space moves five and Ctrl plus Space moves the whole stack. A row the game will not
-move, such as your own hero, shows no transfer arrow, and Space there says "No action
-here." Enter confirms and closes, Escape cancels. When the game will not let you
+troops, your prisoners, each section announced as you reach it. Its first row says how
+many are in it, of how many it has room for, and how many of them are wounded: "Your
+troops, 47 of 60, 2 wounded: Polmarc, 1". Where the game sets no limit, you hear the
+number alone. An empty roster that has room in it is a heading: "Your prisoners, 0 of
+10". A roster that the screen does not show is not read either: there are no prisoners
+where you give troops to a garrison, and no troops where you only sell prisoners.
+
+Space moves one member of the focused stack to the other side; the game's own modifiers
+apply, so Shift plus Space moves five and Ctrl plus Space moves the whole stack. A row
+the game will not move, such as your own hero, shows no transfer arrow, and Space there
+says "No action here." Enter confirms and closes, Escape cancels. When the game will not let you
 finish, as when your upgrades cost more gold than you have, Enter says its reason. The
 "leave them behind?" confirmation reads itself.
 
@@ -1093,7 +1099,9 @@ Because Ctrl and Shift change what a transfer does on this screen, use U here fo
 upgrade and recruit actions described below rather than Ctrl plus Space; U is free on
 the party screen, which is not inside a mission.
 
-Troop rows tell you everything without extra key presses. Troops ready to advance
+Troop rows tell you everything without extra key presses. Wounded troops are counted
+after the number, as in "Imperial Archer, 5, 2 wounded", and a wounded hero's row says
+"wounded". On a prisoners' row the game does not show it. Troops ready to advance
 name their next rank, for example "Imperial Recruit, 12, 5 ready to upgrade to
 Imperial Infantryman"; a troop with two possible paths names both ("to Imperial
 Trained Infantryman or Imperial Archer").

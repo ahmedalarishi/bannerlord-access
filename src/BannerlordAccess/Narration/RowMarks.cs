@@ -19,7 +19,7 @@ namespace BannerlordAccess.Narration
 
         /// <summary>
         /// A row that opens a section while carrying data of its own, the section's name
-        /// leading its text ("Your troops: Polmarc, 1"): a stop for the heading key, with
+        /// leading its text ("Your troops, 47 of 60: Polmarc, 1"): a stop for the heading key, with
         /// no added word.
         /// </summary>
         SectionStart = 2,

@@ -73,6 +73,14 @@ namespace BannerlordAccess.Tests.Narration
 
             public int Number { get; set; }
 
+            public int WoundedCount { get; set; }
+
+            public bool IsHero { get; set; }
+
+            public bool IsHeroWounded { get; set; }
+
+            public bool IsPrisoner { get; set; }
+
             public int NumOfReadyToUpgradeTroops { get; set; }
 
             public bool IsRecruitablePrisoner { get; set; }
@@ -111,9 +119,30 @@ namespace BannerlordAccess.Tests.Narration
             }
         }
 
+        /// <summary>The room in each list; none said where it is zero.</summary>
+        [StandsFor("TaleWorlds.CampaignSystem.Party.PartyScreenLogic")]
+        private sealed class FakePartyLogic
+        {
+            public int LeftPartyMembersSizeLimit { get; set; }
+
+            public int LeftPartyPrisonersSizeLimit { get; set; }
+
+            public int RightPartyMembersSizeLimit { get; set; }
+
+            public int RightPartyPrisonersSizeLimit { get; set; }
+        }
+
         [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyVM")]
         private sealed class FakePartyScreen
         {
+            public FakePartyLogic PartyScreenLogic { get; } = new FakePartyLogic();
+
+            /// <summary>Whether the screen shows the lists of troops now: not where only prisoners are handled.</summary>
+            public bool AreMembersRelevantOnCurrentMode { get; set; } = true;
+
+            /// <summary>Whether the screen shows the lists of prisoners now: not where only troops are handled.</summary>
+            public bool ArePrisonersRelevantOnCurrentMode { get; set; } = true;
+
             public List<FakePartyRow> OtherPartyTroops { get; } = new List<FakePartyRow>();
 
             public List<FakePartyRow> OtherPartyPrisoners { get; } = new List<FakePartyRow>();
@@ -210,8 +239,106 @@ namespace BannerlordAccess.Tests.Narration
 
             navigator.Activate();
             Assert.Equal("Imperial Archer, 4, 3 of 4", navigator.ReadCurrent());
-            Assert.Equal("Your troops: Main Hero, 1, 2 of 4", navigator.MovePrevious());
-            Assert.Equal("Their troops: Imperial Archer, 2, 1 of 4", navigator.MovePrevious());
+            Assert.Equal("Your troops, 26: Main Hero, 1, 2 of 4", navigator.MovePrevious());
+            Assert.Equal("Their troops, 2: Imperial Archer, 2, 1 of 4", navigator.MovePrevious());
+        }
+
+        /// <summary>
+        /// Round 147, the owner's choice: a list's first row says how many are in it and how
+        /// many there is room for, and how many of them are wounded, as the heading on the
+        /// screen does: "47/60 (45 + 2w)". It counts wounded prisoners as well
+        /// (PartyVM.PopulatePartyListLabel, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void AListsFirstRow_SaysItsSizeAndItsRoom()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 6), ("Imperial Recruit", 21));
+            screen.PartyScreenLogic.RightPartyMembersSizeLimit = 60;
+            screen.PartyScreenLogic.RightPartyPrisonersSizeLimit = 10;
+            screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 4) { IsPrisoner = true, WoundedCount = 3 });
+            screen.OtherPartyTroops.Add(new FakePartyRow("Looter", 2));
+            screen.OtherPartyTroops.Add(new FakePartyRow("Sea Raider", 5));
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+
+            Assert.Equal("Their troops, 7: Looter, 2", source.TextAt(0));
+            Assert.Equal("Sea Raider, 5", source.TextAt(1));
+            Assert.Equal("Your troops, 28 of 60: Main Hero, 1", source.TextAt(2));
+            Assert.Equal("Your prisoners, 4 of 10, 3 wounded: Looter, 4", source.TextAt(5));
+
+            screen.MainPartyTroops[1].WoundedCount = 2;
+            screen.MainPartyTroops[2].WoundedCount = 1;
+            Assert.Equal("Your troops, 28 of 60, 3 wounded: Main Hero, 1", source.TextAt(2));
+        }
+
+        /// <summary>The screen keeps the heading of an empty list. The room in it is worth a row; a bare zero is not.</summary>
+        [Fact]
+        public void AnEmptyListWithRoomInIt_HasAHeadingOfItsOwn()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1));
+            screen.PartyScreenLogic.RightPartyPrisonersSizeLimit = 10;
+            var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+
+            Assert.True(navigator.TryFocusIndex(1));
+            Assert.Equal("Your prisoners, 0 of 10, heading, 2 of 2", navigator.ReadCurrent());
+
+            AssertEveryRowHasAnIdentityOfItsOwn(KnownScreens.CreatePartyRosterSource(screen, Log)!);
+        }
+
+        /// <summary>
+        /// Where only troops are handled, as when a garrison gets some, the game fills the lists
+        /// of prisoners too and the screen hides them, heading and all; where prisoners are sold
+        /// it hides the troops (PartyVM.InitializeTroopLists and PartyHeaderToggleWidget, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void AListTheScreenHides_IsNotRead()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1));
+            screen.OtherPartyTroops.Add(new FakePartyRow("Sea Raider", 5));
+            screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 4));
+            screen.PartyScreenLogic.LeftPartyPrisonersSizeLimit = 20;
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+            Assert.Equal(
+                new[] { "Their troops, 5: Sea Raider, 5", "Their prisoners, 0 of 20", "Your troops, 1: Main Hero, 1", "Your prisoners, 4: Looter, 4" },
+                Enumerable.Range(0, source.Count()).Select(source.TextAt));
+
+            screen.ArePrisonersRelevantOnCurrentMode = false;
+            Assert.Equal(
+                new[] { "Their troops, 5: Sea Raider, 5", "Your troops, 1: Main Hero, 1" },
+                Enumerable.Range(0, source.Count()).Select(source.TextAt));
+
+            screen.ArePrisonersRelevantOnCurrentMode = true;
+            screen.AreMembersRelevantOnCurrentMode = false;
+            Assert.Equal(
+                new[] { "Their prisoners, 0 of 20", "Your prisoners, 4: Looter, 4" },
+                Enumerable.Range(0, source.Count()).Select(source.TextAt));
+        }
+
+        /// <summary>
+        /// Round 147, the owner's choice: how many of a troop are wounded, which the screen
+        /// writes behind the healthy ones, "3+2w". On a prisoners' row it never does. A hero
+        /// has no number there, and the health bar in its place looks different while the hero
+        /// is wounded (PartyCharacterVM.TroopNum and the PartyTroopTuple prefab, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void ARow_SaysHowManyAreWounded()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1), ("Imperial Archer", 5), ("Gudra", 1), ("Ellea", 1));
+            screen.MainPartyTroops[1].WoundedCount = 2;
+            screen.MainPartyTroops[1].NumOfReadyToUpgradeTroops = 1;
+            screen.MainPartyTroops[2].IsHero = true;
+            screen.MainPartyTroops[2].IsHeroWounded = true;
+            screen.MainPartyTroops[2].WoundedCount = 1;
+            screen.MainPartyTroops[3].IsHero = true;
+            screen.MainPartyPrisoners.Add(new FakePartyRow("Derthert", 1) { IsPrisoner = true, IsHero = true, IsHeroWounded = true });
+            screen.MainPartyPrisoners.Add(
+                new FakePartyRow("Sea Raider", 2) { IsPrisoner = true, WoundedCount = 2, IsRecruitablePrisoner = true });
+            ListSource source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
+
+            Assert.Equal("Imperial Archer, 5, 2 wounded, 1 ready to upgrade", source.TextAt(1));
+            Assert.Equal("Gudra, 1, wounded", source.TextAt(2));
+            Assert.Equal("Ellea, 1", source.TextAt(3));
+            Assert.Equal("Your prisoners, 3, 2 wounded: Derthert, 1, wounded", source.TextAt(4));
+            Assert.Equal("Sea Raider, 2, none recruitable yet", source.TextAt(5));
         }
 
         // The last one of a troop takes its row away. Space then has nobody to move, where it
@@ -253,14 +380,14 @@ namespace BannerlordAccess.Tests.Narration
             screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 2));
             var navigator = new ListNavigator(KnownScreens.CreatePartyRosterSource(screen, Log)!);
             Assert.True(navigator.TryFocusIndex(2));
-            Assert.Equal("Your prisoners: Looter, 2, 3 of 3", navigator.ReadCurrent());
+            Assert.Equal("Your prisoners, 2: Looter, 2, 3 of 3", navigator.ReadCurrent());
 
             screen.OtherPartyTroops.Add(new FakePartyRow("Looter", 1));
             screen.OtherPartyPrisoners.Add(new FakePartyRow("Looter", 1));
             screen.MainPartyPrisoners.Clear();
             screen.MainPartyPrisoners.Add(new FakePartyRow("Looter", 2));
 
-            Assert.Equal("Your prisoners: Looter, 2, 5 of 5", navigator.ReadCurrent());
+            Assert.Equal("Your prisoners, 2: Looter, 2, 5 of 5", navigator.ReadCurrent());
         }
 
         [Fact]
@@ -274,7 +401,7 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
             Assert.Equal(
-                "Your troops: Imperial Recruit, 21, 8 ready to upgrade to Imperial Infantryman",
+                "Your troops, 21: Imperial Recruit, 21, 8 ready to upgrade to Imperial Infantryman",
                 source.TextAt(0));
         }
 
@@ -295,7 +422,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.SectionStart, source.MarksAt!(0));
             Assert.Equal(RowMarks.None, source.MarksAt!(1));
             Assert.Equal(RowMarks.SectionStart, source.MarksAt!(2));
-            Assert.StartsWith("Your troops: Imperial Recruit", source.TextAt(2));
+            Assert.StartsWith("Your troops, 21: Imperial Recruit", source.TextAt(2));
         }
 
         [Fact]
@@ -310,7 +437,7 @@ namespace BannerlordAccess.Tests.Narration
             var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
             Assert.Equal(
-                "Your troops: Imperial Infantryman, 7, "
+                "Your troops, 7: Imperial Infantryman, 7, "
                 + "7 ready to upgrade to Imperial Trained Infantryman or Imperial Archer",
                 source.TextAt(0));
         }
@@ -341,7 +468,7 @@ namespace BannerlordAccess.Tests.Narration
 
             var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
-            Assert.Equal("Your prisoners: Bushwacker, 5, 3 recruitable now", source.TextAt(0));
+            Assert.Equal("Your prisoners, 5: Bushwacker, 5, 3 recruitable now", source.TextAt(0));
         }
 
         [Fact]
@@ -357,7 +484,7 @@ namespace BannerlordAccess.Tests.Narration
 
             var source = KnownScreens.CreatePartyRosterSource(screen, Log)!;
 
-            Assert.Equal("Your prisoners: Freebooter, 2, none recruitable yet", source.TextAt(0));
+            Assert.Equal("Your prisoners, 2: Freebooter, 2, none recruitable yet", source.TextAt(0));
         }
 
         /// <summary>Space moves one of the focused stack to the other side, through the row's own transfer.</summary>

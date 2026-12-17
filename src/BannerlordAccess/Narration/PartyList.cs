@@ -1,11 +1,13 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Narration
 {
     /// <summary>
-    /// The party screen's four rosters as one browsable list, each named on its first row,
-    /// which is a stop for the heading key (round 95). Space moves one member of the focused
+    /// The party screen's four rosters as one browsable list, each named on its first row with
+    /// its size, which is a stop for the heading key (round 95). Space moves one member of the focused
     /// stack to the other side via the row's own ExecuteTransferSingle — the post-battle
     /// "take prisoners and rescued troops" flow — where the row shows its transfer arrow, and
     /// says "No action here." where it does not. Rows carry their upgrade targets by name and
@@ -20,12 +22,23 @@ namespace BannerlordAccess.Narration
     /// </summary>
     internal sealed class PartyList : ScreenRows
     {
-        private static readonly (string Label, string Property)[] Rosters =
+        private const string MembersShown = "AreMembersRelevantOnCurrentMode";
+        private const string PrisonersShown = "ArePrisonersRelevantOnCurrentMode";
+
+        /// <summary>
+        /// The rosters in the order they are read: the mod's name for each, the game's list, the
+        /// flag that the screen shows its kind now, and how many it has room for, zero where the
+        /// game sets no limit. The game fills all four in every mode. Where only troops are
+        /// handled, as when a garrison gets some, the screen hides the prisoners with their
+        /// headings, and where only prisoners are, the troops (PartyVM.InitializeTroopLists and
+        /// the PartyScreen prefab, v1.5.7).
+        /// </summary>
+        private static readonly (string Label, string Property, string Shown, string Limit)[] Rosters =
         {
-            ("Their troops", "OtherPartyTroops"),
-            ("Their prisoners", "OtherPartyPrisoners"),
-            ("Your troops", "MainPartyTroops"),
-            ("Your prisoners", "MainPartyPrisoners"),
+            ("Their troops", "OtherPartyTroops", MembersShown, "PartyScreenLogic.LeftPartyMembersSizeLimit"),
+            ("Their prisoners", "OtherPartyPrisoners", PrisonersShown, "PartyScreenLogic.LeftPartyPrisonersSizeLimit"),
+            ("Your troops", "MainPartyTroops", MembersShown, "PartyScreenLogic.RightPartyMembersSizeLimit"),
+            ("Your prisoners", "MainPartyPrisoners", PrisonersShown, "PartyScreenLogic.RightPartyPrisonersSizeLimit"),
         };
 
         private readonly object _viewModel;
@@ -36,28 +49,57 @@ namespace BannerlordAccess.Narration
             _viewModel = viewModel;
         }
 
-        /// <summary>The rows, made anew from the screen at each read.</summary>
+        /// <summary>The rows, made anew from the screen at each read: the rosters that it shows now.</summary>
         internal List<PanelRow> BuildRows()
         {
             var rows = new List<PanelRow>();
-            foreach ((string label, string property) in Rosters)
+            foreach ((string label, string property, string shown, string limit) in Rosters)
             {
-                int first = rows.Count;
-                foreach (object troop in List(_viewModel, property))
+                if (Is(_viewModel, shown))
                 {
-                    rows.Add(TroopRow(troop, label, opensTheRoster: rows.Count == first));
+                    AddRoster(rows, label, List(_viewModel, property), limit);
                 }
-
-                StartSection(rows, first);
             }
 
             return rows;
         }
 
-        private PanelRow TroopRow(object troop, string roster, bool opensTheRoster)
+        private void AddRoster(List<PanelRow> rows, string label, List<object> troops, string limit)
+        {
+            string Named() => $"{label}, {Size(troops, Number(_viewModel, limit))}";
+
+            // The screen keeps the heading over an empty roster. It is worth a row while it
+            // says how much room there is, and a bare zero is not.
+            if (troops.Count == 0 && Number(_viewModel, limit) > 0)
+            {
+                rows.Add(PanelRow.Heading(Named, identity: label));
+            }
+
+            int first = rows.Count;
+            foreach (object troop in troops)
+            {
+                rows.Add(TroopRow(troop, label, rows.Count == first ? Named : null));
+            }
+
+            StartSection(rows, first);
+        }
+
+        /// <summary>
+        /// A roster's size as the screen's heading has it, "47/60 (45 + 2w)": everybody in it,
+        /// of as many as there is room for, and how many of them are wounded, prisoners too
+        /// (PartyVM.PopulatePartyListLabel, v1.5.7).
+        /// </summary>
+        private string Size(List<object> troops, int limit)
+        {
+            int all = troops.Sum(troop => Number(troop, "Number"));
+            int wounded = troops.Sum(troop => Number(troop, "WoundedCount"));
+            return Listed(limit > 0 ? $"{all} of {limit}" : $"{all}", When(wounded > 0, $"{wounded} wounded"));
+        }
+
+        private PanelRow TroopRow(object troop, string roster, Func<string>? opening)
         {
             return new PanelRow(
-                text: () => opensTheRoster ? $"{roster}: {TroopText(troop)}" : TroopText(troop),
+                text: () => opening == null ? TroopText(troop) : $"{opening()}: {TroopText(troop)}",
                 // Left/Right PREVIEW the troop's upgrade paths without committing
                 // (round 63, user design — the old immediate upgrade made
                 // comparing paths impossible). U commits to the previewed path.
@@ -81,6 +123,11 @@ namespace BannerlordAccess.Narration
             string name = ReflectionAccess.ReadProperty<string>(troop, "Name", Log) ?? "Troop";
             int number = Number(troop, "Number");
             string text = number > 0 ? $"{name}, {number}" : name;
+            if (Wounds(troop) is string wounds)
+            {
+                text += $", {wounds}";
+            }
+
             int upgradeable = Number(troop, "NumOfReadyToUpgradeTroops");
             if (upgradeable > 0)
             {
@@ -104,6 +151,23 @@ namespace BannerlordAccess.Narration
             }
 
             return text;
+        }
+
+        /// <summary>
+        /// What the row shows of its wounded (round 147, the owner's choice): their number, which
+        /// the screen writes behind the healthy ones, "3+2w", and never for prisoners; on a
+        /// hero's row the state of the health bar, which stands there in place of a number
+        /// (PartyCharacterVM.TroopNum and the PartyTroopTuple prefab, v1.5.7).
+        /// </summary>
+        private string? Wounds(object troop)
+        {
+            if (Is(troop, "IsHero"))
+            {
+                return When(Is(troop, "IsHeroWounded"), "wounded");
+            }
+
+            int wounded = Number(troop, "WoundedCount");
+            return When(wounded > 0 && !Is(troop, "IsPrisoner"), $"{wounded} wounded");
         }
     }
 }
