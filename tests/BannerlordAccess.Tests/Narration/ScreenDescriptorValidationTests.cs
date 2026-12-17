@@ -569,6 +569,29 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Empty(Problems(descriptor));
         }
 
+        /// <summary>The name inside is for a page of something that stays while its pages change: the bar tells that it does.</summary>
+        [Fact]
+        public void ANameForInside_NeedsTheBarOfWhatThePageBelongsTo()
+        {
+            var descriptor = ListScreen();
+            descriptor.ScreenNameInside = "Hero";
+            Assert.Contains(Problems(descriptor), p => p.Contains("ScreenNameInside"));
+
+            descriptor.BackCompanionName = "EncyclopediaBar";
+            descriptor.BackMethod = "ExecuteBack";
+            Assert.Empty(Problems(descriptor));
+
+            // With no name of its own, such a page is named by its text, and there has to be one.
+            descriptor.ScreenNameInside = string.Empty;
+            Assert.Contains(Problems(descriptor), p => p.Contains("ScreenNameInside"));
+            descriptor.AnnounceBody = (viewModel, log) => "Settlements";
+            Assert.Empty(Problems(descriptor));
+
+            // A screen that says its name only at times has its own rule for a re-read.
+            descriptor.ScreenNameSpeech = ScreenNameSpeech.OnOpenOnly;
+            Assert.Contains(Problems(descriptor), p => p.Contains("ScreenNameInside"));
+        }
+
         [Fact]
         public void MessageMutingBelongsToStackedScreens()
         {

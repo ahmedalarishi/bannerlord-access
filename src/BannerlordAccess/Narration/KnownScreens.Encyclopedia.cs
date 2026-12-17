@@ -326,6 +326,13 @@ namespace BannerlordAccess.Narration
             return result;
         }
 
+        /// <summary>The game's name for a list of the encyclopedia ("Settlements"), which its home page has on the row that leads here.</summary>
+        private static string EncyclopediaListName(object list, Services.LogService log)
+        {
+            string? name = ReflectionAccess.InvokeParameterlessFunction(list, "GetName", log) as string;
+            return string.IsNullOrWhiteSpace(name) ? "List" : name!;
+        }
+
         private static readonly (string, string, string, string?)[] EncyclopediaForwardEntry =
         {
             ("Forward", "EncyclopediaBar", "ExecuteForward", "IsForwardEnabled"),
@@ -425,6 +432,8 @@ namespace BannerlordAccess.Narration
             // history lives in the navigator bar (movie 'EncyclopediaBar'), registered as
             // a silent companion: LEFT goes back a page through its ExecuteBack — the
             // field-found gap where a blind player could enter pages but never leave them.
+            // It also tells whether the encyclopedia has just been opened: only then does a
+            // page say "Encyclopedia" before its kind (round 149, the owner's ask).
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.EncyclopediaNavigatorVM",
                 new ScreenDescriptor("Encyclopedia bar")
@@ -457,6 +466,9 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.List.EncyclopediaListVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia list")
                 {
+                    // The path at the top of the screen names the list, "Home \ Settlements".
+                    ScreenNameInside = string.Empty,
+                    AnnounceBody = EncyclopediaListName,
                     AttachHint = "Up and down browse entries, Enter or Right opens one. "
                         + "Left goes back a page, Slash searches, Escape closes.",
                     ListPropertyName = "Items",
@@ -479,6 +491,7 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaConceptPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia article")
                 {
+                    ScreenNameInside = "Article",
                     AnnounceProperties = new[] { "TitleText", "DescriptionText" },
                     AttachHint = PageHint,
                     CompanionListEntries = EncyclopediaForwardEntry,
@@ -487,6 +500,7 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaHeroPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, hero")
                 {
+                    ScreenNameInside = "Hero",
                     // InfoHiddenReasonText carries "you haven't met this hero" (verified:
                     // IsHeroInformationHidden) and reads empty otherwise. DeceasedText is a
                     // PERMANENT label ("Deceased") whose visibility is the separate IsDead
@@ -504,6 +518,7 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaClanPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, clan")
                 {
+                    ScreenNameInside = "Clan",
                     AnnounceProperties = new[] { "NameText", "DescriptorText", "InformationText" },
                     AttachHint = PageHint,
                     CompanionListEntries = EncyclopediaForwardEntry,
@@ -513,6 +528,7 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaFactionPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, kingdom")
                 {
+                    ScreenNameInside = "Kingdom",
                     AnnounceProperties = new[] { "NameText", "DescriptorText", "InformationText" },
                     AttachHint = PageHint,
                     CompanionListEntries = EncyclopediaForwardEntry,
@@ -522,7 +538,10 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaSettlementPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, settlement")
                 {
-                    AnnounceProperties = new[] { "NameText", "CultureText", "OwnerText", "InformationText" },
+                    ScreenNameInside = "Settlement",
+                    // Not OwnerText: it is the heading over the owner's picture, "Owner", and
+                    // who the owner is stands among the rows.
+                    AnnounceProperties = new[] { "NameText", "CultureText", "InformationText" },
                     AttachHint = PageHint,
                     CompanionListEntries = EncyclopediaForwardEntry,
                     CustomListSource = (vm, log) =>
@@ -532,6 +551,7 @@ namespace BannerlordAccess.Narration
                 "TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages.EncyclopediaUnitPageVM",
                 WithEncyclopediaBack(new ScreenDescriptor("Encyclopedia, troop")
                 {
+                    ScreenNameInside = "Troop",
                     AnnounceProperties = new[] { "NameText", "DescriptionText" },
                     AttachHint = PageHint,
                     CompanionListEntries = EncyclopediaForwardEntry,

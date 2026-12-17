@@ -192,6 +192,16 @@ namespace BannerlordAccess.Narration
         public ScreenNameSpeech ScreenNameSpeech { get; set; } = ScreenNameSpeech.Always;
 
         /// <summary>
+        /// What a page is called once the thing it belongs to has said its own name (round
+        /// 149, the owner's ask): the encyclopedia says it as it opens, "Encyclopedia, hero",
+        /// and from page to page, and when a page is read again, only "Hero". The thing is the
+        /// one whose bar the page names (BackCompanionName): it comes with the first page and
+        /// stays until the last. Empty: the page's own first words name it, as a list does by
+        /// its title. Null: the screen has the one name.
+        /// </summary>
+        public string? ScreenNameInside { get; set; }
+
+        /// <summary>
         /// Game text ids (GameTexts.FindText) whose message-log lines this screen already
         /// says in its own words (round 94: the board game's "You move a pawn." and "Your
         /// opponent moves a pawn." beside the mod's "Moved to B2." and "Opponent moved
@@ -912,6 +922,21 @@ namespace BannerlordAccess.Narration
             if (ScreenNameSpeech == ScreenNameSpeech.Never && AnnounceLead != null)
             {
                 Problem("AnnounceLead contradicts ScreenNameSpeech.Never: the first part of such a screen's text names it when the player returns.");
+            }
+
+            if (ScreenNameInside != null && BackCompanionName == null)
+            {
+                Problem("ScreenNameInside needs BackCompanionName: the bar that stays while the pages change tells whether the player is inside.");
+            }
+
+            if (ScreenNameInside != null && ScreenNameSpeech != ScreenNameSpeech.Always)
+            {
+                Problem("ScreenNameInside contradicts a ScreenNameSpeech other than Always: the one shortens the name of a re-read, the other leaves it out.");
+            }
+
+            if (ScreenNameInside?.Length == 0 && AnnounceProperties.Count == 0 && AnnounceBody == null)
+            {
+                Problem("An empty ScreenNameInside needs AnnounceProperties or an AnnounceBody: the page's own first words name it then.");
             }
 
             if (IntroductionWaitsForContent)

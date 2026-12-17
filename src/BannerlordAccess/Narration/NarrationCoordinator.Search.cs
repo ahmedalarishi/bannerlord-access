@@ -145,7 +145,7 @@ namespace BannerlordAccess.Narration
                 _focusOffset = 0;
                 ReleaseSearchFieldFocus();
                 _log.Info("Search session closed.");
-                AnnounceRestoredTop();
+                AnnounceRestoredTop(inside: true);
             }
         }
 

@@ -187,6 +187,9 @@ namespace BannerlordAccess.Narration
             public object ViewModel { get; }
 
             public Func<bool> IsAlive { get; }
+
+            /// <summary>A page of it has introduced itself, and with it what it belongs to: the next one says only its kind (ScreenNameInside).</summary>
+            public bool HasSaidItsName { get; set; }
         }
 
         private readonly IScreenReaderService _screenReader;
@@ -743,19 +746,20 @@ namespace BannerlordAccess.Narration
             context.Announced = true;
             context.InCharge = true;
             _wayBackIsOwed = false;
+            string name = NameToOpenWith(descriptor);
             List<string> content = BuildContentParts(context);
             if (descriptor.IntroductionWaitsForContent && content.Count == 0)
             {
                 context.IntroductionPending = true;
-                if (descriptor.ScreenNameSpeech != ScreenNameSpeech.Never)
+                if (name.Length > 0)
                 {
-                    _screenReader.Announce(descriptor.ScreenName, AnnouncementPriority.High);
+                    _screenReader.Announce(name, AnnouncementPriority.High);
                 }
 
                 return;
             }
 
-            List<string> parts = AssembleParts(context, content, includeHint: true, includeScreenName: true);
+            List<string> parts = AssembleParts(context, content, includeHint: true, name);
             if (parts.Count > 0)
             {
                 _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.High);
@@ -817,7 +821,8 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        private void AnnounceRestoredTop()
+        /// <param name="inside">The player never left what the screen belongs to: the encyclopedia's search was open over one of its pages.</param>
+        private void AnnounceRestoredTop(bool inside = false)
         {
             _wayBackIsOwed = false;
 
@@ -843,7 +848,7 @@ namespace BannerlordAccess.Narration
                     }
 
                     restored.InCharge = true;
-                    string? name = RestoredName(restored);
+                    string? name = RestoredName(restored, inside);
                     if (!string.IsNullOrWhiteSpace(name))
                     {
                         _screenReader.Announce(name!, AnnouncementPriority.High);
@@ -855,15 +860,48 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// What a screen is called when the player comes back to it: its name, or, for a
-        /// screen without a spoken name (ScreenNameSpeech.Never), the first part of its
-        /// own text — a game menu's title, or the description of an untitled one.
+        /// The name a screen is said by: none where its own text names it
+        /// (ScreenNameSpeech.Never), its shorter one inside what it belongs to
+        /// (ScreenNameInside), and else its name.
         /// </summary>
-        private string? RestoredName(NarrationContext context)
+        private static string SpokenName(ScreenDescriptor screen, bool inside)
         {
-            if (context.Descriptor.ScreenNameSpeech != ScreenNameSpeech.Never)
+            if (screen.ScreenNameSpeech == ScreenNameSpeech.Never)
             {
-                return context.Descriptor.ScreenName;
+                return string.Empty;
+            }
+
+            return inside ? screen.ScreenNameInside ?? screen.ScreenName : screen.ScreenName;
+        }
+
+        /// <summary>
+        /// The name a screen opens with. The first page of what it belongs to says that name
+        /// too, and from then on every page only its own, until the bar has gone and come
+        /// again: that is the encyclopedia opened anew.
+        /// </summary>
+        private string NameToOpenWith(ScreenDescriptor screen)
+        {
+            bool inside = false;
+            if (screen.BackCompanionName != null && _companions.TryGetValue(screen.BackCompanionName, out CompanionEntry bar))
+            {
+                inside = bar.HasSaidItsName;
+                bar.HasSaidItsName = true;
+            }
+
+            return SpokenName(screen, inside);
+        }
+
+        /// <summary>
+        /// What a screen is called when the player comes back to it: its name, or, for a
+        /// screen without one to say (SpokenName), the first part of its own text: a game
+        /// menu's title, or the description of an untitled one.
+        /// </summary>
+        private string? RestoredName(NarrationContext context, bool inside = false)
+        {
+            string name = SpokenName(context.Descriptor, inside);
+            if (name.Length > 0)
+            {
+                return name;
             }
 
             List<string> content = BuildContentParts(context);
@@ -871,28 +909,29 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
-        /// Screen name, body properties (read live), tab state, then the usage hint. A
-        /// re-announcement of changed content, or a re-read, may leave the name out
-        /// (ScreenNameSpeech).
+        /// Screen name, body properties (read live), tab state, then the usage hint, for a
+        /// screen the player is on already: it goes by its name inside what it belongs to
+        /// (ScreenNameInside). A re-announcement of changed content, or a re-read, may leave
+        /// the name out (ScreenNameSpeech).
         /// </summary>
         private List<string> BuildAttachParts(NarrationContext context, bool includeHint = true, bool includeScreenName = true)
         {
-            return AssembleParts(context, BuildContentParts(context), includeHint, includeScreenName);
+            string name = includeScreenName ? SpokenName(context.Descriptor, inside: true) : string.Empty;
+            return AssembleParts(context, BuildContentParts(context), includeHint, name);
         }
 
         /// <summary>
         /// The announcement around content read once by the caller: the announce body may
         /// consume what it reports (the board game's moves since the last announcement),
-        /// so a caller that inspects the content first must not read it twice.
+        /// so a caller that inspects the content first must not read it twice. An empty
+        /// name is left out.
         /// </summary>
-        private List<string> AssembleParts(
-            NarrationContext context, List<string> content, bool includeHint, bool includeScreenName)
+        private List<string> AssembleParts(NarrationContext context, List<string> content, bool includeHint, string name)
         {
             var parts = new List<string>();
-            if (includeScreenName && context.Descriptor.ScreenNameSpeech != ScreenNameSpeech.Never
-                && !BeginsWithTheName(content, context.Descriptor.ScreenName))
+            if (name.Length > 0 && !BeginsWithTheName(content, name))
             {
-                parts.Add(context.Descriptor.ScreenName);
+                parts.Add(name);
             }
 
             parts.AddRange(content);
@@ -917,8 +956,8 @@ namespace BannerlordAccess.Narration
         /// is then said once, as the game writes it (round 129: the arena's leaderboard is
         /// titled "Leaderboard" by the game, and a session's log showed the word twice).
         /// </summary>
-        private static bool BeginsWithTheName(List<string> content, string screenName) =>
-            content.Count > 0 && string.Equals(content[0].Trim(), screenName, StringComparison.OrdinalIgnoreCase);
+        private static bool BeginsWithTheName(List<string> content, string name) =>
+            content.Count > 0 && string.Equals(content[0].Trim(), name, StringComparison.OrdinalIgnoreCase);
 
         /// <summary>Whether a re-read of the screen text (Home, the header, a list-less screen's arrows) speaks the name.</summary>
         private static bool RereadSpeaksName(NarrationContext context) =>

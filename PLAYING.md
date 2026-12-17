@@ -1506,6 +1506,10 @@ works like pages:
 - A category page lists its entries, each with the value of the current sort column,
   for example a hero's relation to you. Entries you bookmarked sort first and read
   "bookmarked" after their name. Enter or Right opens the entry's page.
+- It says its own name when it opens, also when a key such as Ctrl plus Period opens
+  one of its pages from another screen: "Encyclopedia, hero. Adram." From page to page
+  inside it, only what the page is: "Hero. Adram.", or a list by its name,
+  "Settlements".
 - An entry's page reads its article first: name, description, and key facts. Then Up
   and Down browse the page itself as a list. The first entry is the Forward button
   (returns to the page you came back from), the second is the bookmark toggle, read

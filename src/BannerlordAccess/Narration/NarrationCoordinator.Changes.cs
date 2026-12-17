@@ -208,7 +208,7 @@ namespace BannerlordAccess.Narration
 
                 context.IntroductionPending = false;
                 _screenReader.Announce(
-                    Sentences.Join(AssembleParts(context, content, includeHint: true, includeScreenName: false)),
+                    Sentences.Join(AssembleParts(context, content, includeHint: true, name: string.Empty)),
                     AnnouncementPriority.High);
                 return;
             }
