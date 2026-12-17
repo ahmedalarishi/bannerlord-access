@@ -42,6 +42,15 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(expected, MoveWords.Many("troop", "given", count, left));
         }
 
+        /// <summary>Volunteers who need more relation stay without being able to come: neither "all" nor "left" would be right.</summary>
+        [Theory]
+        [InlineData(5, "5 volunteers chosen.")]
+        [InlineData(1, "One volunteer chosen.")]
+        public void WhereWhatStaysTellsNothing_TheNumberIsSaidAlone(int count, string expected)
+        {
+            Assert.Equal(expected, MoveWords.Many("volunteer", "chosen", count, left: null));
+        }
+
         [Fact]
         public void WhatIsWorthKnowingNext_ComesBehind_ButNotWhereNothingWent()
         {

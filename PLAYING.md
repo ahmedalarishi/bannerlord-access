@@ -157,12 +157,12 @@ Good to know:
 - Up and Down arrows: move through any list or menu. Each item speaks its name, position, and "disabled" when it cannot be used. When the game knows why an option is disabled, the reason is spoken too, for example "Attack, disabled: You are not strong enough to attack".
 - The screen's own text (its title, question, or article) sits as a static line above the first item: pressing Up from the first item moves onto it and reads it, and Down returns to the items, starting at "1 of X". The text line itself is never counted or numbered.
 - Home: jump straight to that text line from anywhere in the list and hear it again. End: jump to the last item.
-- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, the advanced options of the campaign start screen, and the Sound tab of the mod's own options. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops, 47 of 60: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable in the recruitment list, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
+- H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the recruiting screen (Chosen), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, the advanced options of the campaign start screen, and the Sound tab of the mod's own options. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops, 47 of 60: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable and the numbers on the recruiting screen, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
 - Where Enter is the game's own Done, the game can have that button greyed out. Enter then does nothing, and the mod says the game's reason, such as "You don't have enough money." You meet it when you recruit, on the party screen, when you manage an army, in the Manage Troops popup, in a vote of your kingdom, at a random event and on the clan screen's cards.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes). Nothing is behind a heading, and Space says so there: "No action here."
-- Where Space moves a thing to another list, it says what it did: "Moved one Imperial Archer." on the party screen, "Bought one Grain." in a trade, "Offered Sumpter Horse." at the barter table. How many are left you hear with the arrow keys. When the last one goes, its row leaves with it, as it does in recruiting and in an army. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
+- Where Space moves a thing to another list, it says what it did: "Moved one Imperial Archer." on the party screen, "Bought one Grain." in a trade, "Offered Sumpter Horse." at the barter table, "Chose one Imperial Recruit." when you recruit. How many are left you hear with the arrow keys. When the last one goes, its row leaves with it, as it does in an army. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
 - Escape: the game's own back or cancel.
 - Ctrl plus Period: open the encyclopedia page of the focused person or troop,
   where one exists. It works on the arena leaderboard's champions, your clan's
@@ -710,6 +710,33 @@ example: "Ector, Merchant in Pravend, quest available: Army of Poachers".
 
 The game's own panel keys on the campaign map: I inventory, C character, P party,
 L clan, K kingdom, J quests, N encyclopedia, B banner. Escape closes any panel.
+
+## Recruiting volunteers
+
+"Recruit troops" in the menu of a village or a town opens the volunteers that its notables
+have for you. One list holds everything, and H jumps from part to part:
+
+- The volunteers, notable by notable: "From Merchant: Imperial Recruit, Level: 6, cost 20".
+  One who "needs more relation" does not come with you before their notable likes you
+  better.
+- Those you chose, under the heading "Chosen". It is there once you have chosen somebody.
+  The screen shows them in a column of their own that has no title, so the word is the
+  mod's.
+- The numbers: "Total Cost: 40", "Your gold: 1000", "Party size: 49 of 60", "Wages: 120
+  (+4)" and "Speed: 4.9". A number in brackets is the change that the chosen ones bring.
+  The wages are what your party costs in a day.
+- The button for everybody: "Recruit All (5)".
+
+Space chooses the volunteer you are on: "Chose one Imperial Recruit." On one you chose it
+gives them back: "Gave back one Imperial Recruit." Either way the row leaves its list, and
+you stay where it stood.
+
+A is the game's own key for everybody who would come, and the button does the same: "5
+volunteers chosen. Total Cost: 140."
+
+Enter recruits those you chose. When they cost more than you have, it does nothing and says
+so. When your party would get too big, the game asks first. Escape leaves without them, and
+the game asks first when you have chosen somebody.
 
 ## Bartering: proposals and deals
 
@@ -1786,7 +1813,7 @@ A short reference. Each key is described in full in the section that deals with 
 - Slash: moves between a screen's panels. In the encyclopedia it opens the search. At a board game it switches between the board and its controls.
 - 1 to 9: choose that answer in a conversation.
 - Escape: the game's own "back" or "cancel".
-- A and D in a trade, and Q, E, A and D on the party screen: the game's own keys for everything at once. The mod says what they moved.
+- A and D in a trade, Q, E, A and D on the party screen, and A when you recruit: the game's own keys for everything at once. The mod says what they moved.
 
 ### In the smithy
 

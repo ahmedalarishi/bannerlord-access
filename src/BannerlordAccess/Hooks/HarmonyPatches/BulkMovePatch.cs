@@ -8,10 +8,10 @@ namespace BannerlordAccess.Hooks.HarmonyPatches
 {
     /// <summary>
     /// Has the mod say what one of the game's own moves of everything moved (round 147, the
-    /// owner's choice): Q, E, A and D on the party screen, A and D in the inventory, and the
-    /// game's buttons for the same. The game calls the same method of the screen's view model
-    /// for the key and for the button, and tells nobody what came of it, so a patch over that
-    /// method is the one place where both are met.
+    /// owner's choice): Q, E, A and D on the party screen, A and D in the inventory, A when
+    /// recruiting, and the game's buttons for the same. The game calls the same method of the
+    /// screen's view model for the key and for the button, and tells nobody what came of it, so
+    /// a patch over that method is the one place where both are met.
     /// The screens declare their methods (ScreenDescriptor.BulkMoves), and this class names
     /// none: each gets the same two steps, one by one, so a method that an update of the game's
     /// took away costs its own words only. Put on by hand at the start, before the game runs a

@@ -30,7 +30,10 @@ namespace BannerlordAccess.Services
         /// </summary>
         /// <param name="thing">What was moved, one of it: "troop".</param>
         /// <param name="done">What was done with it: "given".</param>
-        public static string Many(string thing, string done, int count, int left, string? then = null)
+        /// <param name="count">How many went.</param>
+        /// <param name="left">How many are left that could go; null where those who stay could not, and the number is said alone.</param>
+        /// <param name="then">What is worth knowing next: "Yours: 1."</param>
+        public static string Many(string thing, string done, int count, int? left, string? then = null)
         {
             if (count <= 0)
             {
@@ -39,7 +42,7 @@ namespace BannerlordAccess.Services
 
             string moved = left == 0
                 ? $"All {thing}s {done}."
-                : $"{(count == 1 ? $"One {thing}" : $"{count} {thing}s")} {done}, {left} left.";
+                : $"{(count == 1 ? $"One {thing}" : $"{count} {thing}s")} {done}{(left == null ? string.Empty : $", {left} left")}.";
             return then == null ? moved : $"{moved} {then}";
         }
 

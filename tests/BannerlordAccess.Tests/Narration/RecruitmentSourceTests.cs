@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -6,9 +7,10 @@ using Xunit;
 namespace BannerlordAccess.Tests.Narration
 {
     /// <summary>
-    /// The recruitment screen's list of volunteers (RecruitmentVM, read from the game's code,
-    /// v1.5.7), over a fake with the game's member names. A row asked for past the end of the
-    /// list reads by a name of the mod's own (round 139, the translation's fifth family).
+    /// The recruitment screen's list: the volunteers, those chosen, the numbers and the button
+    /// (RecruitmentVM and the RecruitmentPopup prefab, read from the game, v1.5.7), over a fake
+    /// with the game's member names. A row asked for past the end of the list reads by a name of
+    /// the mod's own (round 139, the translation's fifth family).
     /// </summary>
     public class RecruitmentSourceTests : ScreenBuilderTests
     {
@@ -32,6 +34,32 @@ namespace BannerlordAccess.Tests.Narration
             public string DoneText => "Done";
 
             public FakeHint DoneHint { get; } = new FakeHint();
+
+            public string TotalCostText => $"{TroopsInCart.Sum(volunteer => volunteer.Cost)}";
+
+            public FakeHint TotalCostHint { get; } = new FakeHint("Total Cost");
+
+            public string PartyCapacityText => $"{47 + TroopsInCart.Count} / 60";
+
+            /// <summary>The wages of the party, and behind them what the chosen ones add.</summary>
+            public string PartyWageText => TroopsInCart.Count == 0 ? "120" : $"120 (+{2 * TroopsInCart.Count})";
+
+            public string PartySpeedText => "4.9";
+
+            public bool CanRecruitAll => Ready > 0;
+
+            public string RecruitAllText => $"Recruit All ({Ready})";
+
+            [OnlyInTheFake]
+            private int Ready => VolunteerList.SelectMany(notable => notable.Troops).Count(volunteer => volunteer.CanBeRecruited);
+
+            public void ExecuteRecruitAll()
+            {
+                foreach (FakeVolunteer volunteer in VolunteerList.SelectMany(notable => notable.Troops).ToList())
+                {
+                    volunteer.ExecuteRecruit();
+                }
+            }
         }
 
         /// <summary>One notable with the volunteers who stand with them.</summary>
@@ -103,14 +131,25 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsInCart { get; private set; }
 
-            public bool PlayerHasEnoughRelation => true;
+            public bool PlayerHasEnoughRelation { get; private set; } = true;
+
+            /// <summary>The notable likes you too little to let this one go.</summary>
+            [OnlyInTheFake]
+            public void Refuse()
+            {
+                PlayerHasEnoughRelation = false;
+                CanBeRecruited = false;
+            }
 
             public void ExecuteRecruit()
             {
-                _notable.Troops[Index] = new FakeVolunteer(_screen, _notable, null, Index);
-                CanBeRecruited = false;
-                IsInCart = true;
-                _screen.TroopsInCart.Add(this);
+                if (CanBeRecruited)
+                {
+                    _notable.Troops[Index] = new FakeVolunteer(_screen, _notable, null, Index);
+                    CanBeRecruited = false;
+                    IsInCart = true;
+                    _screen.TroopsInCart.Add(this);
+                }
             }
 
             public void ExecuteRemoveFromCart()
@@ -139,6 +178,168 @@ namespace BannerlordAccess.Tests.Narration
 
         private ListSource Source(FakeRecruitment screen) => Descriptor().CustomListSource!(screen, Log)!;
 
+        private static readonly string[] NumbersWithNobodyChosen =
+        {
+            "Total Cost: 0", "Your gold: 100", "Party size: 47 of 60", "Wages: 120", "Speed: 4.9",
+        };
+
+        /// <summary>Presses Space on the row with these words and gives back what is said.</summary>
+        private static ActivationResult Press(ListSource source, string row) =>
+            new ListNavigator(source).Activate(System.Array.IndexOf(Rows(source), row));
+
+        // ---- what the list holds (round 147, the owner's choice) ----
+
+        [Fact]
+        public void TheNumbers_AndTheButtonForEverybody_StandUnderTheVolunteers()
+        {
+            Assert.Equal(
+                new[]
+                {
+                    "From Merchant: Imperial Recruit, Level: 6, cost 20",
+                    "Imperial Archer, Level: 6, cost 20",
+                    "From Headman: Imperial Infantryman, Level: 6, cost 20",
+                }.Concat(NumbersWithNobodyChosen).Concat(new[] { "Recruit All (3)" }),
+                Rows(Source(TwoNotables())));
+        }
+
+        [Fact]
+        public void TheChosenOnes_StandUnderAHeadingOfTheirOwn_AndTheNumbersFollowThem()
+        {
+            FakeRecruitment screen = TwoNotables();
+            ListSource source = Source(screen);
+            Press(source, "Imperial Archer, Level: 6, cost 20");
+            Press(source, "From Merchant: Imperial Recruit, Level: 6, cost 20");
+
+            Assert.Equal(
+                new[]
+                {
+                    "From Headman: Imperial Infantryman, Level: 6, cost 20",
+                    "Chosen",
+                    "Imperial Archer, Level: 6",
+                    "Imperial Recruit, Level: 6",
+                    "Total Cost: 40",
+                    "Your gold: 100",
+                    "Party size: 49 of 60",
+                    "Wages: 120 (+4)",
+                    "Speed: 4.9",
+                    "Recruit All (1)",
+                },
+                Rows(source));
+        }
+
+        [Fact]
+        public void TheHeadingKey_StopsAtEachNotable_AtTheChosenOnes_AndAtTheNumbers()
+        {
+            FakeRecruitment screen = TwoNotables();
+            ListSource source = Source(screen);
+            Press(source, "Imperial Archer, Level: 6, cost 20");
+
+            Assert.Equal(
+                new[]
+                {
+                    RowMarks.SectionStart, RowMarks.SectionStart, RowMarks.Heading, RowMarks.None,
+                    RowMarks.SectionStart, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None, RowMarks.None,
+                },
+                Marks(source));
+        }
+
+        // ---- what Space does, and says ----
+
+        [Fact]
+        public void Space_ChoosesAVolunteer_AndSaysSo()
+        {
+            FakeRecruitment screen = TwoNotables();
+
+            ActivationResult pressed = Press(Source(screen), "Imperial Archer, Level: 6, cost 20");
+
+            Assert.True(pressed.Speak);
+            Assert.Equal("Chose one Imperial Archer.", pressed.Announcement);
+            Assert.Equal("Imperial Archer", Assert.Single(screen.TroopsInCart).NameText);
+        }
+
+        [Fact]
+        public void Space_GivesAChosenOneBack_AndTheyStandWhereTheyStood()
+        {
+            FakeRecruitment screen = TwoNotables();
+            ListSource source = Source(screen);
+            string[] before = Rows(source);
+            Press(source, "Imperial Archer, Level: 6, cost 20");
+
+            ActivationResult pressed = Press(source, "Imperial Archer, Level: 6");
+
+            Assert.True(pressed.Speak);
+            Assert.Equal("Gave back one Imperial Archer.", pressed.Announcement);
+            Assert.Empty(screen.TroopsInCart);
+            Assert.Equal(before, Rows(source));
+        }
+
+        [Fact]
+        public void AVolunteerWhoNeedsMoreRelation_SaysSo_AndIsNotChosen()
+        {
+            FakeRecruitment screen = TwoNotables();
+            screen.VolunteerList[0].Troops[1].Refuse();
+
+            ActivationResult pressed = Press(Source(screen), "Imperial Archer, Level: 6, cost 20, needs more relation");
+
+            Assert.False(pressed.Activated);
+            Assert.Equal("Imperial Archer, Level: 6, cost 20, needs more relation, disabled", pressed.Announcement);
+            Assert.Empty(screen.TroopsInCart);
+        }
+
+        [Fact]
+        public void TheNumbers_AreThereToHear()
+        {
+            ListSource source = Source(TwoNotables());
+
+            Assert.All(NumbersWithNobodyChosen, number => Assert.Equal("No action here.", Press(source, number).Announcement));
+        }
+
+        // ---- everybody at once ----
+
+        [Fact]
+        public void TheGamesKeyForEverybody_SaysHowManyWereChosen_AndWhatTheyCost()
+        {
+            FakeRecruitment screen = TwoNotables();
+            screen.VolunteerList[0].Troops[1].Refuse();
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+
+            Assert.Equal(new[] { "2 volunteers chosen. Total Cost: 40." }, play.SaidAtTheGames(nameof(screen.ExecuteRecruitAll)));
+        }
+
+        /// <summary>The key runs the method also while its button is grey, and then nobody comes (the view of the screen, v1.5.7).</summary>
+        [Fact]
+        public void WhereNobodyIsLeftToChoose_TheKeySaysTheButtonAsItStands()
+        {
+            FakeRecruitment screen = TwoNotables();
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+            play.SaidAtTheGames(nameof(screen.ExecuteRecruitAll));
+
+            Assert.Equal(new[] { "Recruit All (0), disabled" }, play.SaidAtTheGames(nameof(screen.ExecuteRecruitAll)));
+        }
+
+        /// <summary>The words come from the patch over the game's method, which the button runs too.</summary>
+        [Fact]
+        public void TheButton_ChoosesEverybody_AndLeavesTheWordsToThePatch()
+        {
+            FakeRecruitment screen = TwoNotables();
+            ListSource source = Source(screen);
+
+            ActivationResult pressed = Press(source, "Recruit All (3)");
+
+            Assert.True(pressed.Activated);
+            Assert.False(pressed.Speak);
+            Assert.Equal(3, screen.TroopsInCart.Count);
+            Assert.Equal("Recruit All (0), disabled", Press(source, "Recruit All (0)").Announcement);
+        }
+
+        [Fact]
+        public void TheOpeningWords_SayWhatSpaceDoes()
+        {
+            Assert.Equal(
+                "Your gold: 100. Up and down browse volunteers. Space chooses one, or gives a chosen one back. Enter confirms, Escape cancels.",
+                Descriptor().DynamicAttachHint!(TwoNotables(), Log));
+        }
+
         /// <summary>
         /// Round 147, the owner's choice: the chosen ones cost more than you have, so the game
         /// greys out Done and its Enter does nothing. The reason stands in the button's tooltip.
@@ -157,7 +358,14 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void EveryRow_HasAnIdentityOfItsOwn() => AssertEveryRowHasAnIdentityOfItsOwn(Source(TwoNotables()));
+        public void EveryRow_HasAnIdentityOfItsOwn()
+        {
+            ListSource source = Source(TwoNotables());
+            AssertEveryRowHasAnIdentityOfItsOwn(source);
+
+            Press(source, "Imperial Archer, Level: 6, cost 20");
+            AssertEveryRowHasAnIdentityOfItsOwn(source);
+        }
 
         // Round 147: the game takes a chosen volunteer out of the list, and the next one moved
         // up under the cursor, unheard. A second Space then chose that one too.
@@ -166,13 +374,31 @@ namespace BannerlordAccess.Tests.Narration
         {
             FakeRecruitment screen = TwoNotables();
             var navigator = new ListNavigator(Source(screen));
-            Assert.Equal("From Merchant: Imperial Recruit, Level: 6, cost 20, 1 of 3", navigator.MoveNext());
+            Assert.Equal("From Merchant: Imperial Recruit, Level: 6, cost 20, 1 of 9", navigator.MoveNext());
 
             Assert.True(navigator.Activate().Activated);
 
             Assert.True(navigator.Activate().NothingToActivate);
             Assert.Single(screen.TroopsInCart);
-            Assert.Equal("From Merchant: Imperial Archer, Level: 6, cost 20, 1 of 2", navigator.MoveNext());
+            Assert.Equal("From Merchant: Imperial Archer, Level: 6, cost 20, 1 of 10", navigator.MoveNext());
+        }
+
+        /// <summary>The same for a chosen one who is given back: a row opens among the volunteers above, and the next Space gives nobody back.</summary>
+        [Fact]
+        public void AChosenOneWhoIsGivenBack_LeavesAGapToo()
+        {
+            FakeRecruitment screen = TwoNotables();
+            ListSource source = Source(screen);
+            Press(source, "From Merchant: Imperial Recruit, Level: 6, cost 20");
+            Press(source, "From Merchant: Imperial Archer, Level: 6, cost 20");
+            var navigator = new ListNavigator(source);
+            Assert.True(navigator.TryFocusIndex(System.Array.IndexOf(Rows(source), "Imperial Recruit, Level: 6")));
+
+            Assert.Equal("Gave back one Imperial Recruit.", navigator.Activate().Announcement);
+
+            Assert.True(navigator.Activate().NothingToActivate);
+            Assert.Equal("Imperial Archer", Assert.Single(screen.TroopsInCart).NameText);
+            Assert.StartsWith("Imperial Archer, Level: 6, ", navigator.MoveNext());
         }
 
         [Fact]
@@ -180,8 +406,8 @@ namespace BannerlordAccess.Tests.Narration
         {
             ListSource source = Source(new FakeRecruitment());
 
-            Assert.Equal(0, source.Count());
-            Assert.Equal("Unnamed item", source.TextAt(0));
+            Assert.Equal("Recruit All (0)", source.TextAt(source.Count() - 1));
+            Assert.Equal("Unnamed item", source.TextAt(source.Count()));
             Assert.Equal("Unnamed item", source.TextAt(-1));
         }
     }
