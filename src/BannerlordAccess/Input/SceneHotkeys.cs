@@ -87,6 +87,7 @@ namespace BannerlordAccess.Input
                 { SceneActions.NextWeapon, actions.WieldNextWeapon },
                 { SceneActions.NextInteractable, actions.NextInteractable },
                 { SceneActions.PreviousInteractable, actions.PreviousInteractable },
+                { SceneActions.ToggleCombatMode, actions.ToggleCombatMode },
             };
 
             // The game's own keys that otherwise fail in silence: F with nothing focused, the
@@ -114,18 +115,41 @@ namespace BannerlordAccess.Input
         /// <summary>
         /// The keys of a player who is down. Formation orders and the arrows keep working
         /// (the game allows commanding after a fall); only the keys of the player's own
-        /// actions answer, once a frame.
+        /// actions answer, once a frame. The keys of the fight answer too where the mod has
+        /// them for itself, in the combat mode (round 148): the game would say nothing to them.
+        /// The key of that mode works as it does for a player who stands.
         /// </summary>
         internal void TickWhileDown()
+        {
+            if (_keys.WentDown(SceneActions.ToggleCombatMode))
+            {
+                _actions.ToggleCombatMode();
+            }
+            else if (AKeyOfTheBodyWentDown())
+            {
+                _actions.SayYouAreDown();
+            }
+        }
+
+        private bool AKeyOfTheBodyWentDown()
         {
             foreach (KeyAction action in NotWhileDown)
             {
                 if (_keys.WentDown(action))
                 {
-                    _actions.SayYouAreDown();
-                    return;
+                    return true;
                 }
             }
+
+            foreach (KeyAction action in CombatHotkeys.Actions)
+            {
+                if (_keys.IsTheModsAlone(action) && _keys.WentDown(action))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>

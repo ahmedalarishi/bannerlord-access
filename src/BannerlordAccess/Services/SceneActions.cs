@@ -8,6 +8,10 @@ namespace BannerlordAccess.Services
     /// What a player can do with a key in a scene: a town, a tavern, an arena, a battle. First
     /// the bracket list and the way to what it chose, then the things within reach, the
     /// view, the fight, and last the game's own keys where the mod says what came of them.
+    ///
+    /// The combat mode is declared here and nowhere else (round 148, the owner's word): the
+    /// seven chords that name it are the mod's alone while it is on. Services/CombatMode says
+    /// when that is.
     /// </summary>
     internal static class SceneActions
     {
@@ -68,11 +72,13 @@ namespace BannerlordAccess.Services
         internal static readonly KeyAction PreviousInteractable = Here.Mod(
             "PreviousInteractable", "Previous thing in reach", "Chooses the thing nearby before.", Key.SemiColon);
 
+        // P and B are the game's keys for the party and the banner too, in a campaign scene as
+        // on the map. Outside the combat mode a press does both, as it always did.
         internal static readonly KeyAction PickUp = Here.Mod(
-            "PickUp", "Pick up", "Picks up the nearest item within reach.", Key.P);
+            "PickUp", "Pick up", "Picks up the nearest item within reach.", TakenIn(KeyMode.Combat, Key.P));
 
         internal static readonly KeyAction NextWeapon = Here.Mod(
-            "NextWeapon", "Next weapon", "Takes the next weapon you carry into your hand.", Key.B);
+            "NextWeapon", "Next weapon", "Takes the next weapon you carry into your hand.", TakenIn(KeyMode.Combat, Key.B));
 
         internal static readonly KeyAction ReadEquipment = Here.Mod(
             "ReadEquipment", "What you hold", "Reads what you hold and what you carry.", Key.Q);
@@ -105,22 +111,39 @@ namespace BannerlordAccess.Services
         // weapon keys and NumpadPlus and NumpadMinus its zoom (CombatHotKeyCategory, read from
         // the game's code), which is why the attacks sit on 7, 8 and 9: Numpad4 as "swing left"
         // would switch the weapon as well. With NumLock off, the screen reader takes these keys.
+        //
+        // The letters fight in the combat mode only (round 148): J, K, L and I are the game's
+        // keys for its quests, kingdom, clan and inventory, and outside the mode they are that
+        // alone. The numpad fights in both.
         private const string WhileHeld = " Held, the key winds it up, and letting go strikes. A ranged weapon is drawn and shot the same way.";
 
+        /// <summary>Held in the fight. Their going down is asked after a fall, where the mod says that you are down.</summary>
+        private const KeyReads InTheFight = KeyReads.Held | KeyReads.WentDown;
+
         internal static readonly KeyAction SwingLeft = Here.Mod(
-            "SwingLeft", "Swing left", "Swings left." + WhileHeld, KeyReads.Held, Key.J, Key.Numpad7);
+            "SwingLeft", "Swing left", "Swings left." + WhileHeld, InTheFight, OnlyIn(KeyMode.Combat, Key.J), Key.Numpad7);
 
         internal static readonly KeyAction SwingRight = Here.Mod(
-            "SwingRight", "Swing right", "Swings right." + WhileHeld, KeyReads.Held, Key.L, Key.Numpad9);
+            "SwingRight", "Swing right", "Swings right." + WhileHeld, InTheFight, OnlyIn(KeyMode.Combat, Key.L), Key.Numpad9);
 
         internal static readonly KeyAction Overhead = Here.Mod(
-            "Overhead", "Overhead strike", "Strikes from above." + WhileHeld, KeyReads.Held, Key.I, Key.Numpad8);
+            "Overhead", "Overhead strike", "Strikes from above." + WhileHeld, InTheFight, OnlyIn(KeyMode.Combat, Key.I), Key.Numpad8);
 
         internal static readonly KeyAction Thrust = Here.Mod(
-            "Thrust", "Thrust", "Thrusts." + WhileHeld, KeyReads.Held, Key.K, Key.Numpad5);
+            "Thrust", "Thrust", "Thrusts." + WhileHeld, InTheFight, OnlyIn(KeyMode.Combat, Key.K), Key.Numpad5);
 
         internal static readonly KeyAction Block = Here.Mod(
-            "Block", "Block", "Blocks for as long as the key is held.", KeyReads.Held, Key.H, Key.Numpad0);
+            "Block", "Block", "Blocks for as long as the key is held.", InTheFight, OnlyIn(KeyMode.Combat, Key.H), Key.Numpad0);
+
+        /// <summary>
+        /// The owner's key (round 146): the one above Tab, with Ctrl. The tilde alone stays the
+        /// game's look at your own character (game key 25, read in five places), and a game key
+        /// takes no notice of Ctrl: so the press is the mod's alone wherever a scene has the keys.
+        /// </summary>
+        internal static readonly KeyAction ToggleCombatMode = Here.Mod(
+            "ToggleCombatMode", "Combat mode",
+            "Switches the combat mode on and off, until a fight begins or ends. While it is on, the game does not hear the fight's keys.",
+            TakenIn(KeyMode.Always, Ctrl(Key.Tilde)));
 
         // The game's own keys. The game acts on each; the mod answers where the game says
         // nothing, and hands F what the player chose.

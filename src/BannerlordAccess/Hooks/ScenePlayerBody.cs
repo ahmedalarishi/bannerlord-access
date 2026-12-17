@@ -52,6 +52,9 @@ namespace BannerlordAccess.Hooks
             _keys = keys ?? throw new ArgumentNullException(nameof(keys));
         }
 
+        /// <summary>The player's character has been in this scene. Before that the scene still loads or is being deployed, and nobody is down.</summary>
+        internal bool WasHere => _wieldSubscribedAgent != null;
+
         private Mission Mission => _mission();
 
         internal void OnAgentRemoved(
@@ -214,7 +217,7 @@ namespace BannerlordAccess.Hooks
         /// </summary>
         internal void AnnounceDeadKeyPresses()
         {
-            if (_wieldSubscribedAgent == null || _narrationContextActive())
+            if (!WasHere || _narrationContextActive())
             {
                 return;
             }

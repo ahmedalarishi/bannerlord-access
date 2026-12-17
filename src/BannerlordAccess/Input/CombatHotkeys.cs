@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using BannerlordAccess.Services;
 
 namespace BannerlordAccess.Input
@@ -8,6 +9,8 @@ namespace BannerlordAccess.Input
     /// asked for. A key acts as long as it is held: an attack goes on, and with a ranged
     /// weapon holding draws and letting go shoots. The combat patch hands the moves to the
     /// game. Which key is which move, and why, stands in the catalog, Services/SceneActions.
+    /// Asking here in every frame is also what keeps the fight's letters from the game in the
+    /// combat mode (round 148): KeyReader says how.
     /// </summary>
     internal static class CombatHotkeys
     {
@@ -19,6 +22,9 @@ namespace BannerlordAccess.Input
             (SceneActions.Thrust, CombatKeys.Thrust),
             (SceneActions.Block, CombatKeys.Block),
         };
+
+        /// <summary>The actions of the fight, for the scene's table, which answers them after a fall.</summary>
+        internal static readonly KeyAction[] Actions = Moves.Select(move => move.Action).ToArray();
 
         /// <summary>The moves whose keys are held in this frame.</summary>
         internal static CombatKeys Held(KeyReader keys)

@@ -10,7 +10,8 @@ namespace BannerlordAccess.Tests.Input
     /// The keys of a scene through the input seam (round 135, step 6 of the plan): which key,
     /// with which modifier, asks for what; one key of the mod's a frame, and one of the
     /// game's; the arrows' turn and tilt, tapped and held; and the keys that answer a player
-    /// who is down. The scene's own work is a fake that writes down what was asked.
+    /// who is down. The scene's own work is a fake that writes down what was asked. The tests
+    /// that name no mode hold what the keys do where the modes are not in use (round 148).
     /// </summary>
     public class SceneHotkeysTests
     {
@@ -22,8 +23,21 @@ namespace BannerlordAccess.Tests.Input
         private readonly SceneHotkeys _keys;
 
         public SceneHotkeysTests()
+            : this(null)
         {
-            _keys = KeyTables.Scene(_input, _actions, _arrowTurn);
+        }
+
+        /// <param name="combat">The combat mode on or off; null: the modes are not in use.</param>
+        private SceneHotkeysTests(bool? combat)
+        {
+            KeyModes? modes = null;
+            if (combat != null)
+            {
+                modes = new KeyModes { Use = KeyModeUse.InUse };
+                modes.Set(KeyMode.Combat, combat.Value);
+            }
+
+            _keys = KeyTables.Scene(_input, _actions, _arrowTurn, modes);
         }
 
         private string Done => string.Join(", ", _actions.Done);
@@ -81,6 +95,9 @@ namespace BannerlordAccess.Tests.Input
         [InlineData(Key.B, null, "WieldNextWeapon")]
         [InlineData(Key.Apostrophe, null, "NextInteractable")]
         [InlineData(Key.SemiColon, null, "PreviousInteractable")]
+        [InlineData(Key.Tilde, Key.LeftControl, "ToggleCombatMode")]
+        [InlineData(Key.Tilde, Key.RightControl, "ToggleCombatMode")]
+        [InlineData(Key.Tilde, null, "")]
         public void AKeyOfTheModAsksForItsAction_OnceAsItGoesDown(Key key, Key? modifier, string expected)
         {
             if (modifier.HasValue)
@@ -362,12 +379,38 @@ namespace BannerlordAccess.Tests.Input
         [InlineData(Key.F1)]
         [InlineData(Key.Up)]
         [InlineData(Key.W)]
+        [InlineData(Key.J)]
+        [InlineData(Key.Numpad7)]
         public void AnyOtherKeyWhileDown_IsLeftAlone(Key key)
         {
             _input.Press(key);
             _keys.TickWhileDown();
 
             Assert.Equal(string.Empty, Done);
+        }
+
+        /// <summary>The fight's letters go nowhere else in the combat mode: without an answer a press would be silent.</summary>
+        [Fact]
+        public void InTheCombatMode_AKeyOfTheFightWhileDown_IsAnsweredTooAndOnce()
+        {
+            var scene = new SceneHotkeysTests(combat: true);
+            scene._input.Press(Key.J, Key.K, Key.P);
+            scene._keys.TickWhileDown();
+            scene._input.Hold(Key.J, Key.K, Key.P);
+            scene._input.Press();
+            scene._keys.TickWhileDown();
+
+            Assert.Equal("SayYouAreDown", scene.Done);
+        }
+
+        [Fact]
+        public void TheKeyOfTheCombatMode_WorksWhileDown_AndNothingElseActsWithIt()
+        {
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.P, Key.Tilde);
+            _keys.TickWhileDown();
+
+            Assert.Equal("ToggleCombatMode", Done);
         }
 
         [Fact]
@@ -426,17 +469,23 @@ namespace BannerlordAccess.Tests.Input
         // ---- every key ----
 
         /// <summary>A key goes down with the given ones held, and comes up in the next frame, in a scene of its own.</summary>
-        private static string Pressed(Key[] held, params Key[] keys)
+        private static string Pressed(Key[] held, params Key[] keys) => Pressed(null, held, keys);
+
+        private static string Pressed(bool? combat, Key[] held, params Key[] keys)
         {
-            var scene = new SceneHotkeysTests();
+            var scene = new SceneHotkeysTests(combat);
             scene._input.Hold(held);
             scene.Tick(keys);
             scene.Tick();
             return scene.Done;
         }
 
-        [Fact]
-        public void EveryKey_AloneWithShiftWithCtrlAndWithBoth()
+        /// <summary>The combat mode changes which of these keys the game hears, and not what they do here.</summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void EveryKey_AloneWithShiftWithCtrlAndWithBoth(bool? combat)
         {
             KeySweep.AssertEveryKey(
                 new[]
@@ -452,6 +501,7 @@ namespace BannerlordAccess.Tests.Input
                     "G: DropKey",
                     "SemiColon: PreviousInteractable",
                     "Apostrophe: NextInteractable",
+                    "Tilde: nothing; Ctrl: ToggleCombatMode; Ctrl+Shift: ToggleCombatMode",
                     "Z: StanceKey",
                     "X: WeaponModeKey",
                     "B: WieldNextWeapon",
@@ -474,7 +524,7 @@ namespace BannerlordAccess.Tests.Input
                     "Right: Look(-0.2618, 0.0000, False); Shift: Look(-0.0873, 0.0000, False); Ctrl: LevelView; Ctrl+Shift: LevelView",
                     "Down: Look(0.0000, -0.0873, True); Shift: Look(0.0000, -0.0175, True); Ctrl: LevelView; Ctrl+Shift: LevelView",
                 },
-                (key, held) => Pressed(held, key));
+                (key, held) => Pressed(combat, held, key));
         }
 
         [Fact]
@@ -484,7 +534,7 @@ namespace BannerlordAccess.Tests.Input
                 new[]
                 {
                     Key.CloseBraces, Key.OpenBraces, Key.M, Key.Comma, Key.Period, Key.EqualsSign, Key.Slash,
-                    Key.P, Key.Q, Key.B, Key.Apostrophe, Key.SemiColon,
+                    Key.P, Key.Q, Key.B, Key.Apostrophe, Key.SemiColon, Key.Tilde,
                 },
                 (keys, held) => Pressed(held, keys));
             KeySweep.AssertTheFirstOfTwoActs(
@@ -492,8 +542,20 @@ namespace BannerlordAccess.Tests.Input
                 (keys, held) => Pressed(held, keys));
         }
 
-        [Fact]
-        public void EveryKeyWhileDown_AloneAndWithModifiers()
+        /// <summary>What a key does while the player is down, with the given ones held, in a scene of its own.</summary>
+        private static string PressedWhileDown(bool? combat, Key key, Key[] held)
+        {
+            var scene = new SceneHotkeysTests(combat);
+            scene._input.Hold(held);
+            scene._input.Press(key);
+            scene._keys.TickWhileDown();
+            return scene.Done;
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData(false)]
+        public void EveryKeyWhileDown_AloneAndWithModifiers(bool? combat)
         {
             KeySweep.AssertEveryKey(
                 new[]
@@ -506,6 +568,7 @@ namespace BannerlordAccess.Tests.Input
                     "CloseBraces: SayYouAreDown",
                     "F: SayYouAreDown",
                     "G: SayYouAreDown",
+                    "Tilde: nothing; Ctrl: ToggleCombatMode; Ctrl+Shift: ToggleCombatMode",
                     "X: SayYouAreDown",
                     "B: SayYouAreDown",
                     "M: SayYouAreDown",
@@ -513,14 +576,42 @@ namespace BannerlordAccess.Tests.Input
                     "Period: SayYouAreDown",
                     "Slash: SayYouAreDown",
                 },
-                (key, held) =>
+                (key, held) => PressedWhileDown(combat, key, held));
+        }
+
+        [Fact]
+        public void EveryKeyWhileDown_InTheCombatMode_TheKeysOfTheFightToo()
+        {
+            KeySweep.AssertEveryKey(
+                new[]
                 {
-                    var scene = new SceneHotkeysTests();
-                    scene._input.Hold(held);
-                    scene._input.Press(key);
-                    scene._keys.TickWhileDown();
-                    return scene.Done;
-                });
+                    "EqualsSign: SayYouAreDown",
+                    "Q: SayYouAreDown",
+                    "U: SayYouAreDown",
+                    "I: SayYouAreDown",
+                    "P: SayYouAreDown",
+                    "OpenBraces: SayYouAreDown",
+                    "CloseBraces: SayYouAreDown",
+                    "F: SayYouAreDown",
+                    "G: SayYouAreDown",
+                    "H: SayYouAreDown",
+                    "J: SayYouAreDown",
+                    "K: SayYouAreDown",
+                    "L: SayYouAreDown",
+                    "Tilde: nothing; Ctrl: ToggleCombatMode; Ctrl+Shift: ToggleCombatMode",
+                    "X: SayYouAreDown",
+                    "B: SayYouAreDown",
+                    "M: SayYouAreDown",
+                    "Comma: SayYouAreDown",
+                    "Period: SayYouAreDown",
+                    "Slash: SayYouAreDown",
+                    "Numpad7: SayYouAreDown",
+                    "Numpad8: SayYouAreDown",
+                    "Numpad9: SayYouAreDown",
+                    "Numpad5: SayYouAreDown",
+                    "Numpad0: SayYouAreDown",
+                },
+                (key, held) => PressedWhileDown(true, key, held));
         }
 
         [Fact]

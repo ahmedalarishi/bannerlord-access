@@ -4,10 +4,10 @@ namespace BannerlordAccess.Services
     /// The log's line for the game's mark of a scene (round 146): the mode the game has
     /// the scene in, at the scene's start and at every change, in the game's own names.
     ///
-    /// What it is for: the fight mode of the input plan is to follow that mark
-    /// (docs/INPUT-SYSTEM.md, stage five). The game's code shows where each mode is set.
-    /// Which of them a player meets in a battle, an arena's round, a brawl, a hideout and
-    /// a tournament, and in which order, is read from the logs of real sessions.
+    /// What it is for: the combat mode follows that mark (Services/CombatMode). The game's
+    /// code shows where each mode is set. Which of them a player meets in a battle, an
+    /// arena's round, a brawl, a hideout and a tournament, and in which order, is read from
+    /// the logs of real sessions.
     ///
     /// One of these lives as long as its scene. Pure: the hook reads the game and writes
     /// the line (Hooks/SceneMode).

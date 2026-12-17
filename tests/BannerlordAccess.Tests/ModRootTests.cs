@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Audio;
+using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -699,6 +700,50 @@ namespace BannerlordAccess.Tests
                 Logged(LogLevel.Info)
                     .Where(line => line.StartsWith("What the game asked of its keys, ", StringComparison.Ordinal))
                     .Select(line => line.Split(',', ':')[1].Trim()));
+        }
+
+        // ---- the combat mode ----
+
+        /// <summary>
+        /// One frame of a fight, as the scene's behavior and the combat patch have it: the mode
+        /// follows the game's mark, and the fight's keys are asked for.
+        /// </summary>
+        private CombatKeys FightingFrame()
+        {
+            NextFrame();
+            Root.CombatMode.Follow(SceneMark.Battle, inPhotoMode: false, keysAreLive: true);
+            return CombatHotkeys.Held(Root.Keys);
+        }
+
+        [Fact]
+        public void In_a_fight_the_mode_comes_on_and_the_filter_keeps_the_fights_letters_from_the_game()
+        {
+            Root.BeforeInitialScreen();
+            NextFrame();
+            Root.CombatMode.BeginScene(isTrainingField: false);
+            FightingFrame();
+
+            _input.Press(Key.J);
+            CombatKeys fought = FightingFrame();
+
+            Assert.Contains(CombatMode.OnLine, Spoken);
+            Assert.Equal(CombatKeys.SwingLeft, fought);
+            Assert.False(_filter.Judge!.Tell(Key.J, keyboardSays: true));
+            Assert.True(_filter.Judge!.Tell(Key.W, keyboardSays: true));
+        }
+
+        [Fact]
+        public void Where_the_filter_cannot_be_put_in_the_letters_fight_beside_the_game_and_the_mod_says_so()
+        {
+            _filter.CannotBePutIn = true;
+            Root.BeforeInitialScreen();
+            NextFrame();
+            Root.CombatMode.BeginScene(isTrainingField: false);
+
+            _input.Press(Key.J);
+
+            Assert.Equal(CombatKeys.SwingLeft, FightingFrame());
+            Assert.Contains(CombatMode.NotAvailableLine, Spoken);
         }
 
         // ---- the end ----

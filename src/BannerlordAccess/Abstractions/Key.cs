@@ -27,6 +27,7 @@ namespace BannerlordAccess.Abstractions
         Period = (int)TaleWorlds.InputSystem.InputKey.Period,
         Comma = (int)TaleWorlds.InputSystem.InputKey.Comma,
         Apostrophe = (int)TaleWorlds.InputSystem.InputKey.Apostrophe,
+        Tilde = (int)TaleWorlds.InputSystem.InputKey.Tilde,
         SemiColon = (int)TaleWorlds.InputSystem.InputKey.SemiColon,
         Minus = (int)TaleWorlds.InputSystem.InputKey.Minus,
 

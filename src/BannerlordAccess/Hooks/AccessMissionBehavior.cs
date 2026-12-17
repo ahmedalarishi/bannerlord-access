@@ -18,9 +18,10 @@ namespace BannerlordAccess.Hooks
     /// what the view comes to rest on, F, the ring of things within reach and the seats;
     /// ScenePlayerBody, the fall, the horse, the weapons and items and the stance;
     /// SceneAttackTiming, the attack timing log; and SceneMode, the game's mark of the scene
-    /// for the log. What else needs the scene, the combat and focus patches and the order
-    /// overlay, asks the game for this behavior and gets the parts' answers through it. Keys
-    /// and focus speech idle while a narration context (escape menu, dialogs) is up.
+    /// for the log and for the combat mode. What else needs the scene, the combat and focus
+    /// patches and the order overlay, asks the game for this behavior and gets the parts'
+    /// answers through it. Keys and focus speech idle while a narration context (escape menu,
+    /// dialogs) is up.
     ///
     /// The keys of a scene are read by their table, Input/SceneHotkeys, which asks for what
     /// they mean here through ISceneKeyActions (round 135). A new key or a moved one is the
@@ -59,7 +60,7 @@ namespace BannerlordAccess.Hooks
         /// <summary>The player's own body: the fall, the horse, the weapons and items, the stance, the seated walk.</summary>
         private readonly ScenePlayerBody _body;
 
-        /// <summary>The mode the game has the scene in, written into the log at each change (round 146).</summary>
+        /// <summary>The mode the game has the scene in: for the log (round 146), and for the combat mode (round 148).</summary>
         private readonly SceneMode _mode;
 
         /// <param name="coordinator">The narration of the game's screens: while one of them has the keys, the scene's keys rest.</param>
@@ -67,6 +68,7 @@ namespace BannerlordAccess.Hooks
         /// <param name="clock">The mod's one clock.</param>
         /// <param name="keyboard">The keyboard itself, for the key the game binds to its order panel.</param>
         /// <param name="keys">The keyboard, asked by the catalog's actions: the scene's key table asks it.</param>
+        /// <param name="combatMode">The combat mode, one for the game; it was told that this scene begins.</param>
         /// <param name="logAttackTiming">True writes a line into the log for each attack of an enemy near the player (settings.txt, LogAttackTiming).</param>
         /// <param name="beacon">The path beacon, or none.</param>
         /// <param name="firstPersonStart">The session's rule for starting in first person; it was told that this scene begins.</param>
@@ -77,7 +79,7 @@ namespace BannerlordAccess.Hooks
         /// <param name="forOneTalk">The scene is there for one talk only (SceneKind): the hint of the scene's keys is not said.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming, IClock clock,
-            IInputSource keyboard, KeyReader keys,
+            IInputSource keyboard, KeyReader keys, CombatMode combatMode,
             bool logAttackTiming = false,
             PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
             ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null, Pulses? pulses = null, bool forOneTalk = false)
@@ -95,7 +97,7 @@ namespace BannerlordAccess.Hooks
             _sounds = new SceneSounds(() => Mission, log, clock, _narrationContextActive, _navigation, beacon, sweep, pulses);
             _interaction = new SceneInteraction(screenReader, log, _once, clock, _narrationContextActive, _navigation);
             _body = new ScenePlayerBody(() => Mission, screenReader, log, _once, _narrationContextActive, _keys);
-            _mode = new SceneMode(() => Mission, log, _once);
+            _mode = new SceneMode(() => Mission, combatMode, log, _once);
         }
 
         /// <summary>The path key's turn of a ridden horse in this scene; the combat patch holds it on every frame.</summary>
@@ -153,12 +155,14 @@ namespace BannerlordAccess.Hooks
                 _interaction.EnsureRing();
                 if (Agent.Main == null || !Agent.Main.IsActive())
                 {
+                    _mode.Follow(keysAreLive: _body.WasHere && !_narrationContextActive());
                     _sounds.Silence();
                     _orders.Forget();
                     _body.AnnounceDeadKeyPresses();
                     return;
                 }
 
+                _mode.Follow(keysAreLive: !_narrationContextActive());
                 _camera.StartInFirstPersonIfAsked();
                 _attackTimingLog.ObserveAttacksNearby(Agent.Main);
                 _navigation.AnnounceKeyHintOnce(dt, navigator);
@@ -264,6 +268,7 @@ namespace BannerlordAccess.Hooks
         public override void OnRemoveBehavior()
         {
             _removed = true;
+            _mode.End();
             _body.UnsubscribeItemEvents();
             _orders.Unsubscribe();
             Steering.Reset();
@@ -366,6 +371,11 @@ namespace BannerlordAccess.Hooks
         void ISceneKeyActions.PreviousInteractable()
         {
             _interaction.AnnounceRingStep(next: false);
+        }
+
+        void ISceneKeyActions.ToggleCombatMode()
+        {
+            _mode.ToggleCombatMode();
         }
 
         /// <summary>

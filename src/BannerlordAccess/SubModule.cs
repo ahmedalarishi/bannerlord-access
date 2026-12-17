@@ -270,11 +270,13 @@ namespace BannerlordAccess
 
                 // The game's own behaviors are in the scene by now (MissionState.OpenNew puts
                 // them in before Mission.AfterStart calls this; read from the game's code, v1.5.7).
-                bool forOneTalk = SceneKind.OneTalk.Is(mission.MissionBehaviors.Select(behavior => behavior.GetType().FullName));
+                string?[] behaviors = mission.MissionBehaviors.Select(behavior => behavior.GetType().FullName).ToArray();
+                bool forOneTalk = SceneKind.OneTalk.Is(behaviors);
                 root.FirstPersonStart.BeginScene(forOneTalk);
+                root.CombatMode.BeginScene(SceneKind.TrainingField.Is(behaviors));
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
                     root.ScreenReader, _log, root.Coordinator, _keyPressTiming, _clock,
-                    _keyboard, root.Keys,
+                    _keyboard, root.Keys, root.CombatMode,
                     settings.IsOn(ModOptions.AttackTimingLog),
                     root.PathBeacon,
                     root.FirstPersonStart,

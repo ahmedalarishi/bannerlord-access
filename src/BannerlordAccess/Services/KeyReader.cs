@@ -99,6 +99,24 @@ namespace BannerlordAccess.Services
             return false;
         }
 
+        /// <summary>
+        /// Whether the mod has one of the action's keys for itself now. The game does not see
+        /// that key, so a press that the mod does not answer is answered by nobody.
+        /// </summary>
+        internal bool IsTheModsAlone(KeyAction action)
+        {
+            IReadOnlyList<BoundChord> chords = _bindings.Of(action);
+            for (int index = 0; index < chords.Count; index++)
+            {
+                if (_modes.IsTaken(chords[index].Chord))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Whether the chord acts now. One whose key the mod has for itself now is claimed anew with the question.</summary>
         private bool Acts(KeyChord chord)
         {

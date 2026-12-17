@@ -250,6 +250,22 @@ namespace BannerlordAccess.Tests.Services
             }
         }
 
+        /// <summary>A key the game does not see is answered by the mod or by nobody: so a table can ask whether it has to.</summary>
+        [Fact]
+        public void An_action_says_whether_one_of_its_keys_is_the_mods_alone_now()
+        {
+            KeyAction swing = An("Swing", AnyWay, Key.Numpad7, KeyChord.OnlyIn(KeyMode.Combat, Key.J));
+            KeyAction turn = An("Turn", AnyWay, Key.M);
+            (KeyReader keys, KeyModes modes, _) = WithModes(swing, turn);
+            Assert.Equal((false, false), (keys.IsTheModsAlone(swing), keys.IsTheModsAlone(turn)));
+
+            modes.Set(KeyMode.Combat, on: true);
+            Assert.Equal((true, false), (keys.IsTheModsAlone(swing), keys.IsTheModsAlone(turn)));
+
+            modes.Use = KeyModeUse.NotAvailable;
+            Assert.False(keys.IsTheModsAlone(swing));
+        }
+
         [Fact]
         public void Outside_its_mode_no_key_is_kept_from_the_game()
         {

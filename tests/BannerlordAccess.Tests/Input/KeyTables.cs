@@ -3,6 +3,7 @@ using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
+using BannerlordAccess.Tests.Fakes;
 
 namespace BannerlordAccess.Tests.Input
 {
@@ -17,19 +18,26 @@ namespace BannerlordAccess.Tests.Input
     {
         private static readonly KeyBindings Bindings = new KeyBindings(KeyActions.All);
 
-        private static KeyReader Keys(IInputSource input) => new KeyReader(input, Bindings);
+        private static KeyReader Keys(IInputSource input, KeyModes? modes = null, KeyClaims? claims = null) =>
+            new KeyReader(input, Bindings, modes, claims);
+
+        /// <summary>The claims on the catalog's keys, as the filter in front of the game's keyboard asks them: a table made with them claims its keys there.</summary>
+        internal static KeyClaims Claims(IInputSource input) => new KeyClaims(input, Bindings.OfAMode, new LogService(new FakeLogSink()));
 
         internal static NavigationHotkeys Navigation(NarrationCoordinator coordinator, IInputSource input, LogService? log = null)
             => new NavigationHotkeys(coordinator, Keys(input), new SearchTyping(input), log);
 
-        internal static SceneHotkeys Scene(IInputSource input, ISceneKeyActions actions, ArrowTurn arrowTurn)
-            => new SceneHotkeys(Keys(input), actions, arrowTurn);
+        /// <param name="modes">Which modes are on. Left out, none is in use: every key acts as it did before there were any.</param>
+        internal static SceneHotkeys Scene(
+            IInputSource input, ISceneKeyActions actions, ArrowTurn arrowTurn, KeyModes? modes = null, KeyClaims? claims = null)
+            => new SceneHotkeys(Keys(input, modes, claims), actions, arrowTurn);
 
         /// <summary>What the focus patch asks at the game's own moment: whether F went down.</summary>
         internal static bool InteractKeyPressed(IInputSource input) => SceneHotkeys.InteractKeyPressed(Keys(input));
 
         /// <summary>What the combat patch asks: the moves whose keys are held.</summary>
-        internal static CombatKeys CombatKeysHeld(IInputSource input) => CombatHotkeys.Held(Keys(input));
+        internal static CombatKeys CombatKeysHeld(IInputSource input, KeyModes? modes = null, KeyClaims? claims = null) =>
+            CombatHotkeys.Held(Keys(input, modes, claims));
 
         internal static MapStatusHotkeys MapStatus(
             ICampaignStatusProvider status, IScreenReaderService screenReader, IInputSource input, IGameLocation location)

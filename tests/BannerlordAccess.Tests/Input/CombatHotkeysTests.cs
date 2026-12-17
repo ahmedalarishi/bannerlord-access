@@ -1,5 +1,7 @@
+using System.Linq;
 using BannerlordAccess.Abstractions;
 using BannerlordAccess.Input;
+using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
 
@@ -8,13 +10,23 @@ namespace BannerlordAccess.Tests.Input
     /// <summary>
     /// The fight's keys through the input seam (round 135, step 6 of the plan): two clusters
     /// that do the same, the letters J L I K H and the numpad's 7 9 8 5 0, read as long as
-    /// they are held. The numpad's 1 to 4 stay the game's own weapon keys.
+    /// they are held. The numpad's 1 to 4 stay the game's own weapon keys. The letters are the
+    /// fight's in the combat mode only (round 148); the tests that name no mode hold what they
+    /// do where the modes are not in use, which is what they did before there were any.
     /// </summary>
     public class CombatHotkeysTests
     {
-        private readonly FakeInputSource _input = new FakeInputSource();
+        private static readonly string[] Letters = { "I: Overhead", "H: Block", "J: SwingLeft", "K: Thrust", "L: SwingRight" };
 
-        private string Held => KeyTables.CombatKeysHeld(_input).ToString();
+        private static readonly string[] OfTheNumpad =
+        {
+            "Numpad7: SwingLeft", "Numpad8: Overhead", "Numpad9: SwingRight", "Numpad5: Thrust", "Numpad0: Block",
+        };
+
+        private readonly FakeInputSource _input = new FakeInputSource();
+        private KeyModes? _modes;
+
+        private string Held => KeyTables.CombatKeysHeld(_input, _modes).ToString();
 
         [Theory]
         [InlineData(Key.J, "SwingLeft")]
@@ -75,27 +87,34 @@ namespace BannerlordAccess.Tests.Input
         [Fact]
         public void EveryKeyHeld_AloneAndWithModifiers()
         {
-            KeySweep.AssertEveryKey(
-                new[]
-                {
-                    "I: Overhead",
-                    "H: Block",
-                    "J: SwingLeft",
-                    "K: Thrust",
-                    "L: SwingRight",
-                    "Numpad7: SwingLeft",
-                    "Numpad8: Overhead",
-                    "Numpad9: SwingRight",
-                    "Numpad5: Thrust",
-                    "Numpad0: Block",
-                },
-                (key, held) =>
-                {
-                    var fight = new CombatHotkeysTests();
-                    fight._input.Hold(held);
-                    fight._input.Hold(key);
-                    return fight.Held == "None" ? string.Empty : fight.Held;
-                });
+            KeySweep.AssertEveryKey(Letters.Concat(OfTheNumpad), (key, held) => HeldWith(null, key, held));
+        }
+
+        [Fact]
+        public void EveryKeyHeld_InTheCombatMode_TheLettersAndTheNumpadFight()
+        {
+            KeySweep.AssertEveryKey(Letters.Concat(OfTheNumpad), (key, held) => HeldWith(true, key, held));
+        }
+
+        [Fact]
+        public void EveryKeyHeld_OutsideTheCombatMode_OnlyTheNumpadFights()
+        {
+            KeySweep.AssertEveryKey(OfTheNumpad, (key, held) => HeldWith(false, key, held));
+        }
+
+        /// <param name="combat">The combat mode on or off; left out, the modes are not in use.</param>
+        private static string HeldWith(bool? combat, Key key, Key[] held)
+        {
+            var fight = new CombatHotkeysTests();
+            if (combat != null)
+            {
+                fight._modes = new KeyModes { Use = KeyModeUse.InUse };
+                fight._modes.Set(KeyMode.Combat, combat.Value);
+            }
+
+            fight._input.Hold(held);
+            fight._input.Hold(key);
+            return fight.Held == "None" ? string.Empty : fight.Held;
         }
     }
 }

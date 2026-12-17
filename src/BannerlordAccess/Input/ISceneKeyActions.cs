@@ -59,6 +59,9 @@ namespace BannerlordAccess.Input
         /// <summary>The thing within reach before.</summary>
         void PreviousInteractable();
 
+        /// <summary>The combat mode on or off, by hand.</summary>
+        void ToggleCombatMode();
+
         /// <summary>The game's interact key: said where the game itself says nothing.</summary>
         void InteractKey();
 

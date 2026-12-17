@@ -43,6 +43,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public void PreviousInteractable() => Done.Add(nameof(PreviousInteractable));
 
+        public void ToggleCombatMode() => Done.Add(nameof(ToggleCombatMode));
+
         public void InteractKey() => Done.Add(nameof(InteractKey));
 
         public void WeaponModeKey() => Done.Add(nameof(WeaponModeKey));

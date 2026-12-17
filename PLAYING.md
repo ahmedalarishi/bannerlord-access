@@ -407,6 +407,7 @@ Your character moves with W A S D relative to where the camera faces, so turning
 - A movement key pressed while you sit says "You are sitting. F stands you up." The game holds a seated character in place and gives no sign of it otherwise.
 - P: pick up the nearest item within reach, about 3 meters. No aiming needed.
 - B: wield the next weapon you are carrying. Use this after picking things up, because picked weapons go to your back or belt, not your hands.
+- The game has P and B too, as its keys for the party and the banner. In the combat mode it does not hear them; outside it a press does both. See The combat mode, below.
 - Q: read your hands and inventory, for example "Wielding Practice Sword. Offhand: Board Shield. Carrying: Wooden Sword."
 - Picking up, dropping, and every weapon switch announce themselves.
 - G drops the wielded weapon.
@@ -425,6 +426,8 @@ Melee attacks in Bannerlord have four directions. The mod maps them to two equiv
 - Thrust: K, or Numpad 5.
 - Block: H, or Numpad 0 (hold).
 
+The numpad always fights. The letters fight in the combat mode, which comes on by itself where you fight. More on it below, under The combat mode.
+
 On the numpad the shape matches the directions: 7 and 9 swing to the sides of the overhead 8, the thrust 5 sits below center, and the block 0 is under your thumb. The numpad needs NumLock ON; with NumLock off, NVDA takes those keys for its own review commands and the game never sees them.
 
 Two numpad keys belong to the game and are useful as they are: Numpad 1 to 4 switch directly to weapon slots 1 to 4 (each switch announces the weapon), and NumpadPlus and NumpadMinus zoom the camera.
@@ -435,6 +438,22 @@ Ranged weapons use the same keys: hold any attack key to draw or aim, release to
 
 Blocking: hold H or Numpad 0. With the recommended Auto block setting, the direction matches the incoming attack automatically. The block only raises against a real attack, so the key can feel idle when nothing is incoming; that is the game's behavior.
 
+### The combat mode
+
+J, K, L and I are keys of the game's as well: its quests, kingdom, clan and inventory. The combat mode keeps the two apart, so that a swing opens no panel and a panel key swings no sword.
+
+- While it is on, J, K, L, I and H are the fight's alone. So are P, which picks up, and B, which takes the next weapon. The game does not hear any of the seven.
+- While it is off, J, K, L, I and H are the game's alone. P and B then act for the mod and for the game at once: P picks up, and it also opens the party screen where the scene allows that.
+- The numpad fights in both.
+
+It goes by itself, and you hear "Combat mode on." and "Combat mode off." It is on in battles and sieges, in the rounds of an arena or a tournament, and in brawls. It is also on in a raid on a hideout, while you sneak, in a prison break, and on the training field. While you deploy your troops before a battle, it is still off.
+
+Ctrl plus Tilde switches it by hand, in any scene. Tilde is the key above Tab. What you set stays until a fight begins or ends, or until you leave the scene. After that it goes by itself again. So you can look into your quests in the middle of a raid: Ctrl plus Tilde, then J. Press Ctrl plus Tilde again before you fight on. In a battle and in an arena's round the game opens none of its panels, whatever the mode: there it only says that you can't access it.
+
+After a fall the keys of the fight say "You are down. The battle continues.", as the other keys of your body do. Ctrl plus Tilde still works then.
+
+Where the mod cannot keep a key from the game, for example after an update of the game, it says so once: "Combat mode is not available: the game hears the fight's keys as well." All your keys still work. They then act for the mod and for the game at once.
+
 ## Keys to avoid in missions
 
 - T, Y and Enter open the game's event log, which holds the whole keyboard until Enter or Escape closes it. It is announced now ("Event log", and "Event log closed." afterwards) and can be read while it is open: see The message log.
@@ -443,8 +462,8 @@ Blocking: hold H or Numpad 0. With the recommended Auto block setting, the direc
 - In campaign missions the game keeps its panel keys live (B banner, C character,
   I inventory, J quests, K kingdom, L clan, N encyclopedia, P party, U fleet). Where
   a panel cannot open, each press is answered with a "Can't access ... right now!"
-  message, which the mod reads. The letter combat keys J, L, I and K, and B and P,
-  trigger those messages in battle; the numpad attack cluster and H do not.
+  message, which the mod reads. In the combat mode the game does not hear I, J, K, L,
+  P and B, so a fight is free of those messages. C, N and U still draw them.
 - With NumLock off, NVDA uses the numeric keypad for its review commands and none of the numpad keys reach the game: not the mod's Numpad 7/8/9/5 attacks and Numpad 0 block, and not the game's Numpad 1 to 4 weapon keys. Turn NumLock on to fight from the numpad; B cycles weapons either way.
 - F1 through F9 are the game's battle order keys, fully narrated in battles (see Battles: commanding your troops). In missions without an order interface the mod answers "No battle orders here."
 
@@ -1855,7 +1874,8 @@ A short reference. Each key is described in full in the section that deals with 
 - X, or a short press of U: the game's keys for the weapon's other mode. The mod says which one it is.
 - R: the game's key for first or third person. The mod says which one it is.
 - G, Z and CapsLock: the game's own keys to drop, to crouch and to walk. The mod says what happened.
-- J, L, I and K: swing left, swing right, overhead, thrust. H: block. On the numpad, with NumLock on: 7, 9, 8, 5, and 0 to block.
+- J, L, I and K: swing left, swing right, overhead, thrust. H: block. They fight in the combat mode, which goes on and off by itself with a fight. On the numpad, with NumLock on: 7, 9, 8, 5, and 0 to block, in the mode and outside it.
+- Ctrl plus Tilde: the combat mode on and off, by hand.
 - In a battle, Backspace: the game's order panel, read aloud. F1 to F9 and the digits are the game's order keys.
 - In an arena's practice round, Tab: the game's own question whether to give up the fight.
 - T, Y or Enter: the game's event log.

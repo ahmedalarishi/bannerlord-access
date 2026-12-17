@@ -123,9 +123,9 @@ namespace BannerlordAccess
             _game = game ?? throw new ArgumentNullException(nameof(game));
             _location = location ?? throw new ArgumentNullException(nameof(location));
 
-            // The keys (rounds 146 and 148): one reader for all the key tables, and the filter
-            // that keeps from the game the presses the mod claims. Of the catalog's keys none
-            // is claimed yet.
+            // The keys (rounds 146 and 148): one reader for all the key tables, the modes in
+            // which a key is the mod's alone, and the filter that keeps such a key from the
+            // game. The catalog says which keys those are.
             var bindings = new KeyBindings(KeyActions.All);
             var modes = new KeyModes();
             var claims = new KeyClaims(input, bindings.OfAMode, _log);
@@ -170,6 +170,7 @@ namespace BannerlordAccess
             _speechController = new SpeechController(speech, _log, outputCost);
             var scheduler = new NarrationScheduler(_clock, TimeSpan.FromMilliseconds(500));
             _screenReader = new ScreenReaderService(_speechController, scheduler, _log);
+            CombatMode = new CombatMode(modes, _screenReader);
             var coordinator = new NarrationCoordinator(
                 _screenReader, registry, _log, game.PlayClick,
                 // The encyclopedia's search box: the movie patch shows the game's side where
@@ -373,6 +374,9 @@ namespace BannerlordAccess
 
         /// <summary>The switch to first person at the start of the session's first scene.</summary>
         internal FirstPersonStart FirstPersonStart { get; } = new FirstPersonStart();
+
+        /// <summary>The combat mode, for the scenes: in it the fight's keys are the mod's alone.</summary>
+        internal CombatMode CombatMode { get; }
 
         /// <summary>
         /// The game is about to show its first screen, and again at every return to the main
