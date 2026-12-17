@@ -374,7 +374,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Close the quiz", rows.TextAt(4));
 
             // The close row closes.
-            rows.ActivateAt(4);
+            new ListNavigator(rows).Activate(4);
             Assert.False(quiz.IsOpen);
         }
 

@@ -531,9 +531,9 @@ namespace BannerlordAccess.Tests.Narration
             (FakeSheet sheet, FakeAttribute vigor, FakeSkill oneHanded, FakeSkill riding) = Polmarc();
             ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
 
-            source.ActivateAt(5);
-            source.ActivateAt(7);
-            source.ActivateAt(8);
+            new ListNavigator(source).Activate(5);
+            new ListNavigator(source).Activate(7);
+            new ListNavigator(source).Activate(8);
 
             Assert.Equal(1, vigor.PointsAdded);
             Assert.Equal(1, oneHanded.FocusAdded);
@@ -547,8 +547,8 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = KnownScreens.CreateCharacterSheetSource(sheet, Log)!;
             source.AdjustAt!(7, 1);
 
-            source.ActivateAt(7);
-            source.ActivateAt(8);
+            new ListNavigator(source).Activate(7);
+            new ListNavigator(source).Activate(8);
 
             Assert.Equal(1, ((FakePerk)oneHanded.Perks[0]).SelectionsStarted);
             Assert.Equal(0, ((FakePerk)oneHanded.Perks[1]).SelectionsStarted);

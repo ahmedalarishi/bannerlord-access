@@ -598,7 +598,7 @@ namespace BannerlordAccess.Tests.Narration
             // read later keeps its row.
             (FakePanel panel, _, ListSource source) = TownWithALordsParty();
             Space(source, 13);
-            source.ActivateAt(4);
+            new ListNavigator(source).Activate(4);
             source.Leave!();
 
             Assert.NotNull(source.AdjustAt!(6, 1));
@@ -808,7 +808,7 @@ namespace BannerlordAccess.Tests.Narration
             (FakePanel panel, FakePerson merchant) = Town();
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
-            source.ActivateAt(8);
+            new ListNavigator(source).Activate(8);
 
             Assert.Equal(1, panel.Openings);
             Assert.Equal(1, ((FakeAction)merchant.Actions[0]).Runs);
@@ -829,11 +829,11 @@ namespace BannerlordAccess.Tests.Narration
             panel.CharacterList.Add(new FakePerson(panel, "Derthert", "Prisoner"));
             ListSource source = KnownScreens.CreateSettlementPeopleSource(panel, Log)!;
 
-            source.ActivateAt(11);
+            new ListNavigator(source).Activate(11);
             Assert.Equal(0, ((FakeAction)refused.Actions[0]).Runs);
             Assert.Equal((1, 1), (panel.Openings, panel.Closings));
 
-            source.ActivateAt(12);
+            new ListNavigator(source).Activate(12);
             Assert.Equal((2, 2), (panel.Openings, panel.Closings));
         }
 
@@ -850,11 +850,11 @@ namespace BannerlordAccess.Tests.Narration
             // The game fills the popup's list with the quests of the last person whose portrait
             // was chosen, and keeps it after the popup closes; only that popup shows it. The
             // panel reads each person's own markers, so Space changes no row.
-            source.ActivateAt(9);
+            new ListNavigator(source).Activate(9);
             Assert.NotEmpty(panel.IssueList);
             Assert.Equal(before, Spoken(source));
 
-            source.ActivateAt(8);
+            new ListNavigator(source).Activate(8);
             Assert.Equal(1, ((FakeAction)merchant.Actions[0]).Runs);
             Assert.Equal(before, Spoken(source));
         }

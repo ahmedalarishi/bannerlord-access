@@ -408,7 +408,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Null(source.ActivationRefusalAt!(6));
             Assert.Null(source.ActivateForResultAt!(6));
             Assert.Equal(0, _reset.Presses);
-            source.ActivateAt(6);
+            new ListNavigator(source).Activate(6);
             Assert.Equal(1, _reset.Presses);
 
             Assert.Equal("Left and Right change it.", source.ActivationRefusalAt!(0));

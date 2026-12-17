@@ -197,7 +197,7 @@ namespace BannerlordAccess.Tests.Narration
             int forfeit = IndexOf(controls, "Forfeit");
 
             Assert.Null(controls.ActivateForResultAt!(forfeit));
-            controls.ActivateAt(forfeit);
+            new ListNavigator(controls).Activate(forfeit);
             Assert.Equal(1, _viewModel.Forfeits);
         }
 

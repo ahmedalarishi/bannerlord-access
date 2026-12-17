@@ -96,7 +96,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var category = AudioLikeCategory();
             var source = OptionCategorySourceFactory.TryCreate(category, _log)!;
-            source.List.ActivateAt(0);
+            new ListNavigator(source.List).Activate(0);
             Assert.False(((BooleanOptionDataVM)category.BaseOptions[0]).OptionValueAsBoolean);
         }
     }

@@ -309,14 +309,14 @@ namespace BannerlordAccess.Tests.Narration
             var deployment = TwoFormationsTwoHeroes();
             var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
-            source.ActivateAt(7); // Gudra
+            new ListNavigator(source).Activate(7); // Gudra
             Assert.Equal(1, deployment.UnassignedHeroes[1].Selections);
 
-            source.ActivateAt(2); // nothing selected yet in the fake host: skipped
+            new ListNavigator(source).Activate(2); // nothing selected yet in the fake host: skipped
             Assert.Equal(0, deployment.FormationsFirstHalf[0].CaptainAccepts);
 
             deployment.SelectedHeroCount = 1;
-            source.ActivateAt(2);
+            new ListNavigator(source).Activate(2);
             Assert.Equal(1, deployment.FormationsFirstHalf[0].CaptainAccepts);
         }
 
@@ -441,7 +441,7 @@ namespace BannerlordAccess.Tests.Narration
             var deployment = TwoFormationsTwoHeroes();
             var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
 
-            source.ActivateAt(9);
+            new ListNavigator(source).Activate(9);
             Assert.Equal(1, deployment.Begins);
 
             deployment.CanStartMission = false;

@@ -324,13 +324,13 @@ namespace BannerlordAccess.Tests.Narration
             var folly = (FakeQuest)journal.ActiveQuestsList[0];
             ListSource source = KnownScreens.CreateQuestsSource(journal, Log)!;
 
-            source.ActivateAt(1);
+            new ListNavigator(source).Activate(1);
             Assert.Equal("Army of Poachers, Less than a day, tracked", source.TextAt(1));
             Assert.True(folly.IsTracked);
 
             source.AdjustAt!(1, 1);
-            source.ActivateAt(0);
-            source.ActivateAt(1);
+            new ListNavigator(source).Activate(0);
+            new ListNavigator(source).Activate(1);
             Assert.True(folly.IsTracked);
             Assert.True(poachers.IsTracked);
         }
@@ -405,11 +405,11 @@ namespace BannerlordAccess.Tests.Narration
             (FakeSaveScreen screen, FakeSave latest, FakeSave older) = Saves();
             ListSource source = KnownScreens.CreateSaveLoadSource(screen, Log)!;
 
-            source.ActivateAt(0);
+            new ListNavigator(source).Activate(0);
             Assert.Equal(0, latest.LoadsStarted + older.LoadsStarted);
 
             source.AdjustAt!(0, 1);
-            source.ActivateAt(1);
+            new ListNavigator(source).Activate(1);
             Assert.Equal(0, latest.LoadsStarted);
             Assert.Equal(1, older.LoadsStarted);
         }

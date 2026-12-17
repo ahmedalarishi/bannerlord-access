@@ -559,17 +559,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(2f, face.SoundPreset!.Value);
             Assert.Equal("option 4 of 4", source.AdjustAt!(3, 1));
             Assert.Equal("option 4 of 4", source.AdjustAt!(3, 1));
-            source.ActivateAt(3);
+            new ListNavigator(source).Activate(3);
             Assert.Equal(new[] { "hear the voice" }, face.Pressed);
 
             face.Tab = 2;
             Assert.Equal("option 2 of 8", source.AdjustAt!(1, -1));
             Assert.Equal(1f, face.EyebrowTypes!.Value);
-            source.ActivateAt(1);
+            new ListNavigator(source).Activate(1);
             face.Tab = 4;
             Assert.Equal("option 2 of 4", source.AdjustAt!(1, 1));
             Assert.Equal(1f, face.TeethTypes!.Value);
-            source.ActivateAt(1);
+            new ListNavigator(source).Activate(1);
             Assert.Single(face.Pressed);
         }
 
@@ -683,8 +683,8 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Screen(face);
 
             Assert.Equal(new[] { "Randomize", "Reset", "Undo", "Redo", "Change Clothing" }, Rows(source).Skip(4));
-            source.ActivateAt(4);
-            source.ActivateAt(5);
+            new ListNavigator(source).Activate(4);
+            new ListNavigator(source).Activate(5);
             Assert.Equal(new[] { "randomize the category", "reset the category" }, face.Pressed);
         }
 
@@ -830,7 +830,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Unnamed item", source.TextAt(-1));
             Assert.Null(source.AdjustAt!(16, 1));
             Assert.False(source.IsDisabledAt(16));
-            source.ActivateAt(16);
+            new ListNavigator(source).Activate(16);
             Assert.Empty(face.Pressed);
             Assert.Null(source.ItemAt!(1));
             Assert.False(source.IsHiddenAt(1));

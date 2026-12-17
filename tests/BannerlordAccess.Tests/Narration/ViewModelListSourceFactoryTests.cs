@@ -39,7 +39,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(source.IsDisabledAt(0));
             Assert.True(source.IsDisabledAt(1));
             Assert.True(source.IsHiddenAt(2));
-            source.ActivateAt(0);
+            new ListNavigator(source).Activate(0);
             Assert.Equal(1, vm.MenuOptions[0].Activations);
         }
 
@@ -283,9 +283,9 @@ namespace BannerlordAccess.Tests.Narration
             vm.MenuOptions.Add(new FakeMenuOption("Save and exit"));
 
             var source = ViewModelListSourceFactory.TryCreate(vm, descriptor, Log)!;
-            source.ActivateAt(0);
+            new ListNavigator(source).Activate(0);
             Assert.True(vm.MenuOptions[0].IsDisabled);
-            source.ActivateAt(0);
+            new ListNavigator(source).Activate(0);
             Assert.False(vm.MenuOptions[0].IsDisabled);
         }
 

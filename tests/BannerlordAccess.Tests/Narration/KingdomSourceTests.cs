@@ -340,8 +340,8 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Source();
 
             Focus(source, 3);
-            source.ActivateAt(5);
-            source.ActivateAt(6);
+            new ListNavigator(source).Activate(5);
+            new ListNavigator(source).Activate(6);
 
             string[] spoken = Spoken(source);
             Assert.Equal("dey Meroc, ruling clan, influence 1650, members 9, fiefs 4", spoken[2]);
@@ -445,7 +445,7 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Settlement.AnnexText = "Gift";
             _kingdom.Settlement.HasCost = false;
             _kingdom.Settlement.AnnexActionExplanationText = "Gift this settlement to a clan in your kingdom.";
-            source.ActivateAt(6);
+            new ListNavigator(source).Activate(6);
 
             Assert.Equal(new[] { "Sargot", "Owner: Aldric" }, Spoken(source).Skip(4).Take(2));
             Assert.Equal("Gift: Sargot. Gift this settlement to a clan in your kingdom.", Spoken(source)[6]);
@@ -571,7 +571,7 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Source();
 
             Focus(source, 5);
-            source.ActivateAt(11);
+            new ListNavigator(source).Activate(11);
 
             string[] spoken = Spoken(source);
             Assert.Equal("Feudal Inheritance", spoken[3]);
@@ -729,11 +729,11 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = Source();
 
             Focus(source, 3);
-            source.ActivateAt(4);
-            source.ActivateAt(11);
-            source.ActivateAt(9);
+            new ListNavigator(source).Activate(4);
+            new ListNavigator(source).Activate(11);
+            new ListNavigator(source).Activate(9);
             Focus(source, 2);
-            source.ActivateAt(11);
+            new ListNavigator(source).Activate(11);
 
             Assert.Equal(
                 new[] { "Manage Polmarc's Army", "Manage Polmarc's Army", "Show Polmarc's Army", "Disband Derthert's Army" },
@@ -939,7 +939,7 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad").Stats.Add(new FakeWarStat("Tribute Received", 0, 1000));
             ListSource source = Source();
 
-            source.ActivateAt(12);
+            new ListNavigator(source).Activate(12);
 
             Assert.Equal(
                 new[]
@@ -950,10 +950,10 @@ namespace BannerlordAccess.Tests.Narration
                 },
                 Spoken(source).Skip(10).Take(3));
 
-            source.ActivateAt(11);
+            new ListNavigator(source).Activate(11);
             Assert.Equal("Casualties Inflicted: Vlandia 380, Battania 420", Spoken(source)[10]);
 
-            source.ActivateAt(12);
+            new ListNavigator(source).Activate(12);
             Focus(source, 5);
             Assert.DoesNotContain(Spoken(source), line => line.StartsWith("Tribute Received", StringComparison.Ordinal));
         }
@@ -972,7 +972,7 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Diplomacy.AddTruce("Sturgia", "Raganvad").Stats.Add(new FakeWarStat("Tribute Received", 0, 1000));
             ListSource source = Source();
 
-            source.ActivateAt(12);
+            new ListNavigator(source).Activate(12);
 
             Assert.Equal(NewOwnerOfSargot + ", " + Summer3, Spoken(source)[10]);
         }
@@ -1028,7 +1028,7 @@ namespace BannerlordAccess.Tests.Narration
             _kingdom.Diplomacy.Actions.Add(alliance);
             ListSource source = Source();
 
-            source.ActivateAt(8);
+            new ListNavigator(source).Activate(8);
 
             Assert.Equal("Propose, Consider declaring war (Low support)", Spoken(source)[8]);
             Assert.Equal(1, peace.Runs);
@@ -1047,7 +1047,7 @@ namespace BannerlordAccess.Tests.Narration
         public void TheLeaveButtonActs_ReadsAbdicateForTheRuler_AndGoesOutsideAKingdom()
         {
             ListSource source = Source();
-            source.ActivateAt(3);
+            new ListNavigator(source).Activate(3);
             Assert.Equal(new[] { "Leave Kingdom" }, _kingdom.Pressed);
 
             _kingdom.KingdomActionText = "Abdicate Leadership";
@@ -1074,7 +1074,7 @@ namespace BannerlordAccess.Tests.Narration
 
             _kingdom.PlayerCanChangeKingdomName = true;
             Assert.False(source.IsDisabledAt(rename));
-            source.ActivateAt(rename);
+            new ListNavigator(source).Activate(rename);
             Assert.Equal(new[] { "Change Kingdom Name" }, _kingdom.Pressed);
         }
 

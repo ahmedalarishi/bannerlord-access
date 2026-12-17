@@ -84,8 +84,8 @@ namespace BannerlordAccess.Tests.Narration
             (FakeArmyParty ally, FakeArmyParty free) = LeadAnArmy();
             ListSource source = Source();
 
-            source.ActivateAt(6);
-            source.ActivateAt(3);
+            new ListNavigator(source).Activate(6);
+            new ListNavigator(source).Activate(3);
 
             Assert.Equal(1, free.Runs);
             Assert.Equal(1, ally.Runs);
@@ -221,8 +221,8 @@ namespace BannerlordAccess.Tests.Narration
             LeadAnArmy();
             ListSource source = Source();
 
-            source.ActivateAt(7);
-            source.ActivateAt(8);
+            new ListNavigator(source).Activate(7);
+            new ListNavigator(source).Activate(8);
             Assert.Equal(new[] { "Boost Cohesion", "Disband Army" }, _army.Pressed);
 
             _army.BoostCohesionHint.HintText = "Cohesion needs to be lower than 90 to boost";

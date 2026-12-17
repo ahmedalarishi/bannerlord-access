@@ -123,7 +123,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Upgrades to: Sea Raider Chief", source.TextAt(1));
             Assert.Equal("Upgrades from: Sea Raider", source.TextAt(2));
 
-            source.ActivateAt(1);
+            new ListNavigator(source).Activate(1);
             Assert.Equal(1, chief.Unit.Opened);
         }
 

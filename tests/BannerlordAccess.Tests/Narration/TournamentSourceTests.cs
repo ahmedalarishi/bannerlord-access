@@ -165,7 +165,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("10 denars.", source.AdjustAt!(5, +1));
             Assert.Equal(10, tournament.WageredDenars);
 
-            source.ActivateAt(5);
+            new ListNavigator(source).Activate(5);
             Assert.Equal(1, tournament.Bets);
         }
 
@@ -180,7 +180,7 @@ namespace BannerlordAccess.Tests.Narration
             var tournament = ArenaWithTwoTeams();
             var source = KnownScreens.CreateTournamentSource(tournament, Log)!;
 
-            source.ActivateAt(5);
+            new ListNavigator(source).Activate(5);
 
             Assert.Equal(0, tournament.Bets);
         }

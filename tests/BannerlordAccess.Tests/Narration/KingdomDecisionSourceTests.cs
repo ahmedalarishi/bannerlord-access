@@ -147,7 +147,7 @@ namespace BannerlordAccess.Tests.Narration
             peace.OptionHint.HintText = "Not Enough Influence";
             ListSource source = Source();
 
-            source.ActivateAt(0);
+            new ListNavigator(source).Activate(0);
             war.IsSelected = true;
 
             Assert.Equal(1, war.Selections);

@@ -1135,7 +1135,7 @@ namespace BannerlordAccess.Tests.Narration
             Open(source, "Polmarc's Party");
             clan.ClanParties.CurrentSelectedParty = other; // something else took the selection meanwhile
 
-            source.ActivateAt(IndexOf(source, "Surgeon"));
+            new ListNavigator(source).Activate(IndexOf(source, "Surgeon"));
 
             Assert.Equal(1, surgeon.Toggles);
             Assert.Same(main, surgeon.SelectedAtToggle);
@@ -1267,7 +1267,7 @@ namespace BannerlordAccess.Tests.Narration
             Open(source, "Gudra's Party");
             clan.ClanParties.CurrentSelectedParty = null;
 
-            source.ActivateAt(IndexOf(source, "Change leader"));
+            new ListNavigator(source).Activate(IndexOf(source, "Change leader"));
 
             Assert.Same(other, other.SelectedAtChangeLeader);
         }
@@ -1318,7 +1318,7 @@ namespace BannerlordAccess.Tests.Narration
             Open(source, "Gudra");
             clan.ClanMembers.CurrentSelectedMember = aunt;
 
-            source.ActivateAt(IndexOf(source, "Talk"));
+            new ListNavigator(source).Activate(IndexOf(source, "Talk"));
 
             Assert.Same(gudra, gudra.SelectedAtTalk);
         }
@@ -1343,7 +1343,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Loyalty: 54 (-1)", source.TextAt(IndexOf(source, "Loyalty")));
 
             clan.ClanFiefs.CurrentSelectedFief = other;
-            source.ActivateAt(IndexOf(source, "Assign Governor"));
+            new ListNavigator(source).Activate(IndexOf(source, "Assign Governor"));
             Assert.Same(galend, clan.ClanFiefs.SelectedAtAssign);
 
             clan.ClanFiefs.CanChangeGovernorOfCurrentFief = false;
@@ -1361,7 +1361,7 @@ namespace BannerlordAccess.Tests.Narration
             int create = IndexOf(source, "Create New Party");
 
             Assert.True(create > IndexOf(source, "Gudra's Party"));
-            source.ActivateAt(create);
+            new ListNavigator(source).Activate(create);
             Assert.Equal(1, clan.ClanParties.CreateNewPartyCalls);
 
             clan.ClanParties.CanCreateNewParty = false;
@@ -1377,7 +1377,7 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
             Assert.Same(other, clan.ClanParties.CurrentSelectedParty);
 
-            source.ActivateAt(IndexOf(source, "Polmarc's Party"));
+            new ListNavigator(source).Activate(IndexOf(source, "Polmarc's Party"));
 
             Assert.Same(main, main.SelectedAtChangeLeader);
         }
@@ -1393,7 +1393,7 @@ namespace BannerlordAccess.Tests.Narration
             clan.ClanMembers.CurrentSelectedMember = aunt;
             ListSource source = KnownScreens.CreateClanSource(clan, Log)!;
 
-            source.ActivateAt(IndexOf(source, "Brother Mar"));
+            new ListNavigator(source).Activate(IndexOf(source, "Brother Mar"));
 
             Assert.Same(brother, brother.SelectedAtTalk);
         }
@@ -1564,7 +1564,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("This hero is not available right now.", source.DisabledReasonAt!(0));
             navigator.MoveNext();
             Assert.Equal("Brewery, 2 of 2", navigator.MoveNext());
-            source.ActivateAt(1);
+            new ListNavigator(source).Activate(1);
             Assert.Equal(1, workshop.Selections);
             Assert.Equal("Brewery, selected, 2 of 2", navigator.ReadCurrent());
         }
@@ -1674,8 +1674,8 @@ namespace BannerlordAccess.Tests.Narration
 
             clan.ClanIncome.CurrentSelectedIncome = null;
             clan.ClanIncome.CurrentSelectedAlley = null;
-            source.ActivateAt(IndexOf(source, "Brewery"));
-            source.ActivateAt(IndexOf(source, "Backstreet"));
+            new ListNavigator(source).Activate(IndexOf(source, "Brewery"));
+            new ListNavigator(source).Activate(IndexOf(source, "Backstreet"));
             Assert.Same(brewery, brewery.SelectedAtManage);
             Assert.Same(alley, alley.SelectedAtManage);
             Assert.Equal("No action here.", source.ActivationRefusalAt!(IndexOf(source, "Influential")));
@@ -1730,7 +1730,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(brewery.ReceiveInputFromWarehouse);
 
             clan.ClanIncome.CurrentSelectedIncome = null;
-            source.ActivateAt(IndexOf(source, "Manage Workshop"));
+            new ListNavigator(source).Activate(IndexOf(source, "Manage Workshop"));
             Assert.Same(brewery, brewery.SelectedAtManage);
         }
 
@@ -1758,7 +1758,7 @@ namespace BannerlordAccess.Tests.Narration
                 Spoken(source));
 
             clan.ClanIncome.CurrentSelectedAlley = null;
-            source.ActivateAt(IndexOf(source, "Manage alley"));
+            new ListNavigator(source).Activate(IndexOf(source, "Manage alley"));
             Assert.Same(alley, alley.SelectedAtManage);
         }
 
@@ -1897,9 +1897,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.All(Enumerable.Range(0, source.Count()), row => Assert.Same(ira, source.ItemAt!(row)));
 
             clan.ClanMembers.CurrentSelectedMember = null;
-            source.ActivateAt(IndexOf(source, "Show on map"));
+            new ListNavigator(source).Activate(IndexOf(source, "Show on map"));
             clan.ClanMembers.CurrentSelectedMember = null;
-            source.ActivateAt(IndexOf(source, "Change name"));
+            new ListNavigator(source).Activate(IndexOf(source, "Change name"));
             Assert.Equal(new[] { "show on map, Ira", "rename, Ira" }, ira.Pressed);
         }
 
@@ -1936,7 +1936,7 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.Heading, source.MarksAt!(IndexOf(source, "Profit")));
 
             clan.ClanFiefs.CurrentSelectedFief = hall;
-            source.ActivateAt(IndexOf(source, "Send members"));
+            new ListNavigator(source).Activate(IndexOf(source, "Send members"));
             Assert.Same(galend, galend.SelectedAtSend);
         }
 

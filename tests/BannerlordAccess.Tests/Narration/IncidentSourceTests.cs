@@ -113,7 +113,7 @@ namespace BannerlordAccess.Tests.Narration
                 source.TextAt(1));
             Assert.Equal("Walk away", source.TextAt(2));
 
-            source.ActivateAt(1);
+            new ListNavigator(source).Activate(1);
 
             Assert.True(refuse.IsSelected);
             Assert.Equal(
@@ -139,7 +139,7 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = KnownScreens.CreateIncidentSource(incident, Log)!;
 
             Assert.Equal(HandOverTheMoney + ". " + GainRenown, source.TextAt(0));
-            source.ActivateAt(0);
+            new ListNavigator(source).Activate(0);
             Assert.Equal(HandOverTheMoney + ", selected. " + GainRenown, source.TextAt(0));
         }
     }

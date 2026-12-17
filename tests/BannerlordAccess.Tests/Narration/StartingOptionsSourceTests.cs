@@ -222,11 +222,11 @@ namespace BannerlordAccess.Tests.Narration
                 + "Game balance may be affected. Recommended for experienced players only.",
                 source.TextAt(1));
 
-            source.ActivateAt(0);
+            new ListNavigator(source).Activate(0);
             Assert.True(host.IsDefaultStartSelected);
             Assert.StartsWith("Default Start, selected.", source.TextAt(0));
 
-            source.ActivateAt(1);
+            new ListNavigator(source).Activate(1);
             Assert.True(host.IsAdvancedStartSelected);
             Assert.False(host.IsDefaultStartSelected);
             Assert.StartsWith("Advanced Starting Options, selected.", source.TextAt(1));
@@ -241,7 +241,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var host = new FakeStartingOptions();
             ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
-            source.ActivateAt(0);
+            new ListNavigator(source).Activate(0);
 
             using (SpokenLanguage.German())
             {
@@ -394,10 +394,10 @@ namespace BannerlordAccess.Tests.Narration
             var (host, fastMode, seed, _, _, _) = Advanced();
             ListSource source = KnownScreens.CreateStartingOptionsSource(host, Log)!;
 
-            source.ActivateAt(1);
+            new ListNavigator(source).Activate(1);
             Assert.True(fastMode.ValueAsBoolean);
 
-            source.ActivateAt(2);
+            new ListNavigator(source).Activate(2);
             Assert.Equal(424242, seed.ValueAsInt);
             Assert.Equal("Seed, number, 424242", source.TextAt(2));
             Assert.Equal("Space picks a random seed.", source.AdjustAt!(2, 1));
