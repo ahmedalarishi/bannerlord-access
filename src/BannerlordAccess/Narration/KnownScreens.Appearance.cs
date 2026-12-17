@@ -39,29 +39,6 @@ namespace BannerlordAccess.Narration
             return string.IsNullOrWhiteSpace(text) ? english : text!;
         }
 
-        private sealed class FaceGenRow
-        {
-            public FaceGenRow(
-                Func<string> text,
-                Func<int, string?>? adjust = null,
-                Action? activate = null,
-                Func<bool>? disabled = null)
-            {
-                Text = text;
-                Adjust = adjust;
-                Activate = activate;
-                Disabled = disabled;
-            }
-
-            public Func<string> Text { get; }
-
-            public Func<int, string?>? Adjust { get; }
-
-            public Action? Activate { get; }
-
-            public Func<bool>? Disabled { get; }
-        }
-
         /// <summary>
         /// The appearance screen (movie 'FaceGen'; the character-creation stage and the
         /// map's V screen share this ViewModel through the same BodyGeneratorView).
@@ -113,9 +90,9 @@ namespace BannerlordAccess.Narration
             }
 
             // The game's names of its sliders end in a colon of their own ("Eye Size:").
-            FaceGenRow SliderRow(object item, Action? activate = null, bool forceDiscrete = false)
+            PanelRow SliderRow(object item, Action? activate = null, bool forceDiscrete = false)
             {
-                return new FaceGenRow(
+                return new PanelRow(
                     text: () => Services.LabelValue.Join(
                         ReflectionAccess.ReadProperty<string>(item, "Name", log) ?? "Slider",
                         DescribeProperty(item, forceDiscrete)),
@@ -172,9 +149,9 @@ namespace BannerlordAccess.Narration
                 return Services.LabelValue.Join(label, $"{valuePart}{index + 1} of {count}");
             }
 
-            FaceGenRow SelectorRow(string label, string selectorProperty, string? paletteField)
+            PanelRow SelectorRow(string label, string selectorProperty, string? paletteField)
             {
-                return new FaceGenRow(
+                return new PanelRow(
                     text: () => SelectorText(label, selectorProperty, paletteField),
                     adjust: direction =>
                     {
@@ -206,9 +183,9 @@ namespace BannerlordAccess.Narration
                 return $"{label}: {(selected < 0 ? "none" : (selected + 1).ToString())} of {items.Count}";
             }
 
-            FaceGenRow GridRow(string label, string listProperty)
+            PanelRow GridRow(string label, string listProperty)
             {
-                return new FaceGenRow(
+                return new PanelRow(
                     text: () => GridText(label, listProperty),
                     adjust: direction =>
                     {
@@ -234,7 +211,7 @@ namespace BannerlordAccess.Narration
                     });
             }
 
-            void AddSliders(List<FaceGenRow> rows, string listProperty)
+            void AddSliders(List<PanelRow> rows, string listProperty)
             {
                 if (ReflectionAccess.ReadProperty<object>(viewModel, listProperty, log) is System.Collections.IList sliders)
                 {
@@ -252,7 +229,7 @@ namespace BannerlordAccess.Narration
             // builds them with the short constructor, whose stepped mark DEFAULTS TO FALSE
             // (verified v1.4.8: field round 38 heard the voice as percentages), so they are
             // forced to options here. Space on the voice plays its sample.
-            void AddPicker(List<FaceGenRow> rows, string property, string? spaceMethod)
+            void AddPicker(List<PanelRow> rows, string property, string? spaceMethod)
             {
                 if (ReflectionAccess.ReadProperty<object>(viewModel, property, log) is object picker)
                 {
@@ -266,9 +243,9 @@ namespace BannerlordAccess.Narration
             }
 
             // A button that is a toggle says "selected" while it is on, as its look shows.
-            FaceGenRow ButtonRow(string hint, string english, string method, string? enabledProperty = null, string? onProperty = null)
+            PanelRow ButtonRow(string hint, string english, string method, string? enabledProperty = null, string? onProperty = null)
             {
-                return new FaceGenRow(
+                return new PanelRow(
                     text: () => onProperty != null && ReflectionAccess.ReadProperty<bool>(viewModel, onProperty, log)
                         ? $"{FaceGenHintWord(viewModel, hint, english, log)}, {Services.RowWords.Selected()}"
                         : FaceGenHintWord(viewModel, hint, english, log),
@@ -278,14 +255,14 @@ namespace BannerlordAccess.Narration
                         : () => !ReflectionAccess.ReadProperty<bool>(viewModel, enabledProperty, log));
             }
 
-            List<FaceGenRow> BuildRows()
+            List<PanelRow> BuildRows()
             {
-                var rows = new List<FaceGenRow>();
+                var rows = new List<PanelRow>();
                 int tab = ReflectionAccess.ReadProperty<int>(viewModel, "Tab", log);
 
                 // The category row (user design): the tab selector lives ON the list,
                 // right under the header — Left/Right here switch categories.
-                rows.Add(new FaceGenRow(
+                rows.Add(new PanelRow(
                     text: () => ComposeFaceGenTab(viewModel, log) ?? Services.ShortWords.Category(),
                     adjust: direction =>
                     {
@@ -312,7 +289,7 @@ namespace BannerlordAccess.Narration
                     case 0:
                         if (ReflectionAccess.ReadProperty<bool>(viewModel, "CanChangeGender", log))
                         {
-                            rows.Add(new FaceGenRow(
+                            rows.Add(new PanelRow(
                                 text: () => Services.LabelValue.Join(
                                     ReflectionAccess.ReadProperty<string>(viewModel, "GenderLbl", log) ?? "Gender",
                                     ReflectionAccess.ReadProperty<int>(viewModel, "SelectedGender", log) != 0 ? "female" : "male"),
@@ -393,33 +370,7 @@ namespace BannerlordAccess.Narration
                 return rows;
             }
 
-            return new ListSource(
-                count: () => BuildRows().Count,
-                textAt: index =>
-                {
-                    var rows = BuildRows();
-                    return index >= 0 && index < rows.Count ? rows[index].Text() : Services.FallbackNames.UnnamedItem();
-                },
-                isDisabledAt: index =>
-                {
-                    var rows = BuildRows();
-                    return index >= 0 && index < rows.Count && rows[index].Disabled?.Invoke() == true;
-                },
-                isHiddenAt: _ => false,
-                activateAt: index =>
-                {
-                    var rows = BuildRows();
-                    if (index >= 0 && index < rows.Count)
-                    {
-                        rows[index].Activate?.Invoke();
-                    }
-                },
-                itemAt: _ => null,
-                adjustAt: (index, direction) =>
-                {
-                    var rows = BuildRows();
-                    return index >= 0 && index < rows.Count ? rows[index].Adjust?.Invoke(direction) : null;
-                });
+            return PanelRow.ToSource(BuildRows);
         }
 
         /// <summary>The appearance screen: the category row, sliders, named colors, style grids, voice, and its action buttons.</summary>
