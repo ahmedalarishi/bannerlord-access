@@ -96,6 +96,15 @@ namespace BannerlordAccess.Input
                 return true;
             }
 
+            // A screen with a key table of its own (the mod's console, round 149) gets its
+            // upkeep here and nothing else.
+            if (_coordinator.HasItsOwnKeys)
+            {
+                _coordinator.ForgetEnter();
+                _coordinator.Tick();
+                return true;
+            }
+
             // The confirm key (round 96): the mod acts when it comes up, on what it went down
             // on. The game reads Enter's release too. On the campaign map and in a scene
             // that release opens its event log (ChatLogHotKeyCategory "FinalizeChat"), and

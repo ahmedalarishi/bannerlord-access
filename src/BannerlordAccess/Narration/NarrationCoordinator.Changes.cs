@@ -300,6 +300,20 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// Writes into the text field of the screen in front (round 149, the console's earlier
+        /// commands and completions). Nobody typed it, so it is not echoed: who writes it says it.
+        /// </summary>
+        internal void WriteIntoTheField(string text)
+        {
+            NarrationContext? context = PeekAvailableTop();
+            if (context?.Descriptor.TextEchoProperty != null)
+            {
+                context.LastEchoText = text; // before the write, which tells of the change
+                ReflectionAccess.WriteProperty(context.ViewModel, context.Descriptor.TextEchoProperty, text, _log);
+            }
+        }
+
+        /// <summary>
         /// What a text field leaves for the frame after (round 122, read from the game's
         /// code, v1.5.7). A dialog's field takes the keyboard while the dialog loads, and
         /// the letter of the very key that opened it arrives after that: a name dialog

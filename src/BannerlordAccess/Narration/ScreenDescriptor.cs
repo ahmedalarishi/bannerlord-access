@@ -21,6 +21,21 @@ namespace BannerlordAccess.Narration
         /// <summary>Spoken name announced when the screen appears, e.g. "Main menu".</summary>
         public string ScreenName { get; }
 
+        /// <summary>
+        /// Other declarations for some of what this view model shows (round 149): the game has
+        /// one dialog for every text it asks for, and the mod's console is one of its uses. Each
+        /// is asked as the screen comes up. The first that holds takes the place of this one for
+        /// as long as the screen is up.
+        /// </summary>
+        public (Func<object, LogService, bool> Holds, ScreenDescriptor Descriptor)[]? StandIns { get; set; }
+
+        /// <summary>
+        /// The screen has a key table of its own (round 149, the mod's console): no key of a
+        /// screen works on it. A letter that is typed there is a letter, and the arrows and
+        /// Enter mean what that table says. The keys that work anywhere go on.
+        /// </summary>
+        public bool HasItsOwnKeys { get; set; }
+
         /// <summary>Name of the ViewModel property holding the navigable item list, e.g. "MenuOptions".</summary>
         public string? ListPropertyName { get; set; }
 
@@ -729,7 +744,7 @@ namespace BannerlordAccess.Narration
                     || TabNextMethod != null || TabSwitch != null
                     || OverlayComposer != null || OverlayReview != null || OverlayLines != null
                     || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
-                    || BulkMoves.Count > 0)
+                    || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
@@ -740,6 +755,21 @@ namespace BannerlordAccess.Narration
             if (IsOverlay && MutedMessageTextIds.Count > 0)
             {
                 Problem("MutedMessageTextIds is read from the screens on the stack; an overlay never mutes a message.");
+            }
+
+            if (StandIns != null && prefix.Length > 0)
+            {
+                Problem("StandIns are asked of the registered declaration alone; on this one they are dead.");
+            }
+
+            if (StandIns != null && IsOverlay)
+            {
+                Problem("StandIns are asked as a screen comes up; an overlay is there before it shows anything.");
+            }
+
+            if (HasItsOwnKeys && (hasList || ActivateMethod != null || IsOverlay))
+            {
+                Problem("HasItsOwnKeys leaves a list and an ActivateMethod without a key, and an overlay has no keys.");
             }
 
             if (hasItemOptions && !hasList)
@@ -1072,6 +1102,11 @@ namespace BannerlordAccess.Narration
             {
                 Problem("ChildViewModelProperties route change events, but nothing consumes them "
                     + "(ReannounceOnPropertyChange, TextEchoProperty, AutoPopups, TabChangeProperty, or an OverlaySession whose flag is a child's).");
+            }
+
+            foreach ((_, ScreenDescriptor standIn) in StandIns ?? Array.Empty<(Func<object, LogService, bool>, ScreenDescriptor)>())
+            {
+                standIn.Validate(problems, prefix + "StandIns: ");
             }
 
             OverlaySession?.Descriptor.Validate(problems, prefix + "OverlaySession: ");

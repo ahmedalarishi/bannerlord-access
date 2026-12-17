@@ -206,6 +206,38 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void AStandIn_IsValidatedLikeAnyOther_AndHasNoneItself()
+        {
+            static ScreenDescriptor With(ScreenDescriptor standIn) => new ScreenDescriptor("Dialog")
+            {
+                StandIns = new[] { ((Func<object, BannerlordAccess.Services.LogService, bool>)((vm, log) => true), standIn) },
+            };
+
+            Assert.Empty(Problems(With(new ScreenDescriptor("Console"))));
+            Assert.Contains(
+                Problems(With(new ScreenDescriptor("Console") { TextEchoObfuscatedProperty = "IsInputObfuscated" })),
+                p => p.Contains("StandIns: ") && p.Contains("TextEchoProperty"));
+            Assert.Contains(Problems(With(With(new ScreenDescriptor("Console")))), p => p.Contains("asked of the registered declaration alone"));
+            ScreenDescriptor overlay = With(new ScreenDescriptor("Console"));
+            overlay.IsOverlay = true;
+            overlay.OverlayComposer = (vm, log) => "Objective.";
+            overlay.ReannounceOnPropertyChange = new[] { "Text" };
+            Assert.Contains(Problems(overlay), p => p.Contains("StandIns") && p.Contains("overlay"));
+        }
+
+        [Fact]
+        public void AScreenWithItsOwnKeys_HasNothingThatTheScreensKeysWork()
+        {
+            var list = ListScreen();
+            list.HasItsOwnKeys = true;
+            var pressed = new ScreenDescriptor("Notice") { ActivateMethod = "ExecuteClose", HasItsOwnKeys = true };
+
+            Assert.Empty(Problems(new ScreenDescriptor("Console") { HasItsOwnKeys = true, TextEchoProperty = "InputText" }));
+            Assert.Contains(Problems(list), p => p.Contains("HasItsOwnKeys"));
+            Assert.Contains(Problems(pressed), p => p.Contains("HasItsOwnKeys"));
+        }
+
+        [Fact]
         public void APopupThatSaysWhatItsCloseLeft_HasNoOtherCloseWords()
         {
             var closedText = ListScreen();

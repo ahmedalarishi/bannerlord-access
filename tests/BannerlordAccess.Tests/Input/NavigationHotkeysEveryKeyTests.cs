@@ -227,6 +227,45 @@ namespace BannerlordAccess.Tests.Input
                 (keys, held) => AConversation().Tapped(held, keys));
         }
 
+        // ---- a screen with a key table of its own ----
+
+        private NavigationHotkeysEveryKeyTests WithAConsole(AHost console)
+        {
+            _registry.Register(typeof(AHost).FullName!, new ScreenDescriptor("Console") { HasItsOwnKeys = true });
+            _coordinator.OnMovieLoaded("Console", console);
+            return this;
+        }
+
+        /// <summary>The mod's console (round 149): its own table answers there, and every letter is one that is typed.</summary>
+        [Fact]
+        public void OnAScreenWithItsOwnKeys_OnlyWhatWorksAnywhereDoes()
+        {
+            KeySweep.AssertEveryKey(
+                new[] { "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives." },
+                (key, held) => AList().WithAConsole(new AHost()).Tapped(held, key));
+        }
+
+        /// <summary>
+        /// Enter went down on the list as the console came up over it, and came up in the
+        /// console. The next Enter goes down in the console and comes up on the list, once
+        /// Escape has closed the console in between: it was never pressed on a row.
+        /// </summary>
+        [Fact]
+        public void AnEnterThatWentDownBeforeSuchAScreenCameUp_IsNobodysAnyMore()
+        {
+            NavigationHotkeysEveryKeyTests list = AList();
+            var console = new AHost();
+            list.Tick(Key.Enter);
+            list.WithAConsole(console);
+            list.Tick();
+
+            list.Tick(Key.Enter);
+            list._coordinator.OnMovieReleased(console);
+            list.Tick();
+
+            Assert.Empty(list._done);
+        }
+
         // ---- a popup that the game closes ----
 
         private sealed class APopup

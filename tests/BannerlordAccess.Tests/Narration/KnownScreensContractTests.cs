@@ -67,6 +67,11 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     ("MenuOptions", "Count", new ScreenDescriptor("Probe popup") { PopupOpensOnChangeOf = "NoSuchContent" }),
                 },
+                StandIns = new[]
+                {
+                    ((Func<object, BannerlordAccess.Services.LogService, bool>)((viewModel, log) => true),
+                        new ScreenDescriptor("Probe stand-in") { TextEchoProperty = "NoSuchField" }),
+                },
             }, problems);
 
             Assert.Contains(problems, p => p.Contains("NoSuchProperty"));
@@ -78,7 +83,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(problems, p => p.Contains("NoSuchHint"));
             Assert.Contains(problems, p => p.Contains("NoSuchText"));
             Assert.Contains(problems, p => p.Contains("NoSuchMove"));
-            Assert.Equal(9, problems.Count);
+            Assert.Contains(problems, p => p.Contains("NoSuchField"));
+            Assert.Equal(10, problems.Count);
         }
 
         [Fact]
@@ -299,6 +305,14 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     CheckChange(popup.PopupOpensOnChangeOf, "popup's opening change");
                     CheckPopup(host, property, visible, popup, problems, Missing);
+                }
+            }
+
+            if (descriptor.StandIns != null)
+            {
+                foreach ((_, ScreenDescriptor standIn) in descriptor.StandIns)
+                {
+                    CheckDescriptor(host, standIn, problems);
                 }
             }
 

@@ -299,6 +299,16 @@ namespace BannerlordAccess.Narration
             return _contexts.Count > 0 && ReferenceEquals(_contexts[_contexts.Count - 1].ViewModel, viewModel);
         }
 
+        /// <summary>The view model of the screen in front, where that screen goes by this declaration; null where it does not.</summary>
+        internal object? InFront(ScreenDescriptor declaration)
+        {
+            NarrationContext? context = PeekAvailableTop();
+            return context != null && ReferenceEquals(context.Descriptor, declaration) ? context.ViewModel : null;
+        }
+
+        /// <summary>Whether the screen in front has a key table of its own (ScreenDescriptor.HasItsOwnKeys).</summary>
+        public bool HasItsOwnKeys => PeekAvailableTop()?.Descriptor.HasItsOwnKeys == true;
+
         /// <summary>
         /// Moved by Slash and Tab between a screen and its side panels (CycleContextFocus);
         /// any stack mutation resets focus to the true top.
@@ -615,6 +625,7 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
+            descriptor = StandInFor(descriptor, dataSource) ?? descriptor;
             if (descriptor.CompanionName != null)
             {
                 // Silent by design: the companion never speaks or navigates; other
@@ -744,6 +755,23 @@ namespace BannerlordAccess.Narration
             // An auto popup may already be showing when the screen opens (a map
             // notification opens the kingdom screen straight onto a decision).
             CheckAutoPopups(context);
+        }
+
+        /// <summary>The first declaration that holds for what this view model shows now, in place of the registered one (ScreenDescriptor.StandIns).</summary>
+        private ScreenDescriptor? StandInFor(ScreenDescriptor registered, object viewModel)
+        {
+            if (registered.StandIns != null)
+            {
+                foreach ((Func<object, LogService, bool> holds, ScreenDescriptor standIn) in registered.StandIns)
+                {
+                    if (ReflectionAccess.Guard(_log, $"'{standIn.ScreenName}' in place of '{registered.ScreenName}'", false, () => holds(viewModel, _log)))
+                    {
+                        return standIn;
+                    }
+                }
+            }
+
+            return null;
         }
 
         /// <summary>

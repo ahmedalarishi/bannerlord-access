@@ -95,6 +95,12 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The Enter that went down is nobody's any more (round 149). A screen with a key table
+        /// of its own has come up over what it was for, and takes its release.
+        /// </summary>
+        public void ForgetEnter() => _enterUp = null;
+
+        /// <summary>
         /// The Enter action itself, on the screen that owns the keys now. On tabbed options
         /// hosts this does nothing: the screen's own tick already maps Enter to
         /// save-and-close and Escape to discard-and-close, and double-acting would toggle
