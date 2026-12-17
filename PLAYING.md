@@ -1143,8 +1143,8 @@ order panel.
   now, as on the panel.
 - **Digits select formations**: 1 to 8 a single formation, 0 all of them. Every
   selection change announces who you are commanding, for example "Commanding:
-  Infantry 24, Ranged 12." The numbers are the cards' own: you are not counted, and a
-  formation that holds only you is not named.
+  Infantry 24, Ranged 12." The numbers are the cards' own: you are counted where you stand
+  in a formation yourself, and a formation that holds only you is not named.
 - **F1 to F8 open an order group** or give a single order. An opened group reads its
   orders with their keys, and marks what the selected formations are doing: "Movement.
   F1 Move, F2 Follow Me, F3 Charge, active, F4 Fall Back, F5 Stop, F6 Retreat, F9

@@ -169,7 +169,7 @@ namespace BannerlordAccess.Tests.Narration
                 CheckMethod(controller!, method, "method", Missing);
             }
 
-            foreach (string property in new[] { "FormationName", "CurrentMemberCount", "IsSelected", "IsSelectable", "ActiveFormationClasses" })
+            foreach (string property in new[] { "FormationName", "IsSelected", "IsSelectable", "ActiveFormationClasses" })
             {
                 CheckPath(target!, property, "target property", Missing);
             }

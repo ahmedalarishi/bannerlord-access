@@ -254,11 +254,10 @@ namespace BannerlordAccess.Hooks
                     }
                 }
 
-                int troops = OrderPanelWords.CardTroops(formation.CountOfUnits, formation.IsPlayerTroopInFormation);
                 cards.Add(new FormationCard(
                     (formation.Index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture),
                     kinds,
-                    troops,
+                    formation.CountOfUnits,
                     ReadMorale(formation),
                     ReadAmmunition(formation),
                     formation.Captain != null && !formation.Captain.IsMainAgent ? formation.Captain.Name : null,

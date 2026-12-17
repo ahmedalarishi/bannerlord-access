@@ -160,7 +160,7 @@ namespace BannerlordAccess.Hooks
                 return;
             }
 
-            // Counted as the panel's cards count (round 134): OrderPanelWords holds the rule.
+            // Named and counted as the panel's cards are: OrderPanelWords holds the rule.
             var selected = new List<(string Name, int Units, bool PlayerInIt)>();
             foreach (Formation? formation in controller.SelectedFormations)
             {

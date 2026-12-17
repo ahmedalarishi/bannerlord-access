@@ -52,12 +52,7 @@ namespace BannerlordAccess.Services
             }
 
             var parts = new List<string>();
-            if (card.Kinds.Count == 1)
-            {
-                // One kind: the card's own total, which leaves the player out.
-                parts.Add($"{card.Kinds[0].Kind} {Number(card.Troops)}");
-            }
-            else if (card.Kinds.Count > 1)
+            if (card.Kinds.Count > 0)
             {
                 parts.AddRange(card.Kinds.Select(kind => $"{kind.Kind} {Number(kind.Count)}"));
             }
@@ -189,22 +184,16 @@ namespace BannerlordAccess.Services
             return units > 0 && (!playerSteers || !playerInIt || units > 1);
         }
 
-        /// <summary>The card's number (OrderTroopItemVM.CurrentMemberCount, v1.5.7): the player is not counted.</summary>
-        public static int CardTroops(int units, bool playerInIt)
-        {
-            return playerInIt ? units - 1 : units;
-        }
-
         /// <summary>
-        /// The selection readout after a change: "Commanding: Infantry 14, Cavalry 11." It
-        /// counts as the cards count, and leaves out a formation that has no card (round 134,
-        /// the owner's choice: it had counted the player, and named the player's own formation).
+        /// The selection readout after a change: "Commanding: Infantry 14, Cavalry 12." It
+        /// counts as the cards count, the player among the troops of their own formation, and
+        /// leaves out a formation that has no card (the owner's choices, rounds 134 and 149).
         /// </summary>
         public static string Commanding(IEnumerable<(string Name, int Units, bool PlayerInIt)> selected, bool playerSteers)
         {
             List<string> parts = (selected ?? Array.Empty<(string, int, bool)>())
                 .Where(formation => HasCard(formation.Units, formation.PlayerInIt, playerSteers))
-                .Select(formation => $"{formation.Name} {Number(CardTroops(formation.Units, formation.PlayerInIt))}")
+                .Select(formation => $"{formation.Name} {Number(formation.Units)}")
                 .ToList();
             return parts.Count == 0 ? "No formation selected." : $"Commanding: {string.Join(", ", parts)}.";
         }

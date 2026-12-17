@@ -11,8 +11,11 @@ namespace BannerlordAccess.Abstractions
     public sealed class FormationCard
     {
         /// <param name="key">The digit that selects the formation.</param>
-        /// <param name="kinds">Its troops by kind, as the card's icons count them. May be empty.</param>
-        /// <param name="troops">The card's own total: the player is not counted.</param>
+        /// <param name="kinds">
+        /// Its troops by kind, as the numbers beside the card's icons have them: the player is
+        /// one of them where they stand in the formation. May be empty.
+        /// </param>
+        /// <param name="troops">All its troops, for a card whose kinds are not known. The screen shows no such number.</param>
         /// <param name="morale">The morale bar's number; null when the game gives none.</param>
         /// <param name="ammunitionPercent">The ammunition bar; null for a formation that does not shoot.</param>
         /// <param name="captain">The captain's name; null without one.</param>

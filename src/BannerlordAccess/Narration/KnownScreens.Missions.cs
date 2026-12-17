@@ -207,27 +207,22 @@ namespace BannerlordAccess.Narration
                 return Amount();
             }
 
+            // The numbers that the formation's card in the popup prints: one for each kind, with
+            // the player among them. CurrentMemberCount leaves the player out and is on no screen.
             string Contents(object target)
             {
-                if (ReflectionAccess.ReadProperty<int>(target, "CurrentMemberCount", log) <= 0)
-                {
-                    return "empty";
-                }
-
                 var kinds = new List<string>();
                 foreach (object kind in ReflectionAccess.ReadList(target, "ActiveFormationClasses", log))
                 {
                     string? word = Services.OrderPanelWords.KindWord(ReflectionAccess.ReadProperty<int>(kind, "FormationClassValue", log));
                     int count = ReflectionAccess.ReadProperty<int>(kind, "TroopCount", log);
-                    if (word != null && count > 0)
+                    if (count > 0)
                     {
-                        kinds.Add($"{word} {count}");
+                        kinds.Add(word == null ? $"{count} troops" : $"{word} {count}");
                     }
                 }
 
-                return kinds.Count > 0
-                    ? string.Join(", ", kinds)
-                    : $"{ReflectionAccess.ReadProperty<int>(target, "CurrentMemberCount", log)} troops";
+                return kinds.Count > 0 ? string.Join(", ", kinds) : "empty";
             }
 
             string Number(object target) => ReflectionAccess.ReadProperty<string>(target, "FormationName", log) ?? string.Empty;

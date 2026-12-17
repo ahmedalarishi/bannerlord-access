@@ -18,7 +18,6 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q7.** A distant point on the map reads "Slows travel by up to N percent". A sighted player sees the terrain, and no number. [85]
 - **Q8.** The map's zoom is spoken as "Camera height N percent". The game shows no zoom level. [85]
 - **Q11.** A prisoner's upgrade paths: the sighted party card hides them for prisoners. Should the row still say them, with a note to recruit first? [87]
-- **Q78.** The formation you stand in yourself. Its card on the order panel counts you among its troops, as in "5". The mod says "Infantry 4" there, on the panel and after "Commanding:". That was ruled in round 134 as "the way the cards count", and the assistant had read the cards wrongly: the game does have a number without you, but shows it nowhere. Say the number on the card? [134, 149]
 
 ## Wording that came from an either-or question
 

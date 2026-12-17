@@ -32,13 +32,13 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("1: Infantry 24, morale 62", OrderPanelWords.Card(Card("1", 24, morale: 62)));
         }
 
+        /// <summary>The card prints a number beside each kind's icon, and no total (round 149).</summary>
         [Fact]
-        public void AFormationOfOneKindSaysTheCardsOwnTotal_WhichLeavesThePlayerOut()
+        public void AFormationOfOneKindSaysTheNumberOfThatKind_AsTheCardPrintsIt()
         {
-            // The player stands in the formation: the kind's icon counts 25, the card's number says 24.
-            FormationCard withPlayer = Card("1", 24, morale: 62, kinds: new[] { ("Infantry", 25) });
+            FormationCard oneWithoutAKind = Card("1", 26, morale: 62, kinds: new[] { ("Infantry", 25) });
 
-            Assert.Equal("1: Infantry 24, morale 62", OrderPanelWords.Card(withPlayer));
+            Assert.Equal("1: Infantry 25, morale 62", OrderPanelWords.Card(oneWithoutAKind));
         }
 
         [Fact]
@@ -194,11 +194,11 @@ namespace BannerlordAccess.Tests.Services
         }
 
         // ---- which formations have a card, and the selection readout (round 134) --------------------
-        // The game's panel (MissionOrderTroopControllerVM.UpdateTroops and OrderTroopItemVM,
-        // v1.5.7) gives no card to a formation that holds only the player while the player
-        // steers their own body, and its number leaves the player out. The owner chose that
-        // "Commanding:" counts as the cards do: the log had read "Cavalry 12" beside the
-        // card's "3: Cavalry 11", and named "Ranged 1", the player alone.
+        // The game's panel (MissionOrderTroopControllerVM.UpdateTroops, v1.5.7) gives no card to
+        // a formation that holds only the player while the player steers their own body. The
+        // owner chose that "Commanding:" goes by the cards. Their number counts the player
+        // (round 149): until then the mod said the game's number without the player, which no
+        // screen prints.
 
         [Theory]
         [InlineData(12, true, true, true)]
@@ -211,19 +211,11 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(expected, OrderPanelWords.HasCard(units, playerInIt, playerSteers));
         }
 
-        [Theory]
-        [InlineData(12, true, 11)]
-        [InlineData(12, false, 12)]
-        public void TheCardsNumberLeavesThePlayerOut(int units, bool playerInIt, int expected)
-        {
-            Assert.Equal(expected, OrderPanelWords.CardTroops(units, playerInIt));
-        }
-
         [Fact]
-        public void CommandingCountsAsTheCardDoes_WithoutThePlayer()
+        public void CommandingCountsAsTheCardDoes_WithThePlayer()
         {
             Assert.Equal(
-                "Commanding: Infantry 14, Cavalry 11.",
+                "Commanding: Infantry 14, Cavalry 12.",
                 OrderPanelWords.Commanding(new[] { ("Infantry", 14, false), ("Cavalry", 12, true) }, playerSteers: true));
         }
 

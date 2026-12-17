@@ -125,6 +125,26 @@ namespace BannerlordAccess.Tests.Narration
                 Rows(Source()));
         }
 
+        /// <summary>The popup's card prints the numbers of the kinds. The game's count without the player stands on no screen.</summary>
+        [Fact]
+        public void AFormationThatHoldsOnlyThePlayer_IsNotEmpty()
+        {
+            var own = new FakeTarget { FormationName = "4", CurrentMemberCount = 0 };
+            own.ActiveFormationClasses.Add(new FakeKind { FormationClassValue = 2, TroopCount = 1 });
+            _panel.TroopController.TransferTargetList.Add(own);
+
+            Assert.Equal("To formation 4: Cavalry 1", Source().TextAt(4));
+        }
+
+        [Fact]
+        public void AKindTheModHasNoWordFor_IsStillCounted()
+        {
+            FakeTarget infantry = _panel.TroopController.TransferTargetList[0];
+            infantry.ActiveFormationClasses.Add(new FakeKind { FormationClassValue = 9, TroopCount = 3 });
+
+            Assert.Equal("To formation 1: Infantry 20, 3 troops", Source().TextAt(1));
+        }
+
         [Fact]
         public void AFormationTheTroopsComeFrom_CannotBeChosen_AndSaysWhy()
         {
