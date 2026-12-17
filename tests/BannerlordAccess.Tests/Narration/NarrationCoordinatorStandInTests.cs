@@ -43,6 +43,7 @@ namespace BannerlordAccess.Tests.Narration
                 {
                     ((Func<object, LogService, bool>)((dialog, log) => false), new ScreenDescriptor("Never")),
                     ((dialog, log) => _isTheConsole(dialog), _console),
+                    ((dialog, log) => _isTheConsole(dialog), new ScreenDescriptor("Holds too, and stands behind")),
                 },
             });
             _registry.Register(typeof(AMenu).FullName!, new ScreenDescriptor("Menu"));
@@ -68,7 +69,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void The_one_that_holds_takes_its_place()
+        public void The_first_that_holds_takes_its_place()
         {
             Open("Console");
 

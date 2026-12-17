@@ -63,6 +63,16 @@ namespace BannerlordAccess.Tests.Services
             Assert.InRange(SaidAfter(hint, 2) ?? 0, 0.49, 0.53);
         }
 
+        [Fact]
+        public void The_quiet_before_a_talk_is_not_counted_behind_it()
+        {
+            SceneKeyHint hint = Hint();
+
+            Assert.Null(SaidAfter(hint, 0.4));
+            Assert.Null(SaidAfter(hint, 10, screenInFront: true));
+            Assert.InRange(SaidAfter(hint, 2) ?? 0, 0.49, 0.53);
+        }
+
         /// <summary>The frame in which a scene comes up can be a long one: the load is in it.</summary>
         [Fact]
         public void The_first_frames_length_is_not_counted()

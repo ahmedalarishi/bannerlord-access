@@ -231,10 +231,12 @@ namespace BannerlordAccess.Tests.Narration
             var list = ListScreen();
             list.HasItsOwnKeys = true;
             var pressed = new ScreenDescriptor("Notice") { ActivateMethod = "ExecuteClose", HasItsOwnKeys = true };
+            var overlay = new ScreenDescriptor("Hint") { IsOverlay = true, OverlayComposer = (vm, log) => "Hint.", HasItsOwnKeys = true };
 
             Assert.Empty(Problems(new ScreenDescriptor("Console") { HasItsOwnKeys = true, TextEchoProperty = "InputText" }));
             Assert.Contains(Problems(list), p => p.Contains("HasItsOwnKeys"));
             Assert.Contains(Problems(pressed), p => p.Contains("HasItsOwnKeys"));
+            Assert.Contains(Problems(overlay), p => p.Contains("HasItsOwnKeys"));
         }
 
         [Fact]
@@ -444,8 +446,16 @@ namespace BannerlordAccess.Tests.Narration
         public void ACompanionCarriesNothingElse()
         {
             var descriptor = new ScreenDescriptor("Bar") { CompanionName = "Bar", AttachHint = "Never spoken." };
+            var withKeys = new ScreenDescriptor("Bar") { CompanionName = "Bar", HasItsOwnKeys = true };
+            var withAStandIn = new ScreenDescriptor("Bar")
+            {
+                CompanionName = "Bar",
+                StandIns = new[] { ((Func<object, BannerlordAccess.Services.LogService, bool>)((vm, log) => true), new ScreenDescriptor("Console")) },
+            };
 
             Assert.Contains(Problems(descriptor), p => p.Contains("CompanionName"));
+            Assert.Contains(Problems(withKeys), p => p.Contains("CompanionName"));
+            Assert.Contains(Problems(withAStandIn), p => p.Contains("CompanionName"));
         }
 
         [Fact]

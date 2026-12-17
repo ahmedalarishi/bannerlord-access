@@ -245,6 +245,40 @@ namespace BannerlordAccess.Tests.Input
                 (key, held) => AList().WithAConsole(new AHost()).Tapped(held, key));
         }
 
+        /// <summary>A question of the game's can come up over the console. The keys are then that one's, as on any other screen.</summary>
+        [Fact]
+        public void AListOverAScreenWithItsOwnKeys_HasItsKeys()
+        {
+            WithAConsole(new AHost());
+            _registry.Register(typeof(AScreen).FullName!, new ScreenDescriptor("Question")
+            {
+                CustomListSource = (vm, log) => new ListSource(() => 2, index => Rows[index], _ => false, _ => false, _ => { }),
+            });
+            _coordinator.OnMovieLoaded("Question", new AScreen());
+
+            Assert.Equal("One, 1 of 2", Tapped(Array.Empty<Key>(), Key.Down));
+        }
+
+        private sealed class AField
+        {
+            public string Text { get; set; } = string.Empty;
+        }
+
+        /// <summary>It has its upkeep like any other: the letters in its field are the player's only from the first one on.</summary>
+        [Fact]
+        public void OnAScreenWithItsOwnKeys_WhatIsTypedIsSpoken()
+        {
+            var field = new AField();
+            _registry.Register(typeof(AField).FullName!, new ScreenDescriptor("Console") { HasItsOwnKeys = true, TextEchoProperty = "Text" });
+            _coordinator.OnMovieLoaded("Console", field);
+            Tick();
+
+            field.Text = "c";
+            _coordinator.OnViewModelPropertyChanged(field, "Text");
+
+            Assert.Equal("c", _reader.Announced.Last().Text);
+        }
+
         /// <summary>
         /// Enter went down on the list as the console came up over it, and came up in the
         /// console. The next Enter goes down in the console and comes up on the list, once

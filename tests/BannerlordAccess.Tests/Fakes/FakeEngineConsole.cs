@@ -21,11 +21,12 @@ namespace BannerlordAccess.Tests.Fakes
         private Key[] _engineHas = Array.Empty<Key>();
         private bool _hidesForItsKey;
         private bool _hasFocus;
+        private bool _wasOpenAFrameAgo;
 
         /// <summary>Whether the window is open. A test sets it for a window that was open before.</summary>
         public bool IsOpen { get; set; }
 
-        /// <summary>The window takes the keyboard a frame after it opened.</summary>
+        /// <summary>The window takes the keyboard a frame after it came up: for that one frame the key that opened it is in sight.</summary>
         public bool TakesTheKeysAFrameLater { get; set; }
 
         /// <summary>The engine hears of a key a frame after Windows does.</summary>
@@ -59,17 +60,14 @@ namespace BannerlordAccess.Tests.Fakes
             Key[] hears = NeverHearsOfAKey ? Array.Empty<Key>() : HearsOfAKeyAFrameLater ? _down : down;
             _hidesForItsKey = IsTheGameInFront && hears.Contains(Key.LeftAlt) && hears.Contains(Key.Tilde) && !_engineHas.Contains(Key.Tilde);
             _engineHas = hears;
-            _hasFocus = IsOpen;
+            bool wasOpen = IsOpen;
             if (_hidesForItsKey)
             {
                 IsOpen = !IsOpen;
             }
 
-            if (!TakesTheKeysAFrameLater)
-            {
-                _hasFocus = IsOpen;
-            }
-
+            _hasFocus = !TakesTheKeysAFrameLater || _wasOpenAFrameAgo;
+            _wasOpenAFrameAgo = wasOpen;
             _tappedSinceAsked.UnionWith(down.Except(_down));
             _down = down;
         }

@@ -337,7 +337,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(_screen.IsOpen);
             Assert.True(_host.IsHeld);
 
-            _input.ReleaseAll();
+            _input.LetGo(key);
+            _input.Press();
             Frame();
 
             Assert.False(_screen.IsOpen);

@@ -8,13 +8,15 @@ namespace BannerlordAccess.Tests.Fakes
     /// <summary>
     /// A scripted keyboard, one Press call per frame: the keys named go down in that
     /// frame, and the keys of the frame before come up in it, as a tapped key does. Hold
-    /// keeps modifiers down across frames.
+    /// keeps a key down across frames: a modifier, or a key that has just gone down. LetGo
+    /// lets such a key come up in the next frame.
     /// </summary>
     public sealed class FakeInputSource : IInputSource
     {
         private readonly HashSet<Key> _pressed = new HashSet<Key>();
         private readonly HashSet<Key> _released = new HashSet<Key>();
         private readonly HashSet<Key> _held = new HashSet<Key>();
+        private readonly HashSet<Key> _letGo = new HashSet<Key>();
 
         public IReadOnlyList<Key> Keyboard { get; } = Enum.GetValues(typeof(Key)).Cast<Key>().ToArray();
 
@@ -24,10 +26,10 @@ namespace BannerlordAccess.Tests.Fakes
         public void Press(params Key[] keys)
         {
             _released.Clear();
-            foreach (Key key in _pressed)
-            {
-                _released.Add(key);
-            }
+            _released.UnionWith(_pressed);
+            _released.ExceptWith(_held);
+            _released.UnionWith(_letGo);
+            _letGo.Clear();
 
             _pressed.Clear();
             foreach (Key key in keys)
@@ -45,9 +47,17 @@ namespace BannerlordAccess.Tests.Fakes
             }
         }
 
+        /// <summary>A key that was held comes up in the next frame.</summary>
+        public void LetGo(Key key)
+        {
+            _held.Remove(key);
+            _letGo.Add(key);
+        }
+
         public void ReleaseAll()
         {
             _held.Clear();
+            _letGo.Clear();
             _pressed.Clear();
             _released.Clear();
         }

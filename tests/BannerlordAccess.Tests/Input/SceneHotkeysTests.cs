@@ -432,6 +432,17 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal("ToggleCombatMode, ToggleCombatMode", Done);
         }
 
+        /// <summary>Of two keys in one frame the first acts, and the other is spent with it: it is not made up for a frame later.</summary>
+        [Fact]
+        public void TheKeyOfTheCombatMode_InOneFrameWithAnother_IsSpent()
+        {
+            _input.Hold(Key.LeftControl, Key.Tilde);
+            Tick(Key.M);
+            TickHeldForTenths(8);
+
+            Assert.Equal("ToggleBeacon", Done);
+        }
+
         [Fact]
         public void TheKeyOfTheCombatMode_HeldThroughAFall_ActsOnce()
         {

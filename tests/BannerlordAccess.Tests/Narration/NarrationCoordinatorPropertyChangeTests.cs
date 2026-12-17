@@ -271,7 +271,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>A screen whose parts the game sets one after another, and whose list is another one after that.</summary>
-        private (FakeCultureStage Stage, NarrationCoordinator Coordinator) AStepThatSpeaksOncePerFrame()
+        private (FakeCultureStage Stage, NarrationCoordinator Coordinator) AStepThatSpeaksOncePerFrame(System.Func<bool>? isInPlay = null)
         {
             _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Story")
             {
@@ -287,7 +287,7 @@ namespace BannerlordAccess.Tests.Narration
             stage.Cultures.Add(new FakeCulture("Merchants", string.Empty));
             stage.Cultures.Add(new FakeCulture("Farmers", string.Empty));
             var coordinator = CreateCoordinator();
-            coordinator.OnMovieLoaded("Story", stage);
+            coordinator.OnMovieLoaded("Story", stage, isInPlay);
             coordinator.Tick();
             _screenReader.Announced.Clear();
             return (stage, coordinator);
@@ -341,6 +341,25 @@ namespace BannerlordAccess.Tests.Narration
             Assert.DoesNotContain(_screenReader.Announced, line => line.Text.Contains("Childhood"));
 
             coordinator.OnMovieReleased(dialog);
+            coordinator.Tick();
+            coordinator.Tick();
+            Assert.Single(_screenReader.Announced, line => line.Text.Contains("Childhood"));
+        }
+
+        /// <summary>The same where the mod knows nothing of what lies over it: the game has then only taken the screen's layer out of play.</summary>
+        [Fact]
+        public void AChangeOfAScreenWhoseLayerWentOutOfPlayInTheSameFrame_WaitsUntilItIsBack()
+        {
+            bool isInPlay = true;
+            var (stage, coordinator) = AStepThatSpeaksOncePerFrame(() => isInPlay);
+
+            stage.Title = "Childhood";
+            coordinator.OnViewModelPropertyChanged(stage, "Title");
+            isInPlay = false;
+            coordinator.Tick();
+            Assert.Empty(_screenReader.Announced);
+
+            isInPlay = true;
             coordinator.Tick();
             coordinator.Tick();
             Assert.Single(_screenReader.Announced, line => line.Text.Contains("Childhood"));

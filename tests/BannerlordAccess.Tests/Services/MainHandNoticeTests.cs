@@ -129,6 +129,15 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Wielding Iron Arming Sword.", Holds(Sword));
         }
 
+        /// <summary>A weapon that is picked up can take the place of the one in the hand.</summary>
+        [Fact]
+        public void Another_weapon_in_the_same_slot_is_named()
+        {
+            Holds(Sword);
+
+            Assert.Equal("Wielding Simple Light Crossbow.", Holds(Crossbow, 0, "Simple Light Crossbow"));
+        }
+
         /// <summary>Two bundles of the same javelins lie in two slots.</summary>
         [Fact]
         public void The_same_kind_from_another_slot_is_named()

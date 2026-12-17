@@ -152,6 +152,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(2, Said.Count);
         }
 
+        /// <summary>The layer can go without a word to the mod, at a load for example. What it said last is then nobody's any more.</summary>
+        [Fact]
+        public void Nothing_is_said_again_of_an_overlay_whose_layer_is_gone()
+        {
+            bool isThere = true;
+            _coordinator.OnMovieLoaded("objectives", new FakeNoticeViewModel { NoticeContentText = "Enter a training area." }, isAlive: () => isThere);
+            Frames(1f);
+            isThere = false;
+            Frames(new float?[] { null });
+
+            Assert.Equal(new[] { "Objective. Enter a training area." }, Said);
+        }
+
         [Fact]
         public void Two_that_were_cut_off_are_one_line()
         {

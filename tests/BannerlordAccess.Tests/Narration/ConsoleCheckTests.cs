@@ -80,6 +80,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.False(_console.IsUp);
         }
 
+        /// <summary>The game needs its frames between two steps, to bring up its dialog and to hand over the keyboard.</summary>
+        [Fact]
+        public void It_takes_one_step_a_second()
+        {
+            _check.Start();
+            for (int frame = 0; frame < 4; frame++)
+            {
+                _check.Tick();
+                _clock.Advance(TimeSpan.FromSeconds(0.25));
+            }
+
+            Assert.Single(Written);
+
+            _check.Tick();
+            Assert.Equal(2, Written.Length);
+        }
+
         [Fact]
         public void A_keyboard_that_does_not_come_back_is_told()
         {

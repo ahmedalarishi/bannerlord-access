@@ -111,10 +111,10 @@ namespace BannerlordAccess.Tests.Input
         public void An_Enter_that_went_down_before_the_console_came_up_runs_nothing()
         {
             _console.Toggle();
+            _input.Hold(Key.Enter);
             Tick(Key.Enter);
             _console.Toggle();
-            _game.Type("campaign.a");
-            Tick();
+            TypeAndLetGoOfEnter();
 
             Assert.Empty(_game.Ran);
         }
@@ -123,16 +123,23 @@ namespace BannerlordAccess.Tests.Input
         [Fact]
         public void An_Enter_from_before_the_console_closed_runs_nothing_in_the_next()
         {
+            _input.Hold(Key.Enter);
             Tick(Key.Enter);
             _console.Toggle();
-            _input.Hold(Key.Enter);
             Tick();
             _console.Toggle();
-            _game.Type("campaign.a");
-            _input.ReleaseAll();
-            Tick();
+            TypeAndLetGoOfEnter();
 
             Assert.Empty(_game.Ran);
+        }
+
+        /// <summary>The console has stood for a frame, which takes out what was typed before it, and there is a command that Enter could run.</summary>
+        private void TypeAndLetGoOfEnter()
+        {
+            Tick();
+            _game.Type("campaign.a");
+            _input.LetGo(Key.Enter);
+            Tick();
         }
 
         /// <summary>Alt plus Tab leaves the game for another window: that Tab is not the console's.</summary>

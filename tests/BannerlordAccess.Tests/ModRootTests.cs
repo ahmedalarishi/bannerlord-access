@@ -895,6 +895,39 @@ namespace BannerlordAccess.Tests
             Assert.Equal(ConsoleWords.Closed, Spoken.Last());
         }
 
+        /// <summary>A press that was read wrong can leave the engine's window open over the mod's console, and it takes the letters meant for that. They show it, and it is shut.</summary>
+        [Fact]
+        public void While_the_console_is_up_an_engines_window_that_takes_its_letters_is_shut()
+        {
+            BeforeTheConsolesKey();
+            PressTheConsolesKey();
+            HoldALetter(theGameSeesIt: true);
+            _engineConsole.IsOpen = true;
+
+            HoldALetter(theGameSeesIt: false);
+
+            Assert.False(_engineConsole.IsOpen);
+            Assert.NotNull(_console.Window);
+        }
+
+        private void HoldALetter(bool theGameSeesIt)
+        {
+            _engineConsole.Frame(Key.A);
+            if (theGameSeesIt)
+            {
+                _input.Hold(Key.A);
+            }
+
+            for (int frame = 0; frame < EngineConsoleWatch.FramesToBeSure; frame++)
+            {
+                NextFrame();
+            }
+
+            _engineConsole.Frame();
+            _input.ReleaseAll();
+            NextFrame();
+        }
+
         /// <summary>Alt plus Tab leaves the game for another window: its Tab completes nothing.</summary>
         [Fact]
         public void With_Alt_held_the_consoles_keys_rest()

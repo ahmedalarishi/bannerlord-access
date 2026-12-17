@@ -34,6 +34,7 @@ namespace BannerlordAccess.Tests.Input
         private readonly FakeInputSource _input = new FakeInputSource();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
         private readonly List<PanelRow> _rows = new List<PanelRow>();
+        private readonly AScreen _screen = new AScreen();
         private readonly NarrationCoordinator _coordinator;
         private readonly NavigationHotkeys _keys;
 
@@ -48,7 +49,7 @@ namespace BannerlordAccess.Tests.Input
             var screen = new ScreenDescriptor("List") { CustomListSource = (vm, log) => PanelRow.ToSource(() => _rows) };
             configure?.Invoke(screen);
             _registry.Register(typeof(AScreen).FullName!, screen);
-            _coordinator.OnMovieLoaded("List", new AScreen());
+            _coordinator.OnMovieLoaded("List", _screen);
         }
 
         private void RowsNamed(int count) =>
@@ -367,6 +368,23 @@ namespace BannerlordAccess.Tests.Input
             Assert.Empty(LetGo());
         }
 
+        /// <summary>Enter acts as it comes up, on the row it went down on. However long it is down, the arrow beneath it goes nowhere.</summary>
+        [Fact]
+        public void EnterEndsItAsItGoesDown()
+        {
+            var pressed = new List<string>();
+            _rows.AddRange(Enumerable.Range(1, 40).Select(number => new PanelRow(() => "Row " + number, activate: () => pressed.Add("Row " + number))));
+            Open();
+            Hold(Key.Down, 1.05);
+
+            Assert.Empty(Hold(Key.Enter, 1));
+            Assert.Empty(pressed);
+
+            _input.LetGo(Key.Enter);
+            Frame();
+            Assert.Equal(new[] { "Row 7" }, pressed);
+        }
+
         /// <summary>Ctrl plus O, the objectives, which the table answers before it looks at the screen's keys.</summary>
         [Fact]
         public void TheObjectivesKeyEndsIt()
@@ -387,6 +405,30 @@ namespace BannerlordAccess.Tests.Input
                     }
                 }),
                 line => line.StartsWith("Row ", StringComparison.Ordinal));
+            Assert.Empty(LetGo());
+        }
+
+        /// <summary>The game brings another list while the arrow is down, as the next step of a story. That one begins with a press of its own, and nothing of it is read as the arrow's end.</summary>
+        [Fact]
+        public void AnotherListOfTheSameScreenEndsIt()
+        {
+            RowsNamed(40);
+            Open(screen =>
+            {
+                screen.ReannounceOnPropertyChange = new[] { "Title" };
+                screen.ReannounceRestartsList = true;
+            });
+            Hold(Key.Down, 1.05);
+
+            _coordinator.OnViewModelPropertyChanged(_screen, "Title");
+
+            Assert.Empty(Said(() =>
+            {
+                for (int frame = 0; frame < FramesASecond; frame++)
+                {
+                    Frame();
+                }
+            }));
             Assert.Empty(LetGo());
         }
 

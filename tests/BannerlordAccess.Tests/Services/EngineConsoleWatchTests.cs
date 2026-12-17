@@ -85,42 +85,33 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(_engine.IsOpen);
         }
 
+        /// <summary>The window can take the keys a frame after it came up, and the engine can hear of a key a frame after Windows does.</summary>
         [Theory]
-        [InlineData(1)]
-        [InlineData(2)]
-        [InlineData(3)]
-        [InlineData(12)]
-        public void A_window_that_takes_the_keys_a_frame_late_is_seen_all_the_same(int frames)
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        public void A_window_or_an_engine_that_is_a_frame_late_changes_nothing(bool windowIsLate, bool engineIsLate)
         {
-            _engine.TakesTheKeysAFrameLater = true;
+            _engine.TakesTheKeysAFrameLater = windowIsLate;
+            _engine.HearsOfAKeyAFrameLater = engineIsLate;
+            foreach (int frames in new[] { 1, 2, 3, 4, 5, 12 })
+            {
+                _presses = 0;
+                PressItsKey(frames);
 
-            PressItsKey(frames);
-
-            Assert.Equal(1, _presses);
-            Assert.False(_engine.IsOpen);
-        }
-
-        [Theory]
-        [InlineData(1)]
-        [InlineData(2)]
-        [InlineData(3)]
-        [InlineData(12)]
-        public void So_is_a_key_that_the_engine_hears_of_a_frame_late(int frames)
-        {
-            _engine.HearsOfAKeyAFrameLater = true;
-
-            PressItsKey(frames);
-
-            Assert.Equal(1, _presses);
-            Assert.False(_engine.IsOpen);
+                Assert.True(_presses == 1 && !_engine.IsOpen, $"{frames} frames: {_presses} presses, and the engine's window is {(_engine.IsOpen ? "open" : "shut")}.");
+            }
         }
 
         /// <summary>The mod's console was just switched on in the options while the engine's window stood open.</summary>
         [Theory]
-        [InlineData(3)]
-        [InlineData(12)]
-        public void A_window_that_was_open_is_shut_by_the_key_itself_and_not_opened_again(int frames)
+        [InlineData(3, false)]
+        [InlineData(12, false)]
+        [InlineData(3, true)]
+        [InlineData(12, true)]
+        public void A_window_that_was_open_is_shut_by_the_key_itself_and_not_opened_again(int frames, bool engineHearsLater)
         {
+            _engine.HearsOfAKeyAFrameLater = engineHearsLater;
             _engine.IsOpen = true;
 
             PressItsKey(frames);
@@ -161,9 +152,13 @@ namespace BannerlordAccess.Tests.Services
             Assert.False(_engine.IsOpen);
         }
 
-        [Fact]
-        public void Keys_in_sight_are_left_alone()
+        /// <summary>Where the engine hears of each key a frame late, each letter begins with a frame in which it is hidden. Those do not add up to an open window.</summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Keys_in_sight_are_left_alone(bool engineHearsLater)
         {
+            _engine.HearsOfAKeyAFrameLater = engineHearsLater;
             PressItsKey();
             for (int letter = 0; letter < 50; letter++)
             {
@@ -323,6 +318,22 @@ namespace BannerlordAccess.Tests.Services
             _engine.NeverHearsOfAKey = false;
             PressItsKey();
             Assert.Equal(1, _presses);
+            Assert.False(_engine.IsOpen);
+        }
+
+        /// <summary>The player went to another window in the middle of the press. No console comes up on the way back, and the next key shows what the press has left open.</summary>
+        [Fact]
+        public void A_press_that_another_window_broke_off_opens_nothing_on_the_way_back()
+        {
+            Frames(2, ItsKey);
+            _engine.IsTheGameInFront = false;
+            Frames(5);
+            _engine.IsTheGameInFront = true;
+            Frames(5);
+            Assert.Equal(0, _presses);
+
+            Frames(12, Key.A);
+            Assert.Equal(0, _presses);
             Assert.False(_engine.IsOpen);
         }
 
