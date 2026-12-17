@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using BannerlordAccess.Abstractions;
+using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Services;
 using TaleWorlds.InputSystem;
 
@@ -22,13 +23,16 @@ namespace BannerlordAccess.Hooks
         private static readonly InputKey[] Keys = Enum.GetValues(typeof(InputKey)).Cast<InputKey>().Distinct().ToArray();
         private readonly KeyPressCost _cost = new KeyPressCost();
         private readonly OutputCost _outputCost;
+        private readonly IInputSource _keyboard;
         private readonly LogService _log;
 
         /// <param name="outputCost">What the log and the speech cost: the start's one, which both report to.</param>
+        /// <param name="keyboard">The keyboard, asked for every key of the game's, also those the mod has no name for.</param>
         /// <param name="log">Where a slow key press is written.</param>
-        public KeyPressTiming(OutputCost outputCost, LogService log)
+        public KeyPressTiming(OutputCost outputCost, IInputSource keyboard, LogService log)
         {
             _outputCost = outputCost ?? throw new ArgumentNullException(nameof(outputCost));
+            _keyboard = keyboard ?? throw new ArgumentNullException(nameof(keyboard));
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
 
@@ -46,7 +50,7 @@ namespace BannerlordAccess.Hooks
             try
             {
                 string parts = _outputCost.DescribeKeyPress();
-                List<string> pressed = Keys.Where(TaleWorlds.InputSystem.Input.IsKeyPressed).Select(key => key.ToString()).ToList();
+                List<string> pressed = Keys.Where(key => _keyboard.IsKeyPressed(GameInputSource.Of(key))).Select(key => key.ToString()).ToList();
                 string? line = _cost.Note(pressed, place, milliseconds, parts);
                 if (line != null)
                 {

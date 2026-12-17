@@ -35,6 +35,9 @@ namespace BannerlordAccess
         /// <summary>The one clock (round 132): everything that waits or counts time is handed it.</summary>
         private readonly IClock _clock = new SystemClock();
 
+        /// <summary>The game's keyboard behind its seam: everything that reads a key is handed it.</summary>
+        private readonly IInputSource _keyboard = new Abstractions.Adapters.GameInputSource();
+
         /// <summary>The timing of the mod's work in a frame a key went down (round 115): one for the whole game, handed to the root and to each scene.</summary>
         private Hooks.KeyPressTiming? _keyPressTiming;
 
@@ -81,7 +84,7 @@ namespace BannerlordAccess
                 _log = new LogService((ILogSink?)_fileSink ?? new NullLogSink());
                 _log.Info($"Bannerlord Access loading from {moduleBinDirectory}.");
                 LogBuild();
-                var keyPressTiming = new Hooks.KeyPressTiming(_outputCost, _log);
+                var keyPressTiming = new Hooks.KeyPressTiming(_outputCost, _keyboard, _log);
                 _keyPressTiming = keyPressTiming;
 
                 // The mod's own words follow the language of the game's texts, asked anew for
@@ -123,7 +126,7 @@ namespace BannerlordAccess
                     _speechProvider,
                     () => ModSettings.Load(settingsPath),
                     current => current.Save(settingsPath),
-                    new Abstractions.Adapters.GameInputSource(),
+                    _keyboard,
                     new Abstractions.Adapters.GameLocation(),
                     new Abstractions.Adapters.CampaignStatusAdapter(_log),
                     new Abstractions.Adapters.MapTravelAdapter(_log),
@@ -270,7 +273,7 @@ namespace BannerlordAccess
                 root.FirstPersonStart.BeginScene(forOneTalk);
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
                     root.ScreenReader, _log, root.Coordinator, _keyPressTiming, _clock,
-                    root.Keys,
+                    _keyboard, root.Keys,
                     settings.IsOn(ModOptions.AttackTimingLog),
                     root.PathBeacon,
                     root.FirstPersonStart,

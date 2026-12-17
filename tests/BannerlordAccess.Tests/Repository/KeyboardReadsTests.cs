@@ -15,7 +15,8 @@ namespace BannerlordAccess.Tests.Repository
     /// The game's keyboard is read in one place, the input seam's adapter (round 135, step 6
     /// of the plan). The mod reads it through the seam, so the rules of its keys run under the
     /// offline tests. Before, the scene's behavior made 54 reads past the seam and the combat
-    /// patch 10. The few other places are listed, each with its reason.
+    /// patch 10. Since round 148 a filter can stand in front of the game's keyboard, and the
+    /// seam reads beneath it: a read past the seam would see only what the game is told.
     ///
     /// A key is named only where it gets an action (round 146). A key table asks for an action
     /// of the catalog, so a key that moves, moves in one place. The few other files that name
@@ -37,9 +38,7 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>The files that may read the game's keyboard themselves, each with its reason.</summary>
         private static readonly IReadOnlyDictionary<string, string> Kept = new Dictionary<string, string>
         {
-            [Adapter] = "the seam's adapter: the one place where a key table's reads reach the game",
-            ["src/BannerlordAccess/Hooks/KeyPressTiming.cs"] = "names in the log every key of the game's that went down in a slow frame, by the game's own names; the seam knows the mod's keys only",
-            ["src/BannerlordAccess/Hooks/OrderPanelNarrator.cs"] = "reads the key the game binds to its order panel, which a player can move to any key",
+            [Adapter] = "the seam's adapter: the one place where the mod's reads reach the game",
         };
 
         private static readonly Regex GameKeyboard = new Regex(

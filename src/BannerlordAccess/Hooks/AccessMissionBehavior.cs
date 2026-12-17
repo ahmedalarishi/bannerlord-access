@@ -65,6 +65,7 @@ namespace BannerlordAccess.Hooks
         /// <param name="coordinator">The narration of the game's screens: while one of them has the keys, the scene's keys rest.</param>
         /// <param name="keyPressTiming">The timing of the mod's work in a frame a key went down; one for the whole game.</param>
         /// <param name="clock">The mod's one clock.</param>
+        /// <param name="keyboard">The keyboard itself, for the key the game binds to its order panel.</param>
         /// <param name="keys">The keyboard, asked by the catalog's actions: the scene's key table asks it.</param>
         /// <param name="logAttackTiming">True writes a line into the log for each attack of an enemy near the player (settings.txt, LogAttackTiming).</param>
         /// <param name="beacon">The path beacon, or none.</param>
@@ -76,7 +77,7 @@ namespace BannerlordAccess.Hooks
         /// <param name="forOneTalk">The scene is there for one talk only (TalkScene): the hint of the scene's keys is not said.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming, IClock clock,
-            KeyReader keys,
+            IInputSource keyboard, KeyReader keys,
             bool logAttackTiming = false,
             PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
             ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null, Pulses? pulses = null, bool forOneTalk = false)
@@ -88,7 +89,7 @@ namespace BannerlordAccess.Hooks
             _attackTimingLog = new SceneAttackTiming(() => Mission, log, _once, logAttackTiming);
             _camera = new SceneCamera(() => Mission, screenReader, log, _once, firstPersonStart, startInFirstPerson);
             _narrationContextActive = () => _coordinator?.HasFocusedNavigation == true;
-            _orders = new SceneOrders(() => Mission, screenReader, log, _coordinator, _narrationContextActive);
+            _orders = new SceneOrders(() => Mission, screenReader, keyboard, log, _coordinator, _narrationContextActive);
             _navigation = new SceneNavigation(
                 () => Mission, screenReader, log, clock, _coordinator, _camera, _narrationContextActive, forOneTalk);
             _sounds = new SceneSounds(() => Mission, log, clock, _narrationContextActive, _navigation, beacon, sweep, pulses);

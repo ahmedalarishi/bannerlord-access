@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using BannerlordAccess.Abstractions;
+using BannerlordAccess.Abstractions.Adapters;
 using BannerlordAccess.Services;
 using TaleWorlds.Core;
 using TaleWorlds.InputSystem;
@@ -53,6 +54,7 @@ namespace BannerlordAccess.Hooks
         };
 
         private readonly IScreenReaderService _speech;
+        private readonly IInputSource _keyboard;
         private readonly LogService _log;
         private readonly Func<MissionOrderVM?> _panel;
         private readonly OrderPanelWatch _watch = new OrderPanelWatch();
@@ -61,10 +63,12 @@ namespace BannerlordAccess.Hooks
         private InputKey _panelKey = InputKey.Invalid;
         private readonly LogOnce _once;
 
+        /// <param name="keyboard">The keyboard, asked for the key the game binds to its panel: a player can move it to any key.</param>
         /// <param name="panel">The game's order panel while there is one in this mission, else null.</param>
-        public OrderPanelNarrator(IScreenReaderService speech, LogService log, Func<MissionOrderVM?> panel)
+        public OrderPanelNarrator(IScreenReaderService speech, IInputSource keyboard, LogService log, Func<MissionOrderVM?> panel)
         {
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
+            _keyboard = keyboard ?? throw new ArgumentNullException(nameof(keyboard));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _once = new LogOnce(_log);
             _panel = panel ?? throw new ArgumentNullException(nameof(panel));
@@ -369,7 +373,7 @@ namespace BannerlordAccess.Hooks
                 _panelKey = bound.HasValue && bound.Value != InputKey.Invalid ? bound.Value : InputKey.BackSpace;
             }
 
-            return TaleWorlds.InputSystem.Input.IsKeyPressed(_panelKey);
+            return _keyboard.IsKeyPressed(GameInputSource.Of(_panelKey));
         }
     }
 }
