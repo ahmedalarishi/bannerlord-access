@@ -582,6 +582,7 @@ namespace BannerlordAccess.Narration
                             + "Space recruits or removes one. Enter confirms, Escape cancels.";
                     },
                     SuppressEnterActivation = true,
+                    DoneButton = new DoneButton { EnabledProperty = "IsDoneEnabled" },
                     CustomListSource = CreateRecruitmentSource,
                 });
 

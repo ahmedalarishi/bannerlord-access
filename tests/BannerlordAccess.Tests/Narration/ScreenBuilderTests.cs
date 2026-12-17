@@ -83,6 +83,13 @@ namespace BannerlordAccess.Tests.Narration
                 Keys.Tick();
                 return _screenReader.Announced.Skip(before).Select(line => line.Text).ToArray();
             }
+
+            /// <summary>Everything said at Enter, pressed and let go.</summary>
+            public string[] SaidAtEnter() => Said(() =>
+            {
+                Keys.NoteEnterPressed();
+                Keys.NoteEnterReleased();
+            });
         }
 
         /// <summary>

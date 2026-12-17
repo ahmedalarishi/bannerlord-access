@@ -732,6 +732,12 @@ namespace BannerlordAccess.Tests.Narration
             public string Title { get; set; } = "Assign as Surgeon";
 
             public List<FakeCard> Items { get; } = new List<FakeCard>();
+
+            public bool IsDoneEnabled { get; set; }
+
+            public string DoneLbl => "Done";
+
+            public FakeHint DisabledHint { get; } = new FakeHint("You must choose an item");
         }
 
         /// <summary>The icon the game puts after an amount of influence (read from the game's code, v1.5.7).</summary>
@@ -2012,6 +2018,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.True(popup.SuppressEnterActivation);
             Assert.Equal("Done.", popup.PopupConfirmedAnnouncement);
             Assert.Equal("Canceled.", popup.PopupCanceledAnnouncement);
+        }
+
+        /// <summary>
+        /// Round 147: with no card chosen the game's Enter does nothing, and only the button's
+        /// tooltip says why (GauntletClanScreen and ClanCardSelectionPopupVM, read from the
+        /// game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void WithNoCardChosen_EnterSaysTheGamesReason()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            var cards = new FakeCardPopup();
+            var play = new ScreenInPlay(
+                registry.Find(Clan + "ClanManagementVM")!.ActivationPopupDescriptor!, cards, Log);
+
+            Assert.Equal(new[] { "You must choose an item" }, play.SaidAtEnter());
+
+            cards.IsDoneEnabled = true;
+            Assert.Empty(play.SaidAtEnter());
         }
     }
 }

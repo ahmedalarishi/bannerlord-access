@@ -308,6 +308,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(keys + " You don't have enough influence.", descriptor.DynamicAttachHint!(_army, Log));
         }
 
+        /// <summary>Round 147, the owner's choice: the reason is said at Enter itself too, where the army costs too much by then.</summary>
+        [Fact]
+        public void WhileTheArmyCannotBeConfirmed_EnterSaysTheGamesReason()
+        {
+            var play = new ScreenInPlay(Descriptor(), _army, Log);
+            Assert.Empty(play.SaidAtEnter());
+
+            _army.CanConfirm = false;
+            _army.DoneHint.HintText = "You don't have enough influence.";
+
+            Assert.Equal(new[] { "You don't have enough influence." }, play.SaidAtEnter());
+        }
+
         private static ScreenDescriptor Descriptor()
         {
             var registry = new ScreenDescriptorRegistry();

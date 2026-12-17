@@ -1034,6 +1034,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         public bool CanEndDecision { get; set; }
 
+        public string DoneText => "Done";
+
         public FakeHint EndDecisionHint { get; } =
             new FakeHint("You need to select an outcome and how much you want to support that outcome.");
 
@@ -1213,6 +1215,8 @@ namespace BannerlordAccess.Tests.Fakes
 
         /// <summary>Whether the game's Done, on Enter, would create or change the army.</summary>
         public bool CanConfirm { get; set; } = true;
+
+        public string DoneText => "Done";
 
         /// <summary>Done's hover while the game greys it out: the game's reason.</summary>
         public FakeHint DoneHint { get; } = new FakeHint();

@@ -257,6 +257,13 @@ namespace BannerlordAccess.Narration
         public bool SuppressEnterActivation { get; set; }
 
         /// <summary>
+        /// The game's Done button, which the game's own Enter presses on this screen (round
+        /// 147, the owner's choice). While it is grey, Enter does nothing, and the mod says why
+        /// as the key goes down. Needs SuppressEnterActivation.
+        /// </summary>
+        public DoneButton? DoneButton { get; set; }
+
+        /// <summary>
         /// Enter presses the window's main row (RowMarks.MainAction) wherever the cursor is,
         /// and the focused row is Space's (round 122: the smithy's window with the finished
         /// weapon, where Enter means Done in the game too).
@@ -669,7 +676,7 @@ namespace BannerlordAccess.Narration
                     || ActivateMethod != null || ReannounceOnPropertyChange.Count > 0
                     || TextEchoProperty != null || BackCompanionName != null || AutoPopups != null
                     || TabNextMethod != null || TabSwitch != null || OverlayComposer != null || OverlayAttachComposer != null
-                    || MutedMessageTextIds.Count > 0 || ScreenSummary != null)
+                    || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
@@ -897,6 +904,16 @@ namespace BannerlordAccess.Narration
             if (EnterPressesMainRow && ((CustomListSource == null && PopupListSource == null) || SuppressEnterActivation))
             {
                 Problem("EnterPressesMainRow needs a CustomListSource or PopupListSource, whose rows can be marked, and contradicts SuppressEnterActivation.");
+            }
+
+            if (DoneButton != null && (!SuppressEnterActivation || IsOverlay))
+            {
+                Problem("DoneButton is what the game's own Enter presses: it needs SuppressEnterActivation, and is dead on an overlay.");
+            }
+
+            if (DoneButton != null && (DoneButton.EnabledProperty == null) == (DoneButton.DisabledProperty == null))
+            {
+                Problem("DoneButton needs one flag: EnabledProperty or DisabledProperty, and not both.");
             }
 
             if (PopupConfirmedAnnouncement != null && !SuppressEnterActivation)

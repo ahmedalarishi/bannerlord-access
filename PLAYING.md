@@ -160,11 +160,7 @@ Good to know:
 - H: jump to the next heading. Shift plus H: the previous heading. Long screens are divided by headings, and a heading says so after its name: "Finances, heading", "Parties (2/3), heading". H moves from one to the next without walking through the rows between them, and Up and Down carry on from where it lands. At the last heading (or the first, going back) it says "No more headings." and stays put. The screens with headings are the clan screen and its panels (Finances, Members, Parties, Fiefs, Income and the parts under them; Traits, Skills and Roles inside a panel), the character sheet (Attributes, Skills, Character, Traits, and Perks inside a skill), the inventory (their goods, your items, Equipped), barter (each pool), the kingdom screen's lists, army management, the encounter panel (Attackers, Defenders), the settlement panel (Parties), the deployment screen's hero pool, the advanced options of the campaign start screen, and the Sound tab of the mod's own options. On screens that name a part on its first entry instead of a separate heading, H stops on that first entry, which reads as it always did: each roster of the party screen ("Your troops: ..."), each team of a tournament, each formation of the deployment screen, each part of the smithy's tabs, each notable in the recruitment list, each part of an encyclopedia page ("Family: ..."), the active and the old quests in the journal, each group of the game's options, and in a settlement panel the first person. On a screen with no headings H does nothing at all, so it never gets in the way of typing a name.
 - "submenu" after an entry means the Right arrow opens another list from it, and Left comes back: "Polmarc's Party, 27 / 28, Near Galend, submenu". You hear it on the clan screen's members, parties, fiefs, workshops, alleys and supporter groups, on each quest in the journal (its log), on each campaign in the saved games list (its saves), and on each skill of the character sheet (its details and perks).
 - Enter: activate the focused item. It acts as you let the key go, which is when the game itself reads Enter, so one press never does two things.
-- In a game set to another of its languages, the words the mod adds to a row are in that language: its place, "disabled" with the game's reason, "heading", "submenu" and "selected". So are the words of an option: what kind it is, such as "toggle" or "selector", and a switch's "on" or "off". In German, for one: "3 von 7", "deaktiviert", "Überschrift", "Untermenü", "ausgewählt", "Umschalter", "Auswahl", "ein" and "aus".
-- So are the word "tab" after a tab's name; "locked", "unlocked" and "you" after a row's own words; a name the mod gives where the game gives none, such as "Unknown" or "Unnamed item"; the names of the tutorial's trainers; a perk's state on the character sheet; what Space did on a share of the order of battle; and why a locked row of Manage Troops cannot be changed. In German, for one: "Tab", "gesperrt", "freigegeben", "Ihr", "Unbekannt", "Unbenannter Eintrag", "Nahkampfausbilder", "verfügbar", "aktiv" and "Freigegeben.".
-- In a scene, "you" is that language's word too, inside a line that is otherwise still English: in German, "Stuhl, occupied by Ihr" and "following Ihr".
-- So are "Selected:" before what the game holds as chosen, in a smithy and on a battle's order panel, and "you have" before your own count, in a smithy and in a trade. In German, for one: "Ausgewählt:" and "Ihr habt".
-- The words above are there in every language the game offers: French, German, Italian, Spanish, Portuguese, Polish, Russian, Turkish, Chinese in both scripts, Japanese and Korean. No native speaker has checked these words yet. Everything else the mod says is still English, the mod's own options screen too.
+- Where Enter is the game's own Done, the game can have that button greyed out. Enter then does nothing, and the mod says the game's reason, such as "You don't have enough money." You meet it when you recruit, on the party screen, when you manage an army, in the Manage Troops popup, in a vote of your kingdom, at a random event and on the clan screen's cards.
 - Space: secondary activation, used where Enter belongs to the game (for example selecting a culture during character creation, or toggling a choice in a dialog with checkboxes). Nothing is behind a heading, and Space says so there: "No action here." Where Space moves a thing to another list, as on the party screen, in recruiting, in an army or at the barter table, its row leaves with it. You stay where it stood: Space there says "Nothing focused" and moves nothing more, and Up or Down go on from that place.
 - Escape: the game's own back or cancel.
 - Ctrl plus Period: open the encyclopedia page of the focused person or troop,
@@ -205,6 +201,14 @@ Conversations: "Conversation" is said once, when the conversation opens. Every l
 Settlement and encounter menus open with the game's own title where the menu has one, then its description, then the keys, for example "Town Center. Galend is governed by Derthert. Up and down browse options, Space selects." The titled menus are Town Center, Keep, Dungeon, Backstreet (the tavern district), Arena, Village, Castle, a settlement's name outside its walls, and an army you are waiting in. Every other menu (an encounter, a siege, waiting, prisoners) has no title and starts straight with its description, for example "You have encountered a band of looters." The mod no longer says "Menu" in front. Moving to another menu reads the new one the same way; Home reads the title and description again. When you come back to a menu after something else was in charge (a screen you closed, or a walk through the tavern), it says its title, or its description when it has no title.
 
 Persuasion: when you try to persuade someone, each argument reads with the same four numbers sighted players see next to it, for example "I can pay you well, success 45%, critical success 5%, failure 40%, critical failure 10%". The hint line says "Persuasion in progress" while an attempt is running, and after an argument it adds the game's verdict on it ("Ineffective!" and the like). Ordinary answers carry no numbers, so nothing changes outside persuasion.
+
+### The mod's words in the game's other languages
+
+- In a game set to another of its languages, the words the mod adds to a row are in that language: its place, "disabled" with the game's reason, "heading", "submenu" and "selected". So are the words of an option: what kind it is, such as "toggle" or "selector", and a switch's "on" or "off". In German, for one: "3 von 7", "deaktiviert", "Überschrift", "Untermenü", "ausgewählt", "Umschalter", "Auswahl", "ein" and "aus".
+- So are the word "tab" after a tab's name; "locked", "unlocked" and "you" after a row's own words; a name the mod gives where the game gives none, such as "Unknown" or "Unnamed item"; the names of the tutorial's trainers; a perk's state on the character sheet; what Space did on a share of the order of battle; and why a locked row of Manage Troops cannot be changed. In German, for one: "Tab", "gesperrt", "freigegeben", "Ihr", "Unbekannt", "Unbenannter Eintrag", "Nahkampfausbilder", "verfügbar", "aktiv" and "Freigegeben.".
+- In a scene, "you" is that language's word too, inside a line that is otherwise still English: in German, "Stuhl, occupied by Ihr" and "following Ihr".
+- So are "Selected:" before what the game holds as chosen, in a smithy and on a battle's order panel, and "you have" before your own count, in a smithy and in a trade. In German, for one: "Ausgewählt:" and "Ihr habt".
+- The words above are there in every language the game offers: French, German, Italian, Spanish, Portuguese, Polish, Russian, Turkish, Chinese in both scripts, Japanese and Korean. No native speaker has checked these words yet. Everything else the mod says is still English, the mod's own options screen too.
 
 ## Typing text
 
@@ -519,7 +523,8 @@ in the order the event's outcome panel lists them, for example "Give them 100 de
 Lose 100 denars. Gain 1 Mercy." Chances read the way the panel shows them: "Refuse.
 One of the following happens: 70%: Nothing happens, 30%: Lose 5 health." The choice
 you have selected says "selected" right after its name. Press Space to choose, then
-Enter to confirm. The outcome lines ("You paid 100")
+Enter to confirm. Before you have chosen, Enter says: "You must select an option". The
+outcome lines ("You paid 100")
 read automatically afterwards. An event keeps the keyboard even when it fires just
 as you arrive somewhere and the settlement menu opens underneath. Answer the
 event first, and the menu takes over when it closes.
@@ -551,7 +556,7 @@ Some missions take only part of your party. Attacking a hideout, for instance, l
 - Wounded troops cannot come, and a stack that cannot be changed (you yourself, for one) reads as locked.
 - The first row, "Clear Selection", takes out every troop that can be changed, so you can build the crew from scratch. A locked stack, such as you yourself, stays.
 - Ctrl plus Period opens the focused troop's encyclopedia page.
-- Enter confirms; the game only accepts it while the crew is within the limits, and the opening announcement carries its reason when it is not ("You must select at least 5 troops"). If room is left, a yes-or-no dialog asks whether to proceed anyway. Escape cancels.
+- Enter confirms; the game only accepts it while the crew is within the limits. When it is not, the opening announcement carries the game's reason, and Enter says it again ("You must select at least 5 troops"). If room is left, a yes-or-no dialog asks whether to proceed anyway. Escape cancels.
 
 ## Trading: buying and selling
 
@@ -1080,8 +1085,9 @@ troops, your prisoners, each section announced as you reach it. Space moves one 
 of the focused stack to the other side; the game's own modifiers apply, so Shift plus
 Space moves five and Ctrl plus Space moves the whole stack. A row the game will not
 move, such as your own hero, shows no transfer arrow, and Space there says "No action
-here." Enter confirms and closes, Escape cancels. The "leave them behind?"
-confirmation reads itself.
+here." Enter confirms and closes, Escape cancels. When the game will not let you
+finish, as when your upgrades cost more gold than you have, Enter says its reason. The
+"leave them behind?" confirmation reads itself.
 
 Because Ctrl and Shift change what a transfer does on this screen, use U here for the
 upgrade and recruit actions described below rather than Ctrl plus Space; U is free on
@@ -1255,7 +1261,8 @@ Space speaks the game's reason.
 Actions that need a choice open the game's selection popup, which reads its question
 and browses as a list of candidates, each with what the game shows on its card.
 Space selects a candidate and reads what the selection will do; Enter confirms it,
-Escape cancels; this is the game's own Done and Cancel. When the popup closes you
+Escape cancels; this is the game's own Done and Cancel. With nothing chosen yet, Enter
+says the game's reason: "You must choose an item". When the popup closes you
 hear what happened: "Done." after Enter (a role says who now holds it) and
 "Canceled." after Escape. A disabled candidate says why right after its name.
 
@@ -1363,8 +1370,9 @@ already chose it.
   slightly favor, strongly favor, or fully push. Each strength reads its influence
   cost before you commit to a stronger push.
 - The abstain option is always last, and costs nothing.
-- Enter confirms your final choice when the game allows it; the screen tells you
-  when it does not, for example when you have not picked an option yet.
+- Enter confirms your final choice when the game allows it. When it does not, for
+  example while you have not picked an option yet, the screen says why as it opens,
+  and Enter says it again.
 
 The outcome then reads as a normal dialog. If you rule the kingdom, your vote
 simply decides the matter.
@@ -1389,8 +1397,8 @@ Disband Army. Each says the game's reason when it is unavailable.
 
 Enter confirms and pays the influence, and Escape cancels. When the game will not
 confirm, as when a new army holds only your party, the keys read on opening end
-with the game's reason: "You need more than 1 party to create an army". The
-game's own reset has no key on the keyboard.
+with the game's reason: "You need more than 1 party to create an army". Enter then
+says it again. The game's own reset has no key on the keyboard.
 
 ## The encyclopedia
 

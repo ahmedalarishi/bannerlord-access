@@ -46,7 +46,38 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor("SandBox.ViewModelCollection.Map.Incidents.MapIncidentVM")]
         private sealed class FakeIncident
         {
+            public string Title => "The sick traveler";
+
+            public string Description => "A traveler asks you for help.";
+
             public List<FakeIncidentOption> Options { get; } = new List<FakeIncidentOption>();
+
+            /// <summary>Whether an option is chosen.</summary>
+            public bool CanConfirm { get; set; }
+
+            public string ConfirmText => "Done";
+
+            public FakeHint ConfirmHint { get; } = new FakeHint("You must select an option");
+        }
+
+        /// <summary>
+        /// Round 147: before an option is chosen the game's Enter does nothing, and only the
+        /// button's tooltip says why (GauntletMapIncidentView and MapIncidentVM, read from the
+        /// game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void WithNoOptionChosen_EnterSaysTheGamesReason()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            var incident = new FakeIncident();
+            var play = new ScreenInPlay(
+                registry.Find("SandBox.ViewModelCollection.Map.Incidents.MapIncidentVM")!, incident, Log);
+
+            Assert.Equal(new[] { "You must select an option" }, play.SaidAtEnter());
+
+            incident.CanConfirm = true;
+            Assert.Empty(play.SaidAtEnter());
         }
 
         [Fact]

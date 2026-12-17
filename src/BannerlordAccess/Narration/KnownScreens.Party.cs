@@ -371,6 +371,10 @@ namespace BannerlordAccess.Narration
                         return parts.Count == 0 ? null : string.Join(". ", parts);
                     },
                     SuppressEnterActivation = true,
+                    DoneButton = new DoneButton
+                    {
+                        DisabledProperty = "IsDoneDisabled", CoveredProperty = "IsAnyPopUpOpen", TextProperty = "DoneLbl",
+                    },
                 });
         }
     }

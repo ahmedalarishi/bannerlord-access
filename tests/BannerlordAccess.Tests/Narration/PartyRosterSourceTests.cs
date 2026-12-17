@@ -122,6 +122,15 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<FakePartyRow> MainPartyPrisoners { get; } = new List<FakePartyRow>();
 
+            public bool IsDoneDisabled { get; set; }
+
+            public string DoneLbl => "Done";
+
+            public FakeHint DoneHint { get; } = new FakeHint();
+
+            /// <summary>The screen's own two popups, for upgrading and for recruiting prisoners, close on Enter themselves.</summary>
+            public bool IsAnyPopUpOpen { get; set; }
+
             /// <summary>
             /// As the game moves one of a troop: the other side's row gets one more, or a new row
             /// opens at the end of that list, and a row left with none goes at once (TransferTroop
@@ -156,6 +165,33 @@ namespace BannerlordAccess.Tests.Narration
             var screen = new FakePartyScreen();
             screen.MainPartyTroops.AddRange(troops.Select(troop => new FakePartyRow(troop.Name, troop.Number) { Screen = screen }));
             return screen;
+        }
+
+        private static ScreenDescriptor Descriptor()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            return registry.Find("TaleWorlds.CampaignSystem.ViewModelCollection.Party.PartyVM")!;
+        }
+
+        /// <summary>
+        /// Round 147, the owner's choice: while the game greys out Done, its Enter does nothing,
+        /// and says why only in the button's tooltip. Under a popup of the screen's own, Enter
+        /// closes the popup (GauntletPartyScreen and PartyVM, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void WhileDoneIsGrey_EnterSaysTheGamesReason_ButNotUnderAPopup()
+        {
+            FakePartyScreen screen = YourTroops(("Main Hero", 1));
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+            Assert.Empty(play.SaidAtEnter());
+
+            screen.IsDoneDisabled = true;
+            screen.DoneHint.HintText = "Insufficient funds!";
+            Assert.Equal(new[] { "Insufficient funds!" }, play.SaidAtEnter());
+
+            screen.IsAnyPopUpOpen = true;
+            Assert.Empty(play.SaidAtEnter());
         }
 
         // Round 147: their lists stand above yours, so the first one you give of a troop opens

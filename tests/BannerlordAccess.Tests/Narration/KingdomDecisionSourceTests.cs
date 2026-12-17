@@ -57,6 +57,19 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(Keys, popup.DynamicAttachHint!(_decisions, Log));
         }
 
+        /// <summary>Round 147: the reason is said at Enter itself too, which the game leaves unanswered until the vote can end.</summary>
+        [Fact]
+        public void WhileTheVoteCannotEnd_EnterSaysTheGamesReason()
+        {
+            var play = new ScreenInPlay(Popup(), _decisions, Log);
+
+            Assert.Equal(
+                new[] { "You need to select an outcome and how much you want to support that outcome." }, play.SaidAtEnter());
+
+            Decision.CanEndDecision = true;
+            Assert.Empty(play.SaidAtEnter());
+        }
+
         /// <summary>
         /// Each option reads its name, its description, its chance and its sponsor, as far as the
         /// game fills them; the abstain option has only its name.

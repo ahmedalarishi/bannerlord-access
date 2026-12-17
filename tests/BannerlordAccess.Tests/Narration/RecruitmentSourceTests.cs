@@ -23,6 +23,15 @@ namespace BannerlordAccess.Tests.Narration
 
             /// <summary>The troops chosen so far, which the screen shows in a column of their own.</summary>
             public List<FakeVolunteer> TroopsInCart { get; } = new List<FakeVolunteer>();
+
+            public int TotalWealth { get; set; } = 100;
+
+            /// <summary>Whether your gold pays for the chosen ones.</summary>
+            public bool IsDoneEnabled { get; set; } = true;
+
+            public string DoneText => "Done";
+
+            public FakeHint DoneHint { get; } = new FakeHint();
         }
 
         /// <summary>One notable with the volunteers who stand with them.</summary>
@@ -121,11 +130,30 @@ namespace BannerlordAccess.Tests.Narration
             return screen;
         }
 
-        private ListSource Source(FakeRecruitment screen)
+        private static ScreenDescriptor Descriptor()
         {
             var registry = new ScreenDescriptorRegistry();
             KnownScreens.RegisterAll(registry);
-            return registry.Find(Screen)!.CustomListSource!(screen, Log)!;
+            return registry.Find(Screen)!;
+        }
+
+        private ListSource Source(FakeRecruitment screen) => Descriptor().CustomListSource!(screen, Log)!;
+
+        /// <summary>
+        /// Round 147, the owner's choice: the chosen ones cost more than you have, so the game
+        /// greys out Done and its Enter does nothing. The reason stands in the button's tooltip.
+        /// </summary>
+        [Fact]
+        public void WithTooLittleGold_EnterSaysTheGamesReason()
+        {
+            FakeRecruitment screen = TwoNotables();
+            var play = new ScreenInPlay(Descriptor(), screen, Log);
+            Assert.Empty(play.SaidAtEnter());
+
+            screen.IsDoneEnabled = false;
+            screen.DoneHint.HintText = "You don't have enough money.";
+
+            Assert.Equal(new[] { "You don't have enough money." }, play.SaidAtEnter());
         }
 
         [Fact]

@@ -251,6 +251,53 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(Problems(declaredList), p => p.Contains("CustomListSource"));
         }
 
+        /// <summary>
+        /// Round 147: the Done button is what the game's own Enter presses. Where Enter is the
+        /// mod's there is none to speak of, and an overlay and a companion have no Enter.
+        /// </summary>
+        [Fact]
+        public void ADoneButton_NeedsTheGamesEnter()
+        {
+            ScreenDescriptor game = ListScreen();
+            game.SuppressEnterActivation = true;
+            game.DoneButton = new DoneButton { EnabledProperty = "IsDoneEnabled" };
+            ScreenDescriptor mod = ListScreen();
+            mod.DoneButton = new DoneButton { EnabledProperty = "IsDoneEnabled" };
+            var overlay = new ScreenDescriptor("X")
+            {
+                IsOverlay = true,
+                OverlayComposer = (vm, log) => null,
+                SuppressEnterActivation = true,
+                DoneButton = new DoneButton { EnabledProperty = "IsDoneEnabled" },
+            };
+            var companion = new ScreenDescriptor("Bar")
+            {
+                CompanionName = "Bar", DoneButton = new DoneButton { EnabledProperty = "IsDoneEnabled" },
+            };
+
+            Assert.Empty(Problems(game));
+            Assert.Contains(Problems(mod), p => p.Contains("DoneButton") && p.Contains("SuppressEnterActivation"));
+            Assert.Contains(Problems(overlay), p => p.Contains("DoneButton") && p.Contains("overlay"));
+            Assert.Contains(Problems(companion), p => p.Contains("CompanionName"));
+        }
+
+        /// <summary>The game says it one way or the other: that the button can be pressed, or that it cannot.</summary>
+        [Fact]
+        public void ADoneButton_HasOneFlag()
+        {
+            ScreenDescriptor screen = ListScreen();
+            screen.SuppressEnterActivation = true;
+
+            screen.DoneButton = new DoneButton();
+            Assert.Contains(Problems(screen), p => p.Contains("EnabledProperty") && p.Contains("DisabledProperty"));
+
+            screen.DoneButton = new DoneButton { EnabledProperty = "IsDoneEnabled", DisabledProperty = "IsDoneDisabled" };
+            Assert.Contains(Problems(screen), p => p.Contains("EnabledProperty") && p.Contains("DisabledProperty"));
+
+            screen.DoneButton = new DoneButton { DisabledProperty = "IsDoneDisabled" };
+            Assert.Empty(Problems(screen));
+        }
+
         [Fact]
         public void ContradictoryPairsAreRefused()
         {

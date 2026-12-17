@@ -281,12 +281,14 @@ namespace BannerlordAccess.Narration
                 itemAt: OptionAt);
         }
 
+        /// <summary>The "Manage Troops" popup's Done: the view maps Enter to it only while the selection is within the limits.</summary>
+        private static readonly DoneButton TroopSelectionDone = new DoneButton { EnabledProperty = "IsDoneEnabled" };
+
         private static void RegisterCampaign(ScreenDescriptorRegistry registry)
         {
             // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
-            // when a mission takes only part of the party — the hideout assault. The
-            // view maps Enter to Done only while the selection is within the limits
-            // (the game's DoneHint says why not), Escape to cancel; both stay native.
+            // when a mission takes only part of the party — the hideout assault. Enter
+            // (TroopSelectionDone) and Escape, which cancels, both stay native.
             // The game pre-selects the strongest troops, which is why Enter alone has
             // always worked; browsing shows what that choice is and changes it.
             registry.Register(
@@ -297,17 +299,16 @@ namespace BannerlordAccess.Narration
                     {
                         int total = ReflectionAccess.ReadProperty<int>(vm, "_currentTotalSelectedTroopCount", log);
                         int limit = ReflectionAccess.ReadProperty<int>(vm, "_maxSelectableTroopCount", log);
-                        string reason = ReflectionAccess.ReadProperty<bool>(vm, "IsDoneEnabled", log)
-                            ? string.Empty
-                            : " " + (ReflectionAccess.ReadPropertyAsText(vm, "DoneHint.HintText", log) ?? string.Empty);
-                        return $"Chosen crew {total} of {limit}. Up and down browse your troops. "
+                        return TroopSelectionDone.HintWithReason(
+                            $"Chosen crew {total} of {limit}. Up and down browse your troops. "
                             + "Right adds one of a troop, Left removes one, Space adds one; hold Shift for "
-                            + "five at a time or Ctrl for the whole stack. Enter confirms, Escape cancels."
-                            + reason.TrimEnd();
+                            + "five at a time or Ctrl for the whole stack. Enter confirms, Escape cancels.",
+                            vm, log);
                     },
                     CustomListSource = CreateTroopSelectionSource,
                     ItemEncyclopediaMethod = "ExecuteLink",
                     SuppressEnterActivation = true,
+                    DoneButton = TroopSelectionDone,
                 });
 
             // Settlement/encounter text menus (movie 'GameMenu') — the campaign's main
@@ -457,6 +458,10 @@ namespace BannerlordAccess.Narration
                     CustomListSource = CreateIncidentSource,
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,
+                    DoneButton = new DoneButton
+                    {
+                        EnabledProperty = "CanConfirm", HintProperty = "ConfirmHint", TextProperty = "ConfirmText",
+                    },
                     // An incident's layer takes real input focus and must be answered;
                     // the settlement menu that opens on arrival must not out-stack it
                     // (field round 66: the user had to close the menu to reach the

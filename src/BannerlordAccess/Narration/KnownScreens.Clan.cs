@@ -599,6 +599,10 @@ namespace BannerlordAccess.Narration
             AnnounceCurrentAfterActivate = true,
             ActivateAnnounceScreenProperties = new[] { "ActionResult" },
             SuppressEnterActivation = true,
+            DoneButton = new DoneButton
+            {
+                EnabledProperty = "IsDoneEnabled", HintProperty = "DisabledHint", TextProperty = "DoneLbl",
+            },
             PopupConfirmedAnnouncement = "Done.",
             PopupCanceledAnnouncement = "Canceled.",
         };

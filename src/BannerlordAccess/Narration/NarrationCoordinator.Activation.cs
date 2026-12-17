@@ -116,8 +116,19 @@ namespace BannerlordAccess.Narration
 
             if (EnterBelongsToTheGame(context))
             {
-                // Enter is the game's here. A popup that says what its close means arms
-                // that now: the game acts on the key's release, and the close speaks it.
+                // Enter is the game's here, and does nothing while the button it presses is
+                // grey: the mod says why (round 147, the owner's choice).
+                string? refusal = ReflectionAccess.Guard<string?>(
+                    _log, "why Enter does nothing", null,
+                    () => context.Descriptor.DoneButton?.Refusal(context.ViewModel, _log));
+                if (refusal != null)
+                {
+                    _screenReader.Announce(refusal, AnnouncementPriority.Interrupt);
+                    return;
+                }
+
+                // A popup that says what its close means arms that now: the game acts on the
+                // key's release, and the close speaks it.
                 if (context.Descriptor.PopupConfirmedAnnouncement != null)
                 {
                     context.PendingClose = PopupClose.Confirmed;

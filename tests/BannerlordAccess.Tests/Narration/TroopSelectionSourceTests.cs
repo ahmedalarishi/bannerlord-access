@@ -62,6 +62,10 @@ namespace BannerlordAccess.Tests.Narration
 
             public bool IsDoneEnabled { get; set; } = true;
 
+            public string DoneText => "Done";
+
+            public FakeHint DoneHint { get; } = new FakeHint();
+
             [OnlyInTheFake]
             public int Total => _currentTotalSelectedTroopCount;
 
@@ -122,6 +126,30 @@ namespace BannerlordAccess.Tests.Narration
             selection.Preselect(archers, 6);
             selection.Preselect(recruits, 8);
             return selection;
+        }
+
+        /// <summary>
+        /// Round 147, the owner's choice: with too few troops chosen the game's Enter does
+        /// nothing, and the reason that stood in the opening words is said at Enter itself.
+        /// </summary>
+        [Fact]
+        public void WithTooFewChosen_EnterSaysTheGamesReason()
+        {
+            var registry = new ScreenDescriptorRegistry();
+            KnownScreens.RegisterAll(registry);
+            ScreenDescriptor screen = registry.Find(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TroopSelection.GameMenuTroopSelectionVM")!;
+            FakeSelection selection = HideoutAssault();
+            var play = new ScreenInPlay(screen, selection, Log);
+            Assert.Empty(play.SaidAtEnter());
+            string keys = screen.DynamicAttachHint!(selection, Log)!;
+            Assert.EndsWith("Enter confirms, Escape cancels.", keys);
+
+            selection.IsDoneEnabled = false;
+            selection.DoneHint.HintText = "You must select at least 2 troops";
+
+            Assert.Equal(new[] { "You must select at least 2 troops" }, play.SaidAtEnter());
+            Assert.Equal(keys + " You must select at least 2 troops", screen.DynamicAttachHint!(selection, Log));
         }
 
         [Fact]

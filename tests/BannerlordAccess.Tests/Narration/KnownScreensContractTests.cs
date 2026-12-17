@@ -55,6 +55,13 @@ namespace BannerlordAccess.Tests.Narration
                 ItemTextProperty = "NameText",
                 ItemActivateMethod = "NoSuchMethod",
                 TabChangeProperty = "NoSuchTabChange",
+                DoneButton = new DoneButton
+                {
+                    EnabledProperty = "NoSuchFlag",
+                    CoveredProperty = "NoSuchPopup",
+                    HintProperty = "NoSuchHint",
+                    TextProperty = "NoSuchText",
+                },
                 AutoPopups = new[]
                 {
                     ("MenuOptions", "Count", new ScreenDescriptor("Probe popup") { PopupOpensOnChangeOf = "NoSuchContent" }),
@@ -65,7 +72,11 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(problems, p => p.Contains("NoSuchMethod"));
             Assert.Contains(problems, p => p.Contains("NoSuchTabChange"));
             Assert.Contains(problems, p => p.Contains("NoSuchContent"));
-            Assert.Equal(4, problems.Count);
+            Assert.Contains(problems, p => p.Contains("NoSuchFlag"));
+            Assert.Contains(problems, p => p.Contains("NoSuchPopup"));
+            Assert.Contains(problems, p => p.Contains("NoSuchHint"));
+            Assert.Contains(problems, p => p.Contains("NoSuchText"));
+            Assert.Equal(8, problems.Count);
         }
 
         [Fact]
@@ -234,6 +245,11 @@ namespace BannerlordAccess.Tests.Narration
             CheckPath(host, descriptor.TextEchoObfuscatedProperty, "echo flag", Missing);
             CheckPath(host, descriptor.TextEchoValidationProperty, "echo validation", Missing);
             CheckPath(host, descriptor.OverlayModalProperty, "modal property", Missing);
+            CheckPath(host, descriptor.DoneButton?.EnabledProperty, "Done button's flag", Missing);
+            CheckPath(host, descriptor.DoneButton?.DisabledProperty, "Done button's flag", Missing);
+            CheckPath(host, descriptor.DoneButton?.CoveredProperty, "Done button's popup", Missing);
+            CheckPath(host, descriptor.DoneButton?.HintProperty, "Done button's hint", Missing);
+            CheckPath(host, descriptor.DoneButton?.TextProperty, "Done button's text", Missing);
             CheckMethod(host, descriptor.ActivateMethod, "activate method", Missing);
             CheckMethod(host, descriptor.OverlayActivateMethod, "overlay method", Missing);
             CheckMethod(host, descriptor.TabNextMethod, "tab method", Missing);

@@ -1055,6 +1055,21 @@ namespace BannerlordAccess.Narration
             return PanelRow.ToSource(BuildRows);
         }
 
+        /// <summary>The election popup's button that ends the vote.</summary>
+        private static readonly DoneButton DecisionDone = new DoneButton
+        {
+            EnabledProperty = "CurrentDecision.CanEndDecision",
+            HintProperty = "CurrentDecision.EndDecisionHint",
+            TextProperty = "CurrentDecision.DoneText",
+        };
+
+        /// <summary>
+        /// The army screen's Done. The game's Enter does nothing while it is grey, and its hover
+        /// says why (ArmyManagementVM.ExecuteDone and UpdateCanConfirm, read from the game's
+        /// code, v1.5.7).
+        /// </summary>
+        private static readonly DoneButton ArmyDone = new DoneButton { EnabledProperty = "CanConfirm" };
+
         /// <summary>
         /// The election popup's descriptor (an auto popup on the kingdom screen: it
         /// opens from the game's decision queue, not from our activation).
@@ -1072,28 +1087,17 @@ namespace BannerlordAccess.Narration
                 ReannounceOnPropertyChange = new[] { "CurrentDecision" },
                 CustomListSource = CreateKingdomDecisionSource,
                 SuppressEnterActivation = true,
+                DoneButton = DecisionDone,
                 AnnounceCurrentAfterActivate = true,
                 ActivateAnnounceScreenProperties = new[]
                 {
                     "CurrentDecision.InfluenceCostText",
                     "CurrentDecision.RelationChangeText",
                 },
-                DynamicAttachHint = (viewModel, log) =>
-                {
-                    string hint = "Up and down browse the options. Space votes for the focused option. "
-                        + "Left and Right set support strength. Enter confirms when done.";
-                    if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CurrentDecision.CanEndDecision", log))
-                    {
-                        string? reason = ReflectionAccess.ReadPropertyAsText(
-                            viewModel, "CurrentDecision.EndDecisionHint.HintText", log);
-                        if (reason != null)
-                        {
-                            hint += $" {reason}";
-                        }
-                    }
-
-                    return hint;
-                },
+                DynamicAttachHint = (viewModel, log) => DecisionDone.HintWithReason(
+                    "Up and down browse the options. Space votes for the focused option. "
+                    + "Left and Right set support strength. Enter confirms when done.",
+                    viewModel, log),
             };
         }
 
@@ -1182,27 +1186,13 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Army management")
                 {
                     AnnounceProperties = new[] { "TitleText" },
-                    // The game's Enter does nothing while it greys out Done, and Done's
-                    // hover says why (ArmyManagementVM.ExecuteDone and UpdateCanConfirm,
-                    // read from the game's code, v1.5.7): the keys then add that reason,
-                    // as the election popup's do.
-                    DynamicAttachHint = (viewModel, log) =>
-                    {
-                        string hint = "Up and down browse parties. Space adds or removes the focused party. "
-                            + "Enter confirms the army, Escape cancels.";
-                        if (!ReflectionAccess.ReadProperty<bool>(viewModel, "CanConfirm", log))
-                        {
-                            string? reason = ReflectionAccess.ReadPropertyAsText(viewModel, "DoneHint.HintText", log);
-                            if (reason != null)
-                            {
-                                hint += $" {reason}";
-                            }
-                        }
-
-                        return hint;
-                    },
+                    DynamicAttachHint = (viewModel, log) => ArmyDone.HintWithReason(
+                        "Up and down browse parties. Space adds or removes the focused party. "
+                        + "Enter confirms the army, Escape cancels.",
+                        viewModel, log),
                     CustomListSource = CreateArmyManagementSource,
                     SuppressEnterActivation = true,
+                    DoneButton = ArmyDone,
                     AnnounceCurrentAfterActivate = true,
                 });
         }
