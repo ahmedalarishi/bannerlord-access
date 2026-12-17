@@ -19,6 +19,7 @@ namespace BannerlordAccess.Tests.Hooks
     /// copy so small a method into its caller, where no patch would be met. So the real library
     /// is asked, on the runtime that the game uses too.
     /// </summary>
+    [Collection(PatchContextCollection.Name)]
     public sealed class BulkMovePatchTests : IDisposable
     {
         private sealed class FakeScreen

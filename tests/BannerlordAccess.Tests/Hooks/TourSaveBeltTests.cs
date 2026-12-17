@@ -16,6 +16,7 @@ namespace BannerlordAccess.Tests.Hooks
     /// log. It is put on by hand, in a tour only. Its prefixes find it through the patches'
     /// way in (round 132), which these tests open as the start does.
     /// </summary>
+    [Collection(PatchContextCollection.Name)]
     public sealed class TourSaveBeltTests : IDisposable
     {
         private readonly FakeLogSink _sink = new FakeLogSink();
