@@ -54,6 +54,8 @@ The plan and its state are in `docs/SOUND-ENGINE.md`. Next pieces:
 
 Each is one entry in `Narration/ModOptions.cs` and one consumer.
 
+- The signs' names of round 150 as a setting, should the screen reader keep signs quiet in a text box (A23). [152]
+
 - The path beacon's own volume; how wide "on course" is.
 - The sweep's pace, its pause before what is behind, how many things it plays.
 - How many people pulse at once, how fast beside the player, and how far pulses reach. [144]
@@ -71,6 +73,8 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 
 - A "Your parties" travel category from the game's tracker list: the clan's parties, caravans and the kingdom's armies anywhere on the map. The owner ranked it above the rest of this list. [90, 91]
 - Battle sites and wreckages as a travel category. [88]
+- A menu that turns into captivity in place, as at a surrender, is read before the game starts its wait, so its hint may lack Space and the map (M18). [152]
+- A wait with options, such as waiting in a town: Space chooses the option, and the game's time key flips time too (read from the game's code, v1.5.7). [152]
 - Typing the world seed on the campaign start screen. [88]
 - Ferry and mooring menus: generic menu narration should cover them; confirm when met. [88]
 - A quest's party that the player's party does not see is offered under Quest targets, and the game drops the order to engage it. G should say so, or the row should. Read from the game's code, v1.5.7. [121]
@@ -137,7 +141,8 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - The quest marker beside a town menu's option, such as "Enter smithy" while an order of a quest waits there. The screen shows it, and the mod says none. [122]
 - The smithy: Ctrl plus V puts a copied design on, and the mod says nothing about it. [122]
 - A game menu that loads while a dialog of the game is up would take the keys from that dialog: on the mod's stack a dialog has no place of its own above a menu. Read in the code, not seen in the game. [122]
-- A screen that lives for one frame still says its name. Escape on the culture stage of character creation opens the game's escape menu and leaves the stage on the same key press (read from the game's code, v1.5.7), and the mod says "Pause menu" on the way to the main menu. Saying a screen's opening line one frame later, and only if the screen still stands, would cure every such case; it touches when every screen speaks. [129]
+- A screen that lives for one frame still says its name. Escape on the culture stage of character creation opens the game's escape menu and leaves the stage on the same key press (read from the game's code, v1.5.7), and the mod says "Pause menu" on the way to the main menu. Saying a screen's opening line one frame later, and only if the screen still stands, would cure every such case; it touches when every screen speaks. Round 152's log has it three times, on Escape in character creation. [129, 152]
+- Pictures inside the game's texts other than the coin and the keys say nothing, such as influence and morale; nor does a coin drawn beside a number. Three quest texts say "gold" after the coin: "500 Denars gold". [152]
 - Blood feud notifications. [88]
 - Lists that change while they are open, spoken as they change. [2026-07-15]
 - Selectors for a captain and for a party's behavior on screens that show them, as an old note has it. Check first what game version 1.5.7 still shows. [39]
