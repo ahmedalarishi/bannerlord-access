@@ -474,7 +474,9 @@ namespace BannerlordAccess.Tests.Narration
         /// (PoliciesPanel, read from the screen's prefab, v1.5.7). The game selects the first
         /// active policy when the tab opens (KingdomPoliciesVM, read from the game's code,
         /// v1.5.7). No row switches between the lists: the screen has none. The owner's answer
-        /// to Q39. A policy's row reads its name, all the screen's row shows.
+        /// to Q39. A policy's row reads its name, then what the policy is: the screen's row shows
+        /// the name alone, and the owner ruled in round 152 that the row explains itself (note
+        /// 6.1). The description is the policy's own (KingdomPolicyItemVM.Explanation).
         /// </summary>
         [Fact]
         public void ThePoliciesTabReadsBothLists_EachUnderItsHeading()
@@ -491,10 +493,10 @@ namespace BannerlordAccess.Tests.Narration
                     "Policies tab, 3 of 5",
                     "Leader: Derthert",
                     "Active Policies (1)",
-                    "Feudal Inheritance, selected",
+                    "Feudal Inheritance, selected. Fiefs pass to the clan's heirs.",
                     "Other Policies (2)",
-                    "Land Tax",
-                    "Serfdom",
+                    "Land Tax. Landowners pay a tax on their lands.",
+                    "Serfdom. Peasants are bound to the land.",
                 },
                 Spoken(source).Take(7));
             Assert.Equal(RowMarks.Heading, source.MarksAt!(2));
@@ -574,8 +576,8 @@ namespace BannerlordAccess.Tests.Narration
             new ListNavigator(source).Activate(11);
 
             string[] spoken = Spoken(source);
-            Assert.Equal("Feudal Inheritance", spoken[3]);
-            Assert.Equal("Land Tax, selected", spoken[5]);
+            Assert.Equal("Feudal Inheritance. Fiefs pass to the clan's heirs.", spoken[3]);
+            Assert.Equal("Land Tax, selected. Landowners pay a tax on their lands.", spoken[5]);
             Assert.Equal(
                 new[]
                 {

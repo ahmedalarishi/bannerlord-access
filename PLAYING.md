@@ -1486,7 +1486,11 @@ What each category holds:
   the receiver, Enter gives it, Escape cancels.
 - Policies: both lists, as the screen shows them side by side, each under its
   heading with its count, "Active Policies (1)" and "Other Policies (12)", each
-  policy read by its name. The tab starts on the first active policy, as the
+  policy read by its name, then what it is, for example "Serfdom. Tenants are
+  forbidden from leaving the lands of their lords without notice." The screen's
+  row shows the name alone; the mod reads the
+  policy's own description with it, so you need not stop on each one to learn
+  what it does. The tab starts on the first active policy, as the
   game's does. The selected policy's panel starts with its name as a heading,
   then its description, its effects one to a line, and the support for it:
   "Support for abolishing: 45% likelihood". The proposal row follows, with its

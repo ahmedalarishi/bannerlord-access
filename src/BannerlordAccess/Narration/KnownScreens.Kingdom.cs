@@ -302,7 +302,9 @@ namespace BannerlordAccess.Narration
                     rows.Add(CountedHeading(tab, label, count));
                     foreach (object policy in ReflectionAccess.ReadList(tab, list, log))
                     {
-                        // A row of the list shows the policy's name alone; the rest is the panel's (Q42).
+                        // A row of the list shows the policy's name alone; the rest is the panel's
+                        // (Q42). The row also says what the policy is, by the owner's ruling of
+                        // round 152: a policy could not explain itself on the way down the list.
                         object item = policy;
                         rows.Add(new PanelRow(
                             text: () =>
@@ -313,7 +315,7 @@ namespace BannerlordAccess.Narration
                                     parts.Add(Services.RowWords.Selected());
                                 }
 
-                                return Join(parts);
+                                return Services.Sentences.Join(new[] { Join(parts), Text(item, "Explanation") });
                             },
                             item: () => item));
                     }
