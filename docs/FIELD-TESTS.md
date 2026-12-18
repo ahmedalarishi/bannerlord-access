@@ -17,22 +17,24 @@ None at the moment. When there are some, they lie in `dist\sound-auditions\liste
 - **A16.** Ctrl plus F11, choose another tab than Sound, close the screen and open it again. Expect it to open on that tab. "No action here." on a heading is in round 149's log, the four tabs and H through the headings in round 147's. [146]
 - **A17.** The keys that no log shows yet. Since round 146 each reads its name from the catalog, and each should do what it always did: the hearing quiz (A8); in a scene Slash and Shift plus Slash; in a fight the numpad; in a battle Ctrl plus O; the smithy; letters in the encyclopedia's search. The fight's letters, Backspace and the digits are in round 149's log. [146, 149]
 - **A18.** The game's own options screen: E and Q, the game's keys for its tabs. Expect each new tab to be named, as on Tab, and Down to read that tab's first row. [147]
-- **A19.** The console, best at the main menu. Alt plus Tilde: expect "Console" and how it works, with nothing to click away. Type "dotnet.show", Tab: "dotnet.show_version, 1 of 1". Enter: the game answers with a version. Up brings the command back. Type "help", Enter, then PageDown for the rest of the answer. Escape: "Console closed.", and the menu's keys work as before. Log: a line that begins "The console's key was pressed." To tell me: does anything of the game's own console still come up, or hold your keys. [149]
+- **A19.** To tell me: while the mod's console is open, does anything of the game's own console still come up, or hold your keys? The rest of the console is confirmed, by your word and round 150's log. [149, 150]
 - **A20.** A held arrow. Hold Down in a long list, such as a town's goods: after half a second it runs on, and on letting go you hear the row you came to. The same with Right on a volume in the game's options, and with Left or Right on a stack of goods in a trade. To tell me: is ten steps a second right. [149]
+- **A21.** A text box, such as the console's. Type "add_gold". Left: "d". Ctrl plus Left: "add_gold". Right: "d". Wait a second, then tap End: a letter means the game moved the cursor by one only, as its code suggests, and "blank" that it jumped to the end. Shift plus Left: the letter it takes, then "selected". Ctrl plus A: "add_gold selected". A typed backslash: "backslash". Then the same in a dialog for a name. [150]
+- **A22.** Leave a scene with a key held, then press a key on the menu that follows. Expect "Loading." once, as the load begins, and not again after your key. [150]
 - **A10.** To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs`, typed after Windows plus R, open the log's folder. [126]
 
 ## The campaign map
 
 - **M13.** At the closest view, one tap of PageDown. Expect the height with one decimal, such as "Camera height 0.2 percent.", and never "0 percent". [130]
-- **M10.** An encounter on the map. Expect its menu to start straight with its description, without the word "Menu". [94]
+- **M10.** An encounter on the map, also one that follows a talk. Expect its menu to start straight with its description, without the word "Menu". Round 150's log contradicted it after a talk; the menu now waits for its words. [94, 150]
 - **M14.** Choose a destination with a bracket, load a game from the pause menu, then press G on the map. Expect "No destination selected." [147]
 - **M15.** Let the camera come to rest on a town's walls, with W, A, S and D. Expect "No open ground", then its direction and its way, where it said "Off the map." before. Period adds the nearest settlement. [147]
 - **M16.** A random event while you travel: Enter before you chose an option. Expect the game's reason, "You must select an option". Before, Enter did nothing and said nothing. [147]
+- **M17.** A banner on the map whose text names the person, such as a change of relation. Expect the game's text alone: "Your relation is increased by 3 to 6 with" and the name, without the name before it. [150]
 
 ## A town or village menu
 
 - **T3.** A town's settlement panel, Slash from the menu. A person with a quest names it, as in "quest available: Army of Poachers". Space on a number: "No action here." [117]
-- **T4.** A village's settlement panel. Expect its name, then "Militia", then "Hearth" with its number. [117]
 - **T5.** On the panel, Space on a lord's party. Expect its name and lines, then its first action, as in "Derthert's Party. Food: 12. Speed: 4.50. View Distance: 9. Donate Troops, 5 of 7". Up reads the lines again; a greyed-out Talk to Party Leader says the game's reason. Leave the popup once by an action, once by Slash and once by Escape. Log: each ends in "Portrait popup closed, open balance 0.", never in "Clearing a stuck portrait time lock". [118]
 - **T8.** A trade: the Armors filter. Expect under it the helmets, capes and body armor, as the screen shows them. Left and Right on the Filter row, in the game's order, are in round 138's log. [130, 138]
 - **T9.** A trade: take the last one of an item with Right, or give your last one with Left, then press Left, Right and Space on its place, and Down. Expect Left and Right to do nothing, Space to say "Nothing focused", and Down to read the row that took its place. Its line with "you have 0", and the item on the other side, are in round 138's log, from the inventory with its discard pile. [130, 138]
@@ -42,7 +44,7 @@ None at the moment. When there are some, they lie in `dist\sound-auditions\liste
 - **T12.** Recruiting: Space on a volunteer, then Down past the volunteers. Expect the heading "Chosen" with the same one under it. Space there: "Gave back one Imperial Recruit." The numbers below follow each press, as in "Total Cost: 40", "Party size: 49 of 60" and "Wages: 120 (+4)". Then A, the game's key for everybody: "5 volunteers chosen. Total Cost: 140." Escape leaves without them, after the game's question. "Chose one" and the button for everybody are in round 149's log. [147]
 - **T13.** Recruiting: choose volunteers who cost more than you have, then Enter. Expect the game's reason, "You don't have enough money." [147]
 - **T14.** A trade: Space on a row of the merchant's, then on one of yours. Expect "Moved one Grain." both times; with Shift held "Moved 5 Grain.", with Ctrl held the whole stack. Space on a thing you wear: "U unequips it." Then A with a filter on: "All items taken. Filter: Mounts.", or both numbers where some are left, as in "12 items taken, 3 left." D with yours: "given". Escape puts everything back. The numbers with Shift and Ctrl are in round 149's log, with the old word "Bought". [147, 149]
-- **T15.** Recruiting: the first volunteer of each notable. Expect the notable's name, as the screen has it under the portrait: "From Bryn the Smith: Imperial Recruit, Level: 6, cost 20". Before, it was the trade, and nothing at all for a headman. [149]
+- **T16.** A menu's hint, Up past the first option or Home. In a town: "Slash opens the settlement panel. Tab chooses Leave." In its keep: "Tab chooses Back to town center." Where bandits block your way: the encounter panel, and no word of Tab. [150]
 
 ## In the smithy
 
@@ -61,7 +63,8 @@ The smithy's other items need materials. They stand in `docs/FIELD-TESTS-SPECIAL
 - **P13.** An encyclopedia page's bookmark row; a list entry that reads ", bookmarked". [68]
 - **P15.** Character sheet: spend a point, then press R. Expect: the point stays spent, as R is not the game's reset. [116]
 - **P30.** The encyclopedia, opened over another screen: Enter on a person's clan, then Left. Expect each page at once, and nothing of the screen beneath between two pages. Escape then names the screen you come back to. [147]
-- **P38.** The encyclopedia, opened on a person from another screen, with Ctrl plus Period: "Encyclopedia, hero." and the name. Then Enter on their clan, and any page after it: the page's kind and its name, without "Encyclopedia". Left back to the person: "Hero." and the name. A list says its own name, as in "Settlements". [149]
+- **P38.** The encyclopedia, opened on a person from another screen with Ctrl plus Period. Expect "Encyclopedia, hero." and the name. A list says its own name, as in "Settlements". The pages inside it, without "Encyclopedia", are confirmed in round 150. [149, 150]
+- **P40.** The encyclopedia's search. Down on any page: "Search" on the first rows, after Forward on a person's page. Space on it: "Search." and how it works, as Slash says it. Type "head": the results, as in "Headman's Troop, troop". Right reads the letters and opens nothing. Type to "urth", no match: Up and Down say "Search. urth". Escape with results back to the page. To tell me: does the game's tip about its search bar still come back. [150]
 - **P33.** The inventory, I on the map: Space on a thing of yours. Expect "Moved one Grain to the discard pile."; Space on it on the other side, "Moved one Grain." Leave with Escape, which puts everything back. [147, 149]
 - **P37.** Party screen: upgrade for more gold than you have, then Enter. Expect the game's reason, "Insufficient funds!" Escape drops it all. [147]
 - **P18.** The appearance screen, V on the map: Space on Reset. Expect it to ask first, with Yes and No. [117]

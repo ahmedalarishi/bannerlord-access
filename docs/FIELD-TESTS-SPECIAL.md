@@ -33,8 +33,9 @@ The part of `docs/FIELD-TESTS.md` for the items that wait for something a sittin
 - **X4.** A companion who leads a party: Space on that party changes that party's leader. [88]
 - **X38.** The combat mode where the game marks no battle, or keeps its mark. In a raid on a hideout, Ctrl plus Tilde, then J: your quests open in the middle of it. A prison break: on. The duel in the arena that the quest with the spy ends in: on from the start. A tournament: on with the first round, and still on in the next ones. Log: the "Scene mode:" lines, which show the game's marks there for the first time. The hideout and the training field, where it came on from the start, are in round 149's log. [148]
 - **X39.** A raid on a hideout, or a prison break: the objective the game shows at the top left, which the mod never said. Expect "Objective. Clear the Main Camp." or its like as it comes up, then its count alone as it goes on, such as "3 of 12". Ctrl plus O reads it again. [149]
-- **X40.** A new campaign's training field, the melee trainer's first exercise: hold H through a blow. The next objective, such as "Defend from right", comes while H is down, and may be cut off. Let go of H: expect it once more. Ctrl plus O reads the objective first, then the rest, in one line. [149]
-- **X41.** A new campaign, the steps of the story. Expect each step once, its name and its question, such as "Early Childhood. As a child you were noted for...", and Down to begin at its first answer. [149]
+- **X40.** A new campaign's training field, the melee trainer's first exercise: hold H through a blow. The next objective, such as "Defend from right", comes while H is down, and may be cut off. Let go of H: expect it once more. Ctrl plus O reads the objective first, then the rest, in one line. Round 150: somewhat better, by your word; to tell me: what still sounds wrong there. [149, 150]
+- **X42.** A new campaign, character creation. F1 and F4 at each step: the panel of the choices, its attributes and skills as the screen adds them up. The review says "Enter continues, Escape goes back"; Enter brings the campaign options. A text ending in three dots keeps them: "You were born into a family of...". [150]
+- **X43.** A new campaign, the review: Space on the name. Expect the game's dialog with the name in it; type, Enter keeps it and the row says it, Escape keeps the old. Space on "Randomize": a new name. The clan's name, at its stage, the same way. [150]
 - **X5.** A hideout assault: the Manage Troops popup. The crew count, Right, Left and Space on a stack, the locked row, Clear Selection, which keeps the locked row, and Enter, with the reason when it is refused. [86, 131, 147]
 - **X6.** A Trade perk that colours prices: the words "cheap here", "sells at a profit" and their like on trade rows. [86]
 - **X7.** A barter: Shift with Left and Right moves gold by a hundred. [66]
@@ -56,7 +57,6 @@ The part of `docs/FIELD-TESTS.md` for the items that wait for something a sittin
 - **P24.** Clan screen, once your clan has a workshop: Right on it. Expect "Manage Workshop" right after its name. After the warehouse rows: "Inputs: Grain, warehouse 12", and the outputs the same way. [117]
 - **P25.** Clan screen, once your clan has a supporter group: Right on it. Expect its title first, as in "Influential Supporters (2)". [117]
 - **P26.** Clan screen, a town whose loyalty is low enough for rebellion, or a halted workshop. Expect "warning" after the value, as in "Loyalty: 22 (-1), warning" or "Status: Halted, warning". [117]
-- **M9.** Dismiss a story notice with Enter. Expect: the event log does not open by itself afterwards. Log: no "Overlay session opened: 'Event log'" line right after the notice is dismissed. [96]
 
 ## In a smithy, with materials
 
