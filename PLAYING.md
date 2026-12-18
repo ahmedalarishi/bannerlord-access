@@ -283,9 +283,10 @@ they arrive, but the game then keeps no history to read back.
 The game shows quick news banners in the center of the screen: "You have met" a
 new character, quest outcomes, towns falling to factions, and similar campaign
 events. These are read automatically as they appear, at a priority that never
-interrupts what you are doing. When a character announces one, their name leads:
-"Ellea: You have met Ellea the Wanderer." Nothing needs pressing; the banners
-fade on their own.
+interrupts what you are doing. When a banner shows a character's portrait, their name
+leads: "Ellea: Let us ride to Pravend." Where the banner's text names them itself, the
+name is said once, as the text has it: "Your relation is increased by 3 to 6 with
+Ellea." Nothing needs pressing; the banners fade on their own.
 
 ## Loading screens
 

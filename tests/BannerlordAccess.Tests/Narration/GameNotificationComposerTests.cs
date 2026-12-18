@@ -75,14 +75,36 @@ namespace BannerlordAccess.Tests.Narration
                 GotNotification = true,
                 CurrentNotification =
                 {
-                    GameNotificationText = "You have met Ellea the Wanderer.",
+                    GameNotificationText = "Let us ride to Pravend before the snows.",
                     CharacterNameText = "Ellea",
                 },
             };
 
             Assert.Equal(
-                "Ellea: You have met Ellea the Wanderer.",
+                "Ellea: Let us ride to Pravend before the snows.",
                 KnownScreens.ComposeGameNotification(host, _log));
+        }
+
+        /// <summary>
+        /// Round 150, from the owner's log: a relation's news said the person twice, the
+        /// portrait's name and then the game's text, which names them too. Where the text names
+        /// the person as a whole word, the portrait's name is left out; a name inside a longer
+        /// word is no mention.
+        /// </summary>
+        [Theory]
+        [InlineData("Ellea", "Your relation is increased by 7 to 8 with Ellea.", "Your relation is increased by 7 to 8 with Ellea.")]
+        [InlineData("Ellea", "You have met Ellea the Wanderer.", "You have met Ellea the Wanderer.")]
+        [InlineData("Ellea", "Ellea's party has joined your army.", "Ellea's party has joined your army.")]
+        [InlineData("Ira", "Iravan has fallen to the Aserai.", "Ira: Iravan has fallen to the Aserai.")]
+        public void ABannerThatNamesThePerson_SaysTheNameOnce(string person, string text, string spoken)
+        {
+            var host = new FakeNotificationHost
+            {
+                GotNotification = true,
+                CurrentNotification = { GameNotificationText = text, CharacterNameText = person },
+            };
+
+            Assert.Equal(spoken, KnownScreens.ComposeGameNotification(host, _log));
         }
     }
 }

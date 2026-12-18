@@ -52,7 +52,8 @@ namespace BannerlordAccess.Narration
         /// The campaign's quick-information banners (movie 'GameNotificationUI'): met
         /// characters, quest outcomes, towns falling. The host seeds a literal "NULL"
         /// placeholder item at construction (decompile-verified) — filtered here.
-        /// Announcer-voiced banners lead with the speaker's name.
+        /// Announcer-voiced banners lead with the speaker's name, unless the text names them
+        /// itself (round 150: "Your relation is increased by 7 to 8 with" the same person).
         /// </summary>
         internal static string? ComposeGameNotification(object viewModel, Services.LogService log)
         {
@@ -70,7 +71,7 @@ namespace BannerlordAccess.Narration
 
             string? speaker = ReflectionAccess.ReadProperty<string>(
                 viewModel, "CurrentNotification.CharacterNameText", log);
-            return string.IsNullOrWhiteSpace(speaker) ? text : $"{speaker}: {text}";
+            return string.IsNullOrWhiteSpace(speaker) || Services.NameMention.IsIn(text, speaker!) ? text : $"{speaker}: {text}";
         }
 
         /// <summary>Reads the first enabled tutorial slot's title, description, and step count.</summary>
