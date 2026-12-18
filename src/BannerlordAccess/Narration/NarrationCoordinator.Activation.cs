@@ -310,6 +310,14 @@ namespace BannerlordAccess.Narration
             }
 
             ActivationResult result = navigator.Activate(index);
+            if (!result.Activated && result.NothingToActivate && LeavesTheMapToTheGame(context))
+            {
+                // Round 152, captivity: the game's Space runs time in this wait, and the map's
+                // key table says what it did.
+                _log.Debug($"Space left to the game's time on '{context.Descriptor.ScreenName}': nothing to choose there.");
+                return;
+            }
+
             if (!result.Activated)
             {
                 _screenReader.Announce(

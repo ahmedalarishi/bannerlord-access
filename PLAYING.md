@@ -593,6 +593,14 @@ Terrain and travel speed: the game's speed rule (as of v1.5.7) slows a party in 
 
 Settlement and encounter menus that open on the map are fully readable and navigable. When you arrive somewhere, the settlement menu opens and reads itself.
 
+### Held prisoner
+
+While you are held prisoner, the game's menu has nothing to choose. It opens with its text and then the keys that work there, for example "You are taken captive by Deserters. Space pauses or runs time. The brackets, M and Period read the map around you."
+Space there is the game's own time key, as on the map, and the mod says what it did: "Paused." or "Time flowing." So do 1, 2 and 3.
+The brackets and M choose and read the places around you, Period reads the ground where the camera looks, and PageUp and PageDown zoom. The camera follows your captor.
+G, Shift plus G and Home would move you or the camera, which the game does not allow a prisoner. They say the game's reason: "You cannot perform this action while you are imprisoned."
+When the menu turns into one with options, such as an offer to free you, its text ends with the keys for browsing them.
+
 ## Random events while traveling
 
 Now and then the game interrupts travel with a small event popup: a sick traveler

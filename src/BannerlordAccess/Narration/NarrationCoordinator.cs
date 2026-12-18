@@ -118,6 +118,9 @@ namespace BannerlordAccess.Narration
             /// <summary>A declared change that waits for the frame's upkeep (SpeaksOncePerFrame).</summary>
             public bool ChangeIsDue { get; set; }
 
+            /// <summary>The list had no row when the player last heard the screen (ScreenDescriptor.HintFollowsNewRows).</summary>
+            public bool HeardWithoutRows { get; set; }
+
             /// <summary>
             /// The player has been told this screen is in charge, and it has not been
             /// covered or buried since (round 94): a screen back in charge without this
@@ -268,6 +271,49 @@ namespace BannerlordAccess.Narration
         }
 
         public bool HasActiveNavigation => _contexts.Count > 0;
+
+        /// <summary>
+        /// How far the map's own keys reach under the screens on top (round 152). With no screen
+        /// up, all of them. Where every screen that has the keyboard is a wait the game runs time
+        /// in, with no row to choose (captivity's), the time keys and the keys that only read.
+        /// Otherwise none: a screen owns the keyboard.
+        /// </summary>
+        public MapKeysReach MapKeysReach
+        {
+            get
+            {
+                PurgeDeadContexts();
+                bool anyScreen = false;
+                foreach (NarrationContext context in _contexts)
+                {
+                    if (!context.IsAvailable())
+                    {
+                        continue;
+                    }
+
+                    if (!LeavesTheMapToTheGame(context))
+                    {
+                        return MapKeysReach.Nothing;
+                    }
+
+                    anyScreen = true;
+                }
+
+                return anyScreen ? MapKeysReach.TimeAndLook : MapKeysReach.Everything;
+            }
+        }
+
+        /// <summary>
+        /// Whether a screen is a wait the game runs time in, with no row to choose
+        /// (ScreenDescriptor.GameTimeKeys): its Space is the game's time key alone.
+        /// </summary>
+        private bool LeavesTheMapToTheGame(NarrationContext context)
+        {
+            Func<object, LogService, bool>? timeRuns = context.Descriptor.GameTimeKeys;
+            return timeRuns != null
+                && (context.Navigator == null || context.Navigator.VisibleCount == 0)
+                && ReflectionAccess.Guard(_log, $"'{context.Descriptor.ScreenName}' game time keys", false, () => timeRuns(context.ViewModel, _log));
+        }
 
         /// <summary>
         /// True when some context's owning layer is actually receiving input. Alive-but-buried
@@ -837,10 +883,17 @@ namespace BannerlordAccess.Narration
             }
 
             List<string> parts = AssembleParts(context, content, includeHint: true, name);
+            NoteTheRowsHeard(context);
             if (parts.Count > 0)
             {
                 _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.High);
             }
+        }
+
+        /// <summary>Notes whether the list had rows as the player heard the screen (ScreenDescriptor.HintFollowsNewRows).</summary>
+        private static void NoteTheRowsHeard(NarrationContext context)
+        {
+            context.HeardWithoutRows = context.Navigator?.VisibleCount == 0;
         }
 
         /// <summary>

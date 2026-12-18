@@ -46,5 +46,10 @@ namespace BannerlordAccess.Tests.Fakes
         }
 
         public void Stop() => StopCalls++;
+
+        /// <summary>The game's reason why its map actions are off, such as a prisoner's; null where they are on.</summary>
+        public string? MapActionRefusalText;
+
+        public string? MapActionRefusal() => MapActionRefusalText;
     }
 }

@@ -19,7 +19,23 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("settlement panel", "Back to town center", "Up and down browse options, Space selects. Slash opens the settlement panel. Tab chooses Back to town center.")]
         public void TheHint_SaysOnlyWhatTheMenuHas(string? panel, string? leaveOption, string hint)
         {
-            Assert.Equal(hint, MenuHint.Compose(panel, leaveOption));
+            Assert.Equal(hint, MenuHint.Compose(panel, leaveOption, hasOptions: true, timeRuns: false));
+        }
+
+        /// <summary>
+        /// Round 152, the owner's note: captivity's wait has no option, and the hint said to
+        /// browse them. A menu says to browse only where it has options. Where it has none and
+        /// the game runs time in it, the game's Space pauses and runs time (MapScreen.BeforeTick,
+        /// read from the game's code, v1.5.7), and the map's own keys read around you.
+        /// </summary>
+        [Theory]
+        [InlineData(false, true, "Space pauses or runs time. The brackets, M and Period read the map around you.")]
+        [InlineData(false, false, "")]
+        [InlineData(true, true, "Up and down browse options, Space selects.")]
+        [InlineData(true, false, "Up and down browse options, Space selects.")]
+        public void TheHint_SaysToBrowseOnlyWhereThereAreOptions(bool hasOptions, bool timeRuns, string hint)
+        {
+            Assert.Equal(hint, MenuHint.Compose(null, null, hasOptions, timeRuns));
         }
 
         /// <summary>GameMenu.MenuOverlayType, v1.5.7: the settlement's three kinds show its panel, an encounter its own, and None nothing.</summary>

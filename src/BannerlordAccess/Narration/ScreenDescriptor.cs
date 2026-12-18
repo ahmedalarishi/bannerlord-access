@@ -429,6 +429,21 @@ namespace BannerlordAccess.Narration
         public bool SuppressTabFocusCycle { get; set; }
 
         /// <summary>
+        /// Where this holds, the game reads its own time keys on this screen: a wait menu whose
+        /// wait has started (GameMenu.IsWaitActive, MapScreen.BeforeTick, read from the game's
+        /// code, v1.5.7). While the screen also has no row to choose, Space is the game's alone
+        /// there, and the map's keys that only read reach under it (round 152, captivity).
+        /// </summary>
+        public Func<object, LogService, bool>? GameTimeKeys { get; set; }
+
+        /// <summary>
+        /// A declared change that brings rows to a list that had none ends its reading with the
+        /// hint, as a new screen's opening does (round 152: captivity's wait turns in place into
+        /// the ransom offer, which has options).
+        /// </summary>
+        public bool HintFollowsNewRows { get; set; }
+
+        /// <summary>
         /// Reads the focused item's full inspection — the hover tooltip a sighted
         /// player gets (item stats on the trade screen). Bound to Period; return null
         /// for "No details." Screens without it ignore the key.

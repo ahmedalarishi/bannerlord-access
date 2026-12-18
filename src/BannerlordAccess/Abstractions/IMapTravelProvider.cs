@@ -127,5 +127,13 @@ namespace BannerlordAccess.Abstractions
         PointTravelVerdict TryTravelToPoint(float x, float y);
 
         void Stop();
+
+        /// <summary>
+        /// The game's own reason why its map actions are off now, or null where they are on: a
+        /// prisoner's is "You cannot perform this action while you are imprisoned."
+        /// (CampaignUIHelper.GetMapScreenActionIsEnabledWithReason, read from the game's code,
+        /// v1.5.7; round 152).
+        /// </summary>
+        string? MapActionRefusal();
     }
 }

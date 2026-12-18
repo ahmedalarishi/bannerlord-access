@@ -22,7 +22,7 @@ namespace BannerlordAccess.Tests.Input
         private readonly FakeGameLocation _location = new FakeGameLocation { IsOnCampaignMap = true };
         private readonly FakeStuckLockSentry _sentry = new FakeStuckLockSentry();
         private readonly FakeMapTravelProvider _provider = new FakeMapTravelProvider();
-        private bool _screenOwnsTheKeys;
+        private MapKeysReach _reach = MapKeysReach.Everything;
 
         private MapTravelHotkeys Create()
         {
@@ -30,7 +30,7 @@ namespace BannerlordAccess.Tests.Input
             _provider.Destinations.Add(new MapDestination("poros", "Poros", 0f, 20f, MapDestinationCategories.Towns));
             _provider.Destinations.Add(new MapDestination("ortysia", "Ortysia", 50f, 0f, MapDestinationCategories.Towns));
             var navigator = new MapTravelNavigator(_reader, _provider, new LogService(new FakeLogSink()));
-            return KeyTables.MapTravel(navigator, () => _screenOwnsTheKeys, _input, _location, _sentry);
+            return KeyTables.MapTravel(navigator, () => _reach, _input, _location, _sentry);
         }
 
         private void Tick(MapTravelHotkeys hotkeys, params Key[] keys)
@@ -129,11 +129,35 @@ namespace BannerlordAccess.Tests.Input
             Assert.Empty(_reader.Announced);
 
             _location.IsOnCampaignMap = true;
-            _screenOwnsTheKeys = true;
+            _reach = MapKeysReach.Nothing;
             Tick(hotkeys, Key.CloseBraces);
             Tick(hotkeys, Key.Space);
             Assert.Empty(_reader.Announced);
             Assert.Equal(0, _sentry.Subscriptions);
+        }
+
+        /// <summary>
+        /// Round 152, captivity: under a wait with nothing to choose the game reads its own time
+        /// keys, and nothing of the map moves. The time keys say the time as on the map, the
+        /// brackets and M read the places around, and G says the game's own reason.
+        /// </summary>
+        [Fact]
+        public void UnderAWaitWithNothingToChoose_TheTimeAndTheReadingKeysAnswer_AndGSaysTheGamesReason()
+        {
+            MapTravelHotkeys hotkeys = Create();
+            _reach = MapKeysReach.TimeAndLook;
+            _provider.MapActionRefusalText = "You cannot perform this action while you are imprisoned.";
+
+            Tick(hotkeys, Key.Space);
+            Tick(hotkeys);
+            Assert.Equal("Time flowing.", Last);
+            Tick(hotkeys, Key.CloseBraces);
+            Assert.Equal("Poros, north, about 2 hours away, 1 of 2.", Last);
+            Tick(hotkeys, Key.M);
+            Assert.StartsWith("Poros", Last);
+            Tick(hotkeys, Key.G);
+            Assert.Equal("You cannot perform this action while you are imprisoned.", Last);
+            Assert.Empty(_provider.TravelRequests);
         }
 
         [Fact]

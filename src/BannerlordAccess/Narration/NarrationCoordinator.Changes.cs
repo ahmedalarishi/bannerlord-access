@@ -241,16 +241,22 @@ namespace BannerlordAccess.Narration
                 }
 
                 context.IntroductionPending = false;
-                _screenReader.Announce(
-                    Sentences.Join(AssembleParts(context, content, includeHint: true, name: string.Empty)),
-                    AnnouncementPriority.High);
+                List<string> parts = AssembleParts(context, content, includeHint: true, name: string.Empty);
+                NoteTheRowsHeard(context);
+                _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.High);
                 return;
             }
 
+            // Round 152: captivity's wait turns in place into the ransom offer, whose options
+            // need the hint the wait did not have.
+            bool rowsCame = context.Descriptor.HintFollowsNewRows
+                && context.HeardWithoutRows
+                && context.Navigator?.VisibleCount > 0;
             string text = Sentences.Join(BuildAttachParts(
                 context,
-                includeHint: false,
+                includeHint: rowsCame,
                 includeScreenName: context.Descriptor.ScreenNameSpeech == ScreenNameSpeech.Always));
+            NoteTheRowsHeard(context);
             if (text.Length > 0)
             {
                 _screenReader.Announce(text, AnnouncementPriority.High);

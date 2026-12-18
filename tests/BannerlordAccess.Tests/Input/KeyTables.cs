@@ -46,13 +46,13 @@ namespace BannerlordAccess.Tests.Input
             => new MapStatusHotkeys(status, screenReader, Keys(input), location, readScreenSummary ?? (() => { }));
 
         internal static MapTravelHotkeys MapTravel(
-            MapTravelNavigator navigator, Func<bool> narrationContextActive, IInputSource input, IGameLocation location, IStuckLockSentry sentry)
-            => new MapTravelHotkeys(navigator, narrationContextActive, Keys(input), location, sentry);
+            MapTravelNavigator navigator, Func<MapKeysReach> reach, IInputSource input, IGameLocation location, IStuckLockSentry sentry)
+            => new MapTravelHotkeys(navigator, reach, Keys(input), location, sentry);
 
         internal static MapLookupHotkeys MapLookup(
-            IScreenReaderService screenReader, IMapLookupProvider lookup, MapTravelNavigator travel, Func<bool> narrationContextActive,
+            IScreenReaderService screenReader, IMapLookupProvider lookup, MapTravelNavigator travel, Func<MapKeysReach> reach,
             IInputSource input, IGameLocation location, LogService log)
-            => new MapLookupHotkeys(screenReader, lookup, travel, narrationContextActive, Keys(input), location, log);
+            => new MapLookupHotkeys(screenReader, lookup, travel, reach, Keys(input), location, log);
 
         internal static ModOptionsHotkeys ModOptions(IInputSource input, ModOptionsScreen screen) => new ModOptionsHotkeys(Keys(input), screen);
 

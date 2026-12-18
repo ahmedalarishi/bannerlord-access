@@ -45,7 +45,7 @@ namespace BannerlordAccess.Input
         private readonly IScreenReaderService _screenReader;
         private readonly IMapLookupProvider _lookup;
         private readonly MapTravelNavigator _travel;
-        private readonly Func<bool> _narrationContextActive;
+        private readonly Func<MapKeysReach> _reach;
         private readonly KeyReader _keys;
         private readonly IGameLocation _location;
         private readonly LogService _log;
@@ -62,7 +62,7 @@ namespace BannerlordAccess.Input
             IScreenReaderService screenReader,
             IMapLookupProvider lookup,
             MapTravelNavigator travel,
-            Func<bool> narrationContextActive,
+            Func<MapKeysReach> reach,
             KeyReader keys,
             IGameLocation location,
             LogService log)
@@ -70,15 +70,15 @@ namespace BannerlordAccess.Input
             _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
             _lookup = lookup ?? throw new ArgumentNullException(nameof(lookup));
             _travel = travel ?? throw new ArgumentNullException(nameof(travel));
-            _narrationContextActive = narrationContextActive ?? throw new ArgumentNullException(nameof(narrationContextActive));
+            _reach = reach ?? throw new ArgumentNullException(nameof(reach));
             _keys = keys ?? throw new ArgumentNullException(nameof(keys));
             _location = location ?? throw new ArgumentNullException(nameof(location));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _atThePoint = new FirstPressed(keys)
             {
-                { MapActions.BackToParty, ReturnToParty },
+                { MapActions.BackToParty, () => WhereTheMapMoves(ReturnToParty) },
                 { MapActions.Spot, ReadDetails },
-                { MapActions.ClickUnderTheCamera, ClickWhereTheCameraLooks },
+                { MapActions.ClickUnderTheCamera, () => WhereTheMapMoves(ClickWhereTheCameraLooks) },
             };
         }
 
@@ -92,7 +92,8 @@ namespace BannerlordAccess.Input
                 return;
             }
 
-            if (_narrationContextActive())
+            MapKeysReach reach = _reach();
+            if (reach == MapKeysReach.Nothing)
             {
                 ResetZoomHold();
                 return;
@@ -102,9 +103,16 @@ namespace BannerlordAccess.Input
             {
                 HandleZoom(dt);
 
-                if (!_atThePoint.Act())
+                if (!_atThePoint.Act() && reach == MapKeysReach.Everything)
                 {
                     WatchTheCamera(dt);
+                }
+                else if (reach != MapKeysReach.Everything)
+                {
+                    // Under a wait (round 152, captivity) the camera follows the captor, and
+                    // no key of the game's pans it at a menu: no glance to read.
+                    _lastPoint = null;
+                    _panned = false;
                 }
             }
             catch (Exception exception)
@@ -156,6 +164,22 @@ namespace BannerlordAccess.Input
             {
                 _panned = false;
                 ReadGlance();
+            }
+        }
+
+        /// <summary>
+        /// A key that would move the camera or the party acts where the map is the player's.
+        /// Under a wait it says the game's own reason (round 152: a prisoner's).
+        /// </summary>
+        private void WhereTheMapMoves(Action act)
+        {
+            if (_reach() == MapKeysReach.Everything)
+            {
+                act();
+            }
+            else
+            {
+                _travel.SayMapActionRefusal();
             }
         }
 

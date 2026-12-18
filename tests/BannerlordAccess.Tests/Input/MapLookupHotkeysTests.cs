@@ -23,14 +23,14 @@ namespace BannerlordAccess.Tests.Input
         private readonly FakeGameLocation _location = new FakeGameLocation { IsOnCampaignMap = true };
         private readonly FakeMapLookupProvider _lookup = new FakeMapLookupProvider();
         private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
-        private bool _screenOwnsTheKeys;
+        private MapKeysReach _reach = MapKeysReach.Everything;
 
         private MapLookupHotkeys Create()
         {
             _travel.Destinations.Add(new MapDestination("poros", "Poros", 12f, 20f, MapDestinationCategories.Towns));
             var log = new LogService(new FakeLogSink());
             return KeyTables.MapLookup(
-                _reader, _lookup, new MapTravelNavigator(_reader, _travel, log), () => _screenOwnsTheKeys, _input, _location, log);
+                _reader, _lookup, new MapTravelNavigator(_reader, _travel, log), () => _reach, _input, _location, log);
         }
 
         private void Tick(MapLookupHotkeys hotkeys, float dt, params Key[] keys)
@@ -307,7 +307,7 @@ namespace BannerlordAccess.Tests.Input
             Tick(hotkeys, 0.016f, Key.PageUp);
 
             _location.IsOnCampaignMap = true;
-            _screenOwnsTheKeys = true;
+            _reach = MapKeysReach.Nothing;
             Tick(hotkeys, 0.016f, Key.Period);
             Tick(hotkeys, 0.016f, Key.Home);
             ShiftG(hotkeys);
@@ -318,6 +318,40 @@ namespace BannerlordAccess.Tests.Input
             Assert.Empty(_travel.PointTravelRequests);
             Assert.Equal(0, _travel.StopCalls);
             Assert.Empty(_lookup.ZoomTargets);
+        }
+
+        /// <summary>
+        /// Round 152, captivity: under a wait with nothing to choose the camera follows the captor,
+        /// and no key of the game's pans it at a menu (MapCameraView, read from the game's code,
+        /// v1.5.7). Period and the zoom answer as on the map. Home and Shift plus G, which would
+        /// move the camera or the party, say the game's own reason. A camera that moves with the
+        /// captor reads no line of its own.
+        /// </summary>
+        [Fact]
+        public void UnderAWaitWithNothingToChoose_PeriodAndTheZoomAnswer_AndWhatWouldMoveSaysTheGamesReason()
+        {
+            const string Reason = "You cannot perform this action while you are imprisoned.";
+            MapLookupHotkeys hotkeys = Create();
+            _reach = MapKeysReach.TimeAndLook;
+            _travel.MapActionRefusalText = Reason;
+            _lookup.Camera = new MapCameraPoint(6f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f);
+            _lookup.Camera = new MapCameraPoint(0f, 0f, isLockedToParty: false);
+            Tick(hotkeys, 0.016f);
+            Tick(hotkeys, 0.5f);
+            Assert.Empty(_reader.Announced);
+
+            Tick(hotkeys, 0.016f, Key.Period);
+            Assert.StartsWith("Steppe, your party is here.", Last);
+            Tick(hotkeys, 0.016f, Key.PageUp);
+            Assert.NotEmpty(_lookup.ZoomTargets);
+            Tick(hotkeys, 0.016f, Key.Home);
+            Assert.Equal(Reason, Last);
+            ShiftG(hotkeys);
+            Assert.Equal(Reason, Last);
+            Assert.Equal(0, _lookup.ReturnCalls);
+            Assert.Empty(_travel.PointTravelRequests);
+            Assert.Equal(0, _travel.StopCalls);
         }
 
         /// <summary>

@@ -199,6 +199,32 @@ namespace BannerlordAccess.Narration
             _screenReader.Announce(text, AnnouncementPriority.Interrupt);
         }
 
+        /// <summary>
+        /// A key that would move the party or the camera, where the game allows neither (round
+        /// 152, captivity): the game's own reason, where it gives one.
+        /// </summary>
+        public void SayMapActionRefusal()
+        {
+            string? reason;
+            try
+            {
+                reason = _provider.MapActionRefusal();
+            }
+            catch (Exception exception)
+            {
+                _log.Error("Reading why the game refuses its map actions failed.", exception);
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(reason))
+            {
+                _log.Debug("A map action was held back under a wait menu; the game gives no reason.");
+                return;
+            }
+
+            _screenReader.Announce(Sentences.Finish(reason!), AnnouncementPriority.Interrupt);
+        }
+
         public void StopParty()
         {
             try

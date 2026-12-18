@@ -221,7 +221,7 @@ namespace BannerlordAccess
             _travelNavigator = new MapTravelNavigator(_screenReader, mapTravel, _log);
             _mapTravelHotkeys = new MapTravelHotkeys(
                 _travelNavigator,
-                () => coordinator.HasFocusedNavigation,
+                () => coordinator.MapKeysReach,
                 Keys,
                 location,
                 stuckLockSentry);
@@ -232,7 +232,7 @@ namespace BannerlordAccess
                 _screenReader,
                 mapLookup,
                 _travelNavigator,
-                () => coordinator.HasFocusedNavigation || coordinator.IsModalOverlayShowing,
+                () => coordinator.IsModalOverlayShowing ? MapKeysReach.Nothing : coordinator.MapKeysReach,
                 Keys,
                 location,
                 _log);

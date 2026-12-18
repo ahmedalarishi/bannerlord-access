@@ -571,6 +571,19 @@ namespace BannerlordAccess.Abstractions.Adapters
             _log.Info("Party set to hold.");
         }
 
+        public string? MapActionRefusal()
+        {
+            if (Campaign.Current == null || Hero.MainHero == null || MobileParty.MainParty == null)
+            {
+                return null;
+            }
+
+            return TaleWorlds.CampaignSystem.ViewModelCollection.CampaignUIHelper
+                .GetMapScreenActionIsEnabledWithReason(out TextObject reason)
+                ? null
+                : reason?.ToString();
+        }
+
         private static string? Categorize(Settlement settlement)
         {
             if (settlement.IsTown)

@@ -12,14 +12,32 @@ namespace BannerlordAccess.Services
     /// </summary>
     public static class MenuHint
     {
-        /// <summary>The keys every menu has.</summary>
+        /// <summary>The keys of a menu with options.</summary>
         public const string Browse = "Up and down browse options, Space selects.";
+
+        /// <summary>
+        /// A menu with nothing to choose where the game runs time, such as captivity's wait (round
+        /// 152): the game's own Space pauses and runs time there (MapScreen.BeforeTick, read from
+        /// the game's code, v1.5.7), and the map's keys that only read reach under the menu.
+        /// </summary>
+        public const string TimeRuns = "Space pauses or runs time. The brackets, M and Period read the map around you.";
 
         /// <param name="panel">The panel beside the menu, by the mod's name for it, or null for none.</param>
         /// <param name="leaveOption">The option the game marks as leaving, by its text, or null for none.</param>
-        public static string Compose(string? panel, string? leaveOption)
+        /// <param name="hasOptions">Whether the menu has options to browse: captivity's wait has none.</param>
+        /// <param name="timeRuns">Whether the game runs time in the menu and reads its own time keys there.</param>
+        public static string Compose(string? panel, string? leaveOption, bool hasOptions, bool timeRuns)
         {
-            var pieces = new List<string> { Browse };
+            var pieces = new List<string>();
+            if (hasOptions)
+            {
+                pieces.Add(Browse);
+            }
+            else if (timeRuns)
+            {
+                pieces.Add(TimeRuns);
+            }
+
             if (panel != null)
             {
                 pieces.Add($"Slash opens the {panel}");

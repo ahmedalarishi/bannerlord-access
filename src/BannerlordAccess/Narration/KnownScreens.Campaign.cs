@@ -300,6 +300,14 @@ namespace BannerlordAccess.Narration
             return null;
         }
 
+        /// <summary>
+        /// Whether the menu is a wait the game runs time in: one whose wait has started
+        /// (GameMenu.IsWaitActive, set by StartWait, read from the game's code, v1.5.7). The game
+        /// reads its time keys there, Space among them (MapScreen.BeforeTick).
+        /// </summary>
+        private static bool WaitRunsTime(object viewModel, Services.LogService log) =>
+            ReflectionAccess.ReadProperty<bool>(viewModel, "MenuContext.GameMenu.IsWaitActive", log);
+
         private static void RegisterCampaign(ScreenDescriptorRegistry registry)
         {
             // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
@@ -352,9 +360,16 @@ namespace BannerlordAccess.Narration
                     // Round 150: the hint names only what the menu has. Slash reaches the
                     // panel beside it, and Tab, the game's key (Generic game key 4), runs the
                     // option the game marks as leaving, the one with the key's sign.
+                    // Round 152, captivity: a menu says to browse only where it has options.
+                    // The game fills them before its text (GameMenuVM.Refresh, read from the
+                    // game's code, v1.5.7), so the hint finds them there.
                     DynamicAttachHint = (viewModel, log) => Services.MenuHint.Compose(
                         Services.MenuHint.PanelOf(ReflectionAccess.ReadProperty<object>(viewModel, "MenuContext.GameMenu.OverlayType", log)?.ToString()),
-                        LeaveOptionOf(viewModel, log)),
+                        LeaveOptionOf(viewModel, log),
+                        hasOptions: ReflectionAccess.ReadList(viewModel, "ItemList", log).Count > 0,
+                        timeRuns: WaitRunsTime(viewModel, log)),
+                    GameTimeKeys = WaitRunsTime,
+                    HintFollowsNewRows = true,
                     // Field round: our Tab focus-cycle double-acted and the town closed. The
                     // game keeps Tab; the panel lives on Slash.
                     SuppressTabFocusCycle = true,

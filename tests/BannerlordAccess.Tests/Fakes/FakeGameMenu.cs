@@ -9,6 +9,12 @@ namespace BannerlordAccess.Tests.Fakes
         public FakeMenuContext MenuContext { get; } = new FakeMenuContext();
 
         public List<FakeGameMenuItemVM> ItemList { get; } = new List<FakeGameMenuItemVM>();
+
+        /// <summary>The menu's title, set where the menu has one (a town's Town Center); empty in a wait.</summary>
+        public string TitleText { get; set; } = string.Empty;
+
+        /// <summary>The menu's text: the description, or captivity's "You are taken captive by Deserters.".</summary>
+        public string ContextText { get; set; } = string.Empty;
     }
 
     [StandsFor("TaleWorlds.CampaignSystem.GameState.MenuContext")]
@@ -22,6 +28,9 @@ namespace BannerlordAccess.Tests.Fakes
     public sealed class FakeGameMenuOfTheCampaign
     {
         public FakeMenuOverlayType OverlayType { get; set; }
+
+        /// <summary>A wait menu whose wait has started: the game runs time in it and reads its own time keys there (GameMenu.StartWait).</summary>
+        public bool IsWaitActive { get; set; }
     }
 
     /// <summary>GameMenu.MenuOverlayType, by the game's names.</summary>
@@ -47,5 +56,14 @@ namespace BannerlordAccess.Tests.Fakes
 
         /// <summary>The key's sign beside the option. The game gives it to the option it marks as leaving, and to no other.</summary>
         public object? ShortcutKey { get; set; }
+
+        public bool IsEnabled { get; set; } = true;
+
+        public FakeHint ItemHint { get; } = new FakeHint();
+
+        [OnlyInTheFake]
+        public int Runs { get; private set; }
+
+        public void ExecuteAction() => Runs++;
     }
 }
