@@ -99,6 +99,7 @@ State: built in round 148, and confirmed by the owner in the game in round 149, 
 - **Off on the options screen** there is neither mode nor filter.
 - In the game's photo mode it rests, since that mode has keys of its own, H and B among them.
 - **A screen can take keys too.** While a screen is shown whose declaration says so, the keys of every screen that the catalog marks for the screen mode are the mod's alone. The deployment screen takes Enter, by the owner's word (round 150): the game opened its event log on the release of the Enter that began the battle. The same switch on the options screen and the same filter hold it.
+- **A text field takes Home and End** (round 151, the owner's answer to Q79). Their chords name no mode that comes and goes, as the combat mode's own switch does: the text field's keys are asked for only while a field has the keyboard, and the question is the claim, so only then does the game not see them. The mod puts the cursor at an end itself.
 
 ### Stage six: other keyboards
 

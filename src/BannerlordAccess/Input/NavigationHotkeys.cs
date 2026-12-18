@@ -39,13 +39,15 @@ namespace BannerlordAccess.Input
             _log = log;
 
             // In the game's text field (round 150, by the owner's word) these move its cursor, as
-            // in every text field: the game does it, and the watch says where it went.
+            // in every text field: the game does it, and the watch says where it went. Home and
+            // End, the first key and the second of their actions, are the mod's (round 151).
             _inATextField = new FirstPressed(keys)
             {
                 { TextBoxActions.ByLetter, () => caret.Pressed(CaretMove.Letter) },
                 { TextBoxActions.ByWord, () => caret.Pressed(CaretMove.Word) },
-                { TextBoxActions.ToAnEnd, () => caret.Pressed(CaretMove.Letter) },
+                { TextBoxActions.ToAnEnd, key => caret.JumpToAnEnd(toTheEnd: key == 1, selecting: false) },
                 { TextBoxActions.Select, () => caret.Pressed(CaretMove.Select) },
+                { TextBoxActions.SelectToAnEnd, key => caret.JumpToAnEnd(toTheEnd: key == 1, selecting: true) },
                 { TextBoxActions.SelectAll, () => caret.Pressed(CaretMove.Select) },
             };
             _onTheScreen = new FirstPressed(keys, coordinator.ArrowIsOver)

@@ -970,9 +970,9 @@ namespace BannerlordAccess.Tests
         // ---- the game's text field ----
 
         /// <summary>
-        /// Round 150, by the owner's word: in the game's text field the arrows, Home and End move
-        /// its cursor, and the mod says where it went. The dialog's row gives way to them: Home
-        /// does not read the dialog again.
+        /// Round 150, by the owner's word: in the game's text field the arrows move its cursor,
+        /// and the mod says where it went. Home puts it at the start (round 151). The dialog's
+        /// row gives way to them: Home does not read the dialog again.
         /// </summary>
         [Fact]
         public void In_the_games_text_field_a_key_of_the_field_says_where_its_cursor_went()
@@ -988,13 +988,45 @@ namespace BannerlordAccess.Tests
             _caret.Field = new CaretState("Rhagaea", 6);
             NextFrame();
             _input.Press(Key.Home);
-            _caret.Field = new CaretState("Rhagaea", 0);
             NextFrame();
             _input.Press();
             NextFrame();
             NextFrame();
 
             Assert.Equal(new[] { "a", "R" }, Spoken.Skip(before));
+            Assert.Equal(0, _caret.Field!.Cursor);
+        }
+
+        /// <summary>
+        /// Round 151, the owner's answer to Q79: the game's own Home and End move one letter
+        /// first, and jump only right after an arrow or at a high frame rate. While a text field
+        /// has the keyboard they are the mod's alone, which puts the cursor at an end itself; the
+        /// arrows stay the game's. Once no field has it, the game has them back.
+        /// </summary>
+        [Fact]
+        public void While_a_text_field_has_the_keyboard_Home_and_End_are_kept_from_the_game()
+        {
+            TheGameLoads(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.TextQueryPopUpVM",
+                new FakeTextDialog((vm, name) => { }) { TitleText = "Change Name", InputText = "Rhagaea" });
+            NextFrame();
+            Assert.True(TheGameSees(Key.Home));
+
+            _caret.Field = new CaretState("Rhagaea", 3);
+            NextFrame();
+            NextFrame();
+            Assert.False(TheGameSees(Key.Home));
+            Assert.False(TheGameSees(Key.End));
+            Assert.True(TheGameSees(Key.Left));
+            Assert.True(TheGameSees(Key.Right));
+
+            _caret.Field = null;
+            for (int frame = 0; frame < 10; frame++)
+            {
+                NextFrame();
+            }
+
+            Assert.True(TheGameSees(Key.Home));
         }
 
         // ---- the console ----

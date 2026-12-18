@@ -5,10 +5,11 @@ namespace BannerlordAccess.Services
 {
     /// <summary>
     /// Says what a key did to the cursor of the game's text field that has the keyboard (round
-    /// 150). The game moves the cursor itself; this compares the field with how it stood in the
-    /// frame before, and says the change in CaretWords. A key of the field that moved nothing
-    /// still says where the cursor stands, as NVDA does at either end of a field. A change of
-    /// the text is the echo's to say, and this stays quiet.
+    /// 150). The game moves the cursor itself, but for Home and End, with which the mod puts it
+    /// at an end (round 151); this compares the field with how it stood in the frame before,
+    /// and says the change in CaretWords. A key of the field that moved nothing still says
+    /// where the cursor stands, as NVDA does at either end of a field. A change of the text is
+    /// the echo's to say, and this stays quiet.
     /// </summary>
     internal sealed class CaretWatch
     {
@@ -44,6 +45,13 @@ namespace BannerlordAccess.Services
         {
             _move = move;
             _waiting = FramesForTheGame;
+        }
+
+        /// <summary>Home or End went down, with Shift or without: the cursor goes to that end, and what that changed is said, as for any key of the field.</summary>
+        internal void JumpToAnEnd(bool toTheEnd, bool selecting)
+        {
+            Pressed(selecting ? CaretMove.Select : CaretMove.Letter);
+            _caret.JumpToAnEnd(toTheEnd, selecting);
         }
 
         /// <summary>Every frame, after the keys.</summary>

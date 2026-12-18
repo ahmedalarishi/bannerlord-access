@@ -232,9 +232,9 @@ Each character speaks as you type it, and Backspace speaks what you deleted. Spa
 
 If the game rejects the current text, you hear why right behind the letter, once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
 
-The arrows move the cursor, as in any text box: Left and Right, Home and End are the game's own keys there, and the mod says where the cursor went. Left and Right say the letter the cursor lands on, and "blank" past the last letter. With Ctrl they move by a word, and say the word from there. Home and End move toward the start or the end, and say the letter where the cursor lands. A key that cannot move any further says where the cursor stands again.
+The arrows move the cursor, as in any text box: Left and Right are the game's own keys there, and the mod says where the cursor went. Left and Right say the letter the cursor lands on, and "blank" past the last letter. With Ctrl they move by a word, and say the word from there. Home puts the cursor at the start and says the first letter; End puts it past the last letter and says "blank". The game's own Home and End move one letter first, so in a text box the mod has them for itself. A key that cannot move any further says where the cursor stands again.
 
-With Shift the cursor selects as it moves, and you hear what came into the selection, such as "h selected", or went out of it, "h unselected". Ctrl plus A selects the whole text and says it. This holds in every text box of the game's: its dialogs, the console, and the encyclopedia's search.
+With Shift the cursor selects as it moves, and you hear what came into the selection, such as "h selected", or went out of it, "h unselected". Shift plus Home selects from the cursor to the start, and Shift plus End to the end. Ctrl plus A selects the whole text and says it. This holds in every text box of the game's: its dialogs, the console, and the encyclopedia's search.
 
 ## Saved games
 
@@ -2046,7 +2046,8 @@ A short reference. Each key is described in full in the section that deals with 
 
 - Left and Right: the game's own, by a letter. The letter the cursor lands on is said, or "blank" past the last.
 - Ctrl plus Left and Ctrl plus Right: the game's own, by a word. The word from there is said.
-- Home and End: the game's own, toward the start or the end. The letter where the cursor lands is said.
-- Shift plus Left and Shift plus Right, Shift plus Home and Shift plus End: the game's own, to select as the cursor moves. What comes into the selection or goes out of it is said.
+- Home and End: to the start, or past the last letter. The first letter is said, or "blank". The game does not hear them while a text box has the keyboard.
+- Shift plus Left and Shift plus Right: the game's own, to select as the cursor moves. What comes into the selection or goes out of it is said.
+- Shift plus Home and Shift plus End: select from the cursor to the start, or to the end. What comes into the selection or goes out of it is said.
 - Ctrl plus Shift plus Left and Ctrl plus Shift plus Right: the game's own, to select by a word.
 - Ctrl plus A: the game's own, to select the whole text, which is said.

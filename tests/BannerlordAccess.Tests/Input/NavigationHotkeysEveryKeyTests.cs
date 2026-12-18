@@ -46,12 +46,31 @@ namespace BannerlordAccess.Tests.Input
                     _timesFocusWasAsked++;
                     return _gameGivesTheSearchBoxFocus;
                 });
-            _keys = KeyTables.Navigation(_coordinator, _input, new LogService(_log), new CaretWatch(new FakeTextCaret(TheFieldWithTheKeyboard), _reader));
+            _keys = KeyTables.Navigation(
+                _coordinator, _input, new LogService(_log), new CaretWatch(new FakeTextCaret(TheFieldWithTheKeyboard, TheJumpLeaves), _reader));
         }
 
-        /// <summary>While the game types the search, its own box has the keyboard, with the cursor after what it holds.</summary>
+        /// <summary>The game's own search box as the mod's jump left it; null while its cursor stands after what it holds.</summary>
+        private CaretState? _boxAfterAJump;
+
+        /// <summary>While the game types the search, its own box has the keyboard, with the cursor after what it holds unless a jump moved it.</summary>
         private CaretState? TheFieldWithTheKeyboard() =>
-            _bar != null && _coordinator.IsSearchNativeTyping ? new CaretState(_bar.SearchText, _bar.SearchText.Length) : _field;
+            _bar != null && _coordinator.IsSearchNativeTyping
+                ? (_boxAfterAJump?.Text == _bar.SearchText ? _boxAfterAJump : new CaretState(_bar.SearchText, _bar.SearchText.Length))
+                : _field;
+
+        /// <summary>Where the mod's jump to an end leaves the field that has the keyboard.</summary>
+        private void TheJumpLeaves(CaretState moved)
+        {
+            if (_bar != null && _coordinator.IsSearchNativeTyping)
+            {
+                _boxAfterAJump = moved;
+            }
+            else
+            {
+                _field = moved;
+            }
+        }
 
         /// <summary>One frame: these keys go down, and those of the frame before come up.</summary>
         private void Tick(params Key[] keys)
@@ -194,10 +213,11 @@ namespace BannerlordAccess.Tests.Input
 
         /// <summary>
         /// Round 150, by the owner's word: in a text field the arrows, Home and End move its
-        /// cursor, and Ctrl plus A selects its text, as in every text field. They are the game's
-        /// there, and the list gives way to them. Each says where the cursor stands, here the
-        /// first letter, or with Ctrl the first word. Every other key does what it does on the
-        /// list.
+        /// cursor, and Ctrl plus A selects its text, as in every text field. The list gives way
+        /// to them. Each says where the cursor stands, here the first letter, or with Ctrl the
+        /// first word. Home and End are the mod's (round 151, the owner's answer to Q79): End
+        /// puts the cursor past the last letter, and with Shift selects up to there. Every other
+        /// key does what it does on the list.
         /// </summary>
         [Fact]
         public void UnderAField_TheArrowsHomeAndEndAreTheFields_AndEveryOtherKeyIsTheLists()
@@ -207,7 +227,7 @@ namespace BannerlordAccess.Tests.Input
                 ["Home"] = "Home: a",
                 ["Left"] = "Left: a; Ctrl: ab",
                 ["Right"] = "Right: a; Ctrl: ab",
-                ["End"] = "End: a",
+                ["End"] = "End: blank; Shift: ab cd selected; Ctrl+Shift: ab cd selected",
             };
             List<string> expected = OnAListLines.Select(line => fields.TryGetValue(line.Substring(0, line.IndexOf(':')), out string? field) ? field : line).ToList();
             expected.Insert(expected.FindIndex(line => line.StartsWith("H:", StringComparison.Ordinal)), "A: nothing; Ctrl: a; Ctrl+Shift: a");
@@ -234,6 +254,32 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal("ab cd selected", AllSelected().Tapped(new[] { Key.LeftControl }, Key.A));
             Assert.Equal("ab cd selected", AllSelected().Tapped(new[] { Key.LeftShift }, Key.End));
             Assert.Equal("blank", AllSelected().Tapped(Array.Empty<Key>(), Key.End));
+        }
+
+        /// <summary>
+        /// Round 151, the owner's answer to Q79: Home and End put the cursor at the start and past
+        /// the last letter at once, whatever the frame rate, and Shift with them, the left or the
+        /// right one, selects from the cursor to there. The game's own move one letter first
+        /// does not come into it: the mod has these keys for itself.
+        /// </summary>
+        [Fact]
+        public void UnderAField_HomeAndEndJumpToAnEnd_AndShiftWithThemSelectsUpToThere()
+        {
+            NavigationHotkeysEveryKeyTests InTheMiddle()
+            {
+                NavigationHotkeysEveryKeyTests test = AList();
+                test._field = new CaretState("ab cd", 3);
+                test.Tick();
+                return test;
+            }
+
+            NavigationHotkeysEveryKeyTests home = InTheMiddle();
+            Assert.Equal("a", home.Tapped(Array.Empty<Key>(), Key.Home));
+            Assert.Equal(0, home._field!.Cursor);
+            Assert.Equal("blank", InTheMiddle().Tapped(Array.Empty<Key>(), Key.End));
+            Assert.Equal("ab selected", InTheMiddle().Tapped(new[] { Key.LeftShift }, Key.Home));
+            Assert.Equal("cd selected", InTheMiddle().Tapped(new[] { Key.RightShift }, Key.End));
+            Assert.Equal("a", InTheMiddle().Tapped(new[] { Key.LeftControl }, Key.Home));
         }
 
         [Fact]
@@ -539,9 +585,10 @@ namespace BannerlordAccess.Tests.Input
         }
 
         /// <summary>
-        /// The game's own box has the keyboard (round 150, by the owner's word): the arrows, Home
-        /// and End are its own, and say where its cursor stands, here past the last letter. Up,
-        /// Down and Enter are the results'.
+        /// The game's own box has the keyboard (round 150, by the owner's word): the arrows are
+        /// its own, and say where its cursor stands, here past the last letter. Home puts the
+        /// cursor at the start, and End where it is (round 151). Up, Down and Enter are the
+        /// results'.
         /// </summary>
         [Fact]
         public void InASearchTheGameTypes_NoLetterIsTheMods_TheBoxHasItsKeys_AndEscapeClosesIt()
@@ -555,7 +602,7 @@ namespace BannerlordAccess.Tests.Input
                     "A: nothing; Ctrl: blank; Ctrl+Shift: blank",
                     "Period: nothing; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.",
                     "NumpadEnter: opens Abalytos",
-                    "Home: blank",
+                    "Home: a; Shift: ab selected; Ctrl+Shift: ab selected",
                     "Up: Abagai, hero, 1 of 3",
                     "Left: blank",
                     "Right: blank",
