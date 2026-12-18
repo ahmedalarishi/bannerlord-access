@@ -20,18 +20,18 @@ namespace BannerlordAccess.Narration
         private readonly object _design;
 
         /// <summary>What the window asks of the game beyond its view model: the dialog for a name.</summary>
-        private readonly ISmithyGame _game;
+        private readonly INameDialog _names;
 
         /// <summary>The weapon got another name, and that was not said yet.</summary>
         private bool _isRenamed;
 
         /// <param name="design">The Forge tab's view model, which holds the window's.</param>
-        /// <param name="game">The smithy's side of the game, which asks for the name.</param>
-        public SmithyResult(object design, LogService log, ISmithyGame game)
+        /// <param name="names">The game's dialog for a name.</param>
+        public SmithyResult(object design, LogService log, INameDialog names)
             : base(log)
         {
             _design = design;
-            _game = game;
+            _names = names;
         }
 
         /// <summary>The game makes a new one for each weapon.</summary>
@@ -155,7 +155,7 @@ namespace BannerlordAccess.Narration
         private void AskName()
         {
             object? window = Window;
-            _game.AskName(DialogTitle, name =>
+            _names.Ask(NameKind.Item, DialogTitle, string.Empty, name =>
             {
                 Write(window, "ItemName", name);
                 _isRenamed = true;

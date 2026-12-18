@@ -44,7 +44,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var real = new ScreenDescriptorRegistry();
             var noGame = new KnownScreens.NoGame();
-            KnownScreens.RegisterAll(real, new ModSettings(), noGame, noGame, noGame, readAreaEdge: () => _edge());
+            KnownScreens.RegisterAll(real, new ModSettings(), noGame, noGame, noGame, noGame, readAreaEdge: () => _edge());
             var registry = new ScreenDescriptorRegistry();
             registry.Register(typeof(FakeWindow).FullName!, real.Find(WindowType)!);
             _coordinator = new NarrationCoordinator(_reader, registry, Log);

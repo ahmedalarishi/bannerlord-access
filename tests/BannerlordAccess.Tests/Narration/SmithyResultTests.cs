@@ -1,4 +1,5 @@
 using System;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Tests.Fakes;
 using Xunit;
@@ -13,6 +14,8 @@ namespace BannerlordAccess.Tests.Narration
     {
         private readonly FakeCraftingResult _result = new FakeCraftingResult();
         private readonly FakeSmithyGame _game = new FakeSmithyGame();
+
+        private readonly FakeNameDialog _names = new FakeNameDialog();
 
         public SmithyResultTests()
         {
@@ -32,7 +35,7 @@ namespace BannerlordAccess.Tests.Narration
         private ListSource List() => Window.CustomListSource!(Smithy.WeaponDesign, Log)!;
 
         /// <summary>The same list with the smithy's side of the game behind it: the test answers its dialog.</summary>
-        private ListSource ListWithDialog() => PopupScreenWith(_game, "WeaponDesign").CustomListSource!(Smithy.WeaponDesign, Log)!;
+        private ListSource ListWithDialog() => PopupScreenWith(_game, "WeaponDesign", _names).CustomListSource!(Smithy.WeaponDesign, Log)!;
 
         private void MakeOrder()
         {
@@ -171,9 +174,11 @@ namespace BannerlordAccess.Tests.Narration
             ListSource source = ListWithDialog();
 
             Assert.Null(Press(source, "Name"));
-            Assert.Equal("{=2lFwF07j}Change Name", _game.AskedTitle);
+            Assert.Equal(NameKind.Item, _names.AskedKind);
+            Assert.Equal("{=2lFwF07j}Change Name", _names.AskedTitle);
+            Assert.Equal(string.Empty, _names.AskedStart);
             Assert.Null(source.WhatHappened!());
-            _game.Answer!("Oath");
+            _names.Answer!("Oath");
 
             Assert.Equal("Oath", _result.ItemName);
             Assert.Equal("Name: Oath", source.WhatHappened!());

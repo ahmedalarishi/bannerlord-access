@@ -9,8 +9,9 @@ namespace BannerlordAccess.Narration
     /// </summary>
     public static partial class KnownScreens
     {
-        /// <param name="game">The smithy's side of the game: Period's hints, and the dialog for a weapon's name (round 139).</param>
-        private static void RegisterSmithy(ScreenDescriptorRegistry registry, ISmithyGame game)
+        /// <param name="game">The smithy's side of the game: Period's hints (round 139).</param>
+        /// <param name="names">The game's dialog for a name, which names the finished weapon (rounds 139 and 150).</param>
+        private static void RegisterSmithy(ScreenDescriptorRegistry registry, ISmithyGame game, INameDialog names)
         {
             // The smithy (movie 'Crafting'), from the town menu or the town's blacksmith. Its
             // own Enter would forge, smelt or refine from any row, at once; a patch leaves
@@ -52,7 +53,7 @@ namespace BannerlordAccess.Narration
                             SmithyChoice("Weapon types", "PopupHeader", game, screen => screen.CreateTypeList())),
                         ("WeaponDesign.CraftingHistory", "IsVisible",
                             SmithyChoice("Crafting history", "TitleText", game, screen => screen.CreateHistoryList())),
-                        ("WeaponDesign", "IsInFinalCraftingStage", SmithyFinishedWeapon(game)),
+                        ("WeaponDesign", "IsInFinalCraftingStage", SmithyFinishedWeapon(game, names)),
                     },
                 });
         }
@@ -61,15 +62,15 @@ namespace BannerlordAccess.Narration
         /// The window with the finished weapon. At the second forging of a visit its flag is
         /// up while it still holds the weapon before: it opens with the weapon.
         /// </summary>
-        private static ScreenDescriptor SmithyFinishedWeapon(ISmithyGame game) => new ScreenDescriptor("Finished weapon")
+        private static ScreenDescriptor SmithyFinishedWeapon(ISmithyGame game, INameDialog names) => new ScreenDescriptor("Finished weapon")
         {
             ScreenNameSpeech = ScreenNameSpeech.Never,
             AnnounceProperties = new[] { "CraftingResultPopup.WeaponCraftedText" },
-            AnnounceBody = (design, log) => new SmithyResult(design, log, game).Story(),
-            DynamicAttachHint = (design, log) => new SmithyResult(design, log, game).Hint(),
-            CustomListSource = (design, log) => new SmithyResult(design, log, game).CreateList(),
+            AnnounceBody = (design, log) => new SmithyResult(design, log, names).Story(),
+            DynamicAttachHint = (design, log) => new SmithyResult(design, log, names).Hint(),
+            CustomListSource = (design, log) => new SmithyResult(design, log, names).CreateList(),
             EnterPressesMainRow = true,
-            ScreenSummary = (design, log) => new SmithyResult(design, log, game).Summary(),
+            ScreenSummary = (design, log) => new SmithyResult(design, log, names).Summary(),
             PopupOpensOnChangeOf = "CraftingResultPopup",
             PopupClosedText = (smithy, log) => new SmithyScreen(smithy, log, game).AfterResult(),
             PopupClosedRow = SmithyScreen.WorkRow,

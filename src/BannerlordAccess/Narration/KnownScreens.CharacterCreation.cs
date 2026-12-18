@@ -43,7 +43,8 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>Campaign character creation: the culture, story, clan naming, review, and options stages.</summary>
-        private static void RegisterCharacterCreation(ScreenDescriptorRegistry registry)
+        /// <param name="names">The game's dialog for a name: the hero's on the review, the clan's on its stage (round 150).</param>
+        private static void RegisterCharacterCreation(ScreenDescriptorRegistry registry, Abstractions.INameDialog names)
         {
             // Campaign character creation, culture stage (movie 'CharacterCreationCultureStage').
             // The stage view's own tick maps Enter->OnNextStage (gated on CanAdvance) and
@@ -99,30 +100,31 @@ namespace BannerlordAccess.Narration
                     ScreenSummary = ChoicesPanel,
                 });
 
-            // Clan naming stage: the game's text field receives typing natively. ClanName is
-            // read live, so pressing Up or Down re-reads the stage including the typed name.
+            // Clan naming stage: the clan's name is a row, and Space on it opens the game's
+            // dialog for a name (CreationNames, round 150). The stage's own text box takes no
+            // key until it is clicked. Enter and Escape are the stage's: the next stage and the
+            // one before (CharacterCreationClanNamingStageView, read from the game's code, v1.5.7).
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationClanNamingStageVM",
                 new ScreenDescriptor("Clan naming")
                 {
                     AnnounceProperties = new[] { "Title", "Description", "ClanName" },
-                    AttachHint = "Type the clan name. Press Up or Down to hear the current name. "
-                        + "Enter continues, Escape goes back.",
+                    AttachHint = "Space on the name opens a dialog to type a new one. Enter continues, Escape goes back.",
+                    CustomListSource = (stage, log) => CreationNames.Clan(stage, names, log),
+                    SuppressEnterActivation = true,
                 });
 
-            // Review stage: browse everything chosen so far as "label: value" rows; Space
-            // reads a row's full description. Name is announced live (randomize button and
-            // typing both change it).
+            // Review stage: the hero's name and the dice beside it as rows (CreationNames, round
+            // 150), then everything chosen so far as "label: value" rows; Space reads a choice
+            // with its full description.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationReviewStageVM",
                 new ScreenDescriptor("Review")
                 {
                     AnnounceProperties = new[] { "NameTextQuestion", "Name" },
-                    AttachHint = "Up and down browse your choices, Space reads details. "
-                        + "Enter continues, Escape goes back.",
-                    ListPropertyName = "ReviewList",
-                    ItemTextProperty = "Title",
-                    ItemTextSecondaryProperty = "Text",
+                    AttachHint = "Up and down browse the name and your choices. Space on the name opens a dialog to type a new one, "
+                        + "on Randomize draws one, on a choice reads its details. Enter continues, Escape goes back.",
+                    CustomListSource = (stage, log) => CreationNames.Review(stage, names, log),
                     ItemActivateAnnounceProperties = new[] { "Description" },
                     AnnounceCurrentAfterActivate = true,
                     SuppressEnterActivation = true,

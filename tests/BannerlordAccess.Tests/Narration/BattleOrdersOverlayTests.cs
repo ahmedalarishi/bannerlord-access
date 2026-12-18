@@ -55,7 +55,7 @@ namespace BannerlordAccess.Tests.Narration
             var real = new ScreenDescriptorRegistry();
             var noGame = new KnownScreens.NoGame();
             KnownScreens.RegisterAll(
-                real, new ModSettings(), noGame, noGame, noGame,
+                real, new ModSettings(), noGame, noGame, noGame, noGame,
                 () => _sceneReadsThePanel ? new OrderPanel(_cards, new (string, string)[0]) : null);
             var registry = new ScreenDescriptorRegistry();
             registry.Register(typeof(FakeOrders).FullName!, real.Find(PanelType)!);

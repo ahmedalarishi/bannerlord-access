@@ -76,6 +76,7 @@ namespace BannerlordAccess.Tests
             new FakeItemPopup(),
             new FakeSmithyGame(),
             new KnownScreens.NoGame(),
+            new FakeNameDialog(),
             _engineConsole,
             _console,
             name => _variables.TryGetValue(name, out string? value) ? value : null,

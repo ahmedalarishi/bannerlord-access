@@ -328,7 +328,7 @@ namespace BannerlordAccess.Tests.Narration
         private static ScreenDescriptor ScreenWith(ModSettings settings, IBoardGame game)
         {
             var registry = new ScreenDescriptorRegistry();
-            KnownScreens.RegisterAll(registry, settings, new FakeItemPopup(), new FakeSmithyGame(), game);
+            KnownScreens.RegisterAll(registry, settings, new FakeItemPopup(), new FakeSmithyGame(), game, new FakeNameDialog());
             return registry.Find(BoardGameScreen)!;
         }
 

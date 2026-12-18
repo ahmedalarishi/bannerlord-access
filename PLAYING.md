@@ -226,7 +226,11 @@ Persuasion: when you try to persuade someone, each argument reads with the same 
 
 ## Typing text
 
-Text dialogs (your family name after the hideout, save names) echo your typing: each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters and digits speak as themselves, and every sign by its name, such as "period", "slash" or "backslash", also the signs a screen reader keeps quiet. If the game rejects the current text, you hear why right behind the letter, once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
+Text dialogs echo your typing: your name and your clan's name in character creation, your family name after the hideout, save names.
+
+Each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters and digits speak as themselves, and every sign by its name, such as "period", "slash" or "backslash", also the signs a screen reader keeps quiet.
+
+If the game rejects the current text, you hear why right behind the letter, once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
 
 ## Saved games
 
@@ -383,9 +387,17 @@ Enter goes on to the next step, and Escape goes back to the one before.
 
 Beside the answers the screen shows a panel that adds up your choices so far. F1 or F4 reads it: the six attributes, then each skill with focus points, for example "Vigor: 2, Control: 3, Endurance: 2, Cunning: 2, Social: 6, Intelligence: 2. Focus points: Bow 1, Charm 2, Leadership 1." A skill without focus points is left out. The game keeps your hero at 2 in every attribute until the campaign starts, and only then adds your choices, so the panel is where the sums are. F2 and F3 do nothing in character creation.
 
-After the steps comes the review: Up and Down browse your choices, and Space reads the
-details of one. Enter continues to the campaign options, the last stage, and Enter there
-starts the campaign. Escape goes back.
+In a sandbox campaign the banner editor follows the steps, and then your clan's name:
+"Clan naming", with the name as it stands. Its one row is the name, such as "Clan Name:
+Paeoniads". Space on it opens a text dialog with the name in it: type a new one, then
+Enter keeps it and Escape keeps the old one. Enter on the stage continues, and Escape goes
+back.
+
+Then comes the review. Its first row is your name, such as "Enter your name: Rhagaea", and
+Space on it opens the same dialog. The next row, Randomize, draws a name of your culture
+and says it, as the dice beside the name does. Then your choices: Up and Down browse them,
+and Space reads the details of one. Enter continues to the campaign options, the last
+stage, and Enter there starts the campaign. Escape goes back.
 
 ## Missions: moving through the 3D world
 
