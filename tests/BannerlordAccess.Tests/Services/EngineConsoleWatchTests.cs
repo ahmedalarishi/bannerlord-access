@@ -122,21 +122,48 @@ namespace BannerlordAccess.Tests.Services
             Assert.Contains(_sink.Entries, entry => entry.Message == "The console's key was pressed. It shut the engine's own window.");
         }
 
+        /// <summary>
+        /// Round 150, from the owner's log: with the mod's console up, keys were hidden from the game
+        /// for a moment, with no press of the console's key, and the watch switched the engine's
+        /// window twice and warned. Something over the game takes keys, as a screen reader keeps its
+        /// own commands from the game. Without a press of the console's key the window is left as it
+        /// is, and the keys are named in the log, once.
+        /// </summary>
         [Fact]
-        public void A_window_that_keeps_the_keys_from_the_mods_console_is_shut_and_that_is_no_press()
+        public void Keys_taken_from_the_mods_console_without_a_press_are_only_named_in_the_log()
+        {
+            PressItsKey();
+            Assert.True(_ownIsUp);
+
+            for (int command = 0; command < 3; command++)
+            {
+                _engine.NeverHearsOfAKey = true;
+                Frames(30, Key.A);
+                _engine.NeverHearsOfAKey = false;
+                Frames(30, Key.A);
+            }
+
+            Assert.Equal(1, _engine.Switched);
+            Assert.Equal(1, _presses);
+            Assert.False(_engine.IsOpen);
+            Assert.Single(_sink.Entries, entry => entry.Message.Contains("with no press of the console's key: A."));
+            Assert.DoesNotContain(_sink.Entries, entry => entry.Level == LogLevel.Warning);
+        }
+
+        /// <summary>A window that came up without a press the watch saw is left as it is, and the next press of its key shuts it.</summary>
+        [Fact]
+        public void A_window_open_without_a_press_is_shut_by_the_next_press()
         {
             _ownIsUp = true;
             _engine.IsOpen = true;
-            for (int letter = 0; letter < 4; letter++)
-            {
-                Frames(3, Key.A);
-                Frames(2);
-            }
+            Frames(12, Key.A);
+            Assert.Equal(0, _engine.Switched);
+
+            PressItsKey();
 
             Assert.False(_engine.IsOpen);
-            Assert.Equal(0, _presses);
-            Assert.Equal(1, _engine.Switched);
-            Assert.Contains(_sink.Entries, entry => entry.Message == "The keys were hidden from the game. The engine's console window was open and is shut again.");
+            Assert.Equal(1, _presses);
+            Assert.Contains(_sink.Entries, entry => entry.Message == "The console's key was pressed. It shut the engine's own window.");
         }
 
         /// <summary>A short press closed the mod's console, and what it did to the window was read wrong: the next keys tell, and the game is not left without a keyboard.</summary>
@@ -253,19 +280,20 @@ namespace BannerlordAccess.Tests.Services
         [Fact]
         public void Keys_that_stay_hidden_either_way_are_left_alone_in_the_end()
         {
-            _ownIsUp = true;
             _engine.NeverHearsOfAKey = true;
+            Frames(12, ItsKey);
             Frames(200, Key.A);
 
             Assert.Equal(2, _engine.Switched);
             Assert.False(_engine.IsOpen);
             Assert.Single(_sink.Entries, entry => entry.Level == LogLevel.Warning);
+            Assert.Contains(_sink.Entries, entry => entry.Message.StartsWith("The keys were hidden from the game: ", System.StringComparison.Ordinal));
 
             _engine.NeverHearsOfAKey = false;
             Frames(12, Key.A);
-            _engine.IsOpen = true;
-            Frames(12, Key.A);
+            PressItsKey();
             Assert.Equal(3, _engine.Switched);
+            Assert.Equal(2, _presses);
             Assert.False(_engine.IsOpen);
         }
 

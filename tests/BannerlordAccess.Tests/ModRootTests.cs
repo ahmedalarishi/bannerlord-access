@@ -955,9 +955,14 @@ namespace BannerlordAccess.Tests
             Assert.Equal(ConsoleWords.Closed, Spoken.Last());
         }
 
-        /// <summary>A press that was read wrong can leave the engine's window open over the mod's console, and it takes the letters meant for that. They show it, and it is shut.</summary>
+        /// <summary>
+        /// A letter hidden from the game while the mod's console is up, with no press of the
+        /// console's key, was taken by something over the game: only a press opens the engine's
+        /// window, so it is left alone (round 150, the owner's log). Should it stand open all the
+        /// same, the next press of the key shuts it.
+        /// </summary>
         [Fact]
-        public void While_the_console_is_up_an_engines_window_that_takes_its_letters_is_shut()
+        public void While_the_console_is_up_a_letter_hidden_without_a_press_leaves_the_engines_window_alone()
         {
             BeforeTheConsolesKey();
             PressTheConsolesKey();
@@ -966,8 +971,24 @@ namespace BannerlordAccess.Tests
 
             HoldALetter(theGameSeesIt: false);
 
-            Assert.False(_engineConsole.IsOpen);
+            Assert.True(_engineConsole.IsOpen);
             Assert.NotNull(_console.Window);
+
+            // The press shuts the window, and from the next frame on the game sees the keys.
+            _engineConsole.Frame(Key.LeftAlt, Key.Tilde);
+            NextFrame();
+            _input.Hold(Key.LeftAlt);
+            _input.Hold(Key.Tilde);
+            for (int frame = 0; frame < EngineConsoleWatch.FramesToBeSure; frame++)
+            {
+                NextFrame();
+            }
+
+            _engineConsole.Frame();
+            _input.ReleaseAll();
+            NextFrame();
+
+            Assert.False(_engineConsole.IsOpen);
         }
 
         private void HoldALetter(bool theGameSeesIt)

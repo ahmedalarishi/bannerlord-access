@@ -110,8 +110,9 @@ A screen of the mod's own:
 
 - `The keyboard is taken from the game's layer '<name>' ...` and `The keyboard is given back; the game's layer '<name>' has it.` stand around every opening. The two layers should be the same one.
 - `The keyboard could not be taken: ...`: a dialog of the game was up.
-- `The console's key was pressed. ...`: Alt plus Tilde. What follows says whether the engine's own window came up and was shut again, or was shut by the press. `The keys were hidden from the game. ...` is the same without the key.
+- `The console's key was pressed. ...`: Alt plus Tilde. What follows says whether the engine's own window came up and was shut again, or was shut by the press. `The keys were hidden from the game: <keys>. ...` follows when the keys stayed hidden after a press, and names them.
 - `The keys stay hidden from the game, whether the engine's console window is open or shut. ...`: a warning. The engine's window is left alone until the game sees a key.
+- `The keys were hidden from the game, with no press of the console's key: <keys>. ...`: while the mod's console was up, something over the game took these keys, such as a screen reader its commands. The window is left alone. Written once for each set of keys.
 - `Console command: <command>`: every command that was run in the mod's console; its answer follows as spoken. `The game brought up no dialog for the console.` where it did not open. `Console check: ...` is a check start's.
 - `Something of the game's came up over the options screen`: the game brought up a screen of its own, and the mod's closed.
 - `Option changed on the options screen: <key>=<value>.`

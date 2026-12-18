@@ -15,6 +15,11 @@ namespace BannerlordAccess.Services
     /// of a key a frame after Windows, and the window can take the keys a frame after it came
     /// up. Should the window be switched by mistake, the next keys show it and it is switched
     /// back.
+    ///
+    /// Only a press of its key opens the window. Keys hidden from the mod's console without
+    /// one were taken by something over the game, as a screen reader keeps its own commands
+    /// from it: the window is left alone then, and the keys are named in the log (round 150,
+    /// the owner's log, where such keys made the watch switch the window twice).
     /// </summary>
     internal sealed class EngineConsoleWatch
     {
@@ -75,7 +80,7 @@ namespace BannerlordAccess.Services
         internal bool IsAltHeld { get; private set; }
 
         /// <summary>One frame.</summary>
-        /// <param name="ownIsUp">Whether the mod's own console is up, which the engine's window would keep the keys from.</param>
+        /// <param name="ownIsUp">Whether the mod's own console is up: keys hidden from it without a press of the key are named in the log.</param>
         /// <returns>Whether the player pressed the console's key. The engine's window is out of the way by then.</returns>
         internal bool Tick(bool ownIsUp)
         {
@@ -112,7 +117,17 @@ namespace BannerlordAccess.Services
             }
 
             _tildeWasDown = tildeIsDown;
-            return (_inDoubt || ownIsUp) && SettleIt(LookAtTheKeys());
+            if (_inDoubt)
+            {
+                return SettleIt(LookAtTheKeys());
+            }
+
+            if (ownIsUp)
+            {
+                NameTheKeysTakenWithoutAPress(LookAtTheKeys());
+            }
+
+            return false;
         }
 
         /// <summary>What the game is let see of the keys that are down. Every key is asked about, or Windows would keep its yes for a later look.</summary>
@@ -127,6 +142,28 @@ namespace BannerlordAccess.Services
             }
 
             return isOneShown ? KeysInSight.Shown : isOneDown ? KeysInSight.Hidden : KeysInSight.NoneIsDown;
+        }
+
+        /// <summary>The keys that are down for Windows and hidden from the game, by their names in the mod. Every key is asked about, as in <see cref="LookAtTheKeys"/>.</summary>
+        private string HiddenKeys()
+        {
+            string names = string.Join(", ", _keyboard.Keyboard
+                .Where(key => _console.IsDownForWindows(key) && !Modifiers.Contains(key) && !_keyboard.IsKeyDown(key))
+                .Select(key => key.ToString()));
+            return names.Length > 0 ? names : "none by the time they were named";
+        }
+
+        /// <summary>Counts the frames with hidden keys as <see cref="SettleIt"/> does, and names the keys once they were hidden for long enough to count.</summary>
+        private void NameTheKeysTakenWithoutAPress(KeysInSight sight)
+        {
+            if (sight == KeysInSight.Shown)
+            {
+                _hidden = 0;
+            }
+            else if (sight == KeysInSight.Hidden && ++_hidden == FramesToBeSure)
+            {
+                _log.DebugOnce("The keys were hidden from the game, with no press of the console's key: " + HiddenKeys() + ". The engine's window is left alone.");
+            }
         }
 
         /// <summary>Shuts the window once it is sure that it is open. True where that settles what a press of the key did.</summary>
@@ -145,6 +182,7 @@ namespace BannerlordAccess.Services
 
             bool isOpen = _hidden >= FramesToBeSure;
             bool isShut = _shown >= FramesToBeSure;
+            string hiddenKeys = string.Empty;
             if (_pressed && sight == KeysInSight.NoneIsDown)
             {
                 // Let go before it was sure. The press opens the window, unless the keys came
@@ -167,6 +205,7 @@ namespace BannerlordAccess.Services
                     return false;
                 }
 
+                hiddenKeys = _pressed ? string.Empty : HiddenKeys();
                 _switched++;
                 _inDoubt = true;
                 _console.SwitchTheWindow();
@@ -186,7 +225,7 @@ namespace BannerlordAccess.Services
             }
             else if (isOpen)
             {
-                _log.Info("The keys were hidden from the game. The engine's console window was open and is shut again.");
+                _log.Info("The keys were hidden from the game: " + hiddenKeys + ". The engine's console window was open and is shut again.");
             }
 
             return itsKeyDidIt;
