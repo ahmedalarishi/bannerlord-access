@@ -342,8 +342,8 @@ namespace BannerlordAccess.Narration
         /// The encyclopedia search session (Slash on any encyclopedia page): a synthetic
         /// context over the navigator companion. Typed characters write the game's own
         /// SearchText — whose SETTER performs the search (decompile-verified), so the
-        /// mouse-only search widget is never needed. Results carry their page type and
-        /// open via their own Execute (GoToLink), which ends the session.
+        /// mouse-only search widget is never needed. Results say what they are in the pages'
+        /// words (round 150) and open via their own Execute (GoToLink), which ends the session.
         /// </summary>
         public static readonly ScreenDescriptor EncyclopediaSearch = new ScreenDescriptor("Search")
         {
@@ -352,7 +352,7 @@ namespace BannerlordAccess.Narration
                 + "Up and down browse results, Enter opens one. Escape cancels.",
             ListPropertyName = "SearchResults",
             ItemTextProperty = "OrgNameText",
-            ItemTextExtraParts = new[] { (string.Empty, "PageType", false) },
+            ItemKindWord = ("PageType", Services.EncyclopediaKindWords.Of),
             ItemActivateMethod = "Execute",
             RightActivatesItem = true,
             TextEchoProperty = "SearchText",

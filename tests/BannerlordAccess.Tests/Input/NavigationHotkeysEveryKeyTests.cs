@@ -386,10 +386,10 @@ namespace BannerlordAccess.Tests.Input
         {
             "NumpadEnter: opens Abalytos",
             "Home: Search. ab",
-            "Up: Abagai, Hero, 1 of 3",
+            "Up: Abagai, hero, 1 of 3",
             "Right: opens Abalytos",
-            "End: Abrond, Hero, 3 of 3",
-            "Down: Abrond, Hero, 3 of 3",
+            "End: Abrond, hero, 3 of 3",
+            "Down: Abrond, hero, 3 of 3",
         };
 
         /// <summary>A page of the encyclopedia, with its search still closed.</summary>

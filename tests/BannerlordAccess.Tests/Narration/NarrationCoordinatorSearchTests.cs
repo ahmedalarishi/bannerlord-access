@@ -41,6 +41,9 @@ namespace BannerlordAccess.Tests.Narration
 
             public List<string> Catalog { get; } = new List<string> { "Sea Raider", "Seonon", "Caladog" };
 
+            /// <summary>The kind of each name, where it is not a hero: the game's own type names.</summary>
+            public Dictionary<string, string> Kinds { get; } = new Dictionary<string, string>();
+
             public List<FakeResult> SearchResults { get; } = new List<FakeResult>();
 
             public string SearchText
@@ -60,7 +63,7 @@ namespace BannerlordAccess.Tests.Narration
                     {
                         if (name.ToLowerInvariant().Contains(_searchText))
                         {
-                            SearchResults.Add(new FakeResult(name, "Hero"));
+                            SearchResults.Add(new FakeResult(name, Kinds.TryGetValue(name, out string? kind) ? kind : "Hero"));
                         }
                     }
                 }
@@ -73,6 +76,7 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         private readonly FakeScreenReader _screenReader = new FakeScreenReader();
+        private readonly FakeLogSink _logSink = new FakeLogSink();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
 
         private static ScreenDescriptor SearchDescriptor()
@@ -101,7 +105,7 @@ namespace BannerlordAccess.Tests.Narration
                 BackCompanionName = "EncyclopediaBar",
                 BackMethod = "ExecuteBack",
             });
-            return new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+            return new NarrationCoordinator(_screenReader, _registry, new LogService(_logSink));
         }
 
         private (NarrationCoordinator Coordinator, FakeSearchBar Bar) OpenEncyclopedia()
@@ -194,6 +198,32 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.MoveNext();
 
             Assert.Equal("Seonon, Hero, 1 of 1", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// Round 150, from the owner's log: a troop's result said the game's type name, "NPCCharacter".
+        /// The real declaration says what each result is as the encyclopedia's pages are named.
+        /// </summary>
+        [Fact]
+        public void Results_SayWhatTheyAre_AsThePagesAreNamed()
+        {
+            var (coordinator, bar) = OpenEncyclopedia();
+            bar.Catalog.Add("Seawatch Keep");
+            bar.Kinds["Sea Raider"] = "NPCCharacter";
+            bar.Kinds["Seawatch Keep"] = "Galleon";
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", KnownScreens.EncyclopediaSearch);
+            coordinator.AppendSearchCharacter('s');
+            coordinator.AppendSearchCharacter('e');
+            coordinator.AppendSearchCharacter('a');
+
+            coordinator.MoveNext();
+            Assert.Equal("Sea Raider, troop, 1 of 2", _screenReader.Announced.Last().Text);
+
+            coordinator.MoveNext();
+            Assert.Equal("Seawatch Keep, 2 of 2", _screenReader.Announced.Last().Text);
+            coordinator.MovePrevious();
+            coordinator.MoveNext();
+            Assert.Single(_logSink.Entries, entry => entry.Message.Contains("'Galleon'"));
         }
 
         [Fact]

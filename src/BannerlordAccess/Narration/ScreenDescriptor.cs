@@ -99,6 +99,13 @@ namespace BannerlordAccess.Narration
         public (string Property, string Word)[]? ItemFlagSuffixes { get; set; }
 
         /// <summary>
+        /// What each item is, read live from its property and said in a word of the mod's: the
+        /// encyclopedia's search names a result's kind by its type in the game's code, and
+        /// "NPCCharacter" was heard (round 150). A value without a word says nothing, logged once.
+        /// </summary>
+        public (string Property, Func<string, string?> Word)? ItemKindWord { get; set; }
+
+        /// <summary>
         /// Builds the navigable list for shapes the reflection factory can't express
         /// (nested lists such as recruitment's notables-with-troops). When set, it replaces
         /// the ListPropertyName-driven factory entirely; the source must re-query the
@@ -754,7 +761,7 @@ namespace BannerlordAccess.Narration
                 || ItemEnabledProperty != null || ItemHiddenProperty != null
                 || ItemDisabledDetailProperty != null || ItemActivateMethod != null
                 || ItemActivateToggleProperty != null || ItemTextSecondaryProperty != null
-                || ItemTextExtraParts != null || ItemFlagSuffixes != null
+                || ItemTextExtraParts != null || ItemFlagSuffixes != null || ItemKindWord != null
                 || ItemSelectedProperty != null || ItemDetailProperties.Count > 0
                 || ItemActivateAnnounceProperties.Count > 0 || ItemFocusMethod != null
                 || ItemInspect != null || ItemAlternateAction != null

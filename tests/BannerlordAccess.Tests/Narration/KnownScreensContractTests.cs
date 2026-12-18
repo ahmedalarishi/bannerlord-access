@@ -56,6 +56,7 @@ namespace BannerlordAccess.Tests.Narration
                 ItemActivateMethod = "NoSuchMethod",
                 TabChangeProperty = "NoSuchTabChange",
                 ShownProperty = "NoSuchShownFlag",
+                ItemKindWord = ("NoSuchKind", kind => null),
                 OverlayShownProperty = "NoSuchPanelFlag",
                 DoneButton = new DoneButton
                 {
@@ -88,7 +89,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(problems, p => p.Contains("NoSuchField"));
             Assert.Contains(problems, p => p.Contains("NoSuchShownFlag"));
             Assert.Contains(problems, p => p.Contains("NoSuchPanelFlag"));
-            Assert.Equal(12, problems.Count);
+            Assert.Contains(problems, p => p.Contains("NoSuchKind"));
+            Assert.Equal(13, problems.Count);
         }
 
         [Fact]
@@ -390,6 +392,8 @@ namespace BannerlordAccess.Tests.Narration
                     CheckPath(item, property, "item flag", missing);
                 }
             }
+
+            CheckPath(item, descriptor.ItemKindWord?.Property, "item kind", missing);
         }
 
         private void CheckPopup(

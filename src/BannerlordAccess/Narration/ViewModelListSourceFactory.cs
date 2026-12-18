@@ -95,6 +95,23 @@ namespace BannerlordAccess.Narration
                         }
                     }
 
+                    if (descriptor.ItemKindWord is (string kindProperty, Func<string, string?> kindWord))
+                    {
+                        string? kind = ReflectionAccess.ReadProperty<object>(item, kindProperty, log)?.ToString();
+                        if (!string.IsNullOrEmpty(kind))
+                        {
+                            string? word = kindWord(kind!);
+                            if (word == null)
+                            {
+                                log.DebugOnce($"'{descriptor.ScreenName}': the kind '{kind}' in {kindProperty} has no word; the row leaves it out.");
+                            }
+                            else
+                            {
+                                rest += $", {word}";
+                            }
+                        }
+                    }
+
                     if (descriptor.ItemSelectedProperty != null
                         && ReflectionAccess.ReadProperty<bool>(item, descriptor.ItemSelectedProperty, log))
                     {

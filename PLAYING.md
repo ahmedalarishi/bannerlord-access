@@ -1567,8 +1567,9 @@ works like pages:
   search box (it takes keyboard focus, exactly as it does for sighted players), so
   every character works, even q and e, which are otherwise the encyclopedia's
   page keys. Typing is echoed, with Backspace deleting. Results appear from
-  three letters; Up and Down browse the matches, each read with what it is
-  ("Caladog, Hero"), and Enter or Right opens the match's page. Escape cancels the
+  three letters; Up and Down browse the matches, each read with what it is, in the
+  words the pages are named by: hero, clan, kingdom, settlement, troop, article or
+  ship ("Caladog, hero"). Enter or Right opens the match's page. Escape cancels the
   search and returns to the page you were on; pressing Escape again closes the
   encyclopedia itself.
 - Escape closes the encyclopedia.
