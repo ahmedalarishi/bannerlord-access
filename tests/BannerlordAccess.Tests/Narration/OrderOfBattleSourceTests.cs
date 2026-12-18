@@ -251,6 +251,25 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.None, source.MarksAt!(6));
         }
 
+        /// <summary>
+        /// Round 152, from the owner's log: Space on Auto-Deploy took a captain off and put the
+        /// hero back among those to assign. A row came in above, the cursor kept its number, and
+        /// it stood on the hero. Every row is someone's now, and the cursor stays on its own.
+        /// </summary>
+        [Fact]
+        public void After_Auto_Deploy_brings_a_hero_back_the_cursor_stays_on_Auto_Deploy()
+        {
+            FakeDeployment deployment = TwoFormationsTwoHeroes();
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
+            var list = new ListNavigator(source);
+            Assert.True(list.TryFocusIndex(8));
+
+            deployment.UnassignedHeroes.Insert(0, new FakeHero("Furenhard"));
+
+            Assert.Equal("Auto Deploy. Resets every formation to the game's automatic arrangement, 10 of 11", list.ReadCurrent());
+            AssertEveryRowHasAnIdentityOfItsOwn(source);
+        }
+
         /// <summary>Round 150, from the owner's log: "Formation 3: Cavalry, 1 troops".</summary>
         [Fact]
         public void AFormationOfOneSaysOneTroop()

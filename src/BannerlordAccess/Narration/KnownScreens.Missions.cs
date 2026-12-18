@@ -593,7 +593,8 @@ namespace BannerlordAccess.Narration
                     },
                     alternate: () => FormationAlternate(formation),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(formation, "HasFormation", log),
-                    item: () => formation);
+                    item: () => formation,
+                    identity: formation);
             }
 
             // A class-share row mirrors the game's model (OrderOfBattleVM, v1.4.8): a
@@ -682,7 +683,8 @@ namespace BannerlordAccess.Narration
                         return StateWords.ShareLockedOrUnlocked(locked);
                     },
                     item: () => classVm,
-                    marks: RowMarks.Scale);
+                    marks: RowMarks.Scale,
+                    identity: classVm);
             }
 
             PanelRow HeroRow(object hero)
@@ -713,16 +715,19 @@ namespace BannerlordAccess.Narration
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(hero, "ExecuteSelection", log),
                     disabled: () => ReflectionAccess.ReadProperty<bool>(hero, "IsDisabled", log),
                     disabledReason: () => "Only the general can assign other heroes.",
-                    item: () => hero);
+                    item: () => hero,
+                    identity: hero);
             }
 
             List<PanelRow> BuildRows()
             {
                 var rows = new List<PanelRow>();
                 bool general = ReflectionAccess.ReadProperty<bool>(viewModel, "IsPlayerGeneral", log);
-                rows.Add(new PanelRow(text: () => general
-                    ? "You command this battle."
-                    : "You are not the general: select yourself and choose the formation you will fight in."));
+                rows.Add(new PanelRow(
+                    text: () => general
+                        ? "You command this battle."
+                        : "You are not the general: select yourself and choose the formation you will fight in.",
+                    identity: "general"));
                 rows.Add(new PanelRow(
                     text: () =>
                     {
@@ -739,7 +744,8 @@ namespace BannerlordAccess.Narration
                             : $"Selected heroes: {selected}, last {last}") + ". Space clears the selection";
                     },
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(
-                        viewModel, "ExecuteClearHeroSelection", log)));
+                        viewModel, "ExecuteClearHeroSelection", log),
+                    identity: "selected heroes"));
 
                 foreach (string half in new[] { "FormationsFirstHalf", "FormationsSecondHalf" })
                 {
@@ -771,7 +777,7 @@ namespace BannerlordAccess.Narration
                 }
 
                 var heroes = ReflectionAccess.ReadList(viewModel, "UnassignedHeroes", log);
-                rows.Add(PanelRow.Heading(() => $"Heroes to assign: {heroes.Count}"));
+                rows.Add(PanelRow.Heading(() => $"Heroes to assign: {heroes.Count}", identity: "heroes to assign"));
                 foreach (object hero in heroes)
                 {
                     if (ReflectionAccess.ReadProperty<bool>(hero, "IsShown", log))
@@ -782,13 +788,15 @@ namespace BannerlordAccess.Narration
 
                 rows.Add(new PanelRow(
                     text: () => $"{Text(viewModel, "AutoDeployText")}. Resets every formation to the game's automatic arrangement",
-                    activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteAutoDeploy", log)));
+                    activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteAutoDeploy", log),
+                    identity: "auto deploy"));
                 rows.Add(new PanelRow(
                     text: () => $"{Text(viewModel, "BeginMissionText")}. Begins the battle",
                     activate: () => ReflectionAccess.InvokeParameterlessMethod(viewModel, "ExecuteBeginMission", log),
                     disabled: () => !ReflectionAccess.ReadProperty<bool>(viewModel, "CanStartMission", log),
                     disabledReason: () => ReflectionAccess.ReadPropertyAsText(
-                        viewModel, "MissingFormationsHint.HintText", log)));
+                        viewModel, "MissingFormationsHint.HintText", log),
+                    identity: "begin"));
                 return rows;
             }
 

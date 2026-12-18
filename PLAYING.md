@@ -1156,7 +1156,8 @@ How shares work, in the game's own model:
 - Period elsewhere reads the hover details: a hero's skills that matter for
   captaincy (Leadership, Tactics, and the weapon skills), or a formation's
   composition. Ctrl plus Period opens a hero's encyclopedia page.
-- The auto-deploy button lets the game arrange everything again. The Ready row
+- The auto-deploy button lets the game arrange everything again, and the cursor
+  stays on it while rows come and go above. The Ready row
   begins the battle and refuses with the game's reason while a formation still
   lacks a troop type; End then Enter is the quick way to it. Escape clears your
   hero selection.
