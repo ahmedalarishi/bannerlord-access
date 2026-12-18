@@ -70,6 +70,23 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("Holding position.", CampaignStatusComposer.ComposeLocation(string.Empty, isMoving: false));
         }
 
+        /// <summary>
+        /// Round 152, from the owner's log: F3 said "Holding position." while the hero was held. A
+        /// prisoner is where the game says, in the clan screen's words: "Prisoner of" the party,
+        /// or "Prisoner at" the settlement in a dungeon (CampaignUIHelper.GetHeroBehaviorText,
+        /// read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void Location_OfAPrisoner_IsInTheGamesWords()
+        {
+            Assert.Equal(
+                "Prisoner of Deserters.",
+                CampaignStatusComposer.ComposeLocation(null, isMoving: true, heldWhere: "Prisoner of Deserters"));
+            Assert.Equal(
+                "Prisoner at Pravend.",
+                CampaignStatusComposer.ComposeLocation("Pravend", isMoving: false, heldWhere: "Prisoner at Pravend"));
+        }
+
         [Fact]
         public void CharacterStats_ComposesAttributesAndTopSkills()
         {

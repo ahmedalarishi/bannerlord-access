@@ -550,7 +550,7 @@ On the map, these status keys are always available:
 
 - F1: date, time, and whether time is paused.
 - F2: gold, influence, party size and wounded, party morale, and your party's speed (the number the map bar shows).
-- F3: current location.
+- F3: current location. While you are held prisoner, where you are held, in the game's words.
 - F4: your character's level, attributes, and top skills. In character creation F4 reads the panel of your choices, as F1 does there; see "Character creation: the steps of your story".
 - F5: the game's own quicksave, an instant save with no menu. It appears in
   Saved Games like any other save.
@@ -600,6 +600,7 @@ Space there is the game's own time key, as on the map, and the mod says what it 
 The brackets and M choose and read the places around you, Period reads the ground where the camera looks, and PageUp and PageDown zoom. The camera follows your captor.
 G, Shift plus G and Home would move you or the camera, which the game does not allow a prisoner. They say the game's reason: "You cannot perform this action while you are imprisoned."
 When the menu turns into one with options, such as an offer to free you, its text ends with the keys for browsing them.
+F3 then says where you are held, in the game's words, for example "Prisoner of Deserters."
 
 ## Random events while traveling
 

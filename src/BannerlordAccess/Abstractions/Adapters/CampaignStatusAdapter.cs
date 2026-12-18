@@ -68,7 +68,14 @@ namespace BannerlordAccess.Abstractions.Adapters
             {
                 MobileParty party = MobileParty.MainParty;
                 string? settlementName = party.CurrentSettlement?.Name?.ToString();
-                return CampaignStatusComposer.ComposeLocation(settlementName, party.IsMoving);
+                // Round 152: a prisoner is where the clan screen says (CampaignUIHelper,
+                // read from the game's code, v1.5.7): "Prisoner of" the party, or "Prisoner at"
+                // the settlement.
+                Hero hero = Hero.MainHero;
+                string? heldWhere = hero != null && hero.IsPrisoner
+                    ? TaleWorlds.CampaignSystem.ViewModelCollection.CampaignUIHelper.GetHeroBehaviorText(hero)
+                    : null;
+                return CampaignStatusComposer.ComposeLocation(settlementName, party.IsMoving, heldWhere);
             });
         }
 

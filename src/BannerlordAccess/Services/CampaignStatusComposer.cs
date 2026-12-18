@@ -81,8 +81,19 @@ namespace BannerlordAccess.Services
             return builder.ToString();
         }
 
-        public static string ComposeLocation(string? settlementName, bool isMoving)
+        /// <summary>Where the party is, for F3.</summary>
+        /// <param name="heldWhere">
+        /// Where the game says a prisoner is held, in the clan screen's words, such as "Prisoner
+        /// of Deserters" (round 152); null for a free hero. A prisoner's party neither travels
+        /// nor holds a position of its own.
+        /// </param>
+        public static string ComposeLocation(string? settlementName, bool isMoving, string? heldWhere = null)
         {
+            if (!string.IsNullOrEmpty(heldWhere))
+            {
+                return Sentences.Finish(heldWhere!);
+            }
+
             if (!string.IsNullOrEmpty(settlementName))
             {
                 return $"At {settlementName}.";
