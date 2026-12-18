@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 152: captivity, signs, the town and the kingdom](round-0152-captivity-signs-the-town-and-the-kingdom.md)
 - [Round 151: Home and End jump](round-0151-home-and-end-jump.md)
 - [Round 150: text fields and a new character](round-0150-text-fields-and-a-new-character.md)
 - [Round 149: the first session with the combat mode](round-0149-the-first-session-with-the-combat-mode.md)
