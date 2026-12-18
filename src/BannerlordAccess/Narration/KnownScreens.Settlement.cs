@@ -24,6 +24,20 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// ", warning" after a value the game draws in its warning colour (an IsWarning of the
+        /// game's, v1.5.7). The screen has no word for a colour.
+        /// </summary>
+        internal static string WarningWord(bool warning) => warning ? ", warning" : string.Empty;
+
+        /// <summary>
+        /// A fief's number as the game's stat templates show it, on the clan screen, the kingdom
+        /// screen and the town management screen (read from their prefabs, v1.5.7): its name,
+        /// its value, its daily change, and the warning colour, as in "Loyalty: 22 (-1), warning".
+        /// </summary>
+        internal static string StatText(string label, string value, int change, bool warning) =>
+            Services.LabelValue.Join(label, value) + ChangeAmountText(change) + WarningWord(warning);
+
+        /// <summary>
         /// A party's ships, where it has any, as the screen shows their count beside the party,
         /// on the settlement panel and on army management's cards: "1 ship", "3 ships". Only the
         /// naval expansion gives a party ships (read from the game's code, v1.5.7).
