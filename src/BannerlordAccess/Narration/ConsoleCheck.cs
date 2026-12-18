@@ -11,8 +11,8 @@ namespace BannerlordAccess.Narration
     /// offline test reaches: that the game's dialog comes up as the console and gets the
     /// keyboard, that the engine hands out its commands, group by group, that a command of the
     /// game's managed code and one for the engine are answered, that the field with the
-    /// keyboard is read as the cursor's words read it (round 150), and that the keyboard is
-    /// back at the end.
+    /// keyboard is read as the cursor's words read it (round 150), that the mod's Home puts its
+    /// cursor at the start (round 151), and that the keyboard is back at the end.
     /// What the console says stands in the log with everything else that is spoken. No command
     /// of it changes anything.
     /// </summary>
@@ -60,6 +60,7 @@ namespace BannerlordAccess.Narration
             _steps.Enqueue(GoIntoTheGroup);
             _steps.Enqueue(() => Complete(BeginningOfACommand));
             _steps.Enqueue(ReadTheField);
+            _steps.Enqueue(JumpToTheStart);
             _steps.Enqueue(() => Run(ManagedCommand));
             _steps.Enqueue(() => Run(UnknownCommand));
             _steps.Enqueue(Close);
@@ -114,6 +115,19 @@ namespace BannerlordAccess.Narration
             _log.Info(Line + (field == null
                 ? "NOT a text field with the keyboard."
                 : $"the field with the keyboard holds '{field.Text}', its cursor at {field.Cursor} of {field.Text.Length}."));
+        }
+
+        /// <summary>
+        /// The mod's Home in the console's field (round 151): the calls on the game's own field
+        /// that put the cursor at the start, and the field read back.
+        /// </summary>
+        private void JumpToTheStart()
+        {
+            bool jumped = _caret.JumpToAnEnd(toTheEnd: false, selecting: false);
+            CaretState? field = _caret.Read();
+            _log.Info(Line + (jumped && field != null
+                ? $"Home put the cursor at {field.Cursor} of {field.Text.Length}."
+                : "Home could NOT put the cursor at the start."));
         }
 
         private void Run(string command)

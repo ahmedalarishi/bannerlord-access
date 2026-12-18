@@ -24,6 +24,9 @@ namespace BannerlordAccess.Tests.Narration
         private readonly FakeConsoleGame _game;
         private readonly ConsoleWindow _console;
         private readonly FakeTextCaret _caret;
+
+        /// <summary>The console's field as the mod's Home left it, while it holds the same text.</summary>
+        private CaretState? _jumped;
         private readonly ConsoleCheck _check;
 
         public ConsoleCheckTests()
@@ -37,8 +40,13 @@ namespace BannerlordAccess.Tests.Narration
             _console = new ConsoleWindow(_game, _narration, _reader, Log, () => null);
 
             // The game's field shows what its dialog holds, and a text written into it puts the
-            // cursor after the last letter (EditableTextWidget.Text, v1.5.7).
-            _caret = new FakeTextCaret(() => _game.Window == null ? null : new CaretState(_game.Window.InputText, (_game.Window.InputText ?? string.Empty).Length));
+            // cursor after the last letter (EditableTextWidget.Text, v1.5.7), where the mod's
+            // Home does not move it (round 151).
+            _caret = new FakeTextCaret(
+                () => _game.Window == null ? null
+                    : _jumped?.Text == _game.Window.InputText ? _jumped
+                    : new CaretState(_game.Window.InputText, (_game.Window.InputText ?? string.Empty).Length),
+                moved => _jumped = moved);
             _check = new ConsoleCheck(_console, _narration, _screens, _clock, _caret, new LogService(_checkLog));
         }
 
@@ -82,6 +90,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Console check: Enter on the group.",
                     "Console check: completes 'config.cheat'.",
                     "Console check: the field with the keyboard holds 'config.cheat_mode', its cursor at 17 of 17.",
+                    "Console check: Home put the cursor at 0 of 17.",
                     "Console check: closed; the keyboard is with 'MenuLayer', as before; the engine is not paused.",
                 },
                 Written);
@@ -137,6 +146,7 @@ namespace BannerlordAccess.Tests.Narration
             }
 
             Assert.Contains("Console check: NOT a text field with the keyboard.", Written);
+            Assert.Contains("Console check: Home could NOT put the cursor at the start.", Written);
         }
 
         [Fact]

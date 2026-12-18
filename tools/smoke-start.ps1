@@ -375,12 +375,12 @@ if ($Console -and $reachedMenu) {
             # and one group of commands gone into: its first command is said after its name.
             # The field with the keyboard read as the cursor's words read it (round 150): the
             # completed command, with the cursor after its last letter.
-            $consoleOk = $text -match 'Spoke \[\w+\]: \.NET' -and $text -match 'Spoke \[\w+\]: Unknown command' -and $text -match 'Spoke \[\w+\]: config\.cheat_mode, 1 of ' -and $text -match '(?s)Spoke \[\w+\]: (\w+), group, 1 of \d+\r?\n.*Spoke \[\w+\]: \1\.\w+, 1 of ' -and $text -match 'Console check: the field with the keyboard holds ''config\.cheat_mode'', its cursor at (\d+) of \1\.'
+            $consoleOk = $text -match 'Spoke \[\w+\]: \.NET' -and $text -match 'Spoke \[\w+\]: Unknown command' -and $text -match 'Spoke \[\w+\]: config\.cheat_mode, 1 of ' -and $text -match '(?s)Spoke \[\w+\]: (\w+), group, 1 of \d+\r?\n.*Spoke \[\w+\]: \1\.\w+, 1 of ' -and $text -match 'Console check: the field with the keyboard holds ''config\.cheat_mode'', its cursor at (\d+) of \1\.' -and $text -match 'Console check: Home put the cursor at 0 of 17\.'
             break
         }
         Start-Sleep -Seconds 1
     }
-    Write-Host ("The mod's console: " + $(if ($consoleOk) { "opened, went into a group of commands, completed, read its field, had its commands answered, closed, and the keyboard is back where it was." } else { "the check did not pass; see the log lines below." }))
+    Write-Host ("The mod's console: " + $(if ($consoleOk) { "opened, went into a group of commands, completed, read its field, put its cursor at the start, had its commands answered, closed, and the keyboard is back where it was." } else { "the check did not pass; see the log lines below." }))
     $Show = @($Show) + '[Cc]onsole' + 'Spoke \[\w+\]: (\.NET|Unknown command|\S+, (group, )?1 of )'
 }
 
