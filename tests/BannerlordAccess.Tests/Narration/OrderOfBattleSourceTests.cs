@@ -251,6 +251,18 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.None, source.MarksAt!(6));
         }
 
+        /// <summary>Round 150, from the owner's log: "Formation 3: Cavalry, 1 troops".</summary>
+        [Fact]
+        public void AFormationOfOneSaysOneTroop()
+        {
+            FakeDeployment deployment = TwoFormationsTwoHeroes();
+            deployment.FormationsFirstHalf[0].TroopCount = 1;
+
+            var source = KnownScreens.CreateOrderOfBattleSource(deployment, Log)!;
+
+            Assert.StartsWith("Formation 1: Infantry, 1 troop, captain none.", source.TextAt(2));
+        }
+
         [Fact]
         public void FormationAndHeroHintsFollowTheLiveSelection()
         {

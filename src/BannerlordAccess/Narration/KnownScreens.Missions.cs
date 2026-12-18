@@ -241,7 +241,7 @@ namespace BannerlordAccess.Narration
                 {
                     string? word = Services.OrderPanelWords.KindWord(ReflectionAccess.ReadProperty<int>(kind, "FormationClassValue", log));
                     int count = ReflectionAccess.ReadProperty<int>(kind, "TroopCount", log);
-                    kinds.Add(word == null ? $"{count} troops" : $"{word} {count}");
+                    kinds.Add(word == null ? Services.OrderPanelWords.Troops(count) : $"{word} {count}");
                 }
 
                 return kinds.Count > 0 ? string.Join(", ", kinds) : "empty";
@@ -479,7 +479,7 @@ namespace BannerlordAccess.Narration
                 string captain = ReflectionAccess.ReadProperty<bool>(formation, "HasCaptain", log)
                     ? HeroName(ReflectionAccess.ReadProperty<object>(formation, "Captain", log))
                     : "none";
-                string text = $"Formation {title}: {ClassName(formation)}, {troops} troops, captain {captain}";
+                string text = $"Formation {title}: {ClassName(formation)}, {Services.OrderPanelWords.Troops(troops)}, captain {captain}";
                 int heroTroops = ReflectionAccess.ReadList(formation, "HeroTroops", log).Count;
                 if (heroTroops > 0)
                 {

@@ -43,6 +43,9 @@ namespace BannerlordAccess.Services
             }
         }
 
+        /// <summary>A count of troops: "1 troop", "24 troops" (round 150; "1 troops" until then).</summary>
+        public static string Troops(int count) => count == 1 ? "1 troop" : $"{Number(count)} troops";
+
         /// <summary>One card: the digit, the troops by kind, then what its bars and portrait show.</summary>
         public static string Card(FormationCard card)
         {
@@ -58,7 +61,7 @@ namespace BannerlordAccess.Services
             }
             else
             {
-                parts.Add($"{Number(card.Troops)} troops");
+                parts.Add(Troops(card.Troops));
             }
 
             if (card.Morale.HasValue)

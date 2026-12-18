@@ -72,6 +72,15 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("4: 5 troops", OrderPanelWords.Card(bare));
         }
 
+        /// <summary>Round 150: "1 troops" in the owner's log, on the deployment screen; the card counts the same way.</summary>
+        [Fact]
+        public void OneTroopIsOneTroop()
+        {
+            FormationCard bare = new FormationCard("4", new (string, int)[0], 1, null, null, null, true);
+
+            Assert.Equal("4: 1 troop", OrderPanelWords.Card(bare));
+        }
+
         // ---- the cards together --------------------------------------------------------------------
 
         [Fact]

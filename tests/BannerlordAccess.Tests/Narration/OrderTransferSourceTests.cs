@@ -109,6 +109,17 @@ namespace BannerlordAccess.Tests.Narration
 
         private ListSource Source() => KnownScreens.CreateOrderTransferSource(_panel, Log)!;
 
+        /// <summary>Round 150: a kind the mod has no word for is counted as troops, and one is one troop.</summary>
+        [Fact]
+        public void OneTroopOfAKindWithoutAWordIsOneTroop()
+        {
+            FakeTarget lone = _panel.TroopController.TransferTargetList[2];
+            lone.CurrentMemberCount = 1;
+            lone.ActiveFormationClasses.Add(new FakeKind { FormationClassValue = 99, TroopCount = 1 });
+
+            Assert.Equal("To formation 3: 1 troop", Rows(Source())[3]);
+        }
+
         [Fact]
         public void TheRowsAreTheAmount_TheFormations_AndTheTwoButtons()
         {
