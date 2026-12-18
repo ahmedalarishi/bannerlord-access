@@ -65,6 +65,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - What Space says after it moved something: what was done, as today, or nothing, as before round 147. [147]
 - How long an arrow is held before it goes on, and how many steps a second it then takes: half a second and ten today. [149]
 - Whether an objective, a hint and the like are said again after a held key cut them off. With NVDA's "Speech interrupt for typed characters" switched off nothing is cut off under a letter, and the second time is one too many. [149]
+- Home and End in a text field: the mod's jump to an end, as since round 151, or the game's own move, one letter first. [151]
 
 ## The campaign map
 
@@ -122,7 +123,7 @@ Each is one entry in `Narration/ModOptions.cs` and one consumer.
 - The engine could say "No action here." for every such row by itself: tried on a copy, every test passed. The kingdom screen would then say it too, where Space reads a row of its lists again today; that is to be weighed first. [147]
 - The appearance screen: Randomize, Randomize All, Undo and Redo answer with their click alone. What they changed is heard only by walking over the rows. [149]
 - The console: a word such as "gold" finds nothing by itself, since the engine looks for it only behind a group's name. The mod could look through every group. And several commands in one line, with a semicolon between them, which the engine's own window takes. [149]
-- In a text dialog the keys that move the cursor, Left, Right, Home and End, say nothing. [149]
+- In a text field the game heeds only the left Shift and the left Ctrl. With the right ones the arrows move by a letter and select nothing, and for the right Ctrl the mod says a word where the cursor moved a letter. Home and End select with either Shift since round 151 (read from the game's code, v1.5.7). [151]
 - Alt plus Tab, which leaves the game for another window, may also turn a tab of the screen in front: the mod's keys take no notice of Alt (read from the mod's code). Not seen in a log, and whether the engine shows that Tab to the mod is not known. The console's keys rest while Alt is held. [149]
 - Recruiting: Period on a volunteer says nothing more; how much relation is missing is not said; the party speed's breakdown, a tooltip on the screen, is not read. [147]
 - The barter's buttons that move a whole group at once: for the mouse only, and the mod has no key for them. [147]
