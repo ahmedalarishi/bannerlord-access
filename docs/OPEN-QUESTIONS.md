@@ -29,7 +29,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 
 ## Keys
 
-- **Q79.** Home and End in a text field are the game's own keys. Read from the game's code, v1.5.7: pressed alone they move one letter first. They jump to the start or the end at once only within half a second of an arrow; held, they jump at more than about 66 frames a second, and at 60 they go on one letter at a time. The mod says where the cursor lands. Should the mod make them jump, by setting the game's cursor itself? A21 shows what the game does. [150]
+- **Q79.** Home and End in a text field are the game's own keys. Read from the game's code, v1.5.7: pressed alone they move one letter first. They jump to the start or the end at once only within half a second of an arrow. Else, even in a tap, they jump at more than about 66 frames a second, and at 60 or fewer they go on letter by letter while they are down. The mod says where the cursor lands. Should the mod make them jump, by setting the game's cursor itself? A21 shows what the game does. [150]
 - **Q56.** Enter on the settlement panel and the encounter panel acts on the row, and the game opens its event log with it. Space does the panels' actions alone. The owner's word: leave it for now. The mod may take over a key of the game by now where that fits, as it does in the smithy. [119, 122]
 
 ## Sound
