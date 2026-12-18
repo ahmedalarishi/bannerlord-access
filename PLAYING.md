@@ -226,7 +226,7 @@ Persuasion: when you try to persuade someone, each argument reads with the same 
 
 ## Typing text
 
-Text dialogs (your family name after the hideout, save names) echo your typing: each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters, digits, and punctuation speak by name. If the game rejects the current text, you hear why right behind the letter, once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
+Text dialogs (your family name after the hideout, save names) echo your typing: each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters and digits speak as themselves, and every sign by its name, such as "period", "slash" or "backslash", also the signs a screen reader keeps quiet. If the game rejects the current text, you hear why right behind the letter, once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
 
 ## Saved games
 
@@ -1862,6 +1862,10 @@ Good to know:
   more, not even after you have switched it off again. The achievements switch in the mod's
   setup program changes nothing about that. So try commands in a campaign that you can do
   without.
+- What a command needs goes behind it after a space: `campaign.add_gold_to_hero 5000` adds
+  5000 denars to your character, and `campaign.add_renown_to_clan 50` adds 50 renown to your
+  clan. Without a number the game adds its own amount, 1000 denars or 100 renown. A command
+  begins with its group's name, no sign before it.
 - With the cheat mode on, many campaign commands say how they are written when you type help
   behind them, for example `campaign.add_gold_to_hero help`.
 - You want the game's own window back? Switch off "Speaking console" on the Speech tab of

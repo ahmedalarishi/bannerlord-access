@@ -20,6 +20,9 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("O", "O'", "apostrophe")]
         [InlineData("Al", "Al-", "dash")]
         [InlineData("A", "A_", "underscore")]
+        [InlineData("", "\\", "backslash")]
+        [InlineData("a", "a:", "colon")]
+        [InlineData("1", "1/", "slash")]
         public void TypedCharacterAtTheEnd_SpeaksTheCharacter(string oldText, string newText, string expected)
         {
             Assert.Equal(expected, TextEchoComposer.ComposeChange(oldText, newText, isObfuscated: false));
@@ -42,6 +45,13 @@ namespace BannerlordAccess.Tests.Services
         public void Backspace_SpeaksTheDeletedCharacter()
         {
             Assert.Equal("a deleted.", TextEchoComposer.ComposeChange("Sara", "Sar", isObfuscated: false));
+        }
+
+        /// <summary>Round 150: a typed backslash was echoed as the bare sign, which NVDA keeps quiet at its default level.</summary>
+        [Fact]
+        public void ADeletedSign_IsSaidByName()
+        {
+            Assert.Equal("backslash deleted.", TextEchoComposer.ComposeChange("\\campaign", "campaign", isObfuscated: false));
         }
 
         [Fact]

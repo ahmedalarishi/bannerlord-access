@@ -75,27 +75,13 @@ namespace BannerlordAccess.Services
             return string.Equals(previous, current, StringComparison.Ordinal) ? null : current;
         }
 
+        /// <summary>
+        /// A single character by its name where it is a sign (Services/SignWords, round 150: every
+        /// sign of the keyboard, where six had one); letters, digits and other scripts as themselves.
+        /// </summary>
         private static string Describe(string text)
         {
-            return text.Length == 1 ? CharacterName(text[0]) : text;
-        }
-
-        /// <summary>
-        /// Names for characters a speech synthesizer renders as silence or ambiguity.
-        /// Everything else (letters, digits, non-Latin scripts) speaks as itself.
-        /// </summary>
-        private static string CharacterName(char character)
-        {
-            switch (character)
-            {
-                case ' ': return "space";
-                case '.': return "period";
-                case ',': return "comma";
-                case '\'': return "apostrophe";
-                case '-': return "dash";
-                case '_': return "underscore";
-                default: return character.ToString();
-            }
+            return text.Length == 1 ? SignWords.Of(text[0]) ?? text : text;
         }
     }
 }
