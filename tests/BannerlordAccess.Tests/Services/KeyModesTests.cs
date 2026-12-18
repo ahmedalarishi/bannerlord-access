@@ -59,6 +59,28 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal("acts, acts, rests, acts alone", Now);
         }
 
+        /// <summary>
+        /// Round 150, the owner's choice: a screen can take keys of every screen from the game
+        /// while it is up, as the deployment screen takes Enter. Its mode comes and goes with the
+        /// screen, apart from the combat mode.
+        /// </summary>
+        [Fact]
+        public void A_chord_of_the_screen_mode_is_the_mods_alone_while_a_screen_that_takes_it_is_up()
+        {
+            KeyChord enter = KeyChord.TakenIn(KeyMode.Screen, Key.Enter);
+            _modes.Use = KeyModeUse.InUse;
+            Assert.Equal("acts", Word(enter));
+
+            _modes.Set(KeyMode.Screen, on: true);
+            Assert.Equal("acts alone", Word(enter));
+            Assert.Equal("acts, acts, rests, acts alone", Now);
+
+            _modes.Set(KeyMode.Combat, on: true);
+            _modes.Set(KeyMode.Screen, on: false);
+            Assert.Equal("acts", Word(enter));
+            Assert.Equal("acts, acts alone, acts alone, acts alone", Now);
+        }
+
         [Fact]
         public void A_key_that_is_always_the_mods_needs_no_mode_and_none_can_be_switched_for_it()
         {

@@ -36,6 +36,15 @@ namespace BannerlordAccess.Narration
         /// </summary>
         public bool HasItsOwnKeys { get; set; }
 
+        /// <summary>
+        /// While the screen is shown, the keys of every screen that the catalog marks for it
+        /// are the mod's alone, kept from the game by the filter in front of its keys: Enter
+        /// (round 150, the owner's choice for the deployment screen, where the game opened its
+        /// event log on the release of the Enter that began the battle). Where the filter is
+        /// not in place, or the player switched the modes off, the game sees the keys as before.
+        /// </summary>
+        public bool TakesScreenKeys { get; set; }
+
         /// <summary>Name of the ViewModel property holding the navigable item list, e.g. "MenuOptions".</summary>
         public string? ListPropertyName { get; set; }
 
@@ -791,7 +800,7 @@ namespace BannerlordAccess.Narration
                     || TabNextMethod != null || TabSwitch != null
                     || OverlayComposer != null || OverlayReview != null || OverlayLines != null
                     || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
-                    || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys || ShownProperty != null)
+                    || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys || ShownProperty != null || TakesScreenKeys)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }

@@ -14,6 +14,7 @@ namespace BannerlordAccess.Services
     internal sealed class KeyModes
     {
         private bool _combat;
+        private bool _screen;
 
         /// <summary>Whether the modes hold at all, and if not, why.</summary>
         internal KeyModeUse Use { get; set; } = KeyModeUse.SwitchedOff;
@@ -21,12 +22,17 @@ namespace BannerlordAccess.Services
         /// <summary>Switches a mode on or off.</summary>
         internal void Set(KeyMode mode, bool on)
         {
-            if (mode != KeyMode.Combat)
+            switch (mode)
             {
-                throw new ArgumentOutOfRangeException(nameof(mode), mode, "Only the combat mode can be switched.");
+                case KeyMode.Combat:
+                    _combat = on;
+                    break;
+                case KeyMode.Screen:
+                    _screen = on;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(mode), mode, "A key that is always the mod's has no mode to switch.");
             }
-
-            _combat = on;
         }
 
         /// <summary>Whether the chord acts now: all do but one that rests outside its mode.</summary>
@@ -35,7 +41,8 @@ namespace BannerlordAccess.Services
         /// <summary>Whether the chord's key is the mod's alone now, so that the game is not to see its presses.</summary>
         internal bool IsTaken(KeyChord chord) => Use == KeyModeUse.InUse && chord.Mode != null && IsOn(chord.Mode);
 
-        private bool IsOn(KeyMode? mode) => mode == KeyMode.Always || _combat;
+        private bool IsOn(KeyMode? mode) =>
+            mode == KeyMode.Always || (mode == KeyMode.Combat && _combat) || (mode == KeyMode.Screen && _screen);
     }
 
     /// <summary>The modes a chord can name: in them its key is the mod's alone.</summary>
@@ -46,6 +53,13 @@ namespace BannerlordAccess.Services
 
         /// <summary>The combat mode, for the keys of a fight.</summary>
         Combat,
+
+        /// <summary>
+        /// On while a screen is up that takes keys of every screen from the game, as its
+        /// declaration says (ScreenDescriptor.TakesScreenKeys): the deployment screen's Enter
+        /// (round 150).
+        /// </summary>
+        Screen,
     }
 
     /// <summary>Whether the modes hold, and if not, why.</summary>

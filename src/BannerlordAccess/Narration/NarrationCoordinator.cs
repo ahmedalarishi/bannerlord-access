@@ -309,6 +309,9 @@ namespace BannerlordAccess.Narration
         /// <summary>Whether the screen in front has a key table of its own (ScreenDescriptor.HasItsOwnKeys).</summary>
         public bool HasItsOwnKeys => PeekAvailableTop()?.Descriptor.HasItsOwnKeys == true;
 
+        /// <summary>Whether the screen in front, as the game shows it, takes the keys of every screen from the game (ScreenDescriptor.TakesScreenKeys).</summary>
+        public bool TakesScreenKeys => PeekAvailableTop()?.Descriptor.TakesScreenKeys == true;
+
         /// <summary>
         /// Moved by Slash and Tab between a screen and its side panels (CycleContextFocus);
         /// any stack mutation resets focus to the true top.

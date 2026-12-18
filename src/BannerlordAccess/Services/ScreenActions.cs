@@ -71,10 +71,15 @@ namespace BannerlordAccess.Services
             "Reads in one line the numbers the screen shows all the time: the smithy's weapon, and in character creation the panel of your choices.",
             Key.F1);
 
-        /// <summary>The game reads Enter too, and as it comes up: so the mod acts then, on what it went down on (round 96).</summary>
+        /// <summary>
+        /// The game reads Enter too, and as it comes up: so the mod acts then, on what it went
+        /// down on (round 96). A screen that takes the keys of every screen has it alone (round
+        /// 150): on a battle's deployment screen the game opened its event log on the release
+        /// of the Enter that began the battle.
+        /// </summary>
         internal static readonly KeyAction Confirm = Here.Mod(
             "Confirm", "Confirm", "Activates the row, as the key comes up. On some screens it is the game's own confirm.",
-            KeyReads.WentDown | KeyReads.CameUp | KeyReads.Held, Key.Enter, Key.NumpadEnter);
+            KeyReads.WentDown | KeyReads.CameUp | KeyReads.Held, TakenIn(KeyMode.Screen, Key.Enter), TakenIn(KeyMode.Screen, Key.NumpadEnter));
 
         internal static readonly KeyAction Activate = Here.Mod(
             "Activate", "Activate the row", "Activates the row, or switches it.",

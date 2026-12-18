@@ -1143,6 +1143,10 @@ How shares work, in the game's own model:
   begins the battle and refuses with the game's reason while a formation still
   lacks a troop type; End then Enter is the quick way to it. Escape clears your
   hero selection.
+- While this screen is shown, Enter is the mod's alone: the game does not see it. So
+  the Enter that begins the battle no longer opens the game's event log as well. T and
+  Y still open it. Where the mod cannot keep a key from the game, or "Combat mode" is
+  switched off on the mod's options screen, Enter acts for both as before.
 - While this screen is open, the battle-orders readout ("Commanding..." and "No
   formation selected") stays quiet, because the screen rewrites the game's formation
   selection every time you pick a hero. It resumes as soon as the battle begins.

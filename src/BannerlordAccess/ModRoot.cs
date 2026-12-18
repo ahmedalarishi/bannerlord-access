@@ -56,6 +56,9 @@ namespace BannerlordAccess
         private readonly IGameActions _game;
         private readonly IGameLocation _location;
         private readonly KeyFilterKeeper _keyFilter;
+
+        /// <summary>Which modes are on: the combat mode switches its own, and each frame the screen in front switches the screen mode.</summary>
+        private readonly KeyModes _keyModes;
         private readonly SpeechController _speechController;
         private readonly ScreenReaderService _screenReader;
         private readonly RepeatingKey _repeatingKey;
@@ -146,6 +149,7 @@ namespace BannerlordAccess
             // game. The catalog says which keys those are.
             var bindings = new KeyBindings(KeyActions.All);
             var modes = new KeyModes();
+            _keyModes = modes;
             var claims = new KeyClaims(input, bindings.OfAMode, _log);
             Keys = new KeyReader(input, bindings, modes, claims);
             _keyFilter = new KeyFilterKeeper(keyboardFilter, claims, modes, _log);
@@ -474,6 +478,10 @@ namespace BannerlordAccess
                     _screenPopPending = false;
                     Coordinator.OnScreenPopped();
                 }
+
+                // Before any key is read: the screen in front says whether it takes the keys
+                // of every screen from the game (round 150, Enter on the deployment screen).
+                _keyModes.Set(KeyMode.Screen, Coordinator.TakesScreenKeys);
 
                 if (_mapArrivalPending)
                 {

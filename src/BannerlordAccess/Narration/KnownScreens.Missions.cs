@@ -832,6 +832,10 @@ namespace BannerlordAccess.Narration
                 new ScreenDescriptor("Battle deployment")
                 {
                     ShownProperty = "IsEnabled",
+                    // Round 150, the owner's choice (F8): Enter on Ready began the battle, and
+                    // its release also opened the game's event log, which the game opens on
+                    // Enter in every fight. While the screen is shown, Enter is the mod's alone.
+                    TakesScreenKeys = true,
                     AttachHint = "Up and down browse formations and heroes; each row says what its keys do. "
                         + "Space on a hero selects it; Space on a formation makes the selected hero "
                         + "its captain. Ctrl plus Space adds selected heroes as hero troops, or removes a captain. "

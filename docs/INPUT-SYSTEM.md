@@ -98,6 +98,7 @@ State: built in round 148, and confirmed by the owner in the game in round 149, 
 - **After a fall** the fight's keys say that you are down, where the mod has them for itself: the game would say nothing to them.
 - **Off on the options screen** there is neither mode nor filter.
 - In the game's photo mode it rests, since that mode has keys of its own, H and B among them.
+- **A screen can take keys too.** While a screen is shown whose declaration says so, the keys of every screen that the catalog marks for the screen mode are the mod's alone. The deployment screen takes Enter, by the owner's word (round 150): the game opened its event log on the release of the Enter that began the battle. The same switch on the options screen and the same filter hold it.
 
 ### Stage six: other keyboards
 

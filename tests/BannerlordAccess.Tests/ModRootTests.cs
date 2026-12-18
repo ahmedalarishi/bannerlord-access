@@ -845,6 +845,65 @@ namespace BannerlordAccess.Tests
             Assert.NotNull(_filter.Judge);
         }
 
+        // ---- a screen that takes keys from the game ----
+
+        /// <summary>The deployment screen of a battle, with the members its list and its flag read.</summary>
+        [StandsFor("SandBox.ViewModelCollection.SPOrderOfBattleVM")]
+        private sealed class FakeDeployment
+        {
+            public bool IsEnabled { get; set; }
+
+            public bool IsPlayerGeneral { get; set; } = true;
+
+            public bool CanStartMission { get; set; } = true;
+
+            public string BeginMissionText { get; set; } = "Ready";
+
+            public string AutoDeployText { get; set; } = "Auto Deploy";
+
+            public List<object> FormationsFirstHalf { get; } = new List<object>();
+
+            public List<object> FormationsSecondHalf { get; } = new List<object>();
+
+            public List<object> UnassignedHeroes { get; } = new List<object>();
+        }
+
+        private bool TheGameSees(Key key) => _filter.Judge!.Tell(key, keyboardSays: true);
+
+        /// <summary>
+        /// Round 150, the owner's choice (F8): on a battle's deployment screen Enter on Ready
+        /// began the battle and also opened the game's event log, which the game opens on the
+        /// release of Enter in every fight. While the screen is shown, Enter is the mod's alone.
+        /// The game loads the screen hidden for every battle and shows it only where the player
+        /// deploys: hidden, it takes nothing. T and Y stay the game's.
+        /// </summary>
+        [Fact]
+        public void While_the_deployment_screen_is_shown_Enter_is_kept_from_the_game()
+        {
+            var deployment = new FakeDeployment();
+            TheGameLoads("SandBox.ViewModelCollection.SPOrderOfBattleVM", deployment);
+            NextFrame();
+            Assert.True(TheGameSees(Key.Enter));
+
+            deployment.IsEnabled = true;
+            Root.Coordinator.OnViewModelPropertyChanged(deployment, "IsEnabled");
+            NextFrame();
+            NextFrame();
+            Assert.False(TheGameSees(Key.Enter));
+            Assert.False(TheGameSees(Key.NumpadEnter));
+            Assert.True(TheGameSees(Key.T));
+            Assert.True(TheGameSees(Key.Y));
+
+            deployment.IsEnabled = false;
+            Root.Coordinator.OnViewModelPropertyChanged(deployment, "IsEnabled");
+            for (int frame = 0; frame < 10; frame++)
+            {
+                NextFrame();
+            }
+
+            Assert.True(TheGameSees(Key.Enter));
+        }
+
         // ---- what an overlay asks the scene ----
 
         [StandsFor("TaleWorlds.MountAndBlade.ViewModelCollection.BoundaryCrossingVM")]
