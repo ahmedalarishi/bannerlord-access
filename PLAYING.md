@@ -828,6 +828,49 @@ Enter recruits those you chose. When they cost more than you have, it does nothi
 so. When your party would get too big, the game asks first. Escape leaves without them, and
 the game asks first when you have chosen somebody.
 
+## Managing a town or a castle
+
+"Manage town" in the menu of a town of yours opens its management screen, and "Manage castle"
+in a castle's menu. It opens with the game's title, "Manage". One list holds everything, top
+to bottom as the screen shows it, and H jumps from part to part:
+
+- A town's shops, under "Shops in Settlement", each by its name, and then its consumption.
+  Period on the consumption reads what the town uses up. A castle has neither.
+- The villages, under "Bound village(s)", each by its name.
+- The governor: "Governor: Aldric", or "Governor: None". Period reads what the governor does
+  for the town. Space opens the game's list of governors. While a new governor is on the way,
+  the row is greyed out and says so.
+- The town's eight numbers, the same way as a fief's in the clan screen: "Loyalty: 22 (-1),
+  warning". Period reads a number's breakdown.
+- The reserve: "Reserve: 500", the line under it about boosting a project, and the gold to
+  add: "Add gold to the reserve: 0 of 5000". Left and Right change the amount by a hundred,
+  Shift by a thousand, and Ctrl goes to all or nothing. Space pays it into the reserve and
+  says the reserve now: "Reserve: 1500". The game shows a slider for this in a popup; here
+  the row does the same.
+- The projects, under "Projects": "Granary, level 1, Completion: 3 Days (45%)". The level is
+  a picture on the card, and how far the work has come is a bar; where the game's words do
+  not say it, the percentage follows. Space puts a project into the queue or takes it out.
+  Ctrl plus Space, or U, makes it the active one, at the head of the queue. At level 3 both
+  say the game's "Already at Max". Period reads the details panel: what the project does
+  now and at its next level, and what the next level costs.
+- The daily defaults, under "Daily Defaults", the chosen one "selected", and the line that
+  explains them. Space chooses one.
+- The queue, under "Queue", in its order: "Walls, In Queue: 1". Left and Right move a
+  project one place, and you go with it. Space takes it out of the queue: "Walls removed
+  from queue." U makes it the active one. Under the queue stands the daily default, which
+  works while the queue is empty: "Daily Defaults: Training".
+- Done.
+
+Every change holds at once, as in the game. Done, Enter and Escape close the screen.
+
+The list of governors holds "None" first, then the heroes of your clan who may govern.
+Period reads what a hero would do for the town. Space chooses: the list closes, and when
+the choice changes the governor, the game asks you to confirm. Escape closes the list and
+says "Canceled." Enter closes the whole screen, as it does in the game.
+
+Period on a shop or a village says "No details." for now: the game's tooltip over them is
+not read yet.
+
 ## Bartering: proposals and deals
 
 The conversation option "I have a proposal that will benefit us both" opens the
