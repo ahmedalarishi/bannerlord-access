@@ -430,6 +430,43 @@ namespace BannerlordAccess.Narration
                 leave: LetGo);
         }
 
+        /// <summary>
+        /// The town management screen (movie 'TownManagement', round 152), from "Manage town"
+        /// and "Manage castle": its parts as one list (TownManagementList). The frame's title,
+        /// the game's "Manage", names it. Enter and Escape are the game's: its view maps both to
+        /// Done, and Escape first closes the governor list (GauntletMenuTownManagementView,
+        /// v1.5.7). Every change holds at once.
+        /// </summary>
+        private static readonly ScreenDescriptor TownManagement = new ScreenDescriptor("Town management")
+        {
+            ScreenNameSpeech = ScreenNameSpeech.Never,
+            AnnounceProperties = new[] { "ManageText" },
+            AttachHint = "Up and down browse, Space chooses. On a project Space adds it to the queue or takes it out, "
+                + "U makes it the active one, and in the queue Left and Right move it. "
+                + "On the gold for the reserve, Left and Right set the amount. "
+                + "Period reads more. Every change holds at once; Enter or Escape closes.",
+            CustomListSource = (town, log) => PanelRow.ToSource(new TownManagementList(town, log).BuildRows),
+            SuppressEnterActivation = true,
+            ItemInspect = ScreenRows.ReadDetails,
+            AdjustMagnitudes = true,
+            AutoPopups = new[] { ("GovernorSelection", "IsSelectingGovernor", GovernorList) },
+        };
+
+        /// <summary>
+        /// The town's list of governors, a popup over the town management screen while the
+        /// screen's IsSelectingGovernor is up (GovernorSelectionPopup, v1.5.7). It has no title
+        /// on the screen. The game's Enter closes the whole screen from here, its Escape the list.
+        /// </summary>
+        private static ScreenDescriptor GovernorList => new ScreenDescriptor("Governor")
+        {
+            PopupFlagOnHost = true,
+            AttachHint = "Up and down browse, Space chooses. Escape closes the list, Enter the whole screen.",
+            PopupListSource = (_, town, log) => PanelRow.ToSource(new TownManagementList(town, log).GovernorRows),
+            SuppressEnterActivation = true,
+            ItemInspect = ScreenRows.ReadDetails,
+            PopupCanceledAnnouncement = "Canceled.",
+        };
+
         /// <summary>Settlement surfaces: the people panel, recruitment, the encounter panel, and the arena leaderboard.</summary>
         private static void RegisterSettlement(ScreenDescriptorRegistry registry)
         {
@@ -451,6 +488,10 @@ namespace BannerlordAccess.Narration
                     BulkMoves = RecruitmentList.BulkMoves,
                     CustomListSource = (viewModel, log) => PanelRow.ToSource(new RecruitmentList(viewModel, log).BuildRows),
                 });
+
+            registry.Register(
+                "TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement.TownManagementVM",
+                TownManagement);
 
             // The settlement menu's people panel (movie 'SettlementOverlay'): the
             // notables and parties at this location — the tutorial's "click the
