@@ -515,7 +515,8 @@ namespace BannerlordAccess.Narration
             int openerIndex)
         {
             object? popup = ReflectionAccess.ReadProperty<object>(context.ViewModel, popupProperty, _log);
-            if (popup == null || !ReflectionAccess.ReadProperty<bool>(popup, visibleProperty, _log))
+            object? flagHolder = popupDescriptor.PopupFlagOnHost ? context.ViewModel : popup;
+            if (popup == null || !ReflectionAccess.ReadProperty<bool>(flagHolder, visibleProperty, _log))
             {
                 return false;
             }
@@ -531,7 +532,7 @@ namespace BannerlordAccess.Narration
             Func<bool> parentAlive = context.IsAlive;
             bool PopupLive() =>
                 ReflectionAccess.Guard(_log, "popup parent liveness probe", false, parentAlive)
-                && ReflectionAccess.ReadProperty<bool>(popup, visibleProperty, _log);
+                && ReflectionAccess.ReadProperty<bool>(flagHolder, visibleProperty, _log);
 
             var popupContext = new NarrationContext(popup, popupDescriptor, PopupLive, PopupLive)
             {
