@@ -827,7 +827,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Casualties Inflicted: Vlandia 380, Battania 420",
                     "Show kingdom comparison bars, selected",
                     "Show recent events in this war",
-                    "Propose, Consider making peace (Low support), costs 150 influence",
+                    "Consider making peace (Low support), Propose, costs 150 influence",
                     "Leave Kingdom",
                     "Change kingdom name",
                 },
@@ -1015,7 +1015,12 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Sturgia, selected", Spoken(source)[5]);
         }
 
-        /// <summary>A proposal acts through the game's own method, and says the game's reason when greyed out.</summary>
+        /// <summary>
+        /// A proposal acts through the game's own method, and says the game's reason when greyed
+        /// out. Its words come in the screen's order (round 152, from the owner's log, where three
+        /// rows in a row began "Enact, Consider"): the line above the button, the button, then the
+        /// cost under it (DiplomacyPanel.xml, read from the game's files, v1.5.7).
+        /// </summary>
         [Fact]
         public void AProposalActs_AndSaysTheGamesReasonWhenGreyedOut()
         {
@@ -1030,7 +1035,7 @@ namespace BannerlordAccess.Tests.Narration
 
             new ListNavigator(source).Activate(8);
 
-            Assert.Equal("Propose, Consider declaring war (Low support)", Spoken(source)[8]);
+            Assert.Equal("Consider declaring war (Low support), Propose", Spoken(source)[8]);
             Assert.Equal(1, peace.Runs);
             Assert.True(source.IsDisabledAt(9));
             Assert.Equal("You don't have enough influence.", source.DisabledReasonAt!(9));

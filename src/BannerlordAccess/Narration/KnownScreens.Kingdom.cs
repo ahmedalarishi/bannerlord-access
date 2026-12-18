@@ -629,14 +629,18 @@ namespace BannerlordAccess.Narration
                     rows.Add(DiplomacyToggle(tab, "ShowWarLogsHint.HintText", "IsDisplayingWarLogs", "ExecuteShowWarLogs"));
                 }
 
+                // A proposal in the screen's order (round 152): the line above the button, which
+                // tells one proposal from the next, the button, then the cost under it
+                // (DiplomacyPanel.xml, read from the game's files, v1.5.7).
                 foreach (object action in ReflectionAccess.ReadList(tab, "Actions", log))
                 {
                     object item = action;
                     rows.Add(new PanelRow(
                         text: () =>
                         {
-                            var parts = new List<string> { Text(item, "Name") };
+                            var parts = new List<string>();
                             AddPart(parts, Text(item, "Explanation"));
+                            AddPart(parts, Text(item, "Name"));
                             int cost = Int(item, "InfluenceCost");
                             if (cost > 0)
                             {

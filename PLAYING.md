@@ -1517,7 +1517,9 @@ What each category holds:
     date.
   - Last come the proposal rows: propose peace (with the tribute spelled out),
     declare war, propose an alliance, or a trade agreement, each with its influence
-    cost and the reason when it is unavailable.
+    cost and the reason when it is unavailable. Each reads as the screen shows it:
+    the line above the button first, then the button, then the cost, such as
+    "Consider making peace (Low support), Propose, costs 150 influence".
 
 Space acts on the focused row. A line of a panel has nothing to press, and Space
 there says "No action here." Enter or Escape closes the kingdom screen.
