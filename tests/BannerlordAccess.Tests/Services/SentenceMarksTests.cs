@@ -103,5 +103,30 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Equal(ends, SentenceMarks.EndsASentence(mark));
         }
+
+        /// <summary>
+        /// Round 150, from the owner's log: the game's "You decide to..." and "You were born into a
+        /// family of..." were heard as "You decide to." An ellipsis is no full stop; it stays.
+        /// </summary>
+        [Theory]
+        [InlineData("You decide to...", "You decide to...")]
+        [InlineData("You decide to... ", "You decide to...")]
+        [InlineData("Born into a family of\u2026", "Born into a family of\u2026")]
+        [InlineData("Done..", "Done")]
+        public void AnEllipsis_Stays(string text, string trimmed)
+        {
+            Assert.Equal(trimmed, SentenceMarks.TrimFullStops(text, ' '));
+        }
+
+        [Theory]
+        [InlineData("You decide to...", true)]
+        [InlineData("Born into a family of\u2026", true)]
+        [InlineData("Done.", false)]
+        [InlineData("Done..", false)]
+        [InlineData("", false)]
+        public void AnEllipsis_IsThreePeriods_OrItsOwnSign(string text, bool ends)
+        {
+            Assert.Equal(ends, SentenceMarks.EndsInEllipsis(text));
+        }
     }
 }

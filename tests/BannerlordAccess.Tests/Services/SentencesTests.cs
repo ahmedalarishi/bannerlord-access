@@ -34,6 +34,27 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(line, Sentences.Join(pieces));
         }
 
+        /// <summary>Round 150: a piece that ends in the game's ellipsis keeps it, and no period follows it.</summary>
+        [Theory]
+        [InlineData("You decide to... Up and down browse options", "You decide to...", "Up and down browse options")]
+        [InlineData("A family of\u2026 Up and down browse", "A family of\u2026", "Up and down browse")]
+        public void AnEllipsis_StaysBetweenTwoPieces(string line, params string[] pieces)
+        {
+            Assert.Equal(line, Sentences.Join(pieces));
+        }
+
+        /// <summary>Round 150: a text that ends a line gets one period, unless it ends in another mark or an ellipsis.</summary>
+        [Theory]
+        [InlineData("Inventory", "Inventory.")]
+        [InlineData("Inventory. ", "Inventory.")]
+        [InlineData("You decide to...", "You decide to...")]
+        [InlineData("Who are you?", "Who are you?")]
+        [InlineData("", "")]
+        public void AFinishedSentence_HasOneMarkAtItsEnd(string text, string finished)
+        {
+            Assert.Equal(finished, Sentences.Finish(text));
+        }
+
         [Fact]
         public void NoPieces_AreNoLine()
         {

@@ -21,6 +21,8 @@ namespace BannerlordAccess.Services
 
         private const char WideColon = '\uFF1A';
 
+        private const char HorizontalEllipsis = '\u2026';
+
         /// <summary>A period, or the game's own full stop in Japanese and Chinese.</summary>
         public static bool IsFullStop(char mark) => mark == '.' || mark == IdeographicFullStop;
 
@@ -37,15 +39,31 @@ namespace BannerlordAccess.Services
         public static bool EndsASentence(char mark) => IsFullStop(mark) || IsExclamationMark(mark) || IsQuestionMark(mark);
 
         /// <summary>
+        /// The text ends in an ellipsis: three periods, as the game writes "You decide to...", or the
+        /// sign of its own. It leaves a sentence open and is no full stop (round 150).
+        /// </summary>
+        public static bool EndsInEllipsis(string text) => EllipsisEndsAt(text, text.Length);
+
+        private static bool EllipsisEndsAt(string text, int end) =>
+            (end >= 1 && text[end - 1] == HorizontalEllipsis)
+            || (end >= 3 && text[end - 1] == '.' && text[end - 2] == '.' && text[end - 3] == '.');
+
+        /// <summary>
         /// The text without the full stops at its end, nor the other marks given where they stand
         /// among them: with a space given, "No save yet. " loses its period and its space, and a
-        /// Japanese sentence its own full stop. A full stop inside the text stays.
+        /// Japanese sentence its own full stop. A full stop inside the text stays, and so does an
+        /// ellipsis at its end (round 150).
         /// </summary>
         public static string TrimFullStops(string text, params char[] alsoTrimmed)
         {
             int end = text.Length;
             while (end > 0 && (IsFullStop(text[end - 1]) || Array.IndexOf(alsoTrimmed, text[end - 1]) >= 0))
             {
+                if (EllipsisEndsAt(text, end))
+                {
+                    break;
+                }
+
                 end--;
             }
 
