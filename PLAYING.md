@@ -397,7 +397,8 @@ Paeoniads". Space on it opens a text dialog with the name in it: type a new one,
 Enter keeps it and Escape keeps the old one. Enter on the stage continues, and Escape goes
 back.
 
-Then comes the review. Its first row is your name, such as "Enter your name: Rhagaea", and
+Then comes the review. It opens with its title, "Review", and the words under it, as the
+screen shows them. Its first row is your name, such as "Enter your name: Rhagaea", and
 Space on it opens the same dialog. The next row, Randomize, draws a name of your culture
 and says it, as the dice beside the name does. Then your choices: Up and Down browse them,
 and Space reads the details of one. Enter continues to the campaign options, the last

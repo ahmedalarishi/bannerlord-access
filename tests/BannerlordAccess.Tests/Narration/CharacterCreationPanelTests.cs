@@ -34,6 +34,10 @@ namespace BannerlordAccess.Tests.Narration
         [StandsFor(Creation + "CharacterCreationReviewStageVM")]
         private sealed class FakeReview
         {
+            public string? Title { get; set; } = "Review";
+
+            public string? Description { get; set; } = "Here is your character.";
+
             public string? NameTextQuestion { get; set; } = "Enter your name";
 
             public string? Name { get; set; } = "Rhagaea";

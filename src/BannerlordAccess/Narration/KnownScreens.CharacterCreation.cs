@@ -116,12 +116,15 @@ namespace BannerlordAccess.Narration
 
             // Review stage: the hero's name and the dice beside it as rows (CreationNames, round
             // 150), then everything chosen so far as "label: value" rows; Space reads a choice
-            // with its full description.
+            // with its full description. It opens as the screen shows its top (round 152, the
+            // owner's note): the game's title, then the page's words under it. The question and
+            // the name over the box are the first row's; the opening said them too before.
             registry.Register(
                 "TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationReviewStageVM",
                 new ScreenDescriptor("Review")
                 {
-                    AnnounceProperties = new[] { "NameTextQuestion", "Name" },
+                    AnnounceProperties = new[] { "Title", "Description" },
+                    ScreenNameSpeech = ScreenNameSpeech.Never,
                     AttachHint = "Up and down browse the name and your choices. Space on the name opens a dialog to type a new one, "
                         + "on Randomize draws one, on a choice reads its details. Enter continues, Escape goes back.",
                     CustomListSource = (stage, log) => CreationNames.Review(stage, names, log),

@@ -21,12 +21,21 @@ namespace BannerlordAccess.Tests.Narration
         private const string ReviewStage = Creation + "CharacterCreationReviewStageVM";
         private const string ClanStage = Creation + "CharacterCreationClanNamingStageVM";
 
+        /// <summary>What the review shows under its title.</summary>
+        private const string Words = "You prepare to set off for a grand adventure in Calradia! Here is your character. "
+            + "Continue if you are ready, or go back to make changes.";
+
         [StandsFor(ReviewStage)]
         private sealed class FakeReview
         {
             /// <summary>The names the dice draws, in turn.</summary>
             [OnlyInTheFake]
             private readonly Queue<string> _drawn = new Queue<string>(new[] { "Bertram", "Cyra" });
+
+            public string? Title { get; set; } = "Review";
+
+            /// <summary>The sandbox's words for the page (CharacterCreationCampaignBehavior, v1.5.7).</summary>
+            public string? Description { get; set; } = Words;
 
             public string? NameTextQuestion { get; set; } = "Enter your name";
 
@@ -142,6 +151,30 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Culture: Empire, 3 of 4" }, play.SaidAt(Key.Down));
 
             Assert.Equal(new[] { "Culture: Empire, 3 of 4. The people of the Empire." }, play.SaidAt(Key.Space));
+        }
+
+        /// <summary>
+        /// Round 152, from the owner's note: the review opened with "Review. Enter your name." and
+        /// the name, which its first row says again. The screen shows its title, the page's words
+        /// under it, then the question over the box (the review's prefab, read from the game's
+        /// code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void The_review_opens_with_its_title_and_the_words_under_it_as_the_screen_shows_them()
+        {
+            var play = new ScreenInPlay(Declared(ReviewStage), Review(), Log);
+
+            Assert.Equal($"Review. {Words} {Declared(ReviewStage).AttachHint}", Assert.Single(play.Opening));
+        }
+
+        /// <summary>Up past the first row reads the top of the screen again: the title and its words, not the name.</summary>
+        [Fact]
+        public void Up_past_the_name_reads_the_title_and_its_words_again()
+        {
+            var play = new ScreenInPlay(Declared(ReviewStage), Review(), Log);
+            play.SaidAt(Key.Down);
+
+            Assert.Equal(new[] { $"Review. {Words}" }, play.SaidAt(Key.Up));
         }
 
         [Fact]

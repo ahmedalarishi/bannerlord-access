@@ -80,9 +80,13 @@ namespace BannerlordAccess.Tests.Narration
                 _viewModel = viewModel;
                 Keys = new NarrationCoordinator(_screenReader, registry, log);
                 Keys.OnMovieLoaded("the screen", viewModel);
+                Opening = _screenReader.Announced.Select(line => line.Text).ToArray();
             }
 
             public NarrationCoordinator Keys { get; }
+
+            /// <summary>What the screen said as it opened.</summary>
+            public string[] Opening { get; }
 
             /// <summary>The game tells of a change, on the screen's view model or on one of the parts it is made of.</summary>
             public void Report(string property) => Keys.OnViewModelPropertyChanged(_viewModel, property);
