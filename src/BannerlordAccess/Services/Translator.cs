@@ -59,6 +59,26 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>
+        /// A text of the game's own in the language of the game's texts, as the game's engine
+        /// gives it by the game's own id (round 152). Its English without a language, in
+        /// English, and where the engine gives no line; the log says so once.
+        /// </summary>
+        public string Say(GameText text)
+        {
+            var problems = new List<string>();
+            string? language = LanguageToAsk(problems);
+            string? translated = language == null
+                ? null
+                : Ask(_language!, text.Id, text.Template, Array.Empty<TextValue>(), language, problems);
+            foreach (string problem in problems)
+            {
+                _log?.WarnOnce(problem);
+            }
+
+            return translated ?? text.English;
+        }
+
+        /// <summary>
         /// The text in the language of the game's texts, with whether the engine gave it and
         /// what went wrong on the way. Nothing is written: the check against the game's engine
         /// (tools/check-translations.ps1) reads the problems from here.
@@ -67,9 +87,24 @@ namespace BannerlordAccess.Services
         {
             var problems = new List<string>();
             string english = Fill(text, values, problems);
+            string? language = LanguageToAsk(problems);
+            string? translated = language == null
+                ? null
+                : Ask(_language!, text.Id, text.Template, values, language, problems);
+            return translated == null
+                ? new TranslatedLine(english, false, problems)
+                : new TranslatedLine(translated, true, problems);
+        }
+
+        /// <summary>
+        /// The language to ask the engine in: none without a language, in English, which is the
+        /// line as it stands, and where the language cannot be read, which goes into the problems.
+        /// </summary>
+        private string? LanguageToAsk(List<string> problems)
+        {
             if (_language == null)
             {
-                return new TranslatedLine(english, false, problems);
+                return null;
             }
 
             string language;
@@ -80,18 +115,10 @@ namespace BannerlordAccess.Services
             catch (Exception exception)
             {
                 problems.Add($"The language of the game's texts could not be read ({exception.GetType().Name}: {exception.Message}). The mod speaks its English.");
-                return new TranslatedLine(english, false, problems);
+                return null;
             }
 
-            if (language == English)
-            {
-                return new TranslatedLine(english, false, problems);
-            }
-
-            string? translated = Ask(_language, text, values, language, problems);
-            return translated == null
-                ? new TranslatedLine(english, false, problems)
-                : new TranslatedLine(translated, true, problems);
+            return language == English ? null : language;
         }
 
         /// <summary>The English with its values put in. A value the text names and nobody gave is nothing, as in the game's engine.</summary>
@@ -114,7 +141,7 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>The engine's line, with the text values in the stand-ins' places; null where it gave none.</summary>
-        private static string? Ask(ITextLanguage engine, ModText text, IReadOnlyList<TextValue> values, string language, List<string> problems)
+        private static string? Ask(ITextLanguage engine, string id, string template, IReadOnlyList<TextValue> values, string language, List<string> problems)
         {
             var given = new List<KeyValuePair<string, object>>(values.Count);
             for (int i = 0; i < values.Count; i++)
@@ -127,23 +154,23 @@ namespace BannerlordAccess.Services
             string line;
             try
             {
-                line = engine.Resolve(text.Template, given);
+                line = engine.Resolve(template, given);
             }
             catch (Exception exception)
             {
-                problems.Add($"The game's text engine failed on {text.Id} in {language} ({exception.GetType().Name}: {exception.Message}). The English is spoken.");
+                problems.Add($"The game's text engine failed on {id} in {language} ({exception.GetType().Name}: {exception.Message}). The English is spoken.");
                 return null;
             }
 
             if (string.IsNullOrWhiteSpace(line))
             {
-                problems.Add($"The game's text engine gave an empty line for {text.Id} in {language}. The English is spoken.");
+                problems.Add($"The game's text engine gave an empty line for {id} in {language}. The English is spoken.");
                 return null;
             }
 
             if (line.StartsWith(EngineError, StringComparison.Ordinal))
             {
-                problems.Add($"The game's text engine gave its error for {text.Id} in {language}: \"{line}\". The English is spoken.");
+                problems.Add($"The game's text engine gave its error for {id} in {language}: \"{line}\". The English is spoken.");
                 return null;
             }
 
@@ -152,7 +179,7 @@ namespace BannerlordAccess.Services
             // before the values go in, which may hold either.
             if (line.IndexOf(UnsetValueError, StringComparison.Ordinal) >= 0 || line.IndexOfAny(Braces) >= 0)
             {
-                problems.Add($"The game's text engine went past a fault in {text.Id} in {language}: \"{line}\". The English is spoken.");
+                problems.Add($"The game's text engine went past a fault in {id} in {language}: \"{line}\". The English is spoken.");
                 return null;
             }
 

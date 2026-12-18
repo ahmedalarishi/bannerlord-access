@@ -146,14 +146,14 @@ namespace BannerlordAccess.Tests.Services
             _watch.Look(Lines("Earned: 5<img src=\"General\\Icons\\Coin@2x\" extend=\"6\">"));
 
             Assert.Null(_watch.Look(Lines("Earned: 5<img src=\"General\\Icons\\Coin@2x\" extend=\"8\">")));
-            Assert.Equal("Earned: 10", _watch.Look(Lines("Earned: 10<img src=\"General\\Icons\\Coin@2x\" extend=\"8\">")));
+            Assert.Equal("Earned: 10 Denars", _watch.Look(Lines("Earned: 10<img src=\"General\\Icons\\Coin@2x\" extend=\"8\">")));
         }
 
         [Fact]
         public void TheWholePanel_IsEveryLineItShows_ASentenceEach()
         {
             Assert.Equal(
-                "Beaten opponent: 3. Remaining opponent: 20. Earned: 5",
+                "Beaten opponent: 3. Remaining opponent: 20. Earned: 5 Denars",
                 PanelLinesWatch.Whole(Lines(
                     "Beaten opponent: 3",
                     "Remaining opponent: 20",

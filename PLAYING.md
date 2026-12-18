@@ -224,6 +224,13 @@ Persuasion: when you try to persuade someone, each argument reads with the same 
 - So are "Selected:" before what the game holds as chosen, in a smithy and on a battle's order panel, and "you have" before your own count, in a smithy and in a trade. In German, for one: "Ausgewählt:" and "Ihr habt".
 - The words above are there in every language the game offers: French, German, Italian, Spanish, Portuguese, Polish, Russian, Turkish, Chinese in both scripts, Japanese and Korean. No native speaker has checked these words yet. Everything else the mod says is still English, the mod's own options screen too.
 
+### Pictures inside the game's texts
+
+- Where the game shows its coin beside an amount, the mod says the game's own word for its money, in the game's language: "Earned: 5 Denars", in German "Denar".
+- Where the game's sentence already says the word after the coin, as in "You will pay 500 denars.", you hear it once.
+- Where a text shows the picture of a key, you hear the key: "Forwards with W".
+- Other pictures inside a text, such as influence or morale, are not said yet.
+
 ## Typing text
 
 Text dialogs echo your typing: your name and your clan's name in character creation, your family name after the hideout, save names.

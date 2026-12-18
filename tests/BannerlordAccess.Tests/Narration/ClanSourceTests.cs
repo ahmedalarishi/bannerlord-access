@@ -1749,7 +1749,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Backstreet, Galend, +40",
                     "Location: Galend",
                     "Troops: 3",
-                    "Income: 40",
+                    "Income: 40 Denars",
                     "Criminal Rating: 0 (+0.5)",
                     // An icon on the screen, whose hover text reads "Manage Alley": the owner
                     // kept the short word (docs/DECISIONS.md, round 117).

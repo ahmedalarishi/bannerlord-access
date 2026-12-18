@@ -5,6 +5,9 @@ namespace BannerlordAccess.Tests.Services
 {
     public class TextSanitizerTests
     {
+        /// <summary>The coin's picture as the game puts it into its texts, its GOLD_ICON (read from the game's code, v1.5.7).</summary>
+        private const string Coin = "<img src=\"General\\Icons\\Coin@2x\" extend=\"6\">";
+
         [Fact]
         public void Sanitize_NullInput_ReturnsEmpty()
         {
@@ -158,6 +161,48 @@ namespace BannerlordAccess.Tests.Services
         public void Sanitize_TagOnlyInput_ReturnsEmpty()
         {
             Assert.Equal(string.Empty, TextSanitizer.Sanitize("<img src=\"divider\"/>"));
+        }
+
+        /// <summary>
+        /// The coin's picture inside a text of the game's is the game's own word for its money
+        /// (round 152, the owner's answer): "Denars", its str_gold. The sentences are the game's
+        /// own forms, read from the game's code, v1.5.7.
+        /// </summary>
+        [Theory]
+        [InlineData("Earned: 5" + Coin, "Earned: 5 Denars")]
+        [InlineData("Pay a 100" + Coin + " bribe to enter the castle.", "Pay a 100 Denars bribe to enter the castle.")]
+        [InlineData("Yes, I have. (50" + Coin + ")", "Yes, I have. (50 Denars)")]
+        [InlineData("This will cost you 300" + Coin + ".", "This will cost you 300 Denars.")]
+        [InlineData("pay a 300 " + Coin + " daily tribute", "pay a 300 Denars daily tribute")]
+        [InlineData("You don't have enough" + Coin + ".", "You don't have enough Denars.")]
+        [InlineData(Coin, "Denars")]
+        [InlineData("(" + Coin + "40)", "(Denars 40)")]
+        [InlineData("40<img src=\"General\\Icons\\Coin@2x\" extend=\"8\">", "40 Denars")]
+        [InlineData("40<img src=\"General\\Icons\\Coin@2x\" extend=\"6\"/>", "40 Denars")]
+        public void TheCoinsPicture_IsTheGamesWordForItsMoney(string text, string said)
+        {
+            Assert.Equal(said, TextSanitizer.Sanitize(text));
+        }
+
+        /// <summary>
+        /// Where the game's sentence says the word right after the picture, as
+        /// "{AMOUNT}{GOLD_ICON} denars" does in 51 places of its code (read from the game's code,
+        /// v1.5.7), the picture adds nothing: the word is not said twice. One word ending or two
+        /// may differ, as "denar" from "Denars".
+        /// </summary>
+        [Theory]
+        [InlineData("You will pay 500" + Coin + " denars.", "You will pay 500 denars.")]
+        [InlineData("You don't have 500" + Coin + " Denars.", "You don't have 500 Denars.")]
+        [InlineData("a purse full of 1" + Coin + " denar.", "a purse full of 1 denar.")]
+        public void WhereTheGamesSentenceSaysTheWord_ThePictureAddsNothing(string text, string said)
+        {
+            Assert.Equal(said, TextSanitizer.Sanitize(text));
+        }
+
+        [Fact]
+        public void AnotherPictureOfTheGames_StillSaysNothing()
+        {
+            Assert.Equal("40", TextSanitizer.Sanitize("40<img src=\"General\\Icons\\Influence@2x\" extend=\"7\">"));
         }
     }
 }

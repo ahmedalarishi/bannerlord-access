@@ -21,6 +21,9 @@ namespace BannerlordAccess.Tests.Services
         private static readonly ModText Because = new ModText("BannerlordAccess.Test.Because", "disabled: {REASON}");
         private static readonly ModText Pair = new ModText("BannerlordAccess.Test.Pair", "{FIRST} before {SECOND}");
 
+        /// <summary>The game's word for its money, as its code writes it (str_gold, read from the game's code, v1.5.7).</summary>
+        private static readonly GameText Coin = new GameText("hYgmzZJX", "Denars");
+
         private readonly FakeLogSink _sink = new FakeLogSink();
         private readonly FakeTextLanguage _language = new FakeTextLanguage();
 
@@ -273,6 +276,61 @@ namespace BannerlordAccess.Tests.Services
             ATranslator().Say(Because, TextValue.Of("REASON", "Someone's own words"));
 
             Assert.DoesNotContain("Someone", Assert.Single(Warnings()));
+        }
+
+        // ---- a text of the game's own (round 152) ----
+
+        [Fact]
+        public void AGameText_IsTheIdInBraces_ThenTheEnglish()
+        {
+            Assert.Equal("{=hYgmzZJX}Denars", Coin.Template);
+        }
+
+        [Fact]
+        public void AGameText_InEnglish_IsItsEnglish_AndTheEngineIsNotAsked()
+        {
+            Assert.Equal("Denars", Translator.InEnglish.Say(Coin));
+            Assert.Equal("Denars", ATranslator().Say(Coin));
+
+            Assert.Empty(_language.Questions);
+        }
+
+        [Fact]
+        public void AGameText_InAnotherLanguage_IsTheEnginesLine_ByTheGamesOwnId()
+        {
+            InGerman();
+            _language.Translations["Deutsch"][Coin.Id] = "Denar";
+
+            Assert.Equal("Denar", ATranslator().Say(Coin));
+
+            Assert.Equal("{=hYgmzZJX}Denars", _language.Questions.Single().Template);
+            Assert.Empty(Warnings());
+        }
+
+        [Fact]
+        public void AGameText_TheEngineCannotGive_IsItsEnglish_AndALogLine_Once()
+        {
+            InGerman();
+            _language.Failure = new InvalidOperationException("The engine broke.");
+            Translator translator = ATranslator();
+
+            Assert.Equal("Denars", translator.Say(Coin));
+            Assert.Equal("Denars", translator.Say(Coin));
+
+            string warning = Assert.Single(Warnings());
+            Assert.Contains("hYgmzZJX", warning);
+            Assert.Contains("The engine broke.", warning);
+        }
+
+        [Fact]
+        public void AGameText_InALanguageThatCannotBeRead_IsItsEnglish_AndALogLine()
+        {
+            _language.LanguageFailure = new MissingMemberException("ActiveTextLanguage is gone.");
+
+            Assert.Equal("Denars", ATranslator().Say(Coin));
+
+            Assert.Empty(_language.Questions);
+            Assert.Contains("ActiveTextLanguage is gone.", Assert.Single(Warnings()));
         }
     }
 }

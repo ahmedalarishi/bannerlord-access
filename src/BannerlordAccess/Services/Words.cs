@@ -13,6 +13,9 @@ namespace BannerlordAccess.Services
         /// <summary>The text in the language of the game's texts, with its values put in.</summary>
         public static string Say(ModText text, params TextValue[] values) => _translator.Say(text, values);
 
+        /// <summary>A text of the game's own in the language of the game's texts.</summary>
+        public static string Say(GameText text) => _translator.Say(text);
+
         /// <summary>Sets what puts the mod's words into a language: the game's at the start, a test's own in a test.</summary>
         public static void Use(Translator translator) => _translator = translator;
     }

@@ -147,14 +147,14 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
-        public void TheReview_ReadsTheWholePanel_WithWhatWasEarned_AndWithoutTheCoinsPicture()
+        public void TheReview_ReadsTheWholePanel_WithWhatWasEarned_AndTheCoinsWord()
         {
             Frame(practicing: true, beaten: 3, remaining: 20, earned: 5);
 
             _coordinator.AnnounceOverlays();
 
             Assert.Equal(
-                ("Beaten opponent: 3. Remaining opponent: 20. Earned: 5", AnnouncementPriority.Interrupt),
+                ("Beaten opponent: 3. Remaining opponent: 20. Earned: 5 Denars", AnnouncementPriority.Interrupt),
                 _reader.Announced.Single());
         }
 
@@ -168,7 +168,7 @@ namespace BannerlordAccess.Tests.Narration
             _coordinator.SpeakOverlaysThatChanged();
 
             Assert.Equal(
-                new[] { "Beaten opponent: 3. Remaining opponent: 19. Earned: 5", "Remaining opponent: 19" },
+                new[] { "Beaten opponent: 3. Remaining opponent: 19. Earned: 5 Denars", "Remaining opponent: 19" },
                 Said());
         }
 
