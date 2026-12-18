@@ -75,10 +75,10 @@ namespace BannerlordAccess.Hooks
         }
 
         /// <summary>
-        /// One frame of the mission, with the player alive. True when a line was spoken
-        /// that already says who is selected: the separate selection readout is then left out.
+        /// One frame of the mission, with the player alive. What the panel said in it decides
+        /// the selection readout that may follow in the same frame (Services/SelectionReadout).
         /// </summary>
-        public bool Tick(Mission mission)
+        public OrderPanelLine Tick(Mission mission)
         {
             try
             {
@@ -86,7 +86,7 @@ namespace BannerlordAccess.Hooks
                 if (panel == null || mission == null)
                 {
                     Forget();
-                    return false;
+                    return OrderPanelLine.None;
                 }
 
                 bool shown = panel.IsToggleOrderShown;
@@ -102,13 +102,13 @@ namespace BannerlordAccess.Hooks
                 {
                     _speech.Announce(
                         OrderPanelWords.PanelOpened(ReadCards(mission), ReadSets(panel)), AnnouncementPriority.Interrupt);
-                    return true;
+                    return OrderPanelLine.WithTheSelection;
                 }
 
                 if (change == OrderPanelChange.Closed)
                 {
                     _speech.Announce(OrderPanelWords.Closed, AnnouncementPriority.Interrupt);
-                    return false;
+                    return OrderPanelLine.Other;
                 }
 
                 if (!ReferenceEquals(set, before))
@@ -116,20 +116,23 @@ namespace BannerlordAccess.Hooks
                     if (set != null && !set.HasSingleOrder)
                     {
                         _speech.Announce(DescribeSet(set), AnnouncementPriority.Interrupt);
+                        return OrderPanelLine.Other;
                     }
-                    else if (set == null && before != null && shown && !ordered)
+
+                    if (set == null && before != null && shown && !ordered)
                     {
                         // The back key inside a set: the panel is at its top again.
                         _speech.Announce("Back. " + OrderPanelWords.Sets(ReadSets(panel)) + ".", AnnouncementPriority.Interrupt);
+                        return OrderPanelLine.Other;
                     }
                 }
 
-                return false;
+                return OrderPanelLine.None;
             }
             catch (Exception exception)
             {
                 _once.Error("Reading the order panel failed (further failures suppressed).", exception);
-                return false;
+                return OrderPanelLine.None;
             }
         }
 

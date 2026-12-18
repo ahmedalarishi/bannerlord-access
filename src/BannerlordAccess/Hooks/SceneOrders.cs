@@ -73,12 +73,14 @@ namespace BannerlordAccess.Hooks
         internal void Tick()
         {
             EnsureOrderControllerSubscription();
-            if (_orderPanel.Tick(Mission))
+            AnnouncementPriority? readout = SelectionReadout.PriorityAfter(_orderPanel.Tick(Mission));
+            if (readout == null)
             {
                 _formationAnnouncePending = false; // "Orders open" has just said who is selected
+                return;
             }
 
-            AnnouncePendingFormations();
+            AnnouncePendingFormations(readout.Value);
         }
 
         /// <summary>The player is down: the panel forgets what is open and what was pressed.</summary>
@@ -133,7 +135,7 @@ namespace BannerlordAccess.Hooks
             }
         }
 
-        private void AnnouncePendingFormations()
+        private void AnnouncePendingFormations(AnnouncementPriority priority)
         {
             if (!_formationAnnouncePending)
             {
@@ -172,9 +174,7 @@ namespace BannerlordAccess.Hooks
                 selected.Add((CamelCase.Split(formation.FormationIndex.ToString()), formation.CountOfUnits, formation.IsPlayerTroopInFormation));
             }
 
-            _screenReader.Announce(
-                OrderPanelWords.Commanding(selected, OrderPanelNarrator.PlayerSteers(Mission)),
-                AnnouncementPriority.Interrupt);
+            _screenReader.Announce(OrderPanelWords.Commanding(selected, OrderPanelNarrator.PlayerSteers(Mission)), priority);
         }
 
         /// <summary>F1 to F9 in a scene without battle orders.</summary>

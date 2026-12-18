@@ -1161,7 +1161,8 @@ order panel.
 - **F1 to F8 open an order group** or give a single order. An opened group reads its
   orders with their keys, and marks what the selected formations are doing: "Movement.
   F1 Move, F2 Follow Me, F3 Charge, active, F4 Fall Back, F5 Stop, F6 Retreat, F9
-  Return."
+  Return." When no formation was selected, the game selects them all as the group
+  opens, and "Commanding" follows the group's orders without cutting them off.
 - **Pressing an order's key gives the order**, and the mod says the game's own line
   for it, which names the formations: "Infantry, Archers: Charge".
 - **F9 goes back a level** inside a group, and the groups are read again. Escape
