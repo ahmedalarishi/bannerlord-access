@@ -1,50 +1,16 @@
 namespace BannerlordAccess.Services
 {
     /// <summary>
-    /// The name of each sign a keyboard types, for a sign said alone, as a typed or deleted
-    /// character (round 150). NVDA keeps many signs quiet at its default level of punctuation:
-    /// a typed backslash was heard as nothing, by the field log. The names are whole words,
-    /// as the mod's first six were.
+    /// The word for a sign said alone, as a typed or deleted character or where the cursor
+    /// lands. Round 150 gave every sign of the keyboard a name of the mod's, since NVDA keeps
+    /// many signs quiet at its default level. By the owner's answer of round 152 a sign goes to
+    /// the screen reader as itself, for the screen reader's own word for it, as in any other
+    /// text field. Only the space keeps its word: a lone space is blank to a screen reader,
+    /// and the speech pipeline takes white space off a line's ends.
     /// </summary>
     internal static class SignWords
     {
-        /// <summary>The sign's name, or null for a letter, a digit or any other character that speaks as itself.</summary>
-        internal static string? Of(char sign) => sign switch
-        {
-            ' ' => "space",
-            '!' => "exclamation mark",
-            '"' => "quote",
-            '#' => "number sign",
-            '$' => "dollar",
-            '%' => "percent",
-            '&' => "ampersand",
-            '\'' => "apostrophe",
-            '(' => "left paren",
-            ')' => "right paren",
-            '*' => "star",
-            '+' => "plus",
-            ',' => "comma",
-            '-' => "dash",
-            '.' => "period",
-            '/' => "slash",
-            ':' => "colon",
-            ';' => "semicolon",
-            '<' => "less than",
-            '=' => "equals",
-            '>' => "greater than",
-            '?' => "question mark",
-            '@' => "at",
-            '[' => "left bracket",
-            '\\' => "backslash",
-            ']' => "right bracket",
-            '^' => "caret",
-            '_' => "underscore",
-            '`' => "grave",
-            '{' => "left brace",
-            '|' => "bar",
-            '}' => "right brace",
-            '~' => "tilde",
-            _ => null,
-        };
+        /// <summary>The sign's word, or null for any character that goes to the screen reader as itself.</summary>
+        internal static string? Of(char sign) => sign == ' ' ? "space" : null;
     }
 }

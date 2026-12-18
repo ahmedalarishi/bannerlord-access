@@ -228,7 +228,8 @@ Persuasion: when you try to persuade someone, each argument reads with the same 
 
 Text dialogs echo your typing: your name and your clan's name in character creation, your family name after the hideout, save names.
 
-Each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters and digits speak as themselves, and every sign by its name, such as "period", "slash" or "backslash", also the signs a screen reader keeps quiet.
+Each character speaks as you type it, and Backspace speaks what you deleted. Space is announced as "space"; letters, digits and signs go to your screen reader as themselves, and it says a sign with its own word, as in any other text field.
+Your screen reader's punctuation level decides how a sign is said, and whether: at NVDA's default level some signs, such as the question mark, may stay quiet.
 
 If the game rejects the current text, you hear why right behind the letter, once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
 

@@ -25,8 +25,9 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("ab", 2, "blank")]
         [InlineData("", 0, "blank")]
         [InlineData("a b", 1, "space")]
-        [InlineData("a\\b", 1, "backslash")]
-        public void TheLetterAtTheCursor_ASignByItsName_AndBlankPastTheLast(string text, int place, string said)
+        [InlineData("a\\b", 1, "\\")]
+        [InlineData("a?b", 1, "?")]
+        public void TheLetterAtTheCursor_ASignAsItself_AndBlankPastTheLast(string text, int place, string said)
         {
             Assert.Equal(said, CaretWords.LetterAt(text, place));
         }
@@ -39,7 +40,7 @@ namespace BannerlordAccess.Tests.Services
         [InlineData("campaign.add_gold_to_hero", 0, "campaign.")]
         [InlineData("campaign.add_gold_to_hero", 9, "add_gold_to_hero")]
         [InlineData(" x", 0, "space")]
-        [InlineData("a.", 1, "period")]
+        [InlineData("a.", 1, ".")]
         public void TheWordAtTheCursor_GoesToWhereCtrlPlusRightWouldGo(string text, int place, string said)
         {
             Assert.Equal(said, CaretWords.WordAt(text, place));

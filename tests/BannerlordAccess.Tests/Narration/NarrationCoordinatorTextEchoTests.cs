@@ -192,16 +192,16 @@ namespace BannerlordAccess.Tests.Narration
             int before = _screenReader.Announced.Count;
 
             Type(coordinator, popup, "Sara!", reason);
-            Assert.Equal(new[] { "exclamation mark" }, SaidSince(before));
+            Assert.Equal(new[] { "!" }, SaidSince(before));
             coordinator.Tick();
-            Assert.Equal(new[] { "exclamation mark", reason }, SaidSince(before));
+            Assert.Equal(new[] { "!", reason }, SaidSince(before));
             Assert.Equal(AnnouncementPriority.High, _screenReader.Announced.Last().Priority);
 
             Type(coordinator, popup, "Sara!!", reason);
             coordinator.Tick();
             Type(coordinator, popup, "Sara!");
             coordinator.Tick();
-            Assert.Equal(new[] { "exclamation mark", reason, "exclamation mark", "exclamation mark deleted." }, SaidSince(before));
+            Assert.Equal(new[] { "!", reason, "!", "! deleted." }, SaidSince(before));
 
             Type(coordinator, popup, "Sara!!", reason);
             coordinator.Tick();
