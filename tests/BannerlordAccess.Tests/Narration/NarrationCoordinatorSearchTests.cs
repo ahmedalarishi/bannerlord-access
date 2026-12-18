@@ -44,6 +44,9 @@ namespace BannerlordAccess.Tests.Narration
             /// <summary>The kind of each name, where it is not a hero: the game's own type names.</summary>
             public Dictionary<string, string> Kinds { get; } = new Dictionary<string, string>();
 
+            /// <summary>The game's flag: its results are shown, and its Escape clears them instead of closing the encyclopedia.</summary>
+            public bool IsSearchResultsShown { get; set; }
+
             public List<FakeResult> SearchResults { get; } = new List<FakeResult>();
 
             public string SearchText
@@ -224,6 +227,66 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.MovePrevious();
             coordinator.MoveNext();
             Assert.Single(_logSink.Entries, entry => entry.Message.Contains("'Galleon'"));
+        }
+
+        private (NarrationCoordinator Coordinator, FakeSearchBar Bar, int Said) SearchingWithTheGamesEscape(string flag)
+        {
+            var (coordinator, bar) = OpenEncyclopedia();
+            ScreenDescriptor search = SearchDescriptor();
+            search.EscapeClearsWhileProperty = flag;
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", search);
+            return (coordinator, bar, _screenReader.Announced.Count);
+        }
+
+        /// <summary>
+        /// Round 150, from the owner's log: Escape in the search closed the whole encyclopedia. The
+        /// game's Escape clears its shown results first and closes the encyclopedia only when none are
+        /// shown (EncyclopediaData.OnTick, v1.5.7). With results shown, the page is said again.
+        /// </summary>
+        [Fact]
+        public void TheGamesEscape_WithItsResultsShown_LeadsBackToThePage()
+        {
+            var (coordinator, bar, said) = SearchingWithTheGamesEscape("IsSearchResultsShown");
+            bar.IsSearchResultsShown = true;
+
+            coordinator.CloseSearch(theGamesEscapeFollows: true);
+
+            Assert.False(coordinator.IsSearchOpen);
+            Assert.Equal(said + 1, _screenReader.Announced.Count);
+        }
+
+        /// <summary>With no results shown, the game closes the encyclopedia: the page is not said, and what comes next says itself.</summary>
+        [Fact]
+        public void TheGamesEscape_WithNoResultsShown_EndsTheSearchWithoutAWord()
+        {
+            var (coordinator, _, said) = SearchingWithTheGamesEscape("IsSearchResultsShown");
+
+            coordinator.CloseSearch(theGamesEscapeFollows: true);
+
+            Assert.False(coordinator.IsSearchOpen);
+            Assert.Equal(said, _screenReader.Announced.Count);
+            Assert.Contains(_logSink.Entries, entry => entry.Message.Contains("the game's Escape closes the screen"));
+        }
+
+        [Fact]
+        public void TheGamesEscape_UnderAFlagThatCannotBeRead_LeadsBackToThePage()
+        {
+            var (coordinator, _, said) = SearchingWithTheGamesEscape("NoSuchFlag");
+
+            coordinator.CloseSearch(theGamesEscapeFollows: true);
+
+            Assert.Equal(said + 1, _screenReader.Announced.Count);
+        }
+
+        /// <summary>The mod's own key to cancel, where the game's Escape does not follow: the page is said, whatever the flag.</summary>
+        [Fact]
+        public void TheModsOwnCancel_LeadsBackToThePage_WhateverTheGamesFlag()
+        {
+            var (coordinator, _, said) = SearchingWithTheGamesEscape("IsSearchResultsShown");
+
+            coordinator.CloseSearch();
+
+            Assert.Equal(said + 1, _screenReader.Announced.Count);
         }
 
         [Fact]

@@ -357,6 +357,7 @@ namespace BannerlordAccess.Narration
             RightActivatesItem = true,
             TextEchoProperty = "SearchText",
             SuppressBareSpaceActivation = true, // Space is a typed character here
+            EscapeClearsWhileProperty = "IsSearchResultsShown",
         };
 
         private static readonly (string, string, string, bool)[] EncyclopediaHeroSections =

@@ -106,6 +106,16 @@ namespace BannerlordAccess.Narration
         public (string Property, Func<string, string?> Word)? ItemKindWord { get; set; }
 
         /// <summary>
+        /// A search session's: the companion's flag under which the game's own Escape only clears
+        /// the search (round 150). The encyclopedia's Escape clears its shown results, and with
+        /// none shown it closes the whole encyclopedia (EncyclopediaData.OnTick, decompile-verified
+        /// v1.5.7). An Escape that ends the session leads back to the page while the flag is up;
+        /// with it down the session ends without a word, and what the game shows next says its
+        /// own name. A flag that cannot be read leads back to the page.
+        /// </summary>
+        public string? EscapeClearsWhileProperty { get; set; }
+
+        /// <summary>
         /// Builds the navigable list for shapes the reflection factory can't express
         /// (nested lists such as recruitment's notables-with-troops). When set, it replaces
         /// the ListPropertyName-driven factory entirely; the source must re-query the

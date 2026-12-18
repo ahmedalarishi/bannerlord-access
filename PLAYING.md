@@ -1569,9 +1569,10 @@ works like pages:
   page keys. Typing is echoed, with Backspace deleting. Results appear from
   three letters; Up and Down browse the matches, each read with what it is, in the
   words the pages are named by: hero, clan, kingdom, settlement, troop, article or
-  ship ("Caladog, hero"). Enter or Right opens the match's page. Escape cancels the
-  search and returns to the page you were on; pressing Escape again closes the
-  encyclopedia itself.
+  ship ("Caladog, hero"). Enter or Right opens the match's page. Escape clears the
+  search and returns to the page you were on, as the game does while it shows results,
+  from three letters; pressing Escape again closes the encyclopedia itself. With fewer
+  letters the game shows no results, and its Escape closes the encyclopedia at once.
 - Escape closes the encyclopedia.
 
 A hero's page lists their traits ("Traits: Mercy 1") and all their skills ("Skills:

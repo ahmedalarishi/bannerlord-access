@@ -1,4 +1,6 @@
 using System;
+using System.Reflection;
+using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
@@ -7,7 +9,8 @@ using TaleWorlds.GauntletUI.BaseTypes;
 namespace BannerlordAccess.Hooks
 {
     /// <summary>
-    /// Gives the encyclopedia's REAL search box keyboard focus for our search sessions.
+    /// Gives the encyclopedia's REAL search box keyboard focus for our search sessions, as a
+    /// click on it does (round 150: with what the click leaves besides the focus).
     /// Widget focus is the game's own typing mechanism: every hazardous encyclopedia
     /// handler (Q/E page keys, Backspace-back, N-close) is gated on
     /// !IsFocusedOnInput() (decompile-verified, EncyclopediaData) — exactly how sighted
@@ -48,7 +51,43 @@ namespace BannerlordAccess.Hooks
             }
 
             context.EventManager.FocusedWidget = field;
+            Press(context.EventManager, field);
             return ReferenceEquals(context.EventManager.FocusedWidget, field);
+        }
+
+        /// <summary>
+        /// What a sighted player's click on the box leaves besides the focus, without the mouse's
+        /// own place (EventManager.DispatchEvent on MousePressed, and Widget.OnMousePressed,
+        /// decompile-verified v1.5.7). The box is the widget the mouse last went down on: the
+        /// search bar shows its results only after such a press
+        /// (EncyclopediaSearchBarBrushWidget.OnLateUpdate), and the encyclopedia's Escape clears
+        /// shown results before it closes anything (EncyclopediaData.OnTick). Without it one
+        /// Escape closed the whole encyclopedia (round 150). The box's "MouseDown" goes to the
+        /// bar, which hands it on as the search's activation (ExecuteOnSearchActivated); the
+        /// story's tutorial of the search waits for that.
+        /// </summary>
+        private void Press(EventManager events, Widget field)
+        {
+            if (!ReflectionAccess.WriteProperty(events, "LatestMouseDownWidget", field, _log) || !ReferenceEquals(events.LatestMouseDownWidget, field))
+            {
+                _log.WarnOnce("The encyclopedia's search box could not be marked as pressed: the game shows no results, and its Escape closes the encyclopedia.");
+            }
+
+            MethodInfo? fired = typeof(Widget).GetMethod("EventFired", BindingFlags.Instance | BindingFlags.NonPublic);
+            if (fired == null)
+            {
+                _log.WarnOnce("Widget.EventFired was not found: the search box's press does not reach the search bar.");
+                return;
+            }
+
+            try
+            {
+                fired.Invoke(field, new object[] { "MouseDown", new object[0] });
+            }
+            catch (Exception exception)
+            {
+                _log.ErrorOnce("The search box's press failed on its way to the search bar.", exception);
+            }
         }
 
         internal void Release()

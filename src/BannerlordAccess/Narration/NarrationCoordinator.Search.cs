@@ -136,17 +136,41 @@ namespace BannerlordAccess.Narration
             }
         }
 
-        /// <summary>Ends the search session and re-announces the page below.</summary>
-        public void CloseSearch()
+        /// <summary>
+        /// Ends the search session and re-announces the page below. Where the game's own Escape
+        /// follows, the page is said only while the game keeps it (EscapeClearsWhileProperty).
+        /// </summary>
+        public void CloseSearch(bool theGamesEscapeFollows = false)
         {
             PurgeDeadContexts();
-            if (_contexts.RemoveAll(c => c.IsSearch) > 0)
+            NarrationContext? search = _contexts.Find(c => c.IsSearch);
+            if (search == null)
             {
-                _focusOffset = 0;
-                ReleaseSearchFieldFocus();
+                return;
+            }
+
+            bool theScreenStays = !theGamesEscapeFollows || TheGamesEscapeKeepsTheScreen(search);
+            _contexts.RemoveAll(c => c.IsSearch);
+            _focusOffset = 0;
+            ReleaseSearchFieldFocus();
+            if (theScreenStays)
+            {
                 _log.Info("Search session closed.");
                 AnnounceRestoredTop(inside: true);
             }
+            else
+            {
+                _log.Info("Search session closed; the game's Escape closes the screen, so the page is not said.");
+            }
+        }
+
+        /// <summary>The game's Escape only clears the search: its flag is up, or cannot be read.</summary>
+        private bool TheGamesEscapeKeepsTheScreen(NarrationContext search)
+        {
+            string? flag = search.Descriptor.EscapeClearsWhileProperty;
+            return flag == null
+                || !(ReflectionAccess.ReadProperty<object>(search.ViewModel, flag, _log) is bool clears)
+                || clears;
         }
 
         private void ReleaseSearchFieldFocus()

@@ -57,6 +57,7 @@ namespace BannerlordAccess.Tests.Narration
                 TabChangeProperty = "NoSuchTabChange",
                 ShownProperty = "NoSuchShownFlag",
                 ItemKindWord = ("NoSuchKind", kind => null),
+                EscapeClearsWhileProperty = "NoSuchEscapeFlag",
                 OverlayShownProperty = "NoSuchPanelFlag",
                 DoneButton = new DoneButton
                 {
@@ -90,7 +91,8 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(problems, p => p.Contains("NoSuchShownFlag"));
             Assert.Contains(problems, p => p.Contains("NoSuchPanelFlag"));
             Assert.Contains(problems, p => p.Contains("NoSuchKind"));
-            Assert.Equal(13, problems.Count);
+            Assert.Contains(problems, p => p.Contains("NoSuchEscapeFlag"));
+            Assert.Equal(14, problems.Count);
         }
 
         [Fact]
@@ -260,6 +262,7 @@ namespace BannerlordAccess.Tests.Narration
             CheckPath(host, descriptor.TextEchoValidationProperty, "echo validation", Missing);
             CheckPath(host, descriptor.OverlayModalProperty, "modal property", Missing);
             CheckPath(host, descriptor.ShownProperty, "shown flag", Missing);
+            CheckPath(host, descriptor.EscapeClearsWhileProperty, "Escape's flag", Missing);
             CheckPath(host, descriptor.OverlayShownProperty, "panel's shown flag", Missing);
             CheckPath(host, descriptor.DoneButton?.EnabledProperty, "Done button's flag", Missing);
             CheckPath(host, descriptor.DoneButton?.DisabledProperty, "Done button's flag", Missing);

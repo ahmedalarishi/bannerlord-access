@@ -373,6 +373,8 @@ namespace BannerlordAccess.Tests.Input
             public string SearchText { get; set; } = string.Empty;
 
             public List<AResult> SearchResults { get; } = new List<AResult>();
+
+            public bool IsSearchResultsShown { get; set; }
         }
 
         private sealed class APage
@@ -473,6 +475,23 @@ namespace BannerlordAccess.Tests.Input
                     "Period: nothing; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.",
                 }.Concat(KeysOfTheResults),
                 (key, held) => TappedInASearch(typedByTheGame: true, held, key));
+        }
+
+        /// <summary>
+        /// Round 150, from the owner's log: Escape in the game's box goes on to the game, which clears
+        /// its shown results, or with none shown closes the encyclopedia. The page is said only where
+        /// the game keeps it.
+        /// </summary>
+        [Fact]
+        public void EscapeInTheGamesBox_SaysThePage_OnlyWhereTheGameKeepsIt()
+        {
+            NavigationHotkeysEveryKeyTests shown = InASearch(typedByTheGame: true);
+            shown._bar!.IsSearchResultsShown = true;
+            Assert.Equal("Page", shown.Tapped(new Key[0], Key.Escape));
+
+            NavigationHotkeysEveryKeyTests none = InASearch(typedByTheGame: true);
+            Assert.Equal(string.Empty, none.Tapped(new Key[0], Key.Escape));
+            Assert.False(none._coordinator.IsSearchOpen);
         }
 
         /// <summary>

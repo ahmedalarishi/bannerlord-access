@@ -179,7 +179,8 @@ namespace BannerlordAccess.Input
         /// box widget focus: the game consumes typing itself and mutes its own hotkeys (the
         /// Q/E page keys that killed sessions in the field), our echo comes from polling the
         /// query, and the back key cancels (the game's own Exit closes just the search
-        /// dropdown while results are shown). Fallback mode (focus unavailable) captures the
+        /// dropdown while results are shown, and the whole encyclopedia while none are, so
+        /// the page is said only in the first case). Fallback mode (focus unavailable) captures the
         /// letters as before, with the key that opened it to cancel. True where the frame's
         /// key was the search's; the arrows, the confirm key, Home and End fall through and
         /// operate on the results list.
@@ -199,7 +200,7 @@ namespace BannerlordAccess.Input
             KeyAction cancel = nativeTyping ? ScreenActions.Back : ScreenActions.NextPanel;
             if (_keys.WentDown(cancel))
             {
-                _coordinator.CloseSearch();
+                _coordinator.CloseSearch(theGamesEscapeFollows: nativeTyping);
                 return true;
             }
 
