@@ -232,6 +232,10 @@ Each character speaks as you type it, and Backspace speaks what you deleted. Spa
 
 If the game rejects the current text, you hear why right behind the letter, once, for example "Name is too short". Up arrow re-reads the dialog including the full text so far. Enter confirms (the game only accepts it while the text is valid), Escape cancels.
 
+The arrows move the cursor, as in any text box: Left and Right, Home and End are the game's own keys there, and the mod says where the cursor went. Left and Right say the letter the cursor lands on, and "blank" past the last letter. With Ctrl they move by a word, and say the word from there. Home and End move toward the start or the end, and say the letter where the cursor lands. A key that cannot move any further says where the cursor stands again.
+
+With Shift the cursor selects as it moves, and you hear what came into the selection, such as "h selected", or went out of it, "h unselected". Ctrl plus A selects the whole text and says it. This holds in every text box of the game's: its dialogs, the console, and the encyclopedia's search.
+
 ## Saved games
 
 The save and load screen (Saved Games in the main menu; Save, Save As, and Load in the
@@ -1596,7 +1600,8 @@ works like pages:
   page keys. Typing is echoed, with Backspace deleting. Results appear from
   three letters; Up and Down browse the matches, each read with what it is, in the
   words the pages are named by: hero, clan, kingdom, settlement, troop, article or
-  ship ("Caladog, hero"). Enter or Right opens the match's page. Escape clears the
+  ship ("Caladog, hero"). Enter opens the match's page. Left and Right, Home and End
+  move the cursor in the search box, as in any text box (see Typing text). Escape clears the
   search and returns to the page you were on, as the game does while it shows results,
   from three letters; pressing Escape again closes the encyclopedia itself. With fewer
   letters the game shows no results, and its Escape closes the encyclopedia at once.
@@ -2032,3 +2037,12 @@ A short reference. Each key is described in full in the section that deals with 
 - Up and Down: the commands from before, and back to the line you are typing.
 - PageUp and PageDown: the answers, line by line.
 - Escape, or Alt plus Tilde: the game's own keys, and the console closes.
+
+### In a text box
+
+- Left and Right: the game's own, by a letter. The letter the cursor lands on is said, or "blank" past the last.
+- Ctrl plus Left and Ctrl plus Right: the game's own, by a word. The word from there is said.
+- Home and End: the game's own, toward the start or the end. The letter where the cursor lands is said.
+- Shift plus Left and Shift plus Right, Shift plus Home and Shift plus End: the game's own, to select as the cursor moves. What comes into the selection or goes out of it is said.
+- Ctrl plus Shift plus Left and Ctrl plus Shift plus Right: the game's own, to select by a word.
+- Ctrl plus A: the game's own, to select the whole text, which is said.

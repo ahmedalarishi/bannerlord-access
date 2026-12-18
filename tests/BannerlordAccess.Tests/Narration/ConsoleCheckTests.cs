@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using BannerlordAccess.Abstractions;
 using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using BannerlordAccess.Tests.Fakes;
@@ -10,7 +11,8 @@ namespace BannerlordAccess.Tests.Narration
     /// <summary>
     /// The check of the mod's console that runs without a key press in a check start (round
     /// 149): its steps, what it writes into the log, and that it ends where the console does
-    /// not come up or goes away.
+    /// not come up or goes away. Since round 150 it also reads the console's field as the
+    /// cursor's words read it.
     /// </summary>
     public class ConsoleCheckTests : ScreenBuilderTests
     {
@@ -21,6 +23,7 @@ namespace BannerlordAccess.Tests.Narration
         private readonly NarrationCoordinator _narration;
         private readonly FakeConsoleGame _game;
         private readonly ConsoleWindow _console;
+        private readonly FakeTextCaret _caret;
         private readonly ConsoleCheck _check;
 
         public ConsoleCheckTests()
@@ -32,7 +35,11 @@ namespace BannerlordAccess.Tests.Narration
                 Answer = command => command == "dotnet.show_version" ? ".NET 6" : "Unknown command.",
             };
             _console = new ConsoleWindow(_game, _narration, _reader, Log, () => null);
-            _check = new ConsoleCheck(_console, _narration, _screens, _clock, new LogService(_checkLog));
+
+            // The game's field shows what its dialog holds, and a text written into it puts the
+            // cursor after the last letter (EditableTextWidget.Text, v1.5.7).
+            _caret = new FakeTextCaret(() => _game.Window == null ? null : new CaretState(_game.Window.InputText, (_game.Window.InputText ?? string.Empty).Length));
+            _check = new ConsoleCheck(_console, _narration, _screens, _clock, _caret, new LogService(_checkLog));
         }
 
         /// <summary>Twenty seconds of the game, four frames in each.</summary>
@@ -74,6 +81,7 @@ namespace BannerlordAccess.Tests.Narration
                     "Console check: completes ''.",
                     "Console check: Enter on the group.",
                     "Console check: completes 'config.cheat'.",
+                    "Console check: the field with the keyboard holds 'config.cheat_mode', its cursor at 17 of 17.",
                     "Console check: closed; the keyboard is with 'MenuLayer', as before; the engine is not paused.",
                 },
                 Written);
@@ -112,6 +120,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(
                 "Console check: closed; the keyboard is with 'QueryManager', NOT as before: it was with 'MenuLayer'; the engine is paused.",
                 Written.Last());
+        }
+
+        /// <summary>A field the cursor's words cannot read is told, and a check start fails on it.</summary>
+        [Fact]
+        public void A_field_that_cannot_be_read_is_told()
+        {
+            var check = new ConsoleCheck(_console, _narration, _screens, _clock, new FakeTextCaret(), new LogService(_checkLog));
+
+            check.Start();
+            for (int frame = 0; frame < 80; frame++)
+            {
+                _clock.Advance(TimeSpan.FromSeconds(0.25));
+                _narration.Tick();
+                check.Tick();
+            }
+
+            Assert.Contains("Console check: NOT a text field with the keyboard.", Written);
         }
 
         [Fact]

@@ -132,6 +132,7 @@ namespace BannerlordAccess
             ISmithyGame smithy,
             IBoardGame boardGame,
             INameDialog names,
+            ITextCaret caret,
             IEngineConsole engineConsole,
             IConsoleGame consoleGame,
             Func<string, string?> readVariable,
@@ -215,7 +216,7 @@ namespace BannerlordAccess
             Coordinator = coordinator;
             // The key tables ask one reader for their keys, and the seams for where the player
             // is and for the portrait-lock sentry. All of it is faked under the offline tests.
-            _hotkeys = new NavigationHotkeys(coordinator, Keys, new SearchTyping(input), _log);
+            _hotkeys = new NavigationHotkeys(coordinator, Keys, new SearchTyping(input), new CaretWatch(caret, _screenReader), _log);
             _mapStatusHotkeys = new MapStatusHotkeys(campaignStatus, _screenReader, Keys, location, coordinator.ReadSummary);
             _travelNavigator = new MapTravelNavigator(_screenReader, mapTravel, _log);
             _mapTravelHotkeys = new MapTravelHotkeys(
@@ -377,7 +378,7 @@ namespace BannerlordAccess
             };
             _console = new ConsoleWindow(consoleGame, coordinator, _screenReader, _log, InTheConsolesWay);
             _consoleHotkeys = new ConsoleHotkeys(Keys, _console, () => _engineConsoleWatch.IsAltHeld);
-            _consoleCheck = new ConsoleCheck(_console, coordinator, screens, clock, _log);
+            _consoleCheck = new ConsoleCheck(_console, coordinator, screens, clock, caret, _log);
             _optionsAtStart = readVariable(OptionsAtStartVariable) == "1";
             _consoleAtStart = readVariable(ConsoleAtStartVariable) == "1";
             _soundCheckAtStart = readVariable(SoundCheckAtStartVariable) == "1";

@@ -10,7 +10,8 @@ namespace BannerlordAccess.Input
     /// Rows, values and tabs move as in Civ V Access, the user's preference. Which key an
     /// action is on stands in the catalog, Services/ScreenActions and SmithyActions, and what
     /// the game does with that key in docs/KEYS.md. Keys come through the reader, so every
-    /// rule of this table runs under the offline tests.
+    /// rule of this table runs under the offline tests. Where a text field of the game's has
+    /// the keyboard, its own keys go first (round 150, TextBoxActions).
     /// </summary>
     internal sealed class NavigationHotkeys
     {
@@ -23,18 +24,33 @@ namespace BannerlordAccess.Input
         private readonly NarrationCoordinator _coordinator;
         private readonly KeyReader _keys;
         private readonly SearchTyping _typing;
+        private readonly CaretWatch _caret;
         private readonly LogService? _log;
         private readonly FirstPressed _onTheScreen;
+        private readonly FirstPressed _inATextField;
 
         /// <summary>Widget focus is deferred one tick past the opening keypress.</summary>
         private bool _pendingSearchFocus;
 
-        internal NavigationHotkeys(NarrationCoordinator coordinator, KeyReader keys, SearchTyping typing, LogService? log = null)
+        /// <param name="caret">The watch over the game's text field that has the keyboard.</param>
+        internal NavigationHotkeys(NarrationCoordinator coordinator, KeyReader keys, SearchTyping typing, CaretWatch caret, LogService? log = null)
         {
             _coordinator = coordinator ?? throw new ArgumentNullException(nameof(coordinator));
             _keys = keys ?? throw new ArgumentNullException(nameof(keys));
             _typing = typing ?? throw new ArgumentNullException(nameof(typing));
+            _caret = caret ?? throw new ArgumentNullException(nameof(caret));
             _log = log;
+
+            // In the game's text field (round 150, by the owner's word) these move its cursor, as
+            // in every text field: the game does it, and the watch says where it went.
+            _inATextField = new FirstPressed(keys)
+            {
+                { TextBoxActions.ByLetter, () => caret.Pressed(CaretMove.Letter) },
+                { TextBoxActions.ByWord, () => caret.Pressed(CaretMove.Word) },
+                { TextBoxActions.ToAnEnd, () => caret.Pressed(CaretMove.Letter) },
+                { TextBoxActions.Select, () => caret.Pressed(CaretMove.Select) },
+                { TextBoxActions.SelectAll, () => caret.Pressed(CaretMove.Select) },
+            };
             _onTheScreen = new FirstPressed(keys, coordinator.ArrowIsOver)
             {
                 { ScreenActions.EncyclopediaPage, coordinator.OpenEncyclopediaForCurrentItem },
@@ -75,7 +91,10 @@ namespace BannerlordAccess.Input
 
             LogModifierDiagnostics();
 
-            if (IsTheFrameSpent())
+            // A key of the text field is the field's, and the rows behind give way to it. The
+            // frame's upkeep still runs.
+            bool theFieldsKey = _caret.IsInATextBox && _inATextField.Act();
+            if (IsTheFrameSpent() || theFieldsKey)
             {
                 _onTheScreen.GiveWay();
             }
@@ -83,6 +102,8 @@ namespace BannerlordAccess.Input
             {
                 _onTheScreen.Act(dt);
             }
+
+            _caret.Tick();
         }
 
         /// <summary>Whether a key was answered that the table looks at before those of the list, or no screen is up.</summary>

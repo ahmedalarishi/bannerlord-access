@@ -15,7 +15,7 @@ namespace BannerlordAccess.Services
         internal static readonly IReadOnlyList<KeyAction> All = new[]
         {
             AnywhereActions.All, ScreenActions.All, SmithyActions.All, MapActions.All, SceneActions.All, QuizActions.All,
-            ConsoleActions.All,
+            ConsoleActions.All, TextBoxActions.All,
         }.SelectMany(place => place).ToArray();
     }
 }

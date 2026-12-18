@@ -24,8 +24,9 @@ namespace BannerlordAccess.Tests.Input
         /// <summary>The claims on the catalog's keys, as the filter in front of the game's keyboard asks them: a table made with them claims its keys there.</summary>
         internal static KeyClaims Claims(IInputSource input) => new KeyClaims(input, Bindings.OfAMode, new LogService(new FakeLogSink()));
 
-        internal static NavigationHotkeys Navigation(NarrationCoordinator coordinator, IInputSource input, LogService? log = null)
-            => new NavigationHotkeys(coordinator, Keys(input), new SearchTyping(input), log);
+        /// <param name="caret">The watch over the game's text field. Left out, no field has the keyboard.</param>
+        internal static NavigationHotkeys Navigation(NarrationCoordinator coordinator, IInputSource input, LogService? log = null, CaretWatch? caret = null)
+            => new NavigationHotkeys(coordinator, Keys(input), new SearchTyping(input), caret ?? new CaretWatch(new FakeTextCaret(), new FakeScreenReader()), log);
 
         /// <param name="modes">Which modes are on. Left out, none is in use: every key acts as it did before there were any.</param>
         internal static SceneHotkeys Scene(

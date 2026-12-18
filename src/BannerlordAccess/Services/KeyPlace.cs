@@ -20,8 +20,11 @@ namespace BannerlordAccess.Services
         /// <summary>Not within the screens: their keys are typed there, or are the console's own (round 149).</summary>
         internal static readonly KeyPlace Console = new KeyPlace("Console", "In the console", Anywhere);
 
+        /// <summary>Not within the screens either: in the game's text field the arrows, Home and End move its cursor (round 150).</summary>
+        internal static readonly KeyPlace TextBox = new KeyPlace("TextBox", "In a text box", Anywhere);
+
         /// <summary>The places in the manual's order.</summary>
-        internal static readonly IReadOnlyList<KeyPlace> All = new[] { Anywhere, Screen, Smithy, Map, Scene, Quiz, Console };
+        internal static readonly IReadOnlyList<KeyPlace> All = new[] { Anywhere, Screen, Smithy, Map, Scene, Quiz, Console, TextBox };
 
         private readonly KeyPlace? _within;
 

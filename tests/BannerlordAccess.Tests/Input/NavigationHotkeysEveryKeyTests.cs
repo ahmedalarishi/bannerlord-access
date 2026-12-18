@@ -14,8 +14,9 @@ namespace BannerlordAccess.Tests.Input
     /// Every key the mod can read, at the list keys' table, on each kind of screen that
     /// changes what a key means (round 146): a list that has everything a list can have, a
     /// conversation, a popup that the game closes, the encyclopedia's search typed by the mod
-    /// and typed by the game, a notice over a scene, and no screen at all. KeySweep says how
-    /// a line is read. Why each rule is there stands in NavigationHotkeysTests.
+    /// and typed by the game, a notice over a scene, a text field of the game's, and no screen
+    /// at all. KeySweep says how a line is read. Why each rule is there stands in
+    /// NavigationHotkeysTests.
     /// </summary>
     public class NavigationHotkeysEveryKeyTests
     {
@@ -31,6 +32,9 @@ namespace BannerlordAccess.Tests.Input
         private bool _gameGivesTheSearchBoxFocus;
         private int _timesFocusWasAsked;
 
+        /// <summary>The game's text field that has the keyboard, as the game leaves it; null while none has.</summary>
+        private CaretState? _field;
+
         public NavigationHotkeysEveryKeyTests()
         {
             _coordinator = new NarrationCoordinator(
@@ -42,8 +46,12 @@ namespace BannerlordAccess.Tests.Input
                     _timesFocusWasAsked++;
                     return _gameGivesTheSearchBoxFocus;
                 });
-            _keys = KeyTables.Navigation(_coordinator, _input, new LogService(_log));
+            _keys = KeyTables.Navigation(_coordinator, _input, new LogService(_log), new CaretWatch(new FakeTextCaret(TheFieldWithTheKeyboard), _reader));
         }
+
+        /// <summary>While the game types the search, its own box has the keyboard, with the cursor after what it holds.</summary>
+        private CaretState? TheFieldWithTheKeyboard() =>
+            _bar != null && _coordinator.IsSearchNativeTyping ? new CaretState(_bar.SearchText, _bar.SearchText.Length) : _field;
 
         /// <summary>One frame: these keys go down, and those of the frame before come up.</summary>
         private void Tick(params Key[] keys)
@@ -120,30 +128,31 @@ namespace BannerlordAccess.Tests.Input
             return test;
         }
 
+        /// <summary>What every key does on the list.</summary>
+        private static readonly string[] OnAListLines =
+        {
+            "Tab: turns the tab by 1 | The new tab; Shift: turns the tab by -1 | The new tab; Ctrl+Shift: turns the tab by -1 | The new tab",
+            "U: Five's second action",
+            "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.",
+            "Enter: presses Five; Shift: presses Nine; Ctrl+Shift: presses Nine",
+            "H: Eight, heading, 8 of 9; Shift: Two, heading, 2 of 9; Ctrl+Shift: Two, heading, 2 of 9",
+            "Period: Details of Five; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.",
+            "Slash: Panel.",
+            "Space: presses Five; Ctrl: Five's second action; Ctrl+Shift: Five's second action",
+            "F1: The numbers",
+            "NumpadEnter: presses Five; Shift: presses Nine; Ctrl+Shift: presses Nine",
+            "Home: List",
+            "Up: Four, 4 of 9",
+            "Left: changes Five by -1; Shift: changes Five by -100; Ctrl: changes Five by -1000; Ctrl+Shift: changes Five by -1000",
+            "Right: changes Five by 1; Shift: changes Five by 100; Ctrl: changes Five by 1000; Ctrl+Shift: changes Five by 1000",
+            "End: Nine, 9 of 9",
+            "Down: Six, 6 of 9",
+        };
+
         [Fact]
         public void OnAList_AloneWithShiftWithCtrlAndWithBoth()
         {
-            KeySweep.AssertEveryKey(
-                new[]
-                {
-                    "Tab: turns the tab by 1 | The new tab; Shift: turns the tab by -1 | The new tab; Ctrl+Shift: turns the tab by -1 | The new tab",
-                    "U: Five's second action",
-                    "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.",
-                    "Enter: presses Five; Shift: presses Nine; Ctrl+Shift: presses Nine",
-                    "H: Eight, heading, 8 of 9; Shift: Two, heading, 2 of 9; Ctrl+Shift: Two, heading, 2 of 9",
-                    "Period: Details of Five; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.",
-                    "Slash: Panel.",
-                    "Space: presses Five; Ctrl: Five's second action; Ctrl+Shift: Five's second action",
-                    "F1: The numbers",
-                    "NumpadEnter: presses Five; Shift: presses Nine; Ctrl+Shift: presses Nine",
-                    "Home: List",
-                    "Up: Four, 4 of 9",
-                    "Left: changes Five by -1; Shift: changes Five by -100; Ctrl: changes Five by -1000; Ctrl+Shift: changes Five by -1000",
-                    "Right: changes Five by 1; Shift: changes Five by 100; Ctrl: changes Five by 1000; Ctrl+Shift: changes Five by 1000",
-                    "End: Nine, 9 of 9",
-                    "Down: Six, 6 of 9",
-                },
-                (key, held) => AList().Tapped(held, key));
+            KeySweep.AssertEveryKey(OnAListLines, (key, held) => AList().Tapped(held, key));
         }
 
         [Fact]
@@ -170,6 +179,47 @@ namespace BannerlordAccess.Tests.Input
 
             Assert.Equal(new[] { "presses Five" }, list._done);
             Assert.Equal(spoken, list._reader.Announced.Count);
+        }
+
+        // ---- a text field of the game's ----
+
+        /// <summary>The list, with a text field of the game's in front that has the keyboard: "ab cd", the cursor at the start. The field stands still, as the game's does at the start.</summary>
+        private static NavigationHotkeysEveryKeyTests AListUnderAField()
+        {
+            NavigationHotkeysEveryKeyTests test = AList();
+            test._field = new CaretState("ab cd", 0);
+            test.Tick();
+            return test;
+        }
+
+        /// <summary>
+        /// Round 150, by the owner's word: in a text field the arrows, Home and End move its
+        /// cursor, and Ctrl plus A selects its text, as in every text field. They are the game's
+        /// there, and the list gives way to them. Each says where the cursor stands, here the
+        /// first letter, or with Ctrl the first word. Every other key does what it does on the
+        /// list.
+        /// </summary>
+        [Fact]
+        public void UnderAField_TheArrowsHomeAndEndAreTheFields_AndEveryOtherKeyIsTheLists()
+        {
+            var fields = new Dictionary<string, string>
+            {
+                ["Home"] = "Home: a",
+                ["Left"] = "Left: a; Ctrl: ab",
+                ["Right"] = "Right: a; Ctrl: ab",
+                ["End"] = "End: a",
+            };
+            List<string> expected = OnAListLines.Select(line => fields.TryGetValue(line.Substring(0, line.IndexOf(':')), out string? field) ? field : line).ToList();
+            expected.Insert(expected.FindIndex(line => line.StartsWith("H:", StringComparison.Ordinal)), "A: nothing; Ctrl: a; Ctrl+Shift: a");
+
+            KeySweep.AssertEveryKey(expected, (key, held) => AListUnderAField().Tapped(held, key));
+        }
+
+        [Fact]
+        public void UnderAField_AKeyOfTheFieldAndOneOfTheListInOneFrame_OnlyTheFieldsActs()
+        {
+            Assert.Equal("a", AListUnderAField().Tapped(Array.Empty<Key>(), Key.Down, Key.Left));
+            Assert.Equal("a", AListUnderAField().Tapped(Array.Empty<Key>(), Key.Home, Key.Up));
         }
 
         // ---- a conversation ----
@@ -383,7 +433,7 @@ namespace BannerlordAccess.Tests.Input
 
         private ASearchBar? _bar;
 
-        /// <summary>What the keys of the results do, whoever takes the typing.</summary>
+        /// <summary>What the keys of the results do where the mod takes the typing.</summary>
         private static readonly string[] KeysOfTheResults =
         {
             "NumpadEnter: opens Abalytos",
@@ -463,8 +513,13 @@ namespace BannerlordAccess.Tests.Input
             KeySweep.AssertEveryKey(expected, (key, held) => TappedInASearch(typedByTheGame: false, held, key));
         }
 
+        /// <summary>
+        /// The game's own box has the keyboard (round 150, by the owner's word): the arrows, Home
+        /// and End are its own, and say where its cursor stands, here past the last letter. Up,
+        /// Down and Enter are the results'.
+        /// </summary>
         [Fact]
-        public void InASearchTheGameTypes_NoLetterIsTheMods_AndEscapeClosesIt()
+        public void InASearchTheGameTypes_NoLetterIsTheMods_TheBoxHasItsKeys_AndEscapeClosesIt()
         {
             KeySweep.AssertEveryKey(
                 new[]
@@ -472,8 +527,16 @@ namespace BannerlordAccess.Tests.Input
                     "Escape: closes the search",
                     "O: nothing; Ctrl: No objectives.; Ctrl+Shift: No objectives.",
                     "Enter: opens Abalytos",
+                    "A: nothing; Ctrl: blank; Ctrl+Shift: blank",
                     "Period: nothing; Ctrl: No encyclopedia entry here.; Ctrl+Shift: No encyclopedia entry here.",
-                }.Concat(KeysOfTheResults),
+                    "NumpadEnter: opens Abalytos",
+                    "Home: blank",
+                    "Up: Abagai, hero, 1 of 3",
+                    "Left: blank",
+                    "Right: blank",
+                    "End: blank",
+                    "Down: Abrond, hero, 3 of 3",
+                },
                 (key, held) => TappedInASearch(typedByTheGame: true, held, key));
         }
 

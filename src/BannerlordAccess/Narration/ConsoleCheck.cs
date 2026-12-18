@@ -10,8 +10,9 @@ namespace BannerlordAccess.Narration
     /// <c>tools\smoke-start.ps1 -Console</c> asks for. It shows in the real game what no
     /// offline test reaches: that the game's dialog comes up as the console and gets the
     /// keyboard, that the engine hands out its commands, group by group, that a command of the
-    /// game's managed code and one for the engine are answered, and that the keyboard is back
-    /// at the end.
+    /// game's managed code and one for the engine are answered, that the field with the
+    /// keyboard is read as the cursor's words read it (round 150), and that the keyboard is
+    /// back at the end.
     /// What the console says stands in the log with everything else that is spoken. No command
     /// of it changes anything.
     /// </summary>
@@ -34,17 +35,19 @@ namespace BannerlordAccess.Narration
         private readonly ConsoleWindow _console;
         private readonly NarrationCoordinator _narration;
         private readonly IGameScreens _screens;
+        private readonly ITextCaret _caret;
         private readonly IClock _clock;
         private readonly LogService _log;
         private readonly Queue<Action> _steps = new Queue<Action>();
         private DateTime _next;
         private string _keyboardBefore = string.Empty;
 
-        internal ConsoleCheck(ConsoleWindow console, NarrationCoordinator narration, IGameScreens screens, IClock clock, LogService log)
+        internal ConsoleCheck(ConsoleWindow console, NarrationCoordinator narration, IGameScreens screens, IClock clock, ITextCaret caret, LogService log)
         {
             _console = console ?? throw new ArgumentNullException(nameof(console));
             _narration = narration ?? throw new ArgumentNullException(nameof(narration));
             _screens = screens ?? throw new ArgumentNullException(nameof(screens));
+            _caret = caret ?? throw new ArgumentNullException(nameof(caret));
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             _log = log ?? throw new ArgumentNullException(nameof(log));
         }
@@ -56,6 +59,7 @@ namespace BannerlordAccess.Narration
             _steps.Enqueue(() => Complete(string.Empty));
             _steps.Enqueue(GoIntoTheGroup);
             _steps.Enqueue(() => Complete(BeginningOfACommand));
+            _steps.Enqueue(ReadTheField);
             _steps.Enqueue(() => Run(ManagedCommand));
             _steps.Enqueue(() => Run(UnknownCommand));
             _steps.Enqueue(Close);
@@ -98,6 +102,18 @@ namespace BannerlordAccess.Narration
         {
             _log.Info(Line + "Enter on the group.");
             _console.Run();
+        }
+
+        /// <summary>
+        /// The console's field, as the cursor's words read it: what it holds after the
+        /// completion, with the cursor after the last letter, where the game puts it.
+        /// </summary>
+        private void ReadTheField()
+        {
+            CaretState? field = _caret.Read();
+            _log.Info(Line + (field == null
+                ? "NOT a text field with the keyboard."
+                : $"the field with the keyboard holds '{field.Text}', its cursor at {field.Cursor} of {field.Text.Length}."));
         }
 
         private void Run(string command)

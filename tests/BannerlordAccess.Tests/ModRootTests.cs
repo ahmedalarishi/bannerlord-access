@@ -35,6 +35,7 @@ namespace BannerlordAccess.Tests
         private readonly FakeGameActions _game = new FakeGameActions();
         private readonly FakeMapTravelProvider _travel = new FakeMapTravelProvider();
         private readonly FakeEngineConsole _engineConsole = new FakeEngineConsole();
+        private readonly FakeTextCaret _caret = new FakeTextCaret();
         private readonly FakeConsoleGame _console;
         private readonly Dictionary<string, string> _variables = new Dictionary<string, string>();
         private readonly List<string> _renderings = new List<string>();
@@ -77,6 +78,7 @@ namespace BannerlordAccess.Tests
             new FakeSmithyGame(),
             new KnownScreens.NoGame(),
             new FakeNameDialog(),
+            _caret,
             _engineConsole,
             _console,
             name => _variables.TryGetValue(name, out string? value) ? value : null,
@@ -963,6 +965,36 @@ namespace BannerlordAccess.Tests
 
             Assert.StartsWith("Battle orders. 1: Infantry 5, morale 60. F1 Movement.", Spoken.Last());
             Assert.Empty(Logged(LogLevel.Warning));
+        }
+
+        // ---- the game's text field ----
+
+        /// <summary>
+        /// Round 150, by the owner's word: in the game's text field the arrows, Home and End move
+        /// its cursor, and the mod says where it went. The dialog's row gives way to them: Home
+        /// does not read the dialog again.
+        /// </summary>
+        [Fact]
+        public void In_the_games_text_field_a_key_of_the_field_says_where_its_cursor_went()
+        {
+            TheGameLoads(
+                "TaleWorlds.MountAndBlade.ViewModelCollection.Inquiries.TextQueryPopUpVM",
+                new FakeTextDialog((vm, name) => { }) { TitleText = "Change Name", InputText = "Rhagaea" });
+            _caret.Field = new CaretState("Rhagaea", 7);
+            NextFrame();
+            int before = Spoken.Count;
+
+            _input.Press(Key.Left);
+            _caret.Field = new CaretState("Rhagaea", 6);
+            NextFrame();
+            _input.Press(Key.Home);
+            _caret.Field = new CaretState("Rhagaea", 0);
+            NextFrame();
+            _input.Press();
+            NextFrame();
+            NextFrame();
+
+            Assert.Equal(new[] { "a", "R" }, Spoken.Skip(before));
         }
 
         // ---- the console ----

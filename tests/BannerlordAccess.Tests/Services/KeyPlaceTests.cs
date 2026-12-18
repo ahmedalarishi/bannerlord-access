@@ -12,7 +12,7 @@ namespace BannerlordAccess.Tests.Services
     public class KeyPlaceTests
     {
         [Fact]
-        public void The_smithy_and_the_quiz_lie_within_the_screens_the_console_does_not_and_every_place_within_Anywhere()
+        public void The_smithy_and_the_quiz_lie_within_the_screens_the_console_and_a_text_box_do_not_and_every_place_within_Anywhere()
         {
             Assert.Equal(
                 new[]
@@ -24,6 +24,7 @@ namespace BannerlordAccess.Tests.Services
                     "Scene: Anywhere, Scene",
                     "Quiz: Anywhere, Screen, Quiz",
                     "Console: Anywhere, Console",
+                    "TextBox: Anywhere, TextBox",
                 },
                 KeyPlace.All.Select(place => place.Id + ": " + string.Join(", ", KeyPlace.All.Where(place.LiesWithin).Select(outer => outer.Id))));
         }
@@ -34,13 +35,14 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(
                 new[]
                 {
-                    "Anywhere: Anywhere, Screen, Smithy, Map, Scene, Quiz, Console",
+                    "Anywhere: Anywhere, Screen, Smithy, Map, Scene, Quiz, Console, TextBox",
                     "Screen: Anywhere, Screen, Smithy, Quiz",
                     "Smithy: Anywhere, Screen, Smithy",
                     "Map: Anywhere, Map",
                     "Scene: Anywhere, Scene",
                     "Quiz: Anywhere, Screen, Quiz",
                     "Console: Anywhere, Console",
+                    "TextBox: Anywhere, TextBox",
                 },
                 KeyPlace.All.Select(place => place.Id + ": " + string.Join(", ", KeyPlace.All.Where(place.Overlaps).Select(other => other.Id))));
         }
