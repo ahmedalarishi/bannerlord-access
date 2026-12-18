@@ -1,0 +1,38 @@
+using BannerlordAccess.Services;
+using Xunit;
+
+namespace BannerlordAccess.Tests.Services
+{
+    /// <summary>
+    /// The hint of a game menu, from what the menu has (round 150). The owner's log had a
+    /// menu where bandits block the way say the settlement panel and leaving the settlement:
+    /// there it has neither.
+    /// </summary>
+    public class MenuHintTests
+    {
+        [Theory]
+        [InlineData(null, null, "Up and down browse options, Space selects.")]
+        [InlineData("settlement panel", "Leave", "Up and down browse options, Space selects. Slash opens the settlement panel. Tab chooses Leave.")]
+        [InlineData("encounter panel", null, "Up and down browse options, Space selects. Slash opens the encounter panel.")]
+        [InlineData("encounter panel", "Leave...", "Up and down browse options, Space selects. Slash opens the encounter panel. Tab chooses Leave...")]
+        [InlineData(null, "Abandon army.", "Up and down browse options, Space selects. Tab chooses Abandon army.")]
+        [InlineData("settlement panel", "Back to town center", "Up and down browse options, Space selects. Slash opens the settlement panel. Tab chooses Back to town center.")]
+        public void TheHint_SaysOnlyWhatTheMenuHas(string? panel, string? leaveOption, string hint)
+        {
+            Assert.Equal(hint, MenuHint.Compose(panel, leaveOption));
+        }
+
+        /// <summary>GameMenu.MenuOverlayType, v1.5.7: the settlement's three kinds show its panel, an encounter its own, and None nothing.</summary>
+        [Theory]
+        [InlineData("SettlementWithParties", "settlement panel")]
+        [InlineData("SettlementWithCharacters", "settlement panel")]
+        [InlineData("SettlementWithBoth", "settlement panel")]
+        [InlineData("Encounter", "encounter panel")]
+        [InlineData("None", null)]
+        [InlineData(null, null)]
+        public void ThePanel_IsTheOneTheGameShowsBesideTheMenu(string? overlayType, string? panel)
+        {
+            Assert.Equal(panel, MenuHint.PanelOf(overlayType));
+        }
+    }
+}

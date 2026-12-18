@@ -285,6 +285,20 @@ namespace BannerlordAccess.Narration
         /// <summary>The "Manage Troops" popup's Done: the view maps Enter to it only while the selection is within the limits.</summary>
         private static readonly DoneButton TroopSelectionDone = new DoneButton { EnabledProperty = "IsDoneEnabled" };
 
+        /// <summary>The text of the menu's option that carries the leave key's sign: the one the game marks as leaving (GameMenuVM.Refresh, v1.5.7). Null where the menu has none.</summary>
+        private static string? LeaveOptionOf(object viewModel, Services.LogService log)
+        {
+            foreach (object item in ReflectionAccess.ReadList(viewModel, "ItemList", log))
+            {
+                if (ReflectionAccess.ReadProperty<object>(item, "ShortcutKey", log) != null)
+                {
+                    return ReflectionAccess.ReadProperty<string>(item, "Item", log);
+                }
+            }
+
+            return null;
+        }
+
         private static void RegisterCampaign(ScreenDescriptorRegistry registry)
         {
             // The "Manage Troops" popup (movie 'GameMenuTroopSelection'): who comes along
@@ -334,11 +348,14 @@ namespace BannerlordAccess.Narration
                     // opening read the hint and then the text. The introduction waits for
                     // the text (26 to 366 ms in the log), then: title, description, hint.
                     IntroductionWaitsForContent = true,
-                    AttachHint = "Up and down browse options, Space selects. "
-                        + "Slash opens the settlement panel. Tab leaves the settlement.",
-                    // Tab is the game's universal Leave key on menu screens (Generic game
-                    // key 4 — field round: our Tab focus-cycle double-acted and the town
-                    // closed). The game keeps Tab; the panel lives on Slash.
+                    // Round 150: the hint names only what the menu has. Slash reaches the
+                    // panel beside it, and Tab, the game's key (Generic game key 4), runs the
+                    // option the game marks as leaving, the one with the key's sign.
+                    DynamicAttachHint = (viewModel, log) => Services.MenuHint.Compose(
+                        Services.MenuHint.PanelOf(ReflectionAccess.ReadProperty<object>(viewModel, "MenuContext.GameMenu.OverlayType", log)?.ToString()),
+                        LeaveOptionOf(viewModel, log)),
+                    // Field round: our Tab focus-cycle double-acted and the town closed. The
+                    // game keeps Tab; the panel lives on Slash.
                     SuppressTabFocusCycle = true,
                     ListPropertyName = "ItemList",
                     ItemTextProperty = "Item",

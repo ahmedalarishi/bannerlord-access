@@ -729,9 +729,13 @@ In settlement menus, a side panel holds the settlement's name, its numbers, its 
 and the parties there: press Slash to move between the menu and the settlement panel,
 then browse with the arrows. Use Space for the panel's actions: Enter acts on the row
 too, but it is also the game's key for its event log, and the log opens with it.
-A note on Tab there: Tab is the game's own "leave" shortcut in settlement menus, and
-pressing it departs the settlement, the same as choosing the Leave option. That is a
-game feature you can use on purpose.
+A note on Tab there: Tab is the game's own shortcut for the option it marks as the way
+out, and the game shows the key beside that option. In a town it is Leave; in its keep,
+its backstreet and its arena it is Back to town center. The menu's hint names it, for
+example "Tab chooses Leave." Where a menu has no such option, as when bandits block your
+way, Tab does nothing, and the hint leaves it out. The hint names Slash only where a
+panel stands beside the menu: the settlement panel, or in an encounter the encounter
+panel.
 The panel starts with the settlement's name, as the top of the screen shows it. A
 village that is being raided or has been looted says so beside its name: "Ulbas
 (Being Raided)". The numbers sighted players see as icons follow, left to right as
