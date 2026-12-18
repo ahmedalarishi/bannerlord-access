@@ -215,6 +215,27 @@ namespace BannerlordAccess.Tests.Input
             KeySweep.AssertEveryKey(expected, (key, held) => AListUnderAField().Tapped(held, key));
         }
 
+        /// <summary>
+        /// A key of the field that changes nothing says where the field stands. A key that selects
+        /// says the selection then, as at the end of the text: Ctrl plus A with all of it selected
+        /// already, and Shift plus End at the end.
+        /// </summary>
+        [Fact]
+        public void UnderAFieldWithAllOfItSelected_TheKeysThatSelectSayTheSelection()
+        {
+            NavigationHotkeysEveryKeyTests AllSelected()
+            {
+                NavigationHotkeysEveryKeyTests test = AList();
+                test._field = new CaretState("ab cd", 5, 0, 5);
+                test.Tick();
+                return test;
+            }
+
+            Assert.Equal("ab cd selected", AllSelected().Tapped(new[] { Key.LeftControl }, Key.A));
+            Assert.Equal("ab cd selected", AllSelected().Tapped(new[] { Key.LeftShift }, Key.End));
+            Assert.Equal("blank", AllSelected().Tapped(Array.Empty<Key>(), Key.End));
+        }
+
         [Fact]
         public void UnderAField_AKeyOfTheFieldAndOneOfTheListInOneFrame_OnlyTheFieldsActs()
         {
