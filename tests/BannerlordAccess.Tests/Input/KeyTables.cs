@@ -40,8 +40,9 @@ namespace BannerlordAccess.Tests.Input
             CombatHotkeys.Held(Keys(input, modes, claims));
 
         internal static MapStatusHotkeys MapStatus(
-            ICampaignStatusProvider status, IScreenReaderService screenReader, IInputSource input, IGameLocation location)
-            => new MapStatusHotkeys(status, screenReader, Keys(input), location);
+            ICampaignStatusProvider status, IScreenReaderService screenReader, IInputSource input, IGameLocation location,
+            Action? readScreenSummary = null)
+            => new MapStatusHotkeys(status, screenReader, Keys(input), location, readScreenSummary ?? (() => { }));
 
         internal static MapTravelHotkeys MapTravel(
             MapTravelNavigator navigator, Func<bool> narrationContextActive, IInputSource input, IGameLocation location, IStuckLockSentry sentry)

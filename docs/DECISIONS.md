@@ -63,7 +63,7 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - Conversation answers are chosen by number. Space and Enter stay the game's "continue". [2026-07-17]
 - Combat on the numpad (7, 9, 8, 5, and 0 to block), with the letters J, L, I, K and H kept beside it. [26]
 - The mission's letter keys stayed as they were until the combat mode, which reshaped them in round 148. [90, 148] Keys that can be changed wait until after it. [147]
-- The status keys are F1 to F4, on the map and in character creation. They are not taken over in scenes. [86, 91]
+- The status keys are F1 to F4, on the map. They are not taken over in scenes. In character creation F1 and F4 read the panel that adds up the choices, and F2 and F3 rest: the game keeps the hero at 2 in every attribute until creation ends, read from its code, v1.5.7. [86, 91, 150]
 - Shift plus G is the map click. [86]
 - Ctrl plus Space is the alternate action, and so is U. U stays the game's on screens inside a mission. [70] On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, as the game's Ctrl does with the mouse, and the alternate action is on U alone. [147]
 - M snaps onto the path, Comma faces the target, Period repeats the directions. [47]

@@ -211,7 +211,7 @@ namespace BannerlordAccess
             // The key tables ask one reader for their keys, and the seams for where the player
             // is and for the portrait-lock sentry. All of it is faked under the offline tests.
             _hotkeys = new NavigationHotkeys(coordinator, Keys, new SearchTyping(input), _log);
-            _mapStatusHotkeys = new MapStatusHotkeys(campaignStatus, _screenReader, Keys, location);
+            _mapStatusHotkeys = new MapStatusHotkeys(campaignStatus, _screenReader, Keys, location, coordinator.ReadSummary);
             _travelNavigator = new MapTravelNavigator(_screenReader, mapTravel, _log);
             _mapTravelHotkeys = new MapTravelHotkeys(
                 _travelNavigator,

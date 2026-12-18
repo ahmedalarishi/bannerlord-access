@@ -61,6 +61,16 @@ namespace BannerlordAccess.Services
         internal static readonly KeyAction LastRow = Here.Mod(
             "LastRow", "Last row", "Goes to the last row.", Key.End);
 
+        /// <summary>
+        /// The smithy's key since round 122, the owner's choice there; a key of every screen
+        /// since round 150, when character creation's panel came to be read by it too. A screen
+        /// without such numbers leaves it silent.
+        /// </summary>
+        internal static readonly KeyAction Summary = Here.Mod(
+            "Summary", "The screen's numbers",
+            "Reads in one line the numbers the screen shows all the time: the smithy's weapon, and in character creation the panel of your choices.",
+            Key.F1);
+
         /// <summary>The game reads Enter too, and as it comes up: so the mod acts then, on what it went down on (round 96).</summary>
         internal static readonly KeyAction Confirm = Here.Mod(
             "Confirm", "Confirm", "Activates the row, as the key comes up. On some screens it is the game's own confirm.",

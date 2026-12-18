@@ -5,21 +5,26 @@ using BannerlordAccess.Services;
 namespace BannerlordAccess.Input
 {
     /// <summary>
-    /// On-demand campaign status keys, active on the campaign map and during character
-    /// creation (the hero exists there, so cumulative attributes are readable while
-    /// making story choices): the date and time, the gold and the party, the place, and the
-    /// character's stats. Keys and location come through seams, so the table runs under the
-    /// offline tests.
+    /// On-demand campaign status keys on the campaign map: the date and time, the gold and the
+    /// party, the place, and the character's stats. Keys and location come through seams, so
+    /// the table runs under the offline tests.
+    ///
+    /// In character creation F4 reads the panel that adds up the choices, the screen's own
+    /// summary, as F1 does there through the screen (round 150, the owner's choice). Read from
+    /// the game's code, v1.5.7: the game keeps the hero at 2 in every attribute until creation
+    /// ends, so the hero's stats said 2 where the screen showed 6. The map's gold, party and
+    /// place are not on those screens, so F2 and F3 rest there.
     /// </summary>
     internal sealed class MapStatusHotkeys
     {
         private readonly IScreenReaderService _screenReader;
         private readonly IGameLocation _location;
-        private readonly FirstPressed _status;
+        private readonly FirstPressed _onTheMap;
+        private readonly FirstPressed _inCharacterCreation;
 
         internal MapStatusHotkeys(
             ICampaignStatusProvider status, IScreenReaderService screenReader,
-            KeyReader keys, IGameLocation location)
+            KeyReader keys, IGameLocation location, Action readScreenSummary)
         {
             if (status == null)
             {
@@ -28,20 +33,33 @@ namespace BannerlordAccess.Input
 
             _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
             _location = location ?? throw new ArgumentNullException(nameof(location));
-            _status = new FirstPressed(keys)
+            if (readScreenSummary == null)
+            {
+                throw new ArgumentNullException(nameof(readScreenSummary));
+            }
+
+            _onTheMap = new FirstPressed(keys)
             {
                 { MapActions.DateAndTime, () => Announce(status.ReadDateAndTime()) },
                 { MapActions.Resources, () => Announce(status.ReadResources()) },
                 { MapActions.WhereYouAre, () => Announce(status.ReadLocation()) },
                 { MapActions.Character, () => Announce(status.ReadCharacterStats()) },
             };
+            _inCharacterCreation = new FirstPressed(keys)
+            {
+                { MapActions.Character, readScreenSummary },
+            };
         }
 
         public void Tick()
         {
-            if (_location.IsOnCampaignMap || _location.IsInCharacterCreation)
+            if (_location.IsOnCampaignMap)
             {
-                _status.Act();
+                _onTheMap.Act();
+            }
+            else if (_location.IsInCharacterCreation)
+            {
+                _inCharacterCreation.Act();
             }
         }
 

@@ -54,7 +54,7 @@ namespace BannerlordAccess.Input
                 // typed into a name field or the encyclopedia's search box stays just a letter.
                 { ScreenActions.NextHeading, coordinator.FocusNextHeading },
                 { ScreenActions.PreviousHeading, coordinator.FocusPreviousHeading },
-                { SmithyActions.Summary, coordinator.ReadSummary },
+                { ScreenActions.Summary, coordinator.ReadSummary },
                 { ScreenActions.NextTab, coordinator.NextTab },
                 { ScreenActions.PreviousTab, coordinator.PreviousTab },
                 { ScreenActions.SecondAction, SecondActionOrTheWholeStack },

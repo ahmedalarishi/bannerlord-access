@@ -381,6 +381,8 @@ you were noted for...". Up and Down browse the answers, from the first one on. S
 chooses an answer and reads what became of you, with the skills and attributes it raises.
 Enter goes on to the next step, and Escape goes back to the one before.
 
+Beside the answers the screen shows a panel that adds up your choices so far. F1 or F4 reads it: the six attributes, then each skill with focus points, for example "Vigor: 2, Control: 3, Endurance: 2, Cunning: 2, Social: 6, Intelligence: 2. Focus points: Bow 1, Charm 2, Leadership 1." A skill without focus points is left out. The game keeps your hero at 2 in every attribute until the campaign starts, and only then adds your choices, so the panel is where the sums are. F2 and F3 do nothing in character creation.
+
 After the steps comes the review: Up and Down browse your choices, and Space reads the
 details of one. Enter continues to the campaign options, the last stage, and Enter there
 starts the campaign. Escape goes back.
@@ -532,7 +534,7 @@ On the map, these status keys are always available:
 - F1: date, time, and whether time is paused.
 - F2: gold, influence, party size and wounded, party morale, and your party's speed (the number the map bar shows).
 - F3: current location.
-- F4: your character's level, attributes, and top skills. Also works during character creation.
+- F4: your character's level, attributes, and top skills. In character creation F4 reads the panel of your choices, as F1 does there; see "Character creation: the steps of your story".
 - F5: the game's own quicksave, an instant save with no menu. It appears in
   Saved Games like any other save.
 - Ctrl plus O: re-read current objectives and tutorial hints anywhere, all in one line,
@@ -541,7 +543,7 @@ On the map, these status keys are always available:
   speaks a hint once and stays quiet while the same hint comes back, until a different
   hint has been spoken. Ctrl plus O always reads the current one.
 
-The game binds nothing to F1 through F4 on the map or in character creation; inside missions they are battle-order keys, and these status keys stay silent there.
+The game binds nothing to F1 through F4 on the map or in character creation; inside missions they are battle-order keys, and these status keys stay silent there. In character creation F1 and F4 read the panel of your choices, and F2 and F3 rest.
 
 A discovery worth knowing: on the campaign map, the arrow keys are the game's own
 direct party steering. Holding an arrow drives your party in that direction (relative to
@@ -1950,6 +1952,7 @@ A short reference. Each key is described in full in the section that deals with 
 
 - Down and Up: the next and the previous row, and on while held. Up from the first row reads the screen's own text.
 - Home: the screen's own text. End: the last row.
+- F1: the numbers the screen shows all the time, in one line: in the smithy the weapon's, in character creation the panel of your choices.
 - Enter: activates the row. Where a section says so, it is the game's own confirm.
 - Space: activates or switches the row. Ctrl plus Space, or U: the row's second action. On the party screen, in the inventory and in a trade Ctrl plus Space moves the whole stack, and the second action is on U alone.
 - Left and Right: change a value, step through choices, open and close a group or a row's panel. With Shift: a bigger step where a row holds an amount, such as the gold of a barter. With Ctrl: the biggest step there. An amount or a slider goes on while the key is held.
@@ -1967,7 +1970,7 @@ A short reference. Each key is described in full in the section that deals with 
 - Space or Enter: the row you are on. In the window with the finished weapon, Enter or Escape is Done.
 - Shift plus Enter: forges, smelts or refines at once, from any row.
 - Left and Right: the next piece, or its size by one percent. With Shift: the size to its end.
-- F1: all the weapon's numbers. Period: what the mouse would show over the row.
+- Period: what the mouse would show over the row.
 
 ### On the campaign map
 
@@ -1978,7 +1981,7 @@ A short reference. Each key is described in full in the section that deals with 
 - Period: details of the spot under the camera. PageUp and PageDown: zoom. Home: the camera back to your party.
 - The arrow keys: the game's own direct steering of your party.
 - Space and 1, 2, 3: the game's time keys. The mod says the result.
-- F1: date and time. F2: gold, party and speed. F3: where you are. F4: your character.
+- F1: date and time. F2: gold, party and speed. F3: where you are. F4: your character, and in character creation the panel of your choices.
 - T, Y or Enter: the game's event log.
 
 ### In a scene

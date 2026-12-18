@@ -8,9 +8,10 @@ namespace BannerlordAccess.Tests.Input
 {
     /// <summary>
     /// The status key table through the input and location seams: F1 to F4 read the
-    /// four campaign lines on the map and during character creation (round 86 moved
-    /// them down from F6 to F9), and nothing anywhere else (missions bind the F-keys
-    /// to battle orders).
+    /// four campaign lines on the map (round 86 moved them down from F6 to F9), and nothing
+    /// anywhere else (missions bind the F-keys to battle orders). In character creation F4
+    /// reads the panel of the choices, as F1 does there through the screen (round 150, the
+    /// owner's choice): the game keeps the hero at 2 in every attribute until creation ends.
     /// </summary>
     public class MapStatusHotkeysTests
     {
@@ -19,7 +20,8 @@ namespace BannerlordAccess.Tests.Input
         private readonly FakeGameLocation _location = new FakeGameLocation();
         private readonly FakeCampaignStatus _status = new FakeCampaignStatus();
 
-        private MapStatusHotkeys Create() => KeyTables.MapStatus(_status, _reader, _input, _location);
+        private MapStatusHotkeys Create() =>
+            KeyTables.MapStatus(_status, _reader, _input, _location, () => _reader.Announce("The panel.", AnnouncementPriority.Interrupt));
 
         private void Tick(MapStatusHotkeys hotkeys, Key key)
         {
@@ -79,20 +81,28 @@ namespace BannerlordAccess.Tests.Input
             Assert.Empty(_reader.Announced);
         }
 
+        /// <summary>
+        /// The hero's stats say 2 in every attribute until creation ends, so F4 reads the panel
+        /// that adds the choices up. F1 reads it as every screen's F1 does, and the map's
+        /// gold, party and place are not on these screens: F2 and F3 rest.
+        /// </summary>
         [Fact]
-        public void DuringCharacterCreation_TheKeysWork()
+        public void DuringCharacterCreation_F4ReadsThePanel_AndTheOthersLeaveItToTheScreen()
         {
             _location.IsInCharacterCreation = true;
+            MapStatusHotkeys hotkeys = Create();
 
-            Tick(Create(), Key.F4);
+            Tick(hotkeys, Key.F1);
+            Tick(hotkeys, Key.F2);
+            Tick(hotkeys, Key.F3);
+            Assert.Empty(_reader.Announced);
 
-            Assert.Equal("Aldric, level 5.", Last);
+            Tick(hotkeys, Key.F4);
+            Assert.Equal("The panel.", Last);
         }
 
-        [Theory]
-        [InlineData(true, false)]
-        [InlineData(false, true)]
-        public void EveryKey_AloneAndWithModifiers(bool onTheMap, bool inCharacterCreation)
+        [Fact]
+        public void EveryKey_AloneAndWithModifiers_OnTheMap()
         {
             KeySweep.AssertEveryKey(
                 new[]
@@ -102,10 +112,18 @@ namespace BannerlordAccess.Tests.Input
                     "F3: At Pravend.",
                     "F4: Aldric, level 5.",
                 },
-                (key, held) => Pressed(onTheMap, inCharacterCreation, held, key));
+                (key, held) => Pressed(onTheMap: true, inCharacterCreation: false, held, key));
             KeySweep.AssertTheFirstOfTwoActs(
                 new[] { Key.F1, Key.F2, Key.F3, Key.F4 },
-                (keys, held) => Pressed(onTheMap, inCharacterCreation, held, keys));
+                (keys, held) => Pressed(onTheMap: true, inCharacterCreation: false, held, keys));
+        }
+
+        [Fact]
+        public void EveryKey_AloneAndWithModifiers_InCharacterCreation()
+        {
+            KeySweep.AssertEveryKey(
+                new[] { "F4: The panel." },
+                (key, held) => Pressed(onTheMap: false, inCharacterCreation: true, held, key));
         }
 
         [Fact]

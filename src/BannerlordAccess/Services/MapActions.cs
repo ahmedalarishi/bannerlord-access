@@ -24,8 +24,10 @@ namespace BannerlordAccess.Services
         internal static readonly KeyAction WhereYouAre = Here.Mod(
             "WhereYouAre", "Where you are", "Reads where your party is.", Key.F3);
 
+        /// <summary>In character creation it reads the panel of the choices, as F1 does there (round 150): the game keeps the hero at 2 in every attribute until creation ends.</summary>
         internal static readonly KeyAction Character = Here.Mod(
-            "Character", "Your character", "Reads your character's level, attributes and best skills.", Key.F4);
+            "Character", "Your character",
+            "Reads your character's level, attributes and best skills. In character creation, the panel of your choices.", Key.F4);
 
         internal static readonly KeyAction NextDestination = Here.Mod(
             "NextDestination", "Next destination", "Chooses the next destination of the category, the nearest first.", Key.CloseBraces);
