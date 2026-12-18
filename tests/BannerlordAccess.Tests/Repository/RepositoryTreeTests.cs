@@ -66,6 +66,19 @@ namespace BannerlordAccess.Tests.Repository
             Assert.Equal(new[] { "kept.md", "src/project/kept.cs" }, RepositoryTree.Files(_scratch));
         }
 
+        /// <summary>
+        /// Round 152: an agent's worktree inside the folder held a second copy of every document,
+        /// and the guards read it as the repository's own. A worktree's ".git" is a file that
+        /// points back to the repository, and git does not look into such a folder.
+        /// </summary>
+        [Fact]
+        public void A_worktree_inside_the_folder_is_passed_over()
+        {
+            Make("kept.md", ".claude/worktrees/agent/.git", ".claude/worktrees/agent/PLAYING.md", ".claude/settings.json");
+
+            Assert.Equal(new[] { ".claude/settings.json", "kept.md" }, RepositoryTree.Files(_scratch));
+        }
+
         [Fact]
         public void A_name_that_only_begins_like_such_a_folder_is_kept()
         {

@@ -79,11 +79,17 @@ namespace BannerlordAccess.Tests.Repository
 
             foreach (string sub in Directory.GetDirectories(folder))
             {
-                if (!PassedOver.Contains(Path.GetFileName(sub)))
+                if (!PassedOver.Contains(Path.GetFileName(sub)) && !IsAWorktree(sub))
                 {
                     Collect(root, sub, found);
                 }
             }
         }
+
+        /// <summary>
+        /// Whether a folder is a worktree of git's, such as an agent's (round 152): its ".git" is
+        /// a file that points back to the repository, and git does not look into it.
+        /// </summary>
+        private static bool IsAWorktree(string folder) => File.Exists(Path.Combine(folder, GitFolder));
     }
 }
