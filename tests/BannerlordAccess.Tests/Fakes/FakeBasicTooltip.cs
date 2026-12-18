@@ -17,6 +17,13 @@ namespace BannerlordAccess.Tests.Fakes
         private readonly Func<List<object>>? _tooltipProperties;
 #pragma warning restore CS0414
 
+        /// <summary>An empty tooltip, as the game makes one where there is nothing to show.</summary>
+        public FakeBasicTooltip()
+        {
+            _hintProperty = null;
+            _tooltipProperties = null;
+        }
+
         public FakeBasicTooltip(Func<string> hint)
         {
             _hintProperty = hint;

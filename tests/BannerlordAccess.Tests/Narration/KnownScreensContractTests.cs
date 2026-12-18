@@ -95,6 +95,28 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(14, problems.Count);
         }
 
+        /// <summary>
+        /// A popup's flag that stands on the screen under it (ScreenDescriptor.PopupFlagOnHost,
+        /// round 152) is looked for there, and not on the popup.
+        /// </summary>
+        [Fact]
+        public void APopupsFlagOnTheScreenIsLookedForOnTheScreen()
+        {
+            var problems = new List<string>();
+            Type host = FindType("TaleWorlds.MountAndBlade.ViewModelCollection.InitialMenu.InitialMenuVM")!;
+
+            CheckDescriptor(host, new ScreenDescriptor("Probe")
+            {
+                AutoPopups = new[]
+                {
+                    ("MenuOptions", "IsProfileSelectionEnabled", new ScreenDescriptor("Probe popup") { PopupFlagOnHost = true }),
+                    ("MenuOptions", "NoSuchHostFlag", new ScreenDescriptor("Probe popup") { PopupFlagOnHost = true }),
+                },
+            }, problems);
+
+            Assert.Equal(new[] { "NoSuchHostFlag" }, problems.Select(p => p.Contains("NoSuchHostFlag") ? "NoSuchHostFlag" : p));
+        }
+
         [Fact]
         public void EveryDeclaredMemberExistsOnTheRealViewModel()
         {
@@ -432,9 +454,10 @@ namespace BannerlordAccess.Tests.Narration
                 return;
             }
 
-            if (!HasMember(popupType, visibleProperty))
+            // The flag stands on the popup, or on the screen under it where the popup says so.
+            if (popup.PopupFlagOnHost ? !HasMember(host, visibleProperty) : !HasMember(popupType, visibleProperty))
             {
-                missing("popup visibility", $"{property}.{visibleProperty}");
+                missing("popup visibility", popup.PopupFlagOnHost ? visibleProperty : $"{property}.{visibleProperty}");
             }
 
             CheckDescriptor(popupType, popup, problems);

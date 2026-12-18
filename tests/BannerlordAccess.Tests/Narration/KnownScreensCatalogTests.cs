@@ -24,7 +24,7 @@ namespace BannerlordAccess.Tests.Narration
         {
             var registry = Registered();
 
-            Assert.Equal(61, registry.RegisteredTypeNames.Count);
+            Assert.Equal(62, registry.RegisteredTypeNames.Count);
             Assert.Equal(registry.RegisteredTypeNames.Count, registry.RegisteredTypeNames.Distinct().Count());
         }
 
@@ -47,6 +47,7 @@ namespace BannerlordAccess.Tests.Narration
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.GameMenuVM", "Menu")]
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Overlay.SettlementMenuOverlayVM", "Settlement panel")]
         [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TroopSelection.GameMenuTroopSelectionVM", "Manage troops")]
+        [InlineData("TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.TownManagement.TownManagementVM", "Town management")]
         [InlineData("SandBox.ViewModelCollection.Map.Incidents.MapIncidentVM", "Event")]
         [InlineData("SandBox.ViewModelCollection.SPOrderOfBattleVM", "Battle deployment")]
         [InlineData("SandBox.ViewModelCollection.BoardGame.BoardGameVM", "Board game")]

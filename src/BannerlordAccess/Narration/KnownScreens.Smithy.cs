@@ -27,7 +27,7 @@ namespace BannerlordAccess.Narration
                     AttachHint = "Tab switches tabs, H jumps between parts. Space or Enter acts on the row. "
                         + "Shift plus Enter forges, smelts or refines at once. F1 reads the numbers. Escape leaves.",
                     CustomListSource = (smithy, log) => new SmithyScreen(smithy, log, game).CreateList(),
-                    ItemInspect = ReadSmithyDetails,
+                    ItemInspect = ScreenRows.ReadDetails,
                     AdjustMagnitudes = true,
                     ScreenSummary = (smithy, log) => new SmithyScreen(smithy, log, game).Summary(),
                     TabSwitch = (smithy, log, direction) => new SmithyScreen(smithy, log, game).SwitchTab(direction),
@@ -87,10 +87,8 @@ namespace BannerlordAccess.Narration
                 AnnounceProperties = new[] { title },
                 AttachHint = "Up and down browse. Space or Enter chooses. Escape closes.",
                 PopupListSource = (_, smithy, log) => createList(new SmithyScreen(smithy, log, game)),
-                ItemInspect = ReadSmithyDetails,
+                ItemInspect = ScreenRows.ReadDetails,
                 PopupCanceledAnnouncement = "Canceled.",
             };
-
-        private static string? ReadSmithyDetails(object details, LogService log) => (details as Func<string?>)?.Invoke();
     }
 }

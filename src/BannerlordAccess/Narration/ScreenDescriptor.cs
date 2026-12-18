@@ -211,7 +211,8 @@ namespace BannerlordAccess.Narration
         /// screen's election popup arrives from the game's decision queue (it can even be
         /// showing when the screen opens from a map notification), and its gift-fief popup
         /// opens from a game-driven flow. Each entry names the property holding the popup
-        /// ViewModel and the bool that marks it showing. Visibility is checked at attach
+        /// ViewModel and the bool that marks it showing: the popup's own, or this screen's where
+        /// the popup's descriptor says so (PopupFlagOnHost). Visibility is checked at attach
         /// and on every routed property change of this screen's ViewModel; when it turns
         /// true, the same synthetic context the activation-popup mechanic uses is pushed,
         /// its liveness riding the visibility probe.
@@ -327,6 +328,14 @@ namespace BannerlordAccess.Narration
         /// yet, and the second time still the one before). Not checked when the screen opens.
         /// </summary>
         public string? PopupOpensOnChangeOf { get; set; }
+
+        /// <summary>
+        /// For an auto popup whose flag stands on the screen under it, and not on the popup's
+        /// own view model (round 152: the town's governor list shows while the screen's
+        /// IsSelectingGovernor is up, v1.5.7). The flag is read on the screen, and the popup
+        /// lives as long as it is up.
+        /// </summary>
+        public bool PopupFlagOnHost { get; set; }
 
         /// <summary>
         /// What is said once this popup has closed, whichever key or button closed it, read

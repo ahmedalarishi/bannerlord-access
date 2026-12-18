@@ -178,8 +178,5 @@ namespace BannerlordAccess.Narration
         private string? MainOff() => Is(_smithy, "IsMainActionEnabled")
             ? null
             : Listed(MainLabel, LabelValue.Join("disabled", MainReason()));
-
-        /// <summary>What Period reads on a row (ScreenDescriptor.ItemInspect): the function that reads it.</summary>
-        private static Func<object?> Details(Func<string?> read) => () => read;
     }
 }

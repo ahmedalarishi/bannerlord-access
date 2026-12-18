@@ -633,19 +633,20 @@ namespace BannerlordAccess.Narration
         /// ", warning" after a value the game draws in its warning colour
         /// (SelectableItemPropertyVM.IsWarning): a town's loyalty below the line where
         /// rebellion starts, a halted workshop, a workshop's capital below its low limit
-        /// (game version 1.5.7). The screen has no word for a colour.
+        /// (game version 1.5.7).
         /// </summary>
         private static string ClanWarning(object property, Services.LogService log) =>
-            ReflectionAccess.ReadProperty<bool>(property, "IsWarning", log) ? ", warning" : string.Empty;
+            WarningWord(ReflectionAccess.ReadProperty<bool>(property, "IsWarning", log));
 
         /// <summary>
         /// A fief's stat as one template shows it on the clan screen and the kingdom screen
-        /// (StatItem, read from the screen's prefabs, v1.5.7): its name, its value, its daily
-        /// change, and the warning colour, as in "Loyalty: 22 (-1), warning".
+        /// (StatItem, read from the screen's prefabs, v1.5.7), as StatText words it.
         /// </summary>
         private static string FiefStatText(object property, Services.LogService log) =>
-            Services.LabelValue.Join(ClanText(property, "Name", log) ?? string.Empty, ClanText(property, "Value", log) ?? string.Empty)
-                + ChangeAmountText(ReflectionAccess.ReadProperty<int>(property, "ChangeAmount", log))
-                + ClanWarning(property, log);
+            StatText(
+                ClanText(property, "Name", log) ?? string.Empty,
+                ClanText(property, "Value", log) ?? string.Empty,
+                ReflectionAccess.ReadProperty<int>(property, "ChangeAmount", log),
+                ReflectionAccess.ReadProperty<bool>(property, "IsWarning", log));
     }
 }

@@ -452,6 +452,75 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { ("Smith: Gudra", AnnouncementPriority.High) }, _screenReader.Announced.Skip(before));
         }
 
+        private sealed class FakeChooser
+        {
+            public List<FakeOption> Options { get; } = new List<FakeOption>
+            {
+                new FakeOption("None"),
+                new FakeOption("Gudra"),
+            };
+        }
+
+        private sealed class FakeChooserHost
+        {
+            public bool IsChoosing { get; set; }
+
+            public FakeChooser Chooser { get; } = new FakeChooser();
+        }
+
+        private void RegisterTheChooser()
+        {
+            _registry.Register(typeof(FakeChooserHost).FullName!, new ScreenDescriptor("Town")
+            {
+                AutoPopups = new[]
+                {
+                    ("Chooser", "IsChoosing", new ScreenDescriptor("Chooser")
+                    {
+                        PopupFlagOnHost = true,
+                        ListPropertyName = "Options",
+                        ItemTextProperty = "Name",
+                    }),
+                },
+            });
+        }
+
+        /// <summary>
+        /// Round 152: the town's governor list shows while a flag of the screen under it is up
+        /// (TownManagementVM.IsSelectingGovernor, v1.5.7); the list's own view model has none.
+        /// </summary>
+        [Fact]
+        public void APopupWhoseFlagStandsOnTheScreen_OpensAndClosesWithThatFlag()
+        {
+            var sink = new FakeLogSink();
+            RegisterTheChooser();
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(sink));
+            var host = new FakeChooserHost();
+            coordinator.OnMovieLoaded("TownManagement", host);
+
+            host.IsChoosing = true;
+            coordinator.OnViewModelPropertyChanged(host, "IsChoosing");
+            Assert.True(coordinator.IsOnTop(host.Chooser));
+            coordinator.MoveNext();
+            Assert.Equal("None, 1 of 2", _screenReader.Announced.Last().Text);
+
+            host.IsChoosing = false;
+            coordinator.Tick();
+            Assert.True(coordinator.IsOnTop(host));
+            Assert.DoesNotContain(sink.Entries, entry => entry.Level >= LogLevel.Warning);
+        }
+
+        [Fact]
+        public void APopupWhoseFlagStandsOnTheScreen_IsOpenWhenTheScreenOpensWithItUp()
+        {
+            RegisterTheChooser();
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+            var host = new FakeChooserHost { IsChoosing = true };
+
+            coordinator.OnMovieLoaded("TownManagement", host);
+
+            Assert.True(coordinator.IsOnTop(host.Chooser));
+        }
+
         private sealed class FakeManageRow
         {
             private readonly System.Action _open;

@@ -39,6 +39,38 @@ namespace BannerlordAccess.Narration
             });
         }
 
+        /// <summary>
+        /// The words of a tooltip's title row alone: what the game calls a picture that has no
+        /// words of its own on the screen (round 152, the town management screen's consumption
+        /// icon). Null where the tooltip has no title row.
+        /// </summary>
+        internal static string? ReadTitle(object? hintViewModel, LogService log)
+        {
+            if (hintViewModel == null)
+            {
+                return null;
+            }
+
+            return ReflectionAccess.Guard<string?>(log, "tooltip title read", null, () =>
+            {
+                if (!(InvokeDelegate(hintViewModel, "_tooltipProperties", log) is System.Collections.IEnumerable rows))
+                {
+                    return null;
+                }
+
+                foreach (object? row in rows)
+                {
+                    if (row != null && IsTitle(row, log))
+                    {
+                        string title = RowText(row, log);
+                        return title.Length == 0 ? null : title;
+                    }
+                }
+
+                return null;
+            });
+        }
+
         /// <summary>The game's mark on the row that is a tooltip's title (TooltipProperty.TooltipPropertyFlags.Title, v1.5.7).</summary>
         internal const int TitleFlag = 0x1000;
 
@@ -65,26 +97,17 @@ namespace BannerlordAccess.Narration
                     continue;
                 }
 
-                if (!named && (ReflectionAccess.ReadProperty<int>(row, "PropertyModifier", log) & TitleFlag) != 0)
+                if (!named && IsTitle(row, log))
                 {
                     named = true;
                     lines.Add(name);
                     continue;
                 }
 
-                // Delegate-backed rows refresh their labels through these; rows
-                // without the methods are skipped quietly.
-                ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshDefinition", log);
-                ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshValue", log);
-                string definition = Clean(ReflectionAccess.ReadProperty<string>(row, "DefinitionLabel", log));
-                string value = Clean(ReflectionAccess.ReadProperty<string>(row, "ValueLabel", log));
-                if (definition.Length > 0 && value.Length > 0)
+                string text = RowText(row, log);
+                if (text.Length > 0)
                 {
-                    lines.Add(LabelValue.Join(definition, value));
-                }
-                else if (definition.Length > 0 || value.Length > 0)
-                {
-                    lines.Add(definition + value);
+                    lines.Add(text);
                 }
             }
 
@@ -99,6 +122,23 @@ namespace BannerlordAccess.Narration
             }
 
             return Sentences.Join(lines);
+        }
+
+        private static bool IsTitle(object row, LogService log) =>
+            (ReflectionAccess.ReadProperty<int>(row, "PropertyModifier", log) & TitleFlag) != 0;
+
+        /// <summary>
+        /// A row's words as the tooltip shows them: its label and its value, or the one it has.
+        /// Delegate-backed rows refresh their labels first; rows without the methods are
+        /// passed over quietly.
+        /// </summary>
+        private static string RowText(object row, LogService log)
+        {
+            ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshDefinition", log);
+            ReflectionAccess.TryInvokeParameterlessMethod(row, "RefreshValue", log);
+            string definition = Clean(ReflectionAccess.ReadProperty<string>(row, "DefinitionLabel", log));
+            string value = Clean(ReflectionAccess.ReadProperty<string>(row, "ValueLabel", log));
+            return definition.Length > 0 && value.Length > 0 ? LabelValue.Join(definition, value) : definition + value;
         }
 
         /// <summary>
