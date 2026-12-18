@@ -8,7 +8,10 @@ namespace BannerlordAccess.Services
     /// hand itself, in every frame, and compares it with what was said of it last.
     ///
     /// While one weapon goes and the next one comes the hand is empty for a moment, and so it is
-    /// before a body's first weapon. Only hands that stay empty are said to be so.
+    /// before a body's first weapon. Only hands that stay empty are said to be so. While the
+    /// player uses an object of the scene its empty hand is not counted: the game takes the
+    /// weapon out of the hand at the training field's weapon rack, and "Hands empty." came in
+    /// the middle of the swap (round 150).
     /// </summary>
     public sealed class MainHandNotice
     {
@@ -32,8 +35,9 @@ namespace BannerlordAccess.Services
         /// <param name="slot">The weapon's slot: two bundles of the same javelins are two weapons.</param>
         /// <param name="item">Its item.</param>
         /// <param name="name">Its name, asked for only when there is something to say.</param>
+        /// <param name="usesAnObject">Whether the player uses an object of the scene, such as a weapon rack.</param>
         /// <returns>The line, or null where nothing changed.</returns>
-        public string? Look(double seconds, object body, bool hasWeapon, int slot, object? item, Func<string?> name)
+        public string? Look(double seconds, object body, bool hasWeapon, int slot, object? item, Func<string?> name, bool usesAnObject = false)
         {
             if (!ReferenceEquals(body, _body))
             {
@@ -49,6 +53,12 @@ namespace BannerlordAccess.Services
                 _item = item;
                 _emptyFor = 0;
                 return isTheSame ? null : PlayerBodyWords.Wielding(name());
+            }
+
+            if (usesAnObject)
+            {
+                _emptyFor = 0;
+                return null;
             }
 
             _emptyFor += seconds;

@@ -21,6 +21,9 @@ namespace BannerlordAccess.Tests.Services
         private object _body = new object();
         private int _namesAsked;
 
+        /// <summary>Whether the player uses an object of the scene, such as a weapon rack.</summary>
+        private bool _usesAnObject;
+
         private string? Holds(object weapon, int slot = 0, string? name = "Iron Arming Sword", double seconds = Frame)
         {
             return _notice.Look(seconds, _body, hasWeapon: true, slot, weapon, () =>
@@ -30,7 +33,7 @@ namespace BannerlordAccess.Tests.Services
             });
         }
 
-        private string? IsEmpty(double seconds = Frame) => _notice.Look(seconds, _body, hasWeapon: false, -1, null, () => null);
+        private string? IsEmpty(double seconds = Frame) => _notice.Look(seconds, _body, hasWeapon: false, -1, null, () => null, _usesAnObject);
 
         /// <summary>Everything that is said while the hand is empty for so long, frame by frame.</summary>
         private List<string> IsEmptyFor(double seconds)
@@ -89,6 +92,35 @@ namespace BannerlordAccess.Tests.Services
             Holds(Sword);
 
             Assert.Equal("Wielding Simple Light Crossbow.", Holds(Crossbow, 1, "Simple Light Crossbow"));
+        }
+
+        /// <summary>
+        /// Round 150, from the owner's log: at the training field's weapon rack the game takes the
+        /// weapon out of the hand while the rack is used, and "Hands empty." came in the middle of
+        /// the swap. While the player uses an object an empty hand is not counted.
+        /// </summary>
+        [Fact]
+        public void A_hand_emptied_while_an_object_is_used_is_no_news()
+        {
+            Holds(Sword);
+            _usesAnObject = true;
+            Assert.Empty(IsEmptyFor(1));
+
+            _usesAnObject = false;
+            Assert.Equal("Wielding Practice Sword.", Holds(Crossbow, name: "Practice Sword"));
+        }
+
+        /// <summary>A hand that stays empty after the object is let go is said to be so, as ever.</summary>
+        [Fact]
+        public void A_hand_still_empty_after_the_object_is_said_to_be_so()
+        {
+            Holds(Sword);
+            _usesAnObject = true;
+            IsEmptyFor(1);
+            _usesAnObject = false;
+
+            Assert.Empty(IsEmptyFor(MainHandNotice.EmptyForGood - 2 * Frame));
+            Assert.Equal(new[] { "Hands empty." }, IsEmptyFor(5));
         }
 
         [Fact]

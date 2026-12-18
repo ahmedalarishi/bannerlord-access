@@ -226,7 +226,7 @@ namespace BannerlordAccess.Hooks
             bool hasWeapon = !weapon.IsEmpty;
             int slot = (int)player.GetPrimaryWieldedItemIndex();
             ItemObject? item = hasWeapon ? weapon.Item : null;
-            string? held = _mainHand.Look(seconds, player, hasWeapon, slot, item, () => item?.Name?.ToString());
+            string? held = _mainHand.Look(seconds, player, hasWeapon, slot, item, () => item?.Name?.ToString(), player.IsUsingGameObject);
             if (held != null)
             {
                 _screenReader.Announce(held, AnnouncementPriority.Normal);
