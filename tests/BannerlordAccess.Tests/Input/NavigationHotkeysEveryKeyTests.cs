@@ -425,6 +425,11 @@ namespace BannerlordAccess.Tests.Input
             public List<AResult> SearchResults { get; } = new List<AResult>();
 
             public bool IsSearchResultsShown { get; set; }
+
+            /// <summary>How often the game was told that its search was used, as its own click on the box tells it.</summary>
+            public int SearchActivations { get; private set; }
+
+            public void ExecuteOnSearchActivated() => SearchActivations++;
         }
 
         private sealed class APage
@@ -433,13 +438,12 @@ namespace BannerlordAccess.Tests.Input
 
         private ASearchBar? _bar;
 
-        /// <summary>What the keys of the results do where the mod takes the typing.</summary>
+        /// <summary>What the keys of the results do where the mod takes the typing. Right opens no result, by the owner's word (round 150).</summary>
         private static readonly string[] KeysOfTheResults =
         {
             "NumpadEnter: opens Abalytos",
             "Home: Search. ab",
             "Up: Abagai, hero, 1 of 3",
-            "Right: opens Abalytos",
             "End: Abrond, hero, 3 of 3",
             "Down: Abrond, hero, 3 of 3",
         };
@@ -449,7 +453,7 @@ namespace BannerlordAccess.Tests.Input
         {
             var test = new NavigationHotkeysEveryKeyTests { _gameGivesTheSearchBoxFocus = typedByTheGame, _bar = new ASearchBar() };
             test._registry.Register(typeof(ASearchBar).FullName!, new ScreenDescriptor("Bar") { CompanionName = "EncyclopediaBar" });
-            test._registry.Register(typeof(APage).FullName!, new ScreenDescriptor("Page") { BackCompanionName = "EncyclopediaBar", BackMethod = "Back" });
+            test._registry.Register(typeof(APage).FullName!, new ScreenDescriptor("Page") { BackCompanionName = "EncyclopediaBar", BackMethod = "Back", Search = KnownScreens.EncyclopediaSearch });
             test._coordinator.OnMovieLoaded("EncyclopediaBar", test._bar);
             test._coordinator.OnMovieLoaded("EncyclopediaHeroPage", new APage());
             return test;
@@ -572,6 +576,26 @@ namespace BannerlordAccess.Tests.Input
 
             test.Tick();
             Assert.Equal(1, test._timesFocusWasAsked);
+
+            test.Tick();
+            Assert.Equal(1, test._timesFocusWasAsked);
+        }
+
+        /// <summary>
+        /// Round 150, the owner's ask: the search is also a row at the top of the page. Space on it
+        /// opens what Slash opens, the game is told that its search was used, and its box is asked
+        /// for the keyboard a frame later, so that the Space is not typed into it.
+        /// </summary>
+        [Fact]
+        public void TheSearchRow_OpensTheSearch_AndTheBoxIsAskedForTheKeyboardAFrameLater()
+        {
+            NavigationHotkeysEveryKeyTests test = OnAPage(typedByTheGame: true);
+
+            Assert.Equal("Search, 1 of 1", test.Tapped(new Key[0], Key.Down));
+            test.Tick(Key.Space);
+            Assert.True(test._coordinator.IsSearchOpen);
+            Assert.Equal(1, test._bar!.SearchActivations);
+            Assert.Equal(0, test._timesFocusWasAsked);
 
             test.Tick();
             Assert.Equal(1, test._timesFocusWasAsked);

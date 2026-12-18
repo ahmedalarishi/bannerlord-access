@@ -167,7 +167,7 @@ namespace BannerlordAccess.Narration
             }
 
             _screenReader.Announce(
-                Sentences.Join(BuildAttachParts(context, includeScreenName: RereadSpeaksName(context))),
+                Sentences.Join(BuildAttachParts(context, includeHint: !context.Descriptor.RereadWithoutHint, includeScreenName: RereadSpeaksName(context))),
                 AnnouncementPriority.Interrupt);
         }
 
@@ -416,49 +416,85 @@ namespace BannerlordAccess.Narration
             return true;
         }
 
-        /// <summary>
-        /// Prepends companion control entries to a page's list source. Entry state is
-        /// read live per call: a dead or missing companion, or a false enabled flag,
-        /// reads as disabled and refuses activation.
-        /// </summary>
-        private ListSource WrapWithCompanionEntries(
-            (string Label, string Companion, string Method, string? EnabledProperty)[] entries,
-            ListSource? inner)
+        /// <summary>A control on top of a page's list: a button of the page's companion, or the search the page declares.</summary>
+        private sealed class ControlRow
         {
-            int prefix = entries.Length;
-
-            bool TryGetCompanion(string name, out object viewModel)
+            public ControlRow(string label, Func<bool> isDisabled, Action activate)
             {
-                viewModel = null!;
-                if (_companions.TryGetValue(name, out CompanionEntry companion)
-                    && ReflectionAccess.Guard(_log, "companion liveness probe", false, companion.IsAlive))
-                {
-                    viewModel = companion.ViewModel;
-                    return true;
-                }
-
-                return false;
+                Label = label;
+                IsDisabled = isDisabled;
+                Activate = activate;
             }
 
-            bool IsEntryDisabled(int index)
-            {
-                var entry = entries[index];
-                if (!TryGetCompanion(entry.Companion, out object companionVm))
-                {
-                    return true;
-                }
+            public string Label { get; }
 
-                return entry.EnabledProperty != null
-                    && !ReflectionAccess.ReadProperty<bool>(companionVm, entry.EnabledProperty, _log);
+            public Func<bool> IsDisabled { get; }
+
+            public Action Activate { get; }
+        }
+
+        /// <summary>
+        /// The controls on top of a page's list: the buttons of its companion (the encyclopedia's
+        /// Forward), then the search it declares, by the search's name (round 150). Their state is
+        /// read live: a dead or missing companion, or a false enabled flag, reads as disabled and
+        /// refuses activation.
+        /// </summary>
+        private List<ControlRow> ControlRowsOf(ScreenDescriptor descriptor)
+        {
+            var rows = new List<ControlRow>();
+            foreach (var entry in descriptor.CompanionListEntries ?? Array.Empty<(string Label, string Companion, string Method, string? EnabledProperty)>())
+            {
+                rows.Add(new ControlRow(
+                    entry.Label,
+                    () => !TryGetLiveCompanion(entry.Companion, out object companion)
+                        || (entry.EnabledProperty != null
+                            && !ReflectionAccess.ReadProperty<bool>(companion, entry.EnabledProperty, _log)),
+                    () =>
+                    {
+                        if (TryGetLiveCompanion(entry.Companion, out object companion))
+                        {
+                            ReflectionAccess.InvokeParameterlessMethod(companion, entry.Method, _log);
+                        }
+                    }));
             }
 
+            string? searchCompanion = descriptor.BackCompanionName;
+            if (descriptor.Search != null && searchCompanion != null)
+            {
+                rows.Add(new ControlRow(
+                    descriptor.Search.ScreenName,
+                    () => !TryGetLiveCompanion(searchCompanion, out _),
+                    () => TryOpenSearch()));
+            }
+
+            return rows;
+        }
+
+        /// <summary>The companion of that name, while the game keeps it alive.</summary>
+        private bool TryGetLiveCompanion(string name, out object viewModel)
+        {
+            viewModel = null!;
+            if (_companions.TryGetValue(name, out CompanionEntry companion)
+                && ReflectionAccess.Guard(_log, "companion liveness probe", false, companion.IsAlive))
+            {
+                viewModel = companion.ViewModel;
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>Puts the controls on top of a page's list source; a page without a list gets a list of just the controls.</summary>
+        private ListSource WrapWithControlRows(List<ControlRow> controls, ListSource? inner)
+        {
+            int prefix = controls.Count;
             return new ListSource(
                 count: () => prefix + (inner == null
                     ? 0
                     : ReflectionAccess.Guard(_log, "inner list count", 0, () => inner.Count())),
-                textAt: index => index < prefix ? entries[index].Label : inner!.TextAt(index - prefix),
+                textAt: index => index < prefix ? controls[index].Label : inner!.TextAt(index - prefix),
                 isDisabledAt: index => index < prefix
-                    ? ReflectionAccess.Guard(_log, "companion entry state", true, () => IsEntryDisabled(index))
+                    ? ReflectionAccess.Guard(_log, "companion entry state", true, controls[index].IsDisabled)
                     : inner!.IsDisabledAt(index - prefix),
                 isHiddenAt: index => index >= prefix && inner!.IsHiddenAt(index - prefix),
                 activateAt: index =>
@@ -469,11 +505,7 @@ namespace BannerlordAccess.Narration
                         return;
                     }
 
-                    var entry = entries[index];
-                    if (TryGetCompanion(entry.Companion, out object companionVm))
-                    {
-                        ReflectionAccess.InvokeParameterlessMethod(companionVm, entry.Method, _log);
-                    }
+                    controls[index].Activate();
                 },
                 itemAt: index => index < prefix ? null : inner?.ItemAt?.Invoke(index - prefix),
                 adjustAt: null,
@@ -506,9 +538,9 @@ namespace BannerlordAccess.Narration
                         }
 
                         var all = new List<object?>(prefix + own.Count);
-                        foreach (var entry in entries)
+                        foreach (ControlRow control in controls)
                         {
-                            all.Add(entry.Label);
+                            all.Add(control.Label);
                         }
 
                         all.AddRange(own);
@@ -728,7 +760,7 @@ namespace BannerlordAccess.Narration
             // A list-less screen, or one whose list is currently empty (a conversation line
             // with no choices), re-reads its live content instead of saying "Menu is empty".
             // The hint stays included here: arrows are a deliberate review gesture and the
-            // hint says how to proceed.
+            // hint says how to proceed. A screen may leave it out (RereadWithoutHint).
             bool listUsable = IsListUsable(context);
             string announcement;
             if (listUsable)
@@ -739,7 +771,7 @@ namespace BannerlordAccess.Narration
             }
             else
             {
-                announcement = Sentences.Join(BuildAttachParts(context, includeScreenName: RereadSpeaksName(context)));
+                announcement = Sentences.Join(BuildAttachParts(context, includeHint: !context.Descriptor.RereadWithoutHint, includeScreenName: RereadSpeaksName(context)));
             }
 
             _screenReader.Announce(announcement, AnnouncementPriority.Interrupt);

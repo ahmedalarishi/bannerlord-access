@@ -57,6 +57,12 @@ namespace BannerlordAccess.Tests.Narration
             public void ExecuteForward()
             {
             }
+
+            /// <summary>How often the game was told that its search was used (round 150).</summary>
+            [OnlyInTheFake]
+            public int SearchActivations { get; private set; }
+
+            public void ExecuteOnSearchActivated() => SearchActivations++;
         }
 
         [StandsFor(Encyclopedia + "EncyclopediaHomeVM")]

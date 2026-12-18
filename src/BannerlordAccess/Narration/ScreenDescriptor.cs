@@ -125,6 +125,29 @@ namespace BannerlordAccess.Narration
         public string? EscapeClearsWhileProperty { get; set; }
 
         /// <summary>
+        /// A search session's: the method of the companion that the game's own click on its
+        /// search box calls, called as the mod's search opens (round 150). The encyclopedia's
+        /// tells the game that its search was used, and a tutorial of the story waits for that
+        /// (EncyclopediaSearchTutorial, read from the game's code, v1.5.7).
+        /// </summary>
+        public string? OnOpenMethod { get; set; }
+
+        /// <summary>
+        /// A re-read by the arrows leaves the hint out (round 150). The hint is said as the screen
+        /// opens. The search's list is empty while nothing matches, and the arrows then say what
+        /// was typed, as Up from the first result does: four letters without a match re-read the
+        /// whole hint at each arrow, in a session's log.
+        /// </summary>
+        public bool RereadWithoutHint { get; set; }
+
+        /// <summary>
+        /// The search this screen opens, over its back companion (BackCompanionName), round 150.
+        /// Slash opens it, and so does a row named by the search's own name, among the controls at
+        /// the top of the list: the game shows its search box in the bar at the top of the screen.
+        /// </summary>
+        public ScreenDescriptor? Search { get; set; }
+
+        /// <summary>
         /// Builds the navigable list for shapes the reflection factory can't express
         /// (nested lists such as recruitment's notables-with-troops). When set, it replaces
         /// the ListPropertyName-driven factory entirely; the source must re-query the

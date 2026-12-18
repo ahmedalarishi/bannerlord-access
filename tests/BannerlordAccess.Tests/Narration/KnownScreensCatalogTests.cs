@@ -75,6 +75,27 @@ namespace BannerlordAccess.Tests.Narration
                 screens, screen => !screen.IsAuxiliary && screen.ScreenName == panel.SidePanelOf));
         }
 
+        /// <summary>
+        /// Round 150, the owner's ask: every page of the encyclopedia has the search, by Slash and
+        /// by its row on top, as the game shows its search box in the bar of every page. Right
+        /// opens no result there, by the owner's word.
+        /// </summary>
+        [Fact]
+        public void EveryPageOfTheEncyclopediaOpensItsSearch()
+        {
+            var registry = Registered();
+            string[] pages = registry.RegisteredTypeNames
+                .Where(name => name.StartsWith("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.", System.StringComparison.Ordinal)
+                    && registry.Find(name)!.CompanionName == null)
+                .ToArray();
+
+            Assert.Equal(8, pages.Length);
+            Assert.All(pages, name => Assert.Same(KnownScreens.EncyclopediaSearch, registry.Find(name)!.Search));
+            Assert.Equal("ExecuteOnSearchActivated", KnownScreens.EncyclopediaSearch.OnOpenMethod);
+            Assert.True(KnownScreens.EncyclopediaSearch.RereadWithoutHint);
+            Assert.False(KnownScreens.EncyclopediaSearch.RightActivatesItem);
+        }
+
         [Fact]
         public void TheCompanionsAndTheSearchDescriptorStayReachable()
         {

@@ -70,6 +70,19 @@ namespace BannerlordAccess.Narration
         /// widget focus is needed. Allowed only while the focused screen declares that
         /// companion as its back target (an encyclopedia page); the query starts cleared.
         /// </summary>
+        /// <summary>
+        /// Opens the search that the screen on top declares (ScreenDescriptor.Search), over its
+        /// back companion: Slash, and the search's row on top of the list (round 150).
+        /// </summary>
+        public bool TryOpenSearch()
+        {
+            PurgeDeadContexts();
+            ScreenDescriptor? top = Top?.Descriptor;
+            return top?.Search != null
+                && top.BackCompanionName != null
+                && TryOpenCompanionSearch(top.BackCompanionName, top.Search);
+        }
+
         public bool TryOpenCompanionSearch(string companionName, ScreenDescriptor searchDescriptor)
         {
             PurgeDeadContexts();
@@ -80,23 +93,29 @@ namespace BannerlordAccess.Narration
                 return false;
             }
 
-            if (!_companions.TryGetValue(companionName, out CompanionEntry companion)
-                || !ReflectionAccess.Guard(_log, "companion liveness probe", false, companion.IsAlive))
+            if (!TryGetLiveCompanion(companionName, out object bar))
             {
                 return false;
+            }
+
+            if (searchDescriptor.OnOpenMethod != null)
+            {
+                // The game's own click on its search box calls it (round 150).
+                ReflectionAccess.InvokeParameterlessMethod(bar, searchDescriptor.OnOpenMethod, _log);
             }
 
             if (searchDescriptor.TextEchoProperty != null)
             {
                 // A fresh session must not resume last time's query.
-                ReflectionAccess.WriteProperty(
-                    companion.ViewModel, searchDescriptor.TextEchoProperty, string.Empty, _log);
+                ReflectionAccess.WriteProperty(bar, searchDescriptor.TextEchoProperty, string.Empty, _log);
             }
 
+            CompanionEntry companion = _companions[companionName];
             var context = new NarrationContext(
                 companion.ViewModel, searchDescriptor, companion.IsAlive, companion.IsAlive)
             {
                 IsSearch = true,
+                SearchFocusPending = true,
             };
             ListSource? source = ViewModelListSourceFactory.TryCreate(
                 companion.ViewModel, searchDescriptor, _log);
@@ -121,11 +140,13 @@ namespace BannerlordAccess.Narration
         {
             PurgeDeadContexts();
             NarrationContext? context = Top;
-            if (context == null || !context.IsSearch || context.SearchNativeTyping
+            if (context == null || !context.IsSearch || !context.SearchFocusPending
                 || _tryFocusSearchField == null)
             {
                 return;
             }
+
+            context.SearchFocusPending = false;
 
             context.SearchNativeTyping = ReflectionAccess.Guard(
                 _log, "search field focus", false, () => _tryFocusSearchField());

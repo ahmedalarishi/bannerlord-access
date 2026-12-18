@@ -339,11 +339,13 @@ namespace BannerlordAccess.Narration
         };
 
         /// <summary>
-        /// The encyclopedia search session (Slash on any encyclopedia page): a synthetic
-        /// context over the navigator companion. Typed characters write the game's own
-        /// SearchText — whose SETTER performs the search (decompile-verified), so the
-        /// mouse-only search widget is never needed. Results say what they are in the pages'
-        /// words (round 150) and open via their own Execute (GoToLink), which ends the session.
+        /// The encyclopedia search session (Slash on any encyclopedia page, or the row Search at
+        /// the top of its list, round 150): a synthetic context over the navigator companion.
+        /// Typed characters write the game's own SearchText — whose SETTER performs the search
+        /// (decompile-verified), so the mouse-only search widget is never needed. The game is
+        /// told that its search was used, as its own click on the box tells it. Results say what
+        /// they are in the pages' words (round 150) and open with Enter via their own Execute
+        /// (GoToLink), which ends the session. Right is the box's, by the owner's word.
         /// </summary>
         public static readonly ScreenDescriptor EncyclopediaSearch = new ScreenDescriptor("Search")
         {
@@ -354,10 +356,11 @@ namespace BannerlordAccess.Narration
             ItemTextProperty = "OrgNameText",
             ItemKindWord = ("PageType", Services.EncyclopediaKindWords.Of),
             ItemActivateMethod = "Execute",
-            RightActivatesItem = true,
             TextEchoProperty = "SearchText",
             SuppressBareSpaceActivation = true, // Space is a typed character here
             EscapeClearsWhileProperty = "IsSearchResultsShown",
+            OnOpenMethod = "ExecuteOnSearchActivated",
+            RereadWithoutHint = true,
         };
 
         private static readonly (string, string, string, bool)[] EncyclopediaHeroSections =
@@ -448,6 +451,7 @@ namespace BannerlordAccess.Narration
                 descriptor.BackMethod = "ExecuteBack";
                 descriptor.BackEnabledProperty = "IsBackEnabled";
                 descriptor.RightActivatesItem = true; // Right opens like Enter, mirroring Left = back
+                descriptor.Search = EncyclopediaSearch; // the box in the bar at the top (round 150)
                 return descriptor;
             }
 

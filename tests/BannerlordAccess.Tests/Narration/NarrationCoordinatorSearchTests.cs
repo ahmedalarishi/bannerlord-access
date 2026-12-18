@@ -47,6 +47,11 @@ namespace BannerlordAccess.Tests.Narration
             /// <summary>The game's flag: its results are shown, and its Escape clears them instead of closing the encyclopedia.</summary>
             public bool IsSearchResultsShown { get; set; }
 
+            /// <summary>How often the game was told that its search was used, as its own click on the box tells it.</summary>
+            public int SearchActivations { get; private set; }
+
+            public void ExecuteOnSearchActivated() => SearchActivations++;
+
             public List<FakeResult> SearchResults { get; } = new List<FakeResult>();
 
             public string SearchText
@@ -74,6 +79,12 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         private sealed class FakeArticlePage
+        {
+            public string TitleText { get; set; } = "Battania";
+        }
+
+        /// <summary>A page that declares the search, as every page of the encyclopedia does (round 150).</summary>
+        private sealed class FakePageWithASearch
         {
             public string TitleText { get; set; } = "Battania";
         }
@@ -109,6 +120,102 @@ namespace BannerlordAccess.Tests.Narration
                 BackMethod = "ExecuteBack",
             });
             return new NarrationCoordinator(_screenReader, _registry, new LogService(_logSink));
+        }
+
+        /// <summary>The search as the encyclopedia's pages declare it: the game is told as it opens, and a re-read leaves the hint out.</summary>
+        private static ScreenDescriptor DeclaredSearch()
+        {
+            ScreenDescriptor search = SearchDescriptor();
+            search.OnOpenMethod = "ExecuteOnSearchActivated";
+            search.RereadWithoutHint = true;
+            return search;
+        }
+
+        private (NarrationCoordinator Coordinator, FakeSearchBar Bar) OpenAPageThatDeclaresTheSearch()
+        {
+            var coordinator = CreateCoordinator();
+            _registry.Register(typeof(FakePageWithASearch).FullName!, new ScreenDescriptor("Encyclopedia article")
+            {
+                AnnounceProperties = new[] { "TitleText" },
+                BackCompanionName = "EncyclopediaBar",
+                BackMethod = "ExecuteBack",
+                Search = DeclaredSearch(),
+            });
+            var bar = new FakeSearchBar();
+            coordinator.OnMovieLoaded("EncyclopediaBar", bar);
+            coordinator.OnMovieLoaded("EncyclopediaFactionPage", new FakePageWithASearch());
+            return (coordinator, bar);
+        }
+
+        /// <summary>
+        /// Round 150, the owner's ask: the search is reached from a row at the top as well, where
+        /// the game shows its search box in the bar at the top of the screen. The row opens what
+        /// Slash opens, and the game is told that its search was used, as its own click tells it.
+        /// </summary>
+        [Fact]
+        public void A_page_that_declares_the_search_has_a_row_for_it_on_top_that_opens_it()
+        {
+            var (coordinator, bar) = OpenAPageThatDeclaresTheSearch();
+
+            coordinator.MoveNext();
+            Assert.Equal("Search, 1 of 1", _screenReader.Announced.Last().Text);
+            coordinator.ActivateCurrentItem();
+
+            Assert.True(coordinator.IsSearchOpen);
+            Assert.Equal("Search. Type to search.", _screenReader.Announced.Last().Text);
+            Assert.Equal(1, bar.SearchActivations);
+        }
+
+        /// <summary>
+        /// Slash opens the search that the page declares. The game is told, as its own click on
+        /// the box tells it: the story's tutorial for the search waits for that, and its hint came
+        /// back five times in a session's log while the mod's search never told it.
+        /// </summary>
+        [Fact]
+        public void The_search_a_page_declares_opens_and_the_game_is_told_that_its_search_was_used()
+        {
+            var (coordinator, bar) = OpenAPageThatDeclaresTheSearch();
+
+            Assert.True(coordinator.TryOpenSearch());
+
+            Assert.True(coordinator.IsSearchOpen);
+            Assert.Equal(1, bar.SearchActivations);
+            Assert.False(coordinator.TryOpenSearch());
+            Assert.Equal(1, bar.SearchActivations);
+        }
+
+        [Fact]
+        public void A_page_that_declares_no_search_opens_none_and_has_no_row_for_it()
+        {
+            var (coordinator, bar) = OpenEncyclopedia();
+
+            Assert.False(coordinator.TryOpenSearch());
+            coordinator.MoveNext();
+
+            Assert.False(coordinator.IsSearchOpen);
+            Assert.Equal(0, bar.SearchActivations);
+            Assert.DoesNotContain(_screenReader.Announced, line => line.Text.StartsWith("Search", System.StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// Round 150, from the owner's log: four letters without a match, and each arrow re-read
+        /// the whole hint. With no results the arrows say what was typed, as Up from the first
+        /// result does.
+        /// </summary>
+        [Fact]
+        public void With_no_results_the_arrows_say_what_was_typed_without_the_hint()
+        {
+            var (coordinator, _) = OpenAPageThatDeclaresTheSearch();
+            coordinator.TryOpenSearch();
+            foreach (char typed in "urth")
+            {
+                coordinator.AppendSearchCharacter(typed);
+            }
+
+            coordinator.MoveNext();
+            Assert.Equal("Search. urth", _screenReader.Announced.Last().Text);
+            coordinator.MovePrevious();
+            Assert.Equal("Search. urth", _screenReader.Announced.Last().Text);
         }
 
         private (NarrationCoordinator Coordinator, FakeSearchBar Bar) OpenEncyclopedia()
@@ -361,6 +468,20 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.TryEnableNativeSearchTyping(); // the next tick
             Assert.Equal(1, focuses());
             Assert.True(coordinator.IsSearchNativeTyping);
+        }
+
+        /// <summary>The focus is tried once for a search, in the frame after it opened, however often the keys ask (round 150: a row opens it as well).</summary>
+        [Fact]
+        public void TheWidgetFocus_IsTriedOnceForASearch()
+        {
+            var (coordinator, _, _, focuses) = OpenEncyclopediaWithFocus(focusSucceeds: false);
+            coordinator.TryEnableNativeSearchTyping(); // no search yet
+            coordinator.TryOpenCompanionSearch("EncyclopediaBar", SearchDescriptor());
+
+            coordinator.TryEnableNativeSearchTyping();
+            coordinator.TryEnableNativeSearchTyping();
+
+            Assert.Equal(1, focuses());
         }
 
         [Fact]

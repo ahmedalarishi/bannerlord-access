@@ -99,6 +99,7 @@ The start is two files beside the folders. `ModRoot.cs` builds every part of the
 - A cursor that stands on another row after Space: give every row of that list its identity, with `identity:` on `PanelRow` or `identities` beside a source's other parts. The cursor then follows its row, and where the row is gone it stays in the gap between its neighbours. `Narration/ListNavigator.cs` does it. [147]
 - A list with a second level, where Right opens a row's details and Left comes back: `AdjustRebuildsList`, and `PanelRow.ToSource` with `focusIndexAfterRebuild`. A row's `Focus` selects it in the game as the cursor lands on it. The clan screen is the full example.
 - A second level that Space opens, such as a popup in the list's place: `ActivateRebuildsList` beside `AdjustRebuildsList`. Something of the game's held open while it shows, let go once the focus leaves the list: `leave` on `PanelRow.ToSource`. The settlement panel's party popup is the example.
+- Rows on top of a page's list that act on its companion, such as the encyclopedia's Forward: `CompanionListEntries`. A search the page opens, by Slash and by a row of its own among them: `Search`, and the session is `Narration/NarrationCoordinator.Search.cs`. What a search tells the game as it opens: `OnOpenMethod`. A re-read that leaves out the hint: `RereadWithoutHint`. [150]
 - A long row whose disabled reason gets lost at its end: `detailsAt` (`ListSource.DetailsAt`). The clan's card popup is the example.
 
 ### Scenes: people, things and the F key

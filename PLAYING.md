@@ -1570,8 +1570,11 @@ says it again. The game's own reset has no key on the keyboard.
 Press N on the campaign map (it also opens in settlement scenes). The encyclopedia
 works like pages:
 
+- Every page has the row Search at the top of its list, where the game shows its
+  search box in the bar at the top of the screen. Space or Enter on it opens the search,
+  as Slash does.
 - The home page lists the categories (Heroes, Clans, Kingdoms, Settlements, Troops,
-  Concepts). Up and Down browse, Enter or Right opens one.
+  Concepts), after the row Search. Up and Down browse, Enter or Right opens one.
 - A category page lists its entries, each with the value of the current sort column,
   for example a hero's relation to you. Entries you bookmarked sort first and read
   "bookmarked" after their name. Enter or Right opens the entry's page.
@@ -1581,7 +1584,7 @@ works like pages:
   "Settlements".
 - An entry's page reads its article first: name, description, and key facts. Then Up
   and Down browse the page itself as a list. The first entry is the Forward button
-  (returns to the page you came back from), the second is the bookmark toggle, read
+  (returns to the page you came back from), the second is Search, the third is the bookmark toggle, read
   with the game's own label ("Add To Bookmarks" or "Remove From Bookmarks"): Space
   or Enter toggles it and says "Bookmarked" or "Bookmark removed". Bookmarks are
   the game's own, saved with your settings, and put the entry at the top of its
@@ -1594,14 +1597,15 @@ works like pages:
   its fiefs and onward.
 - Left goes back one page, like a browser's back button. The article text is the
   page's top line: press Home, or Up from the first entry, to hear it again.
-- Slash opens search from any encyclopedia page. Your typing goes into the game's own
+- Slash, or the row Search, opens search from any encyclopedia page. Your typing goes into the game's own
   search box (it takes keyboard focus, exactly as it does for sighted players), so
   every character works, even q and e, which are otherwise the encyclopedia's
   page keys. Typing is echoed, with Backspace deleting. Results appear from
   three letters; Up and Down browse the matches, each read with what it is, in the
   words the pages are named by: hero, clan, kingdom, settlement, troop, article or
   ship ("Caladog, hero"). Enter opens the match's page. Left and Right, Home and End
-  move the cursor in the search box, as in any text box (see Typing text). Escape clears the
+  move the cursor in the search box, as in any text box (see Typing text). Without a
+  match, Up and Down say what you typed: "Search. urth". Escape clears the
   search and returns to the page you were on, as the game does while it shows results,
   from three letters; pressing Escape again closes the encyclopedia itself. With fewer
   letters the game shows no results, and its Escape closes the encyclopedia at once.

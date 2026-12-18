@@ -111,10 +111,27 @@ namespace BannerlordAccess.Tests.Narration
                 CheckDescriptor(host, _registry.Find(typeName)!, problems);
             }
 
-            // The search session runs over the encyclopedia bar's ViewModel.
-            Type? bar = FindType(_companionTypeNames["EncyclopediaBar"]);
-            Assert.NotNull(bar);
-            CheckDescriptor(bar!, KnownScreens.EncyclopediaSearch, problems);
+            // A search runs over the back companion of the screen that declares it: the
+            // encyclopedia's over its bar (round 150).
+            foreach (string typeName in _registry.RegisteredTypeNames)
+            {
+                ScreenDescriptor declares = _registry.Find(typeName)!;
+                if (declares.Search == null)
+                {
+                    continue;
+                }
+
+                Type? companion = declares.BackCompanionName != null && _companionTypeNames.TryGetValue(declares.BackCompanionName, out string? companionType)
+                    ? FindType(companionType)
+                    : null;
+                if (companion == null)
+                {
+                    problems.Add($"{typeName}: its search has no companion to run over.");
+                    continue;
+                }
+
+                CheckDescriptor(companion, declares.Search, problems);
+            }
 
             Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
         }
@@ -273,6 +290,7 @@ namespace BannerlordAccess.Tests.Narration
             CheckMethod(host, descriptor.OverlayActivateMethod, "overlay method", Missing);
             CheckMethod(host, descriptor.TabNextMethod, "tab method", Missing);
             CheckMethod(host, descriptor.TabPreviousMethod, "tab method", Missing);
+            CheckMethod(host, descriptor.OnOpenMethod, "method on opening", Missing);
             foreach (BulkMove move in descriptor.BulkMoves)
             {
                 CheckMethod(host, move.Method, "bulk move", Missing);

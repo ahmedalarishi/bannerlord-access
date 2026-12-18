@@ -106,6 +106,9 @@ namespace BannerlordAccess.Narration
             /// </summary>
             public bool SearchNativeTyping { get; set; }
 
+            /// <summary>The search's field is to get the keyboard in the next frame: once, a frame after the key or the row that opened it (round 150).</summary>
+            public bool SearchFocusPending { get; set; }
+
             /// <summary>
             /// The attach found no content yet and spoke only the name; the first declared
             /// change that brings content completes the introduction (IntroductionWaitsForContent).
@@ -700,11 +703,12 @@ namespace BannerlordAccess.Narration
                     source = ViewModelListSourceFactory.TryCreate(dataSource, descriptor, _log);
                 }
 
-                if (descriptor.CompanionListEntries != null && descriptor.CompanionListEntries.Length > 0)
+                List<ControlRow> controls = ControlRowsOf(descriptor);
+                if (controls.Count > 0)
                 {
-                    // Control entries (Forward) sit on top of the page's own list; a page
+                    // Controls (Forward, Search) sit on top of the page's own list; a page
                     // without a list still gets a browsable list of just the controls.
-                    source = WrapWithCompanionEntries(descriptor.CompanionListEntries, source);
+                    source = WrapWithControlRows(controls, source);
                 }
 
                 context.UseList(source);

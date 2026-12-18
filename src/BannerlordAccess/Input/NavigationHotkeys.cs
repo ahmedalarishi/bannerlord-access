@@ -29,9 +29,6 @@ namespace BannerlordAccess.Input
         private readonly FirstPressed _onTheScreen;
         private readonly FirstPressed _inATextField;
 
-        /// <summary>Widget focus is deferred one tick past the opening keypress.</summary>
-        private bool _pendingSearchFocus;
-
         /// <param name="caret">The watch over the game's text field that has the keyboard.</param>
         internal NavigationHotkeys(NarrationCoordinator coordinator, KeyReader keys, SearchTyping typing, CaretWatch caret, LogService? log = null)
         {
@@ -185,11 +182,7 @@ namespace BannerlordAccess.Input
         /// </summary>
         private void OpenTheSearchOrTheNextPanel()
         {
-            if (_coordinator.TryOpenCompanionSearch("EncyclopediaBar", KnownScreens.EncyclopediaSearch))
-            {
-                _pendingSearchFocus = true;
-            }
-            else
+            if (!_coordinator.TryOpenSearch())
             {
                 _coordinator.CyclePanelFocus(+1);
             }
@@ -209,12 +202,8 @@ namespace BannerlordAccess.Input
         private bool TypeIntoTheSearch()
         {
             // Focus the real widget one tick AFTER the opening keypress, so that press's own
-            // character event cannot land in the field as a stray "/".
-            if (_pendingSearchFocus)
-            {
-                _pendingSearchFocus = false;
-                _coordinator.TryEnableNativeSearchTyping();
-            }
+            // character event cannot land in the field as a stray "/". It is tried once.
+            _coordinator.TryEnableNativeSearchTyping();
 
             _coordinator.PollSearchEcho();
             bool nativeTyping = _coordinator.IsSearchNativeTyping;
