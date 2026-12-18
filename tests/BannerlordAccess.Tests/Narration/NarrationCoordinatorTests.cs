@@ -279,6 +279,62 @@ namespace BannerlordAccess.Tests.Narration
                 new System.Collections.Generic.List<FakeSelectableItem>();
         }
 
+        /// <summary>A row the game marks as selected when it is chosen, as the kingdom screen's policies and wars are.</summary>
+        private sealed class FakeChoosableItem
+        {
+            private readonly FakeChoosableList _list;
+
+            public FakeChoosableItem(FakeChoosableList list, string name)
+            {
+                _list = list;
+                NameText = name;
+            }
+
+            public string NameText { get; }
+
+            public bool IsSelected => ReferenceEquals(_list.Chosen, this);
+
+            public void OnSelect() => _list.Chosen = this;
+        }
+
+        private sealed class FakeChoosableList
+        {
+            public System.Collections.Generic.List<FakeChoosableItem> Items { get; } =
+                new System.Collections.Generic.List<FakeChoosableItem>();
+
+            public FakeChoosableItem? Chosen { get; set; }
+        }
+
+        /// <summary>
+        /// Round 152, from the owner's log: on the kingdom screen a policy reached by the arrows
+        /// was said before the game had chosen it, so it lacked "selected", and the rows that
+        /// the choice changes were counted as they stood before. The game chooses first now,
+        /// and the row is read after.
+        /// </summary>
+        [Fact]
+        public void A_row_the_game_chooses_as_the_cursor_reaches_it_is_read_after_the_choice()
+        {
+            _registry.Register(
+                typeof(FakeChoosableList).FullName!,
+                new ScreenDescriptor("Choosable")
+                {
+                    ListPropertyName = "Items",
+                    ItemTextProperty = "NameText",
+                    ItemSelectedProperty = "IsSelected",
+                    ItemFocusMethod = "OnSelect",
+                });
+            var list = new FakeChoosableList();
+            list.Items.Add(new FakeChoosableItem(list, "Feudal Inheritance"));
+            list.Items.Add(new FakeChoosableItem(list, "Castle Charters"));
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("Whatever", list);
+
+            coordinator.MoveNext();
+            Assert.Equal("Feudal Inheritance, selected, 1 of 2", _screenReader.Announced.Last().Text);
+            coordinator.MoveNext();
+            Assert.Equal("Castle Charters, selected, 2 of 2", _screenReader.Announced.Last().Text);
+        }
+
         [Fact]
         public void FocusMethodFollowsTheArrows()
         {

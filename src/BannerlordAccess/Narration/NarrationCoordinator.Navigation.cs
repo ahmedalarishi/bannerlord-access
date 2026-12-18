@@ -218,9 +218,9 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            InvokeItemFocusMethod(context);
+            line = ReadAfterTheGamesChoice(context, line!);
             _screenReader.Announce(
-                ComposeItemAnnouncement(context, context.Navigator!.CurrentIndex, line!), AnnouncementPriority.Interrupt);
+                ComposeItemAnnouncement(context, context.Navigator!.CurrentIndex, line), AnnouncementPriority.Interrupt);
         }
 
         private bool IsListUsable(NarrationContext context)
@@ -765,8 +765,7 @@ namespace BannerlordAccess.Narration
             string announcement;
             if (listUsable)
             {
-                string moveText = navigatorAction(context.Navigator!);
-                InvokeItemFocusMethod(context);
+                string moveText = ReadAfterTheGamesChoice(context, navigatorAction(context.Navigator!));
                 announcement = ComposeItemAnnouncement(context, context.Navigator!.CurrentIndex, moveText);
             }
             else
@@ -778,17 +777,31 @@ namespace BannerlordAccess.Narration
         }
 
         /// <summary>
+        /// The row the cursor reached, as it reads once the game has followed the cursor
+        /// (InvokeItemFocusMethod). Round 152, from the owner's log: the kingdom screen's rows
+        /// were read before the game chose them, so a policy lacked "selected", and its count
+        /// was the one before the choice changed the panel. Where nothing follows the cursor,
+        /// the words of the move stand as they are.
+        /// </summary>
+        private string ReadAfterTheGamesChoice(NarrationContext context, string moveText)
+        {
+            return InvokeItemFocusMethod(context) ? context.Navigator!.ReadCurrent() : moveText;
+        }
+
+        /// <summary>
         /// Descriptors can bind a per-item method to focus (a save's ExecuteSelection), so
         /// the game's own selection follows our browsing and its native keys act on the
         /// focused row. Items without the method are skipped quietly (group headers).
+        /// Whether the game was asked to follow: then the row may read otherwise now.
         /// </summary>
-        private void InvokeItemFocusMethod(NarrationContext context)
+        private bool InvokeItemFocusMethod(NarrationContext context)
         {
+            bool followed = false;
             if (context.Source?.FocusAt != null && context.Navigator != null && context.Navigator.CurrentIndex >= 0)
             {
                 ListSource source = context.Source;
                 int index = context.Navigator.CurrentIndex;
-                ReflectionAccess.Guard(_log, "row focus", false, () =>
+                followed = ReflectionAccess.Guard(_log, "row focus", false, () =>
                 {
                     source.FocusAt(index);
                     return true;
@@ -799,15 +812,17 @@ namespace BannerlordAccess.Narration
             if (method == null || context.Source?.ItemAt == null || context.Navigator == null
                 || context.Navigator.CurrentIndex < 0)
             {
-                return;
+                return followed;
             }
 
             object? item = ReflectionAccess.Guard<object?>(
                 _log, "focus item read", null, () => context.Source.ItemAt(context.Navigator.CurrentIndex));
             if (item != null)
             {
-                ReflectionAccess.TryInvokeParameterlessMethod(item, method, _log);
+                followed |= ReflectionAccess.TryInvokeParameterlessMethod(item, method, _log);
             }
+
+            return followed;
         }
 
         /// <summary>
