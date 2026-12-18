@@ -235,7 +235,7 @@ namespace BannerlordAccess.Narration
             if (context.IntroductionPending)
             {
                 List<string> content = BuildContentParts(context);
-                if (content.Count == 0)
+                if (!HasSomethingToSay(context, content))
                 {
                     return; // still nothing to say; wait for the next change
                 }

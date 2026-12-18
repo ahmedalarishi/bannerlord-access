@@ -22,11 +22,22 @@ namespace BannerlordAccess.Services
 
         public static string Join(IReadOnlyList<string> pieces)
         {
+            int last = pieces.Count - 1;
+            while (last >= 0 && IsBlank(pieces[last]))
+            {
+                last--;
+            }
+
             var line = new StringBuilder();
             string before = string.Empty;
-            for (int i = 0; i < pieces.Count; i++)
+            for (int i = 0; i <= last; i++)
             {
-                string piece = i < pieces.Count - 1 ? SentenceMarks.TrimFullStops(pieces[i], ' ') : pieces[i];
+                if (IsBlank(pieces[i]))
+                {
+                    continue;
+                }
+
+                string piece = i < last ? SentenceMarks.TrimFullStops(pieces[i], ' ') : pieces[i];
                 if (line.Length > 0)
                 {
                     line.Append(EndsInAMark(before) ? " " : ". ");
@@ -49,6 +60,27 @@ namespace BannerlordAccess.Services
             string trimmed = SentenceMarks.TrimFullStops(text, ' ');
             return trimmed.Length == 0 || EndsInAMark(trimmed) ? trimmed : trimmed + ".";
         }
+
+        /// <summary>
+        /// Whether a text has a word or a number in it. A part without a letter or a digit, such
+        /// as a lone space or a period, says nothing: an introduction that waits for a screen's
+        /// text does not take it for that text (round 150).
+        /// </summary>
+        public static bool SaysSomething(string text)
+        {
+            foreach (char sign in text)
+            {
+                if (char.IsLetterOrDigit(sign))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>A piece of spaces and full stops only: it adds nothing to a line, not even a mark between two pieces (round 150).</summary>
+        private static bool IsBlank(string piece) => SentenceMarks.TrimFullStops(piece.Trim(), ' ').Length == 0;
 
         /// <summary>The piece ends in a mark of its own that a period must not follow.</summary>
         private static bool EndsInAMark(string piece)

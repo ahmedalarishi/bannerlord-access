@@ -43,6 +43,29 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(line, Sentences.Join(pieces));
         }
 
+        /// <summary>Round 150: a piece of spaces and full stops adds nothing to a line, not even a mark between two pieces, and the line still ends as its last word does.</summary>
+        [Theory]
+        [InlineData("Village. Up and down browse options.", "Village.", " ", "Up and down browse options.")]
+        [InlineData("Village. Up and down browse options.", " ", "Village.", ".", "Up and down browse options.")]
+        [InlineData("Village.", "Village.", "\u00A0")]
+        [InlineData("", " ", ".")]
+        public void APieceThatSaysNothing_AddsNothing(string line, params string[] pieces)
+        {
+            Assert.Equal(line, Sentences.Join(pieces));
+        }
+
+        [Theory]
+        [InlineData("Deserters", true)]
+        [InlineData("1", true)]
+        [InlineData(" ", false)]
+        [InlineData(". .", false)]
+        [InlineData("...", false)]
+        [InlineData("", false)]
+        public void OnlyALetterOrADigit_SaysSomething(string text, bool saysSomething)
+        {
+            Assert.Equal(saysSomething, Sentences.SaysSomething(text));
+        }
+
         /// <summary>Round 150: a text that ends a line gets one period, unless it ends in another mark or an ellipsis.</summary>
         [Theory]
         [InlineData("Inventory", "Inventory.")]

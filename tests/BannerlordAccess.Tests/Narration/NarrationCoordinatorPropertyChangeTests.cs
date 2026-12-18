@@ -17,10 +17,11 @@ namespace BannerlordAccess.Tests.Narration
     {
         private readonly FakeScreenReader _screenReader = new FakeScreenReader();
         private readonly ScreenDescriptorRegistry _registry = new ScreenDescriptorRegistry();
+        private readonly FakeLogSink _logSink = new FakeLogSink();
 
         private NarrationCoordinator CreateCoordinator()
         {
-            return new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+            return new NarrationCoordinator(_screenReader, _registry, new LogService(_logSink));
         }
 
         private void RegisterNarrativeLikeStage()
@@ -217,6 +218,41 @@ namespace BannerlordAccess.Tests.Narration
             menu.Description = "You are in the backstreets.";
             coordinator.OnViewModelPropertyChanged(menu, "Description");
             Assert.Equal("Menu. Backstreet. You are in the backstreets.", _screenReader.Announced.Last().Text);
+        }
+
+        /// <summary>
+        /// Round 150, from the owner's log: an encounter's menu came back from its talk with a
+        /// part that held no word, and the introduction took that for its text. Its keys were
+        /// said first, and the text a moment after. A part without a letter or a digit is no
+        /// content: the introduction waits on, and the log says what the part held.
+        /// </summary>
+        [Theory]
+        [InlineData(" ")]
+        [InlineData(".")]
+        public void AnIntroduction_WaitsPastAPartThatSaysNothing(string blank)
+        {
+            _registry.Register(typeof(FakeCultureStage).FullName!, new ScreenDescriptor("Menu")
+            {
+                AnnounceProperties = new[] { "Title", "Description" },
+                AttachHint = "Up and down browse options.",
+                ListPropertyName = "Cultures",
+                ItemTextProperty = "NameText",
+                ReannounceOnPropertyChange = new[] { "Description" },
+                IntroductionWaitsForContent = true,
+                ScreenNameSpeech = ScreenNameSpeech.Never,
+            });
+            var menu = new FakeCultureStage { Title = string.Empty, Description = blank };
+            var coordinator = CreateCoordinator();
+            coordinator.OnMovieLoaded("GameMenu", menu);
+            menu.Description = blank + blank;
+            coordinator.OnViewModelPropertyChanged(menu, "Description");
+            Assert.Empty(_screenReader.Announced);
+
+            menu.Description = "You have encountered Deserters.";
+            coordinator.OnViewModelPropertyChanged(menu, "Description");
+
+            Assert.Equal("You have encountered Deserters. Up and down browse options.", _screenReader.Announced.Single().Text);
+            Assert.Contains(_logSink.Entries, entry => entry.Message.Contains($"says nothing yet: U+{(int)blank[0]:X4}"));
         }
 
         [Fact]

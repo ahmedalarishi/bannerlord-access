@@ -818,7 +818,7 @@ namespace BannerlordAccess.Narration
             _wayBackIsOwed = false;
             string name = NameToOpenWith(descriptor);
             List<string> content = BuildContentParts(context);
-            if (descriptor.IntroductionWaitsForContent && content.Count == 0)
+            if (descriptor.IntroductionWaitsForContent && !HasSomethingToSay(context, content))
             {
                 context.IntroductionPending = true;
                 if (name.Length > 0)
@@ -834,6 +834,41 @@ namespace BannerlordAccess.Narration
             {
                 _screenReader.Announce(Sentences.Join(parts), AnnouncementPriority.High);
             }
+        }
+
+        /// <summary>
+        /// Whether the content has something to say, for an introduction that waits for it. A
+        /// part without a letter or a digit is none (round 150: an encounter's menu came back
+        /// from its talk with such a part, and its keys were said before its text). What such
+        /// a part held is logged once, by its characters.
+        /// </summary>
+        private bool HasSomethingToSay(NarrationContext context, List<string> content)
+        {
+            if (content.Exists(Sentences.SaysSomething))
+            {
+                return true;
+            }
+
+            if (content.Count > 0)
+            {
+                _log.DebugOnce($"'{context.Descriptor.ScreenName}': its content says nothing yet: "
+                    + string.Join(", ", content.ConvertAll(CharactersOf))
+                    + ". The introduction waits for it.");
+            }
+
+            return false;
+        }
+
+        /// <summary>A text by the codes of its characters, for the log: "U+0020".</summary>
+        private static string CharactersOf(string text)
+        {
+            var codes = new List<string>();
+            foreach (char sign in text)
+            {
+                codes.Add($"U+{(int)sign:X4}");
+            }
+
+            return string.Join(" ", codes);
         }
 
         public void OnMovieReleased(object? dataSource)
