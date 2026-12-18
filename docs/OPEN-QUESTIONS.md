@@ -18,6 +18,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q7.** A distant point on the map reads "Slows travel by up to N percent". A sighted player sees the terrain, and no number. [85]
 - **Q8.** The map's zoom is spoken as "Camera height N percent". The game shows no zoom level. [85]
 - **Q11.** A prisoner's upgrade paths: the sighted party card hides them for prisoners. Should the row still say them, with a note to recruit first? [87]
+- **Q81.** The town management screen says in words three things it shows another way: a project's level, a picture on its card; its progress, a bar, as a percentage where the game's words give none; and the reserve's gold, a slider in a popup, as a row with Left and Right. The game's popup closes itself unless the mouse opened it. [152]
 
 ## Wording that came from an either-or question
 
@@ -45,6 +46,10 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q21.** Comma on a chair turns to the floor under it. Turn to the seat? [107]
 - **Q59.** The smithy: should the line after a changed piece also say what the weapon now takes of the materials? F1 says it, and so do the materials' rows. Best answered after field test W3. [122]
 - **Q23.** The manual: is one page too long? If so, it is cut into chapters by area. [113]
+
+## Speech
+
+- **Q80.** A sign alone in a text box goes to the screen reader as itself since round 152. Read from NVDA 2026.3.2's source: NVDA says it at the player's punctuation level, so at the default level 15 signs stay silent alone, such as the question mark, and at "most" three. If A23 finds one silent: the mod asks NVDA for its character level, as NVDA's own echo does, which needs NVDA's newer controller library, a download; or a setting brings back the mod's names; or it stays with the level. [152]
 
 ## The unattended tour
 
