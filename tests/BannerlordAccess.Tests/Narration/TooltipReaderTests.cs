@@ -166,6 +166,32 @@ namespace BannerlordAccess.Tests.Narration
                 TooltipReader.ComposeRows(rows, _log, "Cracked Fish Harpoon"));
         }
 
+        /// <summary>
+        /// A picture with no words of its own is called by its tooltip's title (round 152: the
+        /// town management screen's consumption icon, whose tooltip the game titles
+        /// "Consumption", CampaignUIHelper.GetSettlementConsumptionTooltip, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void ATooltipsTitle_IsReadAlone()
+        {
+            var tooltip = new FakeBasicTooltip(() => new List<object>
+            {
+                FakeTooltipRow.Title("Consumption"),
+                new FakeTooltipRow("Grain", "3"),
+            });
+
+            Assert.Equal("Consumption", TooltipReader.ReadTitle(tooltip, _log));
+        }
+
+        [Fact]
+        public void ATooltipWithNoTitleRow_HasNoTitle()
+        {
+            Assert.Null(TooltipReader.ReadTitle(new FakeBasicTooltip(() => new List<object> { new FakeTooltipRow("Grain", "3") }), _log));
+            Assert.Null(TooltipReader.ReadTitle(new FakeBasicTooltip(() => "A hint alone"), _log));
+            Assert.Null(TooltipReader.ReadTitle(new FakeBasicTooltip(), _log));
+            Assert.Null(TooltipReader.ReadTitle(null, _log));
+        }
+
         /// <summary>A tooltip of a title alone reads as the name. One with no row at all stays nothing: a name alone is no detail.</summary>
         [Fact]
         public void ATooltipWithNothingButATitle_ReadsAsTheName()
