@@ -350,6 +350,7 @@ namespace BannerlordAccess.Narration
             OverlayComposer = (viewModel, log) =>
                 ReflectionAccess.ReadProperty<bool>(viewModel, "Enabled", log) ? "Loading." : null,
             ReannounceOnPropertyChange = new[] { "Enabled" },
+            OverlayNotSaidAgain = true,
         };
 
         private static void RegisterMenus(ScreenDescriptorRegistry registry)

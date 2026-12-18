@@ -681,6 +681,15 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void ALineOfTheMomentIsAnOverlayOption()
+        {
+            var descriptor = ListScreen();
+            descriptor.OverlayNotSaidAgain = true;
+
+            Assert.Contains(Problems(descriptor), p => p.Contains("OverlayNotSaidAgain"));
+        }
+
+        [Fact]
         public void TheFlagOfAPanelThatComesAndGoesIsAnOverlayOption_AndOneOfTheChangesItSpeaksOn()
         {
             ScreenDescriptor Board(params string[] changes) => new ScreenDescriptor("Board")

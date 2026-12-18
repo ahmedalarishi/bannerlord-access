@@ -246,7 +246,11 @@ namespace BannerlordAccess.Narration
 
                 overlay.LastSpokenText = text;
                 overlay.SpokeAs = ++_overlayLines;
-                overlay.Line.Said();
+                if (!overlay.Descriptor.OverlayNotSaidAgain)
+                {
+                    overlay.Line.Said();
+                }
+
                 _screenReader.Announce(text!, priority);
             }
             else

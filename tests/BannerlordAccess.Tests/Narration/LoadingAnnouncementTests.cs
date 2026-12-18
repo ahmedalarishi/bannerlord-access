@@ -81,6 +81,24 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "Loading.", "Loading." }, _reader.Announced.Select(a => a.Text).ToArray());
         }
 
+        /// <summary>
+        /// Round 150, from the owner's log: a key held to leave a scene cut off "Loading.", the key
+        /// came up during the load, and the line was said again after the next key on the menu,
+        /// seconds later and joined to the menu's hint. It belongs to the moment the load began.
+        /// </summary>
+        [Fact]
+        public void CutOffByAHeldKey_ItIsNotSaidAgain()
+        {
+            NarrationCoordinator coordinator = Create();
+            coordinator.SayAgainWhatAKeyCutOff(1f);
+            Switch(coordinator, true);
+
+            coordinator.SayAgainWhatAKeyCutOff(1.5f);
+            coordinator.SayAgainWhatAKeyCutOff(null);
+
+            Assert.Equal(new[] { "Loading." }, _reader.Announced.Select(a => a.Text).ToArray());
+        }
+
         /// <summary>The window owns no keys: screens and the map keep theirs.</summary>
         [Fact]
         public void TheWindowIsNotAScreenOnTheStack()

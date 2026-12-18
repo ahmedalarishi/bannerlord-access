@@ -609,6 +609,14 @@ namespace BannerlordAccess.Narration
         public string? OverlayShownProperty { get; set; }
 
         /// <summary>
+        /// What the overlay says belongs to the moment it is said, and it is not said again when a
+        /// held key that cut it off comes up (round 150): a key held to leave a scene cut off the
+        /// loading window's "Loading.", came up during the load, and the line came again after the
+        /// next key on the menu, seconds later.
+        /// </summary>
+        public bool OverlayNotSaidAgain { get; set; }
+
+        /// <summary>
         /// The flag under which the game shows this screen, where it loads the screen before it
         /// shows it and may take it away unseen: the battle's deployment screen is loaded for
         /// every battle and shown only where the player can deploy (round 150). The prefab binds
@@ -865,6 +873,11 @@ namespace BannerlordAccess.Narration
             if (!IsOverlay && OverlayQuietOnRepeat)
             {
                 Problem("OverlayQuietOnRepeat needs IsOverlay; only an overlay speaks on its own.");
+            }
+
+            if (!IsOverlay && OverlayNotSaidAgain)
+            {
+                Problem("OverlayNotSaidAgain needs IsOverlay; only an overlay speaks on its own.");
             }
 
             if (IsOverlay && ShownProperty != null)
