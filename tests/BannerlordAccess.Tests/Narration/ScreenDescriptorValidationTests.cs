@@ -701,6 +701,25 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         [Fact]
+        public void TheFlagUnderWhichAScreenIsShownIsAScreensOption()
+        {
+            ScreenDescriptor screen = ListScreen();
+            screen.ShownProperty = "IsEnabled";
+            Assert.Empty(Problems(screen));
+
+            var overlay = new ScreenDescriptor("Panel")
+            {
+                IsOverlay = true,
+                OverlayComposer = (viewModel, log) => null,
+                ShownProperty = "IsEnabled",
+            };
+            Assert.Contains(Problems(overlay), p => p.Contains("ShownProperty") && p.Contains("OverlayShownProperty"));
+
+            var companion = new ScreenDescriptor("Bar") { CompanionName = "Bar", ShownProperty = "IsEnabled" };
+            Assert.Contains(Problems(companion), p => p.Contains("CompanionName"));
+        }
+
+        [Fact]
         public void NestedPopupDescriptorsAreValidatedToo()
         {
             var host = ListScreen();

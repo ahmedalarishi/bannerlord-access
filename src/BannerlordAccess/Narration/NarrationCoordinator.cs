@@ -565,6 +565,13 @@ namespace BannerlordAccess.Narration
 
             if (!top.Announced)
             {
+                if (top.Descriptor.ShownProperty != null)
+                {
+                    _log.Info($"Screen shown: '{top.Descriptor.ScreenName}'.");
+                    OpenWith(top);
+                    return;
+                }
+
                 Introduce(top);
                 return;
             }
@@ -658,8 +665,11 @@ namespace BannerlordAccess.Narration
             }
 
             _contexts.RemoveAll(c => ReferenceEquals(c.ViewModel, dataSource)); // reload replaces, never duplicates
-            var context = new NarrationContext(
-                dataSource, descriptor, isNavigationAvailable ?? AlwaysAvailable, isAlive ?? AlwaysAvailable);
+            Func<bool> layerGate = isNavigationAvailable ?? AlwaysAvailable;
+            Func<bool> gate = descriptor.ShownProperty == null
+                ? layerGate
+                : () => layerGate() && IsShown(dataSource, descriptor);
+            var context = new NarrationContext(dataSource, descriptor, gate, isAlive ?? AlwaysAvailable);
             SeedTextEchoState(context);
             if (descriptor.TabbedOptions != null)
             {
@@ -749,13 +759,31 @@ namespace BannerlordAccess.Narration
                 return;
             }
 
-            _log.Info($"Screen narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
-            Introduce(context);
+            if (!IsShown(dataSource, descriptor))
+            {
+                // Loaded, and kept hidden by the game: the upkeep introduces it the frame the
+                // game shows it (ScreenDescriptor.ShownProperty), and a screen taken away
+                // unseen goes without a word.
+                _log.Info($"Screen narration attached, not shown yet: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
+                return;
+            }
 
-            // An auto popup may already be showing when the screen opens (a map
-            // notification opens the kingdom screen straight onto a decision).
+            _log.Info($"Screen narration attached: '{descriptor.ScreenName}' ({dataSource.GetType().Name}, movie '{movieName}', depth {_contexts.Count}).");
+            OpenWith(context);
+        }
+
+        /// <summary>A screen's opening: its introduction, and an auto popup that may already be showing (a map notification opens the kingdom screen straight onto a decision).</summary>
+        private void OpenWith(NarrationContext context)
+        {
+            Introduce(context);
             CheckAutoPopups(context);
         }
+
+        /// <summary>Whether the game shows the screen now (ScreenDescriptor.ShownProperty). A flag that cannot be read counts as shown; the read says so in the log.</summary>
+        private bool IsShown(object viewModel, ScreenDescriptor descriptor) =>
+            descriptor.ShownProperty == null
+            || !(ReflectionAccess.ReadProperty<object>(viewModel, descriptor.ShownProperty, _log) is bool shown)
+            || shown;
 
         /// <summary>The first declaration that holds for what this view model shows now, in place of the registered one (ScreenDescriptor.StandIns).</summary>
         private ScreenDescriptor? StandInFor(ScreenDescriptor registered, object viewModel)

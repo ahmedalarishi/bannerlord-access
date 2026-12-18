@@ -1080,9 +1080,11 @@ and the winner announcement plus the prize are read.
 ## Battle deployment
 
 Once your party has twenty or more troops, every battle opens with a deployment
-screen: the order of battle. It announces itself and reads as one list, and every
-row ends with a short hint saying what its keys do right now, computed from the
-current selection.
+screen: the order of battle. It announces itself as the game shows it and reads as
+one list, and every row ends with a short hint saying what its keys do right now,
+computed from the current selection. With fewer troops, or in a battle someone
+else leads, the game skips it and the battle begins at once; you hear nothing of
+it.
 
 - A status line first: whether you command this battle. When you are not the
   general (fighting in someone else's army), you can only place yourself.

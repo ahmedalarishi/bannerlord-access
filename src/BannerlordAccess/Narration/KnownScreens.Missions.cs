@@ -821,10 +821,17 @@ namespace BannerlordAccess.Narration
             // (AreHotkeysEnabled requires Input.IsGamepadActive, decompile-verified),
             // so Enter is OURS here — it activates the focused row, and End then Enter
             // begins the battle. Escape is the game's: it clears the hero selection.
+            // Round 150, the owner's note 4: the game loads this screen for every battle and
+            // shows it only where the player can deploy, under IsEnabled, which the prefab
+            // binds its root's IsVisible to (OrderOfBattleVM.Initialize sets it, and
+            // OnDeploymentFinalized clears it; decompile- and prefab-verified v1.5.7). In the
+            // tutorial's battles it came and went unseen, and its hint spoke of formations
+            // that were not there.
             registry.Register(
                 "SandBox.ViewModelCollection.SPOrderOfBattleVM",
                 new ScreenDescriptor("Battle deployment")
                 {
+                    ShownProperty = "IsEnabled",
                     AttachHint = "Up and down browse formations and heroes; each row says what its keys do. "
                         + "Space on a hero selects it; Space on a formation makes the selected hero "
                         + "its captain. Ctrl plus Space adds selected heroes as hero troops, or removes a captain. "

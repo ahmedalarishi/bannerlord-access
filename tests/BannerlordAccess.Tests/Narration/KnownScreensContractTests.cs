@@ -55,6 +55,8 @@ namespace BannerlordAccess.Tests.Narration
                 ItemTextProperty = "NameText",
                 ItemActivateMethod = "NoSuchMethod",
                 TabChangeProperty = "NoSuchTabChange",
+                ShownProperty = "NoSuchShownFlag",
+                OverlayShownProperty = "NoSuchPanelFlag",
                 DoneButton = new DoneButton
                 {
                     EnabledProperty = "NoSuchFlag",
@@ -84,7 +86,9 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Contains(problems, p => p.Contains("NoSuchText"));
             Assert.Contains(problems, p => p.Contains("NoSuchMove"));
             Assert.Contains(problems, p => p.Contains("NoSuchField"));
-            Assert.Equal(10, problems.Count);
+            Assert.Contains(problems, p => p.Contains("NoSuchShownFlag"));
+            Assert.Contains(problems, p => p.Contains("NoSuchPanelFlag"));
+            Assert.Equal(12, problems.Count);
         }
 
         [Fact]
@@ -253,6 +257,8 @@ namespace BannerlordAccess.Tests.Narration
             CheckPath(host, descriptor.TextEchoObfuscatedProperty, "echo flag", Missing);
             CheckPath(host, descriptor.TextEchoValidationProperty, "echo validation", Missing);
             CheckPath(host, descriptor.OverlayModalProperty, "modal property", Missing);
+            CheckPath(host, descriptor.ShownProperty, "shown flag", Missing);
+            CheckPath(host, descriptor.OverlayShownProperty, "panel's shown flag", Missing);
             CheckPath(host, descriptor.DoneButton?.EnabledProperty, "Done button's flag", Missing);
             CheckPath(host, descriptor.DoneButton?.DisabledProperty, "Done button's flag", Missing);
             CheckPath(host, descriptor.DoneButton?.CoveredProperty, "Done button's popup", Missing);

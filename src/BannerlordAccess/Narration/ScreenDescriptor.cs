@@ -609,6 +609,16 @@ namespace BannerlordAccess.Narration
         public string? OverlayShownProperty { get; set; }
 
         /// <summary>
+        /// The flag under which the game shows this screen, where it loads the screen before it
+        /// shows it and may take it away unseen: the battle's deployment screen is loaded for
+        /// every battle and shown only where the player can deploy (round 150). The prefab binds
+        /// its root's visibility to the flag. While the flag is down the screen says nothing and
+        /// takes no key, and it introduces itself on the frame the flag rises. A flag that cannot
+        /// be read counts as shown.
+        /// </summary>
+        public string? ShownProperty { get; set; }
+
+        /// <summary>
         /// The overlay stays quiet when a change composes the same text it last spoke
         /// (round 89, the tutorial hints: the game hides a hint on every screen change and
         /// shows it again on return — "Overburdened" spoke seven times in four minutes). A
@@ -756,7 +766,7 @@ namespace BannerlordAccess.Narration
                     || TabNextMethod != null || TabSwitch != null
                     || OverlayComposer != null || OverlayReview != null || OverlayLines != null
                     || MutedMessageTextIds.Count > 0 || ScreenSummary != null || DoneButton != null
-                    || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys)
+                    || BulkMoves.Count > 0 || StandIns != null || HasItsOwnKeys || ShownProperty != null)
                 {
                     Problem("CompanionName makes this a silent companion; every other option is dead.");
                 }
@@ -855,6 +865,11 @@ namespace BannerlordAccess.Narration
             if (!IsOverlay && OverlayQuietOnRepeat)
             {
                 Problem("OverlayQuietOnRepeat needs IsOverlay; only an overlay speaks on its own.");
+            }
+
+            if (IsOverlay && ShownProperty != null)
+            {
+                Problem("ShownProperty is a screen's: an overlay never takes the keys, and its panel's flag is OverlayShownProperty.");
             }
 
             if (OverlayShownProperty != null)
