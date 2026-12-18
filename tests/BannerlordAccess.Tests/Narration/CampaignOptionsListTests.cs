@@ -442,6 +442,20 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 150, from the owner's log: the review stage said that Enter starts the campaign,
+        /// and Enter brought the campaign options. They are the last stage, after the review, in
+        /// the sandbox and the story alike (CharacterCreationCampaignBehavior and
+        /// StoryModeCharacterCreationCampaignBehavior, read from the game's code, v1.5.7).
+        /// </summary>
+        [Fact]
+        public void The_review_before_the_last_stage_says_that_Enter_continues()
+        {
+            ScreenDescriptor review = Descriptor("TaleWorlds.CampaignSystem.ViewModelCollection.CharacterCreation.CharacterCreationReviewStageVM");
+
+            Assert.EndsWith("Enter continues, Escape goes back.", review.AttachHint);
+        }
+
+        /// <summary>
         /// Character creation's last stage shows the same rows (CharacterCreationOptionsStageVM.
         /// OptionsController, v1.5.7). Its Enter and Escape stay the game's: the next stage and back.
         /// </summary>

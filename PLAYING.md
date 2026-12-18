@@ -381,6 +381,10 @@ you were noted for...". Up and Down browse the answers, from the first one on. S
 chooses an answer and reads what became of you, with the skills and attributes it raises.
 Enter goes on to the next step, and Escape goes back to the one before.
 
+After the steps comes the review: Up and Down browse your choices, and Space reads the
+details of one. Enter continues to the campaign options, the last stage, and Enter there
+starts the campaign. Escape goes back.
+
 ## Missions: moving through the 3D world
 
 Missions are real-time 3D scenes: the training field, battles, towns. The mod gives you target-based navigation, and it is path-aware: the directions follow the same walkable routes the game's own characters use, around walls, buildings, and terrain, not just the straight line.

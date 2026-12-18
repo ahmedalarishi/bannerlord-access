@@ -84,7 +84,7 @@ namespace BannerlordAccess.Narration
                 {
                     AnnounceProperties = new[] { "NameTextQuestion", "Name" },
                     AttachHint = "Up and down browse your choices, Space reads details. "
-                        + "Enter starts the campaign, Escape goes back.",
+                        + "Enter continues, Escape goes back.",
                     ListPropertyName = "ReviewList",
                     ItemTextProperty = "Title",
                     ItemTextSecondaryProperty = "Text",
