@@ -431,7 +431,7 @@ player's own files: under Documents, in the game's folder there, in
 Where the game names none, or the folder cannot be used, the log lies in
 `<game>\Modules\BannerlordAccess\Logs` and warns of it, with the reason. The log is
 written line by line on the thread that logs, which is why it left the game's folder;
-`docs/DECISIONS.md` has the measurements and the places that were weighed. What the mod
+`docs/DECIDED-AGAINST.md` has the measurements and the places that were weighed. What the mod
 writes for the sound library stays in the game's folder, in that `Logs` folder.
 Every line passes one place on its way into the file, which writes a path into a folder
 of the user's own by a short name: `%USERPROFILE%`, `%APPDATA%`, `<Documents>`. No line

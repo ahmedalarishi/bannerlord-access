@@ -85,9 +85,10 @@ The documentation, and what each part is for:
   attack's stages and speed, the game's own rule for who is attacking the player, and
   how the times that cannot be read are measured. Groundwork for sounds that warn of an
   attack.
-- [Where things stand](docs/STATUS.md), [what could be built](docs/BACKLOG.md), and
-  [the decisions](docs/DECISIONS.md): what has been ruled, and what was measured or tried
-  and decided against, one line each.
+- [Where things stand](docs/STATUS.md), [what could be built](docs/BACKLOG.md), with
+  [its part for the screens](docs/BACKLOG-SCREENS.md), [the decisions](docs/DECISIONS.md):
+  what has been ruled, and [what was decided against](docs/DECIDED-AGAINST.md): what was
+  measured or tried and dropped, one line each.
 - [The project's history](docs/history/README.md): one record for each round of work, with
   what was verified against the game's own code and why each decision was made.
 - [CLAUDE.md](CLAUDE.md): the standing instructions for the AI assistant the project is
