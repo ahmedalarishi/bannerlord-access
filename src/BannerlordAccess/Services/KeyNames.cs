@@ -22,6 +22,11 @@ namespace BannerlordAccess.Services
             Key.LeftControl or Key.RightControl => "Ctrl",
             Key.LeftShift or Key.RightShift => "Shift",
             Key.LeftAlt or Key.RightAlt => "Alt",
+            Key.NumpadPlus => Numpad + " plus",
+            Key.NumpadMinus => Numpad + " minus",
+            Key.NumpadMultiply => Numpad + " star",
+            Key.NumpadSlash => Numpad + " slash",
+            Key.NumpadPeriod => Numpad + " period",
             _ => OfMember(key.ToString()),
         };
 

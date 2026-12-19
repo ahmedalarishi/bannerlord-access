@@ -89,6 +89,9 @@ namespace BannerlordAccess.Abstractions
         F7 = (int)TaleWorlds.InputSystem.InputKey.F7,
         F8 = (int)TaleWorlds.InputSystem.InputKey.F8,
         F9 = (int)TaleWorlds.InputSystem.InputKey.F9,
+
+        // Free for a key a player chooses (round 153): the game reads F10 only in multiplayer.
+        F10 = (int)TaleWorlds.InputSystem.InputKey.F10,
         F11 = (int)TaleWorlds.InputSystem.InputKey.F11,
 
         // The numpad's digits: the fight's second set of keys, and the hearing quiz's
@@ -103,5 +106,15 @@ namespace BannerlordAccess.Abstractions
         Numpad7 = (int)TaleWorlds.InputSystem.InputKey.Numpad7,
         Numpad8 = (int)TaleWorlds.InputSystem.InputKey.Numpad8,
         Numpad9 = (int)TaleWorlds.InputSystem.InputKey.Numpad9,
+
+        // The numpad's signs, for a key a player chooses (round 153, the owner's word). With
+        // NumLock on the screen reader leaves them to the game. In a scene the plus and the
+        // minus are the game's camera zoom (CombatHotKeyCategory 28 and 29, read from the
+        // game's code, v1.5.7).
+        NumpadPlus = (int)TaleWorlds.InputSystem.InputKey.NumpadPlus,
+        NumpadMinus = (int)TaleWorlds.InputSystem.InputKey.NumpadMinus,
+        NumpadMultiply = (int)TaleWorlds.InputSystem.InputKey.NumpadMultiply,
+        NumpadSlash = (int)TaleWorlds.InputSystem.InputKey.NumpadSlash,
+        NumpadPeriod = (int)TaleWorlds.InputSystem.InputKey.NumpadPeriod,
     }
 }

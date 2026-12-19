@@ -43,6 +43,11 @@ namespace BannerlordAccess.Tests.Repository
             @"\b(?:" + string.Join("|", Enum.GetValues(typeof(Key)).Cast<Key>().Select(KeyNames.Of)
                 .Where(word => word != Ctrl && word != Shift && Regex.IsMatch(word, "^[A-Z][A-Za-z]+$")).Distinct()) + @")\b");
 
+        // A sign of the numpad's, such as "Numpad plus" (round 153): the word of every key that is "Numpad" and a word in small letters.
+        private static readonly Regex NumpadSign = new Regex(
+            @"\b(?:" + string.Join("|", Enum.GetValues(typeof(Key)).Cast<Key>().Select(KeyNames.Of)
+                .Where(word => Regex.IsMatch(word, "^Numpad [a-z]+$")).Distinct()) + @")\b");
+
         private static readonly Regex HeldAlone = new Regex(@"\b(?:Ctrl|Shift)\b");
         private static readonly Regex HeldBeforeAKey = new Regex(@"\b(?:(?:Ctrl|Shift) plus )+(?:an? |the )?$");
         private static readonly Regex HeldWithTheKeysBefore = new Regex(@"^With (?:Ctrl|Shift)(?: and (?:Ctrl|Shift))?\b");
@@ -195,6 +200,7 @@ namespace BannerlordAccess.Tests.Repository
         /// <summary>Finds the keys of a sentence, one kind of expression after the other, and blanks out what each has used.</summary>
         private static void TakeTheKeys(StringBuilder text, string digitPrefix, List<NamedKey> found)
         {
+            Take(text, found, NumpadSign, match => new[] { match.Value });
             Take(text, found, BothBrackets, _ => new[] { "right bracket", "left bracket" });
             Take(text, found, OneBracket, match => new[] { match.Groups[1].Value.ToLowerInvariant() + " bracket" });
             Take(text, found, Arrows, _ => ArrowWords);
