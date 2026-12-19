@@ -29,5 +29,9 @@ The plan for stage two was put to the owner in two rounds of questions, then the
 
 - The record is opened.
 - The answers are taken in, and the plan is approved.
-- The election popup's agent has three commits on its own branch, and resumes.
-- Next: step 1a of the plan, the groundwork, then the Controls tab.
+- The election popup's left panel is done, by an agent on its own branch, in six commits, with 26 breaks on purpose, each caught once two tests were added. `main` took it in 1eb87f0. Its seven choices of words wait for the owner as Q83.
+- Step 1a, the groundwork, is done, from 01b28ad to 8f6a1b2. A player hears none of it but one thing: the mod follows a key of the game's moved in the game's options (X44). Each new rule was seen failing first.
+- 73 breaks on purpose in two scratch clones: 68 were caught at once. Each of the other five showed a rule no test held, and was caught once its test was written: df3a7e3 and b411560.
+- The documents: KEYS, the input plan, the code map and the build guide (9d0f180, 8f6a1b2); the decisions, the questions, the backlog, the manual and X44 (caa1cfd).
+- Round 154 ran beside it, by agents, and is finished. The push of this checkpoint follows the three checks.
+- Next: round 154's deploy and the three check starts, once the game's folder can be reached; it could not be at round 154's end. Then step 1b, the Controls tab.
