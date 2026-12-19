@@ -34,6 +34,8 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q56.** Enter on the settlement panel and the encounter panel acts on the row, and the game opens its event log with it. Space does the panels' actions alone. The owner's word: leave it for now. The mod may take over a key of the game by now where that fits, as it does in the smithy. [119, 122]
 - **Q82.** Ctrl plus O reads the objectives everywhere. In a scene the game's taunt wheel reads O whatever is held, so the wheel opens while Ctrl plus O is down and closes as the keys come up. It taunts only if the mouse chose a taunt meanwhile. Read from the game's code, v1.5.7; no log shows it yet. The proposal: the mod takes Ctrl plus O from the game, as it takes Ctrl plus tilde, so a plain O stays the game's taunt. [153]
 - **Q85.** In a scene, Escape in a barter opens the game's pause menu, while the barter's keys say "Escape calls it off". The proposal: Escape calls the barter off in a scene too, as on the map. The other way: a row "Cancel" at the end of the list, as the screen's button. [154]
+- **Q94.** Chosen while building: a hint that names a key you changed says each of its keys as the Controls tab does, such as "Next destination: F10. Previous destination: left bracket. Travel: G." where the map said "Brackets choose destinations, G travels.". An action left with no key is left out. The proposal: keep it. The other way: the hint's own sentence, with your key put in. [153]
+- **Q95.** Seven small choices on the Controls tab, each easy to undo: "Enter or Space chooses a new key." after the tab's name; any other key at a question says it again; Caps Lock can be chosen; a sentence that begins with a key begins with a capital, "Right bracket is"; the words for a key put back; no sound on Backspace; the words of keys.txt and of its lines passed over. The proposal: keep all seven. [153]
 
 ## Sound
 
@@ -42,6 +44,7 @@ The rule is that narration mirrors the screen. These go beyond it or differ from
 - **Q19.** While riding in third person, the camera stays where it was while the horse turns, and the game hears from the camera. Should the view follow the horse? [109]
 - **Q75.** The sound output can open at the main menu, and stays off until the slow opening is understood. Once it is on for good: a row on the options screen, or no row, and on whenever a sound cue is on? [145]
 - **Q76.** The townspeople's sound seemed wide to the owner, as if it ran into the others. Round 145 changed how often it sounds, not the sound. If it still seems wide after the files of round 145: a shorter sound, a softer one, or another one? New files would offer them. [145]
+- **Q96.** Chosen while building: Period on the four sounds of a sweep ends with the key that starts one, as you chose it: "Slash in a scene starts a sweep." Friendly, Neutral and Things in a sweep say it now too, at the defaults. The proposal: keep it. [153]
 
 ## Screens and scenes
 
