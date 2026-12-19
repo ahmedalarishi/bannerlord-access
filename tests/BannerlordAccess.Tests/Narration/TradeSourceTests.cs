@@ -320,6 +320,32 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(fromYou, Space(source, 6));
         }
 
+        /// <summary>
+        /// Round 154, from the owner's log: Right took the last Masterwork Spatha of the loot, and
+        /// the answer read the row that had gone, with the price the game writes into a row as it
+        /// takes it away: "Masterwork Spatha, cost 4339, stock 0" (SPInventoryVM.AfterTransfer,
+        /// read from the game's code, v1.5.7). An arrow that takes a row's last ones says what
+        /// moved, as Space does; where some are left, it reads the row again.
+        /// </summary>
+        [Theory]
+        [InlineData("Loot", "Moved 2 Grain.")]
+        [InlineData("Default", "Moved 2 Grain to the discard pile.")]
+        public void AnArrowThatTakesARowsLastOnes_SaysWhatMoved_AsSpaceDoes(string usage, string fromYou)
+        {
+            FakeTrade trade = GrainOnBothSides((InventoryMode)Enum.Parse(typeof(InventoryMode), usage), withAnotherParty: false);
+            ListSource source = KnownScreens.CreateTradeSource(trade, Log)!;
+
+            Assert.Equal("Grain, price 12, you have 2", source.AdjustAt!(6, -1));
+            trade.AtOnce = 2;
+            Assert.Equal(fromYou, source.AdjustAt!(6, -1));
+            Assert.DoesNotContain(trade.RightItemListVM, row => row.ItemDescription == "Grain");
+
+            trade.LeftItemListVM[0].ItemCount = 1;
+            trade.AtOnce = 1;
+            Assert.Equal("Moved one Grain.", source.AdjustAt!(4, +1));
+            Assert.Empty(trade.LeftItemListVM);
+        }
+
         /// <summary>The number is what the row lost, whatever the key asked for, and its last ones are counted too.</summary>
         [Fact]
         public void SpaceSaysHowManyWent()
