@@ -309,9 +309,11 @@ powershell -ExecutionPolicy Bypass -File tools\smoke-start.ps1
 Starts the game with the mod, waits until the mod's log says "Main menu", prints how many
 warnings and errors the log holds, and closes the game. Exit code 0 means the main menu was
 reached, the log is clean and names nothing private, the filter stood in front of the
-game's keys, and the game closed by itself. It prints what that filter costs. Where
-the mod's settings switch the combat mode off, the filter is left out on purpose, and
-the log's line for that will do. `-Show 'Runtime:'` also prints the log lines that match a
+game's keys, a key of the game's was read from the game, and the game closed by itself.
+It prints what that filter costs, the key the game binds to Drop Weapon, and where the
+mod's keys meet the game's beyond the catalog's own: "none" while the game's keys stand
+where they start. Where the mod's settings switch the combat mode off, the filter is left
+out on purpose, and the log's line for that will do. `-Show 'Runtime:'` also prints the log lines that match a
 pattern.
 
 It exists because both of its steps have gone wrong by hand:
