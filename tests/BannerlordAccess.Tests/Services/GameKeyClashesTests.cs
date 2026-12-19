@@ -40,6 +40,34 @@ namespace BannerlordAccess.Tests.Services
         }
 
         [Fact]
+        public void A_key_the_mod_leaves_to_the_game_takes_nothing_from_it_whatever_is_held()
+        {
+            // A plain key of the mod's that names no mode: the filter never takes it, so the
+            // game hears every press of it, also while nothing is held that the game needs.
+            KeyAction plain = new KeyActionList(KeyPlace.Scene).Mod("Plain", "Plain", "A plain key on the game's G.", Key.G);
+
+            string[] clashes = Clashes(new KeyBindings(new[] { plain }));
+
+            Assert.Equal(new[] { "Scene.Plain on G and CombatHotKeyCategory DropWeapon in Scene both answer" }, clashes);
+        }
+
+        [Fact]
+        public void A_key_held_with_what_keeps_the_game_from_acting_is_answered_by_the_mod_alone()
+        {
+            // On the map the game leaves its panel keys while Shift or Ctrl is down
+            // (MapScreen.TickNavigationInput, read from the game's code, v1.5.7): Ctrl plus I
+            // opens no inventory there. Without Ctrl, I is answered by both.
+            var map = new KeyActionList(KeyPlace.Map);
+            KeyAction withCtrl = map.Mod("WithCtrl", "With Ctrl", "Ctrl plus the game's I.", KeyChord.Ctrl(Key.I));
+            KeyAction plain = map.Mod("Plain", "Plain", "The game's I alone.", Key.I);
+
+            Assert.Empty(Clashes(new KeyBindings(new[] { withCtrl })));
+            Assert.Equal(
+                new[] { "Map.Plain on I and GenericCampaignPanelsGameKeyCategory InventoryWindow in Map both answer" },
+                Clashes(new KeyBindings(new[] { plain })));
+        }
+
+        [Fact]
         public void The_log_names_only_the_meetings_beyond_the_catalogs_own_with_the_games_keys_read_live()
         {
             var game = new FakeGameKeyBindings();

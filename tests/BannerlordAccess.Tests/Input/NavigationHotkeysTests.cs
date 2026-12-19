@@ -372,6 +372,25 @@ namespace BannerlordAccess.Tests.Input
             Assert.Equal(new[] { 2 }, _activated);
         }
 
+        [Fact]
+        public void A_key_chosen_for_the_main_row_presses_it_in_a_window_that_says_only_that_Enter_presses_it()
+        {
+            // The smithy's window with the finished weapon says that its Enter presses its main
+            // row, and nothing more: it has a main row all the same.
+            OpenListScreen(descriptor =>
+            {
+                WithAMainRow(descriptor);
+                descriptor.HasMainRow = false;
+                descriptor.EnterPressesMainRow = true;
+            });
+            NavigationHotkeys hotkeys = WithTheMainRowOnF();
+
+            Tick(hotkeys, Key.F);
+            Tick(hotkeys);
+
+            Assert.Equal(new[] { 2 }, _activated);
+        }
+
         /// <summary>The table of the screen open now, over keys a player chose: F for the main row.</summary>
         private NavigationHotkeys WithTheMainRowOnF()
         {
