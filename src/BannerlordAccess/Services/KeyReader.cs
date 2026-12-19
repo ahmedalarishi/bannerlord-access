@@ -117,6 +117,25 @@ namespace BannerlordAccess.Services
             return false;
         }
 
+        /// <summary>
+        /// Whether a player chose the action's keys (round 153). Such a key is the mod's alone
+        /// wherever it is asked, so a table that asks a key of the catalog's beyond the place
+        /// of its action asks a chosen one only there.
+        /// </summary>
+        internal bool IsChosen(KeyAction action)
+        {
+            IReadOnlyList<BoundChord> chords = _bindings.Of(action);
+            for (int index = 0; index < chords.Count; index++)
+            {
+                if (chords[index].Chord.IsChosen)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Whether the chord acts now. One whose key the mod has for itself now is claimed anew with the question.</summary>
         private bool Acts(KeyChord chord)
         {

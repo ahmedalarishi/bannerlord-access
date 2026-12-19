@@ -286,6 +286,26 @@ namespace BannerlordAccess.Tests.Narration
         }
 
         /// <summary>
+        /// Round 153: a screen with a main row has a list of its own making, whose rows can be
+        /// marked. A window whose Enter presses its main row has one without saying so.
+        /// </summary>
+        [Fact]
+        public void AMainRow_NeedsAHandBuiltList_AndEnterForItSaysThereIsOne()
+        {
+            var smithy = new ScreenDescriptor("X") { CustomListSource = (vm, log) => null, HasMainRow = true };
+            var popup = new ScreenDescriptor("X") { PopupListSource = (vm, opener, log) => null, HasMainRow = true };
+            var declaredList = ListScreen();
+            declaredList.HasMainRow = true;
+            var result = new ScreenDescriptor("X") { CustomListSource = (vm, log) => null, EnterPressesMainRow = true };
+
+            Assert.Empty(Problems(smithy));
+            Assert.Empty(Problems(popup));
+            Assert.Contains(Problems(declaredList), p => p.Contains("HasMainRow"));
+            Assert.True(result.HasMainRow);
+            Assert.False(ListScreen().HasMainRow);
+        }
+
+        /// <summary>
         /// Round 147: where Ctrl plus Space moves a whole stack there are rows to move, and the
         /// second action is left with one key, the letter, which the game must not have.
         /// </summary>

@@ -18,8 +18,8 @@ namespace BannerlordAccess.Tests.Input
     {
         private static readonly KeyBindings Bindings = new KeyBindings(KeyActions.All);
 
-        private static KeyReader Keys(IInputSource input, KeyModes? modes = null, KeyClaims? claims = null) =>
-            new KeyReader(input, Bindings, modes, claims);
+        private static KeyReader Keys(IInputSource input, KeyModes? modes = null, KeyClaims? claims = null, KeyBindings? bindings = null) =>
+            new KeyReader(input, bindings ?? Bindings, modes, claims);
 
         /// <summary>The claims on the catalog's keys, as the filter in front of the game's keyboard asks them: a table made with them claims its keys there.</summary>
         internal static KeyClaims Claims(IInputSource input) => new KeyClaims(input, Bindings.OfAMode, new LogService(new FakeLogSink()));
@@ -28,31 +28,40 @@ namespace BannerlordAccess.Tests.Input
         internal static NavigationHotkeys Navigation(NarrationCoordinator coordinator, IInputSource input, LogService? log = null, CaretWatch? caret = null)
             => new NavigationHotkeys(coordinator, Keys(input), new SearchTyping(input), caret ?? new CaretWatch(new FakeTextCaret(), new FakeScreenReader()), log);
 
+        /// <summary>The same over keys a player chose (round 153), with the modes and the claims they are read with.</summary>
+        internal static NavigationHotkeys Navigation(
+            NarrationCoordinator coordinator, IInputSource input, KeyBindings bindings, KeyModes modes, KeyClaims? claims = null)
+            => new NavigationHotkeys(
+                coordinator, Keys(input, modes, claims, bindings), new SearchTyping(input), new CaretWatch(new FakeTextCaret(), new FakeScreenReader()), null);
+
         /// <param name="modes">Which modes are on. Left out, none is in use: every key acts as it did before there were any.</param>
+        /// <param name="bindings">The keys a player chose. Left out, every action is on the keys it starts with.</param>
         internal static SceneHotkeys Scene(
-            IInputSource input, ISceneKeyActions actions, ArrowTurn arrowTurn, KeyModes? modes = null, KeyClaims? claims = null)
-            => new SceneHotkeys(Keys(input, modes, claims), actions, arrowTurn);
+            IInputSource input, ISceneKeyActions actions, ArrowTurn arrowTurn, KeyModes? modes = null, KeyClaims? claims = null,
+            KeyBindings? bindings = null)
+            => new SceneHotkeys(Keys(input, modes, claims, bindings), actions, arrowTurn);
 
         /// <summary>What the focus patch asks at the game's own moment: whether F went down.</summary>
         internal static bool InteractKeyPressed(IInputSource input) => SceneHotkeys.InteractKeyPressed(Keys(input));
 
         /// <summary>What the combat patch asks: the moves whose keys are held.</summary>
-        internal static CombatKeys CombatKeysHeld(IInputSource input, KeyModes? modes = null, KeyClaims? claims = null) =>
-            CombatHotkeys.Held(Keys(input, modes, claims));
+        internal static CombatKeys CombatKeysHeld(IInputSource input, KeyModes? modes = null, KeyClaims? claims = null, KeyBindings? bindings = null) =>
+            CombatHotkeys.Held(Keys(input, modes, claims, bindings));
 
         internal static MapStatusHotkeys MapStatus(
             ICampaignStatusProvider status, IScreenReaderService screenReader, IInputSource input, IGameLocation location,
-            Action? readScreenSummary = null)
-            => new MapStatusHotkeys(status, screenReader, Keys(input), location, readScreenSummary ?? (() => { }));
+            Action? readScreenSummary = null, KeyBindings? bindings = null, KeyModes? modes = null)
+            => new MapStatusHotkeys(status, screenReader, Keys(input, modes, bindings: bindings), location, readScreenSummary ?? (() => { }));
 
         internal static MapTravelHotkeys MapTravel(
-            MapTravelNavigator navigator, Func<MapKeysReach> reach, IInputSource input, IGameLocation location, IStuckLockSentry sentry)
-            => new MapTravelHotkeys(navigator, reach, Keys(input), location, sentry);
+            MapTravelNavigator navigator, Func<MapKeysReach> reach, IInputSource input, IGameLocation location, IStuckLockSentry sentry,
+            KeyBindings? bindings = null, KeyModes? modes = null)
+            => new MapTravelHotkeys(navigator, reach, Keys(input, modes, bindings: bindings), location, sentry);
 
         internal static MapLookupHotkeys MapLookup(
             IScreenReaderService screenReader, IMapLookupProvider lookup, MapTravelNavigator travel, Func<MapKeysReach> reach,
-            IInputSource input, IGameLocation location, LogService log)
-            => new MapLookupHotkeys(screenReader, lookup, travel, reach, Keys(input), location, log);
+            IInputSource input, IGameLocation location, LogService log, KeyBindings? bindings = null, KeyModes? modes = null)
+            => new MapLookupHotkeys(screenReader, lookup, travel, reach, Keys(input, modes, bindings: bindings), location, log);
 
         internal static ModOptionsHotkeys ModOptions(IInputSource input, ModOptionsScreen screen) => new ModOptionsHotkeys(Keys(input), screen);
 

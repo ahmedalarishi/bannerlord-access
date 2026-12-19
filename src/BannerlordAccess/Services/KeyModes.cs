@@ -19,6 +19,14 @@ namespace BannerlordAccess.Services
         /// <summary>Whether the modes hold at all, and if not, why.</summary>
         internal KeyModeUse Use { get; set; } = KeyModeUse.SwitchedOff;
 
+        /// <summary>
+        /// Whether a player types now: a text field of the game, the console or the
+        /// encyclopedia's search has the keyboard. A key a player chose without Ctrl rests then,
+        /// and is not taken, so that it is typed (round 153). A key of the catalog's own is left
+        /// to its table, which knows what typing means there.
+        /// </summary>
+        internal bool IsTyping { get; set; }
+
         /// <summary>Switches a mode on or off.</summary>
         internal void Set(KeyMode mode, bool on)
         {
@@ -36,10 +44,12 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>Whether the chord acts now: all do but one that rests outside its mode.</summary>
-        internal bool IsLive(KeyChord chord) => Use != KeyModeUse.InUse || !chord.RestsOutsideItsMode || IsOn(chord.Mode);
+        internal bool IsLive(KeyChord chord) => !RestsWhileTyping(chord) && (Use != KeyModeUse.InUse || !chord.RestsOutsideItsMode || IsOn(chord.Mode));
 
         /// <summary>Whether the chord's key is the mod's alone now, so that the game is not to see its presses.</summary>
-        internal bool IsTaken(KeyChord chord) => Use == KeyModeUse.InUse && chord.Mode != null && IsOn(chord.Mode);
+        internal bool IsTaken(KeyChord chord) => Use == KeyModeUse.InUse && chord.Mode != null && IsOn(chord.Mode) && !RestsWhileTyping(chord);
+
+        private bool RestsWhileTyping(KeyChord chord) => IsTyping && chord.IsChosen && (chord.Modifiers & KeyModifiers.Ctrl) == 0;
 
         private bool IsOn(KeyMode? mode) =>
             mode == KeyMode.Always || (mode == KeyMode.Combat && _combat) || (mode == KeyMode.Screen && _screen);

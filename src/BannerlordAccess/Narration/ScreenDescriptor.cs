@@ -380,6 +380,20 @@ namespace BannerlordAccess.Narration
         public bool EnterPressesMainRow { get; set; }
 
         /// <summary>
+        /// The screen's list has a main row (RowMarks.MainAction), which the smithy's key
+        /// presses from any row (round 122). A key a player chose for it is the mod's alone
+        /// where it is asked, so it is asked only on such a screen (round 153). A window whose
+        /// Enter presses its main row has one without saying so.
+        /// </summary>
+        public bool HasMainRow
+        {
+            get => _hasMainRow || EnterPressesMainRow;
+            set => _hasMainRow = value;
+        }
+
+        private bool _hasMainRow;
+
+        /// <summary>
         /// What F1 reads, with the cursor staying where it is (round 122, the user's choice
         /// for the smithy): the numbers a sighted player has in view all the time, in one
         /// line. Null, the function or its answer, and F1 is silent.
@@ -1193,6 +1207,11 @@ namespace BannerlordAccess.Narration
             if (EnterPressesMainRow && ((CustomListSource == null && PopupListSource == null) || SuppressEnterActivation))
             {
                 Problem("EnterPressesMainRow needs a CustomListSource or PopupListSource, whose rows can be marked, and contradicts SuppressEnterActivation.");
+            }
+
+            if (_hasMainRow && CustomListSource == null && PopupListSource == null)
+            {
+                Problem("HasMainRow needs a CustomListSource or PopupListSource, whose rows can be marked.");
             }
 
             if (DoneButton != null && (!SuppressEnterActivation || IsOverlay))

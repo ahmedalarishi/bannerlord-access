@@ -86,5 +86,37 @@ namespace BannerlordAccess.Tests.Services
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => _modes.Set(KeyMode.Always, on: false));
         }
+
+        /// <summary>
+        /// While a player types, in a text field of the game, the console or the search, a key
+        /// they chose without Ctrl rests, so that it is typed (round 153). With Ctrl it acts.
+        /// A key of the catalog's own is left to its table, which knows what typing means there.
+        /// </summary>
+        [Theory]
+        [InlineData("InUse")]
+        [InlineData("SwitchedOff")]
+        public void While_a_player_types_a_key_they_chose_without_Ctrl_rests_and_is_not_taken(string use)
+        {
+            _modes.Use = (KeyModeUse)Enum.Parse(typeof(KeyModeUse), use);
+            KeyChord letter = KeyChord.TakenIn(KeyMode.Always, new KeyChord(Key.K, isChosen: true));
+            KeyChord shifted = KeyChord.TakenIn(KeyMode.Always, new KeyChord(Key.K, KeyModifiers.Shift, isChosen: true));
+            KeyChord withCtrl = KeyChord.TakenIn(KeyMode.Always, new KeyChord(Key.K, KeyModifiers.Ctrl, isChosen: true));
+            KeyChord catalogs = KeyChord.TakenIn(KeyMode.Always, Key.K);
+            bool inUse = _modes.Use == KeyModeUse.InUse;
+
+            _modes.IsTyping = true;
+            Assert.False(_modes.IsLive(letter));
+            Assert.False(_modes.IsTaken(letter));
+            Assert.False(_modes.IsLive(shifted));
+            Assert.False(_modes.IsTaken(shifted));
+            Assert.True(_modes.IsLive(withCtrl));
+            Assert.Equal(inUse, _modes.IsTaken(withCtrl));
+            Assert.True(_modes.IsLive(catalogs));
+            Assert.Equal(inUse, _modes.IsTaken(catalogs));
+
+            _modes.IsTyping = false;
+            Assert.True(_modes.IsLive(letter));
+            Assert.Equal(inUse, _modes.IsTaken(letter));
+        }
     }
 }

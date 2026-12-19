@@ -14,9 +14,10 @@ namespace BannerlordAccess.Services
     {
         private static readonly KeyActionList Here = new KeyActionList(KeyPlace.Smithy);
 
+        /// <summary>It acts as its key comes up, as Enter does: a key a player chose for it too (round 153).</summary>
         internal static readonly KeyAction MainRow = Here.Mod(
             "MainRow", "Forge, smelt or refine", "Presses the screen's big button from any row: forges, smelts or refines at once.",
-            Shift(Key.Enter), Shift(Key.NumpadEnter));
+            KeyReads.WentDown | KeyReads.CameUp, Shift(Key.Enter), Shift(Key.NumpadEnter));
 
         internal static IReadOnlyList<KeyAction> All => Here.All;
     }

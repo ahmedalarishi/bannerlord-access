@@ -358,6 +358,9 @@ namespace BannerlordAccess.Narration
         /// <summary>Whether the screen in front has a key table of its own (ScreenDescriptor.HasItsOwnKeys).</summary>
         public bool HasItsOwnKeys => PeekAvailableTop()?.Descriptor.HasItsOwnKeys == true;
 
+        /// <summary>Whether the screen in front, as the game shows it, has a main row for the smithy's key (ScreenDescriptor.HasMainRow).</summary>
+        public bool HasMainRow => PeekAvailableTop()?.Descriptor.HasMainRow == true;
+
         /// <summary>Whether the screen in front, as the game shows it, takes the keys of every screen from the game (ScreenDescriptor.TakesScreenKeys).</summary>
         public bool TakesScreenKeys => PeekAvailableTop()?.Descriptor.TakesScreenKeys == true;
 

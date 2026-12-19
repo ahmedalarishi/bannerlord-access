@@ -312,13 +312,7 @@ namespace BannerlordAccess.Tests.Input
         [Fact]
         public void ShiftCountsWhenEnterGoesDown()
         {
-            NavigationHotkeys hotkeys = OpenListScreen(descriptor => descriptor.CustomListSource = (vm, log) => new ListSource(
-                count: () => 3,
-                textAt: index => $"Item {index + 1}",
-                isDisabledAt: _ => false,
-                isHiddenAt: _ => false,
-                activateAt: index => _activated.Add(index),
-                marksAt: index => index == 2 ? RowMarks.MainAction : RowMarks.None));
+            NavigationHotkeys hotkeys = OpenListScreen(WithAMainRow);
             Tick(hotkeys, Key.Down);
 
             _input.Hold(Key.LeftShift);
@@ -332,6 +326,58 @@ namespace BannerlordAccess.Tests.Input
             _input.Hold(Key.RightShift);
             Tick(hotkeys);
             Assert.Equal(new[] { 2, 0 }, _activated);
+        }
+
+        /// <summary>The smithy's screens: the third row is the big button, and the screen says it has one.</summary>
+        private void WithAMainRow(ScreenDescriptor descriptor)
+        {
+            descriptor.HasMainRow = true;
+            descriptor.CustomListSource = (vm, log) => new ListSource(
+                count: () => 3,
+                textAt: index => $"Item {index + 1}",
+                isDisabledAt: _ => false,
+                isHiddenAt: _ => false,
+                activateAt: index => _activated.Add(index),
+                marksAt: index => index == 2 ? RowMarks.MainAction : RowMarks.None);
+        }
+
+        /// <summary>
+        /// A key a player chose for the main row (round 153) is the mod's alone where it is
+        /// asked, so it is asked only where a screen has a main row: elsewhere it is the game's,
+        /// and the mod does not even look at it. It acts as it comes up, as Enter does.
+        /// </summary>
+        [Fact]
+        public void A_key_chosen_for_the_main_row_is_not_even_looked_at_where_a_screen_has_none()
+        {
+            OpenListScreen();
+            NavigationHotkeys hotkeys = WithTheMainRowOnF();
+            _input.AskedFor.Clear();
+
+            Tap(hotkeys, Key.F);
+
+            Assert.DoesNotContain(Key.F, _input.AskedFor);
+            Assert.Empty(_activated);
+        }
+
+        [Fact]
+        public void A_key_chosen_for_the_main_row_presses_it_as_it_comes_up_where_a_screen_has_one()
+        {
+            OpenListScreen(WithAMainRow);
+            NavigationHotkeys hotkeys = WithTheMainRowOnF();
+
+            Tick(hotkeys, Key.F);
+            Assert.Empty(_activated);
+            Tick(hotkeys);
+
+            Assert.Equal(new[] { 2 }, _activated);
+        }
+
+        /// <summary>The table of the screen open now, over keys a player chose: F for the main row.</summary>
+        private NavigationHotkeys WithTheMainRowOnF()
+        {
+            var bindings = new KeyBindings(KeyActions.All);
+            bindings.Choose(KeyChoices.None.With(SmithyActions.MainRow.Slots[0], Key.F));
+            return KeyTables.Navigation(_coordinator!, _input, bindings, new KeyModes { Use = KeyModeUse.InUse }, KeyTables.Claims(_input));
         }
 
         /// <summary>

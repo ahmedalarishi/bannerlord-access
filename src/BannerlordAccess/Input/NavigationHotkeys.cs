@@ -141,15 +141,19 @@ namespace BannerlordAccess.Input
             // the game itself only takes a mouse click on them.
             //
             // The screen's main row is the same key with Shift (round 122). Shift counts as
-            // the key goes down: a hand lets go of the two in either order.
-            bool mainRow = _keys.WentDown(SmithyActions.MainRow);
+            // the key goes down: a hand lets go of the two in either order. Where a screen has
+            // no main row, Shift plus Enter is Enter, on the row in focus. A key a player chose
+            // for it (round 153) is the mod's alone where it is asked, so it is asked only where
+            // a screen has a main row, and acts as it comes up, as Enter does.
+            bool asksTheMainRow = !_keys.IsChosen(SmithyActions.MainRow) || _coordinator.HasMainRow;
+            bool mainRow = asksTheMainRow && _keys.WentDown(SmithyActions.MainRow);
             if (mainRow || _keys.WentDown(ScreenActions.Confirm))
             {
                 _onTheScreen.GiveWay();
                 _coordinator.NoteEnterPressed(mainRow);
             }
 
-            if (_keys.CameUp(ScreenActions.Confirm) && _coordinator.NoteEnterReleased())
+            if ((_keys.CameUp(ScreenActions.Confirm) || (asksTheMainRow && _keys.CameUp(SmithyActions.MainRow))) && _coordinator.NoteEnterReleased())
             {
                 return true;
             }

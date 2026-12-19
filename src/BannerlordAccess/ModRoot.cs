@@ -59,6 +59,9 @@ namespace BannerlordAccess
 
         /// <summary>Which modes are on: the combat mode switches its own, and each frame the screen in front switches the screen mode.</summary>
         private readonly KeyModes _keyModes;
+
+        /// <summary>The game's text field that has the keyboard: while there is one, a key a player chose without Ctrl is typed.</summary>
+        private readonly ITextCaret _caret;
         private readonly SpeechController _speechController;
         private readonly ScreenReaderService _screenReader;
         private readonly RepeatingKey _repeatingKey;
@@ -153,6 +156,7 @@ namespace BannerlordAccess
             var bindings = new KeyBindings(KeyActions.All);
             var modes = new KeyModes();
             _keyModes = modes;
+            _caret = caret;
             var claims = new KeyClaims(input, bindings.OfAMode, _log);
             bindings.Changed += () => claims.Reset(bindings.OfAMode);
             Keys = new KeyReader(input, bindings, modes, claims);
@@ -485,7 +489,9 @@ namespace BannerlordAccess
 
                 // Before any key is read: the screen in front says whether it takes the keys
                 // of every screen from the game (round 150, Enter on the deployment screen).
+                // While a player types, a key they chose without Ctrl is typed (round 153).
                 _keyModes.Set(KeyMode.Screen, Coordinator.TakesScreenKeys);
+                _keyModes.IsTyping = _console.IsUp || Coordinator.IsSearchOpen || _caret.Read() != null;
 
                 if (_mapArrivalPending)
                 {
