@@ -209,6 +209,63 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(KeyChoices.None.With(Slot(SceneActions.NextTarget), Key.K).Count, bindings.Choices.Count);
         }
 
+        /// <summary>
+        /// A key of the game's is on the key the game binds to it now (round 153): a player can
+        /// move one in the game's options, and the mod says what came of the key they have. It
+        /// is asked at every question, never kept.
+        /// </summary>
+        [Fact]
+        public void A_key_of_the_games_is_the_one_the_game_binds_now_asked_at_every_question()
+        {
+            var game = new FakeGameKeyBindings();
+            game.Keys[GameKeyId.DropWeapon] = Key.H;
+            var bindings = new KeyBindings(KeyActions.All, game);
+            var input = new FakeInputSource();
+            var reader = new KeyReader(input, bindings);
+
+            input.Press(Key.H);
+            Assert.True(reader.WentDown(SceneActions.Drop));
+            input.Press(Key.G);
+            Assert.False(reader.WentDown(SceneActions.Drop));
+
+            game.Keys[GameKeyId.DropWeapon] = Key.G;
+            Assert.True(reader.WentDown(SceneActions.Drop));
+            Assert.Equal(new[] { "G" }, bindings.Of(SceneActions.Drop).Select(bound => bound.Chord.ToString()));
+        }
+
+        [Fact]
+        public void A_key_of_the_games_that_the_game_binds_to_nothing_is_no_key_and_one_it_cannot_read_stays_as_it_starts()
+        {
+            var game = new FakeGameKeyBindings();
+            game.Keys[GameKeyId.Crouch] = null;
+            var bindings = new KeyBindings(KeyActions.All, game);
+
+            Assert.Equal(new[] { "CapsLock" }, bindings.Of(SceneActions.Stance).Select(bound => bound.Chord.ToString()));
+            Assert.Equal(new[] { "X", "U" }, bindings.Of(SceneActions.WeaponMode).Select(bound => bound.Chord.ToString()));
+        }
+
+        /// <summary>
+        /// The game moves its Drop onto K: the mod hears K as the game's Drop. Once a player
+        /// chooses K for the next target, the press is the mod's, and the mod does not say what
+        /// the game did, as with G taken (round 153).
+        /// </summary>
+        [Fact]
+        public void A_key_the_game_moves_onto_a_chosen_key_gives_way_to_it()
+        {
+            var game = new FakeGameKeyBindings();
+            var bindings = new KeyBindings(KeyActions.All, game);
+            var input = new FakeInputSource();
+            var reader = new KeyReader(input, bindings, new KeyModes { Use = KeyModeUse.InUse });
+
+            game.Keys[GameKeyId.DropWeapon] = Key.K;
+            input.Press(Key.K);
+            Assert.True(reader.WentDown(SceneActions.Drop));
+
+            bindings.Choose(KeyChoices.None.With(SceneActions.NextTarget.Slots[0], Key.K));
+            Assert.True(reader.WentDown(SceneActions.NextTarget));
+            Assert.False(reader.WentDown(SceneActions.Drop));
+        }
+
         [Fact]
         public void An_action_that_the_bindings_were_not_made_for_is_refused()
         {

@@ -79,7 +79,7 @@ namespace BannerlordAccess.Hooks
         /// <param name="forOneTalk">The scene is there for one talk only (SceneKind): the hint of the scene's keys is not said.</param>
         internal AccessMissionBehavior(
             IScreenReaderService screenReader, LogService log, NarrationCoordinator? coordinator, KeyPressTiming keyPressTiming, IClock clock,
-            IInputSource keyboard, KeyReader keys, CombatMode combatMode,
+            IInputSource keyboard, KeyReader keys, IGameKeyBindings gameKeys, CombatMode combatMode,
             bool logAttackTiming = false,
             PathBeacon? beacon = null, FirstPersonStart? firstPersonStart = null, Func<bool>? startInFirstPerson = null,
             ArrowTurn? arrowTurn = null, SurroundSweep? sweep = null, Pulses? pulses = null, bool forOneTalk = false)
@@ -91,7 +91,7 @@ namespace BannerlordAccess.Hooks
             _attackTimingLog = new SceneAttackTiming(() => Mission, log, _once, logAttackTiming);
             _camera = new SceneCamera(() => Mission, screenReader, log, _once, firstPersonStart, startInFirstPerson);
             _narrationContextActive = () => _coordinator?.HasFocusedNavigation == true;
-            _orders = new SceneOrders(() => Mission, screenReader, keyboard, log, _coordinator, _narrationContextActive);
+            _orders = new SceneOrders(() => Mission, screenReader, keyboard, gameKeys, log, _coordinator, _narrationContextActive);
             _navigation = new SceneNavigation(
                 () => Mission, screenReader, log, clock, _coordinator, _camera, _narrationContextActive, forOneTalk);
             _sounds = new SceneSounds(() => Mission, log, clock, _narrationContextActive, _navigation, beacon, sweep, pulses);

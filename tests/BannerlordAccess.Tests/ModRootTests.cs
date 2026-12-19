@@ -60,6 +60,7 @@ namespace BannerlordAccess.Tests
             saved => _file = saved,
             _input,
             _filter,
+            new FakeGameKeyBindings(),
             _location,
             new FakeCampaignStatus(),
             _travel,

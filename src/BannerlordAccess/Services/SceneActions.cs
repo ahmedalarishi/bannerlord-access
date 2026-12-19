@@ -151,28 +151,38 @@ namespace BannerlordAccess.Services
             KeyReads.Held, TakenIn(KeyMode.Always, Ctrl(Key.Tilde)));
 
         // The game's own keys. The game acts on each; the mod answers where the game says
-        // nothing, and hands F what the player chose.
+        // nothing, and hands F what the player chose. Each is on the key the game binds to it
+        // now (round 153): a player can move one in the game's options.
         internal static readonly KeyAction Interact = Here.Game(
-            "Interact", "The game's action key", "Talks, sits, opens or mounts: the game's own key, on your latest choice.", KeyReads.WentDown, Key.F);
+            "Interact", "The game's action key", "Talks, sits, opens or mounts: the game's own key, on your latest choice.", KeyReads.WentDown,
+            OfTheGame(GameKeyId.Interact, Key.F));
 
         internal static readonly KeyAction WeaponMode = Here.Game(
-            "WeaponMode", "The weapon's other mode", "The game's keys for the weapon's other mode. The mod says which one it is.", KeyReads.WentDown, Key.X, Key.U);
+            "WeaponMode", "The weapon's other mode", "The game's keys for the weapon's other mode. The mod says which one it is.", KeyReads.WentDown,
+            OfTheGame(GameKeyId.ToggleWeaponMode, Key.X), OfTheGame(GameKeyId.EquipmentSwitch, Key.U));
 
         internal static readonly KeyAction Drop = Here.Game(
-            "Drop", "Drop the weapon", "The game's key to drop what you hold. The mod says what happened.", KeyReads.WentDown, Key.G);
+            "Drop", "Drop the weapon", "The game's key to drop what you hold. The mod says what happened.", KeyReads.WentDown,
+            OfTheGame(GameKeyId.DropWeapon, Key.G));
 
         internal static readonly KeyAction Stance = Here.Game(
-            "Stance", "Crouch or walk", "The game's keys to crouch and to walk. The mod says what happened.", KeyReads.WentDown, Key.Z, Key.CapsLock);
+            "Stance", "Crouch or walk", "The game's keys to crouch and to walk. The mod says what happened.", KeyReads.WentDown,
+            OfTheGame(GameKeyId.Crouch, Key.Z), OfTheGame(GameKeyId.ToggleWalkMode, Key.CapsLock));
 
         internal static readonly KeyAction View = Here.Game(
-            "View", "First or third person", "The game's key for the view. The mod says which one you are in.", KeyReads.WentDown, Key.R);
+            "View", "First or third person", "The game's key for the view. The mod says which one you are in.", KeyReads.WentDown,
+            OfTheGame(GameKeyId.CameraToggle, Key.R));
 
         internal static readonly KeyAction Orders = Here.Game(
             "Orders", "Battle orders", "The game's keys for the orders of a battle. Where there are none, the mod says so.", KeyReads.WentDown,
-            Key.F1, Key.F2, Key.F3, Key.F4, Key.F5, Key.F6, Key.F7, Key.F8, Key.F9);
+            OfTheGame(GameKeyId.Orders[0], Key.F1), OfTheGame(GameKeyId.Orders[1], Key.F2), OfTheGame(GameKeyId.Orders[2], Key.F3),
+            OfTheGame(GameKeyId.Orders[3], Key.F4), OfTheGame(GameKeyId.Orders[4], Key.F5), OfTheGame(GameKeyId.Orders[5], Key.F6),
+            OfTheGame(GameKeyId.Orders[6], Key.F7), OfTheGame(GameKeyId.Orders[7], Key.F8), OfTheGame(GameKeyId.Orders[8], Key.F9));
 
         internal static readonly KeyAction Walk = Here.Game(
-            "Walk", "Walk", "The game's keys to walk. While you sit, the mod says how to stand up.", KeyReads.Held, Key.W, Key.A, Key.S, Key.D);
+            "Walk", "Walk", "The game's keys to walk. While you sit, the mod says how to stand up.", KeyReads.Held,
+            OfTheGame(GameKeyId.Forward, Key.W), OfTheGame(GameKeyId.StrafeLeft, Key.A), OfTheGame(GameKeyId.Backward, Key.S),
+            OfTheGame(GameKeyId.StrafeRight, Key.D));
 
         internal static IReadOnlyList<KeyAction> All => Here.All;
     }

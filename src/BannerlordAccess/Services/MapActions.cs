@@ -64,8 +64,11 @@ namespace BannerlordAccess.Services
         internal static readonly KeyAction ZoomOut = Here.Mod(
             "ZoomOut", "Zoom out", "Moves the camera away, one notch at a press, and on while the key is held.", KeyReads.Held, Key.PageDown);
 
+        /// <summary>Each on the key the game binds to it now (round 153): a player can move one in the game's options.</summary>
         internal static readonly KeyAction Time = Here.Game(
-            "Time", "Time", "The game's time keys. The mod says the result.", KeyReads.WentDown, Key.Space, Key.D1, Key.D2, Key.D3);
+            "Time", "Time", "The game's time keys. The mod says the result.", KeyReads.WentDown,
+            OfTheGame(GameKeyId.TimeTogglePause, Key.Space), OfTheGame(GameKeyId.TimeStop, Key.D1), OfTheGame(GameKeyId.TimeNormal, Key.D2),
+            OfTheGame(GameKeyId.TimeFastForward, Key.D3));
 
         internal static IReadOnlyList<KeyAction> All => Here.All;
     }

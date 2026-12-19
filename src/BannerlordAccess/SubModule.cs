@@ -128,6 +128,7 @@ namespace BannerlordAccess
                     current => current.Save(settingsPath),
                     _keyboard,
                     new Abstractions.Adapters.GameKeyboardFilter(_keyboard),
+                    new Abstractions.Adapters.GameKeyBindings(_log),
                     new Abstractions.Adapters.GameLocation(),
                     new Abstractions.Adapters.CampaignStatusAdapter(_log),
                     new Abstractions.Adapters.MapTravelAdapter(_log),
@@ -280,7 +281,7 @@ namespace BannerlordAccess
                 root.CombatMode.BeginScene(SceneKind.UnmarkedFight.Is(behaviors));
                 mission.AddMissionBehavior(new Hooks.AccessMissionBehavior(
                     root.ScreenReader, _log, root.Coordinator, _keyPressTiming, _clock,
-                    _keyboard, root.Keys, root.CombatMode,
+                    _keyboard, root.Keys, root.GameKeys, root.CombatMode,
                     settings.IsOn(ModOptions.AttackTimingLog),
                     root.PathBeacon,
                     root.FirstPersonStart,

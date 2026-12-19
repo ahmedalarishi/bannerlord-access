@@ -34,9 +34,10 @@ namespace BannerlordAccess.Hooks
         /// <param name="log">The mod's log.</param>
         /// <param name="coordinator">The narration of the game's screens: the order overlay is one of them.</param>
         /// <param name="narrationContextActive">True while one of the game's screens has the keys.</param>
+        /// <param name="gameKeys">The keys the game binds to its own actions now: the order panel's is one.</param>
         internal SceneOrders(
-            Func<Mission> mission, IScreenReaderService screenReader, IInputSource keyboard, LogService log, NarrationCoordinator? coordinator,
-            Func<bool> narrationContextActive)
+            Func<Mission> mission, IScreenReaderService screenReader, IInputSource keyboard, IGameKeyBindings gameKeys, LogService log,
+            NarrationCoordinator? coordinator, Func<bool> narrationContextActive)
         {
             _mission = mission ?? throw new ArgumentNullException(nameof(mission));
             _screenReader = screenReader ?? throw new ArgumentNullException(nameof(screenReader));
@@ -44,7 +45,7 @@ namespace BannerlordAccess.Hooks
             _coordinator = coordinator;
             _narrationContextActive = narrationContextActive ?? throw new ArgumentNullException(nameof(narrationContextActive));
             _orderPanel = new OrderPanelNarrator(
-                screenReader, keyboard, log, () => _coordinator?.TryGetOverlayViewModel(KnownScreens.OrdersOverlayName) as MissionOrderVM);
+                screenReader, keyboard, gameKeys, log, () => _coordinator?.TryGetOverlayViewModel(KnownScreens.OrdersOverlayName) as MissionOrderVM);
         }
 
         private Mission Mission => _mission();

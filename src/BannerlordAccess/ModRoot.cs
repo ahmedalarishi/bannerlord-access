@@ -109,6 +109,7 @@ namespace BannerlordAccess
         /// <param name="saveSettings">Writes the settings file. It may throw.</param>
         /// <param name="input">The keyboard, as the mod reads it.</param>
         /// <param name="keyboardFilter">The place in front of the game's keyboard, where the mod's filter is put in the first frame.</param>
+        /// <param name="gameKeys">The keys the game binds to its own actions now: a player can move them in the game's options.</param>
         /// <param name="makeSoundDevice">Makes the sound device, which opens nothing yet, for the rendering the settings name.</param>
         /// <param name="readVariable">Reads a variable of the process's environment: the checks a start asks for.</param>
         /// <param name="runElsewhere">Where the sound device is opened. Left out, on a thread of its own; the tests pass their own.</param>
@@ -121,6 +122,7 @@ namespace BannerlordAccess
             Action<ModSettings> saveSettings,
             IInputSource input,
             IKeyboardFilter keyboardFilter,
+            IGameKeyBindings gameKeys,
             IGameLocation location,
             ICampaignStatusProvider campaignStatus,
             IMapTravelProvider mapTravel,
@@ -152,8 +154,10 @@ namespace BannerlordAccess
             // The keys (rounds 146 and 148): one reader for all the key tables, the modes in
             // which a key is the mod's alone, and the filter that keeps such a key from the
             // game. The catalog says which keys those are, and the keys a player chose stand in
-            // their place (round 153): the filter's claims follow each choice.
-            var bindings = new KeyBindings(KeyActions.All);
+            // their place (round 153): the filter's claims follow each choice. The game's own
+            // keys are on the keys the game binds now.
+            GameKeys = gameKeys ?? throw new ArgumentNullException(nameof(gameKeys));
+            var bindings = new KeyBindings(KeyActions.All, gameKeys);
             var modes = new KeyModes();
             _keyModes = modes;
             _caret = caret;
@@ -424,6 +428,9 @@ namespace BannerlordAccess
         /// <summary>The keyboard, asked by the catalog's actions: the key tables' one way to it, also in the scenes and in the patches.</summary>
         internal KeyReader Keys { get; }
 
+        /// <summary>The keys the game binds to its own actions now, for the scenes: the order panel's key is one.</summary>
+        internal IGameKeyBindings GameKeys { get; }
+
         /// <summary>The switch to first person at the start of the session's first scene.</summary>
         internal FirstPersonStart FirstPersonStart { get; } = new FirstPersonStart();
 
@@ -530,6 +537,14 @@ namespace BannerlordAccess
                 }
 
                 _hearingQuiz.Tick();
+
+                // One of the game's keys, read at the main menu (round 153): the check start
+                // looks for the line, which comes again only where the key moved.
+                if (IsTheMainMenuReady && _location.IsAtMainMenu)
+                {
+                    bool read = GameKeys.TryRead(GameKeyCheck.Sample, out Key? bound);
+                    _log.DebugOnce(GameKeyCheck.Line(GameKeyCheck.Sample, read, bound));
+                }
 
                 // The options screen: its own keys, and the keyboard kept while it is open.
                 if (_optionsAtStart && IsTheMainMenuReady)

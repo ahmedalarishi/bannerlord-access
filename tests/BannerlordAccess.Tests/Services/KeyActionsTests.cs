@@ -161,5 +161,30 @@ namespace BannerlordAccess.Tests.Services
                     An(KeyPlace.Scene, "Elsewhere", Key.M, KeyChord.Shift(Key.M)),
                 }));
         }
+
+        /// <summary>
+        /// Every key of the game's, where a player can change keys, names the game's own key it
+        /// stands for (round 153), so that it follows the game's options; and only a key of the
+        /// game's names one.
+        /// </summary>
+        [Fact]
+        public void Every_key_of_the_games_where_keys_can_change_names_the_games_own_key_and_no_other_key_names_one()
+        {
+            var problems = new List<string>();
+            foreach (KeyAction action in KeyActions.All)
+            {
+                foreach (KeyChord chord in action.Defaults)
+                {
+                    bool names = chord.GameKey != null;
+                    bool should = action.Owner == KeyOwner.Game && action.Place.KeysCanChange;
+                    if (names != should)
+                    {
+                        problems.Add($"{action.Id}: {chord} " + (should ? "names no key of the game's." : "names a key of the game's."));
+                    }
+                }
+            }
+
+            Problems.AssertNone(problems);
+        }
     }
 }

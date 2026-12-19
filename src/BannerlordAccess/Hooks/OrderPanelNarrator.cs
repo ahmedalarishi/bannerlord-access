@@ -45,9 +45,6 @@ namespace BannerlordAccess.Hooks
     /// </summary>
     internal sealed class OrderPanelNarrator
     {
-        /// <summary>The game key that opens and closes the order panel (MissionOrderHotkeyCategory, "ViewOrders").</summary>
-        private const int ViewOrdersGameKey = 68;
-
         private static readonly FormationClass[] CardKinds =
         {
             FormationClass.Infantry, FormationClass.Ranged, FormationClass.Cavalry, FormationClass.HorseArcher,
@@ -55,20 +52,23 @@ namespace BannerlordAccess.Hooks
 
         private readonly IScreenReaderService _speech;
         private readonly IInputSource _keyboard;
+        private readonly IGameKeyBindings _gameKeys;
         private readonly LogService _log;
         private readonly Func<MissionOrderVM?> _panel;
         private readonly OrderPanelWatch _watch = new OrderPanelWatch();
         private OrderSetVM? _openSet;
         private bool _orderedSinceLastFrame;
-        private InputKey _panelKey = InputKey.Invalid;
         private readonly LogOnce _once;
 
-        /// <param name="keyboard">The keyboard, asked for the key the game binds to its panel: a player can move it to any key.</param>
+        /// <param name="keyboard">The keyboard, asked for the key the game binds to its panel.</param>
+        /// <param name="gameKeys">The key the game binds to its panel now: a player can move it to any key, at any time.</param>
         /// <param name="panel">The game's order panel while there is one in this mission, else null.</param>
-        public OrderPanelNarrator(IScreenReaderService speech, IInputSource keyboard, LogService log, Func<MissionOrderVM?> panel)
+        public OrderPanelNarrator(
+            IScreenReaderService speech, IInputSource keyboard, IGameKeyBindings gameKeys, LogService log, Func<MissionOrderVM?> panel)
         {
             _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _keyboard = keyboard ?? throw new ArgumentNullException(nameof(keyboard));
+            _gameKeys = gameKeys ?? throw new ArgumentNullException(nameof(gameKeys));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _once = new LogOnce(_log);
             _panel = panel ?? throw new ArgumentNullException(nameof(panel));
@@ -366,16 +366,20 @@ namespace BannerlordAccess.Hooks
             return OrderPanelWords.SetOpened(set.Name ?? string.Empty, orders);
         }
 
-        /// <summary>Whether the panel's own key went down in this frame, by the game's own binding.</summary>
+        /// <summary>
+        /// Whether the panel's own key went down in this frame, on the key the game binds to it
+        /// now (round 153): read at each frame, as a player can move it in the game's options
+        /// during a scene. Where the game binds it to nothing, there is no key; where the game
+        /// cannot be read, Backspace, its key at the start.
+        /// </summary>
         private bool PanelKeyPressed()
         {
-            if (_panelKey == InputKey.Invalid)
+            if (!_gameKeys.TryRead(GameKeyId.ViewOrders, out Abstractions.Key? key))
             {
-                InputKey? bound = HotKeyManager.GetCategory("MissionOrderHotkeyCategory")?.GetGameKey(ViewOrdersGameKey)?.KeyboardKey?.InputKey;
-                _panelKey = bound.HasValue && bound.Value != InputKey.Invalid ? bound.Value : InputKey.BackSpace;
+                key = GameInputSource.Of(InputKey.BackSpace);
             }
 
-            return _keyboard.IsKeyPressed(GameInputSource.Of(_panelKey));
+            return key != null && _keyboard.IsKeyPressed(key.Value);
         }
     }
 }

@@ -16,7 +16,7 @@ namespace BannerlordAccess.Services
     {
         internal KeyChord(
             Key key, KeyModifiers modifiers = KeyModifiers.None, bool isExact = false, KeyMode? mode = null, bool restsOutsideItsMode = false,
-            bool isChosen = false)
+            bool isChosen = false, GameKeyId? gameKey = null)
         {
             Key = key;
             Modifiers = modifiers;
@@ -24,6 +24,7 @@ namespace BannerlordAccess.Services
             Mode = mode;
             RestsOutsideItsMode = restsOutsideItsMode;
             IsChosen = isChosen;
+            GameKey = gameKey;
         }
 
         internal Key Key { get; }
@@ -41,6 +42,13 @@ namespace BannerlordAccess.Services
         /// <summary>Whether a player chose it (round 153), in place of a key the action starts with.</summary>
         internal bool IsChosen { get; }
 
+        /// <summary>
+        /// The key of the game's that the chord stands for, on an action of the game's (round
+        /// 153): its key is the one the game binds to it now, and this one where the game
+        /// cannot be read. None for a key of the mod's.
+        /// </summary>
+        internal GameKeyId? GameKey { get; }
+
         /// <summary>The chord as it is said, in the manual's words: "Ctrl plus Shift plus F11".</summary>
         internal string Spoken => Joined(" plus ", KeyNames.Of(Key));
 
@@ -56,6 +64,12 @@ namespace BannerlordAccess.Services
 
         /// <summary>The key with nothing else held.</summary>
         internal static KeyChord Only(Key key) => new KeyChord(key, KeyModifiers.None, isExact: true);
+
+        /// <summary>A key of the game's, on the key it starts with: the game's own keys take no notice of what is held.</summary>
+        internal static KeyChord OfTheGame(GameKeyId gameKey, Key key) => new KeyChord(key, gameKey: gameKey);
+
+        /// <summary>The same chord on another key: a key of the game's where the game binds another.</summary>
+        internal KeyChord On(Key key) => new KeyChord(key, Modifiers, IsExact, Mode, RestsOutsideItsMode, IsChosen, GameKey);
 
         /// <summary>The chord as the mod's alone while the mode is on. It acts while the mode is off too, beside the game.</summary>
         internal static KeyChord TakenIn(KeyMode mode, KeyChord chord) => new KeyChord(chord.Key, chord.Modifiers, chord.IsExact, mode, isChosen: chord.IsChosen);

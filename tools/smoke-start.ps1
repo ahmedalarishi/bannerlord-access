@@ -448,6 +448,12 @@ else {
     $Show = @($Show) + 'The filter in front of the game''s keys is in place.' + 'What the game asked of its keys,'
     Write-Host ("The filter in front of the game's keys: " + $(if ($filterInPlace) { "in place." } elseif ($filterSwitchedOff) { "left out, because the settings switch the combat mode off." } else { "NOT in place. No key can be kept from the game." }))
 
+    # The game's own keys (round 153): the mod reads one of them at the main menu, by its own
+    # reading of how the game lists them. Where that fails, the log has a warning as well.
+    $gameKeysRead = $text.Contains('The game''s keys are read:')
+    $Show = @($Show) + 'The game''s keys are read:'
+    Write-Host ("The game's keys: " + $(if ($gameKeysRead) { "read." } else { "NOT read. The mod's answers to them stay on the keys they start with." }))
+
     # What the log must never hold (round 127). The sound library lists the machine's
     # sound devices in its own log, which lies in the game's folder wherever the mod's
     # log lies.
@@ -466,5 +472,5 @@ else {
     }
 }
 
-if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options) -and ($consoleOk -or -not $Console) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
+if ($reachedMenu -and $warnings -eq 0 -and $private -eq 0 -and $closedCleanly -and $filterAsWanted -and $gameKeysRead -and ($soundPlayed -or -not $SoundCheck) -and ($quizPlayed -or -not $Quiz) -and ($optionsOk -or -not $Options) -and ($consoleOk -or -not $Console) -and (($tourDone -and $filesAsTheyWere) -or -not $Tour)) { exit 0 }
 exit 1
