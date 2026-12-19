@@ -1,6 +1,5 @@
 using System;
 using System.Reflection;
-using BannerlordAccess.Narration;
 using BannerlordAccess.Services;
 using TaleWorlds.Engine.GauntletUI;
 using TaleWorlds.GauntletUI;
@@ -58,8 +57,9 @@ namespace BannerlordAccess.Hooks
         /// <summary>
         /// What a sighted player's click on the box leaves besides the focus, without the mouse's
         /// own place (EventManager.DispatchEvent on MousePressed, and Widget.OnMousePressed,
-        /// decompile-verified v1.5.7). The box is the widget the mouse last went down on: the
-        /// search bar shows its results only after such a press
+        /// decompile-verified v1.5.7). The box is the widget the mouse last went down on, and
+        /// since round 154 the one it last came up on as well, through the one hook for a
+        /// click's records (ClickRecord): the search bar shows its results after either
         /// (EncyclopediaSearchBarBrushWidget.OnLateUpdate), and the encyclopedia's Escape clears
         /// shown results before it closes anything (EncyclopediaData.OnTick). Without it one
         /// Escape closed the whole encyclopedia (round 150). The box's "MouseDown" goes to the
@@ -68,9 +68,9 @@ namespace BannerlordAccess.Hooks
         /// </summary>
         private void Press(EventManager events, Widget field)
         {
-            if (!ReflectionAccess.WriteProperty(events, "LatestMouseDownWidget", field, _log) || !ReferenceEquals(events.LatestMouseDownWidget, field))
+            if (!ClickRecord.Leave(events, field, _log))
             {
-                _log.WarnOnce("The encyclopedia's search box could not be marked as pressed: the game shows no results, and its Escape closes the encyclopedia.");
+                _log.WarnOnce("The encyclopedia's search box could not be marked as clicked: the game shows no results, and its Escape closes the encyclopedia.");
             }
 
             MethodInfo? fired = typeof(Widget).GetMethod("EventFired", BindingFlags.Instance | BindingFlags.NonPublic);

@@ -537,6 +537,11 @@ namespace BannerlordAccess.Narration
                 }
             }
 
+            if (popupDescriptor.PopupButton != null)
+            {
+                LeaveTheClickOnItsButton(context, popupDescriptor);
+            }
+
             Func<bool> parentAlive = context.IsAlive;
             bool PopupLive() =>
                 ReflectionAccess.Guard(_log, "popup parent liveness probe", false, parentAlive)
@@ -546,6 +551,7 @@ namespace BannerlordAccess.Narration
             {
                 Opener = context,
                 OpenerIndex = openerIndex,
+                LeaveClickOn = context.LeaveClickOn,
             };
             ListSource? source;
             if (popupDescriptor.PopupListSource != null)
@@ -570,6 +576,26 @@ namespace BannerlordAccess.Narration
             _log.Info($"Embedded popup opened: '{popupDescriptor.ScreenName}' ({popup.GetType().Name}).");
             Introduce(popupContext);
             return true;
+        }
+
+        /// <summary>
+        /// A popup that the game shuts unless the last click was on its own button (round 154,
+        /// ScreenDescriptor.PopupButton): as it opens, the screen under it leaves the game's
+        /// record of a click on that button, as a real click does. The game reads the record in
+        /// the frame's late update, after this.
+        /// </summary>
+        private void LeaveTheClickOnItsButton(NarrationContext host, ScreenDescriptor popup)
+        {
+            string button = popup.PopupButton!;
+            Func<string, bool>? leaveClickOn = host.LeaveClickOn;
+            if (leaveClickOn == null)
+            {
+                _log.WarnOnce($"'{popup.ScreenName}' opens on the button '{button}', and '{host.Descriptor.ScreenName}' "
+                    + "came without a way to its widgets: the game may shut the popup at once.");
+                return;
+            }
+
+            ReflectionAccess.Guard(_log, $"the record of a click on '{button}'", false, () => leaveClickOn(button));
         }
     }
 }

@@ -259,6 +259,23 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal($"Governor. {GovernorList().AttachHint}", Assert.Single(said));
         }
 
+        /// <summary>
+        /// Round 154, the owner's choice: the game shuts the list unless the last click was on
+        /// the screen's governor button (AutoClosePopupWidget, read from the game's code, v1.5.7),
+        /// so the record of a click is left there as the list opens.
+        /// </summary>
+        [Fact]
+        public void SpaceOnTheGovernor_LeavesTheRecordOfAClickOnTheGamesButton()
+        {
+            var town = new FakeTownManagement();
+            ScreenInPlay play = Play(town);
+            MoveTo(play, "Governor: Aldric");
+
+            play.SaidAt(Key.Space);
+
+            Assert.Equal(new[] { "GovernorSelectionButton" }, play.ClicksLeftOn);
+        }
+
         [Fact]
         public void TheGovernorList_HoldsTheGamesChoices()
         {

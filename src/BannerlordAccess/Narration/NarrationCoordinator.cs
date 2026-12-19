@@ -150,6 +150,13 @@ namespace BannerlordAccess.Narration
 
             /// <summary>What the popup's close will mean, armed by the key the game closes it on.</summary>
             public PopupClose PendingClose { get; set; }
+
+            /// <summary>
+            /// Leaves the game's record of a click on a widget of this screen's movie, found by
+            /// its Id (round 154, ScreenDescriptor.PopupButton). A popup has its screen's, as its
+            /// widgets are in the same movie; null where the screen came without one.
+            /// </summary>
+            public Func<string, bool>? LeaveClickOn { get; set; }
         }
 
         /// <summary>The key a popup's close is waiting on (the game acts on the release).</summary>
@@ -665,11 +672,16 @@ namespace BannerlordAccess.Narration
         /// Live probe for whether the owning layer still exists — in game, its UIContext
         /// staying non-null. A context whose layer died without ReleaseMovie gets purged.
         /// </param>
+        /// <param name="leaveClickOn">
+        /// Leaves the game's record of a click on a widget of the movie, found by its Id, as a
+        /// real click does; true when it was left (round 154, ScreenDescriptor.PopupButton).
+        /// </param>
         public void OnMovieLoaded(
             string movieName,
             object? dataSource,
             Func<bool>? isNavigationAvailable = null,
-            Func<bool>? isAlive = null)
+            Func<bool>? isAlive = null,
+            Func<string, bool>? leaveClickOn = null)
         {
             PurgeDeadContexts();
             if (dataSource == null)
@@ -721,7 +733,10 @@ namespace BannerlordAccess.Narration
             Func<bool> gate = descriptor.ShownProperty == null
                 ? layerGate
                 : () => layerGate() && IsShown(dataSource, descriptor);
-            var context = new NarrationContext(dataSource, descriptor, gate, isAlive ?? AlwaysAvailable);
+            var context = new NarrationContext(dataSource, descriptor, gate, isAlive ?? AlwaysAvailable)
+            {
+                LeaveClickOn = leaveClickOn,
+            };
             SeedTextEchoState(context);
             if (descriptor.TabbedOptions != null)
             {

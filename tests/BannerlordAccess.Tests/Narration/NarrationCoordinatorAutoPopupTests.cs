@@ -468,7 +468,7 @@ namespace BannerlordAccess.Tests.Narration
             public FakeChooser Chooser { get; } = new FakeChooser();
         }
 
-        private void RegisterTheChooser()
+        private void RegisterTheChooser(string? button = null)
         {
             _registry.Register(typeof(FakeChooserHost).FullName!, new ScreenDescriptor("Town")
             {
@@ -477,11 +477,24 @@ namespace BannerlordAccess.Tests.Narration
                     ("Chooser", "IsChoosing", new ScreenDescriptor("Chooser")
                     {
                         PopupFlagOnHost = true,
+                        PopupButton = button,
                         ListPropertyName = "Options",
                         ItemTextProperty = "Name",
                     }),
                 },
             });
+        }
+
+        private static void Open(NarrationCoordinator coordinator, FakeChooserHost host)
+        {
+            host.IsChoosing = true;
+            coordinator.OnViewModelPropertyChanged(host, "IsChoosing");
+        }
+
+        private static void Shut(NarrationCoordinator coordinator, FakeChooserHost host)
+        {
+            host.IsChoosing = false;
+            coordinator.Tick();
         }
 
         /// <summary>
@@ -507,6 +520,146 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.Tick();
             Assert.True(coordinator.IsOnTop(host));
             Assert.DoesNotContain(sink.Entries, entry => entry.Level >= LogLevel.Warning);
+        }
+
+        /// <summary>
+        /// Round 154, the owner's choice: a popup the game closes unless the last click was on
+        /// its own button (AutoClosePopupWidget, v1.5.7) names that button, and as it opens the
+        /// screen under it leaves the game's record of a click there, as a real click does.
+        /// </summary>
+        [Fact]
+        public void APopupThatNamesItsButton_HasTheRecordOfAClickLeftThere_AsItOpens()
+        {
+            var sink = new FakeLogSink();
+            RegisterTheChooser(button: "ChooserButton");
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(sink));
+            var host = new FakeChooserHost();
+            var clicks = new List<string>();
+            coordinator.OnMovieLoaded("TownManagement", host, leaveClickOn: button =>
+            {
+                clicks.Add(button);
+                return true;
+            });
+
+            Open(coordinator, host);
+
+            Assert.Equal(new[] { "ChooserButton" }, clicks);
+            Assert.True(coordinator.IsOnTop(host.Chooser));
+            Assert.DoesNotContain(sink.Entries, entry => entry.Level >= LogLevel.Warning);
+        }
+
+        private sealed class FakeInner
+        {
+            public bool IsVisible { get; set; }
+        }
+
+        private sealed class FakeOpener
+        {
+            private readonly FakeInner _inner;
+
+            public FakeOpener(FakeInner inner)
+            {
+                _inner = inner;
+            }
+
+            public string Name => "More";
+
+            public void ExecuteOpen() => _inner.IsVisible = true;
+        }
+
+        private sealed class FakeNestingChooser
+        {
+            public FakeNestingChooser()
+            {
+                Options = new List<FakeOpener> { new FakeOpener(Inner) };
+            }
+
+            public FakeInner Inner { get; } = new FakeInner();
+
+            public List<FakeOpener> Options { get; }
+        }
+
+        private sealed class FakeNestingHost
+        {
+            public bool IsChoosing { get; set; } = true;
+
+            public FakeNestingChooser Chooser { get; } = new FakeNestingChooser();
+        }
+
+        /// <summary>A popup that opens from a popup is in the same movie: the record of a click on its button is left through the screen's way to its widgets.</summary>
+        [Fact]
+        public void APopupThatOpensFromAPopup_HasTheRecordOfAClickLeftOnItsButtonToo()
+        {
+            _registry.Register(typeof(FakeNestingHost).FullName!, new ScreenDescriptor("Town")
+            {
+                AutoPopups = new[]
+                {
+                    ("Chooser", "IsChoosing", new ScreenDescriptor("Chooser")
+                    {
+                        PopupFlagOnHost = true,
+                        ListPropertyName = "Options",
+                        ItemTextProperty = "Name",
+                        ItemActivateMethod = "ExecuteOpen",
+                        ActivationPopupProperty = "Inner",
+                        ActivationPopupDescriptor = new ScreenDescriptor("Inner") { PopupButton = "InnerButton" },
+                    }),
+                },
+            });
+            var sink = new FakeLogSink();
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(sink));
+            var host = new FakeNestingHost();
+            var clicks = new List<string>();
+            coordinator.OnMovieLoaded("TownManagement", host, leaveClickOn: button =>
+            {
+                clicks.Add(button);
+                return true;
+            });
+            coordinator.MoveNext();
+
+            coordinator.ActivateCurrentItem();
+
+            Assert.True(coordinator.IsOnTop(host.Chooser.Inner));
+            Assert.Equal(new[] { "InnerButton" }, clicks);
+            Assert.DoesNotContain(sink.Entries, entry => entry.Level >= LogLevel.Warning);
+        }
+
+        [Fact]
+        public void APopupThatNamesNoButton_LeavesNoRecord()
+        {
+            RegisterTheChooser();
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(new FakeLogSink()));
+            var host = new FakeChooserHost();
+            var clicks = new List<string>();
+            coordinator.OnMovieLoaded("TownManagement", host, leaveClickOn: button =>
+            {
+                clicks.Add(button);
+                return true;
+            });
+
+            Open(coordinator, host);
+
+            Assert.Empty(clicks);
+        }
+
+        /// <summary>A screen that came without a way to its widgets says so once in the log; the popup still opens.</summary>
+        [Fact]
+        public void APopupThatNamesItsButton_OverAScreenWithoutAWayToItsWidgets_WarnsOnce()
+        {
+            var sink = new FakeLogSink();
+            RegisterTheChooser(button: "ChooserButton");
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(sink));
+            var host = new FakeChooserHost();
+            coordinator.OnMovieLoaded("TownManagement", host);
+
+            Open(coordinator, host);
+            coordinator.MoveNext();
+            Shut(coordinator, host);
+            Open(coordinator, host);
+
+            Assert.True(coordinator.IsOnTop(host.Chooser));
+            (LogLevel _, string warning) = Assert.Single(sink.Entries, entry => entry.Level == LogLevel.Warning);
+            Assert.Contains("'ChooserButton'", warning);
+            Assert.Contains("'Town'", warning);
         }
 
         [Fact]
