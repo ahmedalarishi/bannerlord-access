@@ -49,6 +49,7 @@ namespace BannerlordAccess.Narration
             }
 
             PurgeDeadContexts();
+            _gestures++;
             NarrationContext? context = FindAvailableTop();
             if (context == null)
             {
@@ -552,6 +553,7 @@ namespace BannerlordAccess.Narration
                 Opener = context,
                 OpenerIndex = openerIndex,
                 LeaveClickOn = context.LeaveClickOn,
+                OpenedAtGesture = _gestures,
             };
             ListSource? source;
             if (popupDescriptor.PopupListSource != null)

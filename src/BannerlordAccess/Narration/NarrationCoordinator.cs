@@ -157,6 +157,9 @@ namespace BannerlordAccess.Narration
             /// widgets are in the same movie; null where the screen came without one.
             /// </summary>
             public Func<string, bool>? LeaveClickOn { get; set; }
+
+            /// <summary>For a popup: the count of the player's gestures as it opened. With none since, no key of the player's has reached it (round 154).</summary>
+            public int OpenedAtGesture { get; set; }
         }
 
         /// <summary>The key a popup's close is waiting on (the game acts on the release).</summary>
@@ -399,6 +402,7 @@ namespace BannerlordAccess.Narration
         /// </summary>
         private NarrationContext? AvailableTop()
         {
+            _gestures++;
             NarrationContext? context = FindAvailableTop();
             if (context != null)
             {
@@ -409,6 +413,13 @@ namespace BannerlordAccess.Narration
 
             return context;
         }
+
+        /// <summary>
+        /// The player's gestures so far (round 154): every one that comes through AvailableTop,
+        /// and Enter and Escape, which the game answers itself. A popup that the game shuts
+        /// with no gesture since it opened was shut before any key of the player's reached it.
+        /// </summary>
+        private int _gestures;
 
         /// <summary>
         /// One look at the screen the Down arrow would address, for the unattended tour
@@ -650,6 +661,7 @@ namespace BannerlordAccess.Narration
         public void NoteEscapePressed()
         {
             PurgeDeadContexts();
+            _gestures++;
 
             // The focused top only: an open popup always is, and a screen that attached
             // silently beneath another must not introduce itself on the key closing it.
@@ -1203,9 +1215,9 @@ namespace BannerlordAccess.Narration
                 if (!ReflectionAccess.Guard(_log, "context liveness probe", true, _contexts[i].IsAlive))
                 {
                     NarrationContext dead = _contexts[i];
-                    _log.Info($"Context purged (owning layer finalized without release): '{dead.Descriptor.ScreenName}'.");
                     _contexts.RemoveAt(i);
                     _focusOffset = 0;
+                    SayWhyItWent(dead);
                     AnnouncePopupClose(dead);
                     AnnounceSessionClose(dead);
                 }
@@ -1228,6 +1240,35 @@ namespace BannerlordAccess.Narration
                     _companions.Remove(companionName);
                 }
             }
+        }
+
+        /// <summary>
+        /// Why a context went (round 154). A popup whose screen is still there was shut by its
+        /// own flag. One that the game shut before any key of the player's reached it says that
+        /// it closed, and the log warns: the town's governor list was shut in the frame it
+        /// opened, and the player heard nothing of it. Any other context went with a layer that
+        /// the game tore down without releasing its movie.
+        /// </summary>
+        private void SayWhyItWent(NarrationContext dead)
+        {
+            string name = dead.Descriptor.ScreenName;
+            NarrationContext? opener = dead.Opener;
+            if (opener == null || !ReflectionAccess.Guard(_log, "popup opener liveness probe", false, opener.IsAlive))
+            {
+                _log.Info($"Context purged (owning layer finalized without release): '{name}'.");
+                return;
+            }
+
+            if (dead.OpenedAtGesture != _gestures)
+            {
+                _log.Info($"Popup closed by its flag: '{name}'.");
+                return;
+            }
+
+            _log.Info($"Popup closed by its flag before any key: '{name}'.");
+            _log.WarnOnce($"The game shut the popup '{name}' before any key reached it. A popup that the game shuts as it opens "
+                + "may wait for the record of a click on its button (ScreenDescriptor.PopupButton).");
+            _screenReader.Announce(PopupWords.ClosedByTheGame(name), AnnouncementPriority.Interrupt);
         }
 
         private static bool AlwaysAvailable() => true;

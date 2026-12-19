@@ -444,6 +444,7 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.OnViewModelPropertyChanged(host, "IsVisible");
             int before = _screenReader.Announced.Count;
 
+            coordinator.NoteEscapePressed();
             host.Smiths.Current = "Gudra";
             host.Smiths.IsVisible = false;
             coordinator.Tick();
@@ -520,6 +521,8 @@ namespace BannerlordAccess.Tests.Narration
             coordinator.Tick();
             Assert.True(coordinator.IsOnTop(host));
             Assert.DoesNotContain(sink.Entries, entry => entry.Level >= LogLevel.Warning);
+            Assert.Contains((LogLevel.Info, "Popup closed by its flag: 'Chooser'."), sink.Entries);
+            Assert.DoesNotContain(sink.Entries, entry => entry.Message.Contains("owning layer finalized"));
         }
 
         /// <summary>
@@ -660,6 +663,84 @@ namespace BannerlordAccess.Tests.Narration
             (LogLevel _, string warning) = Assert.Single(sink.Entries, entry => entry.Level == LogLevel.Warning);
             Assert.Contains("'ChooserButton'", warning);
             Assert.Contains("'Town'", warning);
+        }
+
+        /// <summary>
+        /// Round 154: the town's governor list opened and the game shut it in the same frame,
+        /// and the player heard nothing of the close. A popup the game shuts before any key
+        /// reached it says that it closed, and the log warns.
+        /// </summary>
+        [Fact]
+        public void APopupTheGameShutsBeforeAnyKey_SaysItClosed_AndTheLogWarns()
+        {
+            var sink = new FakeLogSink();
+            RegisterTheChooser();
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(sink));
+            var host = new FakeChooserHost();
+            coordinator.OnMovieLoaded("TownManagement", host);
+            Open(coordinator, host);
+            int before = _screenReader.Announced.Count;
+
+            Shut(coordinator, host);
+
+            Assert.Equal(new[] { ("Chooser closed.", AnnouncementPriority.Interrupt) }, _screenReader.Announced.Skip(before));
+            Assert.True(coordinator.IsOnTop(host));
+            Assert.Contains((LogLevel.Info, "Popup closed by its flag before any key: 'Chooser'."), sink.Entries);
+            (LogLevel _, string warning) = Assert.Single(sink.Entries, entry => entry.Level == LogLevel.Warning);
+            Assert.Contains("'Chooser'", warning);
+        }
+
+        /// <summary>Escape and Enter are keys too, though the game acts on them: a popup they close is no popup the game shut by itself.</summary>
+        [Theory]
+        [InlineData("Escape")]
+        [InlineData("Enter")]
+        public void APopupClosedOnTheGamesKey_IsNoPopupTheGameShutByItself(string key)
+        {
+            var sink = new FakeLogSink();
+            RegisterTheChooser();
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(sink));
+            var host = new FakeChooserHost();
+            coordinator.OnMovieLoaded("TownManagement", host);
+            Open(coordinator, host);
+            int before = _screenReader.Announced.Count;
+
+            if (key == "Escape")
+            {
+                coordinator.NoteEscapePressed();
+            }
+            else
+            {
+                coordinator.NoteEnterPressed();
+            }
+
+            Shut(coordinator, host);
+
+            Assert.DoesNotContain(_screenReader.Announced.Skip(before), said => said.Text == "Chooser closed.");
+            Assert.DoesNotContain(sink.Entries, entry => entry.Level >= LogLevel.Warning);
+            Assert.Contains((LogLevel.Info, "Popup closed by its flag: 'Chooser'."), sink.Entries);
+        }
+
+        /// <summary>A popup that goes with the screen under it is gone with a layer the game tore down, and says nothing of itself.</summary>
+        [Fact]
+        public void APopupGoneWithItsScreen_IsPurgedAsALayerTornDown()
+        {
+            var sink = new FakeLogSink();
+            RegisterTheChooser();
+            var coordinator = new NarrationCoordinator(_screenReader, _registry, new LogService(sink));
+            var host = new FakeChooserHost();
+            bool alive = true;
+            coordinator.OnMovieLoaded("TownManagement", host, isAlive: () => alive);
+            Open(coordinator, host);
+            int before = _screenReader.Announced.Count;
+
+            alive = false;
+            coordinator.Tick();
+
+            Assert.Empty(_screenReader.Announced.Skip(before));
+            Assert.Contains((LogLevel.Info, "Context purged (owning layer finalized without release): 'Chooser'."), sink.Entries);
+            Assert.Contains((LogLevel.Info, "Context purged (owning layer finalized without release): 'Town'."), sink.Entries);
+            Assert.DoesNotContain(sink.Entries, entry => entry.Message.StartsWith("Popup closed", System.StringComparison.Ordinal));
+            Assert.DoesNotContain(sink.Entries, entry => entry.Level >= LogLevel.Warning);
         }
 
         [Fact]

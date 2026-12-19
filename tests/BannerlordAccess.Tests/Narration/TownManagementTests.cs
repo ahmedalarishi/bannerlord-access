@@ -276,6 +276,22 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(new[] { "GovernorSelectionButton" }, play.ClicksLeftOn);
         }
 
+        /// <summary>Round 154, from the owner's log: where the game still shuts the list at once, the player hears it closed.</summary>
+        [Fact]
+        public void AGovernorListTheGameShutsAtOnce_IsSaidToHaveClosed()
+        {
+            var town = new FakeTownManagement();
+            ScreenInPlay play = Play(town);
+            MoveTo(play, "Governor: Aldric");
+            play.SaidAt(Key.Space);
+
+            string[] said = play.Said(() => town.IsSelectingGovernor = false);
+
+            Assert.Equal(new[] { "Governor closed." }, said);
+            Assert.True(play.Keys.IsOnTop(town));
+            Assert.Contains("'Governor'", Assert.Single(TakeWarnings()));
+        }
+
         [Fact]
         public void TheGovernorList_HoldsTheGamesChoices()
         {
