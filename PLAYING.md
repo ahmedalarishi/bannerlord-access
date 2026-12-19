@@ -63,21 +63,22 @@ With this set, holding the block key automatically blocks in the direction of th
 The mod has an options screen of its own. It opens wherever you are in the game: at the
 main menu, on the campaign map, in a scene.
 
-- **Ctrl plus F11** opens it: "Bannerlord Access options. Sound tab, 1 of 4", then its
+- **Ctrl plus F11** opens it: "Bannerlord Access options. Sound tab, 1 of 5", then its
   keys. The same keys, or Escape, close it: "Options closed."
 - **While it is open the game stands still and gets no keys.** The mod takes the
   keyboard the way the game's own dialogs do, pauses a running game the way they do,
   and gives both back when the screen closes. Nothing you press on the screen can
   reach the game.
-- **It has four tabs**: Sound, Scenes, Speech and Diagnostics. The first row says which
-  one you are on: "Sound tab, 1 of 4". Left and Right on that row switch the tab. **Tab**
+- **It has five tabs**: Sound, Scenes, Speech, Controls and Diagnostics. The first row
+  says which one you are on: "Sound tab, 1 of 5". Left and Right on that row switch the tab. **Tab**
   and Shift plus Tab switch it from any row, and you then stand on the tab row, so Down
   reads the new tab from its top. After the last tab comes the first again.
 - The screen opens on the tab you were on last, until you close the game. The first time
   it opens on Sound.
-- **Down and Up** move through the options of the tab. The Sound tab is the long one and
-  has four headings: Path beacon, Sweep, Pulses and Output. **H** jumps to the next
-  heading, Shift plus H to the one before. The other tabs are short and have none.
+- **Down and Up** move through the options of the tab. The Sound tab has four headings:
+  Path beacon, Sweep, Pulses and Output. The Controls tab has one for each place where
+  its keys work. **H** jumps to the next heading, Shift plus H to the one before. The
+  other tabs are short and have none.
 - **Space** switches an option on or off. **Left and Right** choose: on a switch Right
   is on and Left is off; on a sound they step through the sounds, and you hear the one
   you land on.
@@ -139,6 +140,8 @@ The options, tab by tab:
     game's console" says more.
   - Board game repeats moves: off at first. A change takes hold the next time the game
     starts.
+- **Controls**: a row for each key of the mod's that you can change. "Choosing your
+  own keys" says how.
 - **Diagnostics**
   - Attack timing log: off at first. On, the times of enemy attacks near you are
     written into the mod's log, for the work on warning sounds. Nothing is spoken.
@@ -155,6 +158,67 @@ Good to know:
 - The options are kept in the file settings.txt in the mod's folder (Modules, then
   BannerlordAccess, in the game's folder). The screen reads that file again each time
   it opens, so an edit made by hand shows there too.
+- The keys you choose are kept in keys.txt, beside settings.txt.
+
+## Choosing your own keys
+
+The Controls tab of the mod's options (Ctrl plus F11) has a row for each key of the
+mod's that you can change. This manual names every key as it is at first.
+
+- **The rows** stand under the place where their key works: Anywhere, In the smithy, On
+  the campaign map, In a scene, and In the combat mode. H jumps from one to the next.
+- **A row** says the action and its key now: "Next target: right bracket". An action
+  you left without a key says "no key". **Period** says what the action does, and its
+  default: "The default is right bracket."
+- **Some keys have no row**, and stay as they are: the keys of menus and screens, of a
+  text box, of the console and of the hearing quiz; the arrows of a scene, also with
+  Shift or Ctrl; the game's own keys, which the game's options change; and Ctrl plus F11
+  itself, the way back to this tab.
+
+### A new key
+
+- **Enter or Space** on a row: "Press the new key for Next target. Escape cancels." The
+  key counts once you let go of every key, with Shift or Ctrl if you held them. While the mod
+  waits, none of its keys act.
+- **A key nobody has** holds at once: "Next target: F10."
+- **A key that stays as it is** is refused, and you hear whose it is: "Down stays the
+  key of Tilt down, in a scene." Shift, Ctrl and Alt by themselves are refused too, and
+  so is F11, also with Shift or Ctrl: "F11 cannot be chosen: the mod never keeps it from
+  the game."
+- **A key another action of the mod's has** is asked about first: "M is Turn to the
+  path's. Enter gives it to Next target, and Turn to the path then has no key. Escape
+  cancels."
+- **A key the game reads there** is asked about first, with the game's own name for its
+  action, as the game's options screen says it: "G is the game's in a scene, for Drop
+  Weapon. Enter gives it to Next target, and the game's Drop Weapon then has no key
+  there, until the game's own options give it one. Escape cancels."
+- At a question, **Enter** gives the key, and **Escape** leaves everything as it was:
+  "Cancelled. Next target: right bracket." Any other key says the question again.
+  Escape while the mod waits for the key cancels as well. The screen stays open.
+- **A key you choose is the mod's alone** where its action works: the game no longer
+  hears it there. Elsewhere it is the game's as before.
+
+### Your keys back
+
+- **Backspace** on a row gives it its default again: "Next target: right bracket."
+  Where another action has that key now, you are asked first, as for a new key. A row
+  that has its default says so: "Next target has its default already."
+- **"Put all keys back"**, the row before Close, asks first: "Enter puts every key back
+  to its default. Escape cancels." Enter: "Every key has its default again."
+
+### Where your keys are kept
+
+- **Every change is kept at once** in keys.txt, beside settings.txt in the mod's folder.
+  It holds only the keys that differ from their defaults, one a line, such as
+  "Scene.NextTarget=F10", or "none" for no key. The setup program and a new version of
+  the mod leave it as it is.
+- If the file cannot be written, the answer ends with "keys.txt could not be saved; this
+  holds until the game closes."
+- **When the game starts**, the mod reads the file. A line it cannot use is passed over,
+  and that key keeps its default. After "Bannerlord Access ready." you then hear
+  "keys.txt has a line the mod cannot use; the log names it."
+- **Where the mod names a key you changed**, in a hint or on the campaign map, it names
+  yours, such as "Next destination: F10."
 
 ## Menus and screens
 
@@ -2061,6 +2125,8 @@ If the game seems to hang at its start, before any speech: after it was closed b
 A short reference. Each key is described in full in the section that deals with it.
 
 The game's own keys stand here as the game sets them at first. Where you gave one of them another key in the game's options, the mod follows your key.
+
+The mod's keys stand here as they are at first too. Where you chose another on the Controls tab of the mod's options, yours acts in its place: "Choosing your own keys" says how.
 
 ### Anywhere
 

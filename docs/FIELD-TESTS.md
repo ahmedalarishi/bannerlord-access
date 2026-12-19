@@ -24,6 +24,11 @@ None at the moment. When there are some, they lie in `dist\sound-auditions\liste
 - **A24.** A text with the game's coin beside an amount: the arena's practice, a bribe at a gate. Expect the amount, then "Denars". Where the game's sentence has the word after the coin, as in "You will pay 500 denars.", you hear it once. "Denars" after an amount in a talk and in an event's option is in round 154's log. [152]
 - **A25.** Space on a row that is a sentence and cannot be chosen, such as a talk's answer. Expect one stop before "disabled", as browsing says it: "That sounds like a great deal, disabled: You already possess this information". [154]
 - **A26.** A story notice, such as the one for a new realm. Expect it read once, and not again a second later. [154]
+- **A27.** Ctrl plus F11, then Tab to "Controls tab, 4 of 5". Down through the rows, H from heading to heading, Period on a row. On "Next target", under "In a scene", Enter, then F10. Expect "Next target: F10.". Then in a scene F10 chooses the next target, and the right bracket does nothing. [153]
+- **A28.** On the Controls tab, a key that is taken. On "Next target", Enter, then M. Expect the question that names Turn to the path; Escape: "Cancelled.", and the row as it was. Then Enter and G. Expect the game's own name for its action: "G is the game's in a scene, for Drop Weapon." and the rest. Enter gives it; in a scene G then chooses the next target and drops nothing. [153]
+- **A29.** On a row you changed, Backspace. Expect its default back: "Next target: right bracket.". Then "Put all keys back", the row before Close: Enter at its question. Expect "Every key has its default again." [153]
+- **A30.** Choose a key, close the game and start it again. Expect the key kept: on the Controls tab, and in the scene or on the map where it works. keys.txt lies beside settings.txt in the mod's folder. Log: "keys.txt:" names the keys that hold. [153]
+- **A31.** With "Next destination" on F10, come to the campaign map. Expect its line to say "Next destination: F10." where it said "Brackets choose destinations". In a scene, a key of the scene's that you changed is named the same way in its hint. [153]
 - **A10.** To tell me: does the one line `shell:Personal\Mount and Blade II Bannerlord\BannerlordAccess\Logs`, typed after Windows plus R, open the log's folder. [126]
 
 ## The campaign map

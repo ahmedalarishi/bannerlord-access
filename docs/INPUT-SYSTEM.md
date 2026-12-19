@@ -33,9 +33,9 @@ State: done. Built in round 146 on a branch of its own, checked by the owner in 
 
 ### Stage two: keys you can change
 
-State: being built, in round 153. Its groundwork is on `main`, and nothing a player meets has changed yet. The Controls tab comes next. The owner's answers of round 153 are in `docs/DECISIONS.md`, under "Keys".
+State: built in round 153, and not heard in the game yet: field tests A27 to A31. The owner's answers of round 153 are in `docs/DECISIONS.md`, under "Keys".
 
-Built:
+Built, the groundwork:
 
 - **A slot** is what a row of the tab holds: an action's keys, and a second slot where it has keys of its own in a mode (`Services/KeySlot.cs`). A slot has one key or none. Only what differs from the default is kept (`Services/KeyChoices.cs`).
 - **One check judges a choice** (`Services/KeyChoiceRules.cs`). It refuses a key that is never taken from the game, Escape, Shift, Ctrl, Alt and F11, and a key that a fixed action answers there. It names the actions that would lose their key, and the game's keys that the choice takes where its action works.
@@ -44,14 +44,16 @@ Built:
 - **A chosen key is asked only where its action works.** The smithy's key for the main row is asked only on a screen that has one. While a player types, a chosen key without Ctrl rests and is typed (`Services/KeyModes.cs`).
 - **The new keys**: F10, and the numpad's plus, minus, star, slash and period, each with its name.
 
-To build, the Controls tab:
+Built, the Controls tab:
 
-- The fifth tab of the mod's options screen, after Speech, with a heading for each place and mode. A row reads the action and its key, or "no key". Enter or Space waits for the new key, which counts when every key is up again; Escape cancels.
-- A clash is said before it holds, and Enter or Escape decides: with another action of the mod's, which then has no key; with a key the game reads there, in the game's words, which the game then loses there.
-- Backspace puts a row's key back. "Put all keys back" asks first.
-- The keys are kept in `keys.txt` beside the settings file, only what differs. Every spoken hint that names a changeable key names the player's.
-- The combat mode's on and off row leaves the options screen; Ctrl plus Tilde still switches it. The filter's own off switch becomes a line of the settings file.
-- Alt stays out. Left Alt is the game's Show Indicators in a scene, and on many keyboards Right Alt comes with Ctrl. The backlog keeps it. What goes before what is told by the modifiers' values, which a third one breaks: a comment in `Services/KeyChord.cs` marks the place.
+- **The tab** is the fifth of the mod's options screen, after Speech (`Narration/ControlsTab.cs`). Its rows come from the catalog, under a heading for each place and mode, so a new key of a place whose keys can change has its row without a line there. A row reads the action and its key, or "no key".
+- **Enter or Space waits for the new key** (`Services/KeyCapture.cs`), which counts when every key is up again. Every key table of the mod rests meanwhile. Escape cancels, and the screen stays open.
+- **A clash is said before it holds**, and Enter or Escape decides: with another action of the mod's, which then has no key; with a key the game reads there, by the game's own name for its action, which the game then loses there (`Services/GameKeyNames.cs`). Where the game's texts have no name for it, the name in the game's code stands, and the log says so once.
+- **Backspace puts a row's key back**, with the same question where another action has it now. "Put all keys back" asks first.
+- **The keys are kept in keys.txt** beside the settings file, only what differs (`Services/KeyFile.cs`). At the start its lines are judged together; a line the mod cannot use is passed over, logged, and said once.
+- **Every hint that names a key a player can change names the player's** (`Services/KeySentence.cs`). A sentence stays as written while none of its keys has a choice.
+- **The combat mode's on and off row left the options screen.** Ctrl plus Tilde still switches it. The filter's own off switch is the line CombatMode=false of the settings file.
+- **Alt stays out.** Left Alt is the game's Show Indicators in a scene, and on many keyboards Right Alt comes with Ctrl. The backlog keeps it. What goes before what is told by the modifiers' values, which a third one breaks: a comment in `Services/KeyChord.cs` marks the place.
 
 ### Stage three: the game's own keys
 
@@ -59,7 +61,8 @@ State: begun, in round 153.
 
 - Done: the catalog's entries for keys of the game's read the game's binding at each question, through `Abstractions/IGameKeyBindings.cs`. A key the player moved in the game's options is answered where it now is. The order panel's key is read at each frame.
 - Done: as the main menu comes up, the log says which key the game binds to Drop Weapon, and where the mod's keys meet the game's beyond the catalog's own (`Services/GameKeyClashes.cs`). The check start prints both.
-- To build: the mod's spoken lines about keys of the game's follow its bindings, and the clashes are said on the Controls tab.
+- Done: the Controls tab names a key of the game's by the game's own name for it, read from the game's texts at each question, as the game's options screen reads it. The check start's line gives that name too.
+- To build: the mod's spoken lines about keys of the game's follow its bindings.
 - The game's own keys on the Controls tab wait for a later round. The game's options screen writes its own copy back on Done, its key groups share keys across places, and its reset also resets a controller's keys. Until then the game's key binding tab moves them; today it says "Not narrated yet".
 
 ### Stage four: keeping a key from the game
