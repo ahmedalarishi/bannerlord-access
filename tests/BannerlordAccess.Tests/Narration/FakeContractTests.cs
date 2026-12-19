@@ -81,6 +81,13 @@ namespace BannerlordAccess.Tests.Narration
         {
         }
 
+        /// <summary>A fake built on a type from outside the fakes, whose members the game type does not have.</summary>
+        [StandsFor("TaleWorlds.CampaignSystem.ViewModelCollection.CharacterDeveloper.SkillVM")]
+        private sealed class PlantedSkillOnAFrameworkList : System.Collections.ObjectModel.Collection<int>
+        {
+            public int Level { get; set; }
+        }
+
         [StandsFor("TaleWorlds.NoSuchNamespace.NoSuchViewModel")]
         private sealed class PlantedNowhere
         {
@@ -129,6 +136,16 @@ namespace BannerlordAccess.Tests.Narration
             string problem = Assert.Single(FakeContract.ProblemsOf(typeof(PlantedSkillOnASharedPart), FindGameType));
 
             Assert.Contains("NoSuchMemberInTheSharedPart", problem);
+        }
+
+        /// <summary>
+        /// Round 153: only a base among the fakes is a part of a fake. A base from outside them,
+        /// such as a list of the framework's, brings members the game type has no need of.
+        /// </summary>
+        [Fact]
+        public void A_base_from_outside_the_fakes_is_not_held_to_the_game_type()
+        {
+            Assert.Empty(FakeContract.ProblemsOf(typeof(PlantedSkillOnAFrameworkList), FindGameType));
         }
 
         [Fact]

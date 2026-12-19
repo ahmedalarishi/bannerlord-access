@@ -207,6 +207,17 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal(RowMarks.Heading, source.MarksAt!(0));
         }
 
+        /// <summary>A name the game leaves empty under a title is left out of the line, with no comma for it.</summary>
+        [Fact]
+        public void ANameTheGameLeavesEmpty_IsLeftOutOfItsLine()
+        {
+            FakeKingdomsDecision decision = Between(4);
+            decision.SourceFactionLeader = new FakeHeroVM(string.Empty);
+            Show(decision);
+
+            Assert.Equal("Leader: Caladog", Spoken(Source())[2]);
+        }
+
         /// <summary>
         /// The other kingdom's other wars stand beside its banner while it has any, each a small
         /// banner named on hover under a war icon that has no hover here. The row reads as the
