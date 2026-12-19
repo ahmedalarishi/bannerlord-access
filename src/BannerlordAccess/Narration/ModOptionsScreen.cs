@@ -106,6 +106,9 @@ namespace BannerlordAccess.Narration
         /// <summary>The tab that shows, with its place: "Sound tab, 1 of 4".</summary>
         private string TabLine => TabWords.Tab(ModOptions.Tabs[_tab], _tab + 1, ModOptions.Tabs.Count);
 
+        /// <summary>The tab that was turned to: its line, and on the Controls tab how a key is chosen there.</summary>
+        private string TurnedToLine => IsOnTheControls ? $"{TabLine}. {_controls.TurnedTo}" : TabLine;
+
         private IEnumerable<ModOption> OptionsOfTheTab => ModOptions.All.Where(option => option.Tab == ModOptions.Tabs[_tab]);
 
         private bool IsOnTheControls => ModOptions.Tabs[_tab] == ModOptions.Controls;
@@ -124,7 +127,7 @@ namespace BannerlordAccess.Narration
                     _ => null,
                 },
                 TabSwitch = (viewModel, log, direction) => (viewModel as ModOptionsScreen)?.TurnTab(direction) != null,
-                TabAnnounce = (viewModel, log) => (viewModel as ModOptionsScreen)?.TabLine,
+                TabAnnounce = (viewModel, log) => (viewModel as ModOptionsScreen)?.TurnedToLine,
             };
         }
 
@@ -184,6 +187,9 @@ namespace BannerlordAccess.Narration
             }
 
             CloseAsked = false;
+
+            // A key that was being chosen is no longer: the mod's keys act again.
+            _controls.Stop();
             _speech.Announce(ClosedLine, priority);
             try
             {
@@ -227,7 +233,10 @@ namespace BannerlordAccess.Narration
             {
                 _log.Info("Something of the game's came up over the options screen: it closes and leaves the keys to the game.");
                 Close(AnnouncementPriority.Normal);
+                return;
             }
+
+            _controls.Tick();
         }
 
         /// <summary>What Period reads for an option.</summary>
@@ -275,7 +284,7 @@ namespace BannerlordAccess.Narration
         private string TurnTab(int direction)
         {
             _tab = Beside(_tab, direction, ModOptions.Tabs.Count);
-            return TabLine;
+            return TurnedToLine;
         }
 
         /// <summary>One step from a place in a row of so many; past either end it goes around.</summary>

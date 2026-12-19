@@ -18,7 +18,8 @@ namespace BannerlordAccess.Tests.Fakes
         private readonly HashSet<Key> _held = new HashSet<Key>();
         private readonly HashSet<Key> _letGo = new HashSet<Key>();
 
-        public IReadOnlyList<Key> Keyboard { get; } = Enum.GetValues(typeof(Key)).Cast<Key>().ToArray();
+        /// <summary>Every key of the keyboard. A test can add one the mod has no name for, as the game's keyboard has.</summary>
+        public IReadOnlyList<Key> Keyboard { get; set; } = Enum.GetValues(typeof(Key)).Cast<Key>().ToArray();
 
         /// <summary>Every key that was asked about, whatever the question was.</summary>
         public HashSet<Key> AskedFor { get; } = new HashSet<Key>();

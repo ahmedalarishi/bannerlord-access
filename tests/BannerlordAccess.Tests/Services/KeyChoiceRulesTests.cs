@@ -132,6 +132,25 @@ namespace BannerlordAccess.Tests.Services
             Assert.Equal(0, verdict.Apply(before).Count);
         }
 
+        /// <summary>
+        /// Its own keys take from the game what the catalog gives them, as the owner ruled when
+        /// they came: Pick up has P for itself in the combat mode only. Putting them back is no
+        /// choice that takes a key of the game's.
+        /// </summary>
+        [Theory]
+        [InlineData("Scene.PickUp", "P")]
+        [InlineData("Scene.NextWeapon", "B")]
+        [InlineData("Scene.SwingLeft.Combat", "J")]
+        public void A_slots_own_key_names_nothing_the_game_loses(string slot, string chord)
+        {
+            KeySlot chosen = SlotNamed(slot);
+
+            KeyChoiceVerdict verdict = Judge(chosen, Chord(chord), KeyChoices.None.With(chosen, Key.F10));
+
+            Assert.True(verdict.PutsTheKeysBack);
+            Assert.Empty(verdict.GameLoses);
+        }
+
         [Fact]
         public void A_slots_own_key_that_another_has_now_is_taken_back_from_it()
         {

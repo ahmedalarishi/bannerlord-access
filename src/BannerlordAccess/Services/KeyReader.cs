@@ -43,6 +43,10 @@ namespace BannerlordAccess.Services
         /// <summary>What is held of Shift and Ctrl, the left or the right one.</summary>
         internal KeyModifiers Modifiers => ModifiersOn(_input);
 
+        /// <summary>Whether the key is a Shift or a Ctrl: one that is held with a key, and is none itself.</summary>
+        internal static bool IsHeldWithAKey(Key key) =>
+            key == Key.LeftShift || key == Key.RightShift || key == Key.LeftControl || key == Key.RightControl;
+
         /// <summary>What is held of Shift and Ctrl on a keyboard.</summary>
         internal static KeyModifiers ModifiersOn(IInputSource keyboard) =>
             (keyboard.IsKeyDown(Key.LeftShift) || keyboard.IsKeyDown(Key.RightShift) ? KeyModifiers.Shift : KeyModifiers.None)

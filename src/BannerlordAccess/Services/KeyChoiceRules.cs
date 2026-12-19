@@ -60,7 +60,11 @@ namespace BannerlordAccess.Services
                 }
             }
 
-            IReadOnlyList<GameKeyRead> gameLoses = GameKeyReads.Where(mine.Place).Where(read => read.IsTakenBy(held, bindings)).ToArray();
+            // A slot's own keys take from the game what the catalog gives them, as the owner
+            // ruled when they came: putting them back takes nothing new.
+            IReadOnlyList<GameKeyRead> gameLoses = itsOwn
+                ? Array.Empty<GameKeyRead>()
+                : GameKeyReads.Where(mine.Place).Where(read => read.IsTakenBy(held, bindings)).ToArray();
             return new KeyChoiceVerdict(slot, chosen, KeyChoiceRefusal.None, null, losing, itsOwn, gameLoses);
         }
 

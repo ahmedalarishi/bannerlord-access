@@ -52,7 +52,7 @@ namespace BannerlordAccess.Tests.Narration
             _store = new SettingsStore(ModOptions.All, () => ModSettings.Parse(_file), settings => _file = settings.Serialize(), log);
             _screen = new ModOptionsScreen(
                 _store,
-                new ControlsTab(new KeyBindings(KeyActions.All)),
+                new ControlsTab(new KeyBindings(KeyActions.All), new KeyModes(), _input, _speech, new LogService(_logSink)),
                 _speech,
                 log,
                 _host,
@@ -197,7 +197,7 @@ namespace BannerlordAccess.Tests.Narration
             var log = new LogService(_logSink);
             var screen = new ModOptionsScreen(
                 _store,
-                new ControlsTab(new KeyBindings(KeyActions.All)),
+                new ControlsTab(new KeyBindings(KeyActions.All), new KeyModes(), _input, _speech, new LogService(_logSink)),
                 _speech,
                 log,
                 _host,
@@ -532,7 +532,7 @@ namespace BannerlordAccess.Tests.Narration
             Press(Key.Right);
             Assert.Equal("Speech tab, 3 of 5", LastSpoken);
             Press(Key.Right);
-            Assert.Equal("Controls tab, 4 of 5", LastSpoken);
+            Assert.Equal("Controls tab, 4 of 5. Enter or Space chooses a new key.", LastSpoken);
             Press(Key.Right);
             Assert.Equal("Diagnostics tab, 5 of 5", LastSpoken);
             Press(Key.Right);
@@ -847,7 +847,7 @@ namespace BannerlordAccess.Tests.Narration
                 _ => throw new System.UnauthorizedAccessException("held"),
                 new LogService(_logSink));
             var screen = new ModOptionsScreen(
-                failing, new ControlsTab(new KeyBindings(KeyActions.All)), _speech, new LogService(_logSink), _host,
+                failing, new ControlsTab(new KeyBindings(KeyActions.All), new KeyModes(), _input, _speech, new LogService(_logSink)), _speech, new LogService(_logSink), _host,
                 shown => _coordinator.OnMovieLoaded("ModOptions", shown, () => true, () => shown.IsOpen),
                 hidden => _coordinator.OnMovieReleased(hidden));
             screen.Toggle();

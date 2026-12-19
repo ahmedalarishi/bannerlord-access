@@ -27,6 +27,13 @@ namespace BannerlordAccess.Services
         /// </summary>
         internal bool IsTyping { get; set; }
 
+        /// <summary>
+        /// Whether a player is choosing a key on the Controls tab (round 153): every chord rests
+        /// and none is taken, so that the key they press is the choice and nothing else. The tab
+        /// that asks for a key gives the keys back as it stops asking, whatever way it stops.
+        /// </summary>
+        internal bool IsChoosingAKey { get; set; }
+
         /// <summary>Switches a mode on or off.</summary>
         internal void Set(KeyMode mode, bool on)
         {
@@ -44,10 +51,12 @@ namespace BannerlordAccess.Services
         }
 
         /// <summary>Whether the chord acts now: all do but one that rests outside its mode.</summary>
-        internal bool IsLive(KeyChord chord) => !RestsWhileTyping(chord) && (Use != KeyModeUse.InUse || !chord.RestsOutsideItsMode || IsOn(chord.Mode));
+        internal bool IsLive(KeyChord chord) =>
+            !IsChoosingAKey && !RestsWhileTyping(chord) && (Use != KeyModeUse.InUse || !chord.RestsOutsideItsMode || IsOn(chord.Mode));
 
         /// <summary>Whether the chord's key is the mod's alone now, so that the game is not to see its presses.</summary>
-        internal bool IsTaken(KeyChord chord) => Use == KeyModeUse.InUse && chord.Mode != null && IsOn(chord.Mode) && !RestsWhileTyping(chord);
+        internal bool IsTaken(KeyChord chord) =>
+            !IsChoosingAKey && Use == KeyModeUse.InUse && chord.Mode != null && IsOn(chord.Mode) && !RestsWhileTyping(chord);
 
         private bool RestsWhileTyping(KeyChord chord) => IsTyping && chord.IsChosen && (chord.Modifiers & KeyModifiers.Ctrl) == 0;
 

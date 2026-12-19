@@ -15,6 +15,11 @@ namespace BannerlordAccess.Tests.Narration
     /// docs/INPUT-SYSTEM.md): a row for each key a player can change, under the place where it
     /// works, and the keys that act only in a mode under that mode. A row says the key it has
     /// now, and Period what it does and which key it starts with.
+    ///
+    /// Enter or Space on a row waits for the new key, which counts once every key is up again,
+    /// and no other key of the mod acts meanwhile. Escape cancels. A key that another action has,
+    /// or that the game reads where the action works, is said before it holds, and Enter or
+    /// Escape decides: the owner's word.
     /// </summary>
     public class ModOptionsControlsTests
     {
@@ -40,7 +45,7 @@ namespace BannerlordAccess.Tests.Narration
             var store = new SettingsStore(ModOptions.All, () => ModSettings.Parse(_file), settings => _file = settings.Serialize(), log);
             _screen = new ModOptionsScreen(
                 store,
-                new ControlsTab(_bindings),
+                new ControlsTab(_bindings, _modes, _input, _speech, log),
                 _speech,
                 log,
                 _host,
@@ -58,7 +63,7 @@ namespace BannerlordAccess.Tests.Narration
             _screen.Tick();
         }
 
-        /// <summary>A key goes down in one frame and comes up in the next, with the modifiers held meanwhile.</summary>
+        /// <summary>A key goes down in one frame and comes up in the next, with the modifiers held meanwhile, which are up in a frame after.</summary>
         private void Press(Key key, params Key[] held)
         {
             _input.Hold(held);
@@ -67,9 +72,26 @@ namespace BannerlordAccess.Tests.Narration
             _input.Press();
             Frame();
             _input.ReleaseAll();
+            if (held.Length > 0)
+            {
+                Frame();
+            }
         }
 
         private string LastSpoken => _speech.Announced.Last().Text;
+
+        private List<string> SpokenSince(int count) => _speech.Announced.Skip(count).Select(line => line.Text).ToList();
+
+        /// <summary>The keys of the slot now, as they are written down.</summary>
+        private string KeysOf(KeySlot slot) => string.Join(", ", _bindings.Of(slot));
+
+        /// <summary>The Controls tab open on the row that begins with these words, waiting for a key after Enter.</summary>
+        private void ChooseFor(string rowBegins)
+        {
+            OpenTheControls();
+            GoTo(rowBegins);
+            Press(Key.Enter);
+        }
 
         /// <summary>The options screen, turned to its Controls tab.</summary>
         private void OpenTheControls()
@@ -244,8 +266,261 @@ namespace BannerlordAccess.Tests.Narration
 
             Assert.Equal(
                 "Bannerlord Access options. Controls tab, 4 of 5. Tab switches tabs. Up and Down move through the keys, "
-                + "H jumps to the next heading. Period explains the key. Escape closes.",
+                + "H jumps to the next heading. Enter or Space chooses a new key. Period explains the key. Escape closes.",
                 LastSpoken);
+        }
+
+        [Fact]
+        public void TurnedTo_TheTabSaysHowAKeyIsChosen()
+        {
+            Press(Key.F11, Key.LeftControl);
+            Press(Key.Tab);
+            Press(Key.Tab);
+            int spoken = _speech.Announced.Count;
+
+            Press(Key.Tab);
+
+            Assert.Equal(new[] { "Controls tab, 4 of 5. Enter or Space chooses a new key." }, SpokenSince(spoken));
+        }
+
+        // ---- choosing a key ------------------------------------------------------------------------
+
+        [Fact]
+        public void EnterOnARow_AsksForTheNewKey_AndOneNobodyHasHoldsOnceEveryKeyIsUp()
+        {
+            ChooseFor("Next target");
+            Assert.Equal("Press the new key for Next target. Escape cancels.", LastSpoken);
+            int spoken = _speech.Announced.Count;
+
+            _input.Press(Key.F10);
+            Frame();
+            Assert.Empty(SpokenSince(spoken));
+            _input.Press();
+            Frame();
+
+            Assert.Equal(new[] { "Next target: F10." }, SpokenSince(spoken));
+            Assert.Equal("F10", KeysOf(SceneActions.NextTarget.Slots[0]));
+            Press(Key.Up);
+            Press(Key.Down);
+            Assert.StartsWith("Next target: F10, ", LastSpoken);
+        }
+
+        [Fact]
+        public void SpaceOnARowAsksToo_AndTheSpaceThatAskedIsNoChoice()
+        {
+            OpenTheControls();
+            GoTo("Next target");
+
+            Press(Key.Space);
+            Assert.Equal("Press the new key for Next target. Escape cancels.", LastSpoken);
+            Press(Key.F10);
+
+            Assert.Equal("Next target: F10.", LastSpoken);
+        }
+
+        [Fact]
+        public void AKeyWithShiftOrCtrlHeld_IsChosenWithThem_AndCountsOnceAllAreUp()
+        {
+            ChooseFor("Next target");
+            int spoken = _speech.Announced.Count;
+
+            _input.Hold(Key.LeftControl);
+            _input.Press(Key.LeftControl);
+            Frame();
+            _input.Press(Key.F10);
+            Frame();
+            _input.Press();
+            Frame();
+            Assert.Empty(SpokenSince(spoken));
+            _input.LetGo(Key.LeftControl);
+            _input.Press();
+            Frame();
+
+            Assert.Equal(new[] { "Next target: Ctrl plus F10." }, SpokenSince(spoken));
+            Assert.Equal("Ctrl+F10", KeysOf(SceneActions.NextTarget.Slots[0]));
+        }
+
+        [Fact]
+        public void WhileItWaits_NoOtherKeyOfTheModActs_NotEvenTheOnesThatCloseTheScreen()
+        {
+            ChooseFor("Next target");
+            Assert.True(_modes.IsChoosingAKey);
+
+            Press(Key.F11, Key.LeftControl);
+
+            Assert.True(_screen.IsOpen);
+            Assert.Equal("Ctrl plus F11 cannot be chosen: the mod never keeps it from the game.", LastSpoken);
+            Assert.False(_modes.IsChoosingAKey);
+            Press(Key.Period);
+            Assert.StartsWith("Chooses the next thing to walk to", LastSpoken);
+        }
+
+        [Fact]
+        public void EscapeCancels_TheScreenStaysOpen_AndTheKeyIsAsItWas()
+        {
+            ChooseFor("Next target");
+
+            Press(Key.Escape);
+
+            Assert.Equal("Cancelled. Next target: right bracket.", LastSpoken);
+            Assert.True(_screen.IsOpen);
+            Assert.False(_modes.IsChoosingAKey);
+            Assert.Equal(0, _bindings.Choices.Count);
+            Press(Key.Escape);
+            Assert.False(_screen.IsOpen);
+        }
+
+        [Fact]
+        public void AKeyThatStaysAsItIs_IsRefused_AndYouHearWhoseItIs()
+        {
+            ChooseFor("Next target");
+
+            Press(Key.Down);
+
+            Assert.Equal("Down stays the key of Tilt down, in a scene.", LastSpoken);
+            Assert.Equal(0, _bindings.Choices.Count);
+        }
+
+        [Fact]
+        public void AKeyOfTheMenusIsRefusedForTheMap_ForItsKeysWorkOverItsMenusToo()
+        {
+            ChooseFor("Travel");
+
+            Press(Key.Enter);
+
+            Assert.Equal("Enter stays the key of Confirm, on any menu or screen.", LastSpoken);
+        }
+
+        [Theory]
+        [InlineData("F11", "F11")]
+        [InlineData("LeftShift", "Shift")]
+        [InlineData("RightControl", "Ctrl")]
+        [InlineData("LeftAlt", "Alt")]
+        public void AKeyTheModNeverKeepsFromTheGame_IsRefused(string pressed, string said)
+        {
+            ChooseFor("Next target");
+
+            Press((Key)System.Enum.Parse(typeof(Key), pressed));
+
+            Assert.Equal(said + " cannot be chosen: the mod never keeps it from the game.", LastSpoken);
+            Assert.Equal(0, _bindings.Choices.Count);
+        }
+
+        [Fact]
+        public void AKeyTheModHasNoNameFor_IsRefused()
+        {
+            var insert = (Key)210;
+            _input.Keyboard = _input.Keyboard.Concat(new[] { insert }).ToArray();
+            ChooseFor("Next target");
+
+            Press(insert);
+
+            Assert.Equal("The mod has no name for that key, and cannot take it.", LastSpoken);
+            Assert.Equal(0, _bindings.Choices.Count);
+        }
+
+        [Fact]
+        public void AKeyAnotherActionHas_IsSaidFirst_AndEnterGivesIt_SoThatTheOtherHasNone()
+        {
+            ChooseFor("Next target");
+
+            Press(Key.M);
+            Assert.Equal("M is Turn to the path's. Enter gives it to Next target, and Turn to the path then has no key. Escape cancels.", LastSpoken);
+            Assert.True(_modes.IsChoosingAKey);
+            Press(Key.Enter);
+
+            Assert.Equal("Next target: M.", LastSpoken);
+            Assert.False(_modes.IsChoosingAKey);
+            Assert.Equal("M", KeysOf(SceneActions.NextTarget.Slots[0]));
+            Assert.Equal(string.Empty, KeysOf(SceneActions.TurnToPath.Slots[0]));
+            Assert.Contains(RowsOfTheTab(), row => row.StartsWith("Turn to the path: no key, "));
+        }
+
+        [Fact]
+        public void AtTheQuestion_EscapeLeavesBothAsTheyWere()
+        {
+            ChooseFor("Next target");
+            Press(Key.M);
+
+            Press(Key.Escape);
+
+            Assert.Equal("Cancelled. Next target: right bracket.", LastSpoken);
+            Assert.Equal("M", KeysOf(SceneActions.TurnToPath.Slots[0]));
+            Assert.True(_screen.IsOpen);
+        }
+
+        [Fact]
+        public void AtTheQuestion_AnotherKeySaysItAgain()
+        {
+            ChooseFor("Next target");
+            Press(Key.M);
+            string question = LastSpoken;
+
+            Press(Key.Down);
+
+            Assert.Equal(question, LastSpoken);
+            Assert.True(_modes.IsChoosingAKey);
+            Press(Key.Enter);
+            Assert.Equal("Next target: M.", LastSpoken);
+        }
+
+        [Fact]
+        public void AKeyTheGameReadsWhereTheActionWorks_IsSaidWithWhatTheGameLoses_AndEnterTakesItFromTheGame()
+        {
+            ChooseFor("Next target");
+
+            Press(Key.G);
+            Assert.Equal(
+                "G is the game's in a scene, for Drop Weapon. Enter gives it to Next target, and the game's Drop Weapon then has no key there, "
+                + "until the game's own options give it one. Escape cancels.",
+                LastSpoken);
+            Press(Key.Enter);
+
+            Assert.Equal("Next target: G.", LastSpoken);
+            Assert.Equal("G", KeysOf(SceneActions.NextTarget.Slots[0]));
+        }
+
+        [Fact]
+        public void AKeyOfTheCombatMode_IsAskedForInItsMode_AndHoldsThereAlone()
+        {
+            OpenTheControls();
+            GoTo("In the combat mode");
+            GoTo("Thrust");
+
+            Press(Key.Enter);
+            Assert.Equal("Press the new key for Thrust, in the combat mode. Escape cancels.", LastSpoken);
+            Press(Key.F10);
+
+            Assert.Equal("Thrust: F10.", LastSpoken);
+            KeyChord held = _bindings.Of(SceneActions.Thrust.Slots[0]).Single();
+            Assert.Equal(Key.F10, held.Key);
+            Assert.Equal(KeyMode.Combat, held.Mode);
+            Assert.True(held.RestsOutsideItsMode);
+        }
+
+        [Fact]
+        public void ItsOwnKeyAgain_PutsItBack()
+        {
+            ChooseFor("Next target");
+            Press(Key.F10);
+            Press(Key.Enter);
+
+            Press(Key.CloseBraces);
+
+            Assert.Equal("Next target: right bracket.", LastSpoken);
+            Assert.Equal(0, _bindings.Choices.Count);
+        }
+
+        [Fact]
+        public void TheScreenClosedWhileItWaits_EveryKeyActsAgain()
+        {
+            ChooseFor("Next target");
+
+            _host.Lose = true;
+            Frame();
+
+            Assert.False(_screen.IsOpen);
+            Assert.False(_modes.IsChoosingAKey);
         }
     }
 }
