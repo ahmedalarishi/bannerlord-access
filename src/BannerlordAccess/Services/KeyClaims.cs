@@ -22,6 +22,10 @@ namespace BannerlordAccess.Services
     ///    its key back.
     ///  - Escape, Shift, Ctrl, Alt and F11, the way to the mod's options, are never taken. The
     ///    mouse and the controller have no name in <see cref="Key"/>, so nothing can claim them.
+    ///    A chord on such a key is left out and logged, and never stops the mod: since round 153
+    ///    a key a player chose comes this way too.
+    ///  - The keys a player chooses come in at once (<see cref="Reset"/>). A press that goes on
+    ///    then keeps its owner until its key is up.
     ///  - A fault in here lets everything through from then on, and is logged.
     ///
     /// The game asks hundreds of questions in a frame, and nearly all are answered with "no":
@@ -47,7 +51,7 @@ namespace BannerlordAccess.Services
 
         private readonly IInputSource _keyboard;
         private readonly LogService _log;
-        private readonly ClaimedKey[] _keys;
+        private ClaimedKey[] _keys;
 
         /// <summary>The same keys by their code, so that a question costs one look.</summary>
         private readonly ClaimedKey?[] _byCode = new ClaimedKey?[Codes];
@@ -64,19 +68,8 @@ namespace BannerlordAccess.Services
         {
             _keyboard = keyboard ?? throw new ArgumentNullException(nameof(keyboard));
             _log = log ?? throw new ArgumentNullException(nameof(log));
-            _keys = (chords ?? throw new ArgumentNullException(nameof(chords)))
-                .GroupBy(chord => chord.Key)
-                .Select(chordsOfAKey => new ClaimedKey(chordsOfAKey.Key, chordsOfAKey.Select(chord => new ClaimedChord(chord)).ToArray()))
-                .ToArray();
-            foreach (ClaimedKey key in _keys)
-            {
-                if (NeverTaken.Contains(key.Key))
-                {
-                    throw new ArgumentException($"{key.Key} is a key that is never taken from the game.", nameof(chords));
-                }
-
-                _byCode[(int)key.Key] = key;
-            }
+            _keys = Array.Empty<ClaimedKey>();
+            Reset(chords ?? throw new ArgumentNullException(nameof(chords)));
         }
 
         private enum Owner
@@ -91,6 +84,47 @@ namespace BannerlordAccess.Services
 
         /// <summary>A fault happened in here: nothing is kept from the game any more.</summary>
         internal bool IsBroken { get; private set; }
+
+        /// <summary>
+        /// The chords that may be claimed from now on, in place of those before (round 153: the
+        /// keys a player chose). A key whose press goes on keeps its owner until it is up, so no
+        /// half key is left with the game; one that nobody claims any more is let go after that.
+        /// </summary>
+        internal void Reset(IEnumerable<KeyChord> chords)
+        {
+            var fresh = new List<ClaimedKey>();
+            foreach (IGrouping<Key, KeyChord> chordsOfAKey in chords.GroupBy(chord => chord.Key))
+            {
+                int code = (int)chordsOfAKey.Key;
+                if (NeverTaken.Contains(chordsOfAKey.Key) || code < 0 || code >= Codes)
+                {
+                    _log.WarnOnce($"{chordsOfAKey.Key} is a key that is never taken from the game: a claim on it is left out, and the game has its every press.");
+                    continue;
+                }
+
+                fresh.Add(new ClaimedKey(chordsOfAKey.Key, chordsOfAKey.Select(chord => new ClaimedChord(chord)).ToArray()));
+            }
+
+            foreach (ClaimedKey before in _keys.Where(key => key.Owner != Owner.Nobody))
+            {
+                ClaimedKey? now = fresh.Find(key => key.Key == before.Key);
+                if (now == null)
+                {
+                    now = new ClaimedKey(before.Key, Array.Empty<ClaimedChord>());
+                    fresh.Add(now);
+                }
+
+                now.Owner = before.Owner;
+                now.PressesKept = before.PressesKept;
+            }
+
+            Array.Clear(_byCode, 0, _byCode.Length);
+            _keys = fresh.ToArray();
+            foreach (ClaimedKey key in _keys)
+            {
+                _byCode[(int)key.Key] = key;
+            }
+        }
 
         /// <summary>The mod acts on this chord in this frame, and wants its presses for itself.</summary>
         internal void Claim(KeyChord chord)
@@ -159,12 +193,19 @@ namespace BannerlordAccess.Services
 
             try
             {
+                bool letGo = false;
                 foreach (ClaimedKey key in _keys)
                 {
                     if (key.Owner != Owner.Nobody && !_keyboard.IsKeyDown(key.Key) && !_keyboard.IsKeyReleased(key.Key))
                     {
                         key.Owner = Owner.Nobody;
+                        letGo |= key.Chords.Length == 0;
                     }
+                }
+
+                if (letGo)
+                {
+                    LetGoOfTheUnclaimed();
                 }
             }
             catch (Exception exception)
@@ -190,6 +231,17 @@ namespace BannerlordAccess.Services
             }
 
             return tally;
+        }
+
+        /// <summary>A key that kept its owner past <see cref="Reset"/> and is up now: nobody claims it any more.</summary>
+        private void LetGoOfTheUnclaimed()
+        {
+            foreach (ClaimedKey key in _keys.Where(key => key.Chords.Length == 0 && key.Owner == Owner.Nobody))
+            {
+                _byCode[(int)key.Key] = null;
+            }
+
+            _keys = _keys.Where(key => key.Chords.Length > 0 || key.Owner != Owner.Nobody).ToArray();
         }
 
         private ClaimedKey? Find(Key key)

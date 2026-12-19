@@ -308,8 +308,61 @@ namespace BannerlordAccess.Tests.Services
         [InlineData(Key.F11)]
         public void The_way_out_the_modifiers_and_the_way_to_the_options_are_never_taken(Key key)
         {
-            Assert.Contains(key.ToString(), Assert.Throws<ArgumentException>(() => ClaimsOn(Key.J, key)).Message);
-            Assert.Throws<ArgumentException>(() => ClaimsOn(KeyChord.CtrlShift(key)));
+            // A chord on such a key is left out, and the log says so. It never stops the mod:
+            // a key a player chose comes this way too (round 153).
+            KeyClaims claims = ClaimsOn(Key.J, key, KeyChord.CtrlShift(key));
+            claims.Claim(key);
+            claims.Claim(KeyChord.CtrlShift(key));
+            claims.Claim(Key.J);
+            Frame(claims, key, Key.J, Key.LeftControl, Key.LeftShift);
+
+            Assert.True(GameSeesPress(claims, key));
+            Assert.False(GameSeesPress(claims, Key.J));
+            (LogLevel level, string message) = Assert.Single(_sink.Entries);
+            Assert.Equal(LogLevel.Warning, level);
+            Assert.Contains(key.ToString(), message);
+        }
+
+        [Fact]
+        public void Claims_made_anew_keep_the_owner_of_a_press_that_goes_on()
+        {
+            // The keys a player chose come in at once (round 153). A press that is held then
+            // keeps its owner until it is up, as with a mode that changes.
+            KeyClaims claims = ClaimsOn(Key.J);
+            claims.Claim(Key.J);
+            Frame(claims, Key.J);
+            Assert.False(GameSeesPress(claims, Key.J));
+
+            claims.Reset(new KeyChord[] { Key.K });
+            _keyboard.Hold(Key.J);
+            Frame(claims);
+            Assert.False(GameSeesDown(claims, Key.J));
+
+            claims.Claim(Key.K);
+            _keyboard.LetGo(Key.J);
+            Frame(claims, Key.K);
+            Assert.False(GameSeesPress(claims, Key.K));
+            Assert.False(GameSeesRelease(claims, Key.J));
+
+            // J is up, and nobody claims it any more: its next press is the game's.
+            Frame(claims);
+            Frame(claims, Key.J);
+            Assert.True(GameSeesPress(claims, Key.J));
+        }
+
+        [Fact]
+        public void Claims_made_anew_leave_out_a_key_that_is_never_taken_and_log_it_once()
+        {
+            KeyClaims claims = ClaimsOn(Key.J);
+            claims.Reset(new KeyChord[] { Key.Escape, Key.K });
+            claims.Reset(new KeyChord[] { Key.Escape, Key.K });
+            claims.Claim(Key.Escape);
+            claims.Claim(Key.K);
+            Frame(claims, Key.Escape, Key.K);
+
+            Assert.True(GameSeesPress(claims, Key.Escape));
+            Assert.False(GameSeesPress(claims, Key.K));
+            Assert.Single(_sink.Entries);
         }
 
         // ---- what it reads itself ----
