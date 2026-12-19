@@ -100,6 +100,9 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - A key chosen that the game reads where its action works holds, after a warning in the game's own words. It is then the mod's alone there and never acts twice; the game's action has no key there until the game's options give it one. [153]
 - The game's own keys come onto the Controls tab as well, after it, so that a player can give the game's Drop Weapon another key than G. [153]
 - A player may choose F10 and the numpad's plus, minus, star, slash and period, which NVDA leaves alone while NumLock is on. Insert, F12, Delete and Backslash stay out; Backslash is the game's Sheath Weapon in a scene. Alt stays out for now: Left Alt is the game's Show Indicators in a scene, and on many keyboards Right Alt comes with Ctrl. [153]
+- Ctrl plus O is the mod's alone in a scene, so the game's taunt wheel does not open with it; a plain O stays the game's. The owner's word, once told what each does. To build. [155]
+- Escape in a barter calls it off in a scene too, as on the map: the owner's word. To build. [155]
+- The keys a player chose are named in a hint as the Controls tab says them, once one of the hint's keys was changed; an action with no key is left out. The seven small choices of the Controls tab stay as built. The owner's word. [153, 155]
 
 ## Wording and what is spoken
 
@@ -154,6 +157,11 @@ A date in brackets is from before rounds were numbered. The round's record is un
 - A popup that the game shuts before any key of the player's reached it says "<name> closed.", such as "Governor closed." The words are the assistant's. [154]
 - A sign alone in a text box, typed, deleted, selected or where the cursor lands, is said by the mod's name for it, such as "backslash", at any level of punctuation: the owner's word, which takes back round 152's. [150, 152, 154]
 - A perk's two effects stay as the game's text has them, also where the first ends without a stop and the two run together, as in 8 of the game's perks. Offered and not chosen: a period where the game's text has a blank line, and each effect's role as the tooltip shows it. [141, 142]
+- A menu that the game changes in place says, after its new text, only the keys that changed: "Tab chooses Back to town center." in a keep. The owner's word. To build. [155]
+- A warehouse row that the game cannot move gives the game's words on its grey arrow as its reason, "This item cannot be traded or discarded", and leaves out the count and the price, which the screen does not show. The owner's word. To build. [155]
+- Space on a perk that cannot be chosen, or on an attribute with no point to give, says the short name and the state: "Warrior's Diet, not chosen." The owner's word. To build. [155]
+- The town management screen's queue says "-2147483648%" where the game shows it, on a building at its top level: the game's own text. The owner's word. [155]
+- Period on each of a sweep's four sounds ends with the key that starts a sweep, the player's where it was changed: the owner's word. [153, 155]
 
 ## Design
 

@@ -2,6 +2,7 @@
 
 One line for each round, newest first. Each line is made from the first line of that round's record, and a test keeps this list true.
 
+- [Round 155: the answers of rounds 153 and 154](round-0155-the-answers-of-rounds-153-and-154.md)
 - [Round 154: the town screen again, and the signs back](round-0154-the-town-screen-again-and-the-signs-back.md)
 - [Round 153: keys you can change, and the election](round-0153-keys-you-can-change-and-the-election.md)
 - [Round 152: captivity, signs, the town and the kingdom](round-0152-captivity-signs-the-town-and-the-kingdom.md)
