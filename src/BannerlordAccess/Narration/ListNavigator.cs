@@ -261,7 +261,7 @@ namespace BannerlordAccess.Narration
             string text = _source.TextAt(index);
             if (_source.IsDisabledAt(index))
             {
-                return new ActivationResult(false, text + DescribeDisabled(index));
+                return new ActivationResult(false, DisabledRow(text, _source.DisabledReasonAt?.Invoke(index)));
             }
 
             string? refusal = _source.ActivationRefusalAt?.Invoke(index);
@@ -495,6 +495,13 @@ namespace BannerlordAccess.Narration
         /// choice inside a row (round 129), from RowWords.
         /// </summary>
         internal static string DisabledWords(string? reason) => ", " + RowWords.Disabled(reason);
+
+        /// <summary>
+        /// A row that cannot be used, as Space answers on it: its text, then the word for it and
+        /// the game's reason. A row that is a sentence loses its period, as it does while browsing
+        /// (round 154: "That sounds like a great deal., disabled" was heard).
+        /// </summary>
+        internal static string DisabledRow(string text, string? reason) => Sentences.GoOn(text, DisabledWords(reason));
 
         private List<int> GetVisibleIndices()
         {

@@ -310,6 +310,26 @@ namespace BannerlordAccess.Tests.Narration
             Assert.Equal("Break out, Some may fall. 4 of 4", navigator.MoveNext());
         }
 
+        /// <summary>
+        /// Round 154, from the owner's log: Space on a conversation's answer that could not be
+        /// chosen said "That sounds like a great deal., disabled: You already possess this
+        /// information", where browsing had said it with one stop. Space says a disabled row as
+        /// browsing does, without its place.
+        /// </summary>
+        [Fact]
+        public void SpaceOnADisabledRowThatIsASentence_LosesItsPeriod_AsBrowsingDoes()
+        {
+            var items = new List<Item>
+            {
+                new Item { Text = "That sounds like a great deal.", Disabled = true, DisabledReason = "You already possess this information" },
+                new Item { Text = "Hold the line.", Disabled = true },
+            };
+            var navigator = CreateNavigatorWithReasons(items);
+
+            Assert.Equal("That sounds like a great deal, disabled: You already possess this information", navigator.Activate(0).Announcement);
+            Assert.Equal("Hold the line, disabled", navigator.Activate(1).Announcement);
+        }
+
         private static ListNavigator CreateNavigatorWithDetails(List<Item> items, Dictionary<int, string> details)
         {
             return new ListNavigator(new ListSource(
